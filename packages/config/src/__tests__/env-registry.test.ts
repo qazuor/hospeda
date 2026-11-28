@@ -352,8 +352,10 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  *
  * HOS-2359 added HOSPEDA_UMAMI_PIXEL_API_KEY (293 + 1 = 294) and HOS-2583 removed
  * it with the campaign pixels (294 - 1 = 293).
+ *
+ * HOS-2685 added HOSPEDA_DIRECT_EMAIL_FROM_EMAIL (293 + 1 = 294).
  */
-const EXPECTED_VAR_COUNT = 293;
+const EXPECTED_VAR_COUNT = 294;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;
