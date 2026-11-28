@@ -443,6 +443,24 @@ describe('TEST:B5:10 MP4 registration', () => {
             creditedAt: now
         });
         expect(rows.receipt).toHaveLength(1);
+        // HOS-2687 AC-1: the late installment's receipt freezes its data at issue time.
+        expect(rows.receipt[0]?.dataSnapshot).toEqual({
+            schemaVersion: 1,
+            amounts: {
+                currency: 'ARS',
+                subtotalMinor: 3000000,
+                discounts: [],
+                totalMinor: 3000000,
+                totalSource: 'INSTALLMENT_PRICE'
+            },
+            plan: { planVersionId: fixture.version.id, slug: fixture.plan.slug, name: 'MP4 plan' },
+            vertical: 'partner',
+            cycle: 'monthly',
+            period: {
+                start: runningPeriod.toISOString(),
+                end: '2026-10-03T12:00:00.000Z'
+            }
+        });
     });
 
     it('retains a live predecessor by S19 before moving the subscription', async () => {

@@ -27,6 +27,7 @@ import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { unwiredCoverageNotices } from '../payment/payment-ports';
+import { buildManualReceiptSnapshot, takeReceiptSnapshot } from '../payment/receipt-snapshot';
 import { resumeComplementsS33 } from './complement-resume-s33';
 import {
     type LateManualPaymentPresence,
@@ -305,11 +306,25 @@ export async function registerLateManualPayment(
                 tx
             });
         const { payer } = await readReceiptPayer({ tx, userId: subscription.userId });
+        // HOS-2687: priced at the installment's ORIGINAL period (what was owed), covering
+        // the period actually claimed (re-imputed or not).
+        const snapshot = await takeReceiptSnapshot({
+            tx,
+            context: { manualPaymentId: installment.id },
+            build: (savepoint) =>
+                buildManualReceiptSnapshot({
+                    tx: savepoint,
+                    subscription,
+                    priceAt: installment.periodStart,
+                    periodStart: period.periodStart
+                })
+        });
         const receipt = await issueReceipt({
             tx,
             source: { kind: 'MANUAL_PAYMENT', manualPaymentId: installment.id },
             payer,
-            issuedAt: now
+            issuedAt: now,
+            snapshot
         });
         if ('retainedForS19' in conditions) {
             await retainPaymentForSuccession({

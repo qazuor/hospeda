@@ -1,4 +1,5 @@
 import type { DrizzleClient } from '@repo/db';
+import type { ReceiptSnapshot } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 
 export interface ReceiptPayer {
@@ -46,6 +47,16 @@ export async function readReceiptPayer(input: {
     return { payer: { name, email: user.email }, deliverable: true };
 }
 
+/**
+ * Issues a receipt in the caller's transaction, with its next correlative number.
+ *
+ * @param input.tx - The transaction that credits or registers the payment.
+ * @param input.source - The payment the receipt is for.
+ * @param input.payer - The payer copy printed on it, or `null`.
+ * @param input.issuedAt - Issue instant.
+ * @param input.snapshot - HOS-2687 frozen data (see `receipt-snapshot.ts`); `null`
+ *   or omitted stores none and the receipt prints as before.
+ */
 export async function issueReceipt(input: {
     readonly tx: DrizzleClient;
     readonly source:
@@ -53,6 +64,7 @@ export async function issueReceipt(input: {
         | { readonly kind: 'MANUAL_PAYMENT'; readonly manualPaymentId: string };
     readonly payer: ReceiptPayer | null;
     readonly issuedAt: Date;
+    readonly snapshot?: ReceiptSnapshot | null;
 }): Promise<{ readonly receiptId: string; readonly receiptNumber: number }> {
     const { receipts } = await import('@repo/db');
     const receiptNumber = await nextReceiptNumber({ tx: input.tx });
@@ -66,7 +78,8 @@ export async function issueReceipt(input: {
             pdfRef: null,
             payerName: input.payer?.name ?? null,
             payerEmail: input.payer?.email ?? null,
-            issuedAt: input.issuedAt
+            issuedAt: input.issuedAt,
+            dataSnapshot: input.snapshot ?? null
         })
         .returning({ id: receipts.id });
     if (!receipt) throw new Error('Receipt insert did not return a row');

@@ -26,7 +26,7 @@ const logger = createLogger('promo-charge-policy');
  * effective instant on, else the anchor an applied S38 change replaced, else
  * the current one. A charge credited late is judged by the plan it was made on.
  */
-async function anchorAt(input: {
+export async function readChargeAnchorAt(input: {
     readonly subscriptionId: string;
     readonly current: SubscriptionAnchor;
     readonly at: Date;
@@ -72,7 +72,7 @@ export function createPromoChargePolicy(): PromoChargePolicy {
                 return false;
             }
             const option = await readAnchoredBillingOption({
-                subscription: await anchorAt({
+                subscription: await readChargeAnchorAt({
                     subscriptionId: input.subscriptionId,
                     current: {
                         planVersionId: subscription.planVersionId,
