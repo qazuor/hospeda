@@ -16,14 +16,14 @@
     "mission": {
         "title": "Mission & Vision",
         "tagline": "Our mission",
-        "text": "We connect property owners of tourist accommodations with travelers looking for authentic experiences in the Entre Ríos Litoral, Argentina. No hidden fees, with simple tools to manage your property.",
+        "text": "We connect property owners of tourist accommodations with travelers looking for authentic experiences in the Litoral of Entre Ríos, Argentina. No hidden fees, with simple tools to manage your property.",
         "mission": {
             "title": "Our Mission",
             "content": "To foster authentic connections between travelers and hosts, creating unique accommodation experiences that enrich the lives of both."
         },
         "vision": {
             "title": "Our Vision",
-            "content": "To be the region's reference guide, made with the people who live here, so that more and more visitors choose to stay, eat and go out in the Entre Ríos Litoral."
+            "content": "To be the region's reference guide, made with the people who live here, so that more and more visitors choose to stay, eat and go out in the Litoral of Entre Ríos."
         }
     },
     "values": {
@@ -90,10 +90,6 @@
             "community": {
                 "title": "Community",
                 "text": "We strengthen the local social fabric by supporting tourism ventures and generating economic opportunities."
-            },
-            "quality": {
-                "title": "Quality",
-                "text": "We are committed to offering verified accommodations with high standards of comfort and service."
             },
             "sustainability": {
                 "title": "Sustainability",
