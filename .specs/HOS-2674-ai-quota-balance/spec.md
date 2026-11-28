@@ -251,9 +251,11 @@ up and when it runs out, **so that** I can upgrade before tourists are turned aw
   one outbox row is enqueued:
   - template `ai_chat_quota_threshold`;
   - payload `{ vertical: 'accommodation', threshold: 80, used: 40, limit: 50,
-    resetsAt }`;
-  - dedup key built from `(ownerId, template, ai-quota:<vertical>:80@<limit>:<YYYY-MM>)`.
-    The limit value is part of the key (owner decision OQ-3, 2026-11-28).
+    resetsAt, monthLabel }`;
+  - dedup key built as in §7.5: recipient `ownerId`, template, occurrence from
+    `subjectKind: 'aiquota'`, `subjectId: <vertical>`, milestone `<threshold>-<limit>`,
+    `targetDate: <monthLabel YYYY-MM-DD>`. The limit value is part of the key (owner
+    decision OQ-3, 2026-11-28).
 - **AC-6.2** **Given** the 80% row already exists for that owner, vertical and
   month, **When** more counted rows arrive below 100%, **Then** no new outbox row is
   created. The unique `email_outbox_dedup_key_uidx` absorbs concurrent finalizers.
@@ -502,8 +504,11 @@ that** I do not depend on the email.
   reporting (`usage-reporting.ts`) also switch from `getUtcMonthRange` to
   `getQuotaMonthRange`. After this change no AI code path computes a UTC month;
   remove `getUtcMonthRange` if it has no other caller, and add a guard test that
-  fails if any file under `packages/ai-core/src` or `apps/api/src` calls
-  `getUtcMonthRange` or derives a month from `getUTCMonth()`. Accepted cost: the
+  fails if any AI quota/usage code path (`packages/ai-core/src`, `apps/api/src/routes/ai/`,
+  `apps/api/src/utils/listing-access/ai-quota-gate.ts`, the usage endpoint and the
+  threshold module) calls `getUtcMonthRange` or derives a month from `getUTCMonth()`.
+  Non-AI uses in `apps/api/src` (view rollups, digests, visitor hash, chat date range)
+  are legitimate and out of the guard's scope. Accepted cost: the
   ceiling no longer aligns to providers' UTC invoicing (3 h edge).
 - Export `getQuotaMonthRange` from `@repo/ai-core`. The usage endpoint and the
   threshold check use it too, so there is ONE definition of "this month".
