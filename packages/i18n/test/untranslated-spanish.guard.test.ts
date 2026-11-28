@@ -76,6 +76,14 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // Same word in Brazilian Portuguese (HOS-2628 favorites singular card type).
     Evento: ['pt'],
     Confirmar: ['pt'],
+    // HOS-2685 direct emails: identical spelling in Brazilian Portuguese.
+    Enviar: ['pt'],
+    Enviado: ['pt'],
+    'Enviado por': ['pt'],
+    'Enviando...': ['pt'],
+    Ver: ['pt'],
+    Editar: ['pt'],
+    'Página {{page}} de {{totalPages}} · Total: {{total}}': ['pt'],
     WhatsApp: ['en', 'pt'],
     // Correct in both Spanish and Brazilian Portuguese (HOS-2521 contact copy).
     '/hora': ['pt'],
