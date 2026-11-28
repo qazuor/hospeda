@@ -349,7 +349,8 @@ describe('buildReceiptContent with a HOS-2687 snapshot', () => {
             subtotal: { label: 'Subtotal', value: '$30.000,00' },
             discounts: []
         });
-        expect(content.total).toEqual({ label: 'Total pagado', value: '$30.000,00' });
+        // The installment stores no amount received: worded as the period's price, not "paid".
+        expect(content.total).toEqual({ label: 'Importe de la cuota', value: '$30.000,00' });
         expect(content.payment).not.toContainEqual(
             expect.objectContaining({ label: 'Promoción aplicada' })
         );
@@ -374,5 +375,41 @@ describe('buildReceiptContent with a HOS-2687 snapshot', () => {
 
         expect(withNull).toEqual(without);
         expect(without.breakdown).toBeNull();
+    });
+
+    it('folds discount lines past the fourth into one row, keeping the exact sum', () => {
+        const discounts = Array.from({ length: 7 }, (_, index) => ({
+            code: `P${index}`,
+            discountKind: 'FIXED' as const,
+            value: 10000,
+            amountMinor: 10000
+        }));
+        const content = buildReceiptContent({
+            receipt: {
+                ...receipt,
+                snapshot: {
+                    ...snapshot,
+                    amounts: {
+                        currency: 'ARS',
+                        subtotalMinor: 2000000,
+                        discounts,
+                        totalMinor: 1930000,
+                        totalSource: 'CHARGED'
+                    }
+                }
+            },
+            details
+        });
+
+        expect(content.breakdown?.discounts).toEqual([
+            { label: 'Descuento P0', value: '-$100,00' },
+            { label: 'Descuento P1', value: '-$100,00' },
+            { label: 'Descuento P2', value: '-$100,00' },
+            { label: 'Otros descuentos (4)', value: '-$400,00' }
+        ]);
+        expect(content.payment).toContainEqual({
+            label: 'Promoción aplicada',
+            value: 'P0, P1, P2, P3, P4, P5, P6'
+        });
     });
 });

@@ -166,9 +166,16 @@ describe('renderReceiptPdf', () => {
                                 discountKind: 'FIXED',
                                 value: 170000,
                                 amountMinor: 170000
-                            }
+                            },
+                            // A stack of promos: folded so the page never reaches its footer.
+                            ...Array.from({ length: 10 }, (_, index) => ({
+                                code: `STACK${index}`,
+                                discountKind: 'FIXED' as const,
+                                value: 1000,
+                                amountMinor: 1000
+                            }))
                         ],
-                        totalMinor: 1530000,
+                        totalMinor: 1520000,
                         totalSource: 'CHARGED'
                     },
                     plan: null,
@@ -190,7 +197,8 @@ describe('renderReceiptPdf', () => {
         expect(texts).toContain('-$3.000,00');
         expect(texts).toContain('Descuento BIENVENIDA');
         expect(texts).toContain('-$1.700,00');
-        expect(texts).toContain('$15.300,00');
+        expect(texts).toContain('Otros descuentos (9)');
+        expect(texts).toContain('$15.200,00');
         const ys = spy.mock.calls.map(([, options]) => options?.y ?? 0);
         expect(Math.min(...ys.slice(0, -2))).toBeGreaterThan(44 + 18 + 12);
     });

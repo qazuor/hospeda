@@ -7,10 +7,12 @@ import {
     promoCodes,
     promoRedemptions,
     receipts,
+    sql,
     subscriptions
 } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
+import { takeReceiptSnapshot } from '../../../src/services/billing/payment/receipt-snapshot.js';
 import { createPromoChargePolicy } from '../../../src/services/billing/promo/promo-charge-policy.js';
 import {
     closeServiceTestPool,
@@ -226,6 +228,46 @@ describe('HOS-2687 Mercado Pago receipt snapshot', () => {
                 cycle: 'monthly'
             });
             expect(receipt?.dataSnapshot?.plan?.name).toBe('Payment plan');
+        }
+    );
+
+    it.skipIf(!isServiceTestDbAvailable())(
+        'a snapshot read that fails in Postgres leaves the outer transaction usable (real SAVEPOINT)',
+        async () => {
+            // Arrange
+            const fixture = await paymentFixture();
+            const providerFactId = `snapshot-savepoint-${crypto.randomUUID()}`;
+
+            // Act: inside one real transaction, a failing SQL read in the snapshot build,
+            // then more writes on the same transaction, then commit.
+            const snapshot = await getServiceTestDb().transaction(async (tx) => {
+                const taken = await takeReceiptSnapshot({
+                    tx,
+                    context: { test: 'savepoint' },
+                    build: async (savepoint) => {
+                        await savepoint.execute(sql`select 1 / 0`);
+                        return null;
+                    }
+                });
+                await tx.insert(payments).values({
+                    subscriptionId: fixture.started.subscriptionId,
+                    amount: 100,
+                    currency: 'ARS',
+                    status: 'PENDING',
+                    provider: fixture.link.provider,
+                    providerFactId,
+                    factAt: fixture.clock.now()
+                });
+                return taken;
+            });
+
+            // Assert
+            expect(snapshot).toBeNull();
+            const written = await getServiceTestDb()
+                .select({ id: payments.id })
+                .from(payments)
+                .where(eq(payments.providerFactId, providerFactId));
+            expect(written).toHaveLength(1);
         }
     );
 });

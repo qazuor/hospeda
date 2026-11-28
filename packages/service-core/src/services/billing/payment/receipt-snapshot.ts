@@ -252,7 +252,12 @@ export async function buildChargedReceiptSnapshot(input: {
               chargedCurrency: payment.currency
           })
         : null;
-    if (!amounts)
+    if (!promos)
+        logger.warn(
+            { paymentId: payment.id },
+            'Receipt snapshot left the amounts out: a promo this charge spent has no usable discount'
+        );
+    else if (!amounts)
         logger.info(
             { paymentId: payment.id },
             'Receipt snapshot left the amounts out: list price and promos do not reproduce the charge'

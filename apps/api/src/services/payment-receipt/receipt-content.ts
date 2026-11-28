@@ -24,6 +24,7 @@
  */
 
 import { BRAND_CONTACT_EMAIL, BRAND_PHONE_DISPLAY } from '@repo/config';
+import type { ReceiptSnapshotDiscount } from '@repo/schemas';
 import {
     RECEIPT_COPY,
     RECEIPT_CURRENCY_LABELS,
@@ -119,6 +120,40 @@ function clean(value: string | null | undefined): string | null {
     return trimmed ? trimmed : null;
 }
 
+/** Most discount lines the totals block prints before folding the rest into one. */
+export const MAX_RECEIPT_DISCOUNT_ROWS = 4;
+
+/**
+ * One row per promo code, in order. Past {@link MAX_RECEIPT_DISCOUNT_ROWS} the
+ * remaining codes fold into a single "Otros descuentos (N)" row with their sum,
+ * so a stack of promos never pushes the page into its footer. Every code is
+ * still named in the payment details.
+ */
+function discountRows(input: {
+    readonly discounts: readonly ReceiptSnapshotDiscount[];
+    readonly money: (minor: number) => string;
+}): ReceiptField[] {
+    const row = (line: ReceiptSnapshotDiscount): ReceiptField => ({
+        label:
+            line.discountKind === 'PERCENTAGE'
+                ? `${RECEIPT_COPY.discount} ${line.code} (${line.value} %)`
+                : `${RECEIPT_COPY.discount} ${line.code}`,
+        // ASCII hyphen: the standard PDF face cannot encode U+2212.
+        value: `-${input.money(line.amountMinor)}`
+    });
+    if (input.discounts.length <= MAX_RECEIPT_DISCOUNT_ROWS) return input.discounts.map(row);
+    const shown = input.discounts.slice(0, MAX_RECEIPT_DISCOUNT_ROWS - 1);
+    const folded = input.discounts.slice(MAX_RECEIPT_DISCOUNT_ROWS - 1);
+    const foldedMinor = folded.reduce((sum, line) => sum + line.amountMinor, 0);
+    return [
+        ...shown.map(row),
+        {
+            label: `${RECEIPT_COPY.otherDiscounts} (${folded.length})`,
+            value: `-${input.money(foldedMinor)}`
+        }
+    ];
+}
+
 /**
  * Words a receipt for print.
  *
@@ -188,16 +223,7 @@ export function buildReceiptContent(input: {
     const breakdown = amounts
         ? {
               subtotal: { label: RECEIPT_COPY.subtotal, value: money(amounts.subtotalMinor) },
-              discounts: amounts.discounts.map(
-                  (line): ReceiptField => ({
-                      label:
-                          line.discountKind === 'PERCENTAGE'
-                              ? `${RECEIPT_COPY.discount} ${line.code} (${line.value} %)`
-                              : `${RECEIPT_COPY.discount} ${line.code}`,
-                      // ASCII hyphen: the standard PDF face cannot encode U+2212.
-                      value: `-${money(line.amountMinor)}`
-                  })
-              )
+              discounts: discountRows({ discounts: amounts.discounts, money })
           }
         : null;
     const promoCodes = amounts
@@ -241,7 +267,14 @@ export function buildReceiptContent(input: {
         },
         breakdown,
         total: {
-            label: paid ? RECEIPT_COPY.total : RECEIPT_COPY.manualAmount,
+            // A manual installment stores no amount received: its proven figure is the
+            // period's price, never worded as "paid".
+            label:
+                amounts?.totalSource === 'INSTALLMENT_PRICE'
+                    ? RECEIPT_COPY.installmentTotal
+                    : paid
+                      ? RECEIPT_COPY.total
+                      : RECEIPT_COPY.manualAmount,
             value: paid ? money(paid.minor) : ''
         },
         payment,
