@@ -17,7 +17,8 @@
  * same 404 for both (`apps/api/docs/error-contract.md`).
  *
  * Amounts are integers in the currency's minor unit. A manual payment stores no
- * amount, so its receipt has none to show (`amountMinor: null`).
+ * amount, so its receipt has none to show (`amountMinor: null`), unless the
+ * receipt carries a HOS-2687 data snapshot with a proven total.
  *
  * An add-on payment held by a page-charge mark is money pending a person's decision,
  * never the purchase's payment (GUARD:HELD-ROWS), so it is excluded from the add-on path.
@@ -39,7 +40,9 @@ import {
     receipts,
     subscriptions
 } from '@repo/db';
+import { type ReceiptSnapshot, ReceiptSnapshotSchema } from '@repo/schemas';
 import { notHeldByPageChargeMark } from '@repo/service-core';
+import { apiLogger } from '../../utils/logger.js';
 
 /** What a receipt is for, as the document words it. */
 export type ReceiptConcept =
@@ -57,6 +60,32 @@ export interface OwnReceipt {
     readonly amountMinor: number | null;
     readonly currency: string | null;
     readonly concept: ReceiptConcept;
+    /**
+     * HOS-2687 frozen data taken when the receipt was issued; `null` (or absent)
+     * for a receipt issued before it, which prints as it always did.
+     */
+    readonly snapshot?: ReceiptSnapshot | null;
+}
+
+/**
+ * Parses the stored snapshot. A row that does not match the schema is logged
+ * and treated as "no snapshot" rather than printed half-trusted.
+ *
+ * @param input.receiptId - For the log line.
+ * @param input.raw - `receipt.data_snapshot` as read.
+ */
+export function parseReceiptSnapshot(input: {
+    readonly receiptId: string;
+    readonly raw: unknown;
+}): ReceiptSnapshot | null {
+    if (input.raw === null || input.raw === undefined) return null;
+    const parsed = ReceiptSnapshotSchema.safeParse(input.raw);
+    if (parsed.success) return parsed.data;
+    apiLogger.warn(
+        { receiptId: input.receiptId },
+        'Stored receipt snapshot does not match its schema'
+    );
+    return null;
 }
 
 /** Built per call, not at import: partial `@repo/db` mocks in route suites would trip a module-level read. */
@@ -66,7 +95,8 @@ function receiptColumns() {
         receiptNumber: receipts.receiptNumber,
         issuedAt: receipts.issuedAt,
         payerName: receipts.payerName,
-        payerEmail: receipts.payerEmail
+        payerEmail: receipts.payerEmail,
+        dataSnapshot: receipts.dataSnapshot
     };
 }
 
@@ -123,23 +153,28 @@ async function readRows(input: {
 
     return [
         ...subscriptionPayments.map(
-            ({ conceptName, ...row }): OwnReceipt => ({
+            ({ conceptName, dataSnapshot, ...row }): OwnReceipt => ({
                 ...row,
-                concept: { kind: 'PLAN', name: conceptName }
+                concept: { kind: 'PLAN', name: conceptName },
+                snapshot: parseReceiptSnapshot({ receiptId: row.id, raw: dataSnapshot })
             })
         ),
-        ...manual.map(
-            ({ conceptName, ...row }): OwnReceipt => ({
+        ...manual.map(({ conceptName, dataSnapshot, ...row }): OwnReceipt => {
+            const snapshot = parseReceiptSnapshot({ receiptId: row.id, raw: dataSnapshot });
+            return {
                 ...row,
-                amountMinor: null,
-                currency: null,
-                concept: { kind: 'PLAN', name: conceptName }
-            })
-        ),
+                // The installment stores no amount; only a snapshot can prove one.
+                amountMinor: snapshot?.amounts?.totalMinor ?? null,
+                currency: snapshot?.amounts?.currency ?? null,
+                concept: { kind: 'PLAN', name: conceptName },
+                snapshot
+            };
+        }),
         ...addonPayments.map(
-            ({ conceptName, ...row }): OwnReceipt => ({
+            ({ conceptName, dataSnapshot, ...row }): OwnReceipt => ({
                 ...row,
-                concept: { kind: 'ADDON', name: conceptName }
+                concept: { kind: 'ADDON', name: conceptName },
+                snapshot: parseReceiptSnapshot({ receiptId: row.id, raw: dataSnapshot })
             })
         )
     ];

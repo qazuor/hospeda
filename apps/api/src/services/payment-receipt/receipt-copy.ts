@@ -34,6 +34,8 @@ export const RECEIPT_COPY = {
     plan: 'Plan',
     cycle: 'Ciclo',
     promo: 'Promoción aplicada',
+    subtotal: 'Subtotal',
+    discount: 'Descuento',
     total: 'Total pagado',
     manualAmount: 'Pago registrado por Hospeda',
     paymentDetails: 'Datos del pago',

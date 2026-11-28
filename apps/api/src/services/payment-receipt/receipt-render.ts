@@ -4,7 +4,9 @@
  *
  * Structure, taken from the references the owner chose: a header with the logo
  * and a colour band, a big title, two columns (who paid / number and dates), a
- * concepts table with a coloured header row, the total on a highlighted band, a payment-details section, and a footer with Hospeda's
+ * concepts table with a coloured header row, the subtotal and one discount line
+ * per promo (when the receipt's HOS-2687 snapshot proved them), the total on a
+ * highlighted band, a payment-details section, and a footer with Hospeda's
  * contact data.
  *
  * What the page SAYS comes from {@link buildReceiptContent}; this module only
@@ -315,12 +317,38 @@ function drawTable(pen: Pen, input: { content: ReceiptContent; top: number }): n
     return rowTop + rowHeight + 22;
 }
 
-/** The paid total on a highlighted band. */
+/**
+ * The paid total on a highlighted band, preceded (HOS-2687) by the subtotal and
+ * one discount line per promo code when the receipt's snapshot proved them.
+ */
 function drawTotals(pen: Pen, input: { content: ReceiptContent; top: number }): number {
     const width = 270;
     const x = PAGE_WIDTH - MARGIN - width;
-    const y = input.top;
-    const { total } = input.content;
+    const { total, breakdown } = input.content;
+    let y = input.top;
+    if (breakdown) {
+        const rows = [breakdown.subtotal, ...breakdown.discounts];
+        for (const row of rows) {
+            const [label = ''] = fitLines(pen, {
+                value: row.label,
+                size: 10,
+                maxWidth: width - 120,
+                maxLines: 1
+            });
+            text(pen, { value: label, x: x + 12, y: y + 12, size: 10, color: COLOR.muted });
+            text(pen, {
+                value: row.value,
+                x: x + width - 12,
+                y: y + 12,
+                size: 10.5,
+                bold: true,
+                align: 'right'
+            });
+            y += 20;
+        }
+        rule(pen, { x, y: y - 2, width });
+        y += 8;
+    }
     box(pen, { x, y, width, height: 34, color: COLOR.band });
     text(pen, {
         value: total.label,

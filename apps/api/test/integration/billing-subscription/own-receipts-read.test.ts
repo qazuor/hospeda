@@ -5,9 +5,10 @@
  */
 
 import { coveredPeriods, domainEvent, eq, getDb, inArray, payments, receipts } from '@repo/db';
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, type ReceiptSnapshot } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
+import { buildReceiptContent } from '../../../src/services/payment-receipt/receipt-content';
 import { readReceiptDetails } from '../../../src/services/payment-receipt/receipt-details-read';
 import {
     listOwnReceipts,
@@ -60,7 +61,11 @@ afterAll(async () => {
     await testDb.teardown();
 });
 
-async function issue(input: { paymentId?: string; manualPaymentId?: string }): Promise<string> {
+async function issue(input: {
+    paymentId?: string;
+    manualPaymentId?: string;
+    dataSnapshot?: ReceiptSnapshot | null;
+}): Promise<string> {
     const [row] = await getDb()
         .insert(receipts)
         .values({
@@ -69,7 +74,8 @@ async function issue(input: { paymentId?: string; manualPaymentId?: string }): P
             // `receipt_number` is unique across the table: stay clear of real numbering.
             receiptNumber: 900_000_000 + Math.floor(Math.random() * 99_000_000),
             payerName: 'Owner',
-            payerEmail: 'owner@example.test'
+            payerEmail: 'owner@example.test',
+            dataSnapshot: input.dataSnapshot ?? null
         })
         .returning({ id: receipts.id });
     if (!row) throw new Error('Expected receipt');
@@ -280,5 +286,80 @@ describe('receipt details for the document (HOS-2682)', () => {
         const details = await readReceiptDetails({ receipt });
 
         expect(details).toMatchObject({ planTrusted: false, productName: null, cycle: null });
+    });
+});
+
+describe('receipt data snapshot (HOS-2687)', () => {
+    const frozen: ReceiptSnapshot = {
+        schemaVersion: 1,
+        amounts: {
+            currency: 'ARS',
+            subtotalMinor: 3000000,
+            discounts: [],
+            totalMinor: 3000000,
+            totalSource: 'INSTALLMENT_PRICE'
+        },
+        plan: {
+            planVersionId: '33333333-3333-4333-8333-333333333333',
+            slug: 'frozen-plan',
+            name: 'Congelado'
+        },
+        vertical: 'accommodation',
+        cycle: 'monthly',
+        period: { start: '2026-10-01T03:00:00.000Z', end: '2026-11-01T03:00:00.000Z' }
+    };
+
+    it('reads a manual receipt amount from its snapshot, and none without one', async () => {
+        const ownerId = await seedUser('snapshot-manual-owner');
+        const subscriptionId = await seedPrincipal({ ownerId, paymentMethod: 'MANUAL' });
+        const withSnapshot = await seedManualPayment({ subscriptionId, registeredBy: ownerId });
+
+        const own = await readOwnReceipt({
+            receiptId: await issue({ manualPaymentId: withSnapshot, dataSnapshot: frozen }),
+            userId: ownerId
+        });
+
+        expect(own).toMatchObject({ amountMinor: 3000000, currency: 'ARS', snapshot: frozen });
+    });
+
+    it('AC-2: keeps printing the frozen plan after a scheduled change applied', async () => {
+        const { ownerId, subscriptionId, paymentId } = await seedRevocable();
+        await getDb()
+            .insert(domainEvent)
+            .values({
+                eventType: 'subscription.scheduled_change_applied',
+                entityType: 'subscription',
+                entityId: subscriptionId,
+                actorType: 'job',
+                correlationId: subscriptionId,
+                occurredAt: new Date(CHARGED_AT.getTime() + 60_000)
+            });
+        const receipt = await readOwnReceipt({
+            receiptId: await issue({ paymentId, dataSnapshot: { ...frozen, amounts: null } }),
+            userId: ownerId
+        });
+        if (!receipt) throw new Error('Expected own receipt');
+
+        const content = buildReceiptContent({
+            receipt,
+            details: await readReceiptDetails({ receipt })
+        });
+
+        expect(content.line.subtitle).toBe('Plan Congelado · Ciclo mensual');
+        expect(content.line.period).toBe('01/10/2026 al 31/10/2026');
+        expect(content.breakdown).toBeNull();
+    });
+
+    it('AC-4: treats a stored snapshot that breaks its schema as no snapshot', async () => {
+        const { ownerId, paymentId } = await seedRevocable();
+        const receiptId = await issue({ paymentId });
+        await getDb()
+            .update(receipts)
+            .set({ dataSnapshot: { schemaVersion: 99 } as unknown as ReceiptSnapshot })
+            .where(eq(receipts.id, receiptId));
+
+        const own = await readOwnReceipt({ receiptId, userId: ownerId });
+
+        expect(own?.snapshot).toBeNull();
     });
 });
