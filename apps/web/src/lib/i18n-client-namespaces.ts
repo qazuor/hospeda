@@ -377,6 +377,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'nav.userMenu',
     'nav.venue',
     'newsletter.confirmYourEmail',
+    // HOS-2685: the direct email opt-out island renders its states in the browser.
+    'newsletter.directEmailOptOut',
     'newsletter.error',
     'newsletter.errorMessage',
     'newsletter.errorPage',

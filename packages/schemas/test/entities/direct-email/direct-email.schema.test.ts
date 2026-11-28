@@ -87,7 +87,17 @@ describe('DirectEmailRecipientsSchema', () => {
 });
 
 describe('SendDirectEmailRequestSchema', () => {
-    const valid = { subject: 'Propuesta', bodyJson: BODY, recipients: ['a@example.com'] };
+    const valid = {
+        subject: 'Propuesta',
+        bodyJson: BODY,
+        recipients: ['a@example.com'],
+        idempotencyKey: '7c9e6679-7425-40de-944b-e07fc1f90ae7'
+    };
+
+    it('rejects a request without an idempotency key', () => {
+        const { idempotencyKey: _omitted, ...withoutKey } = valid;
+        expect(SendDirectEmailRequestSchema.safeParse(withoutKey).success).toBe(false);
+    });
 
     it('accepts a valid request', () => {
         expect(SendDirectEmailRequestSchema.safeParse(valid).success).toBe(true);
