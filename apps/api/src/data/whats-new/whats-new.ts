@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4840, #4862
+    {
+        id: '2026-11-27-newsletter-dynamic-accommodation-blocks',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Los newsletters pueden incluir alojamientos que se eligen solos al enviar',
+            en: 'Newsletters can include accommodations picked automatically at send time',
+            pt: 'Os newsletters podem incluir hospedagens escolhidas automaticamente no envio'
+        },
+        body: {
+            es: 'En el editor de campañas podés insertar un bloque dinámico, por ejemplo "los 4 alojamientos más recientes". Se resuelve al enviar y llega como tarjetas compactas con foto, nombre, resumen y link. La vista previa y el envío de prueba ya muestran las tarjetas. Además, el interruptor "Ignorar límite de frecuencia" ahora sí incluye a quienes recibieron un mail hace poco.',
+            en: 'In the campaign editor you can insert a dynamic block, for example "the 4 newest accommodations". It resolves at send time and arrives as compact cards with a photo, name, summary and link. The preview and the test send already show the cards. Also, the "Ignore frequency limit" switch now really includes people who got an email recently.',
+            pt: 'No editor de campanhas você pode inserir um bloco dinâmico, por exemplo "as 4 hospedagens mais recentes". Ele é resolvido no envio e chega como cartões compactos com foto, nome, resumo e link. A pré-visualização e o envio de teste já mostram os cartões. Além disso, o interruptor "Ignorar limite de frequência" agora inclui de fato quem recebeu um e-mail recentemente.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4864
     {
         id: '2026-11-28-addon-checkout-return-actions',
