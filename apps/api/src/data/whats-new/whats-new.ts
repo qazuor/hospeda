@@ -152,6 +152,60 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4864
+    {
+        id: '2026-11-28-addon-checkout-return-actions',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Al volver de Mercado Pago, seguís la compra de tu complemento desde ahí',
+            en: 'Back from Mercado Pago, you can continue your add-on purchase right there',
+            pt: 'Ao voltar do Mercado Pago, você continua a compra do seu complemento ali mesmo'
+        },
+        body: {
+            es: 'Si el pago de un complemento mensual quedó pendiente, la pantalla de vuelta te deja reintentar el pago o usar otro mail de Mercado Pago. Si la compra terminó sin activarse, podés empezar una compra nueva con un toque, sin volver a elegir el complemento.',
+            en: 'If a monthly add-on payment is still pending, the return screen lets you retry the payment or use another Mercado Pago email. If the purchase ended without activating, you can start a new purchase in one tap, without choosing the add-on again.',
+            pt: 'Se o pagamento de um complemento mensal ficou pendente, a tela de retorno permite tentar o pagamento de novo ou usar outro e-mail do Mercado Pago. Se a compra terminou sem ativar, você pode começar uma nova compra com um toque, sem escolher o complemento de novo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4859, #4861
+    {
+        id: '2026-11-28-qr-codes-tags-utm-campaigns',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Los códigos QR se ordenan con etiquetas, filtros y campañas',
+            en: 'QR codes now come with tags, filters and campaigns',
+            pt: 'Os códigos QR agora têm etiquetas, filtros e campanhas'
+        },
+        body: {
+            es: 'En **Códigos QR** ves el destino completo y lo copiás con un clic. En los códigos manuales editás los UTM desde la misma fila, sin tocar el resto del destino. Podés filtrar por origen, tipo de ficha, uso, estado, campaña y etiquetas, y crear tus propias etiquetas. El panel **Campañas** muestra cuántos códigos tiene cada campaña UTM y abre Umami ya filtrado por esa campaña.',
+            en: 'In **QR codes** you see the full destination and copy it with one click. On manual codes you edit the UTM parameters right in the row, without touching the rest of the destination. You can filter by origin, listing type, use, status, campaign and tags, and create your own tags. The **Campaigns** panel shows how many codes each UTM campaign has and opens Umami already filtered by that campaign.',
+            pt: 'Em **Códigos QR** você vê o destino completo e o copia com um clique. Nos códigos manuais você edita os UTM na própria linha, sem mexer no resto do destino. Dá para filtrar por origem, tipo de anúncio, uso, status, campanha e etiquetas, e criar suas próprias etiquetas. O painel **Campanhas** mostra quantos códigos cada campanha UTM tem e abre o Umami já filtrado por essa campanha.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4847
+    {
+        id: '2026-11-27-qr-real-hospeda-isotipo',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'El logo de Hospeda en el centro de los QR es el real',
+            en: 'The Hospeda logo in the centre of QR codes is now the real one',
+            pt: 'O logo da Hospeda no centro dos QR agora é o verdadeiro'
+        },
+        body: {
+            es: 'Al elegir **Logo de Hospeda** como logo central, el código lleva el isotipo de la marca con sus colores, en SVG y en PNG, y sigue escaneando igual. Los QR ya impresos no cambian; una descarga nueva sale con el logo nuevo.',
+            en: 'When you pick **Hospeda logo** as the centre logo, the code carries the brand isotype in its colours, in SVG and PNG, and still scans the same. Codes already printed do not change; a new download comes out with the new logo.',
+            pt: 'Ao escolher **Logo da Hospeda** como logo central, o código leva o isotipo da marca com suas cores, em SVG e PNG, e continua escaneando igual. Os QR já impressos não mudam; um novo download sai com o logo novo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4851
     {
         id: '2026-11-28-retry-recurring-addon-purchase',

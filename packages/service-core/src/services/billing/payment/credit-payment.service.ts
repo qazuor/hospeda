@@ -39,6 +39,7 @@ import {
     unregisteredPromoExhaustion,
     unwiredCoverageNotices
 } from './payment-ports';
+import { buildChargedReceiptSnapshot, takeReceiptSnapshot } from './receipt-snapshot.js';
 import { rememberPayerEmail } from './remember-payer-email';
 
 const logger = createLogger('credit-payment');
@@ -181,12 +182,6 @@ export async function creditPayment(
                     payerUserId = subscription?.userId ?? null;
                 }
                 const { payer, deliverable } = await readReceiptPayer({ tx, userId: payerUserId });
-                const receipt = await issueReceipt({
-                    tx,
-                    source: { kind: 'PAYMENT', paymentId: payment.id },
-                    payer,
-                    issuedAt: ports.clock.now()
-                });
 
                 // HOS-2616: an approved charge teaches the account its declared payer email.
                 // Same transaction as the credit; never reads it back as a confirmed identity.
@@ -298,6 +293,27 @@ export async function creditPayment(
                             });
                     }
                 }
+                // HOS-2687: the receipt is issued AFTER the covered period and the promo
+                // ledger rows, so its snapshot can read which promos this charge spent.
+                const snapshot = await takeReceiptSnapshot({
+                    tx,
+                    context: { paymentId: payment.id },
+                    build: (savepoint) =>
+                        buildChargedReceiptSnapshot({
+                            tx: savepoint,
+                            payment,
+                            subscription,
+                            chargeCreatedAt: input.chargeCreatedAt,
+                            coverageWritten: coverage === 'WRITTEN'
+                        })
+                });
+                const receipt = await issueReceipt({
+                    tx,
+                    source: { kind: 'PAYMENT', paymentId: payment.id },
+                    payer,
+                    issuedAt: ports.clock.now(),
+                    snapshot
+                });
                 if (deliverable && payer && payerUserId) {
                     const dedupKey = buildEmailDedupKey({
                         recipient: payerUserId,

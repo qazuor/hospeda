@@ -29,6 +29,7 @@ import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
 import type { CoverageNotices } from '../payment/payment-ports';
+import { buildManualReceiptSnapshot, takeReceiptSnapshot } from '../payment/receipt-snapshot';
 import { billingPeriodEnd } from './billing-period-end';
 import { reactivateFromGrace } from './exit-grace.service';
 import { hasOtherLivePrincipal, isLiveSuccessionPredecessor } from './late-payment-conditions';
@@ -243,11 +244,23 @@ export async function registerManualPayment(
             throw error;
         }
         const { payer } = await readReceiptPayer({ tx, userId: subscription.userId });
+        const snapshot = await takeReceiptSnapshot({
+            tx,
+            context: { manualPaymentId: installment.id },
+            build: (savepoint) =>
+                buildManualReceiptSnapshot({
+                    tx: savepoint,
+                    subscription,
+                    priceAt: installment.periodStart,
+                    periodStart: installment.periodStart
+                })
+        });
         const receipt = await issueReceipt({
             tx,
             source: { kind: 'MANUAL_PAYMENT', manualPaymentId: installment.id },
             payer,
-            issuedAt: now
+            issuedAt: now,
+            snapshot
         });
         await tx
             .update(subscriptions)

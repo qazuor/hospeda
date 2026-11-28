@@ -1825,8 +1825,15 @@
     {
       "idx": 260,
       "version": "7",
-      "when": 1795893463128,
-      "tag": "0260_hos2685_direct_email",
+      "when": 1795901649721,
+      "tag": "0260_hos2687_receipt_data_snapshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1795908097034,
+      "tag": "0261_hos2685_direct_email",
       "breakpoints": true
     }
   ]

@@ -22,7 +22,7 @@ const DIRECT_EMAIL_PERMISSIONS = [
     PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE
 ] as const;
 
-/** Exact grants paired with structural migration 0260 (SUPER_ADMIN and ADMIN only). */
+/** Exact grants paired with structural migration 0261 (SUPER_ADMIN and ADMIN only). */
 export const GRANTS: Array<{ role: RoleEnum; permission: PermissionEnum }> = [
     RoleEnum.SUPER_ADMIN,
     RoleEnum.ADMIN
