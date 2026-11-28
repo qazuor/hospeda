@@ -20,7 +20,7 @@
 }
 
 .text {
-    font-size: var(--text-base, 1rem);
+    font-size: var(--text-body, 1rem);
     color: var(--core-muted-foreground);
 }
 
