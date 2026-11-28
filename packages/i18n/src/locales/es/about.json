@@ -1,16 +1,16 @@
 {
     "title": "Quiénes Somos",
-    "description": "Conoce nuestra historia, misión y el equipo detrás de Hospeda. Conectamos viajeros con alojamientos únicos desde 2020.",
+    "description": "Conoce nuestra historia, misión y el equipo detrás de Hospeda. Conectamos viajeros con alojamientos únicos desde 2026.",
     "hero": {
         "heading": "Quiénes Somos",
-        "subheading": "Conectamos viajeros con experiencias de alojamiento únicas desde 2020",
+        "subheading": "Conectamos viajeros con experiencias de alojamiento únicas desde 2026",
         "title": "Conectamos viajeros con el Litoral",
         "tagline": "Nuestra historia",
         "subtitle": "Hospeda nació con la misión de hacer visible la riqueza turística de Concepción del Uruguay y el Litoral Entrerriano."
     },
     "story": {
         "title": "Nuestra Historia",
-        "paragraph1": "Hospeda nació de una pasión compartida por los viajes y la hospitalidad. Fundada en 2020, nuestra plataforma conecta a viajeros de todo el mundo con alojamientos únicos y experiencias auténticas.",
+        "paragraph1": "Hospeda nació de una pasión compartida por los viajes y la hospitalidad. Fundada en 2026, nuestra plataforma conecta a viajeros con alojamientos únicos y experiencias auténticas del Litoral.",
         "paragraph2": "Creemos que cada viaje debe ser una aventura memorable, y que el lugar donde te hospedas juega un papel fundamental en esa experiencia. Por eso, trabajamos incansablemente para ofrecer una amplia variedad de opciones de alojamiento que se adapten a todos los gustos y presupuestos."
     },
     "mission": {
@@ -23,7 +23,7 @@
         },
         "vision": {
             "title": "Nuestra Visión",
-            "content": "Ser la plataforma líder en alojamientos alternativos, promoviendo el turismo sostenible y las experiencias culturales genuinas."
+            "content": "Ser la guía de referencia de la región, hecha con la gente de acá, para que cada vez más visitantes elijan quedarse, comer y salir en el Litoral entrerriano."
         }
     },
     "values": {
@@ -90,10 +90,6 @@
             "community": {
                 "title": "Comunidad",
                 "text": "Fortalecemos el tejido social local apoyando emprendimientos turísticos y generando oportunidades económicas."
-            },
-            "quality": {
-                "title": "Calidad",
-                "text": "Nos comprometemos a ofrecer alojamientos verificados con altos estándares de confort y servicio."
             },
             "sustainability": {
                 "title": "Sustentabilidad",

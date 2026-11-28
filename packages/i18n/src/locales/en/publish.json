@@ -84,7 +84,7 @@
             },
             "item3": {
                 "title": "No fee per enquiry",
-                "desc": "You pay your plan and that's it. No booking or enquiry adds a separate charge."
+                "desc": "You pay your plan (monthly or annual) and that's it. No inquiry adds a separate charge."
             }
         }
     },
@@ -125,8 +125,8 @@
                 "desc": "Change photos, schedules and prices whenever you want, without asking anyone."
             },
             "item3": {
-                "title": "No fee per booking",
-                "desc": "You pay your plan and that's it. No booking or enquiry adds a separate charge."
+                "title": "No commission per inquiry",
+                "desc": "You pay your plan (monthly or annual) and that's it. No inquiry adds a separate charge."
             }
         }
     },

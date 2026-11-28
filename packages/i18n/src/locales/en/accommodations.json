@@ -475,7 +475,11 @@
             },
             "panel": {
                 "title": "Contact the host: {{name}}",
-                "shortcuts": { "whatsapp": "WhatsApp", "phone": "Call", "email": "Email" },
+                "shortcuts": {
+                    "whatsapp": "WhatsApp",
+                    "phone": "Call",
+                    "email": "Email"
+                },
                 "trust": "Your inquiry goes directly to the host. No commission."
             },
             "channels": {
@@ -483,7 +487,11 @@
                 "website": "Website",
                 "social": "Social media"
             },
-            "fields": { "checkIn": "Check-in", "checkOut": "Check-out", "guests": "Guests" },
+            "fields": {
+                "checkIn": "Check-in",
+                "checkOut": "Check-out",
+                "guests": "Guests"
+            },
             "placeholders": {
                 "checkIn": "Choose check-in",
                 "checkOut": "Choose check-out",
@@ -571,7 +579,6 @@
         "checkOut": "Check-out",
         "stars": "stars",
         "reviewsLabel": "reviews",
-        "bookNow": "Book now",
         "quickFacts": {
             "scrollLabel": "Accommodation facts",
             "capacity": "Capacity",
@@ -1132,7 +1139,6 @@
     },
     "emptySuggestion": {
         "viewMap": "View on map",
-        "popular": "Most saved",
         "allDestinations": "Explore destinations"
     },
     "typeChips": {

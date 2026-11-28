@@ -30,7 +30,7 @@
     },
     "featuredAccommodations": {
         "title": "Alojamientos destacados",
-        "description": "Los mejores lugares para hospedarte en la costa del río Uruguay, seleccionados por nuestros usuarios. ",
+        "description": "Lugares para hospedarte, elegidos para vos en la costa del río Uruguay.",
         "accentSubtitle": "Lo mejor del Litoral",
         "emptyState": "No hay alojamientos disponibles en este momento",
         "emptyAction": "Ver todos los alojamientos",
@@ -95,12 +95,11 @@
     "statistics": {
         "title": "Nuestros números",
         "accentSubtitle": "Estadísticas",
-        "subtitle": "La comunidad de turismo más grande del Litoral",
-        "accommodations": "Alojamientos verificados",
+        "subtitle": "Lo que hoy podés encontrar en Hospeda",
+        "accommodations": "Alojamientos publicados",
         "destinations": "Destinos en Entre Ríos",
         "reviews": "Reseñas de viajeros",
-        "posts": "Tipos de experiencias",
-        "experience": "Turistas conectados",
+        "posts": "Notas de viaje",
         "events": "Eventos y actividades"
     },
     "categoryTiles": {
@@ -160,18 +159,10 @@
     "about": {
         "accentSubtitle": "Acerca de nosotros",
         "title": "Los mejores alojamientos e información para tus vacaciones",
-        "description": "Desde 2022, conectamos viajeros con los mejores alojamientos de Concepción del Uruguay y el litoral entrerriano. Nuestro equipo trabaja para que descubras los rincones más auténticos de la región, con información actualizada y experiencias verificadas por nuestra comunidad.",
+        "description": "Desde 2026, conectamos viajeros con los mejores alojamientos de Concepción del Uruguay y el litoral entrerriano. Nuestro equipo trabaja para que descubras los rincones más auténticos de la región, con información actualizada y reseñas moderadas.",
         "experienceBadge": "Descubrí el Litoral",
         "primaryPhotoAlt": "Alojamientos y paisajes del Litoral argentino",
         "travelerPhotoAlt": "Viajeros disfrutando del Litoral entrerriano",
-        "feature1": {
-            "title": "Alojamientos verificados y seguros",
-            "description": "Todos los alojamientos de la plataforma son verificados para garantizar una experiencia de calidad."
-        },
-        "feature2": {
-            "title": "Disponibilidad en tiempo real",
-            "description": "Consultá disponibilidad y reservá al instante, sin intermediarios ni llamadas telefónicas."
-        },
         "cta": "Conocé más sobre nosotros"
     },
     "ownerCta": {
@@ -189,7 +180,7 @@
         },
         "feature3": {
             "title": "Sin comisiones ocultas",
-            "description": "Planes claros con precio fijo mensual. Sin porcentaje por reserva ni sorpresas en la facturación"
+            "description": "Pagás tu plan (mensual o anual) y listo. Sin comisión por consulta ni sorpresas en la facturación"
         },
         "feature4": {
             "title": "Sincronización con Google Calendar",

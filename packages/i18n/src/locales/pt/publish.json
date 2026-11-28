@@ -84,7 +84,7 @@
             },
             "item3": {
                 "title": "Sem comissão por consulta",
-                "desc": "Você paga seu plano e pronto. Nenhuma reserva ou consulta cobra um valor à parte."
+                "desc": "Você paga seu plano (mensal ou anual) e pronto. Nenhuma consulta gera cobrança extra."
             }
         }
     },
@@ -125,8 +125,8 @@
                 "desc": "Você muda fotos, horários e preços quando quiser, sem pedir permissão a ninguém."
             },
             "item3": {
-                "title": "Sem comissão por reserva",
-                "desc": "Você paga seu plano e pronto. Nenhuma reserva ou consulta cobra um valor à parte."
+                "title": "Sem comissão por consulta",
+                "desc": "Você paga seu plano (mensal ou anual) e pronto. Nenhuma consulta gera cobrança extra."
             }
         }
     },

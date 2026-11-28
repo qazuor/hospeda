@@ -150,8 +150,8 @@
                 "desc": "Upload photos, description and hours from a simple dashboard. Edit anytime."
             },
             "item3": {
-                "title": "Flat price, no commissions",
-                "desc": "Pay one fixed monthly amount. No booking or inquiry is charged a separate commission."
+                "title": "No commission per inquiry",
+                "desc": "You pay your plan (monthly or annual) and that's it. No inquiry is charged a separate commission."
             }
         },
         "howItWorks": {
@@ -181,7 +181,7 @@
             "trial_other": "{{count}} days free trial",
             "feature1": "1 published experience listing",
             "feature2": "Presence in the Hospeda catalog",
-            "feature3": "No commission on bookings or inquiries",
+            "feature3": "No commission per inquiry",
             "cta": "Get started",
             "unavailable": "We couldn't load the price right now. Please try again later."
         },
@@ -189,9 +189,9 @@
             "tagline": "Have questions?",
             "title": "Frequently asked questions",
             "q1": "How much does it cost to list my experience on Hospeda?",
-            "a1_one": "One fixed monthly payment, with a {{count}}-day free trial. No commission on bookings or inquiries.",
-            "a1_other": "One fixed monthly payment, with a {{count}}-day free trial. No commission on bookings or inquiries.",
-            "a1NoTrial": "One fixed monthly payment. No commission on bookings or inquiries.",
+            "a1_one": "You pay your plan (monthly or annual), with a {{count}}-day free trial. No commission per inquiry.",
+            "a1_other": "You pay your plan (monthly or annual), with a {{count}}-day free trial. No commission per inquiry.",
+            "a1NoTrial": "You pay your plan (monthly or annual). No commission per inquiry.",
             "q2": "Is there a minimum commitment?",
             "a2": "No. You can cancel your subscription anytime from your account.",
             "q3": "How many listings can I publish?",

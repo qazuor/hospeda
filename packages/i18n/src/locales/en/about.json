@@ -1,29 +1,29 @@
 {
     "title": "About Us",
-    "description": "Learn about our story, mission, and the team behind Hospeda. We've been connecting travelers with unique accommodations since 2020.",
+    "description": "Learn about our story, mission, and the team behind Hospeda. We've been connecting travelers with unique accommodations since 2026.",
     "hero": {
         "heading": "About Us",
-        "subheading": "Connecting travelers with unique accommodation experiences since 2020",
+        "subheading": "Connecting travelers with unique accommodation experiences since 2026",
         "title": "Connecting travelers with the Litoral",
         "tagline": "Our story",
         "subtitle": "Hospeda was born with the mission of showcasing the tourism riches of Concepción del Uruguay and the Entre Ríos Litoral."
     },
     "story": {
         "title": "Our Story",
-        "paragraph1": "Hospeda was born from a shared passion for travel and hospitality. Founded in 2020, our platform connects travelers from around the world with unique accommodations and authentic experiences.",
+        "paragraph1": "Hospeda was born from a shared passion for travel and hospitality. Founded in 2026, our platform connects travelers with unique accommodations and authentic experiences in the Litoral region.",
         "paragraph2": "We believe every trip should be a memorable adventure, and that where you stay plays a key role in that experience. That's why we work tirelessly to offer a wide variety of accommodation options to suit every taste and budget."
     },
     "mission": {
         "title": "Mission & Vision",
         "tagline": "Our mission",
-        "text": "We connect property owners of tourist accommodations with travelers looking for authentic experiences in the Entre Ríos Litoral, Argentina. No hidden fees, with simple tools to manage your property.",
+        "text": "We connect property owners of tourist accommodations with travelers looking for authentic experiences in the Litoral of Entre Ríos, Argentina. No hidden fees, with simple tools to manage your property.",
         "mission": {
             "title": "Our Mission",
             "content": "To foster authentic connections between travelers and hosts, creating unique accommodation experiences that enrich the lives of both."
         },
         "vision": {
             "title": "Our Vision",
-            "content": "To be the leading platform for alternative accommodations, promoting sustainable tourism and genuine cultural experiences."
+            "content": "To be the region's reference guide, made with the people who live here, so that more and more visitors choose to stay, eat and go out in the Litoral of Entre Ríos."
         }
     },
     "values": {
@@ -90,10 +90,6 @@
             "community": {
                 "title": "Community",
                 "text": "We strengthen the local social fabric by supporting tourism ventures and generating economic opportunities."
-            },
-            "quality": {
-                "title": "Quality",
-                "text": "We are committed to offering verified accommodations with high standards of comfort and service."
             },
             "sustainability": {
                 "title": "Sustainability",
