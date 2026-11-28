@@ -1,0 +1,2879 @@
+{
+  "version": "1.0",
+  "specRef": "HOS-2674",
+  "title": "Visible AI quota balance, calendar month in Argentina time, and owner quota alerts",
+  "created": "2026-11-28T23:04:04.000Z",
+  "tasks": [
+    {
+      "id": "T-001",
+      "title": "Add @repo/utils workspace dependency to @repo/ai-core",
+      "description": "Add `\"@repo/utils\": \"workspace:*\"` to packages/ai-core/package.json (spec 7.1; internal dep, no cycle: utils depends only on config+logger). Update pnpm-lock.yaml with `CI=true pnpm install --lockfile-only` at implementation time. Owner/reviewer OK is required for the new dependency (pattern change, see Internal Review Notes pass 2). ACs: none (enabler). Tests: `pnpm --filter @repo/ai-core typecheck` resolves `import { getLocalMonthWindow } from '@repo/utils'`; no cycle reported by check-no-cycles/madge if the repo has it. Files: packages/ai-core/package.json, pnpm-lock.yaml.",
+      "status": "pending",
+      "complexity": 1,
+      "blockedBy": [],
+      "blocks": [
+        "T-004"
+      ],
+      "subtasks": [
+        {
+          "title": "Add workspace dependency",
+          "completed": false
+        },
+        {
+          "title": "Refresh lockfile only",
+          "completed": false
+        },
+        {
+          "title": "Confirm no dependency cycle",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "deps",
+        "grp:ai-core"
+      ],
+      "phase": "setup",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-002",
+      "title": "Add resolveAiQuotaThreshold and AI_QUOTA_NEAR_LIMIT_RATIO to @repo/utils",
+      "description": "Create packages/utils/src/ai-quota-threshold.ts exporting `AI_QUOTA_NEAR_LIMIT_RATIO = 0.8` and pure RO-RO `resolveAiQuotaThreshold({ used, limit }): { threshold: 80 | 100 | null }` (spec 7.5: limit unlimited (isUnlimitedLimit, UNLIMITED_LIMIT_VALUE) or <= 0 -> null; used >= limit -> 100; used >= ceil(0.8*limit) -> 80; else null). Export from the package barrel. JSDoc on exports. Single source for the web near-limit style and the email. ACs: AC-6.1, AC-6.3, AC-6.6, spec 4.1 near-limit state. Tests (packages/utils/test/ai-quota-threshold.test.ts): limit 50 -> used 39 null, 40 -> 80, 49 -> 80, 50 -> 100, 51 -> 100; limit 1 -> 0 null, 1 -> 100; limit 4 -> 3 null (ceil(3.2)=4), 4 -> 100; limit 0 null; unlimited sentinel and Infinity null.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-030",
+        "T-039",
+        "T-053"
+      ],
+      "subtasks": [
+        {
+          "title": "Implement helper + constant",
+          "completed": false
+        },
+        {
+          "title": "Export from barrel",
+          "completed": false
+        },
+        {
+          "title": "Unit tests for edge limits",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "utils",
+        "grp:shared",
+        "AC-6.1",
+        "AC-6.3",
+        "AC-6.6"
+      ],
+      "phase": "setup",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-003",
+      "title": "Add AiUsage* Zod schemas to @repo/schemas",
+      "description": "Create packages/schemas/src/entities/ai/ai-usage-balance.schema.ts with AiQuotaBalanceSchema (discriminated union unlimited|metered, remaining clamped), AiUsageScopeSchema, AiUsageQuerySchema, AiUsagePeriodSchema (timeZone literal 'America/Argentina/Buenos_Aires'), AiOwnerChatUsageSchema, AiUsageResponseSchema + inferred types; export from the `ai` barrel. Reuse existing LimitKeyEnum values for limitKey if it is z-enum compatible (check; otherwise keep the three literals). ACs: AC-2.4 (remaining never negative), AC-7.4 (unlimited shape). Tests (packages/schemas/test/entities/ai/ai-usage-balance.schema.test.ts): valid/invalid for each variant; negative used/remaining rejected; unknown scope rejected; response with tourist-only and owner-only parses; the timeZone literal equals MARKET_TIMEZONE from @repo/utils.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [],
+      "blocks": [
+        "T-018",
+        "T-021",
+        "T-035"
+      ],
+      "subtasks": [
+        {
+          "title": "Write schemas and types",
+          "completed": false
+        },
+        {
+          "title": "Barrel export",
+          "completed": false
+        },
+        {
+          "title": "Check LimitKeyEnum reuse",
+          "completed": false
+        },
+        {
+          "title": "Schema tests incl. MARKET_TIMEZONE equality",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "schemas",
+        "grp:endpoint",
+        "AC-2.4",
+        "AC-7.4"
+      ],
+      "phase": "setup",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-004",
+      "title": "Add getQuotaMonthRange (Argentina calendar month) to ai-core month-range",
+      "description": "In packages/ai-core/src/usage/reporting/month-range.ts add `getQuotaMonthRange({ now }): { monthStart, monthEnd }` delegating to `getLocalMonthWindow({ instant: now })` from @repo/utils and mapping nextMonthStart -> monthEnd. Export from reporting/index.ts, usage/index.ts and the @repo/ai-core root. Keep integer arithmetic only (scripts/check-local-date-math.sh must stay green: no setMonth). Update month-range.ts module JSDoc (old 'calendar-month UTC owner-approved 2026-06-04' superseded for quotas by HOS-2674 D-2). ACs: AC-1.1..AC-1.4, AC-T-1, AC-T-2. Tests (packages/ai-core/test/usage/reporting/month-range.test.ts): 2026-11-30T23:30-03:00 -> monthStart 2026-11-01T03:00Z, monthEnd 2026-12-01T03:00Z; 2026-12-01T00:30-03:00 -> December; exact 2026-12-01T03:00:00.000Z belongs to December and 02:59:59.999Z to November; year rollover 2026-12-31T22:00-03:00 -> monthEnd 2027-01-01T03:00Z; leap Feb 2028-02-29T23:59-03:00 -> February. Run bash scripts/check-local-date-math.sh.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-001"
+      ],
+      "blocks": [
+        "T-005",
+        "T-006",
+        "T-007",
+        "T-019",
+        "T-029"
+      ],
+      "subtasks": [
+        {
+          "title": "Implement and export getQuotaMonthRange",
+          "completed": false
+        },
+        {
+          "title": "Update module JSDoc with D-2 decision",
+          "completed": false
+        },
+        {
+          "title": "Boundary unit tests",
+          "completed": false
+        },
+        {
+          "title": "Run check-local-date-math.sh",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "AC-1.1",
+        "AC-1.2",
+        "AC-1.3",
+        "AC-1.4",
+        "AC-T-1",
+        "AC-T-2"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-005",
+      "title": "Add TZ-matrix test proving the quota month is process-timezone independent",
+      "description": "Add a describe.each over process.env.TZ in ['UTC','America/Argentina/Buenos_Aires'] (or a test-script matrix; restore TZ after each) to packages/ai-core/test/usage/reporting/month-range.test.ts running the AC-1.1..AC-1.4 instants and asserting identical results. ACs: AC-1.6. Tests: this is the test; assert > 0 cases ran for each TZ.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-004"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "TZ-forcing describe.each",
+          "completed": false
+        },
+        {
+          "title": "Assert identical outputs",
+          "completed": false
+        },
+        {
+          "title": "Restore env after tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "AC-1.6"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-006",
+      "title": "Switch getMonthlyCallCount to getQuotaMonthRange",
+      "description": "In packages/ai-core/src/usage/reporting/monthly-call-count.ts replace the getUTCFullYear/getUTCMonth + getUtcMonthRange block with getQuotaMonthRange({ now }); update the module JSDoc to record HOS-2674 D-2. Every metered route (chat, search, text_improve, translate, faq_draft, accommodation_import, metered-translation, listing-translation-state) follows automatically. ACs: AC-1.5. Tests (packages/ai-core/test/usage/reporting/monthly-call-count.test.ts): storage mock receives the exact AR-window instants (2026-11-01T03:00Z / 2026-12-01T03:00Z) for now in November and at the 02:59:59.999Z / 03:00:00.000Z boundary.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-004"
+      ],
+      "blocks": [
+        "T-008",
+        "T-011"
+      ],
+      "subtasks": [
+        {
+          "title": "Swap month computation",
+          "completed": false
+        },
+        {
+          "title": "JSDoc decision note",
+          "completed": false
+        },
+        {
+          "title": "Storage-mock test with exact instants",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "AC-1.5"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-007",
+      "title": "Move operator cost ceiling and admin usage reporting to the quota month (D-2b)",
+      "description": "packages/ai-core/src/usage/ceiling.ts (~:263) and packages/ai-core/src/usage/reporting/usage-reporting.ts switch from getUtcMonthRange to getQuotaMonthRange so all AI windows share one month (owner decision D-2b; accepted 3h edge vs provider invoicing). Admin UI/copy stay out of scope, only the period changes. Update existing tests of both modules. ACs: D-2b (spec 7.1). Tests: ceiling and usage-reporting tests assert AR-window boundaries (row at 2026-12-01T01:00Z still in November; 2026-12-01T03:00Z in December); existing tests updated, not deleted.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-004"
+      ],
+      "blocks": [
+        "T-008",
+        "T-057"
+      ],
+      "subtasks": [
+        {
+          "title": "Switch ceiling.ts",
+          "completed": false
+        },
+        {
+          "title": "Switch usage-reporting.ts",
+          "completed": false
+        },
+        {
+          "title": "Update/extend their tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "D-2b"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-008",
+      "title": "Remove getUtcMonthRange and dead UTC-month exports from ai-core",
+      "description": "After the two switches, grep packages/ai-core (src + tests) and apps/api for remaining callers of getUtcMonthRange (known importers: usage/index.ts, usage/reporting/index.ts, ceiling.ts, usage-reporting.ts, monthly-call-count.ts, storage/usage.queries.ts). Remove the function and its re-exports if no caller remains; otherwise list the caller and ask. Also inspect storage/usage.queries.ts which matched `getUTCMonth`. ACs: D-2b. Tests: typecheck of @repo/ai-core and apps/api; old getUtcMonthRange unit tests removed or ported to getQuotaMonthRange.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-006",
+        "T-007"
+      ],
+      "blocks": [
+        "T-057",
+        "T-061"
+      ],
+      "subtasks": [
+        {
+          "title": "Grep remaining callers",
+          "completed": false
+        },
+        {
+          "title": "Remove function and re-exports",
+          "completed": false
+        },
+        {
+          "title": "Fix/port tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "D-2b"
+      ],
+      "phase": "cleanup",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-009",
+      "title": "Support `features` (feature IN) in countAiUsageForUserFeatureMonth",
+      "description": "In packages/ai-core/src/storage/usage.queries.ts change CountAiUsageForUserFeatureMonthInput `feature: string` to `features: readonly [string, ...string[]]` and use `feature IN (...)` with the same sql.join pattern as `statuses` (~:445-450). Keep buildConditions for the period; add the feature condition separately (or extend buildConditions) so other callers stay unchanged. Keep the keyedBy 'consumer' rule: consumer_user_id = X OR (consumer_user_id IS NULL AND user_id = X) (HOS-2095). Migrate in-file callers. ACs: AC-2.1, AC-2.2. Tests (unit, packages/ai-core/test/storage): generated SQL/params include all features; empty tuple rejected at type level (ts-expect-error test); single-feature behaviour unchanged.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [],
+      "blocks": [
+        "T-010",
+        "T-011",
+        "T-059"
+      ],
+      "subtasks": [
+        {
+          "title": "Change input type to non-empty tuple",
+          "completed": false
+        },
+        {
+          "title": "IN condition via sql.join",
+          "completed": false
+        },
+        {
+          "title": "Keep consumer/legacy branches",
+          "completed": false
+        },
+        {
+          "title": "Migrate in-file callers + unit tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "AC-2.1",
+        "AC-2.2"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-010",
+      "title": "DB integration tests for multi-feature counting",
+      "description": "Add integration tests (real DB) for countAiUsageForUserFeatureMonth: features IN over chat/chat_venue/chat_experience; status filter (success+fallback counted, error/quota_exceeded excluded); consumer branch; legacy consumer_user_id IS NULL AND user_id = X counted; rows where the tourist is only user_id (owner-billed) excluded with keyedBy 'consumer'; keyedBy 'user' for owner counts. ACs: AC-2.1 (4+3+2 = 9), AC-2.2, AC-2.3. Tests: these tests; do not rely on isDbAvailable skipping silently, assert the executed test count > 0.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-009"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Seed rows across features/statuses",
+          "completed": false
+        },
+        {
+          "title": "Assert each branch",
+          "completed": false
+        },
+        {
+          "title": "Guard against silent skip",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "AC-2.1",
+        "AC-2.2",
+        "AC-2.3"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-011",
+      "title": "Replace `feature` with `features` in GetMonthlyCallCountInput and migrate callers",
+      "description": "packages/ai-core/src/usage/reporting/monthly-call-count.ts: GetMonthlyCallCountInput gets `features` (non-empty readonly tuple) and the old `feature` is REMOVED (one shape only, spec 7.2). Migrate the 2 ai-core call sites, the gate in apps/api/src/utils/listing-access/ai-quota-gate.ts (temporary `[args.feature]` until the countFeatures task), metered-translation.ts and listing-translation-state.ts, plus all tests/mocks. ACs: AC-2.1 plumbing. Tests: monthly-call-count tests assert `features` is forwarded to storage; all touched callers' existing tests pass.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-006",
+        "T-009"
+      ],
+      "blocks": [
+        "T-013",
+        "T-019",
+        "T-030"
+      ],
+      "subtasks": [
+        {
+          "title": "Change input shape",
+          "completed": false
+        },
+        {
+          "title": "Migrate ai-core call sites",
+          "completed": false
+        },
+        {
+          "title": "Migrate apps/api callers temporarily to [feature]",
+          "completed": false
+        },
+        {
+          "title": "Update mocks/tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "ai-core",
+        "grp:ai-core",
+        "AC-2.1"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-012",
+      "title": "Add TOURIST_CHAT_QUOTA_FEATURES and relocate OWNER_CHAT_LIMIT_BY_ENTITY_TYPE",
+      "description": "In apps/api/src/utils/listing-access/ai-quota-catalog.ts add `TOURIST_CHAT_QUOTA_FEATURES = ['chat','chat_venue','chat_experience'] as const satisfies readonly AiFeature[]` and move OWNER_CHAT_LIMIT_BY_ENTITY_TYPE out of chat.ts into this file (single map for gate and endpoint). Update chat.ts import. ACs: AC-2.1, AC-2.3. Tests: unit test asserting TOURIST_CHAT_QUOTA_FEATURES equals new Set(Object.values(CHAT_FEATURE_BY_ENTITY_TYPE)) (fails if a fourth chat vertical appears).",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-013",
+        "T-019"
+      ],
+      "subtasks": [
+        {
+          "title": "Add constant",
+          "completed": false
+        },
+        {
+          "title": "Move owner limit map",
+          "completed": false
+        },
+        {
+          "title": "Fix imports",
+          "completed": false
+        },
+        {
+          "title": "Equality unit test",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:gates",
+        "AC-2.1",
+        "AC-2.3"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-013",
+      "title": "Add countFeatures to evaluateAiQuota and enforceAiQuota",
+      "description": "apps/api/src/utils/listing-access/ai-quota-gate.ts: add optional `countFeatures?: readonly AiFeature[]` (defaults to [args.feature]) to evaluateAiQuota and enforceAiQuota and pass it as `features` to getMonthlyCallCount. `feature` keeps meaning 'feature recorded on the quota_exceeded row'; countFeatures means 'features summed'. ACs: AC-2.1, AC-2.3. Tests (apps/api/test/utils/listing-access): default behaviour unchanged; countFeatures sums across features; quota_exceeded row still records `feature`; currentCount in the thrown details is the summed count.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-011",
+        "T-012"
+      ],
+      "blocks": [
+        "T-014"
+      ],
+      "subtasks": [
+        {
+          "title": "Add optional countFeatures",
+          "completed": false
+        },
+        {
+          "title": "Default to [feature]",
+          "completed": false
+        },
+        {
+          "title": "Forward to getMonthlyCallCount",
+          "completed": false
+        },
+        {
+          "title": "Gate unit tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:gates",
+        "AC-2.1",
+        "AC-2.3"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-014",
+      "title": "Unify the tourist chat gate in chat.ts and document gate order",
+      "description": "apps/api/src/routes/ai/protected/chat.ts (~:198-224): tourist gate passes `countFeatures: TOURIST_CHAT_QUOTA_FEATURES`; owner gate unchanged per vertical. Add a code comment at the owner gate stating it MUST run before the tourist gate (AC-5.3). ACs: AC-2.1, AC-2.2, AC-2.3, AC-2.4. Tests (apps/api chat route/gate tests): 4 chat + 3 chat_venue + 2 chat_experience at limit 10 -> allowed, next after 10 -> 403 LIMIT_REACHED with details limitKey 'max_ai_chat_consumer_per_month', currentCount 10, maxAllowed 10; owner-billed rows not counted; owner gate counts only chat_venue rows for a venue; transition case 10 chat + 10 chat_venue at limit 10 -> refused with clamped counts.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-013"
+      ],
+      "blocks": [
+        "T-015",
+        "T-022",
+        "T-023",
+        "T-032"
+      ],
+      "subtasks": [
+        {
+          "title": "Pass countFeatures to tourist gate",
+          "completed": false
+        },
+        {
+          "title": "Gate-order comment",
+          "completed": false
+        },
+        {
+          "title": "Cross-vertical sum test",
+          "completed": false
+        },
+        {
+          "title": "Owner per-vertical and transition tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:gates",
+        "AC-2.1",
+        "AC-2.2",
+        "AC-2.3",
+        "AC-2.4",
+        "AC-5.3"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-015",
+      "title": "Use ownerLimitReached message key at the owner gate",
+      "description": "chat.ts:209 `limitMessage: 'accommodations.aiChat.ownerLimitReached'` replacing the literal Spanish text. Shared key for accommodation, venue and experience (ownerLimitReached is not in VERTICAL_SPECIFIC_KEYS; verify). Details unchanged (limitKey, currentCount, maxAllowed). Update apps/api/docs/error-contract.md only if it quotes the old text. ACs: AC-5.1, AC-5.4. Tests: owner at max_ai_chat_per_month -> 403 LIMIT_REACHED, message 'accommodations.aiChat.ownerLimitReached', details.limitKey 'max_ai_chat_per_month'; same for venue (max_ai_chat_venue_per_month) and experience (max_ai_chat_experience_per_month).",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-014"
+      ],
+      "blocks": [
+        "T-016"
+      ],
+      "subtasks": [
+        {
+          "title": "Swap literal for key",
+          "completed": false
+        },
+        {
+          "title": "Verify not vertical-specific",
+          "completed": false
+        },
+        {
+          "title": "Three-vertical refusal tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:owner-refusal",
+        "AC-5.1",
+        "AC-5.4"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-016",
+      "title": "Test gate order: owner refusal never touches the tourist balance",
+      "description": "Add a test that after an owner-gate refusal (a) the tourist gate was not evaluated (spy on evaluateAiQuota/enforceAiQuota second call) and (b) the tourist counted rows are unchanged (the quota_exceeded row is excluded by status). Guards a future reorder of the gates. ACs: AC-5.3. Tests: this is the test (apps/api chat gate tests).",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-015"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Spy on tourist gate",
+          "completed": false
+        },
+        {
+          "title": "Assert tourist count unchanged",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:owner-refusal",
+        "AC-5.3"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-017",
+      "title": "Add ownerLimitReached and ownerLimitConsultCta keys (es/en/pt)",
+      "description": "Add accommodations.aiChat.ownerLimitReached (vertical-neutral 'ficha': es «Esta ficha alcanzó su límite de consultas de IA de este mes. Podés escribirle directamente desde Consultar.») and ownerLimitConsultCta («Consultar») to packages/i18n/src/locales/{es,en,pt}/accommodations.json with human en/pt translations (not machine-marked). Keep key sets identical. Confirm `accommodations.aiChat` is in CLIENT_I18N_KEY_PREFIXES (apps/web test/lib/i18n-client-namespaces.guard.test.ts). ACs: AC-5.1, AC-5.2, AC-5.5. Tests: i18n structure/parity guards and the client-namespace guard pass.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-042"
+      ],
+      "subtasks": [
+        {
+          "title": "es keys",
+          "completed": false
+        },
+        {
+          "title": "en keys",
+          "completed": false
+        },
+        {
+          "title": "pt keys",
+          "completed": false
+        },
+        {
+          "title": "Run parity + client-namespace guards",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "i18n",
+        "grp:owner-refusal",
+        "AC-5.1",
+        "AC-5.2",
+        "AC-5.5"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-018",
+      "title": "Add toAiQuotaBalance pure helper",
+      "description": "Create apps/api/src/services/ai-quota-balance.ts with RO-RO `toAiQuotaBalance({ used, limit }): AiQuotaBalance`: unlimited when isUnlimitedLimit (or 'Infinity' encoding); otherwise metered with remaining = max(0, limit - used). ACs: AC-2.4, AC-7.4. Tests (apps/api/test/services/ai-quota-balance.test.ts): sentinel and Infinity -> unlimited; limit 0 -> metered limit 0 remaining 0; used > limit -> remaining 0; normal case.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-003"
+      ],
+      "blocks": [
+        "T-019"
+      ],
+      "subtasks": [
+        {
+          "title": "Implement helper",
+          "completed": false
+        },
+        {
+          "title": "Unit tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:endpoint",
+        "AC-2.4",
+        "AC-7.4"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-019",
+      "title": "Implement readAiQuotaBalances for scope=tourist",
+      "description": "In apps/api/src/services/ai-quota-balance.ts add `readAiQuotaBalances({ userId, scope, now, ports })` (RO-RO, injected ports) tourist branch: read ports.effectiveSet({ userId, vertical: TOURIST }) ONCE; chat = getMonthlyCallCount({ features: TOURIST_CHAT_QUOTA_FEATURES, keyedBy: 'consumer' }) vs max_ai_chat_consumer_per_month (absent -> 0); search = features ['search'], keyedBy 'user' vs max_ai_search_per_month; period from getQuotaMonthRange. Uses the SAME count and limit functions as the gates (single-source property). ACs: AC-2.1, AC-3.1, AC-4.1. Tests: 3 used of 10 -> remaining 7; search 5 of 20 -> remaining 15; unlimited search -> kind unlimited with used; one effective-set read; period startsAt/resetsAt equal the AR window.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-018",
+        "T-011",
+        "T-012",
+        "T-004"
+      ],
+      "blocks": [
+        "T-020"
+      ],
+      "subtasks": [
+        {
+          "title": "Tourist chat balance",
+          "completed": false
+        },
+        {
+          "title": "Tourist search balance",
+          "completed": false
+        },
+        {
+          "title": "Period mapping",
+          "completed": false
+        },
+        {
+          "title": "Port-injected unit tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:endpoint",
+        "AC-2.1",
+        "AC-3.1",
+        "AC-4.1"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-020",
+      "title": "Implement readAiQuotaBalances for scope=owner",
+      "description": "Owner branch: for accommodation, venue and experience read the effective set, and when resolveEntitlementStep allows `ai_chat` count CHAT_FEATURE_BY_ENTITY_TYPE[v] keyedBy 'user' against OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[v]; otherwise omit that vertical from the array. ACs: AC-7.1, AC-7.2 (data), AC-7.5. Tests: entitled accommodation 12 of 50 -> metered remaining 38; venue-only entitled returns one entry; non-entitled vertical absent; unlimited owner limit -> unlimited.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-019"
+      ],
+      "blocks": [
+        "T-021"
+      ],
+      "subtasks": [
+        {
+          "title": "Entitlement check per vertical",
+          "completed": false
+        },
+        {
+          "title": "Owner count per vertical",
+          "completed": false
+        },
+        {
+          "title": "Omit non-entitled",
+          "completed": false
+        },
+        {
+          "title": "Unit tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:endpoint",
+        "AC-7.1",
+        "AC-7.5"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-021",
+      "title": "Add GET /protected/users/me/ai-usage route",
+      "description": "Create apps/api/src/routes/user/protected/ai-usage.ts via createProtectedRoute (requestQuery AiUsageQuerySchema.shape, responseSchema AiUsageResponseSchema, emailUnverifiedOperation 'READ_OWN'), mirroring effective-set.ts; mount in routes/user/protected/index.ts next to protectedGetMyEffectiveSetRoute. Confirm the protected tier sends Cache-Control private/no-store (add if not). Handler is thin: getActorFromContext -> readAiQuotaBalances -> ResponseFactory; errors follow apps/api/docs/error-contract.md order (401, 400, 500 without echoing the message, R1b). No PermissionEnum (own data). ACs: AC-3.1, AC-7.1. Tests (apps/api/test/routes/user/protected/ai-usage.test.ts): 401 no session and guest actor; 400 for missing/invalid scope; scope=tourist shape with rows across the 3 chat features + search; scope=owner only entitled verticals; unlimited serialization; 500 with generic message when the effective-set port throws; Cache-Control header.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-020",
+        "T-003"
+      ],
+      "blocks": [
+        "T-022",
+        "T-062"
+      ],
+      "subtasks": [
+        {
+          "title": "Route definition and mount",
+          "completed": false
+        },
+        {
+          "title": "Cache-Control check",
+          "completed": false
+        },
+        {
+          "title": "Auth/validation tests",
+          "completed": false
+        },
+        {
+          "title": "Shape and error tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:endpoint",
+        "AC-3.1",
+        "AC-7.1"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-022",
+      "title": "Endpoint/gate parity integration test (R-7)",
+      "description": "Seed 9 counted rows across the 3 chat features at limit 10: endpoint reports remaining 1 and the gate allows; seed 1 more: endpoint reports remaining 0 and the gate refuses with currentCount 10. Guarantees counter and gate cannot diverge. ACs: R-7, AC-2.1. Tests: this test (real DB; assert test count > 0).",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-021",
+        "T-014"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Seed 9 rows",
+          "completed": false
+        },
+        {
+          "title": "Assert allow + remaining 1",
+          "completed": false
+        },
+        {
+          "title": "Seed 10th and assert refuse + remaining 0",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:endpoint",
+        "R-7",
+        "AC-2.1"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-023",
+      "title": "Test owner chatting on own listing consumes both counts (AC-T-6)",
+      "description": "Add an API test: an owner chatting on their own listing writes one ai_usage row (user_id = consumer_user_id = owner) that increments BOTH their owner count and their tourist count by 1. No special-casing (R-5, consistent with HOS-2095). ACs: AC-T-6. Tests: this test.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-014"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Chat as owner on own listing",
+          "completed": false
+        },
+        {
+          "title": "Assert both counts +1",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:gates",
+        "AC-T-6",
+        "R-5"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-024",
+      "title": "Add AI_CHAT_QUOTA_THRESHOLD notification type, payload and TRANSACTIONAL category",
+      "description": "packages/notifications/src/types/notification.types.ts: NotificationType.AI_CHAT_QUOTA_THRESHOLD = 'ai_chat_quota_threshold' + AiChatQuotaThresholdPayload `{ vertical, threshold, used, limit, resetsAt, monthLabel }`; NOTIFICATION_CATEGORY_MAP entry TRANSACTIONAL with a comment explaining why it is not a reminder (tourists are being or about to be turned away from the owner's own listing). ACs: AC-6.9. Tests: category map test asserts TRANSACTIONAL; every NotificationType has a category (existing exhaustiveness test); createOutboxOptOutReader returns not-opted-out for an owner with reminders off.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-025",
+        "T-026",
+        "T-029"
+      ],
+      "subtasks": [
+        {
+          "title": "Enum member",
+          "completed": false
+        },
+        {
+          "title": "Payload type",
+          "completed": false
+        },
+        {
+          "title": "Category entry + rationale comment",
+          "completed": false
+        },
+        {
+          "title": "Category/opt-out tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "notifications",
+        "grp:emails",
+        "AC-6.9"
+      ],
+      "phase": "setup",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-025",
+      "title": "Add subject builder variants for the quota email (80 and 100)",
+      "description": "packages/notifications/src/utils/subject-builder.ts: subject for AI_CHAT_QUOTA_THRESHOLD with two variants (80, 100), vertical named in human words (alojamiento/local/experiencia). Spanish like other owner outbox mails. ACs: AC-6.10. Tests: subject builder tests for both thresholds x 3 verticals; no raw keys.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-024"
+      ],
+      "blocks": [
+        "T-027"
+      ],
+      "subtasks": [
+        {
+          "title": "Subject variants",
+          "completed": false
+        },
+        {
+          "title": "Vertical wording",
+          "completed": false
+        },
+        {
+          "title": "Tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "notifications",
+        "grp:emails",
+        "AC-6.10"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-026",
+      "title": "Create React Email template for the AI quota threshold mail",
+      "description": "New template under packages/notifications/src/templates/ (new `ai/` folder, or next to subscription/plan-downgrade-limit-warning.tsx) using the HOS-2565 user layout. Content: vertical in human words, `used` of `limit`, states it is a calendar month and the reset date formatted with MARKET_TIMEZONE; threshold 100 also says tourists can still write via Consultar; CTA to the owner plans page of that vertical. ACs: AC-6.10. Tests: render tests for 80 and 100 snapshot key strings (mes calendario, reset date, Consultar sentence only at 100, plans link present).",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-024"
+      ],
+      "blocks": [
+        "T-027",
+        "T-058"
+      ],
+      "subtasks": [
+        {
+          "title": "Template component",
+          "completed": false
+        },
+        {
+          "title": "80 vs 100 copy",
+          "completed": false
+        },
+        {
+          "title": "Plans CTA",
+          "completed": false
+        },
+        {
+          "title": "Render tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "notifications",
+        "grp:emails",
+        "AC-6.10"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-027",
+      "title": "Register the outbox renderer for ai_chat_quota_threshold",
+      "description": "packages/notifications/src/services/outbox/: new renderer file registered by template id in email-outbox-renderers.ts, following trial-campaign-renderers.tsx:83-88 (template id IS a NotificationType so createOutboxOptOutReader applies the category). Resolve the plans path using the existing account-listing-paths.ts helper in the same folder (see ambiguity: web resolveSubscriptionPlansPathForAudience is not reachable from this package). Dates use MARKET_TIMEZONE. ACs: AC-6.9, AC-6.10. Tests: renderer renders 80 and 100 for each vertical; registration present; owner with reminders opted out is still sent.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-025",
+        "T-026"
+      ],
+      "blocks": [
+        "T-028"
+      ],
+      "subtasks": [
+        {
+          "title": "Renderer",
+          "completed": false
+        },
+        {
+          "title": "Register by template id",
+          "completed": false
+        },
+        {
+          "title": "Plans path per vertical",
+          "completed": false
+        },
+        {
+          "title": "Tests per vertical/threshold",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "notifications",
+        "grp:emails",
+        "AC-6.9",
+        "AC-6.10"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-028",
+      "title": "Add notification catalog entry and layout declaration",
+      "description": "Add the catalog entry with scenarios `80` and `100` for each vertical label plus the layout declaration the catalog/layout guard tests require. Tests: the catalog and layout guard tests pass (they fail without these entries).",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-027"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Catalog scenarios",
+          "completed": false
+        },
+        {
+          "title": "Layout declaration",
+          "completed": false
+        },
+        {
+          "title": "Run catalog/layout guards",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "notifications",
+        "grp:emails"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-029",
+      "title": "Build the quota-threshold dedup key helper",
+      "description": "In apps/api/src/services/ai-quota-threshold/ add a pure builder: buildEmailDedupKey({ recipient: ownerId, template: NotificationType.AI_CHAT_QUOTA_THRESHOLD, occurrence: buildScheduleOccurrence({ subjectKind: 'aiquota', subjectId: vertical, milestone: `${threshold}-${limit}`, targetDate: monthLabel }) }) with monthLabel from getLocalMonthWindow(...).monthLabel (YYYY-MM-DD). Verify the characters buildScheduleOccurrence allows in milestone (no ':' in subjectKind). ACs: AC-6.1, AC-6.4, AC-6.4b (limit in key re-arms). Tests: same owner/vertical/threshold/month/limit -> same key; different month, vertical, threshold or limit -> different key; key for limit 200 unaffected by a later limit-500 key.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-024",
+        "T-004"
+      ],
+      "blocks": [
+        "T-030"
+      ],
+      "subtasks": [
+        {
+          "title": "Verify allowed milestone characters",
+          "completed": false
+        },
+        {
+          "title": "Implement builder",
+          "completed": false
+        },
+        {
+          "title": "Uniqueness/stability tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:emails",
+        "AC-6.1",
+        "AC-6.4",
+        "AC-6.4b"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-030",
+      "title": "Implement enqueueOwnerAiQuotaThresholdNotice (happy path)",
+      "description": "Create apps/api/src/services/ai-quota-threshold/ai-quota-threshold-notice.ts `enqueueOwnerAiQuotaThresholdNotice({ ownerId, vertical, feature, limit, now }, ports?)`: count via getMonthlyCallCount (features [feature], keyedBy 'user'), threshold via resolveAiQuotaThreshold, null -> status NONE; recipient email read from users at enqueue time; enqueue with emailOutboxModel.enqueue inside a savepoint following listing-notices/fix-reported-notice.ts; payload { vertical, threshold, used, limit, resetsAt ISO, monthLabel }. Jump below 80 straight to >= 100 enqueues only the 100 row. ACs: AC-6.1, AC-6.2, AC-6.3, AC-6.5, AC-6.6. Tests (port-injected): 40/50 -> one 80 row with the exact payload and key; 50/50 -> 100; below 40 -> NONE; jump 39 -> 50 only 100; unlimited and limit 0 -> NONE; two verticals -> two independent rows.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-002",
+        "T-029",
+        "T-011"
+      ],
+      "blocks": [
+        "T-031"
+      ],
+      "subtasks": [
+        {
+          "title": "Count + threshold resolution",
+          "completed": false
+        },
+        {
+          "title": "Recipient read",
+          "completed": false
+        },
+        {
+          "title": "Savepoint enqueue",
+          "completed": false
+        },
+        {
+          "title": "Happy-path tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:emails",
+        "AC-6.1",
+        "AC-6.2",
+        "AC-6.3",
+        "AC-6.5",
+        "AC-6.6"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-031",
+      "title": "Handle duplicate, no-recipient and failure statuses in the notice service",
+      "description": "Map enqueued:false -> DUPLICATE (info log, expected), missing email -> NO_RECIPIENT (log), thrown errors -> FAILED (warn log, never rethrown). Logs `ai-quota-threshold: enqueued|duplicate|failed`. ACs: AC-6.2, AC-6.4 (new month re-enqueues), AC-6.4b (new limit re-enqueues; old limit does not), AC-6.8. Tests: second call DUPLICATE; new month -> ENQUEUED; limit 200 -> 500 re-arms at 400; back to 200 does not resend; enqueue throwing -> FAILED without throw; no email -> NO_RECIPIENT.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-030"
+      ],
+      "blocks": [
+        "T-032"
+      ],
+      "subtasks": [
+        {
+          "title": "Status mapping",
+          "completed": false
+        },
+        {
+          "title": "Logging",
+          "completed": false
+        },
+        {
+          "title": "Tests for month/limit re-arm and failures",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:emails",
+        "AC-6.2",
+        "AC-6.4",
+        "AC-6.4b",
+        "AC-6.8"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-032",
+      "title": "Wire threshold check into finalizeChatTurn (detached)",
+      "description": "apps/api/src/routes/ai/protected/chat.finalize.ts: add `ownerChatLimit: number` to FinalizeChatTurnInput (chat.ts passes the already-resolved owner limit from ownerEffectiveSet; no re-read) and, right after a successful recordAiUsage with a COUNTED usageStatus (success/fallback), call enqueueOwnerAiQuotaThresholdNotice via `void ... .catch(log)` like scheduleChatAnswerClassification; never awaited on the done path. Status `error` triggers no check. ACs: AC-6.7, AC-6.8. Tests (apps/api finalize tests): counted status at 40/50 enqueues one 80 row; error status enqueues nothing; an enqueue that throws leaves finalize's return and persistence unchanged; existing finalize tests still pass.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-031",
+        "T-014"
+      ],
+      "blocks": [
+        "T-033",
+        "T-063"
+      ],
+      "subtasks": [
+        {
+          "title": "Add ownerChatLimit input",
+          "completed": false
+        },
+        {
+          "title": "Detached call after recordAiUsage",
+          "completed": false
+        },
+        {
+          "title": "chat.ts passes limit",
+          "completed": false
+        },
+        {
+          "title": "Finalize tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:emails",
+        "AC-6.7",
+        "AC-6.8"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-033",
+      "title": "Concurrency test: parallel finalizers produce one outbox row",
+      "description": "Real-DB test: two finalizers via Promise.all crossing the same threshold produce exactly one email_outbox row (UNIQUE email_outbox_dedup_key_uidx). ACs: AC-6.2. Tests: this test; assert test count > 0 (no silent skip).",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-032"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Parallel finalizers",
+          "completed": false
+        },
+        {
+          "title": "Assert one row",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "api",
+        "grp:emails",
+        "AC-6.2"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-034",
+      "title": "Add formatAiQuotaResetDate and guest reset-boundary helpers (web)",
+      "description": "New helper in apps/web/src/lib/ (e.g. ai-quota-reset-date.ts): `formatAiQuotaResetDate({ resetsAt, locale })` using Intl.DateTimeFormat(locale, { day:'numeric', month:'long', timeZone: MARKET_TIMEZONE }); and a guest/static helper computing the next-month boundary locally with getLocalMonthWindow from @repo/utils. Never use the browser's zone. ACs: AC-3.8, AC-3.9. Tests: 2026-12-01T03:00Z with process.env.TZ='America/Los_Angeles' renders «1 de diciembre» (es), «December 1» (en), «1 de dezembro» (pt); guest helper returns the same instant as the endpoint's resetsAt.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [],
+      "blocks": [
+        "T-039",
+        "T-053"
+      ],
+      "subtasks": [
+        {
+          "title": "Formatter",
+          "completed": false
+        },
+        {
+          "title": "Guest boundary helper",
+          "completed": false
+        },
+        {
+          "title": "TZ-forced tests es/en/pt",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "AC-3.8",
+        "AC-3.9"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-035",
+      "title": "Add aiUsageApi.getMine client",
+      "description": "apps/web/src/lib/api/endpoints-protected.ts: `aiUsageApi.getMine({ scope })` calling GET /api/v1/protected/users/me/ai-usage typed with AiUsageResponse (parse with the schema). ACs: enabler for AC-3.x/4.x/7.x. Tests: client builds the URL with scope and parses a valid response; invalid payload rejected.",
+      "status": "pending",
+      "complexity": 1,
+      "blockedBy": [
+        "T-003"
+      ],
+      "blocks": [
+        "T-036"
+      ],
+      "subtasks": [
+        {
+          "title": "Client method",
+          "completed": false
+        },
+        {
+          "title": "Typed parse",
+          "completed": false
+        },
+        {
+          "title": "Test",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-036",
+      "title": "Add useAiUsage hook",
+      "description": "apps/web/src/hooks/use-ai-usage.ts: `useAiUsage({ apiUrl, scope, enabled })` returns { status: 'idle'|'loading'|'ready'|'error', data?, refresh }. Enabled only for a signed-in viewer (guest -> idle, endpoint NOT called). Errors are swallowed to status 'error' (DEV-only warn). ACs: AC-3.6, AC-3.7, AC-3.8. Tests: disabled -> no fetch; ready after success; error on 5xx/network; refresh refetches and updates data; unmount cancels.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-035"
+      ],
+      "blocks": [
+        "T-040",
+        "T-045",
+        "T-053"
+      ],
+      "subtasks": [
+        {
+          "title": "Hook states",
+          "completed": false
+        },
+        {
+          "title": "enabled gating",
+          "completed": false
+        },
+        {
+          "title": "refresh",
+          "completed": false
+        },
+        {
+          "title": "Tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "AC-3.6",
+        "AC-3.7",
+        "AC-3.8"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-037",
+      "title": "Resolve the tourist upsell plan from the catalog",
+      "description": "Pure helper (apps/web/src/lib/) implementing spec 4.3: from fetchPublicPlans({ vertical: 'tourist' }) pick the cheapest plan whose limits.max_ai_chat_consumer_per_month (or max_ai_search_per_month for search) is greater than the current limit (unlimited counts as greater); none -> no upsell; return the catalog `name`. Never hardcode a plan name. ACs: AC-3.2, AC-4.2. Tests with a fixture catalog: Free -> cheapest higher plan name from fixture; VIP with no higher plan -> none; unlimited current -> none; cheapest chosen among several.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-039"
+      ],
+      "subtasks": [
+        {
+          "title": "Selection logic",
+          "completed": false
+        },
+        {
+          "title": "Unlimited handling",
+          "completed": false
+        },
+        {
+          "title": "Fixture-based tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "AC-3.2",
+        "AC-4.2"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-038",
+      "title": "Add balance/at-limit/upsell keys for chat and search (es/en/pt)",
+      "description": "Add to packages/i18n locales es/en/pt: accommodations.aiChat.{balance,balanceResets,balanceAtLimit,balanceUpsell,balanceUpsellCta} and aiSearch.{balance,balanceResets,balanceAtLimit,balanceUpsell,balanceUpsellCta} with _one/_other forms where {{limit}}/{{remaining}} can be 1 (follow monthlyAllowance_one/_other). Copy per spec 10.1; calendar-month wording; human en/pt. Ensure the prefixes ship to the client (CLIENT_I18N_KEY_PREFIXES). ACs: AC-3.1, AC-3.5, AC-4.1, AC-4.3. Tests: i18n parity and client-namespace guards pass; interpolation tests for singular/plural.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [],
+      "blocks": [
+        "T-039",
+        "T-043",
+        "T-050"
+      ],
+      "subtasks": [
+        {
+          "title": "Chat keys es/en/pt",
+          "completed": false
+        },
+        {
+          "title": "Search keys es/en/pt",
+          "completed": false
+        },
+        {
+          "title": "Plural forms",
+          "completed": false
+        },
+        {
+          "title": "Run i18n guards",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "i18n",
+        "grp:web-counter",
+        "AC-3.1",
+        "AC-3.5",
+        "AC-4.1",
+        "AC-4.3"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-039",
+      "title": "Build AiQuotaCounter presentational component and CSS Module",
+      "description": "apps/web/src/components/accommodation/AiQuotaCounter.tsx (+ AiQuotaCounter.module.css, tokens only, no Tailwind): props { balance, resetsAt, locale, kind: 'chat'|'search', upsell? } rendering the 4.1 states: normal «Te quedan N de M…» + «Se renueva el {date} (mes calendario…)»; near limit (resolveAiQuotaThreshold from @repo/utils, never a second 0.8) with token color AND explicit text; unlimited renders nothing; limit 0 renders no counter; at-limit message; upsell line with catalog plan name + CTA link to planes/turistas/precios/. Counter is a <p>, not a live region. ACs: AC-3.1, 3.2, 3.3, 3.4, 4.2. Tests (testing-library): one test per state, used > limit shows 0 left and does not crash, upsell only when a higher fixture plan exists and the name comes from the fixture.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-002",
+        "T-034",
+        "T-037",
+        "T-038"
+      ],
+      "blocks": [
+        "T-040",
+        "T-045",
+        "T-056"
+      ],
+      "subtasks": [
+        {
+          "title": "Component + states",
+          "completed": false
+        },
+        {
+          "title": "CSS Module with tokens",
+          "completed": false
+        },
+        {
+          "title": "Near-limit via shared helper",
+          "completed": false
+        },
+        {
+          "title": "State tests incl. used>limit",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "AC-3.1",
+        "AC-3.2",
+        "AC-3.3",
+        "AC-3.4",
+        "AC-4.2"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-040",
+      "title": "Integrate counter into AiChatWidget with refresh",
+      "description": "apps/web/src/components/accommodation/AiChatWidget.tsx: call useAiUsage({ scope:'tourist', enabled: signed-in }) and render AiQuotaCounter above the composer; refresh after the stream `done` frame and after a LIMIT_REACHED refusal; failure shows nothing and chat remains usable; nothing raw printed. Guests: no fetch. ACs: AC-3.1, AC-3.6, AC-3.7, AC-3.8. Tests: signed-in fetches once and shows counter; guest never fetches; refresh after done updates the number; endpoint failure -> no counter, chat usable.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-039",
+        "T-036"
+      ],
+      "blocks": [
+        "T-041",
+        "T-047",
+        "T-060"
+      ],
+      "subtasks": [
+        {
+          "title": "Mount hook + counter",
+          "completed": false
+        },
+        {
+          "title": "Refresh after done/refusal",
+          "completed": false
+        },
+        {
+          "title": "Failure and guest paths",
+          "completed": false
+        },
+        {
+          "title": "Widget tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "AC-3.1",
+        "AC-3.6",
+        "AC-3.7",
+        "AC-3.8"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-041",
+      "title": "AiChatWidget at-limit and limit-0 states with disabled composer",
+      "description": "AiChatWidget.tsx refusal UI (~:304-327): at used >= limit or limit 0 show balanceAtLimit with the reset date in the existing announced error bubble, the upsell when applicable, and disable the composer; tourist refusal branch keyed on consumerLimitReached uses the date text. Must NOT reuse atCapMessage/AI_CHAT_MAX_MESSAGES (per-conversation cap, different). ACs: AC-3.4, AC-3.5. Tests: at-limit shows «Usaste tus N consultas… Se renuevan el 1 de diciembre.»; limit 0 hides counter, shows message + upsell + disabled composer; atCap UI unchanged.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-040"
+      ],
+      "blocks": [
+        "T-042"
+      ],
+      "subtasks": [
+        {
+          "title": "At-limit message with date",
+          "completed": false
+        },
+        {
+          "title": "Disable composer",
+          "completed": false
+        },
+        {
+          "title": "Keep at_cap untouched",
+          "completed": false
+        },
+        {
+          "title": "Tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "AC-3.4",
+        "AC-3.5"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-042",
+      "title": "AiChatWidget owner-limit branch with Consultar CTA",
+      "description": "AiChatWidget.tsx: branch for errorCode === 'LIMIT_REACHED' && errorMessage === 'accommodations.aiChat.ownerLimitReached' rendering the message and, when canConsult, a button calling openListingContactPanel (apps/web/src/lib/listing-contact/listing-contact-events.ts); no button when canConsult is false (message ends after first sentence). Add ownerLimitReached/ownerLimitConsultCta to SHARED_FALLBACKS in apps/web/src/lib/ai-chat-copy.ts; unknown keys still map via resolveChatError/errorFallback, never raw. ACs: AC-5.1, AC-5.2, AC-5.5. Tests: owner-limit refusal renders message + button that calls openListingContactPanel; canConsult false -> no button; raw key never shown.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-041",
+        "T-017"
+      ],
+      "blocks": [
+        "T-056",
+        "T-063"
+      ],
+      "subtasks": [
+        {
+          "title": "Owner-limit branch",
+          "completed": false
+        },
+        {
+          "title": "SHARED_FALLBACKS entries",
+          "completed": false
+        },
+        {
+          "title": "canConsult gating",
+          "completed": false
+        },
+        {
+          "title": "Tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:owner-refusal",
+        "AC-5.1",
+        "AC-5.2",
+        "AC-5.5"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-043",
+      "title": "Calendar-month copy and no-fetch test for AiChatGuestUpsell",
+      "description": "apps/web/src/components/accommodation/AiChatGuestUpsell.tsx keeps showing the floor-plan allowance from the catalog; the copy (guestMonthlyQuota key, reworded in the copy-inventory task) says calendar month, shared across alojamientos/locales/experiencias, renews on the 1st. ACs: AC-3.8, AC-8.1. Tests: renders calendar-month text; no usage endpoint call for guests.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-038"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Verify rendering of new copy",
+          "completed": false
+        },
+        {
+          "title": "No-fetch test",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "AC-3.8",
+        "AC-8.1"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-044",
+      "title": "Write failing regression test for SearchChatPanel 403 LIMIT_REACHED",
+      "description": "Before any fix (bug-fix rule), add a SearchChatPanel test: a 403 LIMIT_REACHED response must render the translated at-limit text, never the raw `chat.error` ('Limit reached', SearchChatPanel.client.tsx:259 falls through today). Confirm it fails on current code. ACs: AC-4.3. Tests: this regression test, red first.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-045"
+      ],
+      "subtasks": [
+        {
+          "title": "Write test",
+          "completed": false
+        },
+        {
+          "title": "Confirm red on staging code",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-search",
+        "AC-4.3"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-045",
+      "title": "Fix SearchChatPanel 403 mapping with translated at-limit message",
+      "description": "apps/web/src/components/ai-search/SearchChatPanel.client.tsx:248-259: map 403 LIMIT_REACHED to aiSearch.balanceAtLimit with the reset date (and upsell when applicable) before falling through to chat.error; wire or delete the unused aiSearch.quotaExhausted (as no-date fallback). ACs: AC-4.3. Tests: the regression test turns green; 429 and 5xx mapping unchanged.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-044",
+        "T-039",
+        "T-036"
+      ],
+      "blocks": [
+        "T-046"
+      ],
+      "subtasks": [
+        {
+          "title": "403 LIMIT_REACHED branch",
+          "completed": false
+        },
+        {
+          "title": "Date + upsell",
+          "completed": false
+        },
+        {
+          "title": "quotaExhausted decision",
+          "completed": false
+        },
+        {
+          "title": "Regression test green",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-search",
+        "AC-4.3"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-046",
+      "title": "Add AI search counter to SearchChatPanel with refresh",
+      "description": "SearchChatPanel.client.tsx (+ SearchChatPanel.module.css): on mount, signed-in viewers call useAiUsage({ scope:'tourist' }) and render AiQuotaCounter kind='search' («Te quedan 15 de 20 búsquedas con IA este mes» + renewal date); near-limit, unlimited, limit-0 and endpoint-failure behave as the chat (AC-3.2/3.3/3.4/3.7); refresh when a turn completes. Guests keep the existing LoginCta. ACs: AC-4.1, AC-4.2, AC-4.4. Tests: 5 of 20 shows 15 left + date; near/unlimited/limit-0/failure states; refresh after stream end; guest shows LoginCta without fetch.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-045"
+      ],
+      "blocks": [
+        "T-063"
+      ],
+      "subtasks": [
+        {
+          "title": "Mount counter",
+          "completed": false
+        },
+        {
+          "title": "State handling",
+          "completed": false
+        },
+        {
+          "title": "Refresh after turn",
+          "completed": false
+        },
+        {
+          "title": "Tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-search",
+        "AC-4.1",
+        "AC-4.2",
+        "AC-4.4"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-047",
+      "title": "Trim use-listing-chat-plan.ts quota derivation (needs owner OK)",
+      "description": "apps/web/src/hooks/use-listing-chat-plan.ts: for signed-in users the allowance is superseded by useAiUsage. Keep what it still supplies (plan chip name, VIP flag); remove the `quota` field and its four request branches ONLY if nothing else consumes them. This is a pattern change: ask the owner before deleting if any consumer remains (spec 9.1). Also remove accommodations.aiChat.monthlyAllowance usage in AiChatIntro.tsx:27-29 if unused. Tests: existing hook tests updated; typecheck of apps/web.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-040"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Find remaining consumers of quota",
+          "completed": false
+        },
+        {
+          "title": "Remove or ask",
+          "completed": false
+        },
+        {
+          "title": "Update tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:web-counter",
+        "pattern-change"
+      ],
+      "phase": "cleanup",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-048",
+      "title": "Calendar-month wording for billing.limitHelp.max_ai_*_per_month (10 keys, es/en/pt)",
+      "description": "Per spec 10.2: end each of the 10 billing.limitHelp.max_ai_*_per_month texts (text_improve, chat, chat_consumer, chat_venue, chat_experience, search, support, translate, accommodation_import, faq_draft) with «Es por mes calendario: se renueva el día 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.»; max_ai_chat_consumer_per_month also says it is shared across alojamientos, locales y experiencias. Mirror in en and pt (human translations), identical key sets. Static text only: never a computed date (AC-8.2). ACs: AC-8.1, AC-8.2, AC-8.3. Tests: i18n parity guard; manual wording review.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [],
+      "blocks": [
+        "T-058"
+      ],
+      "subtasks": [
+        {
+          "title": "es 10 keys",
+          "completed": false
+        },
+        {
+          "title": "en 10 keys",
+          "completed": false
+        },
+        {
+          "title": "pt 10 keys",
+          "completed": false
+        },
+        {
+          "title": "Parity guard",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "i18n",
+        "grp:copy",
+        "AC-8.1",
+        "AC-8.3"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-049",
+      "title": "Calendar-month wording for billing.comparison rowDesc and notes (es/en/pt)",
+      "description": "billing.comparison.rowDesc.{aiTextImprove,aiTranslate,aiImport,aiChatOwner,aiChatListing} add «por mes calendario»; note.aiChatTourist -> «Total por mes calendario entre alojamientos, locales y experiencias que lo habilitaron»; note.aiSearch -> «Para usuarios registrados. Por mes calendario.». limitLabel.* and row.ai* unchanged. es/en/pt. ACs: AC-8.1, AC-8.2. Tests: i18n parity guard; manual wording review.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-058"
+      ],
+      "subtasks": [
+        {
+          "title": "rowDesc keys",
+          "completed": false
+        },
+        {
+          "title": "note keys",
+          "completed": false
+        },
+        {
+          "title": "en/pt mirrors",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "i18n",
+        "grp:copy",
+        "AC-8.1",
+        "AC-8.2"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-050",
+      "title": "Calendar-month wording for chat, search and editor error keys (es/en/pt)",
+      "description": "Spec 10.2 rows: accommodations.aiChat.monthlyAllowance_{one,other} (remove if unused else reword «… por mes calendario con tu plan.»); guestMonthlyQuota_{one,other} -> «… hasta {{count}} veces por mes calendario, entre todos los alojamientos, locales y experiencias. Se renueva el día 1 de cada mes.»; consumerLimitReached fallback names the calendar month (kept as API message key); aiSearch.quotaExhausted deleted or wired as no-date fallback (coordinate with search-fix); host.properties.editor.aiTextImprove.error.LIMIT_REACHED -> «… o esperá al día 1 del mes que viene (mes calendario).». es/en/pt. ACs: AC-8.1, AC-8.3. Tests: i18n parity and client-namespace guards; manual wording review.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-038"
+      ],
+      "blocks": [
+        "T-058"
+      ],
+      "subtasks": [
+        {
+          "title": "aiChat keys",
+          "completed": false
+        },
+        {
+          "title": "aiSearch.quotaExhausted",
+          "completed": false
+        },
+        {
+          "title": "Editor error key",
+          "completed": false
+        },
+        {
+          "title": "en/pt mirrors",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "i18n",
+        "grp:copy",
+        "AC-8.1",
+        "AC-8.3"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-051",
+      "title": "Add «por mes calendario» to presentation pages AI chat bullets",
+      "description": "Copy edit only, hardcoded Spanish: apps/web/src/pages/[lang]/presentacion/{alojamientos (:340), comer-y-salir (:309), experiencias (:306)}/index.astro, AI chat add-on bullet «… cuando se agota la cuota de tu plan. Por mes.» -> «… Por mes calendario.». Moving them to i18n is out of scope. Pages stay session-blind. Tests: cacheable-pages-are-session-blind guard still passes.",
+      "status": "pending",
+      "complexity": 1,
+      "blockedBy": [],
+      "blocks": [
+        "T-058"
+      ],
+      "subtasks": [
+        {
+          "title": "Edit 3 astro files",
+          "completed": false
+        },
+        {
+          "title": "Run session-blind guard",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:copy",
+        "AC-8.1",
+        "AC-8.2"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-052",
+      "title": "Add account.dashboard.aiChatUsage.* keys (es/en/pt)",
+      "description": "Keys title, used, unlimited, resets, nearLimit, atLimit, cta (spec 10.1) in es/en/pt with _one/_other where needed. Use the namespace HostPlanStatCard actually reads; add its prefix to CLIENT_I18N_KEY_PREFIXES if new. ACs: AC-7.1, AC-7.3, AC-7.4. Tests: i18n parity + client-namespace guards.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [],
+      "blocks": [
+        "T-053"
+      ],
+      "subtasks": [
+        {
+          "title": "Find HostPlanStatCard namespace",
+          "completed": false
+        },
+        {
+          "title": "Add keys es/en/pt",
+          "completed": false
+        },
+        {
+          "title": "Run guards",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "i18n",
+        "grp:owner-panel",
+        "AC-7.1",
+        "AC-7.3",
+        "AC-7.4"
+      ],
+      "phase": "core",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-053",
+      "title": "Build AiChatUsageStatCard island component",
+      "description": "apps/web/src/components/account/dashboard/AiChatUsageStatCard.client.tsx following HostPlanStatCard.client.tsx and plan-stat.ts; calls useAiUsage({ scope:'owner' }); one card per entitled vertical: «Usaste N de M consultas de IA este mes» + reset date; >=80% near-limit style + link to the vertical plans page; 100% says tourists are sent to Consultar; unlimited -> «Consultas de IA ilimitadas este mes» no fraction; vertical absent -> no card; fetch error -> render nothing. ACs: AC-7.1, 7.3, 7.4, 7.5, 7.6. Tests: normal, near, at limit, unlimited, not-entitled (absent), error.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-036",
+        "T-002",
+        "T-034",
+        "T-052"
+      ],
+      "blocks": [
+        "T-054",
+        "T-055"
+      ],
+      "subtasks": [
+        {
+          "title": "Component + css module",
+          "completed": false
+        },
+        {
+          "title": "Per-vertical states",
+          "completed": false
+        },
+        {
+          "title": "Plans link per vertical",
+          "completed": false
+        },
+        {
+          "title": "Six-state tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:owner-panel",
+        "AC-7.1",
+        "AC-7.3",
+        "AC-7.4",
+        "AC-7.5",
+        "AC-7.6"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-054",
+      "title": "Mount AiChatUsageStatCard in HostDashboard (accommodation)",
+      "description": "apps/web/src/components/host/HostDashboard.client.tsx renders the card next to HostPlanStatCard for the accommodation vertical on /[lang]/mi-cuenta/host-dashboard/. ACs: AC-7.1, AC-7.6. Tests: dashboard test shows the card with 12 of 50; endpoint failure leaves the rest of the dashboard intact.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-053"
+      ],
+      "blocks": [
+        "T-063"
+      ],
+      "subtasks": [
+        {
+          "title": "Mount card",
+          "completed": false
+        },
+        {
+          "title": "Dashboard tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:owner-panel",
+        "AC-7.1",
+        "AC-7.6"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-055",
+      "title": "Mount AiChatUsageStatCard in OwnerListingDashboard (venue/experience)",
+      "description": "apps/web/src/components/account/dashboard/OwnerListingDashboard.client.tsx (rendered by OwnerDashboardPage.astro for tablero-locales and tablero-experiencias) mounts the card for that vertical. ACs: AC-7.2. Tests: venue and experience dashboards each show their own vertical's card.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-053"
+      ],
+      "blocks": [
+        "T-063"
+      ],
+      "subtasks": [
+        {
+          "title": "Mount card",
+          "completed": false
+        },
+        {
+          "title": "Venue/experience tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "grp:owner-panel",
+        "AC-7.2"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-056",
+      "title": "Check analytics taxonomy and add upsell/consult click events",
+      "description": "Check packages/analytics for the taxonomy; if allowed add `ai_quota_counter_upsell_clicked` and `ai_chat_owner_limit_consult_clicked` and fire them from AiQuotaCounter upsell CTA and the owner-limit Consultar button; add UTM/ref params on upgrade CTAs (success metric). If the taxonomy disallows, skip and record why. Tests: events fire once on click.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-042",
+        "T-039"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Check taxonomy",
+          "completed": false
+        },
+        {
+          "title": "Add events",
+          "completed": false
+        },
+        {
+          "title": "UTM/ref on CTAs",
+          "completed": false
+        },
+        {
+          "title": "Tests",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "web",
+        "analytics",
+        "grp:web-counter"
+      ],
+      "phase": "integration",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-057",
+      "title": "Guard test: no UTC-month derivation in AI code paths",
+      "description": "Add a static guard test that fails if any file under packages/ai-core/src or the AI-quota files of apps/api/src calls getUtcMonthRange or derives a month from getUTCMonth()/getUTCFullYear(). SCOPE NOTE: apps/api/src has legitimate non-AI UTC-month uses (cron/jobs/view-monthly-rollup.job.ts, services/vip-promotions-digest.helpers.ts, utils/visitor-hash.ts, services/ai-chat-date-range.ts); scope to AI quota paths or add an explicit allowlist (see ambiguity). Header documents what it cannot see (per repo guard convention). Mutation-check it by temporarily reintroducing getUTCMonth in ai-core. ACs: AC-1.5, D-2b. Tests: the guard itself, passing on the final tree and failing on the mutation.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-008",
+        "T-007"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Decide scope/allowlist",
+          "completed": false
+        },
+        {
+          "title": "Implement guard",
+          "completed": false
+        },
+        {
+          "title": "Mutation check",
+          "completed": false
+        },
+        {
+          "title": "Wire into check:guards (and CI Guards job if applicable)",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "guard",
+        "grp:guard",
+        "AC-1.5",
+        "AC-1.6",
+        "D-2b"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-058",
+      "title": "Copy sweep and reviewer checklist for AC-8.x",
+      "description": "Run the spec 10.2 grep on the branch: git grep -n -i -E \"IA[^\\\"]{0,80}(por mes|cada mes|mes siguiente|próximo mes|mensual)|(por mes|mensual)[^\\\"]{0,60} IA\" -- packages/i18n/src/locales apps/web/src packages/notifications/src packages/help/content and check every hit: calendar-month wording, no purchase/first-use wording, no concrete date on static pages. Verify es/en/pt key sets identical. Record the checklist result in the PR. ACs: AC-8.1, AC-8.2, AC-8.3. Tests: i18n structure guards (structure only, content reviewed by hand).",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-048",
+        "T-049",
+        "T-050",
+        "T-051",
+        "T-026"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Run grep and triage hits",
+          "completed": false
+        },
+        {
+          "title": "Check static pages for concrete dates",
+          "completed": false
+        },
+        {
+          "title": "Key-set parity es/en/pt",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "i18n",
+        "grp:copy",
+        "AC-8.1",
+        "AC-8.2",
+        "AC-8.3"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-059",
+      "title": "Run EXPLAIN on staging data for feature IN counts",
+      "description": "Read-only: run EXPLAIN (via hops psql on staging, never prod writes) for the feature IN (3) query on aiUsage_consumerUserId_feature_created_idx plus the legacy OR branch on aiUsage_userId_feature_created_idx; confirm index range scans. Record the result as a Linear/PR note. Tests: manual verification.",
+      "status": "pending",
+      "complexity": 1,
+      "blockedBy": [
+        "T-009"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "EXPLAIN consumer branch",
+          "completed": false
+        },
+        {
+          "title": "EXPLAIN legacy branch",
+          "completed": false
+        },
+        {
+          "title": "Record result",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "db",
+        "grp:ai-core",
+        "perf"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-060",
+      "title": "Optional e2e P1: Free tourist sees counter near limit with catalog upsell",
+      "description": "OPTIONAL (spec 14.4, if practical). apps/e2e Playwright flow: seeded tourist-free@local.test with pre-seeded ai_usage near the limit opens a listing chat, sees «Te quedan N de M» with near-limit style and the upsell plan name from the seeded catalog. The email is verified in the staging smoke, not e2e. Tests: this flow.",
+      "status": "pending",
+      "complexity": 3,
+      "blockedBy": [
+        "T-040"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Seed usage rows",
+          "completed": false
+        },
+        {
+          "title": "Open chat and assert counter",
+          "completed": false
+        },
+        {
+          "title": "Assert upsell plan name",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "e2e",
+        "grp:web-counter",
+        "optional",
+        "AC-3.2"
+      ],
+      "phase": "testing",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-061",
+      "title": "Update ai-core docs that say calendar-month UTC",
+      "description": "Update packages/ai-core CLAUDE.md/docs and any README that state 'calendar-month UTC' to describe the Argentina calendar month (getQuotaMonthRange, HOS-2674 D-2/D-2b) and the `features` count input. Tests: n/a (docs); validate-docs CI passes.",
+      "status": "pending",
+      "complexity": 1,
+      "blockedBy": [
+        "T-008"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Find stale statements",
+          "completed": false
+        },
+        {
+          "title": "Rewrite",
+          "completed": false
+        },
+        {
+          "title": "Check validate-docs",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "docs",
+        "grp:docs"
+      ],
+      "phase": "docs",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-062",
+      "title": "Document the ai-usage endpoint and AI quota period in apps/api docs",
+      "description": "apps/api/docs/route-architecture.md: add GET /api/v1/protected/users/me/ai-usage (scope tourist|owner, response shape, 401/400/500 per error-contract, private no-store); apps/api/docs AI quota section: name the period as the Argentina calendar month, the unified tourist chat balance (TOURIST_CHAT_QUOTA_FEATURES), the owner-limit message key and the threshold email (outbox dedup key with limit). Tests: n/a (docs); validate-docs CI passes.",
+      "status": "pending",
+      "complexity": 2,
+      "blockedBy": [
+        "T-021"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Endpoint reference",
+          "completed": false
+        },
+        {
+          "title": "Quota period + unified balance",
+          "completed": false
+        },
+        {
+          "title": "Threshold email dedup note",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "docs",
+        "grp:docs"
+      ],
+      "phase": "docs",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    },
+    {
+      "id": "T-063",
+      "title": "Record smoke gate: label status-needs-smoke-staging and smoke steps",
+      "description": "Per spec 15: when opening the implementing PR, apply the status-needs-smoke-staging label to HOS-2674 (not smoke-prod: not billing core) and paste the 4 smoke steps in the PR description (Free tourist shared balance across accommodation/venue/experience; owner crossing 80%/100% one email each; tourist hits owner limit -> Consultar CTA; 3 owner dashboard cards). The What's New entry is written at smoke sign-off by smoke-tanda Phase 2b, not by hand. Tests: n/a. No Closes magic word in intermediate PRs.",
+      "status": "pending",
+      "complexity": 1,
+      "blockedBy": [
+        "T-032",
+        "T-054",
+        "T-055",
+        "T-042",
+        "T-046"
+      ],
+      "blocks": [],
+      "subtasks": [
+        {
+          "title": "Apply label",
+          "completed": false
+        },
+        {
+          "title": "Smoke steps in PR body",
+          "completed": false
+        },
+        {
+          "title": "Do not hand-write What's New",
+          "completed": false
+        }
+      ],
+      "tags": [
+        "docs",
+        "grp:docs",
+        "smoke"
+      ],
+      "phase": "docs",
+      "qualityGate": {
+        "lint": null,
+        "typecheck": null,
+        "tests": null
+      },
+      "timestamps": {
+        "created": "2026-11-28T23:04:04.000Z",
+        "started": null,
+        "completed": null
+      }
+    }
+  ],
+  "summary": {
+    "total": 63,
+    "pending": 63,
+    "inProgress": 0,
+    "completed": 0,
+    "blocked": 0,
+    "averageComplexity": 2.4
+  }
+}
