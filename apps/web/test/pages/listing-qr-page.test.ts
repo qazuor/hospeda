@@ -38,13 +38,13 @@ describe.each([
     });
 
     it('carries the account breadcrumbs: section → listing → «Código QR»', () => {
-        expect(frontmatter).toContain('buildAccountBreadcrumbs({');
-        expect(frontmatter).toContain("current: t('listing.owner.qrPage.breadcrumb')");
+        expect(source).toContain(
+            "breadcrumbs={buildAccountBreadcrumbs({ t, parents: breadcrumbParents, current: t('listing.owner.qrPage.breadcrumb') })}"
+        );
         expect(frontmatter).toMatch(
             /const editorPath = listing\s*\?\s*`mi-cuenta\/.*\$\{listing\.id\}\/editar`/
         );
         expect(frontmatter).toContain('[sectionCrumb, { label: listing.name, path: editorPath }]');
-        expect(source).toContain('breadcrumbs={breadcrumbs}');
     });
 
     it('renders the QR panel for the resolved listing only', () => {

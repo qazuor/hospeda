@@ -51,18 +51,14 @@ const title = listing
 	? t('listing.owner.qrPage.title', undefined, { name: listing.name })
 	: t('listing.owner.qrPage.errorTitle');
 const description = listing ? t('listing.owner.qrPage.description') : undefined;
-const breadcrumbs = buildAccountBreadcrumbs({
-	t,
-	parents: listing && editorPath
-		? [sectionCrumb, { label: listing.name, path: editorPath }]
-		: [sectionCrumb],
-	current: t('listing.owner.qrPage.breadcrumb'),
-});
+const breadcrumbParents = listing && editorPath
+	? [sectionCrumb, { label: listing.name, path: editorPath }]
+	: [sectionCrumb];
 const retryHref = Astro.url.pathname + Astro.url.search;
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>
-	<PageHeader title={title} description={description} breadcrumbs={breadcrumbs} locale={locale}>
+	<PageHeader title={title} description={description} breadcrumbs={buildAccountBreadcrumbs({ t, parents: breadcrumbParents, current: t('listing.owner.qrPage.breadcrumb') })} locale={locale}>
 		<PageHelpLink slot="help" locale={locale} />
 	</PageHeader>
 
