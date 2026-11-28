@@ -30,7 +30,7 @@
     },
     "featuredAccommodations": {
         "title": "Hospedagens em destaque",
-        "description": "Os melhores lugares para se hospedar na costa do rio Uruguay, selecionados pelos nossos usuarios. ",
+        "description": "Lugares para se hospedar, escolhidos para você na costa do rio Uruguay.",
         "accentSubtitle": "O melhor do Litoral",
         "emptyState": "Nenhuma hospedagem disponivel no momento",
         "emptyAction": "Ver todas as acomodações",
@@ -95,13 +95,13 @@
     "statistics": {
         "title": "Numeros que falam por si",
         "accentSubtitle": "Nossa plataforma",
-        "accommodations": "Hospedagens",
+        "accommodations": "Hospedagens publicadas",
         "destinations": "Destinos",
         "reviews": "Avaliacoes",
         "experience": "Anos de experiencia",
-        "posts": "Publicaciones",
+        "posts": "Notas de viagem",
         "events": "Eventos e atividades",
-        "subtitle": "A maior comunidade de turismo do Litoral"
+        "subtitle": "O que você encontra hoje na Hospeda"
     },
     "categoryTiles": {
         "sectionTitle": "Explore por categoria",
@@ -158,17 +158,9 @@
         "alreadySubscribed": "Voce ja esta inscrito em nossa newsletter."
     },
     "about": {
-        "feature1": {
-            "title": "Hospedagens verificadas e seguras",
-            "description": "Todas as hospedagens da plataforma sao verificadas para garantir uma experiencia de qualidade."
-        },
-        "feature2": {
-            "title": "Disponibilidade em tempo real",
-            "description": "Consulte disponibilidade e reserve instantaneamente, sem intermediarios ou ligacoes."
-        },
         "accentSubtitle": "Sobre nós",
         "title": "As melhores acomodações e informações para as suas férias",
-        "description": "Desde 2022, conectamos viajantes com as melhores acomodações de Concepción del Uruguay e da costa de Entre Ríos. Nossa equipe trabalha para que você descubra os recantos mais autênticos da região, com informações atualizadas e experiências verificadas pela nossa comunidade.",
+        "description": "Desde 2026, conectamos viajantes com as melhores acomodações de Concepción del Uruguay e da costa de Entre Ríos. Nossa equipe trabalha para que você descubra os recantos mais autênticos da região, com informações atualizadas e avaliações moderadas.",
         "experienceBadge": "Descubra o Litoral",
         "primaryPhotoAlt": "Acomodações e paisagens do Litoral argentino",
         "travelerPhotoAlt": "Viajantes aproveitando a costa de Entre Ríos",
@@ -189,7 +181,7 @@
         },
         "feature3": {
             "title": "Planejamento simples e rapido",
-            "description": "Reserve sua hospedagem em poucos passos"
+            "description": "Você paga seu plano (mensal ou anual) e pronto. Sem comissão por consulta nem surpresas na cobrança"
         },
         "feature4": {
             "title": "Sincronização com o Google Calendar",

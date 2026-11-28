@@ -145,11 +145,11 @@
     "pages": {
         "signin": {
             "title": "Ingresar",
-            "description": "Iniciá sesión en tu cuenta de Hospeda para acceder a tus reservas y favoritos"
+            "description": "Iniciá sesión en tu cuenta de Hospeda para ver tus favoritos y tus consultas"
         },
         "signup": {
             "title": "Registrarse",
-            "description": "Creá tu cuenta en Hospeda para gestionar tus reservas y descubrir nuevos alojamientos"
+            "description": "Creá tu cuenta en Hospeda para guardar favoritos, hacer consultas y descubrir el Litoral"
         },
         "forgotPassword": {
             "title": "Recuperar contraseña",

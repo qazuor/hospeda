@@ -475,7 +475,11 @@
             },
             "panel": {
                 "title": "Fale com o anfitrião: {{name}}",
-                "shortcuts": { "whatsapp": "WhatsApp", "phone": "Ligar", "email": "E-mail" },
+                "shortcuts": {
+                    "whatsapp": "WhatsApp",
+                    "phone": "Ligar",
+                    "email": "E-mail"
+                },
                 "trust": "Sua consulta vai direto para o anfitrião. Sem comissões."
             },
             "channels": {
@@ -483,7 +487,11 @@
                 "website": "Site",
                 "social": "Redes sociais"
             },
-            "fields": { "checkIn": "Chegada", "checkOut": "Saída", "guests": "Hóspedes" },
+            "fields": {
+                "checkIn": "Chegada",
+                "checkOut": "Saída",
+                "guests": "Hóspedes"
+            },
             "placeholders": {
                 "checkIn": "Escolha a chegada",
                 "checkOut": "Escolha a saída",
@@ -571,7 +579,6 @@
         "checkOut": "Check-out",
         "stars": "estrelas",
         "reviewsLabel": "avaliações",
-        "bookNow": "Reservar agora",
         "quickFacts": {
             "scrollLabel": "Dados da hospedagem",
             "capacity": "Capacidade",
@@ -1132,7 +1139,6 @@
     },
     "emptySuggestion": {
         "viewMap": "Ver no mapa",
-        "popular": "Mais salvos",
         "allDestinations": "Explorar destinos"
     },
     "typeChips": {

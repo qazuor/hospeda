@@ -150,8 +150,8 @@
                 "desc": "Carregue fotos, descrição e horários em um painel simples. Edite quando quiser."
             },
             "item3": {
-                "title": "Preço fixo, sem comissões",
-                "desc": "Você paga um valor mensal fixo. Nenhuma reserva ou consulta gera comissão extra."
+                "title": "Sem comissão por consulta",
+                "desc": "Você paga seu plano (mensal ou anual) e pronto. Nenhuma consulta gera comissão extra."
             }
         },
         "howItWorks": {
@@ -181,7 +181,7 @@
             "trial_other": "{{count}} dias de teste grátis",
             "feature1": "1 ficha de experiência publicada",
             "feature2": "Presença no catálogo do Hospeda",
-            "feature3": "Sem comissão por reserva ou consulta",
+            "feature3": "Sem comissão por consulta",
             "cta": "Começar agora",
             "unavailable": "Não conseguimos carregar o preço agora. Tente novamente mais tarde."
         },
@@ -189,9 +189,9 @@
             "tagline": "Tire suas dúvidas",
             "title": "Perguntas frequentes",
             "q1": "Quanto custa publicar minha experiência no Hospeda?",
-            "a1_one": "Um pagamento mensal fixo, com {{count}} dia de teste grátis. Sem comissão por reserva ou consulta.",
-            "a1_other": "Um pagamento mensal fixo, com {{count}} dias de teste grátis. Sem comissão por reserva ou consulta.",
-            "a1NoTrial": "Um pagamento mensal fixo. Sem comissão por reserva ou consulta.",
+            "a1_one": "Você paga seu plano (mensal ou anual), com {{count}} dia de teste grátis. Sem comissão por consulta.",
+            "a1_other": "Você paga seu plano (mensal ou anual), com {{count}} dias de teste grátis. Sem comissão por consulta.",
+            "a1NoTrial": "Você paga seu plano (mensal ou anual). Sem comissão por consulta.",
             "q2": "Existe algum compromisso de permanência?",
             "a2": "Não. Você pode cancelar sua assinatura quando quiser pela sua conta.",
             "q3": "Quantas fichas posso publicar?",

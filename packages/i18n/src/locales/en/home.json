@@ -30,7 +30,7 @@
     },
     "featuredAccommodations": {
         "title": "Featured accommodations",
-        "description": "The best places to stay along the Uruguay River, selected by our users. ",
+        "description": "Places to stay, chosen for you along the Uruguay River.",
         "accentSubtitle": "The best of the Litoral",
         "emptyState": "No accommodations available at this time",
         "emptyAction": "View all accommodations",
@@ -95,13 +95,13 @@
     "statistics": {
         "title": "Numbers that speak for themselves",
         "accentSubtitle": "Our platform",
-        "accommodations": "Accommodations",
+        "accommodations": "Published accommodations",
         "destinations": "Destinations",
         "reviews": "Reviews",
         "experience": "Years of experience",
-        "posts": "Publicaciones",
+        "posts": "Travel notes",
         "events": "Events & activities",
-        "subtitle": "The largest tourism community in the Litoral"
+        "subtitle": "What you can find on Hospeda today"
     },
     "categoryTiles": {
         "sectionTitle": "Explore by category",
@@ -158,17 +158,9 @@
         "alreadySubscribed": "You are already subscribed to our newsletter."
     },
     "about": {
-        "feature1": {
-            "title": "Verified and safe accommodations",
-            "description": "All accommodations on the platform are verified to ensure a quality experience."
-        },
-        "feature2": {
-            "title": "Real-time availability",
-            "description": "Check availability and book instantly, without intermediaries or phone calls."
-        },
         "accentSubtitle": "About us",
         "title": "The best accommodations and information for your vacation",
-        "description": "Since 2022, we connect travelers with the best accommodations in Concepción del Uruguay and the Entre Ríos coast. Our team works to help you discover the most authentic corners of the region, with up-to-date information and experiences verified by our community.",
+        "description": "Since 2026, we connect travelers with the best accommodations in Concepción del Uruguay and the Entre Ríos coast. Our team works to help you discover the most authentic corners of the region, with up-to-date information and moderated reviews.",
         "experienceBadge": "Discover the Litoral",
         "primaryPhotoAlt": "Accommodations and landscapes of the Argentine Litoral",
         "travelerPhotoAlt": "Travelers enjoying the Entre Ríos coast",
@@ -189,7 +181,7 @@
         },
         "feature3": {
             "title": "Simple and fast planning",
-            "description": "Book your accommodation in just a few steps"
+            "description": "You pay your plan (monthly or annual) and that's it. No commission per inquiry and no billing surprises"
         },
         "feature4": {
             "title": "Google Calendar sync",

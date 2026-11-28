@@ -1,16 +1,16 @@
 {
     "title": "Quem Somos",
-    "description": "Conheca nossa historia, missao e a equipe por tras da Hospeda. Conectamos viajantes com acomodacoes unicas desde 2020.",
+    "description": "Conheca nossa historia, missao e a equipe por tras da Hospeda. Conectamos viajantes com acomodacoes unicas desde 2026.",
     "hero": {
         "heading": "Quem Somos",
-        "subheading": "Conectamos viajantes com experiencias de hospedagem unicas desde 2020",
+        "subheading": "Conectamos viajantes com experiencias de hospedagem unicas desde 2026",
         "title": "Conectamos viajantes com o Litoral",
         "tagline": "Nossa história",
         "subtitle": "A Hospeda nasceu com a missão de dar visibilidade à riqueza turística de Concepción del Uruguay e do Litoral entrerriano."
     },
     "story": {
         "title": "Nossa Historia",
-        "paragraph1": "A Hospeda nasceu de uma paixao compartilhada por viagens e hospitalidade. Fundada em 2020, nossa plataforma conecta viajantes do mundo inteiro com acomodacoes unicas e experiencias autenticas.",
+        "paragraph1": "A Hospeda nasceu de uma paixao compartilhada por viagens e hospitalidade. Fundada em 2026, nossa plataforma conecta viajantes com acomodacoes unicas e experiencias autenticas do Litoral.",
         "paragraph2": "Acreditamos que cada viagem deve ser uma aventura memoravel, e que o lugar onde voce se hospeda tem um papel fundamental nessa experiencia. Por isso, trabalhamos incansavelmente para oferecer uma ampla variedade de opcoes de hospedagem que se adaptem a todos os gostos e orcamentos."
     },
     "mission": {
@@ -23,7 +23,7 @@
         },
         "vision": {
             "title": "Nossa Visao",
-            "content": "Ser a plataforma lider em hospedagens alternativas, promovendo o turismo sustentavel e experiencias culturais genuinas."
+            "content": "Ser o guia de referencia da regiao, feito com a gente daqui, para que cada vez mais visitantes escolham ficar, comer e sair no Litoral entrerriano."
         }
     },
     "values": {

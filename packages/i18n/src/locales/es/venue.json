@@ -211,8 +211,8 @@
                 "desc": "Cargá fotos, carta o barra y horarios desde un panel simple. Editá cuando quieras."
             },
             "item3": {
-                "title": "Precio fijo, sin comisiones",
-                "desc": "Pagás un monto mensual fijo. Ninguna reserva ni consulta te cobra comisión aparte."
+                "title": "Sin comisión por consulta",
+                "desc": "Pagás tu plan (mensual o anual) y listo. Ninguna consulta te cobra comisión aparte."
             }
         },
         "howItWorks": {
@@ -242,7 +242,7 @@
             "trial_other": "{{count}} días de prueba gratis en tu primera suscripción",
             "feature1": "1 ficha de Comer y salir publicada",
             "feature2": "Presencia en el catálogo de Hospeda",
-            "feature3": "Sin comisión por reserva ni consulta",
+            "feature3": "Sin comisión por consulta",
             "cta": "Empezar ahora",
             "unavailable": "No pudimos cargar el precio en este momento. Volvé a intentar más tarde."
         },
@@ -250,9 +250,9 @@
             "tagline": "Resolvé tus dudas",
             "title": "Preguntas frecuentes",
             "q1": "¿Cuánto cuesta publicar mi local en Hospeda?",
-            "a1_one": "Un pago fijo mensual, con {{count}} día de prueba gratis en tu primera suscripción. Sin comisión por reserva ni consulta.",
-            "a1_other": "Un pago fijo mensual, con {{count}} días de prueba gratis en tu primera suscripción. Sin comisión por reserva ni consulta.",
-            "a1NoTrial": "Un pago fijo mensual. Sin comisión por reserva ni consulta.",
+            "a1_one": "Pagás tu plan (mensual o anual), con {{count}} día de prueba gratis en tu primera suscripción. Sin comisión por consulta.",
+            "a1_other": "Pagás tu plan (mensual o anual), con {{count}} días de prueba gratis en tu primera suscripción. Sin comisión por consulta.",
+            "a1NoTrial": "Pagás tu plan (mensual o anual). Sin comisión por consulta.",
             "q2": "¿Hay algún compromiso de permanencia?",
             "a2": "No. Podés cancelar tu suscripción cuando quieras desde tu cuenta.",
             "q3": "¿Cuántas fichas puedo publicar?",

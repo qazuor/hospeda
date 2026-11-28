@@ -145,11 +145,11 @@
     "pages": {
         "signin": {
             "title": "Sign In",
-            "description": "Sign in to your Hospeda account to access your bookings and favorites"
+            "description": "Sign in to your Hospeda account to see your favorites and your inquiries"
         },
         "signup": {
             "title": "Sign Up",
-            "description": "Create your Hospeda account to manage your bookings and discover new accommodations"
+            "description": "Create your Hospeda account to save favorites, make inquiries and discover the Litoral"
         },
         "forgotPassword": {
             "title": "Forgot Password",
