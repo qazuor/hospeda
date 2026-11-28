@@ -3,6 +3,7 @@
  * true of the payment, and nothing printed for what is not.
  */
 
+import type { ReceiptSnapshot } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
     buildReceiptContent,
@@ -258,5 +259,157 @@ describe('formatting helpers', () => {
         ).toBe('2026-02-28T12:00:00.000Z');
         expect(computeReceiptPeriodEnd({ periodStart: new Date(), cycle: 'weekly' })).toBeNull();
         expect(computeReceiptPeriodEnd({ periodStart: null, cycle: 'monthly' })).toBeNull();
+    });
+});
+
+/** HOS-2687: what a frozen data snapshot changes on the document. */
+const snapshot: ReceiptSnapshot = {
+    schemaVersion: 1,
+    amounts: {
+        currency: 'ARS',
+        subtotalMinor: 2000000,
+        discounts: [
+            { code: 'LITORAL15', discountKind: 'PERCENTAGE', value: 15, amountMinor: 300000 },
+            { code: 'BIENVENIDA', discountKind: 'FIXED', value: 170000, amountMinor: 170000 }
+        ],
+        totalMinor: 1530000,
+        totalSource: 'CHARGED'
+    },
+    plan: {
+        planVersionId: '22222222-2222-4222-8222-222222222222',
+        slug: 'owner-pro',
+        name: 'Pro'
+    },
+    vertical: 'accommodation',
+    cycle: 'monthly',
+    period: { start: '2026-11-07T03:00:00.000Z', end: '2026-12-07T03:00:00.000Z' }
+};
+
+describe('buildReceiptContent with a HOS-2687 snapshot', () => {
+    it('AC-3: prints the subtotal, one discount line per promo code and the total', () => {
+        const content = buildReceiptContent({ receipt: { ...receipt, snapshot }, details });
+
+        expect(content.line.amount).toBe('$20.000,00');
+        expect(content.breakdown).toEqual({
+            subtotal: { label: 'Subtotal', value: '$20.000,00' },
+            discounts: [
+                { label: 'Descuento LITORAL15 (15 %)', value: '-$3.000,00' },
+                { label: 'Descuento BIENVENIDA', value: '-$1.700,00' }
+            ]
+        });
+        expect(content.total).toEqual({ label: 'Total pagado', value: '$15.300,00' });
+        expect(content.payment).toContainEqual({
+            label: 'Promoción aplicada',
+            value: 'LITORAL15, BIENVENIDA'
+        });
+    });
+
+    it('AC-2: takes plan, vertical, cycle and period from the snapshot after a plan change', () => {
+        // Today the subscription is on another plan: details say nothing trustworthy.
+        const content = buildReceiptContent({
+            receipt: { ...receipt, concept: { kind: 'PLAN', name: 'owner-premium' }, snapshot },
+            details: {
+                ...details,
+                vertical: 'venue',
+                productName: null,
+                cycle: null,
+                periodStart: null,
+                periodEnd: null,
+                planTrusted: false
+            }
+        });
+
+        expect(content.line.title).toBe('Suscripción · Alojamiento');
+        expect(content.line.subtitle).toBe('Plan Pro · Ciclo mensual');
+        expect(content.line.period).toBe('07/11/2026 al 06/12/2026');
+        expect(JSON.stringify(content)).not.toContain('owner-premium');
+    });
+
+    it('prints a manual installment total proven by its snapshot', () => {
+        const content = buildReceiptContent({
+            receipt: {
+                ...receipt,
+                amountMinor: null,
+                currency: null,
+                snapshot: {
+                    ...snapshot,
+                    amounts: {
+                        currency: 'ARS',
+                        subtotalMinor: 3000000,
+                        discounts: [],
+                        totalMinor: 3000000,
+                        totalSource: 'INSTALLMENT_PRICE'
+                    }
+                }
+            },
+            details: { ...details, method: 'MANUAL', operationId: 'manual-ref', promoCodes: [] }
+        });
+
+        expect(content.breakdown).toEqual({
+            subtotal: { label: 'Subtotal', value: '$30.000,00' },
+            discounts: []
+        });
+        // The installment stores no amount received: worded as the period's price, not "paid".
+        expect(content.total).toEqual({ label: 'Importe de la cuota', value: '$30.000,00' });
+        expect(content.payment).not.toContainEqual(
+            expect.objectContaining({ label: 'Promoción aplicada' })
+        );
+    });
+
+    it('falls back to the paid amount and the promo codes when the snapshot proved no amounts', () => {
+        const content = buildReceiptContent({
+            receipt: { ...receipt, snapshot: { ...snapshot, amounts: null } },
+            details
+        });
+
+        expect(content.breakdown).toBeNull();
+        expect(content.line.amount).toBe('$15.300,00');
+        expect(content.total).toEqual({ label: 'Total pagado', value: '$15.300,00' });
+        expect(JSON.stringify(content)).not.toMatch(/Subtotal|Descuento/);
+        expect(content.line.subtitle).toBe('Plan Pro · Ciclo mensual');
+    });
+
+    it('AC-4: a receipt without snapshot prints as before, with no breakdown', () => {
+        const withNull = buildReceiptContent({ receipt: { ...receipt, snapshot: null }, details });
+        const without = buildReceiptContent({ receipt, details });
+
+        expect(withNull).toEqual(without);
+        expect(without.breakdown).toBeNull();
+    });
+
+    it('folds discount lines past the fourth into one row, keeping the exact sum', () => {
+        const discounts = Array.from({ length: 7 }, (_, index) => ({
+            code: `P${index}`,
+            discountKind: 'FIXED' as const,
+            value: 10000,
+            amountMinor: 10000
+        }));
+        const content = buildReceiptContent({
+            receipt: {
+                ...receipt,
+                snapshot: {
+                    ...snapshot,
+                    amounts: {
+                        currency: 'ARS',
+                        subtotalMinor: 2000000,
+                        discounts,
+                        totalMinor: 1930000,
+                        totalSource: 'CHARGED'
+                    }
+                }
+            },
+            details
+        });
+
+        expect(content.breakdown?.discounts).toEqual([
+            { label: 'Descuento P0', value: '-$100,00' },
+            { label: 'Descuento P1', value: '-$100,00' },
+            { label: 'Descuento P2', value: '-$100,00' },
+            { label: 'Otros descuentos (4)', value: '-$400,00' }
+        ]);
+        expect(content.payment).toContainEqual({
+            label: 'Promoción aplicada',
+            value: 'P0, P1, P2, P3, P4, P5, P6'
+        });
     });
 });

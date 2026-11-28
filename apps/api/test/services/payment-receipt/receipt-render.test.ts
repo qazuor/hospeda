@@ -142,6 +142,67 @@ describe('renderReceiptPdf', () => {
         expect(Math.min(...body)).toBeGreaterThan(44 + 18 + 12);
     });
 
+    it('HOS-2687: draws the subtotal and one discount line per promo, still above the footer', async () => {
+        const long = 'Nombre Larguísimo '.repeat(20);
+        const spy = vi.spyOn(PDFPage.prototype, 'drawText');
+        await renderReceiptPdf({
+            receipt: {
+                ...receipt,
+                payerName: long,
+                snapshot: {
+                    schemaVersion: 1,
+                    amounts: {
+                        currency: 'ARS',
+                        subtotalMinor: 2000000,
+                        discounts: [
+                            {
+                                code: `LITORAL15${'X'.repeat(50)}`,
+                                discountKind: 'PERCENTAGE',
+                                value: 15,
+                                amountMinor: 300000
+                            },
+                            {
+                                code: 'BIENVENIDA',
+                                discountKind: 'FIXED',
+                                value: 170000,
+                                amountMinor: 170000
+                            },
+                            // A stack of promos: folded so the page never reaches its footer.
+                            ...Array.from({ length: 10 }, (_, index) => ({
+                                code: `STACK${index}`,
+                                discountKind: 'FIXED' as const,
+                                value: 1000,
+                                amountMinor: 1000
+                            }))
+                        ],
+                        totalMinor: 1520000,
+                        totalSource: 'CHARGED'
+                    },
+                    plan: null,
+                    vertical: 'venue',
+                    cycle: 'annual',
+                    period: null
+                }
+            },
+            details: {
+                ...details,
+                accountName: long,
+                productName: long,
+                operationId: 'z'.repeat(300),
+                promoCodes: Array.from({ length: 30 }, (_, i) => `PROMO${i}`)
+            }
+        });
+        const texts = spy.mock.calls.map(([text]) => text);
+        expect(texts).toContain('Subtotal');
+        expect(texts).toContain('-$3.000,00');
+        expect(texts).toContain('Descuento BIENVENIDA');
+        expect(texts).toContain('-$1.700,00');
+        expect(texts).toContain('Otros descuentos (9)');
+        expect(texts).toContain('$15.200,00');
+        const ys = spy.mock.calls.map(([, options]) => options?.y ?? 0);
+        expect(Math.min(...ys.slice(0, -2))).toBeGreaterThan(44 + 18 + 12);
+    });
+
     it('produces a one-page PDF titled with the receipt number', async () => {
         const bytes = await renderReceiptPdf({ receipt, details });
         expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
