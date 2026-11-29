@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AiAnalyticsEventSchemas } from './catalog-ai.js';
 import { AddonAnalyticsEventSchemas, BillingAnalyticsEventSchemas } from './catalog-billing.js';
 
 const idSchema = z.string().min(1);
@@ -440,71 +441,7 @@ export const AnalyticsEventSchemas = {
     [AnalyticsEvents.adminWhatsNewModalClosed]: z.object({
         entry_count: countSchema
     }),
-    [AnalyticsEvents.aiChatOpened]: z.object({
-        accommodation_id: idSchema,
-        locale: localeSchema,
-        messages_count: countSchema.optional()
-    }),
-    /*
-     * HOS-2674: the tourist clicked the paid-plan upsell shown by the monthly AI
-     * quota counter (near the limit or at it). `kind` is the quota it sits under.
-     */
-    [AnalyticsEvents.aiQuotaCounterUpsellClicked]: z.object({
-        kind: z.enum(['chat', 'search']),
-        locale: localeSchema
-    }),
-    /*
-     * HOS-2674: the listing owner's chat quota ran out and the tourist clicked the
-     * "Consultar" button that replaces the chat.
-     */
-    [AnalyticsEvents.aiChatOwnerLimitConsultClicked]: z.object({
-        listing_id: idSchema,
-        vertical: z.enum(['accommodation', 'experience', 'venue']),
-        locale: localeSchema
-    }),
-    [AnalyticsEvents.aiChatCapReached]: z.object({
-        accommodation_id: idSchema,
-        locale: localeSchema,
-        messages_count: countSchema.optional()
-    }),
-    [AnalyticsEvents.aiChatMessageSent]: z.object({
-        accommodation_id: idSchema,
-        conversation_id: idSchema.nullable().optional(),
-        locale: localeSchema,
-        messages_count: countSchema.optional()
-    }),
-    [AnalyticsEvents.aiChatModerationBlocked]: z.object({
-        accommodation_id: idSchema,
-        conversation_id: idSchema.nullable().optional(),
-        locale: localeSchema
-    }),
-    [AnalyticsEvents.aiChatResponseCompleted]: z.object({
-        accommodation_id: idSchema,
-        completion_tokens: countSchema.optional(),
-        locale: localeSchema,
-        model: nullableStringSchema,
-        prompt_tokens: countSchema.optional(),
-        provider: nullableStringSchema
-    }),
-    [AnalyticsEvents.aiFallback]: z.object({
-        feature: z.string().min(1),
-        from_provider: z.string().min(1),
-        to_provider: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiCallExhausted]: z.object({
-        feature: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiKillSwitchHit]: z.object({
-        feature: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiModerationBlocked]: z.object({
-        direction: z.string().min(1),
-        feature: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiFeatureUsed]: z.object({
-        feature: z.string().min(1),
-        provider: nullableStringSchema
-    })
+    ...AiAnalyticsEventSchemas
 } as const;
 
 export type AnalyticsEventName = keyof typeof AnalyticsEventSchemas;
