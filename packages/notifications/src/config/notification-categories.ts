@@ -136,5 +136,11 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     // HOS-2589 — the VIP digest is an opt-out-able nudge; the pause notice explains a
     // change made to the owner's own promotions.
     [NotificationType.VIP_PROMOTIONS_WEEKLY_DIGEST]: NotificationCategory.REMINDER,
-    [NotificationType.VIP_PROMOTIONS_PAUSED]: NotificationCategory.TRANSACTIONAL
+    [NotificationType.VIP_PROMOTIONS_PAUSED]: NotificationCategory.TRANSACTIONAL,
+    // HOS-2674 D-4b — TRANSACTIONAL, not a REMINDER: it reports that tourists are
+    // being, or are about to be, turned away from the owner's OWN listing. An
+    // owner who opted out of reminders and then finds the chat gone with no notice
+    // reads it as the platform failing silently; it is operational information
+    // about their account, not a nudge.
+    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: NotificationCategory.TRANSACTIONAL
 };

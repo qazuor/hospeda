@@ -86,6 +86,10 @@ export const EMAIL_KEY_LAYOUT: Readonly<Record<string, EmailLayoutDeclaration>> 
     'notification.listing_location_exception_rejected': {
         illustration: 'listings',
         helpArticleIds: ['publish-requirements', 'create-listing', 'help-center']
+    },
+    'outbox.ai_chat_quota_threshold': {
+        illustration: 'plan',
+        helpArticleIds: ['change-plan', 'inquiries', 'help-center']
     }
 };
 

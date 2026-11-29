@@ -596,6 +596,40 @@ each vertical names its `VerticalEnum` member literally (one-vertical guard, G2)
   (`ENTITLEMENT_REQUIRED` / `LIMIT_REACHED`) instead of a 500 (AC-32), and the admin
   `POST /api/v1/admin/ai/translate` and `/override` accept `venue` and `experience`.
 
+## AI Quota Balance Route and Period (HOS-2674)
+
+| Method | Path | Access | What it does |
+|---|---|---|---|
+| `GET` | `/api/v1/protected/users/me/ai-usage?scope=tourist\|owner` | session, `READ_OWN` | The current user's monthly AI quota balances and when they renew. Never cached (`Cache-Control: private, no-store`). |
+
+- **`scope=tourist`** returns `tourist.chat` (ONE balance across `chat`, `chat_venue` and
+  `chat_experience`, keyed by consumer, against `max_ai_chat_consumer_per_month`) and
+  `tourist.search` (`search`, keyed by user, against `max_ai_search_per_month`).
+- **`scope=owner`** returns `owner[]`: one `{ vertical, limitKey, balance }` per vertical
+  (`accommodation`, `venue`, `experience`) where the user holds `ai_chat`. A vertical
+  without the entitlement is absent from the array.
+- **Balance shape** (`AiQuotaBalanceSchema`): `{ kind: 'unlimited', used }` or
+  `{ kind: 'metered', used, limit, remaining }` with `remaining = max(0, limit - used)`, so
+  `used > limit` (the transition month after the unified balance) never yields a negative.
+- **Same source as the gates.** `readAiQuotaBalances` (`src/services/ai-quota-balance.ts`)
+  calls `getMonthlyCallCount`, the effective-set limit read and `TOURIST_CHAT_QUOTA_FEATURES`
+  that `chat.ts` uses, so the counter says `remaining 0` exactly when the gate refuses (a
+  real-DB test pins it). The owner gate stays per vertical and runs BEFORE the tourist gate:
+  an owner refusal never touches the tourist balance.
+- **Errors**: 401 without a session or for a guest actor; 400 `VALIDATION_ERROR` for a
+  missing or unknown `scope`; 500 `INTERNAL_ERROR` without echoing the cause. There is no 404:
+  the resource is always "me".
+- **The period is the Argentina calendar month** for EVERY monthly AI window (tourist and
+  owner quotas, the operator cost ceiling, admin usage reports): `getQuotaMonthRange` in
+  `@repo/ai-core`, `America/Argentina/Buenos_Aires` (fixed UTC-3), resetting on the 1st at
+  00:00 local (03:00Z). `period.resetsAt` is that instant. A guard test forbids deriving a UTC
+  month in AI code (`test/guards/ai-quota-month-argentina.guard.test.ts`).
+- **Owner refusal message.** When the OWNER's quota blocks a listing chat, the pre-stream
+  `403 LIMIT_REACHED` carries `message: 'accommodations.aiChat.ownerLimitReached'` (a
+  translatable key, shared by the three verticals) with `details.limitKey` the vertical's
+  owner limit key. The tourist refusal keeps `accommodations.aiChat.consumerLimitReached`,
+  now with the unified `currentCount`.
+
 ---
 
 ## Venue Routes (SPEC-239)

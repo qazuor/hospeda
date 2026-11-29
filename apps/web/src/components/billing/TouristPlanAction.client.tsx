@@ -44,7 +44,8 @@ export function TouristPlanAction({
     label,
     mode = 'offer',
     planVersionId,
-    fullWidth = false
+    fullWidth = false,
+    showComparisonCopy = true
 }: {
     readonly locale: SupportedLocale;
     readonly plans: readonly Plan[];
@@ -53,6 +54,13 @@ export function TouristPlanAction({
     readonly mode?: 'offer' | 'compare' | 'closing' | 'freeCard' | 'column';
     readonly planVersionId?: string;
     readonly fullWidth?: boolean;
+    /**
+     * `compare` mode only. When `false`, hides what duplicates a catalog list rendered next to the
+     * action: the free-vs-paid offer sentence, and the benefit list for anonymous and free viewers.
+     * Paid viewers keep the benefit list because it is links, a shortcut and not a duplicate.
+     * Defaults to `true`, so every other call site renders exactly as before (HOS-2647).
+     */
+    readonly showComparisonCopy?: boolean;
 }) {
     const { t } = createTranslations(locale);
     const [result, setResult] = useState<Situation>();
@@ -112,7 +120,7 @@ export function TouristPlanAction({
             maximumFractionDigits: 0
         }).format(paid.monthlyPriceArs / 100);
     const copy =
-        showOffer && free && paid && price
+        showOffer && free && paid && price && (showComparisonCopy || mode !== 'compare')
             ? t(
                   mode === 'compare' ? 'pricing.planStatus.compare' : 'pricing.planStatus.offer',
                   undefined,
@@ -167,21 +175,23 @@ export function TouristPlanAction({
                 <p>{t('publish.subscribe.touristVipInherited')}</p>
             )}
             {copy && state !== 'paid' && <p>{copy}</p>}
-            {mode === 'compare' && benefitLinks.length > 0 && (
-                <ul className={styles.benefits}>
-                    {benefitLinks.map(({ key, path }) => (
-                        <li key={key}>
-                            {state === 'paid' ? (
-                                <a href={buildUrl({ locale, path })}>
-                                    {t(`billing.entitlement.${key}`)}
-                                </a>
-                            ) : (
-                                t(`billing.entitlement.${key}`)
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+            {mode === 'compare' &&
+                (showComparisonCopy || state === 'paid') &&
+                benefitLinks.length > 0 && (
+                    <ul className={styles.benefits}>
+                        {benefitLinks.map(({ key, path }) => (
+                            <li key={key}>
+                                {state === 'paid' ? (
+                                    <a href={buildUrl({ locale, path })}>
+                                        {t(`billing.entitlement.${key}`)}
+                                    </a>
+                                ) : (
+                                    t(`billing.entitlement.${key}`)
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
             {!inheritsVip && !granted && actionHref && actionLabel && (
                 <GradientButton
                     href={actionHref}

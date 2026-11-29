@@ -11,7 +11,8 @@ const discount = (durationKind: 'N_CHARGES' | 'FIRST_CHARGE' | 'FOREVER') => ({
     data: {
         kind: 'DISCOUNT' as const,
         redemptionId: id,
-        previousAmountMinor: 10000,
+        previousAmountMinor: 8000,
+        afterAmountMinor: 10000,
         amountMinor: 7000,
         currency: 'ARS',
         durationKind,

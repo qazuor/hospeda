@@ -2541,7 +2541,17 @@
         "trafficLabel": "Visits",
         "trafficHint_one": "in the last {{days}} days · {{unique}} person",
         "trafficHint_other": "in the last {{days}} days · {{unique}} people",
-        "trafficLockedDescription": "Visits to your listings come with these plans."
+        "trafficLockedDescription": "Visits to your listings come with these plans.",
+        "aiChatUsage": {
+            "title": "AI questions on your listings",
+            "used_one": "You used {{used}} of {{limit}} AI question this month",
+            "used_other": "You used {{used}} of {{limit}} AI questions this month",
+            "unlimited": "Unlimited AI questions this month",
+            "resets": "Renews on {{date}} (calendar month)",
+            "nearLimit": "You are running low. Upgrade your plan so travellers keep getting answers.",
+            "atLimit": "You reached the limit: travellers see the Inquire button instead of the chat until {{date}}.",
+            "cta": "See plans"
+        }
     },
     "editorFields": {
         "contact": {

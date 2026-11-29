@@ -89,6 +89,10 @@ const ENQUEUE_SITES: Readonly<
         'billing.provider-watch-alert'
     ],
     'apps/api/src/utils/listing-publication/ports.ts': ['verticals.listing-restitution'],
+    // HOS-2674: owner AI quota threshold mail (80% and 100%), a NotificationType template.
+    'apps/api/src/services/ai-quota-threshold/ai-quota-threshold-notice.ts': [
+        'ai_chat_quota_threshold'
+    ],
     'apps/api/src/services/listing-notices/fix-reported-notice.ts': [
         'verticals.listing-fix-reported'
     ],

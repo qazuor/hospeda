@@ -188,7 +188,7 @@ describe('HOS-2105 FAQ draft route (real DB)', () => {
         });
         const before = await Promise.all(
             [ownerId, touristId].map((userId) =>
-                getMonthlyCallCount({ userId, feature: 'chat', now: new Date() })
+                getMonthlyCallCount({ userId, features: ['chat'], now: new Date() })
             )
         );
 
@@ -215,7 +215,7 @@ describe('HOS-2105 FAQ draft route (real DB)', () => {
         });
         const after = await Promise.all(
             [ownerId, touristId].map((userId) =>
-                getMonthlyCallCount({ userId, feature: 'chat', now: new Date() })
+                getMonthlyCallCount({ userId, features: ['chat'], now: new Date() })
             )
         );
         expect(after).toEqual(before);

@@ -106,7 +106,7 @@ export function resolveRedeemNotice({
             ];
         case 'DISCOUNT': {
             const discountedAmount = money(result.amountMinor, result.currency, locale);
-            const laterAmount = money(result.previousAmountMinor, result.currency, locale);
+            const laterAmount = money(result.afterAmountMinor, result.currency, locale);
             switch (result.durationKind) {
                 case 'FIRST_CHARGE':
                     return [

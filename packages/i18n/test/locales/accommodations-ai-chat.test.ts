@@ -56,7 +56,19 @@ const AI_CHAT_KEYS = [
     'noticeLabel',
     'greeting',
     'guestSignUp',
-    'guestSignIn'
+    'guestSignIn',
+    // HOS-2674: owner-limit refusal and the monthly balance.
+    'ownerLimitReached',
+    'ownerLimitReachedNoConsult',
+    'ownerLimitConsultCta',
+    'balance_one',
+    'balance_other',
+    'balanceResets',
+    'balanceAtLimit_one',
+    'balanceAtLimit_other',
+    'balanceNone',
+    'balanceUpsell',
+    'balanceUpsellCta'
 ] as const;
 
 /** Top-level keys of the aiChat object (a dotted path contributes its first segment). */

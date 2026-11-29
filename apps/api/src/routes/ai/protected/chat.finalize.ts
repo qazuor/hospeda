@@ -10,6 +10,7 @@ import { recordAiUsage } from '@repo/ai-core';
 import type { AiChatEntityType, AiFeature, LanguageEnum, StreamTextFinalMeta } from '@repo/schemas';
 import { scheduleChatAnswerClassification } from '../../../services/ai-chat-answer-classifier.js';
 import { persistChatTurn } from '../../../services/ai-chat-persistence.js';
+import { enqueueOwnerAiQuotaThresholdNotice } from '../../../services/ai-quota-threshold/ai-quota-threshold-notice.js';
 import { warnMissingModelRate } from '../../../utils/ai-missing-model-rate.js';
 import { loadModelRateOverrides } from '../../../utils/ai-rate-overrides.js';
 import { apiLogger } from '../../../utils/logger.js';
@@ -34,6 +35,13 @@ export interface FinalizeChatTurnInput {
     readonly ownerId: string;
     /** The visitor who asked (`ai_usage.consumer_user_id`, conversation owner). */
     readonly actorId: string;
+    /**
+     * The owner's effective monthly limit for this vertical's chat, already
+     * resolved by the route's owner gate (HOS-2674 D-4b). The threshold check
+     * does not re-read the effective set. The catalog's unlimited sentinel and
+     * `0` never produce an email.
+     */
+    readonly ownerChatLimit: number;
     readonly locale: LanguageEnum;
     /** Existing conversation id, or `null` for the first turn. */
     readonly conversationId: string | null;
@@ -110,6 +118,32 @@ export async function finalizeChatTurn(
             rateOverrides,
             onMissingRate: warnMissingModelRate
         });
+        // HOS-2674 D-4b: the row exists now, so the count includes this turn.
+        // Only a counted status can cross a threshold: an `error` turn consumed
+        // nothing (AC-6.7). Detached like the answer classifier, never awaited:
+        // the owner email must not delay the tourist's `done` frame, and a
+        // failure here (already swallowed inside) cannot reach the stream (AC-6.8).
+        if (usageStatus !== 'error') {
+            void enqueueOwnerAiQuotaThresholdNotice({
+                ownerId,
+                vertical: input.entityType,
+                feature,
+                limit: input.ownerChatLimit,
+                now: new Date()
+            }).catch((thresholdError: unknown) => {
+                apiLogger.warn(
+                    {
+                        ownerId,
+                        entityId,
+                        error:
+                            thresholdError instanceof Error
+                                ? thresholdError.message
+                                : String(thresholdError)
+                    },
+                    'ai-quota-threshold: unexpected failure (non-fatal)'
+                );
+            });
+        }
     } catch (meteringError) {
         apiLogger.warn(
             {

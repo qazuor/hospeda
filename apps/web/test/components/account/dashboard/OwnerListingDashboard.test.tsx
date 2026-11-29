@@ -8,9 +8,15 @@
 
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getStats = vi.fn();
+const aiUsageGetMine = vi.fn();
+
+// The AI usage card (HOS-2674) reads its own endpoint; pending by default.
+vi.mock('@/lib/api/endpoints-protected-ai-usage', () => ({
+    aiUsageApi: { getMine: (...args: unknown[]) => aiUsageGetMine(...args) }
+}));
 
 vi.mock('@/lib/api/endpoints-protected-dashboards', () => ({
     get ownerDashboardApi() {
@@ -36,6 +42,10 @@ const renderFor = (vertical: 'venue' | 'experience') =>
     );
 
 const listings = { total: 3, published: 2, draft: 1, archived: 0 };
+
+beforeEach(() => {
+    aiUsageGetMine.mockReturnValue(new Promise(() => {}));
+});
 
 afterEach(() => {
     vi.clearAllMocks();
@@ -133,5 +143,53 @@ describe.each([
         renderFor(vertical);
         const cta = await screen.findByRole('link', { name: /publicar/i });
         expect(cta.getAttribute('href')).toMatch(/^\/es\/publicar\//);
+    });
+
+    it(`AC-7.2: shows the ${vertical} AI chat usage card with its own vertical balance`, async () => {
+        getStats.mockResolvedValue({
+            ok: true,
+            data: { vertical, listings, trafficAccess: 'locked' }
+        });
+        aiUsageGetMine.mockResolvedValue({
+            ok: true,
+            data: {
+                period: {
+                    startsAt: '2026-11-01T03:00:00.000Z',
+                    resetsAt: '2026-12-01T03:00:00.000Z',
+                    timeZone: 'America/Argentina/Buenos_Aires'
+                },
+                owner: [
+                    {
+                        vertical: 'accommodation',
+                        limitKey: 'max_ai_chat_per_month',
+                        balance: { kind: 'metered', used: 1, limit: 5, remaining: 4 }
+                    },
+                    {
+                        vertical,
+                        limitKey: `max_ai_chat_${vertical}_per_month`,
+                        balance: { kind: 'metered', used: 12, limit: 50, remaining: 38 }
+                    }
+                ]
+            }
+        });
+        const { container } = renderFor(vertical);
+        expect(
+            await screen.findByText('Usaste 12 de 50 consultas de IA este mes')
+        ).toBeInTheDocument();
+        expect(card(container, `aiChatUsage-${vertical}`)).not.toBeNull();
+        expect(card(container, 'aiChatUsage-accommodation')).toBeNull();
+    });
+
+    it('AC-7.6: a failed usage read renders no card and keeps the other widgets', async () => {
+        getStats.mockResolvedValue({
+            ok: true,
+            data: { vertical, listings, trafficAccess: 'locked' }
+        });
+        aiUsageGetMine.mockResolvedValue({ ok: false, error: { code: 'INTERNAL_ERROR' } });
+        const { container } = renderFor(vertical);
+        await screen.findByText('Plan Fixture A');
+        await vi.waitFor(() => expect(aiUsageGetMine).toHaveBeenCalled());
+        await vi.waitFor(() => expect(card(container, `aiChatUsage-${vertical}`)).toBeNull());
+        expect(card(container, listingsId)).toHaveAttribute('data-state', 'ready');
     });
 });

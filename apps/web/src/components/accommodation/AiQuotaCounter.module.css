@@ -1,0 +1,55 @@
+/* AiQuotaCounter (HOS-2674): monthly AI quota line. Tokens only, no layout jump. */
+
+.counter {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 12px;
+    font-family: var(--font-sans, sans-serif);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.balance,
+.resets,
+.upsell,
+.nearLimit,
+.atLimit {
+    margin: 0;
+}
+
+.balance {
+    color: var(--core-foreground, #1f2937);
+    font-weight: 600;
+}
+
+.resets {
+    color: var(--core-muted-foreground, #6b7280);
+}
+
+/* Near limit: the token color AND the explicit text carry the signal. */
+.nearLimit {
+    color: var(--brand-accent, #ea580c);
+    font-weight: 600;
+}
+
+.atLimit {
+    color: var(--core-foreground, #1f2937);
+    font-weight: 600;
+}
+
+.upsell {
+    color: var(--core-muted-foreground, #6b7280);
+}
+
+.upsellLink {
+    color: var(--brand-accent, #ea580c);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.upsellLink:focus-visible {
+    outline: 2px solid var(--brand-accent, #ea580c);
+    outline-offset: 2px;
+    border-radius: 2px;
+}

@@ -9,9 +9,11 @@
  */
 
 export {
-    type GetUtcMonthRangeInput,
-    getUtcMonthRange,
-    type UtcMonthRange
+    type GetQuotaMonthRangeForYearMonthInput,
+    type GetQuotaMonthRangeInput,
+    getQuotaMonthRange,
+    getQuotaMonthRangeForYearMonth,
+    type QuotaMonthRange
 } from './month-range.js';
 // Monthly call-count helper for quota enforcement (SPEC-173 T-031)
 export {

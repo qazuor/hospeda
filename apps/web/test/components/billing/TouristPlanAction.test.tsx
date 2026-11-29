@@ -207,4 +207,92 @@ describe('tourist commercial action', () => {
         expect(within(freeCard).queryByText('Tu plan actual')).toBeNull();
         expect(within(freeCard).queryByRole('link')).toBeNull();
     });
+
+    describe('compare mode without the comparison copy (HOS-2647)', () => {
+        const catalog = [
+            ...plans.slice(0, 1),
+            {
+                ...plans[1],
+                entitlements: ['vip_promotions_access', 'can_contact_whatsapp_direct']
+            }
+        ];
+        const lean = {
+            ...props,
+            plans: catalog,
+            mode: 'compare',
+            showComparisonCopy: false
+        } as const;
+        const copyLine = /Base o Travel Plus desde|Base vs\. Travel Plus|vs\./;
+
+        it('shows only the button for an anonymous viewer, with no offer line or plain benefits', () => {
+            const html = renderToString(<TouristPlanAction {...lean} />);
+
+            expect(html).not.toMatch(copyLine);
+            expect(html).not.toContain('<ul');
+            expect(html).toContain(props.label);
+        });
+
+        it('keeps the upgrade label and plan line for a free viewer, with no plain benefits', async () => {
+            load.mockResolvedValueOnce({ ok: true, data: { situation: 'CHECKOUT' } });
+
+            const { container } = render(<TouristPlanAction {...lean} />);
+
+            expect(await screen.findByText('Tu plan actual: Base')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'Pasate a Travel Plus' })).toBeInTheDocument();
+            expect(container.querySelector('ul')).toBeNull();
+            expect(container.textContent).not.toMatch(copyLine);
+        });
+
+        it('keeps the plan line and the benefit links for a paid viewer', async () => {
+            load.mockResolvedValueOnce({
+                ok: true,
+                data: { situation: 'SUBSCRIBED', status: 'ACTIVE', planVersionId: 'plus' }
+            });
+
+            const { container } = render(<TouristPlanAction {...lean} />);
+
+            expect(await screen.findByText('Tu plan actual: Travel Plus')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: /promociones/i })).toHaveAttribute(
+                'href',
+                '/es/promociones/'
+            );
+            expect(screen.getByRole('link', { name: 'Gestionar mi plan' })).toBeInTheDocument();
+            expect(container.textContent).not.toMatch(copyLine);
+        });
+
+        it('keeps the granted state and the benefit links for a granted viewer', async () => {
+            load.mockResolvedValueOnce(granted);
+
+            const { container } = render(<TouristPlanAction {...lean} />);
+
+            expect(await screen.findByText('Tu plan actual: Travel Plus')).toBeInTheDocument();
+            expect(container.querySelector('[data-tourist-plan-granted]')).not.toBeNull();
+            expect(container.querySelector('ul')).not.toBeNull();
+            expect(container.textContent).not.toMatch(copyLine);
+        });
+
+        it('keeps the inherited-VIP explanation and the benefit links', async () => {
+            load.mockResolvedValueOnce(inherited);
+
+            const { container } = render(<TouristPlanAction {...lean} />);
+
+            expect(
+                await screen.findByText('Tu plan ya incluye Turista VIP: no hace falta comprarlo.')
+            ).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: /promociones/i })).toBeInTheDocument();
+            expect(container.textContent).not.toMatch(copyLine);
+        });
+
+        it('leaves compare mode untouched by default', () => {
+            const html = renderToString(
+                <TouristPlanAction
+                    {...props}
+                    plans={catalog}
+                    mode="compare"
+                />
+            );
+
+            expect(html).toMatch(copyLine);
+        });
+    });
 });

@@ -34,6 +34,7 @@ import { ownerDashboardApi } from '@/lib/api/endpoints-protected-dashboards';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { PUBLISH_PAGE_PATH_BY_VERTICAL } from '@/lib/publish/publish-page-paths';
 import { buildUrl } from '@/lib/urls';
+import { AiChatUsageStatCard } from './AiChatUsageStatCard.client';
 
 /** Props of {@link OwnerListingDashboard}. */
 export interface OwnerListingDashboardProps {
@@ -146,6 +147,11 @@ export function OwnerListingDashboard({
                     state={trafficState}
                     locale={locale}
                     icon={<EyeIcon size={20} />}
+                />
+                <AiChatUsageStatCard
+                    locale={locale}
+                    vertical={vertical}
+                    plansHref={plansHref}
                 />
             </StatGrid>
 

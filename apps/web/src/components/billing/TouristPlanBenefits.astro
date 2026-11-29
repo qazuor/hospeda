@@ -47,8 +47,7 @@ const includesLabel = t('pricing.features.label', 'Incluye');
 							<CheckIcon size="sm" weight="bold" color="currentColor" />
 						</span>
 						<span>
-							{t(benefit.labelKey)}
-							{benefit.value === 'yes' ? null : (
+							{t(benefit.labelKey)}{benefit.value === 'yes' ? null : (
 								<>
 									{': '}
 									<strong class="tourist-plans__value">

@@ -1,8 +1,8 @@
 /**
  * Monthly AI call-count helper for quota enforcement (SPEC-173 T-031).
  *
- * Provides a thin RO-RO wrapper that resolves the current UTC calendar-month
- * range from a supplied `now` value and delegates the actual count query to
+ * Provides a thin RO-RO wrapper that resolves the current Argentina calendar-month
+ * range (HOS-2674 D-2) from a supplied `now` value and delegates the actual count query to
  * `countAiUsageForUserFeatureMonth` in the storage layer.
  *
  * **AC-4 compliance**: this module NEVER imports `@repo/db` directly. All DB
@@ -28,7 +28,7 @@
 
 import type { AiUsageQuotaKey } from '../../storage/index.js';
 import { countAiUsageForUserFeatureMonth } from '../../storage/index.js';
-import { getUtcMonthRange } from './month-range.js';
+import { getQuotaMonthRange } from './month-range.js';
 
 // ---------------------------------------------------------------------------
 // QUOTA_COUNT_STATUSES
@@ -56,12 +56,13 @@ export interface GetMonthlyCallCountInput {
      */
     readonly userId: string;
     /**
-     * AI feature to count (e.g. `'text_improve'`, `'chat'`, `'search'`,
-     * `'support'`).
+     * AI features summed into the count (`feature IN (...)`), e.g.
+     * `['text_improve']`, `['search']`, or the three chat features of the
+     * tourist's single chat balance (HOS-2674 D-1). Non-empty by type.
      */
-    readonly feature: string;
+    readonly features: readonly [string, ...string[]];
     /**
-     * The reference instant used to determine the current calendar month (UTC).
+     * The reference instant used to determine the current calendar month in Argentina time (HOS-2674 D-2).
      * Callers MUST pass `new Date()` in production; tests may pass a fixed date
      * for deterministic results.
      */
@@ -81,15 +82,16 @@ export interface GetMonthlyCallCountInput {
 
 /**
  * Returns the number of AI calls that delivered value for a given user and
- * feature during the current UTC calendar month.
+ * feature during the current Argentina calendar month.
  *
  * "Delivered value" means `status IN ('success', 'fallback')`.  Provider
  * errors and rejected attempts (`quota_exceeded`, `ceiling_hit`,
  * `kill_switch`) are excluded — they do NOT count against quota.
  *
- * The calendar month is derived from `now` using {@link getUtcMonthRange},
- * which matches the repo convention (calendar-month UTC, NOT billing-cycle
- * anniversary).
+ * The calendar month is derived from `now` using {@link getQuotaMonthRange}:
+ * the Argentina calendar month (owner decision HOS-2674 D-2, superseding the
+ * calendar-month UTC decision of 2026-06-04 for quotas), NOT the billing-cycle
+ * anniversary.
  *
  * @param input - {@link GetMonthlyCallCountInput}
  * @returns The number of quota-consuming calls in the current month (≥ 0).
@@ -98,23 +100,20 @@ export interface GetMonthlyCallCountInput {
  * ```ts
  * const count = await getMonthlyCallCount({
  *   userId: 'abc-123',
- *   feature: 'text_improve',
+ *   features: ['text_improve'],
  *   now: new Date(),
  * });
  * // count === 7  →  user has made 7 text_improve calls this month
  * ```
  */
 export async function getMonthlyCallCount(input: GetMonthlyCallCountInput): Promise<number> {
-    const { userId, feature, now, keyedBy } = input;
+    const { userId, features, now, keyedBy } = input;
 
-    const year = now.getUTCFullYear();
-    const month = now.getUTCMonth() + 1; // getUTCMonth() is 0-based
-
-    const { monthStart, monthEnd } = getUtcMonthRange({ year, month });
+    const { monthStart, monthEnd } = getQuotaMonthRange({ now });
 
     return countAiUsageForUserFeatureMonth({
         userId,
-        feature,
+        features,
         monthStart,
         monthEnd,
         statuses: QUOTA_COUNT_STATUSES,

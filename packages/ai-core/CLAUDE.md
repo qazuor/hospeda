@@ -28,8 +28,14 @@ Additional invariants that must never be broken:
 - **Cost unit = integer micro-USD.** 1 micro-USD = 0.000001 USD. Never use
   centavos (the rest of the repo's billing unit per ADR-006 — centavos round each
   token call to zero, making ceilings non-functional) and never use floats.
-- **Period = calendar-month UTC.** All ceiling checks, quota resets, and usage
-  reports use this boundary. Do not introduce local-time boundaries.
+- **Period = calendar month in Argentina time.** The per-user quota count, the
+  operator cost ceiling, and the admin usage reports all use
+  `getQuotaMonthRange` (`America/Argentina/Buenos_Aires`, fixed UTC-3, resets on
+  the 1st at 00:00 local = 03:00Z). Owner decision HOS-2674 D-2/D-2b, superseding
+  the calendar-month UTC decision of 2026-06-04. Never derive a month from
+  `getUTCMonth()` in AI code (`apps/api/test/guards` enforces it).
+  `countAiUsageForUserFeatureMonth` and `getMonthlyCallCount` take `features`
+  (`feature IN (...)`), so one quota can span several features.
 - **Engine is the moderation chokepoint.** Moderation runs inside the engine, not
   in individual adapters. Fail-open policy: a moderation outage emits a telemetry
   event but must never take down the AI layer.

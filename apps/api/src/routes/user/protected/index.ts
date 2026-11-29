@@ -3,6 +3,7 @@
  * Routes that require authentication
  */
 import { createRouter } from '../../../utils/create-app';
+import { protectedGetMyAiUsageRoute } from './ai-usage';
 import { protectedGetMyEffectiveSetRoute } from './effective-set';
 import { protectedGetUserByIdRoute } from './getById';
 import { newsletterToggleRoute } from './newsletter';
@@ -30,6 +31,9 @@ app.route('/', newsletterToggleRoute);
 
 // GET /me/effective-set - Read own effective capabilities (before /:id)
 app.route('/', protectedGetMyEffectiveSetRoute);
+
+// GET /me/ai-usage - Own monthly AI quota balances (HOS-2674, before /:id)
+app.route('/', protectedGetMyAiUsageRoute);
 
 // GET /:id - Get by ID
 app.route('/', protectedGetUserByIdRoute);

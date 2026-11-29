@@ -17,6 +17,7 @@ import type {
     ReconciliationSubjectsReader
 } from '@repo/notifications';
 import {
+    createAiChatQuotaThresholdRenderers,
     createBillingCourtesyRenderers,
     createBillingGraceReminderRenderers,
     createBillingLatePaymentRefundRenderers,
@@ -87,6 +88,7 @@ export function buildOutboxRendererRegistry(
     return {
         ...OUTBOX_MAIL_RENDERERS,
         ...createTrialCampaignRenderers({ siteUrl: input.siteUrl }),
+        ...createAiChatQuotaThresholdRenderers({ siteUrl: input.siteUrl }),
         ...createBillingRenewalRenderers({ siteUrl: input.siteUrl }),
         ...createBillingGraceReminderRenderers({ siteUrl: input.siteUrl }),
         ...createBillingPromoRenderers({ siteUrl: input.siteUrl }),

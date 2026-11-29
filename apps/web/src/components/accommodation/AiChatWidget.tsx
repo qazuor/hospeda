@@ -18,51 +18,30 @@ import { Spinner } from '@/components/shared/feedback/Spinner';
 import { Dialog, DialogBody, DialogHeader } from '@/components/shared/ui/Dialog.client';
 import { PlanBadge } from '@/components/shared/ui/PlanBadge';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
+import { useAiChatQuota } from '@/hooks/use-ai-chat-quota';
 import { useListingChatPlan } from '@/hooks/use-listing-chat-plan';
 import { useAccommodationChat } from '@/hooks/useAccommodationChat';
 import { useDialogHistoryBack } from '@/hooks/useDialogHistoryBack';
+import { useIsMobileViewport } from '@/hooks/useIsMobileViewport';
 import { useVisualViewportInset } from '@/hooks/useVisualViewportInset';
-import { aiChatCopyKey, resolveAiChatCopy, resolveChatError } from '@/lib/ai-chat-copy';
+import { aiChatCopyKey, resolveAiChatCopy } from '@/lib/ai-chat-copy';
 import { renderChatMarkdown } from '@/lib/ai-search/render-chat-markdown';
 import { trapFocus } from '@/lib/focus-trap';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-events';
 import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
-import { buildUrl } from '@/lib/urls';
 import chrome from './AiChatChrome.module.css';
 import { AiChatFab } from './AiChatFab';
 import { AiChatGuestUpsell } from './AiChatGuestUpsell';
 import { AiChatIntro } from './AiChatIntro';
 import { AiChatPriceStrip } from './AiChatPriceStrip';
+import { AiChatRefusal, isTouristLimitRefusal } from './AiChatRefusal';
 import styles from './AiChatWidget.module.css';
+import { AiQuotaCounter } from './AiQuotaCounter';
 
-/**
- * Below this many pixels a bottom inset is browser chrome (a collapsing
- * toolbar), not a keyboard, and the panel should keep its normal spacing.
- */
+/** Below this many px a bottom inset is browser chrome, not a keyboard. */
 const KEYBOARD_INSET_THRESHOLD_PX = 120;
-
-/**
- * Mobile breakpoint. Same value the shared `Dialog` sheet CSS and the rest of
- * this widget's stylesheet use (`max-width: 767px`), so the JS switch and the
- * CSS never disagree.
- */
-const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
-
-/** Sync the mobile breakpoint after hydration, before the user opens the chat. */
-function useIsMobileViewport(): boolean {
-    const [isMobile, setIsMobile] = useState(false);
-    useEffect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-        const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
-        setIsMobile(mq.matches);
-        const onChange = (event: MediaQueryListEvent): void => setIsMobile(event.matches);
-        mq.addEventListener?.('change', onChange);
-        return () => mq.removeEventListener?.('change', onChange);
-    }, []);
-    return isMobile;
-}
 
 export { aiChatCopyKey };
 
@@ -102,6 +81,14 @@ export function AiChatWidget({
     const [draft, setDraft] = useState('');
     const chat = useAccommodationChat({ entityType, entityId, locale, apiUrl });
     const plan = useListingChatPlan({ apiUrl, enabled: isOpen, viewer: user?.id ?? null });
+    // Signed-in viewers read their monthly balance when the panel opens; a guest never does.
+    const aiQuota = useAiChatQuota({
+        kind: 'chat',
+        enabled: isOpen && user !== null,
+        streaming: chat.state.status === 'streaming',
+        locale,
+        apiUrl
+    });
     const { t } = createTranslations(locale);
     /** Resolves one chat string; a miss falls to human copy, never a raw key. */
     const copy = (suffix: string): string => resolveAiChatCopy({ t, entityType, suffix });
@@ -111,9 +98,7 @@ export function AiChatWidget({
     const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
     /** Guest panel has no composer: focus lands on the primary CTA instead. */
     const guestCtaRef = useRef<HTMLAnchorElement>(null);
-    /** Tracks whether the chat panel has been opened at least once. Prevents
-     *  the focus-return effect from stealing focus on the initial render when
-     *  `isOpen` is already `false` (WCAG dialog focus-return guard). */
+    /** True once opened: stops the focus-return effect stealing focus on first render. */
     const hasBeenOpenedRef = useRef(false);
 
     // The shared mobile Dialog owns its own history and focus handling.
@@ -241,7 +226,7 @@ export function AiChatWidget({
                         <AiChatIntro
                             copy={copy}
                             locale={locale}
-                            allowance={plan?.quota}
+                            allowance={aiQuota.usageStatus === 'error' ? plan?.quota : undefined}
                             onSuggestion={
                                 chat.state.status === 'idle' && chat.state.messages.length === 0
                                     ? selectSuggestion
@@ -302,28 +287,16 @@ export function AiChatWidget({
                             <div className={styles.priceNotice}>{copy('priceDisclaimer')}</div>
                         )}
                         {chat.state.status === 'error' && (
-                            <div className={styles.errorBubble}>
-                                {resolveChatError({
-                                    t,
-                                    entityType,
-                                    code: chat.state.errorCode,
-                                    message: chat.state.errorMessage
-                                })}
-                                {chat.state.errorCode === 'LIMIT_REACHED' &&
-                                    chat.state.errorMessage ===
-                                        'accommodations.aiChat.consumerLimitReached' && (
-                                        <p>
-                                            <a
-                                                href={buildUrl({
-                                                    locale,
-                                                    path: 'planes/turistas/precios/'
-                                                })}
-                                            >
-                                                {t('accommodations.aiChat.consumerLimitUpgradeCta')}
-                                            </a>
-                                        </p>
-                                    )}
-                            </div>
+                            <AiChatRefusal
+                                entityType={entityType}
+                                entityId={entityId}
+                                locale={locale}
+                                errorCode={chat.state.errorCode}
+                                errorMessage={chat.state.errorMessage}
+                                canConsult={canConsult === true}
+                                onConsult={consult}
+                                quota={aiQuota.quota}
+                            />
                         )}
                         {chat.state.status === 'at_cap' && (
                             <div className={styles.capBanner}>
@@ -338,6 +311,23 @@ export function AiChatWidget({
                             </div>
                         )}
                     </div>
+
+                    {aiQuota.quota && (
+                        <AiQuotaCounter
+                            balance={aiQuota.quota.balance}
+                            resetsAt={aiQuota.quota.resetsAt}
+                            locale={locale}
+                            kind="chat"
+                            upsell={aiQuota.quota.upsell}
+                            hideAtLimit={
+                                chat.state.status === 'error' &&
+                                isTouristLimitRefusal({
+                                    errorCode: chat.state.errorCode,
+                                    errorMessage: chat.state.errorMessage
+                                })
+                            }
+                        />
+                    )}
 
                     <form
                         className={styles.composer}
@@ -359,7 +349,9 @@ export function AiChatWidget({
                                 }
                             }}
                             disabled={
-                                chat.state.status === 'streaming' || chat.state.status === 'at_cap'
+                                chat.state.status === 'streaming' ||
+                                chat.state.status === 'at_cap' ||
+                                aiQuota.exhausted
                             }
                             rows={2}
                         />
@@ -369,6 +361,7 @@ export function AiChatWidget({
                             disabled={
                                 chat.state.status === 'streaming' ||
                                 chat.state.status === 'at_cap' ||
+                                aiQuota.exhausted ||
                                 !draft.trim()
                             }
                             aria-label={
