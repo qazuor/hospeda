@@ -32,6 +32,7 @@ import type { ListingQrSheetContent } from '../../src/services/listing-qr-sheet/
 import {
     PILL_BOX,
     PILL_NAME_SIZE_MIN,
+    PILL_REPAINT,
     QR_BOX,
     QR_ERROR_CORRECTION,
     renderListingQrSheetPdf
@@ -64,8 +65,8 @@ const MM = 72 / 25.4;
 /** The sticker's promised side (owner decision): ~190mm. */
 const STICKER_MM = 190;
 
-/** Art units across the sticker. Literal, matching the asset's 1254px side. */
-const ART_UNITS = 1254;
+/** Art units across the sticker. Literal, matching the asset's 2500px side. */
+const ART_UNITS = 2500;
 
 const LONG_NAME =
     'Restaurante Parrilla Pescadería Cervecería y Salón de Eventos del Puerto de Concepción del Uruguay, Entre Ríos';
@@ -339,6 +340,26 @@ describe('the pill (HOS-2688)', () => {
         }
     });
 
+    it('repaints a flat blue rectangle that covers the original copy and stays inside the pill', async () => {
+        const bytes = await render();
+        const pill = artToPage({ image: drawnImage(bytes), art: PILL_BOX });
+        const repaint = artToPage({ image: drawnImage(bytes), art: PILL_REPAINT });
+        // The artwork's own copy spans (1224,2026)-(2292,2225), measured on the asset.
+        const original = artToPage({
+            image: drawnImage(bytes),
+            art: { left: 1224, top: 2026, right: 2292, bottom: 2225 }
+        });
+
+        expect(repaint.x).toBeLessThanOrEqual(original.x);
+        expect(repaint.x + repaint.width).toBeGreaterThanOrEqual(original.x + original.width);
+        expect(repaint.y).toBeLessThanOrEqual(original.y);
+        expect(repaint.y + repaint.height).toBeGreaterThanOrEqual(original.y + original.height);
+        expect(repaint.x).toBeGreaterThan(pill.x);
+        expect(repaint.x + repaint.width).toBeLessThan(pill.x + pill.width);
+        expect(repaint.y).toBeGreaterThan(pill.y);
+        expect(repaint.y + repaint.height).toBeLessThan(pill.y + pill.height);
+    });
+
     it('cuts a name it cannot fit, at the minimum size, and marks the cut', async () => {
         const name = drawnTexts(await render({ listingName: LONG_NAME }))[1];
 
@@ -407,12 +428,16 @@ describe('the code has to scan off a door (HOS-2688)', () => {
         expect(QR_ERROR_CORRECTION).toBe('Q');
     });
 
-    it('draws every vector ink in black or white — the colour lives in the artwork', async () => {
+    it('draws every vector ink in black or white, plus the one pill-blue repaint', async () => {
         const stream = inflatedStreams(await render()).toString('latin1');
         const fills = [...stream.matchAll(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (rg|RG)/g)];
         expect(fills.length).toBeGreaterThan(100);
-        for (const fill of fills) {
-            expect(['0 0 0', '1 1 1']).toContain(`${fill[1]} ${fill[2]} ${fill[3]}`);
-        }
+        const others = fills.filter(
+            (fill) => !['0 0 0', '1 1 1'].includes(`${fill[1]} ${fill[2]} ${fill[3]}`)
+        );
+        // The only other ink is the flat blue that hides the artwork's own pill copy.
+        expect(others).toHaveLength(1);
+        const [, r, g, b] = others[0] ?? [];
+        expect([r, g, b].map((v) => Math.round(Number(v) * 255))).toEqual([1, 79, 182]);
     });
 });
