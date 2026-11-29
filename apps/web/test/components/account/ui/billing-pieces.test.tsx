@@ -44,6 +44,49 @@ describe('PlanSummary (kit)', () => {
         }
     });
 
+    it('leads with the price line by default and keeps the renewal line secondary', () => {
+        render(
+            <PlanSummary
+                name="Plan"
+                price="$ 18.000 por mes"
+                renewal="Próximo pago: $ 14.300"
+            />
+        );
+        const lines = screen.getByRole('article').querySelectorAll('p');
+        expect(lines[0]?.textContent).toBe('$ 18.000 por mes');
+        expect(lines[0]?.className).toMatch(/price/u);
+        expect(lines[1]?.textContent).toBe('Próximo pago: $ 14.300');
+        expect(lines[1]?.className).not.toMatch(/price/u);
+        expect(screen.getByRole('article').querySelector('[data-emphasis]')).toHaveAttribute(
+            'data-emphasis',
+            'price'
+        );
+    });
+
+    it('with emphasis="renewal" leads with the renewal line and demotes the price line', () => {
+        render(
+            <PlanSummary
+                name="Plan"
+                scope="Alojamientos"
+                price="Precio normal: $ 18.000 por mes"
+                renewal="Próximo pago: $ 14.300"
+                emphasis="renewal"
+            />
+        );
+        const lines = [...screen.getByRole('article').querySelectorAll('p')];
+        expect(lines.map((line) => line.textContent)).toEqual([
+            'Alojamientos',
+            'Próximo pago: $ 14.300',
+            'Precio normal: $ 18.000 por mes'
+        ]);
+        expect(lines[1]?.className).toMatch(/price/u);
+        expect(lines[2]?.className).not.toMatch(/price/u);
+        expect(screen.getByRole('article').querySelector('[data-emphasis]')).toHaveAttribute(
+            'data-emphasis',
+            'renewal'
+        );
+    });
+
     it('omits the lines it is not given', () => {
         render(
             <PlanSummary

@@ -18,6 +18,9 @@ import { cx } from './cx';
 import { type HelpAnchor, helpAttr } from './help-anchor';
 import styles from './PlanSummary.module.css';
 
+/** Which of the two money lines leads the card. */
+export type PlanSummaryEmphasis = 'price' | 'renewal';
+
 /** Props of {@link PlanSummary}. */
 export interface PlanSummaryProps {
     /** The plan name, read from the catalog. */
@@ -30,6 +33,14 @@ export interface PlanSummaryProps {
     readonly price?: ReactNode;
     /** The renewal / next charge line. */
     readonly renewal?: ReactNode;
+    /**
+     * Which money line is the prominent one. `price` (default) leads with the
+     * price line; `renewal` leads with the renewal / next charge line and
+     * demotes the price line to a small reference, for a card whose next
+     * charge differs from the list price (a discount).
+     * @default 'price'
+     */
+    readonly emphasis?: PlanSummaryEmphasis;
     /** Details, notices and the actions of this state. */
     readonly children?: ReactNode;
     /** Heading level of the plan name. @default 3 */
@@ -38,6 +49,18 @@ export interface PlanSummaryProps {
     readonly className?: string;
     /** Optional help anchor rendered as `data-help`. */
     readonly helpId?: HelpAnchor;
+}
+
+/** The price line, prominent when it leads the card and a small reference otherwise. */
+function priceLine({ price, lead }: { readonly price?: ReactNode; readonly lead: boolean }) {
+    if (price === undefined || price === null) return null;
+    return <p className={lead ? styles.price : styles.line}>{price}</p>;
+}
+
+/** The renewal line, prominent when it leads the card and a small reference otherwise. */
+function renewalLine({ renewal, lead }: { readonly renewal?: ReactNode; readonly lead: boolean }) {
+    if (renewal === undefined || renewal === null) return null;
+    return <p className={lead ? styles.price : styles.line}>{renewal}</p>;
 }
 
 /**
@@ -52,6 +75,7 @@ export function PlanSummary({
     scope,
     price,
     renewal,
+    emphasis = 'price',
     children,
     headingLevel = 3,
     className,
@@ -69,13 +93,21 @@ export function PlanSummary({
                 {status}
             </div>
             {lines.length > 0 ? (
-                <div className={styles.lines}>
+                <div
+                    className={styles.lines}
+                    data-emphasis={emphasis}
+                >
                     {scope === undefined ? null : <p className={styles.scope}>{scope}</p>}
-                    {price === undefined || price === null ? null : (
-                        <p className={styles.price}>{price}</p>
-                    )}
-                    {renewal === undefined || renewal === null ? null : (
-                        <p className={styles.line}>{renewal}</p>
+                    {emphasis === 'renewal' ? (
+                        <>
+                            {renewalLine({ renewal, lead: true })}
+                            {priceLine({ price, lead: false })}
+                        </>
+                    ) : (
+                        <>
+                            {priceLine({ price, lead: true })}
+                            {renewalLine({ renewal, lead: false })}
+                        </>
                     )}
                 </div>
             ) : null}

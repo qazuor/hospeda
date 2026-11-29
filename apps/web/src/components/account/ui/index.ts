@@ -151,7 +151,11 @@ export {
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { type LoadMoreResult, Pagination, type PaginationProps } from './Pagination';
 export { PhoneField, type PhoneFieldProps } from './PhoneField';
-export { PlanSummary, type PlanSummaryProps } from './PlanSummary';
+export {
+    PlanSummary,
+    type PlanSummaryEmphasis,
+    type PlanSummaryProps
+} from './PlanSummary';
 export { buildPageRange, type PageSlot } from './pagination-range';
 export { Radio, RadioGroup, type RadioGroupProps, type RadioProps } from './Radio';
 export { RatingStars, type RatingStarsProps, starFill } from './RatingStars';

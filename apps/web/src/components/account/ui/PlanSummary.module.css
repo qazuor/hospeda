@@ -57,3 +57,9 @@
 .body p {
     margin: 0;
 }
+
+/* A discounted card (`emphasis="renewal"`): the next charge is THE amount to
+   read, so it takes the heading's size; the list price stays a small reference. */
+.lines[data-emphasis="renewal"] .price {
+    font: var(--app-card-title);
+}
