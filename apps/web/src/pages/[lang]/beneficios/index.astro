@@ -290,7 +290,8 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 					client:visible
 					locale={locale}
 					plans={touristCatalog.ok ? touristCatalog.plans : []}
-					mode="closing"
+					mode="compare"
+					showComparisonCopy={false}
 					href={buildUrl({ locale, path: 'planes/turistas' })}
 					label={t('pricing.nav.seePlans')}
 				/>

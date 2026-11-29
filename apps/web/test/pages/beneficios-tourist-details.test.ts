@@ -18,12 +18,12 @@ const actionTags = (source: string): readonly string[] =>
 describe('/beneficios traveller section', () => {
     const page = read('pages/[lang]/beneficios/index.astro');
 
-    it('does not render the plan comparison lines under the plan cards', () => {
+    it('hides the comparison copy under the plan cards but keeps the compare behaviour', () => {
         const tags = actionTags(page);
 
         expect(tags).toHaveLength(1);
-        expect(tags[0]).not.toContain('mode="compare"');
-        expect(tags[0]).toContain('mode="closing"');
+        expect(tags[0]).toContain('mode="compare"');
+        expect(tags[0]).toContain('showComparisonCopy={false}');
     });
 
     it('keeps the action a client island so the page stays session-blind', () => {
@@ -40,9 +40,10 @@ describe('TouristPlanBenefits value rendering', () => {
 });
 
 describe('other TouristPlanAction call sites', () => {
-    it('keeps /planes/turistas on the default and closing modes', () => {
+    it('keeps /planes/turistas on the default and closing modes, without the new prop', () => {
         const tags = actionTags(read('pages/[lang]/planes/turistas/index.astro'));
 
+        expect(tags.join('')).not.toContain('showComparisonCopy');
         expect(tags).toHaveLength(2);
         expect(tags.filter((tag) => tag.includes('mode='))).toHaveLength(1);
         expect(tags.join('')).toContain('mode="closing"');
