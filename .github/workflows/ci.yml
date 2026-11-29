@@ -970,6 +970,14 @@ jobs:
   # Each leg gets its own Postgres service, so the shards never share a DB.
   # CI Pass reads `needs.test-integration.result`, which is `success` only
   # when every leg succeeds.
+  #
+  # 2026-11-29: the `packages` leg ran 28.6 min against its 30 min ceiling and
+  # was cut on #4874/#4876 and several staging pushes with every suite green.
+  # Measured split of that leg: db + seed + verticals + the rest 10.4 min,
+  # @repo/service-core 15.9 min, cutover DB tests 0.9 min. service-core now has
+  # its own two legs (`vitest --shard`, like the API), which leaves the
+  # `packages` leg at about 13 min. Each leg has its own Postgres service and
+  # its own ephemeral test databases, so shards never share a DB.
   test-integration:
     name: Integration Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
@@ -978,6 +986,10 @@ jobs:
       matrix:
         include:
           - suite: packages
+          - suite: service-core 1/2
+            shard: 1/2
+          - suite: service-core 2/2
+            shard: 2/2
           - suite: api 1/4
             shard: 1/4
           - suite: api 2/4
@@ -1052,9 +1064,9 @@ jobs:
         run: pnpm test:integration --filter=!hospeda-api --filter=!@repo/service-core
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
-      - name: Run integration tests (SPEC-080 service-core)
-        if: matrix.suite == 'packages' && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration --filter=@repo/service-core
+      - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})
+        if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }}
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-1960: the real-DB suite is what exercises most of
@@ -1062,9 +1074,9 @@ jobs:
       # the runs that feed the coverage gate it also records coverage. The
       # artifact is named `coverage-shard-*` on purpose: coverage-check merges
       # every such artifact per package, summing hit counts with the unit shards.
-      - name: Run integration tests with coverage (SPEC-080 service-core)
-        if: matrix.suite == 'packages' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core
+      - name: Run integration tests with coverage (SPEC-080 service-core, shard ${{ matrix.shard }})
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }}
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # upload-artifact roots the artifact at the least common ancestor of the
@@ -1078,15 +1090,17 @@ jobs:
       # `include-hidden-files: false` and silently skips it, which failed the
       # step with "no files found" on #3991.
       - name: Stage service-core integration coverage under its package path
-        if: matrix.suite == 'packages' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
         run: |
           mkdir -p coverage-integration-artifact/packages/service-core/coverage
           cp packages/service-core/coverage/coverage-final.json coverage-integration-artifact/packages/service-core/coverage/coverage-final.json
       - name: Upload service-core integration coverage
-        if: matrix.suite == 'packages' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-shard-integration-service-core
+          # One artifact per shard: merge-coverage sums hit counts across every
+          # `coverage-shard-*` directory, so the two halves recombine there.
+          name: coverage-shard-integration-service-core-${{ strategy.job-index }}
           path: coverage-integration-artifact/
           if-no-files-found: error
           retention-days: 7
