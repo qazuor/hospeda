@@ -35,6 +35,24 @@ export function returnActionsFor(input: {
 }
 
 /**
+ * Whether the screen offers «Agregar otro complemento»: on a terminal outcome with no other
+ * action (an active purchase, or a closed one-time purchase). The page hides its purchase
+ * sections while `?compra=` is present, so without this link the owner has no way to start
+ * another purchase from the screen (HOS-2698).
+ *
+ * @param input.view - The screen view
+ * @param input.read - The last owner-only read of the purchase, if any
+ * @returns True when the link is shown
+ */
+export function addAnotherOfferedFor(input: {
+    readonly view: string;
+    readonly read: PurchaseRead | null;
+}): boolean {
+    if (input.view === 'ACTIVE') return true;
+    return input.view === 'CLOSED' && returnActionsFor({ read: input.read }) === null;
+}
+
+/**
  * The purchase request an action sends: the read purchase identity under a FRESH order id.
  *
  * The fresh id is what makes the API decide on the purchase that holds the identity (HOS-2668)

@@ -31,6 +31,7 @@ import { buildUrl } from '@/lib/urls';
 import stylesNotice from '../PaidSignupsPausedNotice.module.css';
 import { AddonOfferList } from './AddonOfferList';
 import styles from './AddonPurchase.module.css';
+import { AddonPurchaseAddAnother } from './AddonPurchaseAddAnother';
 import { AddonPurchaseOutcome } from './AddonPurchaseOutcome';
 import { AddonPurchaseReturnActions } from './AddonPurchaseReturnActions';
 import { AddonPurchaseSummary } from './AddonPurchaseSummary';
@@ -487,6 +488,12 @@ export function AddonPurchase(input: {
                     t={t}
                 />
             )}
+            <AddonPurchaseAddAnother
+                view={view}
+                read={poll.read}
+                locale={input.locale}
+                t={t}
+            />
             <AddonPurchaseReturnActions
                 view={view}
                 read={poll.read}
