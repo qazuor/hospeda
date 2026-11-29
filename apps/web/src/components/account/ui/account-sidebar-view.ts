@@ -8,7 +8,7 @@
  * construction.
  *
  * It renders the kit shell's zoned view (HOS-2551, `model.shell`): the
- * personal zone, or the business zone under a «← Mi cuenta» link.
+ * personal zone, or the business zone under a «‹ Volver a mi cuenta» link.
  *
  * @module components/account/ui/account-sidebar-view
  */
@@ -52,7 +52,7 @@ export interface SidebarGroupView {
 export interface SidebarView {
     /** Which zone of the account it shows (HOS-2551). */
     readonly mode: AccountNavMode;
-    /** The «← Mi cuenta» link to `/mi-cuenta/`, on top of the business zone only. */
+    /** The «‹ Volver a mi cuenta» link to `/mi-cuenta/`, on top of the business zone only. */
     readonly backLink: SidebarItemView | null;
     /** Nav groups, in order. */
     readonly groups: readonly SidebarGroupView[];

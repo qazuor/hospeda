@@ -43,10 +43,14 @@ describe('resolveShellTemplate', () => {
 });
 
 describe('AccountShell.astro', () => {
-    it('renders explicit zone doors immediately above the unchanged sidebar without a duplicate return link', () => {
-        expect(shell).toContain('<AccountZoneSwitch links={navModel.shell.zoneLinks}');
-        expect(shell.indexOf('<AccountZoneSwitch')).toBeLessThan(shell.indexOf('<AccountSidebar'));
-        expect(shell).toContain('backLink: null');
+    it('passes the «Tus negocios» block into the sidebar slot and keeps the sidebar return link', () => {
+        expect(shell).toContain('<AccountBusinessesBlock slot="businesses"');
+        expect(shell).toContain('links={navModel.shell.zoneLinks}');
+        expect(shell.indexOf('<AccountBusinessesBlock')).toBeGreaterThan(
+            shell.indexOf('<AccountSidebar')
+        );
+        expect(shell).not.toContain('backLink: null');
+        expect(shell).toContain('<AccountSidebar view={view}');
         expect(shell).toContain('mcpEnabled={mcpEnabled}');
         const header = read('layouts/AccountHeader.astro');
         expect(header.match(/<AccountSheet\b/g)).toHaveLength(1);

@@ -199,7 +199,7 @@ describe('AccountSidebar: personal and business zones (HOS-2551)', () => {
         ).toEqual(['perfil', 'turista']);
     });
 
-    it('on a business page shows «← Mi cuenta» on top and only the verticals', () => {
+    it('on a business page shows «‹ Volver a mi cuenta» on top and only the verticals', () => {
         const { container } = render(
             <AccountSidebar
                 view={viewFor(['HOST', 'EDITOR'], 'propiedades')}
@@ -211,7 +211,8 @@ describe('AccountSidebar: personal and business zones (HOS-2551)', () => {
         const links = [...nav.querySelectorAll('a')];
         expect(links[0]).toHaveAttribute('data-back-link');
         expect(links[0]).toHaveAttribute('href', '/es/mi-cuenta/');
-        expect(links[0]).toHaveTextContent('Mi cuenta');
+        expect(links[0]).toHaveTextContent('Volver a mi cuenta');
+        expect(links[0].querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
         const hrefs = links.map((link) => link.getAttribute('href'));
         expect(hrefs).not.toContain('/es/mi-cuenta/editar/');
         expect(hrefs).not.toContain('/es/mi-cuenta/favoritos/');
@@ -220,6 +221,27 @@ describe('AccountSidebar: personal and business zones (HOS-2551)', () => {
                 el.getAttribute('data-nav-group')
             )
         ).toEqual(['anfitrion', 'editorial']);
+    });
+
+    it('renders the businesses slot after the personal groups and before the doors', () => {
+        const { container } = render(
+            <AccountSidebar
+                view={viewFor(['HOST'])}
+                locale="es"
+                businesses={<div data-testid="businesses" />}
+            />
+        );
+        const nav = container.querySelector('[data-account-sidebar]') as Element;
+        const slot = screen.getByTestId('businesses');
+        const groups = [...nav.querySelectorAll('details[data-nav-group]')];
+        const last = groups[groups.length - 1] as Element;
+        expect(last.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        const door = nav.querySelector('[data-door]');
+        if (door) {
+            expect(
+                slot.compareDocumentPosition(door) & Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        }
     });
 
     it('a pure tourist sees no AI assistants and no business vertical', () => {

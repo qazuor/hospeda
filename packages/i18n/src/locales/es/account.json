@@ -220,14 +220,7 @@
     },
     "sections": "Secciones de cuenta",
     "nav": {
-        "zoneLink": {
-            "host": "Ir a Alojamientos",
-            "venues": "Ir a Comer y salir",
-            "experiences": "Ir a Experiencias",
-            "editorial": "Ir al área editorial",
-            "partner": "Ir a mi ficha de aliado",
-            "provider": "Ir a mi ficha de proveedor"
-        },
+        "businessesTitle": "Tus negocios",
         "groupAccount": "Mi cuenta",
         "groupTourist": "Área turista",
         "groupHost": "Área anfitrión",
@@ -2397,7 +2390,7 @@
         "sidebar": {
             "lockedLabel": "Requiere un plan superior",
             "label": "Navegación de Mi cuenta",
-            "backToAccount": "Mi cuenta"
+            "backToAccount": "Volver a mi cuenta"
         },
         "breadcrumbs": "Ruta de navegación",
         "gallery": {
