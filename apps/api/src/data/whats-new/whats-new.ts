@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4867
+    {
+        id: '2026-11-28-listing-qr-own-page-sticker',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'El código QR de tu ficha tiene su propia página y un calco listo para imprimir',
+            en: 'Your listing QR code has its own page and a print-ready sticker',
+            pt: 'O código QR do seu anúncio tem página própria e um adesivo pronto para imprimir'
+        },
+        body: {
+            es: 'Abrí el menú «⋯» de tu ficha publicada y elegí «Código QR». Ahí ves el código y descargás una hoja A4 con un calco de Hospeda, con el nombre de tu lugar, para recortar y pegar en la puerta o el mostrador. Cuando publicás una ficha por primera vez, te avisamos que ya lo tenés.',
+            en: "Open the «⋯» menu on your published listing and choose «QR code». There you see the code and download an A4 sheet with a Hospeda sticker showing your place's name, ready to cut out and stick on the door or counter. When you publish a listing for the first time, we let you know it is ready.",
+            pt: 'Abra o menu «⋯» do seu anúncio publicado e escolha «Código QR». Lá você vê o código e baixa uma folha A4 com um adesivo da Hospeda com o nome do seu lugar, para recortar e colar na porta ou no balcão. Quando você publica um anúncio pela primeira vez, avisamos que ele já está pronto.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4840, #4862
     {
         id: '2026-11-27-newsletter-dynamic-accommodation-blocks',
