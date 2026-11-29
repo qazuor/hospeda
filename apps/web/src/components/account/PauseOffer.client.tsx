@@ -71,7 +71,7 @@ export function PauseOffer({ subscriptionId, locale }: PauseOfferProps) {
             {state === 'idle' && (
                 <Button
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     onClick={() => void open()}
                 >
                     {t('account.subscription.mine.pause.open')}
@@ -176,7 +176,7 @@ export function PauseOffer({ subscriptionId, locale }: PauseOfferProps) {
                             </Alert>
                             <div className={styles.actions}>
                                 <Button
-                                    size="sm"
+                                    size="md"
                                     data-testid={
                                         preview.courtesyForfeit
                                             ? 'pause-confirm-courtesy-forfeit'

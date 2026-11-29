@@ -70,7 +70,7 @@ export function PlanChangeCheckoutPending({
             <div className={styles.actions}>
                 {resumeHref && (
                     <LinkButton
-                        size="sm"
+                        size="md"
                         data-testid="my-subscription-plan-change-resume"
                         href={resumeHref}
                     >
@@ -79,7 +79,7 @@ export function PlanChangeCheckoutPending({
                 )}
                 <Button
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     data-testid="my-subscription-plan-change-cancel"
                     disabled={state === 'pending'}
                     onClick={() => void cancel()}

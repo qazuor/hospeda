@@ -110,7 +110,7 @@ export function SubscriptionCancel({
         return (
             <Button
                 variant="danger-ghost"
-                size="sm"
+                size="md"
                 data-testid="self-cancel-open"
                 onClick={() => void loadPreview()}
             >
@@ -128,14 +128,14 @@ export function SubscriptionCancel({
                 <div className={styles.actions}>
                     <Button
                         variant="danger"
-                        size="sm"
+                        size="md"
                         disabled
                     >
                         {t('account.subscription.cancel.confirm')}
                     </Button>
                     <Button
                         variant="ghost"
-                        size="sm"
+                        size="md"
                         disabled
                     >
                         {t('account.subscription.cancel.back')}
@@ -175,7 +175,7 @@ export function SubscriptionCancel({
                 <div className={styles.actions}>
                     <Button
                         variant="danger"
-                        size="sm"
+                        size="md"
                         onClick={() => void confirmCancellation()}
                     >
                         {t('account.subscription.cancel.retry')}
@@ -194,14 +194,14 @@ export function SubscriptionCancel({
                 <div className={styles.actions}>
                     <Button
                         variant="secondary"
-                        size="sm"
+                        size="md"
                         onClick={() => void loadPreview()}
                     >
                         {t('account.subscription.cancel.retry')}
                     </Button>
                     <Button
                         variant="ghost"
-                        size="sm"
+                        size="md"
                         onClick={() => setState('idle')}
                     >
                         {t('account.subscription.cancel.back')}
@@ -301,7 +301,7 @@ export function SubscriptionCancel({
                 ) : (
                     <Button
                         variant="danger"
-                        size="sm"
+                        size="md"
                         data-testid="self-cancel-confirm"
                         aria-describedby={headingId}
                         onClick={() => void confirmCancellation()}
@@ -311,7 +311,7 @@ export function SubscriptionCancel({
                 )}
                 <Button
                     variant="ghost"
-                    size="sm"
+                    size="md"
                     onClick={() => setState('idle')}
                 >
                     {t('account.subscription.cancel.back')}

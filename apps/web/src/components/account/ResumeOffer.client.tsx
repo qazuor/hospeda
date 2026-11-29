@@ -46,7 +46,7 @@ export function ResumeOffer({ subscriptionId, locale }: ResumeOfferProps) {
             {state === 'idle' && (
                 <Button
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     onClick={() => setState('confirm')}
                 >
                     {t('account.subscription.mine.resume.open')}
@@ -60,7 +60,7 @@ export function ResumeOffer({ subscriptionId, locale }: ResumeOfferProps) {
                     <p>{t('account.subscription.mine.resume.confirmation')}</p>
                     <div className={styles.actions}>
                         <Button
-                            size="sm"
+                            size="md"
                             onClick={() => void applyResume()}
                         >
                             {t('account.subscription.mine.resume.confirm')}
