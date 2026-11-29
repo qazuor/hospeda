@@ -193,6 +193,15 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
             vertical: ownerVertical
         });
 
+        // HOS-2674 D-4b: the owner's chat limit, handed to the finalizer for the
+        // threshold email so it does not re-read the effective set.
+        const ownerChatLimit =
+            ownerEffectiveSet.limits.get({
+                key: OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType],
+                userId: ownerId,
+                vertical: ownerVertical
+            }) ?? 0;
+
         // HOS-2100: a rejected attempt is recorded with the same owner/visitor
         // pair as a served one, whichever gate rejects it.
         const usageAttribution = { userId: ownerId, consumerUserId: actor.id } as const;
@@ -362,6 +371,7 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
                 entityId,
                 ownerId,
                 actorId: actor.id,
+                ownerChatLimit,
                 locale,
                 conversationId: body.conversationId ?? null,
                 userMessage: getLastUserTurn(body.messages),
