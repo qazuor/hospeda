@@ -1,4 +1,4 @@
-import type { AiFeature } from '@repo/schemas';
+import { type AiFeature, LimitKeyEnum } from '@repo/schemas';
 
 /** Catalog entitlement key required by each metered AI feature. */
 export const AI_ENTITLEMENT_KEY_BY_FEATURE = {
@@ -45,7 +45,7 @@ export const TOURIST_CHAT_QUOTA_FEATURES = [
  * counter can never disagree with the gate about which limit applies.
  */
 export const OWNER_CHAT_LIMIT_BY_ENTITY_TYPE = {
-    accommodation: 'max_ai_chat_per_month',
-    venue: 'max_ai_chat_venue_per_month',
-    experience: 'max_ai_chat_experience_per_month'
+    accommodation: LimitKeyEnum.MAX_AI_CHAT_PER_MONTH,
+    venue: LimitKeyEnum.MAX_AI_CHAT_VENUE_PER_MONTH,
+    experience: LimitKeyEnum.MAX_AI_CHAT_EXPERIENCE_PER_MONTH
 } as const;
