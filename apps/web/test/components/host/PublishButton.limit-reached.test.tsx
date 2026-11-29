@@ -94,7 +94,7 @@ describe('PublishButton plan cap (HOS-1977 review)', () => {
         offersMock.mockResolvedValue({ ok: true, data: { items: [CAP_OFFER] } });
         await hitTheCap();
         const link = await screen.findByTestId('publish-limit-reached-addon');
-        expect(link).toHaveAttribute('href', expect.stringContaining('#addons-accommodation'));
+        expect(link).toHaveAttribute('href', '/es/mi-cuenta/complementos/#addons-accommodation');
         expect(link).toHaveTextContent(/Propiedad extra/);
         expect(link).toHaveTextContent(/5\.000/);
         expect(screen.getByRole('link', { name: 'Mejorar mi plan' })).toBeInTheDocument();

@@ -59,7 +59,6 @@ import {
     resolvePublishEditorPath,
     resolvePublishPricingPath
 } from '@/lib/publish/publish-listing';
-import { buildVerticalSubscriptionUrl } from '@/lib/publish/publish-page-paths';
 import { NO_PLANS_AVAILABLE_MESSAGE, type PublishAffordance } from '@/lib/publish/subscribe-button';
 import { buildUrl } from '@/lib/urls';
 import styles from './PublishButton.module.css';
@@ -481,10 +480,7 @@ export function PublishButton({
                 {capAddon && (
                     <LinkButton
                         variant="secondary"
-                        href={capAddonHref({
-                            subscriptionUrl: buildVerticalSubscriptionUrl({ locale, vertical }),
-                            vertical
-                        })}
+                        href={capAddonHref({ locale, vertical })}
                         data-testid="publish-limit-reached-addon"
                     >
                         {t(CAP_ADDON_CTA_KEY, undefined, {

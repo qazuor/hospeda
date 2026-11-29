@@ -27,22 +27,39 @@ describe('AC:B10:11 account addon purchase page', () => {
         );
         expect(frontmatter).toContain("Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }))");
         expect(source).toMatch(/returnOrderRequestId && <AddonPurchase\s+client:load/u);
-        expect(source).not.toContain('<AddonPurchaseGate');
         expect(source).toContain('id="recurring-addons"');
         expect(source).toContain('listingId={listingId}');
     });
-    it('places each eligible vertical purchase section inside subscriptions with browser reads', () => {
+    it('HOS-2698 renders the active add-ons first, then one purchase section per eligible vertical', () => {
+        expect(frontmatter).toContain('eligibleSubscriptionTargets({');
+        expect(frontmatter).toContain('billingSubscriptionApi.listMine({ cookieHeader })');
+        expect(source).toContain('addonVerticals.map((vertical)');
+        expect(source).toMatch(/id=\{`addons-\$\{vertical\}`\}/);
+        expect(source).toContain('<AddonPurchaseGate client:visible');
+        expect(source).toContain('onlyVertical={vertical}');
+        expect(source).toContain('helpId="section:complementos.recurrentes"');
+        expect(source).toContain("t('billing.addonPurchase.addSectionTitle')");
+        expect(source.indexOf('id="recurring-addons"')).toBeLessThan(
+            source.indexOf('data-testid="add-addons"')
+        );
+        expect(source).toContain('purchaseBelow={addonVerticals.length > 0}');
+    });
+    it('HOS-2698 leaves the purchase sections out while a Mercado Pago return settles', () => {
+        expect(frontmatter).toMatch(/if \(!returnOrderRequestId\) \{\s*try \{/u);
+    });
+    it('HOS-2698 no longer renders the purchase sections on the subscription page, only a link here', () => {
         const subscriptionPage = readFileSync(
             'src/pages/[lang]/mi-cuenta/suscripcion/index.astro',
             'utf8'
         );
+        expect(subscriptionPage).not.toContain('<AddonPurchaseGate');
+        expect(subscriptionPage).not.toContain('addonVerticals');
+        expect(subscriptionPage).toContain("path: 'mi-cuenta/complementos'");
+        expect(subscriptionPage).toContain('addonsHref={addonsHref}');
         expect(subscriptionPage).toContain('eligibleSubscriptionTargets({');
-        expect(subscriptionPage).toContain('addonVerticals.map((vertical)');
-        expect(subscriptionPage).toMatch(/id=\{`addons-\$\{vertical\}`\}/);
-        expect(subscriptionPage).toContain('<AddonPurchaseGate client:visible');
-        expect(subscriptionPage).toContain('onlyVertical={vertical}');
-        expect(subscriptionPage).toContain('helpId="section:complementos.recurrentes"');
-        expect(subscriptionPage).not.toContain('section:complementos.compra');
+        const subscriptions = readFileSync('src/components/account/MySubscriptions.astro', 'utf8');
+        expect(subscriptions).toContain('{addonsHref && (');
+        expect(subscriptions).toContain("t('account.subscription.mine.addAddons')");
     });
 });
 
@@ -67,7 +84,8 @@ describe('D5b complementos route access', () => {
         const redirect = vi.fn();
         // Execute the actual route guard with the real cached helper; Astro markup
         // is covered by the wiring assertions and the withdrawal component tests.
-        const guard = frontmatter.slice(frontmatter.indexOf('if (!returnOrderRequestId'));
+        const start = frontmatter.indexOf('if (!returnOrderRequestId');
+        const guard = frontmatter.slice(start, frontmatter.indexOf('\n}\n', start) + 3);
         expect(guard).toContain('return Astro.redirect');
         const execute = new Function(
             'hasBillingPresence',

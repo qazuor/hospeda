@@ -9,8 +9,8 @@ import type { z } from 'zod';
 type PurchaseRead = z.infer<typeof AddonPurchaseReadResponseSchema>;
 type PurchaseRequest = z.input<typeof AddonPurchaseRequestSchema>;
 
-/** Store page the screen links back to when a new purchase cannot be started. */
-export const ADDON_STORE_PATH = 'mi-cuenta/suscripcion';
+/** Store page («Complementos» tab, HOS-2698) the screen links back to when a new purchase cannot be started. */
+export const ADDON_STORE_PATH = 'mi-cuenta/complementos';
 
 /**
  * Which actions a read purchase offers:

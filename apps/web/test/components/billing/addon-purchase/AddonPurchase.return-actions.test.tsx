@@ -237,7 +237,7 @@ describe('HOS-2680 return actions: closed recurring purchase', () => {
             'El precio o las condiciones de este complemento cambiaron. Recargá la página para ver la versión actual.'
         );
         const store = screen.getByTestId('addon-return-store') as HTMLAnchorElement;
-        expect(store.getAttribute('href')).toContain('/es/mi-cuenta/suscripcion');
+        expect(store.getAttribute('href')).toContain('/es/mi-cuenta/complementos');
         expect(store.textContent).toBe('Volver a la tienda');
         expect(navigate).not.toHaveBeenCalled();
     });

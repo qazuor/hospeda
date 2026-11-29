@@ -194,6 +194,22 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
         ).toHaveAttribute('href', '/es/mi-cuenta/suscripcion/');
     });
 
+    it('HOS-2698 points the empty state at the purchase below instead of «Suscripción»', async () => {
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                purchaseBelow
+            />
+        );
+        expect(await screen.findByText('No tenés complementos activos.')).toBeInTheDocument();
+        expect(
+            screen.getByText('Podés agregar uno más abajo, en esta misma página.')
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+
     it('summarizes only active rows using the kit list and secondary withdrawal action', async () => {
         listRecurringAddons.mockResolvedValue({
             ok: true,
