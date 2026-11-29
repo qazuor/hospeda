@@ -7,7 +7,7 @@ import {
 } from '@/lib/billing/promo-redeem';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PromoCodeRedeem.module.css';
-import { Button, Field, TextInput } from './ui';
+import { Button, Disclosure, Field, TextInput } from './ui';
 
 export interface PromoCodeRedeemProps {
     readonly vertical: PublishVerticalSlug;
@@ -75,61 +75,68 @@ export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProp
             data-testid="promo-redeem"
             data-vertical={vertical}
         >
-            <h3 className={styles.title}>{t(titleKey)}</h3>
-            <form
-                className={styles.form}
-                onSubmit={(event) => void submit(event)}
-            >
-                <Field
-                    label={t('account.subscription.promoRedeem.label')}
-                    locale={locale}
-                    id={`promo-code-${vertical}-${offer}`}
-                    className={styles.field}
+            {/* Closed by default (HOS-2694): the summary is visible, so the island hydrates
+                (`client:visible`) as soon as it scrolls into view, before anyone opens it. */}
+            <Disclosure summary={t(titleKey)}>
+                <form
+                    className={styles.form}
+                    onSubmit={(event) => void submit(event)}
                 >
-                    <TextInput
-                        name="code"
-                        autoComplete="off"
-                        value={code}
-                        onChange={(event) => setCode(event.currentTarget.value)}
-                        required
-                        maxLength={64}
-                    />
-                </Field>
-                <Button
-                    type="submit"
-                    disabled={state === 'pending'}
+                    <Field
+                        label={t('account.subscription.promoRedeem.label')}
+                        locale={locale}
+                        id={`promo-code-${vertical}-${offer}`}
+                        className={styles.field}
+                    >
+                        <TextInput
+                            name="code"
+                            autoComplete="off"
+                            value={code}
+                            onChange={(event) => setCode(event.currentTarget.value)}
+                            required
+                            maxLength={64}
+                        />
+                    </Field>
+                    <Button
+                        type="submit"
+                        disabled={state === 'pending'}
+                    >
+                        {t(
+                            state === 'pending'
+                                ? 'account.subscription.promoRedeem.pending'
+                                : 'account.subscription.promoRedeem.submit'
+                        )}
+                    </Button>
+                </form>
+                <div
+                    className={styles.result}
+                    aria-live="polite"
                 >
-                    {t(
-                        state === 'pending'
-                            ? 'account.subscription.promoRedeem.pending'
-                            : 'account.subscription.promoRedeem.submit'
+                    {state === 'done' && (
+                        <div data-testid="promo-redeem-notice">
+                            {lines.map((line) => (
+                                <p key={line.key}>
+                                    {line.params?.count === undefined
+                                        ? t(line.key, undefined, line.params)
+                                        : tPlural(
+                                              line.key,
+                                              line.params.count as number,
+                                              line.params
+                                          )}
+                                </p>
+                            ))}
+                        </div>
                     )}
-                </Button>
-            </form>
-            <div
-                className={styles.result}
-                aria-live="polite"
-            >
-                {state === 'done' && (
-                    <div data-testid="promo-redeem-notice">
-                        {lines.map((line) => (
-                            <p key={line.key}>
-                                {line.params?.count === undefined
-                                    ? t(line.key, undefined, line.params)
-                                    : tPlural(line.key, line.params.count as number, line.params)}
-                            </p>
-                        ))}
-                    </div>
-                )}
-                {state === 'rejected' && reason && (
-                    <p data-testid="promo-redeem-error">{t(`common.apiError.${reason}`)}</p>
-                )}
-                {state === 'error' && (
-                    <p data-testid="promo-redeem-error">
-                        {t('account.subscription.promoRedeem.error')}
-                    </p>
-                )}
-            </div>
+                    {state === 'rejected' && reason && (
+                        <p data-testid="promo-redeem-error">{t(`common.apiError.${reason}`)}</p>
+                    )}
+                    {state === 'error' && (
+                        <p data-testid="promo-redeem-error">
+                            {t('account.subscription.promoRedeem.error')}
+                        </p>
+                    )}
+                </div>
+            </Disclosure>
         </section>
     );
 }

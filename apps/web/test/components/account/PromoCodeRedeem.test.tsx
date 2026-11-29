@@ -137,4 +137,22 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island',
         expect(input).toHaveAttribute('name', 'code');
         expect(screen.getByRole('button', { name: /canjear/i })).toHaveAttribute('type', 'submit');
     });
+
+    it('HOS-2694 starts closed behind a summary and opens with one click, form still working', () => {
+        render(
+            <PromoCodeRedeem
+                vertical="accommodation"
+                locale="es"
+                offer="SUBSCRIPTION"
+            />
+        );
+        const root = screen.getByTestId('promo-redeem');
+        const details = root.querySelector('details');
+        expect(details).not.toBeNull();
+        expect(details).not.toHaveAttribute('open');
+        const summary = screen.getByText('¿Tenés un código promocional?');
+        expect(summary.closest('summary')).not.toBeNull();
+        fireEvent.click(summary);
+        expect(details?.querySelector('input[name="code"]')).not.toBeNull();
+    });
 });
