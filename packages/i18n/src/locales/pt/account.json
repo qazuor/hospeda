@@ -915,7 +915,7 @@
                 "SUSPENDED": "Suspensa",
                 "CANCEL_SCHEDULED": "Cancelada",
                 "NOT_RENEWING": "Não será renovada",
-                "COURTESY": "Presente",
+                "COURTESY": "Meses grátis",
                 "PERMANENT_GRANT": "Acesso permanente"
             },
             "loadError": "Não conseguimos ler suas assinaturas. Recarregue a página.",

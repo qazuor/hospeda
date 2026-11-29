@@ -915,7 +915,7 @@
                 "SUSPENDED": "Suspendida",
                 "CANCEL_SCHEDULED": "Dada de baja",
                 "NOT_RENEWING": "No se renueva",
-                "COURTESY": "Regalo",
+                "COURTESY": "Meses de regalo",
                 "PERMANENT_GRANT": "Acceso permanente"
             },
             "loadError": "No pudimos leer tus suscripciones. Recargá la página.",

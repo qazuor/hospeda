@@ -915,7 +915,7 @@
                 "SUSPENDED": "Suspended",
                 "CANCEL_SCHEDULED": "Cancelled",
                 "NOT_RENEWING": "Not renewing",
-                "COURTESY": "Gift",
+                "COURTESY": "Free months",
                 "PERMANENT_GRANT": "Permanent access"
             },
             "loadError": "We could not read your subscriptions. Reload the page.",
