@@ -57,7 +57,7 @@ describe('TEST:B8b:25 PausedCancel', () => {
                 ? 'Si confirmás, el servicio termina hoy, no al final de un período.'
                 : 'Si confirmás, el servicio sigue hasta el fin del crédito, el 5 de diciembre de 2026.'
         );
-        expect(screen.getByText('Perdés 2 meses de cortesía que te quedaban.')).toBeInTheDocument();
+        expect(screen.getByText('Perdés 2 meses de regalo que te quedaban.')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar baja' }));
         await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument());
         expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([

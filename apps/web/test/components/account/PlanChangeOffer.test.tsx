@@ -195,7 +195,7 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
         const list = await screen.findByTestId('plan-change-options');
         fireEvent.click(within(list).getAllByRole('button')[1]);
         expect(screen.getByTestId('plan-change-courtesy-warning').textContent).toBe(
-            'Perdés 2 meses de cortesía; podés seguir en mensual y conservarlos.'
+            'Perdés 2 meses de regalo; podés seguir en mensual y conservarlos.'
         );
     });
     it('TEST:B8b:25 reads quarterly choices from the catalog and discloses courtesy loss', async () => {
@@ -238,13 +238,13 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
         const choice = within(list).getByText(/Pro.*por trimestre/u);
         fireEvent.click(choice);
         expect(screen.getByTestId('plan-change-courtesy-warning').textContent).toBe(
-            'Perdés 1 mes de cortesía; podés seguir en mensual y conservarlo.'
+            'Perdés 1 mes de regalo; podés seguir en mensual y conservarlo.'
         );
     });
     it.each([
         [
             'SUCCESSION_IN_PROGRESS',
-            'Terminá o cancelá el checkout que tenés abierto para cambiar de plan.'
+            'Terminá o cancelá el pago en Mercado Pago que tenés abierto para cambiar de plan.'
         ],
         [
             'LAST_CHARGE_NOT_ENTERED',
@@ -495,7 +495,7 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
         fireEvent.change(email, { target: { value: 'not-an-email' } });
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar cambio' }));
         expect(await screen.findByTestId('plan-change-payer-email-error')).toHaveTextContent(
-            'Ingresá un correo válido del pagador.'
+            'Ingresá un correo válido.'
         );
         expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
     });

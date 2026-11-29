@@ -37,7 +37,7 @@ describe('HOS-2344: PlanChangeCheckoutPending', () => {
         // Assert
         const resume = screen.getByTestId('my-subscription-plan-change-resume');
         expect(resume.getAttribute('href')).toBe(checkoutUrl);
-        expect(resume.textContent).toBe('Retomar el checkout en Mercado Pago');
+        expect(resume.textContent).toBe('Terminar el pago en Mercado Pago');
     });
 
     it('hides the resume link when there is no displayable checkout', () => {

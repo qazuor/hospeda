@@ -84,7 +84,7 @@ describe('PlanCardCta', () => {
             />
         );
         expect(await screen.findByTestId('pricing-plan-change-checkout')).toHaveTextContent(
-            'Terminá o cancelá el checkout que tenés abierto para cambiar de plan.'
+            'Terminá o cancelá el pago en Mercado Pago que tenés abierto para cambiar de plan.'
         );
         expect(screen.getByTestId('pricing-card-cta').querySelectorAll('button')).toHaveLength(0);
     });
@@ -162,7 +162,7 @@ describe('PlanCardCta', () => {
             await screen.findByRole('button', { name: /Cambiar a este plan · por año/ })
         );
         expect(screen.getByTestId('pricing-plan-change-courtesy-warning').textContent).toBe(
-            'Perdés 2 meses de cortesía; podés seguir en mensual y conservarlos.'
+            'Perdés 2 meses de regalo; podés seguir en mensual y conservarlos.'
         );
     });
     it.each([
@@ -212,7 +212,7 @@ describe('PlanCardCta', () => {
             await screen.findByRole('button', { name: /Cambiar a este plan · por año/ })
         );
         expect(screen.getByTestId('pricing-plan-change-courtesy-warning').textContent).toBe(
-            `Perdés ${total} meses de cortesía; podés seguir en mensual y conservarlos.`
+            `Perdés ${total} meses de regalo; podés seguir en mensual y conservarlos.`
         );
     });
     it('TEST:B8b:25 explains the paused pricing state', async () => {

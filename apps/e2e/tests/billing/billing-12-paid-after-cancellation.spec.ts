@@ -127,7 +127,7 @@ test.describe('TEST:B13a:18 AC:B13a:17 paid after cancellation does not renew @b
             expect(html).toContain('Tu pago entró y tenés servicio hasta');
             expect(html).toContain(marketDate);
             expect(html).toContain('tu suscripción ya estaba cancelada, así que no se renueva');
-            expect(html).toContain('El cobro de tus complementos recurrentes');
+            expect(html).toContain('Los extras que pagabas todos los meses');
             await attachSession(page, user.sessionCookie);
             await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
             const row = page.locator(
@@ -137,7 +137,7 @@ test.describe('TEST:B13a:18 AC:B13a:17 paid after cancellation does not renew @b
             await expect(row).toContainText('Tu pago entró y tenés servicio hasta');
             await expect(row).toContainText(marketDate);
             await expect(row).toContainText('no se renueva');
-            await expect(row).toContainText('El cobro de tus complementos recurrentes');
+            await expect(row).toContainText('Los extras que pagabas todos los meses');
         });
     }
 });

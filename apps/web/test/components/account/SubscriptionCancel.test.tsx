@@ -52,7 +52,7 @@ describe('SubscriptionCancel island', () => {
         fireEvent.click(screen.getByTestId('self-cancel-open'));
         await screen.findByTestId('self-cancel-end');
         expect(screen.getByTestId('self-cancel-end')).toHaveTextContent('5 de noviembre de 2026');
-        expect(screen.queryByText(/complementos recurrentes/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/extras que pagás todos los meses/)).not.toBeInTheDocument();
         fireEvent.click(screen.getByTestId('self-cancel-confirm'));
         await waitFor(() => expect(screen.getByTestId('self-cancel-done')).toBeInTheDocument());
         expect(billingSubscriptionApi.cancel).toHaveBeenCalledTimes(1);
@@ -314,7 +314,7 @@ describe('SubscriptionCancel island', () => {
             />
         );
         fireEvent.click(screen.getByTestId('self-cancel-open'));
-        expect(await screen.findByText(/complementos recurrentes/)).toBeInTheDocument();
+        expect(await screen.findByText(/extras que pagás todos los meses/)).toBeInTheDocument();
         expect(screen.getByText(/Posición destacada.*250,00 por mes/)).toBeInTheDocument();
         expect(screen.getByText(/se corta hoy.*5 de noviembre de 2026/)).toBeInTheDocument();
         expect(screen.getByText(/Galería extendida.*500,00 por trimestre/)).toBeInTheDocument();
