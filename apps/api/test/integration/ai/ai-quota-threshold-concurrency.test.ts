@@ -8,7 +8,7 @@
  * (real `recordAiUsage`, detached threshold check).
  */
 
-import { aiUsage, emailOutbox, eq, getDb } from '@repo/db';
+import { aiUsage, emailOutbox, eq, getDb, users } from '@repo/db';
 import type { StreamTextFinalMeta } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -153,5 +153,56 @@ describe('HOS-2674 AC-6.2: parallel finalizers produce one outbox row (real DB)'
         const rows = await outboxRows();
         expect(rows).toHaveLength(1);
         expect(rows[0]?.payload).toMatchObject({ threshold: 80, limit: LIMIT });
+    });
+    it('I-3: a limit lowered below usage yields ONE 100% row the gate refusal can re-trigger', async () => {
+        // Arrange: 60 counted calls, the owner's limit was lowered to 50 mid-month,
+        // so the owner gate refuses every turn and the finalizer never runs.
+        await seedCounted(60);
+        const input = {
+            ownerId,
+            vertical: 'accommodation' as const,
+            feature: 'chat' as const,
+            limit: LIMIT,
+            now: new Date()
+        };
+
+        // Act: the chat route's refusal path calls the notice on every refused turn.
+        const first = await enqueueOwnerAiQuotaThresholdNotice(input);
+        const second = await enqueueOwnerAiQuotaThresholdNotice(input);
+
+        // Assert
+        expect(first.status).toBe('ENQUEUED');
+        expect(second.status).toBe('DUPLICATE');
+        const rows = await outboxRows();
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.payload).toMatchObject({ threshold: 100, used: 60, limit: LIMIT });
+    });
+
+    it('I-4: a soft-deleted owner gets no email, an active owner still does', async () => {
+        // Arrange
+        await seedCounted(50);
+        const input = {
+            ownerId,
+            vertical: 'accommodation' as const,
+            feature: 'chat' as const,
+            limit: LIMIT,
+            now: new Date()
+        };
+        await getDb().update(users).set({ deletedAt: new Date() }).where(eq(users.id, ownerId));
+
+        // Act
+        const deleted = await enqueueOwnerAiQuotaThresholdNotice(input);
+
+        // Assert
+        expect(deleted.status).toBe('NO_RECIPIENT');
+        expect(await outboxRows()).toHaveLength(0);
+
+        // Act: restore the owner
+        await getDb().update(users).set({ deletedAt: null }).where(eq(users.id, ownerId));
+        const active = await enqueueOwnerAiQuotaThresholdNotice(input);
+
+        // Assert
+        expect(active.status).toBe('ENQUEUED');
+        expect(await outboxRows()).toHaveLength(1);
     });
 });

@@ -105,6 +105,13 @@ const {
  * Mock @repo/ai-core — stub getMonthlyCallCount and recordAiUsage so we can
  * control their return values and spy on their call arguments.
  */
+// HOS-2674: the threshold notice (finalizer and gate refusal) counts the owner's calls
+// itself. This suite pins the GATES' count calls, so the notice is stubbed out here; it
+// has its own tests (ai-quota-threshold-*, chat-route).
+vi.mock('../../../src/services/ai-quota-threshold/ai-quota-threshold-notice', () => ({
+    enqueueOwnerAiQuotaThresholdNotice: vi.fn(async () => ({ status: 'NONE' }))
+}));
+
 vi.mock('@repo/ai-core', async () => {
     // HOS-2095: the route appends the reply-language line through the REAL
     // detector; a whole-module mock would leave it `undefined`.

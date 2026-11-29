@@ -66,6 +66,7 @@ import {
     CHAT_CONTEXT_ASSEMBLERS,
     CHAT_FEATURE_BY_ENTITY_TYPE
 } from '../../../services/ai-context/index.js';
+import { enqueueOwnerAiQuotaThresholdNotice } from '../../../services/ai-quota-threshold/ai-quota-threshold-notice.js';
 import { createConfiguredAiService } from '../../../services/ai-service.factory.js';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { mapAiEngineErrorToHttpStatus } from '../../../utils/ai-error-mapper.js';
@@ -75,6 +76,7 @@ import {
 } from '../../../utils/listing-access/ai-quota-catalog.js';
 import { enforceAiQuota } from '../../../utils/listing-access/ai-quota-gate.js';
 import { getListingAccessPorts } from '../../../utils/listing-access/ports.js';
+import { apiLogger } from '../../../utils/logger.js';
 import {
     createProtectedStreamingRoute,
     type StreamTextChunk
@@ -210,17 +212,51 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
         // the tourist gate is never evaluated and the tourist's balance is not
         // touched (the `quota_exceeded` row it writes is excluded from every
         // count by status). Do not reorder; a test pins it.
-        await enforceAiQuota({
-            userId: ownerId,
-            vertical: ownerVertical,
-            feature: ownerFeature,
-            entitlementKey: 'ai_chat',
-            limitKey: OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType],
-            entitlementMessage: OWNER_CHAT_COPY_BY_ENTITY_TYPE[entityType],
-            effectiveSetSnapshot: ownerEffectiveSet,
-            limitMessage: 'accommodations.aiChat.ownerLimitReached',
-            usageAttribution
-        });
+        try {
+            await enforceAiQuota({
+                userId: ownerId,
+                vertical: ownerVertical,
+                feature: ownerFeature,
+                entitlementKey: 'ai_chat',
+                limitKey: OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType],
+                entitlementMessage: OWNER_CHAT_COPY_BY_ENTITY_TYPE[entityType],
+                effectiveSetSnapshot: ownerEffectiveSet,
+                limitMessage: 'accommodations.aiChat.ownerLimitReached',
+                usageAttribution
+            });
+        } catch (gateError) {
+            // HOS-2674 I-3: an owner whose limit dropped below their usage is
+            // refused on every turn, so `finalizeChatTurn` never runs for them
+            // and the 100% email would never be sent. Evaluate it here, on the
+            // quota refusal only (an entitlement refusal is not a quota event).
+            // Detached and never awaited: the refusal below is unchanged and
+            // not delayed. The dedup key makes every repeat free.
+            if (
+                gateError instanceof ServiceError &&
+                gateError.code === ServiceErrorCode.LIMIT_REACHED
+            ) {
+                void enqueueOwnerAiQuotaThresholdNotice({
+                    ownerId,
+                    vertical: entityType,
+                    feature: ownerFeature,
+                    limit: ownerChatLimit,
+                    now: new Date()
+                }).catch((thresholdError: unknown) => {
+                    apiLogger.warn(
+                        {
+                            ownerId,
+                            entityId,
+                            error:
+                                thresholdError instanceof Error
+                                    ? thresholdError.message
+                                    : String(thresholdError)
+                        },
+                        'ai-quota-threshold: unexpected failure on gate refusal (non-fatal)'
+                    );
+                });
+            }
+            throw gateError;
+        }
         await enforceAiQuota({
             userId: actor.id,
             vertical: VerticalEnum.TOURIST,

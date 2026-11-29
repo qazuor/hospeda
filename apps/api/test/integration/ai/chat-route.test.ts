@@ -43,7 +43,8 @@ const {
     nextPersistPromise,
     mockAnalyticsCapture,
     mockApiLogger,
-    effectiveSetSpy
+    effectiveSetSpy,
+    thresholdNoticeSpy
 } = vi.hoisted(() => ({
     streamTextCalls: [] as Array<{
         feature: string;
@@ -109,7 +110,12 @@ const {
         debug: vi.fn(),
         error: vi.fn()
     },
-    effectiveSetSpy: vi.fn()
+    effectiveSetSpy: vi.fn(),
+    thresholdNoticeSpy: vi.fn(async () => ({ status: 'NONE' }))
+}));
+
+vi.mock('../../../src/services/ai-quota-threshold/ai-quota-threshold-notice', () => ({
+    enqueueOwnerAiQuotaThresholdNotice: thresholdNoticeSpy
 }));
 
 vi.mock('@repo/ai-core', async () => {
@@ -651,6 +657,77 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
             }
         });
         expect(streamTextCalls).toHaveLength(0);
+    });
+
+    describe('HOS-2674 I-3: owner gate refusal evaluates the threshold notice', () => {
+        const ownerId = '11111111-1111-1111-1111-111111111111';
+        const post = () =>
+            app.request(STREAM_PATH, {
+                method: 'POST',
+                headers: makeMockActorHeaders(),
+                body: JSON.stringify({
+                    accommodationId: ACCOMMODATION_ID,
+                    messages: makeMessages(1)
+                })
+            });
+
+        beforeEach(() => {
+            thresholdNoticeSpy.mockReset();
+            thresholdNoticeSpy.mockResolvedValue({ status: 'ENQUEUED' });
+        });
+
+        afterEach(() => {
+            thresholdNoticeSpy.mockReset();
+            thresholdNoticeSpy.mockResolvedValue({ status: 'NONE' });
+        });
+
+        it('enqueues exactly once on an owner quota refusal and keeps the refusal unchanged', async () => {
+            mockOwnerLimits.current = new Map([[LimitKeyEnum.MAX_AI_CHAT_PER_MONTH, 50]]);
+            getMonthlyCallCountReturn.current = 60;
+
+            const res = await post();
+
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({
+                error: {
+                    code: 'LIMIT_REACHED',
+                    message: 'accommodations.aiChat.ownerLimitReached',
+                    details: { limitKey: 'max_ai_chat_per_month', maxAllowed: 50 }
+                }
+            });
+            expect(thresholdNoticeSpy).toHaveBeenCalledTimes(1);
+            expect(thresholdNoticeSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ownerId,
+                    vertical: 'accommodation',
+                    feature: 'chat',
+                    limit: 50
+                })
+            );
+        });
+
+        it('does not change the refusal when the enqueue rejects', async () => {
+            mockOwnerLimits.current = new Map([[LimitKeyEnum.MAX_AI_CHAT_PER_MONTH, 50]]);
+            getMonthlyCallCountReturn.current = 60;
+            thresholdNoticeSpy.mockRejectedValue(new Error('boom'));
+
+            const res = await post();
+
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({
+                error: { code: 'LIMIT_REACHED', message: 'accommodations.aiChat.ownerLimitReached' }
+            });
+            expect(thresholdNoticeSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not evaluate the notice on an entitlement refusal', async () => {
+            mockOwnerEntitlements.current = [];
+
+            const res = await post();
+
+            expect(res.status).toBe(403);
+            expect(thresholdNoticeSpy).not.toHaveBeenCalled();
+        });
     });
 
     it.each([

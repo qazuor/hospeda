@@ -12,7 +12,7 @@
 
 import { getMonthlyCallCount } from '@repo/ai-core';
 import type { EnqueueEmailInput, EnqueueEmailResult } from '@repo/db';
-import { emailOutboxModel, eq, getDb, users } from '@repo/db';
+import { emailOutboxModel, UserModel } from '@repo/db';
 import { NotificationType } from '@repo/notifications';
 import type { AiFeature } from '@repo/schemas';
 import { getLocalMonthWindow, resolveAiQuotaThreshold } from '@repo/utils';
@@ -71,12 +71,10 @@ async function defaultCount(input: {
 }
 
 async function defaultRecipient(input: { readonly ownerId: string }): Promise<string | null> {
-    const [row] = await getDb()
-        .select({ email: users.email })
-        .from(users)
-        .where(eq(users.id, input.ownerId))
-        .limit(1);
-    return row?.email ?? null;
+    // `deletedAt: null` is explicit: the base `findOne` does not filter soft-deleted rows,
+    // and a removed account must not be emailed.
+    const owner = await new UserModel().findOne({ id: input.ownerId, deletedAt: null });
+    return owner?.email ?? null;
 }
 
 /**
