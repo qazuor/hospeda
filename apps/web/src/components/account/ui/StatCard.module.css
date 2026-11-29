@@ -18,18 +18,13 @@
     }
 }
 
-/* Wide containers keep TWO columns so four cards sit as an even 2x2: a single
-   row of four starved the long-copy cards (plan, AI usage). Only a really wide
-   container fits four readable columns. */
-@container (width >= 72rem) {
-    .grid {
-        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    }
-}
-
-/* An odd last card (3 or 5 cards, two columns) spans the row instead of
-   leaving a hole. Rows already stretch, so heights stay equal per row. */
-@container (width >= 30rem) and (width < 72rem) {
+/* The grid stays at TWO columns at every width, so four cards sit as an even
+   2x2: the account content container tops out at exactly 1152px on desktop, and
+   a wide-container switch to more columns put four starved cards in one row
+   (HOS-2674).
+   An odd last card (3 or 5 cards) spans the row instead of leaving a hole.
+   Rows already stretch, so heights stay equal per row. */
+@container (width >= 30rem) {
     .grid > :last-child:nth-child(odd) {
         grid-column: 1 / -1;
     }
