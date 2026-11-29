@@ -210,6 +210,27 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
         expect(screen.queryByRole('link')).toBeNull();
     });
 
+    it('HOS-2698 says the subscription must be active, with a CTA that matches, when nothing is eligible', async () => {
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                needsActiveSubscription
+            />
+        );
+        expect(
+            await screen.findByText(
+                'Para agregar complementos, tu suscripción tiene que estar activa.'
+            )
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ver mi suscripción' })).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/suscripcion/'
+        );
+        expect(screen.queryByText('Ver suscripciones y complementos')).toBeNull();
+    });
+
     it('summarizes only active rows using the kit list and secondary withdrawal action', async () => {
         listRecurringAddons.mockResolvedValue({
             ok: true,

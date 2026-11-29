@@ -149,3 +149,84 @@ describe('D5b complementos route access', () => {
         expect(listRecurringAddons).not.toHaveBeenCalled();
     });
 });
+
+describe('HOS-2698 complementos purchase read: a failed read is not «nothing to buy»', () => {
+    async function runPurchaseRead(returnOrderRequestId: string | null = null) {
+        const { billingSubscriptionApi } = await import('@/lib/api/endpoints-protected');
+        const { parseOwnSubscriptions } = await import('@/lib/billing/self-cancel');
+        const { eligibleSubscriptionTargets } = await import('@/lib/billing/addon-purchase');
+        const start = frontmatter.indexOf('let addonVerticals');
+        // The block is TypeScript: drop the one annotation so `new Function` can run it.
+        const block = frontmatter.slice(start).replace(': readonly string[]', '');
+        const execute = new Function(
+            'billingSubscriptionApi',
+            'parseOwnSubscriptions',
+            'eligibleSubscriptionTargets',
+            'returnOrderRequestId',
+            'cookieHeader',
+            `return (async () => { ${block}
+                return { addonVerticals, addonsLoadFailed, needsActiveSubscription }; })();`
+        );
+        return (await execute(
+            billingSubscriptionApi,
+            parseOwnSubscriptions,
+            eligibleSubscriptionTargets,
+            returnOrderRequestId,
+            'cookie'
+        )) as {
+            addonVerticals: readonly string[];
+            addonsLoadFailed: boolean;
+            needsActiveSubscription: boolean;
+        };
+    }
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+    });
+
+    it('flags an API refusal as a failed read', async () => {
+        listMine.mockResolvedValue({ ok: false, error: { status: 500 } });
+        expect(await runPurchaseRead()).toEqual({
+            addonVerticals: [],
+            addonsLoadFailed: true,
+            needsActiveSubscription: false
+        });
+    });
+
+    it('flags a thrown read as a failed read', async () => {
+        listMine.mockRejectedValue(new Error('offline'));
+        expect((await runPurchaseRead()).addonsLoadFailed).toBe(true);
+    });
+
+    it('a good read with nothing eligible needs an active subscription, it did not fail', async () => {
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [],
+                deferredCourtesies: [],
+                declinedSignups: [],
+                expiredDeclinedSignups: []
+            }
+        });
+        expect(await runPurchaseRead()).toEqual({
+            addonVerticals: [],
+            addonsLoadFailed: false,
+            needsActiveSubscription: true
+        });
+    });
+
+    it('does not read at all while a payment return settles', async () => {
+        const result = await runPurchaseRead('123e4567-e89b-42d3-a456-426614174002');
+        expect(listMine).not.toHaveBeenCalled();
+        expect(result.addonsLoadFailed).toBe(false);
+        expect(result.needsActiveSubscription).toBe(false);
+    });
+
+    it('renders the same retryable PageLoadError the Plan tab uses, and keeps purchaseBelow off', () => {
+        expect(source).toMatch(
+            /addonsLoadFailed && \([\s\S]*?<PageLoadError client:load[\s\S]*?billing\.addonPurchase\.loadError/u
+        );
+        expect(source).toContain('purchaseBelow={addonVerticals.length > 0}');
+        expect(source).toContain('needsActiveSubscription={needsActiveSubscription}');
+    });
+});

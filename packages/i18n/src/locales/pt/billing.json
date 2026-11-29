@@ -973,7 +973,8 @@
             "startNew": "Começar uma nova compra",
             "alreadyPaid": "O Mercado Pago já registrou seu pagamento. Estamos ativando: em alguns minutos você vai vê-lo ativo, não é preciso pagar de novo.",
             "stillPreparing": "O Mercado Pago ainda está preparando o pagamento. Tente de novo em alguns minutos.",
-            "backToStore": "Voltar à loja"
+            "backToStore": "Voltar à loja",
+            "addAnother": "Adicionar outro complemento"
         },
         "pageExpired": "A página de pagamento expirou sem um pagamento aprovado. Você pode comprar de novo.",
         "paymentNotConfirmed": "Não conseguimos confirmar o pagamento deste complemento. Se quiser, compre de novo.",
@@ -1001,6 +1002,8 @@
             "empty": "Você não tem complementos ativos.",
             "viewSubscriptions": "Ver assinaturas e complementos",
             "emptyPurchaseBelow": "Você pode adicionar um logo abaixo, nesta mesma página.",
+            "emptyNeedsActiveSubscription": "Para adicionar complementos, sua assinatura precisa estar ativa.",
+            "viewSubscription": "Ver minha assinatura",
             "loadError": "Não foi possível carregar seus complementos ativos.",
             "invalidListing": "O anúncio informado é inválido.",
             "noListing": "Sem anúncio associado",
