@@ -73,7 +73,7 @@ import { STICKER_ART_JPEG_BASE64, STICKER_ART_UNITS } from './sticker-art.data.j
 
 /**
  * The sticker artwork's JPEG bytes, decoded ONCE at module load. Decoding the
- * ~320KB base64 string per request was pure repeated work: the bytes never
+ * ~680KB base64 string per request was pure repeated work: the bytes never
  * change, and `embedJpg` only reads them.
  */
 const STICKER_ART_JPEG: Uint8Array = Buffer.from(STICKER_ART_JPEG_BASE64, 'base64');
@@ -118,16 +118,28 @@ export interface ArtBox {
  * The artwork's white rounded box, in art units — measured from the owner's
  * file (edges where the box's white meets the background).
  */
-export const QR_BOX: ArtBox = { left: 641, top: 518, right: 1125, bottom: 994 };
+export const QR_BOX: ArtBox = { left: 1280, top: 1034, right: 2243, bottom: 1981 };
 
 /** The artwork's blue pill, in art units — measured the same way. */
-export const PILL_BOX: ArtBox = { left: 579, top: 1006, right: 1182, bottom: 1132 };
+export const PILL_BOX: ArtBox = { left: 1154, top: 2008, right: 2356, bottom: 2255 };
+
+/**
+ * The region of the pill repainted flat blue to hide the artwork's own copy
+ * («ESCANEÁ PARA / CONOCER ESTE LUGAR»), whose glyphs span roughly
+ * (1224,2026)-(2292,2225). Inset from {@link PILL_BOX} so every corner stays
+ * inside the pill's rounded ends (corner radius ≈ 60 units): the rounded
+ * outline is the artwork's own.
+ */
+export const PILL_REPAINT: ArtBox = { left: 1200, top: 2022, right: 2310, bottom: 2241 };
+
+/** The pill's flat blue, the median of its text-free interior: #014FB6. */
+const PILL_BLUE = rgb(1 / 255, 79 / 255, 182 / 255);
 
 /**
  * Horizontal padding inside the pill, in art units. Keeps the copy clear of the
- * pill's rounded ends (corner radius ≈ 25 units).
+ * pill's rounded ends (corner radius ≈ 60 units).
  */
-export const PILL_PADDING_UNITS = 40;
+export const PILL_PADDING_UNITS = 80;
 
 /** Type scale of the pill, in points. */
 const PILL_HEADLINE_SIZE_MAX = 14;
@@ -280,6 +292,15 @@ function drawPill(input: {
         widthOf
     });
     const name = fitPillName({ name: input.name, widthOf });
+
+    page.drawRectangle({
+        x: frame.left + PILL_REPAINT.left * frame.scale,
+        y: A4_HEIGHT - (frame.top + PILL_REPAINT.bottom * frame.scale),
+        width: (PILL_REPAINT.right - PILL_REPAINT.left) * frame.scale,
+        height: (PILL_REPAINT.bottom - PILL_REPAINT.top) * frame.scale,
+        color: PILL_BLUE,
+        borderWidth: 0
+    });
 
     const blockHeight = headline.size * CAP_HEIGHT + PILL_LINE_GAP + name.size * CAP_HEIGHT;
     const centreX = frame.left + ((PILL_BOX.left + PILL_BOX.right) / 2) * frame.scale;
