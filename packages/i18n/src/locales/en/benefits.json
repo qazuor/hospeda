@@ -1,12 +1,12 @@
 {
     "title": "Benefits",
-    "description": "Discover all the benefits of using Hospeda for your travels. Exclusive deals, price alerts, and support by email or WhatsApp.",
+    "description": "Discover all the benefits of using Hospeda for your travels. Exclusive deals, price alerts, and support by WhatsApp or email, with replies within a couple of hours, on the plans that include it.",
     "heading": "Exclusive Benefits",
     "subheading": "Enjoy unique perks when you choose Hospeda for your travels",
     "benefits": {
         "support247": {
             "title": "Support when you need it",
-            "description": "Support by email or WhatsApp. If your plan includes priority support, we reply within a couple of hours. If not, as soon as we can."
+            "description": "Support by WhatsApp or email, with replies within a couple of hours, on the plans that include it. On the rest, we reply as soon as we can."
         }
     },
     "page": {
@@ -67,7 +67,7 @@
         },
         "5": {
             "title": "Real support, not a bot",
-            "desc": "Support by email or WhatsApp. If your plan includes priority support, we reply within a couple of hours. If not, as soon as we can."
+            "desc": "Support by WhatsApp or email, with replies within a couple of hours, on the plans that include it. On the rest, we reply as soon as we can."
         }
     },
     "plans": {

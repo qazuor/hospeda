@@ -1,12 +1,12 @@
 {
     "title": "Beneficios",
-    "description": "Descubre todos los beneficios de usar Hospeda para tus viajes. Ofertas exclusivas, alertas de precio y soporte por email o WhatsApp.",
+    "description": "Descubre todos los beneficios de usar Hospeda para tus viajes. Ofertas exclusivas, alertas de precio y soporte por WhatsApp o email, con respuesta en un par de horas, en los planes que lo incluyen.",
     "heading": "Beneficios Exclusivos",
     "subheading": "Disfruta de ventajas únicas al elegir Hospeda para tus viajes",
     "benefits": {
         "support247": {
             "title": "Soporte cuando lo necesitás",
-            "description": "Soporte por email o WhatsApp. Si tu plan incluye soporte prioritario, te respondemos en un par de horas. Si no, lo antes posible."
+            "description": "Soporte por WhatsApp o email, con respuesta en un par de horas, en los planes que lo incluyen. En el resto, te respondemos lo antes posible."
         }
     },
     "page": {
@@ -67,7 +67,7 @@
         },
         "5": {
             "title": "Soporte real, no un bot",
-            "desc": "Soporte por email o WhatsApp. Si tu plan incluye soporte prioritario, te respondemos en un par de horas. Si no, lo antes posible."
+            "desc": "Soporte por WhatsApp o email, con respuesta en un par de horas, en los planes que lo incluyen. En el resto, te respondemos lo antes posible."
         }
     },
     "plans": {

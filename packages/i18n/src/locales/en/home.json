@@ -194,13 +194,11 @@
         "tagline": "Our partners"
     },
     "page": {
-        "title": "Home",
-        "description": "Discover unique accommodations in Concepcion del Uruguay and the Argentine Litoral. Hotels, cabins, apartments and more."
+        "title": "Home"
     },
     "heroCarousel": {
         "accentSubtitle": "Discover the Litoral",
         "headline": "Your adventure starts on the Uruguay coast",
-        "subheadline": "Find unique accommodations in Concepcion del Uruguay and the Argentine Litoral region",
         "statsDestinations": "destinations",
         "statsAccommodations": "accommodations",
         "phrases": {

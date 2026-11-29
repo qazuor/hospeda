@@ -70,3 +70,25 @@ describe.each(LOCALES)('generic regional copy (%s)', (locale) => {
         expect(value as string, `${locale}:${ns}.${path}`).not.toMatch(SINGLE_CITY);
     });
 });
+
+describe.each(LOCALES)('home namespace has no single-city dead copy (%s)', (locale) => {
+    it('does not carry the retired home.page.description / home.heroCarousel.subheadline keys', () => {
+        const home = read(locale, 'home') as {
+            page?: Record<string, unknown>;
+            heroCarousel?: Record<string, unknown>;
+        };
+        expect(home.page).toBeDefined();
+        expect(home.page).not.toHaveProperty('description');
+        expect(home.heroCarousel).toBeDefined();
+        expect(home.heroCarousel).not.toHaveProperty('subheadline');
+    });
+
+    it('no remaining home string names Concepción del Uruguay in page or heroCarousel', () => {
+        const home = read(locale, 'home');
+        for (const container of ['page', 'heroCarousel']) {
+            expect(JSON.stringify(home[container]), `${locale}:home.${container}`).not.toMatch(
+                SINGLE_CITY
+            );
+        }
+    });
+});

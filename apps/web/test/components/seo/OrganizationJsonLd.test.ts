@@ -112,8 +112,9 @@ describe('OrganizationJsonLd.astro (SPEC-157 REQ-5)', () => {
 describe('ORGANIZATION_INFO constant', () => {
     it('has the expected description', () => {
         expect(ORGANIZATION_INFO.description).toContain(
-            'plataforma para descubrir y reservar alojamientos'
+            'la guía para descubrir alojamientos, lugares para comer y salir y experiencias'
         );
+        expect(ORGANIZATION_INFO.description).not.toMatch(/reservar/i);
     });
 
     it('has the E.164 telephone WITHOUT the AR mobile 9 (HOS-364)', () => {
