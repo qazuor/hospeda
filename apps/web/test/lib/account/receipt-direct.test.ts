@@ -107,11 +107,6 @@ describe('openOwnReceiptPdf', () => {
             cookieHeader: COOKIE,
             fetchImpl: vi.fn(async () => apiError(404))
         });
-        const rejected = await openOwnReceiptPdf({
-            receiptId: RECEIPT,
-            cookieHeader: COOKIE,
-            fetchImpl: vi.fn(async () => apiError(400))
-        });
         const neverAsked = vi.fn(async () => pdfResponse());
         const malformed = await openOwnReceiptPdf({
             receiptId: 'not-a-uuid',
@@ -120,9 +115,37 @@ describe('openOwnReceiptPdf', () => {
         });
 
         expect(foreign).toEqual({ kind: 'notFound' });
-        expect(rejected).toEqual({ kind: 'notFound' });
         expect(malformed).toEqual({ kind: 'notFound' });
         expect(neverAsked).not.toHaveBeenCalled();
+    });
+
+    it('reports an API 400 as an error (viewer fallback), never as not found', async () => {
+        const outcome = await openOwnReceiptPdf({
+            receiptId: RECEIPT,
+            cookieHeader: COOKIE,
+            fetchImpl: vi.fn(async () => apiError(400))
+        });
+        expect(outcome).toEqual({ kind: 'error' });
+    });
+
+    it("sends an Accept header the API's validation middleware accepts", async () => {
+        // Derived from the middleware source so the allow list is not copied here.
+        const middleware = readFileSync(
+            join(__dirname, '../../../../api/src/middlewares/validation.ts'),
+            'utf8'
+        );
+        const allowed = [...middleware.matchAll(/accept\.includes\('([^']+)'\)/g)].map(
+            (m) => m[1] as string
+        );
+        expect(allowed).toContain('application/json');
+        const fetchImpl = vi.fn(async () => pdfResponse());
+
+        await openOwnReceiptPdf({ receiptId: RECEIPT, cookieHeader: COOKIE, fetchImpl });
+
+        const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+        const accept = (init.headers as Record<string, string>).Accept;
+        expect(accept).toBeDefined();
+        expect(allowed.some((value) => (accept as string).includes(value))).toBe(true);
     });
 
     it('sends a visitor whose session the API rejects back to sign in', async () => {
