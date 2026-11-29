@@ -1,7 +1,7 @@
 ---
 id: addons
 title: "Comprar o dar de baja un complemento"
-summary: "Cómo comprar un complemento desde tu suscripción y cómo dar de baja uno recurrente."
+summary: "Cómo comprar un complemento desde la pestaña Complementos y cómo dar de baja uno recurrente."
 audiences:
   - host
   - venue
@@ -39,16 +39,16 @@ reviewedAt: "2026-11-29"
 
 ## Qué podés hacer
 
-Comprar un complemento desde la sección de tu categoría en {{link:subscription|Suscripción}} y consultar o dar de baja los recurrentes desde {{link:addons|Complementos}}.
+Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» en {{link:subscription|Suscripción}}.
 
 ## Cómo se hace
 
-1. Entrá a «Suscripción» y buscá la sección de complementos de la categoría que tiene una suscripción activa. Si todavía no tenés ninguna suscripción ni ningún complemento activo, elegí un plan primero: la pestaña «Complementos» no aparece y su dirección te devuelve a «Mi cuenta».
-2. Elegí un complemento de la lista de esa categoría. Podés filtrar por categoría de complemento; cada tarjeta muestra su precio y los que ya tenés llevan «Activo».
+1. Entrá a «Suscripción» y abrí la pestaña «Complementos» (también podés llegar con el enlace «Agregar complementos» que está en «Plan»). Arriba ves tus complementos activos y debajo «Agregar complementos», con una sección por cada categoría que tiene una suscripción activa. Si todavía no tenés ninguna suscripción ni ningún complemento activo, elegí un plan primero: la pestaña «Complementos» no aparece y su dirección te devuelve a «Mi cuenta».
+2. En «Agregar complementos», elegí un complemento de la lista de esa categoría. Podés filtrar por categoría de complemento; cada tarjeta muestra su precio y los que ya tenés llevan «Activo».
 3. Elegí la ficha (o la suscripción) a la que se aplica.
 4. Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.
 5. Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.
-6. Consultá los complementos con cobro automático en la pestaña «Complementos», en «Tus complementos activos». Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te lleva a «Suscripción» para comprarlos.
+6. Consultá los complementos con cobro automático en «Tus complementos activos», arriba en la misma pestaña. Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te avisa que podés agregar uno más abajo, en la misma página.
 7. Si ves «Compras pausadas», por ahora no se pueden comprar complementos: probá más tarde.
 
 ## Qué esperar
