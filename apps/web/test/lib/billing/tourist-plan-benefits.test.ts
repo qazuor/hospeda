@@ -92,6 +92,20 @@ describe('buildTouristPlanBenefits', () => {
         expect(empty?.benefits).toEqual([]);
     });
 
+    it('never lists a quota of zero as a granted benefit', () => {
+        const [zero] = buildTouristPlanBenefits({
+            plans: [
+                plan({
+                    slug: 'tourist-zero-test',
+                    name: 'Plan Cero',
+                    limits: { [LimitKeyEnum.MAX_FAVORITES]: 0, [LimitKeyEnum.MAX_COLLECTIONS]: 2 }
+                })
+            ]
+        });
+
+        expect(ids(zero?.benefits ?? [])).toEqual(['collections']);
+    });
+
     it('skips inactive plans', () => {
         const result = buildTouristPlanBenefits({
             plans: [basic, plan({ slug: 'tourist-off-test', name: 'Plan Off', isActive: false })]

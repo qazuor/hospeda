@@ -74,7 +74,10 @@ export function buildTouristPlanBenefits({
                 plan,
                 touristVipPlan: null
             });
-            return value === 'no' ? [] : [{ id: row.id, labelKey: row.labelKey, value }];
+            // A zero quota is shown as "0" in the comparison table, but in an "includes" list it
+            // would claim something the plan does not grant.
+            if (value === 'no' || value === 0) return [];
+            return [{ id: row.id, labelKey: row.labelKey, value }];
         })
     }));
 }
