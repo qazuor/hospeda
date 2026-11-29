@@ -69,6 +69,10 @@ import {
 import { createConfiguredAiService } from '../../../services/ai-service.factory.js';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { mapAiEngineErrorToHttpStatus } from '../../../utils/ai-error-mapper.js';
+import {
+    OWNER_CHAT_LIMIT_BY_ENTITY_TYPE,
+    TOURIST_CHAT_QUOTA_FEATURES
+} from '../../../utils/listing-access/ai-quota-catalog.js';
 import { enforceAiQuota } from '../../../utils/listing-access/ai-quota-gate.js';
 import { getListingAccessPorts } from '../../../utils/listing-access/ports.js';
 import {
@@ -109,12 +113,6 @@ const VERTICAL_BY_ENTITY_TYPE = {
     accommodation: VerticalEnum.ACCOMMODATION,
     venue: VerticalEnum.VENUE,
     experience: VerticalEnum.EXPERIENCE
-} as const;
-
-const OWNER_CHAT_LIMIT_BY_ENTITY_TYPE = {
-    accommodation: 'max_ai_chat_per_month',
-    venue: 'max_ai_chat_venue_per_month',
-    experience: 'max_ai_chat_experience_per_month'
 } as const;
 
 export const protectedAiChatRoute = createProtectedStreamingRoute({
@@ -198,6 +196,11 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
         // HOS-2100: a rejected attempt is recorded with the same owner/visitor
         // pair as a served one, whichever gate rejects it.
         const usageAttribution = { userId: ownerId, consumerUserId: actor.id } as const;
+        // GATE ORDER (HOS-2674 AC-5.3): the OWNER gate MUST run before the
+        // tourist gate. When the owner's quota is exhausted it throws here, so
+        // the tourist gate is never evaluated and the tourist's balance is not
+        // touched (the `quota_exceeded` row it writes is excluded from every
+        // count by status). Do not reorder; a test pins it.
         await enforceAiQuota({
             userId: ownerId,
             vertical: ownerVertical,
@@ -206,7 +209,7 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
             limitKey: OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType],
             entitlementMessage: OWNER_CHAT_COPY_BY_ENTITY_TYPE[entityType],
             effectiveSetSnapshot: ownerEffectiveSet,
-            limitMessage: 'El propietario ha alcanzado el límite mensual de chats de IA.',
+            limitMessage: 'accommodations.aiChat.ownerLimitReached',
             usageAttribution
         });
         await enforceAiQuota({
@@ -220,6 +223,10 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
             // billed to this user AS AN OWNER (other tourists' questions on
             // their listings) instead of the questions they asked.
             countKeyedBy: 'consumer',
+            // HOS-2674 D-1: ONE tourist chat balance across the three chat
+            // features, while `feature` stays the vertical's own (it is what
+            // the `quota_exceeded` row records).
+            countFeatures: TOURIST_CHAT_QUOTA_FEATURES,
             usageAttribution
         });
 

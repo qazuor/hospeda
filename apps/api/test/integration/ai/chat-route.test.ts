@@ -676,12 +676,14 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
         });
 
         expect(res.status).toBe(403);
-        const body = (await res.json()) as { error: { code: string; message: string } };
+        const body = (await res.json()) as {
+            error: { code: string; message: string; details?: { limitKey?: string } };
+        };
         expect(body.error.code).toBe('LIMIT_REACHED');
         expect(body.error.message).not.toMatch(/alojamiento/i);
-        expect(body.error.message).toBe(
-            'El propietario ha alcanzado el límite mensual de chats de IA.'
-        );
+        // HOS-2674 AC-5.1/AC-5.4: a translatable key, shared by the three verticals.
+        expect(body.error.message).toBe('accommodations.aiChat.ownerLimitReached');
+        expect(body.error.details?.limitKey).toBe(limitKey);
     });
 
     it('returns 400 VALIDATION_ERROR when messages exceed the 20-message cap', async () => {
