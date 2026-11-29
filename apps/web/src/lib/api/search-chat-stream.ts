@@ -34,14 +34,22 @@ import { visibleApiMessage } from '@/lib/api-errors';
  * - `stream_error`: transport/fetch-level error (not an SSE `error` frame).
  *   Carries `status` (HTTP status code, or 0 for network-level failures) so
  *   the UI can classify 429 → rate-limit copy, 5xx → service-error copy, etc.
- *   (SPEC-265 C3).
+ *   (SPEC-265 C3). Also carries `code` when the pre-stream refusal had a JSON
+ *   body (e.g. `403 LIMIT_REACHED`, HOS-2674): such refusals are plain HTTP
+ *   responses, never SSE `error` frames.
  */
 export type SearchChatSseEvent =
     | { readonly type: 'filters'; readonly filters: AiSearchChatFiltersEvent }
     | { readonly type: 'token'; readonly delta: string }
     | { readonly type: 'done'; readonly conversationId: string | null }
     | { readonly type: 'error'; readonly code: string; readonly message: string }
-    | { readonly type: 'stream_error'; readonly error: Error; readonly status: number };
+    | {
+          readonly type: 'stream_error';
+          readonly error: Error;
+          readonly status: number;
+          /** Machine code from the API's JSON error body, when it sent one. */
+          readonly code?: string;
+      };
 
 // ─── Public API ────────────────────────────────────────────────────────────────
 
@@ -131,16 +139,20 @@ export async function streamSearchChat(params: StreamSearchChatParams): Promise<
         });
 
         if (!response.ok || !response.body) {
-            const errBody = await response.json().catch(() => ({}));
+            const errBody = (await response.json().catch(() => ({}))) as {
+                error?: { code?: string; message?: string };
+            };
+            const code = errBody.error?.code;
             params.onEvent({
                 type: 'stream_error',
                 error: new Error(
                     visibleApiMessage({
-                        error: (errBody as { error?: { message?: string } })?.error,
+                        error: errBody.error,
                         status: response.status
                     }) ?? `HTTP ${response.status}`
                 ),
-                status: response.status
+                status: response.status,
+                ...(code === undefined ? {} : { code })
             });
             return;
         }

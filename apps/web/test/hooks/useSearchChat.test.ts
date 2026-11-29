@@ -1032,6 +1032,26 @@ describe('useSearchChat', () => {
         expect(result.current.errorCode).toBeNull();
     });
 
+    it('exposes the code carried by a pre-stream stream_error (HOS-2674)', async () => {
+        mockStreamSearchChat.mockImplementationOnce(async function (p: {
+            onEvent: (e: SearchChatSseEvent) => void;
+        }) {
+            p.onEvent({
+                type: 'stream_error',
+                error: new Error('Limit reached'),
+                status: 403,
+                code: 'LIMIT_REACHED'
+            });
+        });
+        const { result } = renderHook(() => useSearchChat(baseParams));
+
+        await act(async () => {
+            result.current.send('una');
+        });
+
+        expect(result.current.errorCode).toBe('LIMIT_REACHED');
+    });
+
     it('keeps errorCode null for a transport failure', async () => {
         mockStreamSearchChat.mockImplementation(async function (p: {
             onEvent: (e: SearchChatSseEvent) => void;

@@ -8,8 +8,8 @@
  * AC-4 isolation: this module NEVER imports `@repo/db` or any Drizzle types
  * directly.  All database access flows through the storage layer.
  *
- * Decision (owner-approved 2026-06-04): the "month" period is calendar-month
- * UTC.  The `year` and `month` parameters are supplied by the caller (route /
+ * Decision (owner, HOS-2674 D-2/D-2b): the "month" period (and every day
+ * bucket) is the Argentina calendar one.  The `year` and `month` parameters are supplied by the caller (route /
  * admin service) — this module does NOT read `Date.now()` to derive the
  * current calendar month.
  *
@@ -25,6 +25,7 @@ import type {
     AiUsageDailyRow,
     AiUsageMonthlyRow
 } from '@repo/schemas';
+import { getLocalDateString } from '@repo/utils';
 import {
     aggregateAiUsageByFeature,
     aggregateAiUsageByFeatureModel,
@@ -67,7 +68,7 @@ export interface GetMonthlyUsageInput {
 }
 
 /**
- * Returns AI usage aggregated by calendar month (UTC).
+ * Returns AI usage aggregated by Argentina calendar month.
  *
  * Each row in the result covers one calendar month and includes totals for
  * calls, prompt tokens, completion tokens, and cost (integer µUSD).
@@ -75,7 +76,7 @@ export interface GetMonthlyUsageInput {
  * Months with zero activity are NOT included — the caller is responsible for
  * filling gaps for chart rendering.
  *
- * Decision (owner-approved 2026-06-04): bucketing is calendar-month UTC,
+ * Decision (owner, HOS-2674 D-2): bucketing is the Argentina calendar month,
  * NOT the billing-cycle anniversary.
  *
  * @param input - {@link GetMonthlyUsageInput}
@@ -473,34 +474,20 @@ export interface GetDailyUsageInput {
 }
 
 /**
- * Returns AI usage aggregated by UTC calendar day for the given window.
+ * Returns AI usage aggregated by Argentina calendar day for the given window.
  *
  * **Daily zero-fill (AC-3.3):** the storage layer only returns days that have
- * at least one row.  This wrapper fills every UTC day within the resolved
+ * at least one row.  This wrapper fills every Argentina day within the resolved
  * window that is absent from the storage result with a zero row, so callers
  * always receive a **continuous day series** — no gaps.
  *
- * UTC off-by-one guard: the window boundaries are resolved exclusively via
- * {@link getQuotaMonthRangeForYearMonth} (when `year`+`month` is given) or the caller's
- * explicit `since`/`until` dates.  `since` is inclusive, `until` is exclusive.
- * Day iteration uses the same UTC epoch arithmetic as `getQuotaMonthRangeForYearMonth` to
- * avoid boundary confusion.
- *
- * When `year` and `month` are given, the window is the half-open Argentina calendar
- * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
- * those dates are used as-is.
- *
- * HOS-2674 D-2b: a `year`+`month` window starts at 03:00Z on the 1st (Argentina
- * midnight), so the first UTC-day bucket is partial and the series
- * drops the trailing UTC bucket of the following 1st (its 00:00Z-03:00Z slice),
- * so the series has one row per calendar day. Day labels stay UTC because the storage layer buckets with a UTC `date_trunc`.
- *
- * INVARIANT (explicit `since`): `since` must be a UTC-midnight boundary (callers
- * passing `YYYY-MM-DD` strings coerce to midnight). The
- * zero-fill floors `since` to its UTC day, but the storage query filters with
- * the raw `since` (`gte(createdAt, since)`); a non-midnight `since` would make
- * the first zero-filled day under-report rows that fell before that time. Pass
- * midnight, or align the storage window to the floored day if that ever changes.
+ * Every day label is an ARGENTINA calendar day (HOS-2674 D-2b), the same one the
+ * storage query buckets by, so `sum(daily) == monthly total` for a month window.
+ * The window boundaries are resolved exclusively via
+ * {@link getQuotaMonthRangeForYearMonth} (when `year`+`month` is given) or the
+ * caller's explicit `since`/`until` instants. `since` is inclusive, `until` is
+ * exclusive; the series covers every Argentina day from the one containing
+ * `since` to the one containing `until - 1ms`.
  *
  * @param input - {@link GetDailyUsageInput}
  * @returns Immutable array of {@link AiUsageDailyRow} ordered by day ASC
@@ -530,34 +517,21 @@ export async function getDailyUsage(
         rowByDay.set(row.day, row);
     }
 
-    // Zero-fill: iterate every UTC day in [since, until) and emit a zero row
-    // for any day that the storage layer did not return.
-    //
-    // UTC off-by-one safety: we advance by exactly 86,400,000 ms per day
-    // (milliseconds in one day) using epoch arithmetic, matching the UTC day
-    // boundary the DB uses for date_trunc('day', ...).  This avoids DST
-    // ambiguity because Date.UTC always operates in UTC.
+    // Zero-fill: emit one row per ARGENTINA calendar day in [since, until), a
+    // zero row for any day the storage layer did not return. The labels are the
+    // same Argentina days the storage query buckets by (HOS-2674 D-2b), taken
+    // from `getLocalDateString` and advanced by calendar-day arithmetic on a UTC
+    // anchor, never by a multiple of 24 hours. `until` is exclusive, so the last
+    // day is the one containing `until - 1ms`.
     const result: AiUsageDailyRow[] = [];
 
     if (resolvedWindow.since !== undefined && resolvedWindow.until !== undefined) {
-        const MS_PER_DAY = 86_400_000;
-        // Truncate since to UTC midnight to align with date_trunc('day', ...)
-        const sinceEpoch = resolvedWindow.since.getTime();
-        // Align to the UTC day start (floor to midnight)
-        const sinceDayStart = sinceEpoch - (sinceEpoch % MS_PER_DAY);
-        const rawUntilEpoch = resolvedWindow.until.getTime();
-        // A `year`+`month` window ends at 03:00Z on the next 1st (Argentina
-        // midnight): keep one row per calendar day of the month by flooring the
-        // exclusive end to its UTC day, dropping the 00:00Z-03:00Z trailing bucket.
-        const untilEpoch =
-            input.year !== undefined && input.month !== undefined
-                ? rawUntilEpoch - (rawUntilEpoch % MS_PER_DAY)
-                : rawUntilEpoch;
+        const firstDay = getLocalDateString({ instant: resolvedWindow.since });
+        const lastDay = getLocalDateString({
+            instant: new Date(resolvedWindow.until.getTime() - 1)
+        });
 
-        for (let dayEpoch = sinceDayStart; dayEpoch < untilEpoch; dayEpoch += MS_PER_DAY) {
-            const dayDate = new Date(dayEpoch);
-            // Format as YYYY-MM-DD in UTC to match DB to_char output
-            const day = formatUtcDay(dayDate);
+        for (let day = firstDay; day <= lastDay; day = nextCalendarDay(day)) {
             const stored = rowByDay.get(day);
             result.push(
                 stored ?? {
@@ -619,13 +593,14 @@ function resolveWindow(input: {
 }
 
 /**
- * Formats a Date as `'YYYY-MM-DD'` using UTC date components.
- *
- * Matches the output of `to_char(date_trunc('day', created_at), 'YYYY-MM-DD')`
- * in PostgreSQL (which truncates to UTC midnight when the column has time zone).
+ * Returns the calendar day after `day` (`'YYYY-MM-DD'`), by arithmetic on a UTC
+ * anchor so no zone or DST rule can skip or repeat a day.
  *
  * @internal
  */
-function formatUtcDay(date: Date): string {
-    return date.toISOString().slice(0, 10);
+function nextCalendarDay(day: string): string {
+    const anchor = new Date(
+        Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)) + 1)
+    );
+    return anchor.toISOString().slice(0, 10);
 }

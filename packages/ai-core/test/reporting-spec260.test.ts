@@ -500,7 +500,7 @@ describe('getDailyUsage', () => {
         });
     });
 
-    describe('UTC month boundary handling', () => {
+    describe('Argentina month boundary handling', () => {
         it('should emit the first and last day of June correctly', async () => {
             // Arrange — boundary rows at start and end of month
             const storageRows = [
@@ -550,10 +550,10 @@ describe('getDailyUsage', () => {
     });
 
     describe('explicit since/until window (no zero-fill when bounds provided)', () => {
-        it('should zero-fill a 10-day explicit window', async () => {
-            // Arrange — storage returns only 1 of 10 days
-            const since = new Date('2026-06-10T00:00:00Z');
-            const until = new Date('2026-06-20T00:00:00Z'); // exclusive
+        it('should zero-fill an explicit window with Argentina day labels', async () => {
+            // Arrange: Argentina midnights, 2026-06-10 and 2026-06-20 (03:00Z)
+            const since = new Date('2026-06-10T03:00:00Z');
+            const until = new Date('2026-06-20T03:00:00Z'); // exclusive
             mockAggregateDaily.mockResolvedValue([
                 { day: '2026-06-15', calls: 7, tokensIn: 1400, tokensOut: 560, costMicroUsd: 350 }
             ]);
@@ -561,12 +561,26 @@ describe('getDailyUsage', () => {
             // Act
             const result = await getDailyUsage({ since, until });
 
-            // Assert — 10 days: June 10..19 (until is exclusive)
+            // Assert: 10 days, June 10..19 (until is exclusive)
             expect(result).toHaveLength(10);
-            const day15 = result.find((r) => r.day === '2026-06-15');
-            expect(day15?.calls).toBe(7);
-            const day10 = result.find((r) => r.day === '2026-06-10');
-            expect(day10?.calls).toBe(0);
+            expect(result[0]?.day).toBe('2026-06-10');
+            expect(result[9]?.day).toBe('2026-06-19');
+            expect(result.find((r) => r.day === '2026-06-15')?.calls).toBe(7);
+            expect(result.find((r) => r.day === '2026-06-10')?.calls).toBe(0);
+        });
+
+        it('labels a UTC-midnight bound with the Argentina day it falls on (21:00 the day before)', async () => {
+            // Arrange: 00:00Z is 21:00 of the previous Argentina day
+            mockAggregateDaily.mockResolvedValue([]);
+
+            // Act
+            const result = await getDailyUsage({
+                since: new Date('2026-06-10T00:00:00Z'),
+                until: new Date('2026-06-12T00:00:00Z')
+            });
+
+            // Assert: June 9, 10, 11 (Argentina)
+            expect(result.map((r) => r.day)).toEqual(['2026-06-09', '2026-06-10', '2026-06-11']);
         });
     });
 

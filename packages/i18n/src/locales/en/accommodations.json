@@ -1202,7 +1202,7 @@
         "balanceAtLimit_one": "You used your AI question for this month. It renews on {{date}}.",
         "balanceAtLimit_other": "You used all {{limit}} of your AI questions for this month. They renew on {{date}}.",
         "balanceNone": "Your current plan does not include AI questions.",
-        "balanceUpsell": "With {{plan}} you get more questions each month.",
+        "balanceUpsell": "With {{plan}} you get more questions each calendar month.",
         "balanceUpsellCta": "See {{plan}}",
         "ownerLimitReached": "This listing has reached its AI question limit for this month. You can write to the owner directly using Inquire.",
         "ownerLimitConsultCta": "Inquire",

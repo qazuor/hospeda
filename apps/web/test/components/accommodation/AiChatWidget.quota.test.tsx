@@ -225,7 +225,7 @@ describe('AiChatWidget monthly quota (HOS-2674)', () => {
 
         // Assert
         expect(
-            await screen.findByText('Con Fixture Gold tenés más consultas por mes.')
+            await screen.findByText('Con Fixture Gold tenés más consultas cada mes calendario.')
         ).toBeTruthy();
         expect(screen.getByTestId('ai-quota-counter').getAttribute('data-state')).toBe(
             'near-limit'

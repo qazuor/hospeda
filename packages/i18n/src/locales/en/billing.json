@@ -476,7 +476,7 @@
             "title": "You've reached your active private galleries limit"
         },
         "max_ai_faq_draft_per_month": {
-            "title": "Monthly AI FAQ draft limit reached"
+            "title": "AI FAQ draft limit reached for this calendar month"
         },
         "max_free_visible_promotions": {
             "title": "Visible promotions limit reached"

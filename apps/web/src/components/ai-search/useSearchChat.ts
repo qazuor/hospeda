@@ -538,7 +538,9 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                             currentReply: '',
                             isStreaming: false,
                             error: event.error.message,
-                            errorCode: null,
+                            // A pre-stream refusal (403 LIMIT_REACHED) is an HTTP
+                            // body, so its code rides on this event (HOS-2674).
+                            errorCode: event.code ?? null,
                             errorStatus: event.status
                         }));
                     }

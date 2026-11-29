@@ -476,7 +476,7 @@
             "title": "Você atingiu o limite de galerias privadas ativas"
         },
         "max_ai_faq_draft_per_month": {
-            "title": "Limite mensal de rascunhos de FAQ com IA atingido"
+            "title": "Limite de rascunhos de FAQ com IA atingido neste mês calendário"
         },
         "max_free_visible_promotions": {
             "title": "Limite de promoções visíveis atingido"
@@ -846,21 +846,21 @@
         "max_staff_accounts": "Quantas contas da sua equipe podem administrar o complexo. Ao chegar ao limite, precisa remover uma para convidar outra pessoa.",
         "max_active_alerts": "Quantos alertas de preço você pode manter ativos ao mesmo tempo. Ao chegar ao limite, precisa desativar um para criar outro.",
         "max_compare_items": "Quantas hospedagens você pode comparar em uma mesma tela. Ao chegar ao limite, precisa tirar uma para adicionar outra.",
-        "max_ai_text_improve_per_month": "Quantas vezes por mês você pode pedir à IA que melhore seus textos. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_chat_per_month": "Quantas perguntas por mês a IA pode responder sobre suas hospedagens. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_chat_consumer_per_month": "Quantas perguntas você pode fazer por mês ao assistente de IA. É um total compartilhado entre hospedagens, locais e experiências. Ao esgotar, a cota renova com o novo mês. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_chat_venue_per_month": "Quantas perguntas por mês a IA pode responder sobre seu estabelecimento. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_chat_experience_per_month": "Quantas perguntas por mês a IA pode responder sobre sua experiência. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_search_per_month": "Quantas buscas com IA você pode fazer por mês. Ao esgotar, segue usando a busca tradicional até a cota renovar. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_support_per_month": "Quantas perguntas por mês você pode fazer ao assistente de suporte com IA. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_translate_per_month": "Quantas traduções automáticas do seu conteúdo você pode pedir por mês. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
-        "max_ai_accommodation_import_per_month": "Quantas hospedagens você pode importar por mês de outra plataforma com ajuda da IA. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_text_improve_per_month": "Quantas vezes por mês você pode pedir à IA que melhore seus textos. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_per_month": "Quantas perguntas por mês a IA pode responder sobre suas hospedagens. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_consumer_per_month": "Quantas perguntas você pode fazer por mês ao assistente de IA. É um total compartilhado entre hospedagens, locais e experiências. Ao esgotar, a cota renova com o novo mês. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_venue_per_month": "Quantas perguntas por mês a IA pode responder sobre seu estabelecimento. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_experience_per_month": "Quantas perguntas por mês a IA pode responder sobre sua experiência. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_search_per_month": "Quantas buscas com IA você pode fazer por mês. Ao esgotar, segue usando a busca tradicional até a cota renovar. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_support_per_month": "Quantas perguntas por mês você pode fazer ao assistente de suporte com IA. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_translate_per_month": "Quantas traduções automáticas do seu conteúdo você pode pedir por mês. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_accommodation_import_per_month": "Quantas hospedagens você pode importar por mês de outra plataforma com ajuda da IA. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
         "max_search_history_entries": "Quantas buscas anteriores ficam salvas no seu histórico. Acima do limite, as mais antigas são apagadas.",
         "max_collections": "Quantas listas de favoritos você pode ter criadas. Ao chegar ao limite, precisa apagar uma para criar outra.",
         "max_venues": "Quantos estabelecimentos você pode ter publicados ao mesmo tempo. Ao chegar ao limite, precisa de um plano maior para somar outro.",
         "max_experiences": "Quantas experiências você pode ter publicadas ao mesmo tempo. Ao chegar ao limite, precisa de um plano maior para somar outra.",
         "max_active_private_galleries": "Quantas galerias privadas você pode manter vivas ao mesmo tempo. Cada galeria expira sozinha quando o prazo termina e é apagada, então as vagas voltam à medida que vencem.",
-        "max_ai_faq_draft_per_month": "Quantos rascunhos de resposta você pode gerar com IA por mês para as perguntas das suas fichas. É por mês calendário: renova no dia 1º de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_faq_draft_per_month": "Quantos rascunhos de resposta você pode gerar com IA por mês para as perguntas das suas fichas. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
         "max_free_visible_promotions": "Quantas promoções «para todos» um turista do plano gratuito vê completas por página. As demais aparecem desfocadas, com um convite para virar VIP."
     },
     "addon": {
