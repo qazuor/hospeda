@@ -143,7 +143,7 @@
             "title": "Benefits for your experience",
             "item1": {
                 "title": "Regional visibility",
-                "desc": "Show up where thousands of travelers search for experiences in Concepción del Uruguay and the Litoral region."
+                "desc": "Show up where thousands of travelers search for experiences in the Entre Ríos Litoral."
             },
             "item2": {
                 "title": "Publish in minutes",
@@ -152,6 +152,14 @@
             "item3": {
                 "title": "No commission per inquiry",
                 "desc": "You pay your plan (monthly or annual) and that's it. No inquiry is charged a separate commission."
+            },
+            "item4": {
+                "title": "See how you're doing",
+                "desc": "Visit statistics for your listing, depending on your plan."
+            },
+            "item5": {
+                "title": "A certificate for those who took part",
+                "desc": "If your plan includes it, you can issue a certificate to whoever did the experience."
             }
         },
         "howItWorks": {

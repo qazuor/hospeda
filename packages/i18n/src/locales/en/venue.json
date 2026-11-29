@@ -213,6 +213,14 @@
             "item3": {
                 "title": "No commission per inquiry",
                 "desc": "You pay your plan (monthly or annual) and that's it. No inquiry is charged a separate commission."
+            },
+            "item4": {
+                "title": "Promotions and daily special",
+                "desc": "Publish promotions, the daily special and events for your venue, depending on your plan."
+            },
+            "item5": {
+                "title": "Menu with a QR code",
+                "desc": "Build your menu on Hospeda and share it with a QR. With the plans that include it, you see how many times it was scanned."
             }
         },
         "howItWorks": {

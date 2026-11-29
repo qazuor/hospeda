@@ -14,7 +14,7 @@
         "titleMain": "Everything",
         "titleAccent": "Hospeda",
         "titleEnd": "does for you.",
-        "lede": "The platform for discovering and managing tourism in Concepción del Uruguay and Argentina's Litoral. For the people who travel, for the people who welcome guests, and for the businesses and brands that want to be where getaways get planned. Here it is, in plain words: everything you'll find inside.",
+        "lede": "The platform for discovering and managing tourism in the Entre Ríos Litoral. For the people who travel, for the people who welcome guests, and for the businesses and brands that want to be where getaways get planned. Here it is, in plain words: everything you'll find inside.",
         "stats": {
             "features": {
                 "value": "+120",
@@ -407,7 +407,7 @@
         "button": "Explore Hospeda"
     },
     "footer": {
-        "tagline": "Litoral tourism · Concepción del Uruguay, Entre Ríos",
+        "tagline": "Litoral tourism · Entre Ríos",
         "note": "This is a plain-words summary of what the platform offers today."
     }
 }
