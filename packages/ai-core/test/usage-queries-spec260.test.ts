@@ -11,7 +11,7 @@
  *     window (since/until), empty → [], tx passthrough.
  *   - byProvider: correct grouping key, filters (feature), empty → [], tx passthrough.
  *   - byFeatureModel: two-column GROUP BY, empty → [], tx passthrough.
- *   - daily: UTC day format, correct ordering, SQL null coercion, all filters,
+ *   - daily: Argentina day format, correct ordering, SQL null coercion, all filters,
  *     empty → [], tx passthrough.
  *   - buildConditions extension: model and provider conditions are appended.
  *
@@ -43,13 +43,17 @@ vi.mock('@repo/db', () => ({
     lt: vi.fn((_col, _val) => `lt(${String(_col)},${String(_val)})`),
     count: vi.fn(() => 'count()'),
     sql: Object.assign(
-        vi.fn((_parts: TemplateStringsArray, ..._vals: unknown[]) => 'sql_expr'),
-        { join: vi.fn() }
+        vi.fn(
+            (parts: TemplateStringsArray, ...vals: unknown[]) =>
+                `sql:${parts.join('?')}|${vals.join(',')}`
+        ),
+        { join: vi.fn(), raw: vi.fn((text: string) => text) }
     ),
     getDb: vi.fn()
 }));
 
 import * as dbModule from '@repo/db';
+import { MARKET_TIMEZONE } from '@repo/utils';
 import {
     aggregateAiUsageByFeatureModel,
     aggregateAiUsageByModel,
@@ -535,6 +539,25 @@ describe('aggregateAiUsageByFeatureModel', () => {
 describe('aggregateAiUsageDaily', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    describe('Argentina bucketing (HOS-2674 D-2b)', () => {
+        it('truncates created_at AT TIME ZONE the market zone, never a bare UTC date_trunc', async () => {
+            // Arrange
+            mockGetDb.mockReturnValue({ select: buildAggregateChain([]) });
+
+            // Act
+            await aggregateAiUsageDaily({});
+
+            // Assert: the bucket fragment was built with the zone clause + constant
+            const fragments = (dbModule.sql as unknown as ReturnType<typeof vi.fn>).mock.calls
+                .map((c) => (c[0] as TemplateStringsArray).join('?'))
+                .join('\n');
+            expect(fragments).toContain('AT TIME ZONE');
+            expect(
+                (dbModule.sql as unknown as { raw: ReturnType<typeof vi.fn> }).raw
+            ).toHaveBeenCalledWith(`'${MARKET_TIMEZONE}'`);
+        });
     });
 
     describe('when DB returns rows', () => {
