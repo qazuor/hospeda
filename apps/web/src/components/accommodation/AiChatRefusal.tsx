@@ -14,9 +14,11 @@
  * @module AiChatRefusal
  */
 
+import { AnalyticsEvents } from '@repo/analytics';
 import type { AiChatEntityType } from '@repo/schemas';
 import type { AiQuotaView } from '@/hooks/use-ai-quota-view';
 import { resolveAiChatCopy, resolveChatError } from '@/lib/ai-chat-copy';
+import { trackEvent } from '@/lib/analytics/umami-client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -30,6 +32,8 @@ export const CONSUMER_LIMIT_MESSAGE_KEY = 'accommodations.aiChat.consumerLimitRe
 /** Inputs of {@link AiChatRefusal}. */
 export interface AiChatRefusalProps {
     readonly entityType: AiChatEntityType;
+    /** The listing the chat is about (analytics). */
+    readonly entityId: string;
     readonly locale: SupportedLocale;
     readonly errorCode: string | null;
     readonly errorMessage: string | null;
@@ -61,6 +65,7 @@ export function isTouristLimitRefusal({
  */
 export function AiChatRefusal({
     entityType,
+    entityId,
     locale,
     errorCode,
     errorMessage,
@@ -80,7 +85,14 @@ export function AiChatRefusal({
                         <button
                             type="button"
                             className={styles.resetButton}
-                            onClick={onConsult}
+                            onClick={() => {
+                                trackEvent(AnalyticsEvents.aiChatOwnerLimitConsultClicked, {
+                                    listing_id: entityId,
+                                    vertical: entityType,
+                                    locale
+                                });
+                                onConsult();
+                            }}
                         >
                             {copy('ownerLimitConsultCta')}
                         </button>

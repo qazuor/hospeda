@@ -16,9 +16,13 @@ const mockPlans = vi.fn();
 const mockOpenContact = vi.fn();
 const mockReadCachedAuthMe = vi.fn();
 const mockFetchAuthMe = vi.fn();
+const mockTrack = vi.fn();
 
 vi.mock('@/lib/api/endpoints-protected-ai-usage', () => ({
     aiUsageApi: { getMine: (...args: unknown[]) => mockGetMine(...args) }
+}));
+vi.mock('@/lib/analytics/umami-client', () => ({
+    trackEvent: (...args: unknown[]) => mockTrack(...args)
 }));
 vi.mock('@/lib/billing/fetch-plans', () => ({ fetchPublicPlans: () => mockPlans() }));
 vi.mock('@/hooks/use-listing-chat-plan', () => ({ useListingChatPlan: () => undefined }));
@@ -232,6 +236,24 @@ describe('AiChatWidget monthly quota (HOS-2674)', () => {
         );
     });
 
+    it('should fire the upsell analytics event once per click', async () => {
+        // Arrange
+        mockGetMine.mockResolvedValue(usage(8, 10));
+        const { user } = await openPanel();
+        const link = await screen.findByRole('link', { name: 'Ver Fixture Gold' });
+        link.addEventListener('click', (event) => event.preventDefault());
+
+        // Act
+        await user.click(link);
+
+        // Assert
+        expect(mockTrack).toHaveBeenCalledTimes(1);
+        expect(mockTrack).toHaveBeenCalledWith('ai_quota_counter_upsell_clicked', {
+            kind: 'chat',
+            locale: 'es'
+        });
+    });
+
     it('should show the at-limit message with the date, the upsell and a disabled composer', async () => {
         // Arrange
         mockGetMine.mockResolvedValue(usage(10, 10));
@@ -323,6 +345,12 @@ describe('AiChatWidget monthly quota (HOS-2674)', () => {
             ).toBeTruthy();
             await user.click(screen.getByRole('button', { name: 'Consultar' }));
             expect(mockOpenContact).toHaveBeenCalledWith({ origin: 'bar' });
+            expect(mockTrack).toHaveBeenCalledTimes(1);
+            expect(mockTrack).toHaveBeenCalledWith('ai_chat_owner_limit_consult_clicked', {
+                listing_id: '550e8400-e29b-41d4-a716-446655440000',
+                vertical: 'accommodation',
+                locale: 'es'
+            });
         });
 
         it('should end after the first sentence and offer no button without the contact flow', async () => {

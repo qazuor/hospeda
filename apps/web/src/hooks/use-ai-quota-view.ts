@@ -11,6 +11,7 @@
  * @module hooks/use-ai-quota-view
  */
 
+import { AnalyticsEvents } from '@repo/analytics';
 import type { AiQuotaBalance } from '@repo/schemas';
 import { resolveAiQuotaThreshold } from '@repo/utils';
 import { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ import type {
     AiQuotaCounterUpsell
 } from '@/components/accommodation/AiQuotaCounter';
 import { resolveAiQuotaUpsellPlan } from '@/lib/ai-quota-upsell-plan';
+import { trackEvent } from '@/lib/analytics/umami-client';
 import { fetchPublicPlans } from '@/lib/billing/fetch-plans';
 import { touristBadgeCatalog } from '@/lib/billing/plan-badge';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -106,7 +108,14 @@ export function useAiQuotaView({
         balance,
         resetsAt,
         upsell: upsellName
-            ? { name: upsellName, href: upsellHref({ locale, kind }), onClick: onUpsellClick }
+            ? {
+                  name: upsellName,
+                  href: upsellHref({ locale, kind }),
+                  onClick: () => {
+                      trackEvent(AnalyticsEvents.aiQuotaCounterUpsellClicked, { kind, locale });
+                      onUpsellClick?.();
+                  }
+              }
             : undefined
     };
 }

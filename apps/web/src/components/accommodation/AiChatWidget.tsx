@@ -289,6 +289,7 @@ export function AiChatWidget({
                         {chat.state.status === 'error' && (
                             <AiChatRefusal
                                 entityType={entityType}
+                                entityId={entityId}
                                 locale={locale}
                                 errorCode={chat.state.errorCode}
                                 errorMessage={chat.state.errorMessage}
