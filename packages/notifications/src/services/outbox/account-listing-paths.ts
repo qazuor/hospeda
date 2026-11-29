@@ -71,3 +71,34 @@ export function resolveAccountListingsUrl(input: {
 }): string {
     return `${input.siteUrl.replace(/\/$/, '')}${ACCOUNT_LISTINGS_PATH[input.vertical]}`;
 }
+
+/**
+ * Pricing page slug under `/es/planes/<slug>/precios/`, per product domain.
+ *
+ * Mirrors `PRICING_PAGE_PATH_BY_AUDIENCE` of `apps/web/src/lib/pricing-plans.ts`
+ * (this package cannot import the web app). One declarative map shared by the
+ * trial campaign renderers and the AI quota threshold renderer, so a pricing
+ * page that moves is repointed in one place.
+ */
+export const PLANS_PRICING_SLUG: Readonly<Record<string, string>> = {
+    accommodation: 'anfitriones',
+    venue: 'comer-y-salir',
+    experience: 'experiencias',
+    tourist: 'turistas'
+};
+
+/**
+ * Absolute URL of the pricing page of one product domain, or `null` when the
+ * domain has no pricing page.
+ *
+ * @param input.siteUrl - Site origin, with or without a trailing slash
+ * @param input.vertical - Literal vertical value (`accommodation`, `venue`, ...)
+ * @returns The URL, or `null` for an unknown domain
+ */
+export function resolvePlansPricingUrl(input: {
+    readonly siteUrl: string;
+    readonly vertical: string;
+}): string | null {
+    if (!Object.hasOwn(PLANS_PRICING_SLUG, input.vertical)) return null;
+    return `${input.siteUrl.replace(/\/$/, '')}/es/planes/${PLANS_PRICING_SLUG[input.vertical]}/precios/`;
+}

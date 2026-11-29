@@ -293,7 +293,19 @@ export enum NotificationType {
      *
      * TRANSACTIONAL: it explains a change made to the owner's own content.
      */
-    VIP_PROMOTIONS_PAUSED = 'vip_promotions_paused'
+    VIP_PROMOTIONS_PAUSED = 'vip_promotions_paused',
+
+    /**
+     * HOS-2674 D-4b — an owner's AI chat quota for one vertical crossed 80% or
+     * 100% of its calendar month (Argentina time).
+     *
+     * An OUTBOX template id, not a `sendNotification` type: the API enqueues it
+     * from the chat finalizer, so the id has to be a `NotificationType` for
+     * `createOutboxOptOutReader` to apply the category below.
+     *
+     * TRANSACTIONAL: see `NOTIFICATION_CATEGORY_MAP`.
+     */
+    AI_CHAT_QUOTA_THRESHOLD = 'ai_chat_quota_threshold'
 }
 
 /**
@@ -1111,6 +1123,29 @@ export interface VipPromotionsPausedPayload extends BaseNotificationPayload {
 }
 
 /**
+ * Payload of the AI_CHAT_QUOTA_THRESHOLD outbox row (HOS-2674 D-4b). Spanish
+ * only: the owner copy of this mail is not localised (owner decision).
+ *
+ * Carries no tourist data: the owner learns how much of the quota is used,
+ * never who used it.
+ */
+export interface AiChatQuotaThresholdPayload extends BaseNotificationPayload {
+    readonly type: NotificationType.AI_CHAT_QUOTA_THRESHOLD;
+    /** Literal `VerticalEnum` value of the listing vertical the quota belongs to. */
+    readonly vertical: 'accommodation' | 'venue' | 'experience';
+    /** Which threshold the count reached. */
+    readonly threshold: 80 | 100;
+    /** Counted calls in the quota month when the row was enqueued. */
+    readonly used: number;
+    /** The owner's effective monthly limit when the row was enqueued. */
+    readonly limit: number;
+    /** ISO instant at which the quota month ends and the count resets. */
+    readonly resetsAt: string;
+    /** `YYYY-MM-DD` of the first day of the quota month (Argentina). */
+    readonly monthLabel: string;
+}
+
+/**
  * Payload of the two location-exception decision notifications (HOS-2192):
  * LISTING_LOCATION_EXCEPTION_APPROVED and LISTING_LOCATION_EXCEPTION_REJECTED.
  *
@@ -1302,4 +1337,5 @@ export type NotificationPayload =
     | AiQuestionsWeeklyDigestPayload
     | ListingLocationExceptionDecisionPayload
     | VipPromotionsWeeklyDigestPayload
-    | VipPromotionsPausedPayload;
+    | VipPromotionsPausedPayload
+    | AiChatQuotaThresholdPayload;
