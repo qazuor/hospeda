@@ -152,6 +152,23 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4881, #4882, #4883
+    {
+        id: '2026-11-29-ai-monthly-quota-visible',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Ves cuántas consultas de IA te quedan este mes',
+            en: 'See how many AI queries you have left this month',
+            pt: 'Veja quantas consultas de IA ainda restam neste mês'
+        },
+        body: {
+            es: 'En el chat con IA de cualquier alojamiento, local o experiencia, y en la búsqueda con IA, ahora ves cuántas consultas te quedan («Te quedan 9 de 10 consultas de IA este mes · Se renueva el 1 de diciembre») y un aviso claro cuando se agotan. El cupo es un único saldo mensual para todas las fichas y se renueva el día 1 de cada mes (hora de Argentina). Si publicás, en tu panel ves cuántas consultas de IA hicieron los viajeros sobre tus fichas este mes, y te avisamos por mail al llegar al 80% y al 100% del cupo de tu plan.',
+            en: 'In the AI chat of any accommodation, venue or experience, and in AI search, you now see how many queries you have left ("You have 9 of 10 AI queries left this month · Renews on December 1") and a clear message when you run out. The quota is a single monthly balance shared across all listings and renews on the 1st of each month (Argentina time). If you host, your panel shows how many AI queries travellers made on your listings this month, and we email you when you reach 80% and 100% of your plan quota.',
+            pt: 'No chat com IA de qualquer hospedagem, estabelecimento ou experiência, e na busca com IA, agora você vê quantas consultas ainda tem («Você tem 9 de 10 consultas de IA neste mês · Renova em 1 de dezembro») e um aviso claro quando elas acabam. A cota é um único saldo mensal para todos os anúncios e renova no dia 1 de cada mês (horário da Argentina). Se você anuncia, no seu painel vê quantas consultas de IA os viajantes fizeram nos seus anúncios neste mês, e avisamos por e-mail ao atingir 80% e 100% da cota do seu plano.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4360, #4431, #4797, #4800, #4802, #4809, #4816
     {
         id: '2026-11-14-connect-your-ai-assistant-to-hospeda',
