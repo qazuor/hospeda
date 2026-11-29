@@ -37,11 +37,26 @@ describe('TEST:B9b:2 AC:B9b:2 promo redemption schemas', () => {
                 kind: 'DISCOUNT',
                 redemptionId: crypto.randomUUID(),
                 previousAmountMinor: 5000,
+                afterAmountMinor: 5000,
                 amountMinor: 4500,
                 currency: 'ARS',
                 durationKind: 'N_CHARGES',
                 remainingCharges: 2
             }).success
         ).toBe(true);
+    });
+
+    it('requires afterAmountMinor on the DISCOUNT variant', () => {
+        expect(
+            RedeemPromoCodeResponseSchema.safeParse({
+                kind: 'DISCOUNT',
+                redemptionId: crypto.randomUUID(),
+                previousAmountMinor: 5000,
+                amountMinor: 4500,
+                currency: 'ARS',
+                durationKind: 'N_CHARGES',
+                remainingCharges: 2
+            }).success
+        ).toBe(false);
     });
 });
