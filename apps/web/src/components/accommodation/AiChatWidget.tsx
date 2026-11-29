@@ -83,8 +83,9 @@ export function AiChatWidget({
     const plan = useListingChatPlan({ apiUrl, enabled: isOpen, viewer: user?.id ?? null });
     // Signed-in viewers read their monthly balance when the panel opens; a guest never does.
     const aiQuota = useAiChatQuota({
+        kind: 'chat',
         enabled: isOpen && user !== null,
-        chatStatus: chat.state.status,
+        streaming: chat.state.status === 'streaming',
         locale,
         apiUrl
     });

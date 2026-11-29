@@ -27,8 +27,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AiQuotaCounter } from '@/components/accommodation/AiQuotaCounter';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
+import { useAiChatQuota } from '@/hooks/use-ai-chat-quota';
 import { renderChatMarkdown } from '@/lib/ai-search/render-chat-markdown';
+import { isSearchLimitRefusal, resolveSearchChatError } from '@/lib/ai-search/search-chat-error';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { ActiveFilterChips, resolveActiveChips } from './ActiveFilterChips';
@@ -38,6 +41,7 @@ import { OnboardingExamples } from './OnboardingExamples';
 import { ResultsSection } from './ResultsSection';
 import styles from './SearchChatPanel.module.css';
 import { LOW_CONFIDENCE_THRESHOLD, MAX_CONTENT_LENGTH } from './search-chat-panel.constants';
+import { resolveComposerPlaceholder } from './search-composer-placeholder';
 import { useSearchChat } from './useSearchChat';
 
 // ─── Public types ──────────────────────────────────────────────────────────────
@@ -119,6 +123,15 @@ export function SearchChatPanel({
     const isAuthenticated = user !== null;
 
     const chat = useSearchChat({ apiUrl, locale });
+
+    // Signed-in viewers read their monthly AI search balance on mount (HOS-2674).
+    const aiQuota = useAiChatQuota({
+        kind: 'search',
+        enabled: isAuthenticated,
+        streaming: chat.isStreaming,
+        locale,
+        apiUrl
+    });
 
     // Ref to the bottom of the messages list — used to auto-scroll on new messages.
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -204,60 +217,30 @@ export function SearchChatPanel({
             appliedParams: chat.lastSearchParams
         }).length === 0;
 
-    // BUG FIX: previously only `results.length > 0 || resultsLoading`, which
-    // means a completed search with ZERO results (resultsLoading false,
-    // results empty) never rendered the results section at all — the
-    // `resultsEmpty` copy below was unreachable dead code. `hasSearched`
-    // (true once the first accommodations GET has ever fired) keeps the
-    // section — and its empty-state message — visible after a 0-result turn,
-    // so the user sees "no matches" instead of an empty drawer that looks
-    // like the search never ran.
+    // `hasSearched` keeps the results section (and its empty-state copy) visible after a
+    // completed 0-result turn, so the user sees "no matches" instead of an empty drawer.
     const showResults =
         !isUninterpretedTurn &&
         (chat.results.length > 0 || chat.resultsLoading || chat.hasSearched);
 
-    // State-aware composer placeholder (HOS-111 T-007 / OQ-5): the copy
-    // changes across three states so the hint always matches what the user
-    // can usefully do next.
-    // - has-results: at least one match — suggest refining further.
-    // - no-results: a search completed with zero matches (not loading) —
-    //   suggest loosening criteria or searching nearby.
-    // - initial: no search has completed yet — the original onboarding copy.
-    const composerPlaceholder = (() => {
-        if (isUninterpretedTurn) {
-            return t(
-                'aiSearch.chat.placeholder',
-                'Contame qué buscás, por ejemplo: cabaña para 4 con pileta cerca del río'
-            );
-        }
-        if (chat.results.length > 0) {
-            return t('aiSearch.chat.placeholderHasResults');
-        }
-        if (chat.hasSearched && !chat.resultsLoading) {
-            return t('aiSearch.chat.placeholderNoResults');
-        }
-        return t(
-            'aiSearch.chat.placeholder',
-            'Contame qué buscás, por ejemplo: cabaña para 4 con pileta cerca del río'
-        );
-    })();
+    // State-aware composer placeholder (HOS-111 T-007 / OQ-5).
+    const { placeholder: composerPlaceholder } = resolveComposerPlaceholder({
+        t,
+        isUninterpretedTurn,
+        resultsCount: chat.results.length,
+        hasSearched: chat.hasSearched,
+        resultsLoading: chat.resultsLoading
+    });
 
-    // Classified error copy (SPEC-265 C3): map HTTP status to translated
-    // i18n keys instead of showing raw "HTTP 429" / provider messages.
-    // 429 → rateLimitError, 5xx → serviceError, fallback → raw error string.
-    const displayError = (() => {
-        if (!chat.error) return null;
-        if (chat.errorStatus === 429) {
-            return t('aiSearch.rateLimitError', 'Demasiadas búsquedas. Esperá un momento.');
-        }
-        if (chat.errorStatus !== null && chat.errorStatus >= 500) {
-            return t(
-                'aiSearch.serviceError',
-                'El servicio no está disponible en este momento. Intentá de nuevo más tarde.'
-            );
-        }
-        return chat.error;
-    })();
+    // Classified error copy (SPEC-265 C3, HOS-2674): a monthly-quota refusal, 429 and
+    // 5xx map to translated text; see `resolveSearchChatError`.
+    const { message: displayError } = resolveSearchChatError({
+        error: chat.error,
+        errorCode: chat.errorCode,
+        errorStatus: chat.errorStatus,
+        locale,
+        quota: aiQuota.quota
+    });
 
     // Anonymous visitors: replace the full chat UI with a login CTA (W14).
     // See LoginCta.tsx (HOS-111 follow-up extraction).
@@ -446,6 +429,19 @@ export function SearchChatPanel({
                 )}
             </div>
 
+            {aiQuota.quota && (
+                <AiQuotaCounter
+                    balance={aiQuota.quota.balance}
+                    resetsAt={aiQuota.quota.resetsAt}
+                    locale={locale}
+                    kind="search"
+                    upsell={aiQuota.quota.upsell}
+                    hideAtLimit={
+                        Boolean(displayError) && isSearchLimitRefusal({ errorCode: chat.errorCode })
+                    }
+                />
+            )}
+
             {/* ── Composer ────────────────────────────────────────────── */}
             <form
                 className={styles.composer}
@@ -469,7 +465,7 @@ export function SearchChatPanel({
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    disabled={chat.isStreaming}
+                    disabled={chat.isStreaming || aiQuota.exhausted}
                     rows={2}
                     maxLength={MAX_CONTENT_LENGTH}
                     aria-disabled={chat.isStreaming}
@@ -497,7 +493,7 @@ export function SearchChatPanel({
                     <button
                         type="submit"
                         className={styles.sendButton}
-                        disabled={!draft.trim()}
+                        disabled={!draft.trim() || aiQuota.exhausted}
                         aria-label={t('aiSearch.chat.send', 'Enviar mensaje')}
                     >
                         {'↑'}

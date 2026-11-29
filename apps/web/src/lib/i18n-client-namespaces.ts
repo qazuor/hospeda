@@ -125,6 +125,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'aiSearch.lowConfidenceMessage',
     'aiSearch.nearbyDestinations',
     'aiSearch.panelTitle',
+    'aiSearch.quotaExhausted',
     'aiSearch.rateLimitError',
     'aiSearch.serviceError',
     'aiSearch.triggerLabel',

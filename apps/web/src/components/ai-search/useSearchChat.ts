@@ -129,6 +129,12 @@ export interface UseSearchChatReturn {
     readonly lastTurnHadEntities: boolean;
     readonly error: string | null;
     /**
+     * Machine code of the last SSE-level `error` event (e.g. `LIMIT_REACHED`),
+     * `null` for every other failure. Lets the UI tell a monthly-quota refusal
+     * apart without parsing the message (HOS-2674).
+     */
+    readonly errorCode: string | null;
+    /**
      * HTTP status code from the last `stream_error` event (SPEC-265 C3).
      * `null` when no error occurred, or when the error was an SSE-level
      * `error` event (no HTTP status). `0` = network-level failure.
@@ -172,6 +178,7 @@ interface SearchChatState {
     readonly attractionLocationConflict: AttractionLocationConflict | null;
     readonly lastTurnHadEntities: boolean;
     readonly error: string | null;
+    readonly errorCode: string | null;
     readonly errorStatus: number | null;
 }
 
@@ -190,6 +197,7 @@ const INITIAL_STATE: SearchChatState = {
     attractionLocationConflict: null,
     lastTurnHadEntities: false,
     error: null,
+    errorCode: null,
     errorStatus: null
 };
 
@@ -328,6 +336,7 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                 setState((prev) => ({
                     ...prev,
                     resultsLoading: false,
+                    errorCode: null,
                     error:
                         visibleApiMessage({ error: result.error }) ??
                         createTranslations(locale).t('common.apiError.GENERIC')
@@ -365,7 +374,8 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                 messages: updatedMessages,
                 currentReply: '',
                 isStreaming: true,
-                error: null
+                error: null,
+                errorCode: null
             });
 
             // Build the SSE client payload — echo full history and accumulated filters.
@@ -460,6 +470,7 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                                         'aiSearch.chat.errorEmptyAnswer',
                                         'No pudimos generar una respuesta. Probá de nuevo en un momento.'
                                     ),
+                                    errorCode: null,
                                     errorStatus: null
                                 };
                             }
@@ -495,6 +506,7 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                             currentReply: '',
                             isStreaming: false,
                             error: event.message,
+                            errorCode: event.code,
                             errorStatus: null
                         }));
                         return;
@@ -526,6 +538,7 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
                             currentReply: '',
                             isStreaming: false,
                             error: event.error.message,
+                            errorCode: null,
                             errorStatus: event.status
                         }));
                     }
@@ -649,6 +662,7 @@ export function useSearchChat(params: UseSearchChatParams): UseSearchChatReturn 
         attractionLocationConflict: state.attractionLocationConflict,
         lastTurnHadEntities: state.lastTurnHadEntities,
         error: state.error,
+        errorCode: state.errorCode,
         errorStatus: state.errorStatus,
         send,
         removeFilter,
