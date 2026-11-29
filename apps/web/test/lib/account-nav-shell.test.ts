@@ -103,9 +103,8 @@ describe('full account menu and zone links', () => {
             'perfil',
             'turista'
         ]);
-        expect(model.shell.zoneLinks).toEqual([
-            { id: 'account', href: 'mi-cuenta', i18nKey: 'account.title', direction: 'back' }
-        ]);
+        // The way back is the sidebar's own link, not a zone link.
+        expect(model.shell.zoneLinks).toEqual([]);
     });
 
     it.each([
@@ -137,8 +136,8 @@ describe('zone link copy and lone-vertical headers (HOS-2622 review)', () => {
         const model = buildAccountNavModel(input);
         // Assert
         expect(model.shell.zoneLinks.map((link) => link.i18nKey)).toEqual([
-            'account.nav.zoneLink.host',
-            'account.nav.zoneLink.venues'
+            'account.nav.properties',
+            'account.nav.myVenues'
         ]);
     });
 

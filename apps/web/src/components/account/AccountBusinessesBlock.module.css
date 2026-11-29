@@ -1,0 +1,72 @@
+/* AccountBusinessesBlock.module.css — the «Tus negocios» block of the personal
+   sidebar. Rows reuse the sidebar link recipe; the chevron is fixed on the right
+   and never shrinks, so a long label wraps next to it instead of pushing it down. */
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--space-8);
+    margin: 0;
+    padding-inline: var(--space-2);
+    color: var(--core-foreground);
+    font: var(--app-caption);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: max(var(--space-9), var(--control-h-md));
+    padding-block: var(--space-2);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-control);
+    color: var(--core-foreground);
+    font: var(--app-control);
+    text-decoration: none;
+}
+
+.link:hover {
+    background-color: var(--muted);
+}
+
+.link:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    block-size: 1.25rem;
+    color: inherit;
+}
+
+.label {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.chevron {
+    flex: none;
+    color: var(--core-muted-foreground);
+}

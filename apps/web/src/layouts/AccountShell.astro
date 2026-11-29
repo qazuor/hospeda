@@ -26,7 +26,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { AccountNavModel } from '@/lib/account-nav-model';
 import { AccountBar } from '@/components/account/ui/AccountBar';
-import { AccountZoneSwitch } from '@/components/account/AccountZoneSwitch';
+import { AccountBusinessesBlock } from '@/components/account/AccountBusinessesBlock';
 import { AccountSidebar } from '@/components/account/ui/AccountSidebar';
 import { ACCOUNT_NAV_ICONS } from '@/lib/account-nav-icons';
 import { buildSidebarView } from '@/components/account/ui/account-sidebar-view';
@@ -62,8 +62,6 @@ const resolvedDescription = description ?? t('account.description');
 const resolvedTemplate = resolveShellTemplate({ template });
 
 const view = buildSidebarView({ model: navModel, locale });
-// The explicit zone switch owns the return door; do not render a second kit door.
-const sidebarView = { ...view, backLink: null };
 
 let footerLogoSrc = logoSrc.src;
 try {
@@ -100,9 +98,9 @@ try {
 
 		<SmartSticky />
 		<aside class={styles.sidebar} data-smart-sticky>
-			<AccountZoneSwitch links={navModel.shell.zoneLinks} locale={locale} />
-			<AccountSidebar view={sidebarView} locale={locale} icons={ACCOUNT_NAV_ICONS}>
+			<AccountSidebar view={view} locale={locale} icons={ACCOUNT_NAV_ICONS}>
 				<BenefitUsagesCountPill slot="benefitUsagesCount" locale={locale} client:idle />
+				<AccountBusinessesBlock slot="businesses" links={navModel.shell.zoneLinks} locale={locale} />
 			</AccountSidebar>
 		</aside>
 		{/* Applies the remembered open/closed nav state BEFORE first paint (HOS-2549), so a

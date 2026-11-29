@@ -220,14 +220,7 @@
     },
     "sections": "Account sections",
     "nav": {
-        "zoneLink": {
-            "host": "Go to Accommodations",
-            "venues": "Go to Food & nightlife",
-            "experiences": "Go to Experiences",
-            "editorial": "Go to the editorial area",
-            "partner": "Go to my partner profile",
-            "provider": "Go to my provider profile"
-        },
+        "businessesTitle": "Your businesses",
         "groupAccount": "My account",
         "groupTourist": "Traveler area",
         "groupHost": "Host area",
@@ -2398,7 +2391,7 @@
         "sidebar": {
             "lockedLabel": "Requires a higher plan",
             "label": "My account navigation",
-            "backToAccount": "My account"
+            "backToAccount": "Back to my account"
         },
         "breadcrumbs": "Breadcrumb",
         "gallery": {

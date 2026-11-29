@@ -38,33 +38,38 @@ import type {
 import { getActiveSectionKey } from '@/lib/account-nav-section';
 
 /**
- * Copy of the personal-zone link to each business vertical («Ir a Alojamientos →»).
- * One full phrase per vertical, because the group headers («Área anfitrión»)
- * do not read well after «Ir a».
+ * Label of the personal-zone entry for each business vertical (the «Tus negocios»
+ * block). It reuses the sidebar's own item and group labels («Mis alojamientos»,
+ * «Mis locales», «Mis experiencias»...), so a vertical has one name in the
+ * sidebar, the block and the avatar sheet.
  */
 export const ZONE_LINK_LABEL_KEYS: Readonly<Record<(typeof BUSINESS_GROUP_IDS)[number], string>> = {
-    anfitrion: 'account.nav.zoneLink.host',
-    'comercio-venue': 'account.nav.zoneLink.venues',
-    'comercio-experience': 'account.nav.zoneLink.experiences',
-    editorial: 'account.nav.zoneLink.editorial',
-    partner: 'account.nav.zoneLink.partner',
-    proveedor: 'account.nav.zoneLink.provider'
+    anfitrion: 'account.nav.properties',
+    'comercio-venue': 'account.nav.myVenues',
+    'comercio-experience': 'account.nav.myExperiences',
+    editorial: 'account.nav.groupEditorial',
+    partner: 'account.nav.partner',
+    proveedor: 'account.nav.provider'
 };
 
 /** Which zone the kit shell shows (HOS-2551). */
 export type AccountNavMode = 'personal' | 'business';
 
-/** A visible door between the personal and business sidebar zones. */
+/** One entry of the personal zone's «Tus negocios» block: a door to a business vertical. */
 export interface AccountZoneLink {
+    /** Id of the business group the entry opens (a `BUSINESS_GROUP_IDS` value). */
     readonly id: string;
     readonly href: string;
     readonly i18nKey: string;
-    readonly direction: 'forward' | 'back';
 }
 
 /** What the kit shell (sidebar and mobile drawer) renders (HOS-2551). */
 export interface AccountShellNavModel {
-    /** Explicit zone doors rendered above the sidebar, never inside the kit. */
+    /**
+     * The «Tus negocios» entries of the personal zone, one per business vertical
+     * the person has. Empty in the business zone, whose way back is the sidebar's
+     * own «Volver a mi cuenta» link.
+     */
     readonly zoneLinks: readonly AccountZoneLink[];
     /** Which zone is shown. */
     readonly mode: AccountNavMode;
@@ -217,9 +222,7 @@ function businessZone({
     const single = verticals.length === 1;
     return {
         mode: 'business',
-        zoneLinks: [
-            { id: 'account', href: 'mi-cuenta', i18nKey: 'account.title', direction: 'back' }
-        ],
+        zoneLinks: [],
         groups: withShellOpen({
             groups: verticals.map((entry) => ({
                 ...entry,
@@ -311,8 +314,7 @@ export function buildShellNavModel({
                           i18nKey:
                               ZONE_LINK_LABEL_KEYS[
                                   entry.group.id as keyof typeof ZONE_LINK_LABEL_KEYS
-                              ] ?? entry.group.i18nKey,
-                          direction: 'forward' as const
+                              ] ?? entry.group.i18nKey
                       }
                   ]
                 : [];

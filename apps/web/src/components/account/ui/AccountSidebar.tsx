@@ -10,8 +10,9 @@
  * separate (D20) and «Complementos» appears as its own item (D15) whenever the
  * config declares it.
  *
- * On a business page (HOS-2551, `view.backLink`) a «← Mi cuenta» link to
- * `/mi-cuenta/` sits on top of the business verticals.
+ * On a business page (HOS-2551, `view.backLink`) a «‹ Volver a mi cuenta» link
+ * to `/mi-cuenta/` sits on top of the business verticals. On a personal page the
+ * `businesses` slot (the «Tus negocios» block) follows the groups.
  *
  * Count pills are the EXISTING islands, passed as named slots from the Astro
  * shell (`benefitUsagesCount`). «Qué hay de nuevo» left the sidebar for a
@@ -21,7 +22,7 @@
  */
 
 import type { IconProps } from '@repo/icons';
-import { LockIcon } from '@repo/icons';
+import { ChevronLeftIcon, LockIcon } from '@repo/icons';
 import type { ComponentType, ReactNode } from 'react';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import styles from './AccountSidebar.module.css';
@@ -40,6 +41,8 @@ export interface AccountSidebarProps {
     readonly icons?: Readonly<Record<string, ComponentType<IconProps>>>;
     /** Slot after the «Usos de beneficio» label. */
     readonly benefitUsagesCount?: ReactNode;
+    /** The «Tus negocios» block, rendered after the groups and before the doors. */
+    readonly businesses?: ReactNode;
     /** Extra class from the caller (layout only). */
     readonly className?: string;
 }
@@ -111,6 +114,7 @@ export function AccountSidebar({
     lockedItemIds,
     icons,
     benefitUsagesCount,
+    businesses,
     className
 }: AccountSidebarProps) {
     const t = createT(locale);
@@ -131,7 +135,11 @@ export function AccountSidebar({
                     className={styles.backLink}
                     data-back-link=""
                 >
-                    <span aria-hidden="true">←</span>
+                    <ChevronLeftIcon
+                        size={16}
+                        className={styles.backIcon}
+                        aria-hidden="true"
+                    />
                     <span>{view.backLink.label}</span>
                 </a>
             ) : null}
@@ -181,6 +189,7 @@ export function AccountSidebar({
                     </details>
                 );
             })}
+            {businesses}
             {view.doors.length > 0 ? (
                 <div className={styles.doors}>
                     <p className={styles.doorsLabel}>{view.doorsLabel}</p>
