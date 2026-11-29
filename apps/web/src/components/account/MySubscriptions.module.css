@@ -13,12 +13,6 @@
     container-type: inline-size;
 }
 
-.title {
-    margin: 0;
-    font: var(--app-section);
-    color: var(--core-foreground);
-}
-
 .line {
     margin: 0;
     color: var(--core-muted-foreground);
@@ -49,8 +43,13 @@
     border-block-start: 1px solid var(--border);
 }
 
-/* Narrow cards (HOS-2694): the actions stack, each button the full width, so
-   a large touch target never sits half off-screen next to another one. */
+/* Narrow cards (HOS-2694, HOS-2698): the actions stack, each button the full
+   width, so a large touch target never sits half off-screen next to another one.
+   The DOM is `.actions > astro-island > (section | button | a)`, and the island
+   root is `display: contents`, so the island child is the flex item. A trigger
+   that lives inside the island's own `<section>` (pause, plan change) would
+   keep its content width, so the section's direct button/link is stretched too.
+   Child combinators only: the buttons of an opened panel keep their own layout. */
 @container (width < 30rem) {
     .actions {
         flex-direction: column;
@@ -58,7 +57,11 @@
     }
 
     .actions > button,
-    .actions > a {
+    .actions > a,
+    .actions > :global(astro-island) > button,
+    .actions > :global(astro-island) > a,
+    .actions > :global(astro-island) > section > button,
+    .actions > :global(astro-island) > section > a {
         display: flex;
         inline-size: 100%;
     }

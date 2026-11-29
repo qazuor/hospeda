@@ -1,7 +1,7 @@
 ---
 /**
  * @file ReceiptsList.astro
- * @description The owner's payment receipts on Mi Suscripción, each with a
+ * @description The owner's payment receipts on Mi Suscripción (a kit `Section`, HOS-2698), each with a
  * «Ver recibo» button (HOS-2566). Each row leads with date and amount, in words
  * (HOS-2694), and keeps the receipt number and concept as secondary text. The button leads to the authenticated receipt
  * page; nothing here opens the file itself. Renders nothing when the owner has
@@ -9,6 +9,7 @@
  * «you have nothing»).
  */
 import type { OwnReceipt } from '@repo/schemas';
+import { Section } from '@/components/account/ui';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 import { buildUrl } from '@/lib/urls';
@@ -33,8 +34,9 @@ const amountOf = (receipt: OwnReceipt) =>
           }).format(receipt.amountMinor / 100);
 ---
 {(receipts === null || receipts.length > 0) && (
-    <section class={styles.root} aria-labelledby="my-receipts-title" data-testid="receipts-list">
-        <h2 id="my-receipts-title" class={styles.title}>{t('account.subscription.receipts.title')}</h2>
+    <div data-testid="receipts-list">
+    <Section title={t('account.subscription.receipts.title')} helpId="section:suscripcion.recibos">
+    <div class={styles.root}>
         {receipts === null && <p class={styles.line} role="alert">{t('account.subscription.receipts.loadError')}</p>}
         {receipts !== null && (
             <ul class={styles.list}>
@@ -60,5 +62,7 @@ const amountOf = (receipt: OwnReceipt) =>
                 ))}
             </ul>
         )}
-    </section>
+    </div>
+    </Section>
+    </div>
 )}
