@@ -310,4 +310,9 @@ describe('MySubscriptions action row — HOS-2599', () => {
         );
         expect(css).toMatch(/\.actions \{[^}]*flex-wrap: wrap;/u);
     });
+
+    it('HOS-2694: renders the discount-ends line from the summary, inside the card body', () => {
+        expect(source).toContain('data-testid="my-subscription-discount-ends"');
+        expect(source).toContain('summary.discountEndsLine');
+    });
 });

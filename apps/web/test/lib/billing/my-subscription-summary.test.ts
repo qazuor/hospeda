@@ -45,6 +45,48 @@ describe('resolveMySubscriptionSummary — TEST:1755:5', () => {
     });
 });
 
+describe('resolveMySubscriptionSummary discount lines — HOS-2694', () => {
+    const discounted = row({
+        promo: { endsAt: '2027-03-01T03:00:00.000Z' },
+        nextCharge: { at: '2026-12-01T03:00:00.000Z', amount: 14000, currency: 'ARS' }
+    });
+
+    it('says the next charge is discounted, when the discount ends and the normal price', () => {
+        // Arrange / Act
+        const summary = resolveMySubscriptionSummary({
+            row: discounted,
+            locale: 'es',
+            t: fallbackT
+        });
+        // Assert
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextChargeDiscounted');
+        expect(summary.discountEndsLine).toContain('account.subscription.mine.discountEnds');
+        expect(summary.priceLine).toContain('account.subscription.mine.listPrice');
+    });
+
+    it('keeps the plain lines and no discount line for a promo with no end date', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: { endsAt: null } },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.nextChargeLine).toContain('nextChargeDiscounted');
+        expect(summary.discountEndsLine).toBeNull();
+    });
+
+    it('does not claim a discount without a promo', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: null },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextCharge');
+        expect(summary.nextChargeLine).not.toContain('Discounted');
+        expect(summary.priceLine).toContain('account.subscription.mine.price');
+        expect(summary.discountEndsLine).toBeNull();
+    });
+});
+
 describe('findActiveSuccessor — HOS-2220', () => {
     it('finds the active successor so the predecessor can be shown as replaced', () => {
         const predecessor = row({ id: 'old-subscription' });
