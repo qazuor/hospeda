@@ -56,7 +56,10 @@ const AI_CHAT_KEYS = [
     'noticeLabel',
     'greeting',
     'guestSignUp',
-    'guestSignIn'
+    'guestSignIn',
+    // HOS-2674: owner-limit refusal shown to the tourist.
+    'ownerLimitReached',
+    'ownerLimitConsultCta'
 ] as const;
 
 /** Top-level keys of the aiChat object (a dotted path contributes its first segment). */
