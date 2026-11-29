@@ -1,46 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { resolveNextChargeDiscount } from '../../../src/lib/billing/next-charge-discount';
+import { isNextChargeDiscounted } from '../../../src/lib/billing/next-charge-discount';
 
 const base = {
-    promo: { endsAt: '2027-03-01T03:00:00.000Z' },
+    promo: { endsAt: null },
     plan: { amount: 3500000 },
     nextCharge: { at: '2026-12-01T03:00:00.000Z', amount: 2875000 },
     scheduledChange: null
 };
 
-describe('resolveNextChargeDiscount — HOS-2694', () => {
-    it('reports the discount and its end when a promo lowers the next charge', () => {
-        // Arrange / Act
-        const result = resolveNextChargeDiscount({ row: base });
-        // Assert
-        expect(result).toEqual({ endsAt: '2027-03-01T03:00:00.000Z' });
+describe('isNextChargeDiscounted — HOS-2694', () => {
+    it('is true when a promo lowers the next charge', () => {
+        expect(isNextChargeDiscounted({ row: base })).toBe(true);
     });
 
-    it('reports a discount with no end date when the promo has none', () => {
-        const result = resolveNextChargeDiscount({ row: { ...base, promo: { endsAt: null } } });
-        expect(result).toEqual({ endsAt: null });
+    it('is false without a promo, even when the next charge is lower', () => {
+        expect(isNextChargeDiscounted({ row: { ...base, promo: null } })).toBe(false);
     });
 
-    it('returns null without a promo, even when the next charge is lower', () => {
-        expect(resolveNextChargeDiscount({ row: { ...base, promo: null } })).toBeNull();
-    });
-
-    it('returns null when a scheduled change takes effect on the next charge date', () => {
+    it('is false when a scheduled change takes effect on the charge instant', () => {
         const row = { ...base, scheduledChange: { effectiveAt: '2026-12-01T03:00:00.000Z' } };
-        expect(resolveNextChargeDiscount({ row })).toBeNull();
+        expect(isNextChargeDiscounted({ row })).toBe(false);
     });
 
-    it('still reports the discount when the scheduled change is on another date', () => {
+    it('is false when the scheduled change took effect before the charge, on another day', () => {
+        const row = { ...base, scheduledChange: { effectiveAt: '2026-11-20T03:00:00.000Z' } };
+        expect(isNextChargeDiscounted({ row })).toBe(false);
+    });
+
+    it('is true when the scheduled change only takes effect after the charge', () => {
         const row = { ...base, scheduledChange: { effectiveAt: '2027-02-01T03:00:00.000Z' } };
-        expect(resolveNextChargeDiscount({ row })).toEqual({ endsAt: base.promo.endsAt });
+        expect(isNextChargeDiscounted({ row })).toBe(true);
     });
 
-    it('returns null when the next charge equals the list price', () => {
+    it('is false when the next charge equals the list price', () => {
         const row = { ...base, nextCharge: { ...base.nextCharge, amount: 3500000 } };
-        expect(resolveNextChargeDiscount({ row })).toBeNull();
+        expect(isNextChargeDiscounted({ row })).toBe(false);
     });
 
-    it('returns null when there is no next charge', () => {
-        expect(resolveNextChargeDiscount({ row: { ...base, nextCharge: null } })).toBeNull();
+    it('is false when there is no next charge', () => {
+        expect(isNextChargeDiscounted({ row: { ...base, nextCharge: null } })).toBe(false);
     });
 });

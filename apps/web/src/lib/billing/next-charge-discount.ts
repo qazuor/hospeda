@@ -11,44 +11,30 @@
 /** The row fields the decision reads. */
 export interface NextChargeDiscountInput {
     readonly row: {
-        readonly promo: { readonly endsAt: string | null } | null;
+        readonly promo: object | null;
         readonly plan: { readonly amount: number };
         readonly nextCharge: { readonly at: string; readonly amount: number } | null;
         readonly scheduledChange?: { readonly effectiveAt: string } | null;
     };
 }
 
-/** What the card must say when the next charge is discounted. */
-export interface NextChargeDiscount {
-    /** When the discount stops, or `null` when the promo has no end date. */
-    readonly endsAt: string | null;
-}
-
-/**
- * True when both ISO instants fall on the same calendar day (UTC date part).
- */
-function sameDay({ a, b }: { readonly a: string; readonly b: string }): boolean {
-    return a.slice(0, 10) === b.slice(0, 10);
-}
-
 /**
  * Decide whether the next charge is a discounted one.
  *
  * Discounted means: a promo is live, a next charge exists, it is lower than the
- * list price, and that lower amount is not explained by a scheduled plan change
- * taking effect on the same day as the charge.
+ * list price, and no scheduled plan change has taken effect by the charge
+ * instant (the API composes a change into the amount once
+ * `chargeCreatedAt >= effectiveAt`, so a lower amount may then be the change).
  *
  * @param input - The subscription row.
- * @returns The discount facts, or `null` when the card must not claim a discount.
+ * @returns `true` when the card may say the next charge carries a discount.
  */
-export function resolveNextChargeDiscount({
-    row
-}: NextChargeDiscountInput): NextChargeDiscount | null {
+export function isNextChargeDiscounted({ row }: NextChargeDiscountInput): boolean {
     const { promo, nextCharge, plan, scheduledChange } = row;
-    if (!promo || !nextCharge) return null;
-    if (nextCharge.amount >= plan.amount) return null;
-    if (scheduledChange && sameDay({ a: scheduledChange.effectiveAt, b: nextCharge.at })) {
-        return null;
+    if (!promo || !nextCharge) return false;
+    if (nextCharge.amount >= plan.amount) return false;
+    if (scheduledChange && Date.parse(scheduledChange.effectiveAt) <= Date.parse(nextCharge.at)) {
+        return false;
     }
-    return { endsAt: promo.endsAt };
+    return true;
 }

@@ -1,6 +1,6 @@
 import type { OwnSubscriptionsResponseSchema, VerticalEnum } from '@repo/schemas';
 import type { z } from 'zod';
-import { resolveNextChargeDiscount } from '@/lib/billing/next-charge-discount';
+import { isNextChargeDiscounted } from '@/lib/billing/next-charge-discount';
 import { formatSelfCancelDate, type OwnSubscriptionStatus } from '@/lib/billing/self-cancel';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { getPlanName } from '@/lib/billing-i18n';
@@ -78,14 +78,12 @@ export function resolveMySubscriptionSummary({
     readonly verticalLabelKey: string;
     readonly priceLine: string | null;
     readonly nextChargeLine: string | null;
-    /** «The discount lasts until …», only for a discounted next charge whose promo has an end. */
-    readonly discountEndsLine: string | null;
 } {
     const title = getPlanName({
         plan: { slug: row.plan.slug, name: row.plan.name, description: '' },
         t
     });
-    const discount = resolveNextChargeDiscount({ row });
+    const discount = isNextChargeDiscounted({ row });
     const priceKey = discount
         ? 'account.subscription.mine.listPrice'
         : 'account.subscription.mine.price';
@@ -111,18 +109,11 @@ export function resolveMySubscriptionSummary({
               }
           )
         : null;
-    const discountEnd = discount?.endsAt
-        ? formatSelfCancelDate({ iso: discount.endsAt, locale })
-        : null;
-    const discountEndsLine = discountEnd
-        ? t('account.subscription.mine.discountEnds', undefined, { date: discountEnd })
-        : null;
     return {
         title,
         verticalLabelKey: resolveMySubscriptionVerticalLabelKey({ vertical: row.vertical }),
         priceLine,
-        nextChargeLine,
-        discountEndsLine
+        nextChargeLine
     };
 }
 

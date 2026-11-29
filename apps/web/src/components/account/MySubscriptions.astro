@@ -81,7 +81,6 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
                     ? <p class={styles.line} data-testid="my-subscription-replaced">{t('account.subscription.mine.replacedBy', undefined, { plan: successorSummary.title })}</p>
                     : <>
                 {(row.status === 'PENDING_AUTHORIZATION' || row.status === 'CHARGE_DECLINED') && <p class={styles.line} data-testid="my-subscription-todo">{t(MY_SUBSCRIPTION_TODO_KEY[row.status])}</p>}
-                {summary.discountEndsLine && <p class={styles.line} data-testid="my-subscription-discount-ends">{summary.discountEndsLine}</p>}
                 {row.status === 'ACTIVE' && row.scheduledChange && <p class={styles.line} data-testid="my-subscription-scheduled-change">{t('account.subscription.mine.planChange.downgrade', undefined, { date: date(row.scheduledChange.effectiveAt) })}</p>}
                 {row.status === 'ACTIVE' && row.succession?.checkoutOpen && <p class={styles.line} data-testid="my-subscription-plan-change-checkout">{t('account.subscription.mine.planChange.reason.succession')}</p>}
                 {row.succession?.checkoutDeadline && <p class={styles.line} data-testid="my-subscription-plan-change-deadline">{t('account.subscription.mine.planChange.checkoutDeadline', undefined, { date: date(row.succession.checkoutDeadline) })}</p>}
