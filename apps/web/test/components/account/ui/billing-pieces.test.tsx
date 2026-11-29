@@ -69,16 +69,22 @@ describe('PlanSummary (kit)', () => {
                 name="Plan"
                 scope="Alojamientos"
                 price="Precio normal: $ 18.000 por mes"
-                renewal="Próximo pago: $ 14.300"
+                renewal={
+                    <span>
+                        Próximo pago: <strong>$ 14.300</strong> con tu descuento.
+                    </span>
+                }
                 emphasis="renewal"
             />
         );
         const lines = [...screen.getByRole('article').querySelectorAll('p')];
         expect(lines.map((line) => line.textContent)).toEqual([
             'Alojamientos',
-            'Próximo pago: $ 14.300',
+            'Próximo pago: $ 14.300 con tu descuento.',
             'Precio normal: $ 18.000 por mes'
         ]);
+        // Only the amount is the prominent part; the sentence stays readable around it.
+        expect(lines[1]?.querySelector('strong')?.textContent).toBe('$ 14.300');
         expect(lines[1]?.className).toMatch(/price/u);
         expect(lines[2]?.className).not.toMatch(/price/u);
         expect(screen.getByRole('article').querySelector('[data-emphasis]')).toHaveAttribute(

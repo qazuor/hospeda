@@ -78,6 +78,18 @@ export function resolveMySubscriptionSummary({
     readonly verticalLabelKey: string;
     readonly priceLine: string | null;
     readonly nextChargeLine: string | null;
+    /** Which money line leads the card: the next charge when it is discounted (HOS-2698). */
+    readonly emphasis: 'price' | 'renewal';
+    /**
+     * The next-charge line cut around its amount, so the card can make only the AMOUNT
+     * prominent while the rest of the sentence stays readable. Only for a discounted card;
+     * `null` otherwise. `before + amount + after` is exactly `nextChargeLine`.
+     */
+    readonly nextChargeParts: {
+        readonly before: string;
+        readonly amount: string;
+        readonly after: string;
+    } | null;
 } {
     const title = getPlanName({
         plan: { slug: row.plan.slug, name: row.plan.name, description: '' },
@@ -93,6 +105,13 @@ export function resolveMySubscriptionSummary({
               cycle: t(SIGNUP_CYCLE_LABEL_KEY[row.plan.cycle])
           })
         : null;
+    const nextChargeAmount = row.nextCharge
+        ? formatMinor({
+              amount: row.nextCharge.amount,
+              currency: row.nextCharge.currency,
+              locale
+          })
+        : null;
     const nextChargeLine = row.nextCharge
         ? t(
               discount
@@ -101,19 +120,29 @@ export function resolveMySubscriptionSummary({
               undefined,
               {
                   date: formatSelfCancelDate({ iso: row.nextCharge.at, locale }),
-                  amount: formatMinor({
-                      amount: row.nextCharge.amount,
-                      currency: row.nextCharge.currency,
-                      locale
-                  })
+                  amount: nextChargeAmount
               }
           )
         : null;
+    const amountAt =
+        discount && nextChargeLine && nextChargeAmount
+            ? nextChargeLine.indexOf(nextChargeAmount)
+            : -1;
+    const nextChargeParts =
+        amountAt >= 0 && nextChargeLine && nextChargeAmount
+            ? {
+                  before: nextChargeLine.slice(0, amountAt),
+                  amount: nextChargeAmount,
+                  after: nextChargeLine.slice(amountAt + nextChargeAmount.length)
+              }
+            : null;
     return {
         title,
         verticalLabelKey: resolveMySubscriptionVerticalLabelKey({ vertical: row.vertical }),
         priceLine,
-        nextChargeLine
+        nextChargeLine,
+        emphasis: discount ? 'renewal' : 'price',
+        nextChargeParts
     };
 }
 

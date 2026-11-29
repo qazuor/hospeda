@@ -37,7 +37,8 @@ export interface PlanSummaryProps {
      * Which money line is the prominent one. `price` (default) leads with the
      * price line; `renewal` leads with the renewal / next charge line and
      * demotes the price line to a small reference, for a card whose next
-     * charge differs from the list price (a discount).
+     * charge differs from the list price (a discount). The lead line stays at body size;
+     * a `<strong>` inside it is the amount and is the only part set large.
      * @default 'price'
      */
     readonly emphasis?: PlanSummaryEmphasis;

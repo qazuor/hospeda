@@ -97,9 +97,8 @@ describe('mi-cuenta/suscripcion touch-ups — HOS-2694', () => {
 
     it('HOS-2698 leads a discounted card with the next charge, a regular one with the price', () => {
         const subscriptions = read('src/components/account/MySubscriptions.astro');
-        expect(subscriptions).toContain(
-            "emphasis={isNextChargeDiscounted({ row }) ? 'renewal' : 'price'}"
-        );
+        expect(subscriptions).toContain('emphasis={summary.emphasis}');
+        expect(subscriptions).toContain('<strong>{summary.nextChargeParts.amount}</strong>');
     });
 
     it('wraps the promo form in the kit Disclosure, whose summary keeps the island visible', () => {

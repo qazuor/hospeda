@@ -20,7 +20,6 @@ import { PlanChangeCheckoutPending } from './PlanChangeCheckoutPending.client';
 import { PauseOffer } from './PauseOffer.client';
 import { ResumeOffer } from './ResumeOffer.client';
 import { PausedCancel } from './PausedCancel.client';
-import { isNextChargeDiscounted } from '@/lib/billing/next-charge-discount';
 import { PROMO_REDEEM_OFFERED } from '@/lib/billing/promo-redeem';
 import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { CANCELLATION_OFFERED, formatSelfCancelDate, GRACE_NOTICE, resolveScheduledRenewal } from '@/lib/billing/self-cancel';
@@ -86,11 +85,11 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
             : null;
         return (
             <div class={styles.item} data-testid="my-subscription" data-subscription-id={row.id} data-renewal={renewalKind(row)}>
-            <PlanSummary name={summary.title} emphasis={isNextChargeDiscounted({ row }) ? 'renewal' : 'price'}>
+            <PlanSummary name={summary.title} emphasis={summary.emphasis}>
                 <span slot="scope" data-testid="my-subscription-vertical">{t(summary.verticalLabelKey)}</span>
                 {!(activeSuccessor && successorSummary) && <StatusPill slot="status" tone={toneFor({ domain: 'subscription', status: row.status })}>{t(statusKey(row))}</StatusPill>}
                 {!(activeSuccessor && successorSummary) && summary.priceLine && <span slot="price" data-testid="my-subscription-price">{summary.priceLine}</span>}
-                {!(activeSuccessor && successorSummary) && summary.nextChargeLine && <span slot="renewal" data-testid="my-subscription-next-charge">{summary.nextChargeLine}</span>}
+                {!(activeSuccessor && successorSummary) && summary.nextChargeLine && <span slot="renewal" data-testid="my-subscription-next-charge">{summary.nextChargeParts ? <>{summary.nextChargeParts.before}<strong>{summary.nextChargeParts.amount}</strong>{summary.nextChargeParts.after}</> : summary.nextChargeLine}</span>}
                 {activeSuccessor && successorSummary
                     ? <p class={styles.line} data-testid="my-subscription-replaced">{t('account.subscription.mine.replacedBy', undefined, { plan: successorSummary.title })}</p>
                     : <>
