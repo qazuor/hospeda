@@ -40,6 +40,20 @@ const SCANNED_FILES = [
 /** A UTC month derivation: the removed helper, or a month read off a UTC getter. */
 const UTC_MONTH_PATTERN = /\bgetUtcMonthRange\b|\.getUTCMonth\s*\(|\.setUTCMonth\s*\(/;
 
+/**
+ * Returns the `date_trunc(` call sites over `created_at`/`createdAt` that carry
+ * no `AT TIME ZONE` in the same call. A bare `date_trunc('month'|'day', created_at)`
+ * buckets in UTC, which splits the Argentina month the counter shows (I-1/I-2).
+ */
+function findUtcDateTruncOverCreatedAt(source: string): string[] {
+    const offenders: string[] = [];
+    for (const match of source.matchAll(/date_trunc\s*\(/gi)) {
+        const call = source.slice(match.index, match.index + 240).split(/\)\s*[,`;]/)[0] ?? '';
+        if (/created_?at/i.test(call) && !/AT\s+TIME\s+ZONE/i.test(call)) offenders.push(call);
+    }
+    return offenders;
+}
+
 /** Directory names never scanned (dependencies and build output). */
 const SKIPPED_DIRS: ReadonlySet<string> = new Set(['node_modules', 'dist']);
 
@@ -79,6 +93,31 @@ describe('guard: AI quota/usage code derives no UTC month (HOS-2674 D-2b)', () =
             UTC_MONTH_PATTERN.test(stripComments(readFileSync(file, 'utf8')))
         ).map((file) => relative(REPO_ROOT, file));
         expect(offenders).toEqual([]);
+    });
+
+    it('no scanned file buckets created_at with a date_trunc lacking AT TIME ZONE', () => {
+        const offenders = FILES.filter(
+            (file) =>
+                findUtcDateTruncOverCreatedAt(stripComments(readFileSync(file, 'utf8'))).length > 0
+        ).map((file) => relative(REPO_ROOT, file));
+        expect(offenders).toEqual([]);
+    });
+
+    it('the date_trunc detector flags UTC buckets and accepts Argentina ones', () => {
+        expect(findUtcDateTruncOverCreatedAt("date_trunc('month', created_at)")).toHaveLength(1);
+        expect(
+            findUtcDateTruncOverCreatedAt("sql`date_trunc('day', ${aiUsage.createdAt})`")
+        ).toHaveLength(1);
+        expect(
+            findUtcDateTruncOverCreatedAt(
+                "date_trunc('day', created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')"
+            )
+        ).toHaveLength(0);
+        expect(
+            findUtcDateTruncOverCreatedAt(
+                'date_trunc(${unit}, ${aiUsage.createdAt} AT TIME ZONE ${tz})'
+            )
+        ).toHaveLength(0);
     });
 
     it('the pattern catches the forms it exists to forbid', () => {
