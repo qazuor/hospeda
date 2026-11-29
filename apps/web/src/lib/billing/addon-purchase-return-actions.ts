@@ -9,8 +9,8 @@ import type { z } from 'zod';
 type PurchaseRead = z.infer<typeof AddonPurchaseReadResponseSchema>;
 type PurchaseRequest = z.input<typeof AddonPurchaseRequestSchema>;
 
-/** Store page the screen links back to when a new purchase cannot be started. */
-export const ADDON_STORE_PATH = 'mi-cuenta/suscripcion';
+/** Store page («Complementos» tab, HOS-2698) the screen links back to when a new purchase cannot be started. */
+export const ADDON_STORE_PATH = 'mi-cuenta/complementos';
 
 /**
  * Which actions a read purchase offers:
@@ -32,6 +32,24 @@ export function returnActionsFor(input: {
     if (read.status === 'PENDING_AUTHORIZATION') return 'PENDING';
     if (read.status === 'ACTIVE') return null;
     return 'CLOSED';
+}
+
+/**
+ * Whether the screen offers «Agregar otro complemento»: on a terminal outcome with no other
+ * action (an active purchase, or a closed one-time purchase). The page hides its purchase
+ * sections while `?compra=` is present, so without this link the owner has no way to start
+ * another purchase from the screen (HOS-2698).
+ *
+ * @param input.view - The screen view
+ * @param input.read - The last owner-only read of the purchase, if any
+ * @returns True when the link is shown
+ */
+export function addAnotherOfferedFor(input: {
+    readonly view: string;
+    readonly read: PurchaseRead | null;
+}): boolean {
+    if (input.view === 'ACTIVE') return true;
+    return input.view === 'CLOSED' && returnActionsFor({ read: input.read }) === null;
 }
 
 /**

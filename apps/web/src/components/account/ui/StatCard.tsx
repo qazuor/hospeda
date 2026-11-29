@@ -9,7 +9,7 @@
  * render as `0`: the error slot draws the dash, never a number.
  *
  * StatGrid lays the cards out by CONTAINER width (one column, two from 30rem,
- * four from 48rem), never by the viewport.
+ * auto-fit columns only from 72rem), never by the viewport.
  *
  * Every card carries `data-widget` with its stable id, so a page test can list
  * the widgets a dashboard renders (HOS-2414 AC-11).

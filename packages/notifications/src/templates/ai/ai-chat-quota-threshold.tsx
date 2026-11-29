@@ -48,13 +48,13 @@ export function AiChatQuotaThresholdEmail({
                     : `Tu ${verticalName} está por agotar sus consultas de IA`}
             </Heading>
             <Text>
-                Este mes calendario usaste {used} de {limit} consultas de IA en tu {verticalName}.
-                El cupo se cuenta por mes calendario y se renueva el {resetDate} (hora de
-                Argentina).
+                Este mes calendario los turistas hicieron {used} de {limit} consultas de IA en tu{' '}
+                {verticalName}. El cupo se cuenta por mes calendario y se renueva el {resetDate}{' '}
+                (hora de Argentina).
             </Text>
             <Callout tone={exhausted ? 'warning' : 'info'}>
                 <InfoRow
-                    label="Consultas usadas"
+                    label="Consultas de IA de tus turistas"
                     value={`${used} de ${limit}`}
                 />
                 <InfoRow
@@ -64,12 +64,12 @@ export function AiChatQuotaThresholdEmail({
             </Callout>
             {exhausted ? (
                 <Text>
-                    Hasta que se renueve, los viajeros no pueden usar el chat con IA en tu{' '}
+                    Hasta que se renueve, los turistas no pueden usar el chat con IA en tu{' '}
                     {verticalName}, pero siguen pudiendo escribirte desde el botón Consultar.
                 </Text>
             ) : (
                 <Text>
-                    Cuando llegues al límite, los viajeros dejan de ver el chat con IA y pasan a
+                    Cuando llegues al límite, los turistas dejan de ver el chat con IA y pasan a
                     escribirte desde el botón Consultar. Si querés que sigan recibiendo respuestas
                     automáticas, podés mejorar tu plan.
                 </Text>

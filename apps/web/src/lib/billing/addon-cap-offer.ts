@@ -11,6 +11,8 @@
 import type { AddonOffersResponse } from '@repo/schemas';
 import { LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL, LimitKeyEnum } from '@repo/schemas';
 import { purchasableOffers } from '@/lib/billing/addon-purchase';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
 
 /** The verticals reachable from the header's "Publicar" menu. */
 export type CapVertical = 'accommodation' | 'venue' | 'experience';
@@ -111,16 +113,16 @@ export function findCapAddonOffer(input: {
 }
 
 /**
- * Where the cap add-on is bought: the add-ons section of the vertical's subscription page
- * (HOS-2627 moved add-on purchase there).
+ * Where the cap add-on is bought: the add-on purchase section of the vertical on the
+ * «Complementos» tab (HOS-2698 moved the purchase there from the subscription page).
  *
- * @param input.subscriptionUrl - The vertical's subscription page URL.
+ * @param input.locale - The page locale.
  * @param input.vertical - The vertical.
  * @returns The URL with the section anchor.
  */
 export function capAddonHref(input: {
-    readonly subscriptionUrl: string;
+    readonly locale: SupportedLocale;
     readonly vertical: CapVertical;
 }): string {
-    return `${input.subscriptionUrl}#addons-${input.vertical}`;
+    return `${buildUrl({ locale: input.locale, path: 'mi-cuenta/complementos' })}#addons-${input.vertical}`;
 }

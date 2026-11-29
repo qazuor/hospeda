@@ -87,8 +87,8 @@ describe('cap constants', () => {
     });
 
     it('anchors on the vertical add-ons section of the subscription page', () => {
-        expect(
-            capAddonHref({ subscriptionUrl: '/es/mi-cuenta/suscripcion/', vertical: 'venue' })
-        ).toBe('/es/mi-cuenta/suscripcion/#addons-venue');
+        expect(capAddonHref({ locale: 'es', vertical: 'venue' })).toBe(
+            '/es/mi-cuenta/complementos/#addons-venue'
+        );
     });
 });

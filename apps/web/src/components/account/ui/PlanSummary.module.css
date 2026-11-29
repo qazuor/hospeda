@@ -57,3 +57,16 @@
 .body p {
     margin: 0;
 }
+
+/* A discounted card (`emphasis="renewal"`): the next charge leads, but only its AMOUNT is
+   prominent. The sentence stays at body size so it never competes with the plan name; a
+   `<strong>` inside the lead line is the amount and takes the heading's size. The list
+   price keeps the small secondary style. */
+.lines[data-emphasis="renewal"] .price {
+    font: var(--app-body);
+    font-weight: normal;
+}
+
+.lines[data-emphasis="renewal"] .price strong {
+    font: var(--app-card-title);
+}

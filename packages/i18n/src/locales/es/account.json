@@ -788,6 +788,7 @@
             "dates": "Del {{start}} al {{end}}"
         },
         "mine": {
+            "addAddons": "Agregar complementos",
             "title": "Tus suscripciones",
             "replacedBy": "Reemplazada por {{plan}}; se da de baja en la próxima hora.",
             "empty": "No tenés suscripciones vigentes.",
@@ -2537,12 +2538,12 @@
         "trafficLockedDescription": "Las visitas a tus fichas vienen con estos planes.",
         "aiChatUsage": {
             "title": "Consultas de IA de tus fichas",
-            "used_one": "Usaste {{used}} de {{limit}} consulta de IA este mes",
-            "used_other": "Usaste {{used}} de {{limit}} consultas de IA este mes",
-            "unlimited": "Consultas de IA ilimitadas este mes",
+            "used_one": "Los turistas hicieron {{used}} de {{limit}} consulta de IA en tus fichas este mes",
+            "used_other": "Los turistas hicieron {{used}} de {{limit}} consultas de IA en tus fichas este mes",
+            "unlimited": "Consultas de IA ilimitadas en tus fichas",
             "resets": "Se renueva el {{date}} (mes calendario)",
-            "nearLimit": "Te queda poco. Mejorá tu plan para que los viajeros sigan recibiendo respuestas.",
-            "atLimit": "Llegaste al límite: los viajeros ven el botón Consultar en lugar del chat hasta el {{date}}.",
+            "nearLimit": "Te queda poco. Mejorá tu plan para que los turistas sigan recibiendo respuestas.",
+            "atLimit": "Tus fichas llegaron al límite de consultas de IA de este mes: los turistas ven el botón Consultar en lugar del chat hasta el {{date}}.",
             "cta": "Ver planes"
         }
     },

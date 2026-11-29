@@ -20,7 +20,6 @@ import { getAddonName } from '@/lib/billing/addon-purchase';
 import type { LimitReachedDetails, LimitReachedToastPayload } from '@/lib/billing-limit-error';
 import { formatPrice } from '@/lib/format-utils';
 import { createT, type SupportedLocale } from '@/lib/i18n';
-import { buildVerticalSubscriptionUrl } from '@/lib/publish/publish-page-paths';
 
 /** How long a limit notice waits for the catalog read before showing the plan change alone. */
 export const OFFERS_READ_BUDGET_MS = 2500;
@@ -56,13 +55,7 @@ export function applyLimitAddonOffer(input: {
         ...payload,
         action: {
             label,
-            href: capAddonHref({
-                subscriptionUrl: buildVerticalSubscriptionUrl({
-                    locale,
-                    vertical: found.vertical
-                }),
-                vertical: found.vertical
-            })
+            href: capAddonHref({ locale, vertical: found.vertical })
         },
         secondaryAction: payload.action
     };

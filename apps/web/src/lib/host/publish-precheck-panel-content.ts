@@ -210,7 +210,7 @@ export function resolvePrecheckPanelContent(
 ): PrecheckPanelContent {
     const {
         decision,
-        locale: _locale,
+        locale,
         editUrl,
         createUrl,
         accountPropertiesUrl,
@@ -226,7 +226,7 @@ export function resolvePrecheckPanelContent(
         ? {
               kind: 'link',
               variant: 'secondary',
-              href: capAddonHref({ subscriptionUrl, vertical }),
+              href: capAddonHref({ locale, vertical }),
               labelKey: CAP_ADDON_CTA_KEY,
               labelFallback: 'Ampliar con {{name}} ({{price}})',
               labelParams: { name: capAddon.name, price: capAddon.priceLabel }

@@ -59,6 +59,6 @@ describe('HOS-2680 return actions of an add-on purchase', () => {
     });
 
     it('links back to the subscription store', () => {
-        expect(ADDON_STORE_PATH).toBe('mi-cuenta/suscripcion');
+        expect(ADDON_STORE_PATH).toBe('mi-cuenta/complementos');
     });
 });

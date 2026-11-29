@@ -6,12 +6,6 @@
     gap: var(--space-3);
 }
 
-.title {
-    margin: 0;
-    font: var(--app-section);
-    color: var(--core-foreground);
-}
-
 .list {
     display: flex;
     flex-direction: column;

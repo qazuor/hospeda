@@ -34,8 +34,15 @@ describe('/beneficios traveller section', () => {
 describe('TouristPlanBenefits value rendering', () => {
     const source = read('components/billing/TouristPlanBenefits.astro');
 
-    it('renders the colon right after the label, with no whitespace between them', () => {
-        expect(source).toContain("{t(benefit.labelKey)}{benefit.value === 'yes' ? null : (");
+    // Astro keeps the whitespace text nodes a multi-line fragment leaves around `{': '}` and
+    // inside `<strong>` (measured on staging: `<span> Favoritos :  <strong> 5 </strong>  </span>`),
+    // and Vitest cannot render `.astro` (see test/components/experience/ExperienceMeetingPoint.test.ts),
+    // so the strictest check available is that the value markup has NO whitespace between its parts.
+    it('writes label, colon and value with no whitespace between them in the source', () => {
+        const markup =
+            /<span>\{t\(benefit\.labelKey\)\}\{benefit\.value === 'yes' \? null : \(<Fragment>\{': '\}<strong class="tourist-plans__value">\{[^\n]*\}<\/strong><\/Fragment>\)\}<\/span>/;
+
+        expect(source).toMatch(markup);
     });
 });
 

@@ -22,10 +22,24 @@ import styles from './RecurringAddonWithdrawal.module.css';
 /** Owner controls for live recurring addons. All personal data loads in this island. */
 export function RecurringAddonWithdrawal({
     locale,
-    listingId
+    listingId,
+    purchaseBelow = false,
+    needsActiveSubscription = false
 }: {
     readonly locale: SupportedLocale;
     readonly listingId: string | null;
+    /**
+     * True when the page renders the add-on purchase sections right below this list
+     * (HOS-2698). The empty state then points there instead of sending the owner to
+     * «Suscripción». @default false
+     */
+    readonly purchaseBelow?: boolean;
+    /**
+     * True when the subscriptions were read but none can take an add-on (HOS-2698). The empty
+     * state then says the subscription must be active and points to «Plan» with a copy that
+     * matches, instead of the generic «Ver suscripciones y complementos» loop. @default false
+     */
+    readonly needsActiveSubscription?: boolean;
 }) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [items, setItems] = useState<readonly OwnerRecurringAddon[]>([]);
@@ -152,10 +166,25 @@ export function RecurringAddonWithdrawal({
                         />
                     }
                     title={t('billing.addonPurchase.recurringAddons.empty')}
+                    description={
+                        purchaseBelow
+                            ? t('billing.addonPurchase.recurringAddons.emptyPurchaseBelow')
+                            : needsActiveSubscription
+                              ? t(
+                                    'billing.addonPurchase.recurringAddons.emptyNeedsActiveSubscription'
+                                )
+                              : undefined
+                    }
                     action={
-                        <LinkButton href={buildUrl({ locale, path: 'mi-cuenta/suscripcion' })}>
-                            {t('billing.addonPurchase.recurringAddons.viewSubscriptions')}
-                        </LinkButton>
+                        purchaseBelow ? undefined : (
+                            <LinkButton href={buildUrl({ locale, path: 'mi-cuenta/suscripcion' })}>
+                                {t(
+                                    needsActiveSubscription
+                                        ? 'billing.addonPurchase.recurringAddons.viewSubscription'
+                                        : 'billing.addonPurchase.recurringAddons.viewSubscriptions'
+                                )}
+                            </LinkButton>
+                        )
                     }
                 />
             )}

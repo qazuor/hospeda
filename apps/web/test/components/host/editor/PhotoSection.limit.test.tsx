@@ -84,6 +84,7 @@ const defaultProps: PhotoSectionProps = {
 };
 
 const PLAN_HREF = '/es/mi-cuenta/suscripcion/';
+const ADDONS_HREF = '/es/mi-cuenta/complementos/#addons-accommodation';
 
 /** The exact 403 body the API sends when the plan photo cap is full. */
 function makeLimitReached() {
@@ -253,7 +254,7 @@ describe('HOS-724 — photo upload refused by the plan cap', () => {
         expect(planLink.className).toContain('actionSecondary');
 
         const addonLink = await screen.findByRole('link', { name: /Ampliar con .*\(/ });
-        expect(addonLink).toHaveAttribute('href', `${PLAN_HREF}#addons-accommodation`);
+        expect(addonLink).toHaveAttribute('href', ADDONS_HREF);
         expect(addonLink.className).toContain('actionPrimary');
         // Add-on before plan, in DOM order.
         expect(
