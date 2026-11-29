@@ -143,7 +143,7 @@
             "title": "Benefícios para sua experiência",
             "item1": {
                 "title": "Visibilidade regional",
-                "desc": "Apareça onde milhares de viajantes procuram experiências em Concepción del Uruguay e no litoral entrerriano."
+                "desc": "Apareça onde milhares de viajantes procuram experiências no litoral entrerriano."
             },
             "item2": {
                 "title": "Publique em minutos",
@@ -152,6 +152,14 @@
             "item3": {
                 "title": "Sem comissão por consulta",
                 "desc": "Você paga seu plano (mensal ou anual) e pronto. Nenhuma consulta gera comissão extra."
+            },
+            "item4": {
+                "title": "Veja como você está indo",
+                "desc": "Estatísticas de visitas da sua ficha, de acordo com o seu plano."
+            },
+            "item5": {
+                "title": "Um certificado para quem participou",
+                "desc": "Se o seu plano incluir, você pode emitir um certificado para quem fez a experiência."
             }
         },
         "howItWorks": {

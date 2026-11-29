@@ -213,6 +213,14 @@
             "item3": {
                 "title": "Sin comisión por consulta",
                 "desc": "Pagás tu plan (mensual o anual) y listo. Ninguna consulta te cobra comisión aparte."
+            },
+            "item4": {
+                "title": "Promociones y menú del día",
+                "desc": "Publicá promociones, el menú del día y eventos de tu local, según tu plan."
+            },
+            "item5": {
+                "title": "Carta con código QR",
+                "desc": "Armá tu carta en Hospeda y compartila con un QR. Con los planes que lo incluyen, ves cuántas veces la escanearon."
             }
         },
         "howItWorks": {

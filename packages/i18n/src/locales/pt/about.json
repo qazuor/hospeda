@@ -1,30 +1,39 @@
 {
-    "title": "Quem Somos",
-    "description": "Conheca nossa historia, missao e a equipe por tras da Hospeda. Conectamos viajantes com acomodacoes unicas desde 2026.",
+    "title": "Quem somos",
+    "description": "Conheça a história, a missão e a visão da Hospeda. Uma equipe de Concepción del Uruguay que mostra onde dormir, comer, sair e o que fazer no Litoral.",
     "hero": {
         "heading": "Quem Somos",
         "subheading": "Conectamos viajantes com experiencias de hospedagem unicas desde 2026",
         "title": "Conectamos viajantes com o Litoral",
         "tagline": "Nossa história",
-        "subtitle": "A Hospeda nasceu com a missão de dar visibilidade à riqueza turística de Concepción del Uruguay e do Litoral entrerriano."
+        "subtitle": "A Hospeda nasceu para que quem visita o Litoral entrerriano encontre facilmente onde se hospedar, onde comer e sair, e o que fazer. E para que quem trabalha com turismo na região seja fácil de encontrar."
     },
     "story": {
-        "title": "Nossa Historia",
-        "paragraph1": "A Hospeda nasceu de uma paixao compartilhada por viagens e hospitalidade. Fundada em 2026, nossa plataforma conecta viajantes com acomodacoes unicas e experiencias autenticas do Litoral.",
-        "paragraph2": "Acreditamos que cada viagem deve ser uma aventura memoravel, e que o lugar onde voce se hospeda tem um papel fundamental nessa experiencia. Por isso, trabalhamos incansavelmente para oferecer uma ampla variedade de opcoes de hospedagem que se adaptem a todos os gostos e orcamentos."
+        "title": "Como começou",
+        "paragraph1": "A Hospeda nasceu em 2026 em Concepción del Uruguay, a partir de algo que víamos o tempo todo: quem vinha à região não tinha um lugar onde encontrar tudo junto. Para saber onde dormir, onde comer ou o que fazer, era preciso pular entre redes sociais, grupos e indicações boca a boca. E do outro lado, muitas hospedagens, estabelecimentos e guias da região não apareciam em lugar nenhum, ou só em grandes plataformas que ficam com uma comissão por cada reserva.",
+        "founder": {
+            "name": "Leandro",
+            "rest": ", que criou e dirige a Hospeda, conhece os dois lados desse problema. Há vários anos aluga sua própria hospedagem a turistas e há mais de duas décadas trabalha como desenvolvedor web full stack. Por isso conhecemos em primeira mão o que acontece no setor e temos o conhecimento técnico para resolvê-lo, tanto para o viajante quanto para quem presta seus serviços."
+        },
+        "paragraph3": "Assim montamos a Hospeda: um guia feito daqui, por gente que conhece a região, para que o visitante encontre o que procura e para que quem trabalha com turismo possa se mostrar sem pagar comissão por cada consulta.",
+        "list": {
+            "title": "O que fomos acrescentando",
+            "item1": "Começamos com algumas hospedagens de Concepción del Uruguay.",
+            "item2": "Acrescentamos Comer e sair, para bares, restaurantes e a noite.",
+            "item3": "Depois chegaram as experiências: passeios, excursões e atividades com guia.",
+            "today": {
+                "title": "Hoje:",
+                "item1": "As fichas podem ter um assistente de IA que responde perguntas sobre o lugar.",
+                "item2": "Você pode buscar escrevendo o que quer, com suas próprias palavras, com a busca por IA.",
+                "item3": "Os donos podem gerenciar sua ficha a partir de um assistente de IA, como Claude ou ChatGPT, com a nossa conexão MCP. Em breve, também pelo WhatsApp."
+            }
+        },
+        "closing": "Continuamos crescendo com as pessoas da região."
     },
     "mission": {
-        "title": "Missao e Visao",
-        "tagline": "Nossa missão",
-        "text": "Facilitamos a conexão entre proprietários de hospedagens turísticas e viajantes que buscam experiências autênticas no Litoral entrerriano, Argentina. Sem comissões ocultas e com ferramentas simples para gerenciar sua hospedagem.",
-        "mission": {
-            "title": "Nossa Missao",
-            "content": "Facilitar conexoes autenticas entre viajantes e anfitrioes, criando experiencias de hospedagem unicas que enriquecem a vida de ambos os lados."
-        },
-        "vision": {
-            "title": "Nossa Visao",
-            "content": "Ser o guia de referencia da regiao, feito com a gente daqui, para que cada vez mais visitantes escolham ficar, comer e sair no Litoral entrerriano."
-        }
+        "title": "Missão",
+        "tagline": "O que fazemos",
+        "text": "Que o turismo do Litoral seja fácil de encontrar e fácil de publicar. Ao viajante oferecemos um lugar para descobrir hospedagens, lugares para comer e sair, e experiências da região. A quem trabalha com turismo oferecemos ferramentas simples para mostrar o seu trabalho."
     },
     "values": {
         "title": "Nossos Valores",
@@ -56,15 +65,37 @@
         }
     },
     "region": {
-        "teamOrigin": "A equipe da Hospeda é de Concepción del Uruguay.",
-        "title": "Concepción del Uruguay",
-        "tagline": "Nosso lar",
-        "text": "Situada às margens do rio Uruguai, Concepción del Uruguay é uma cidade com história, natureza e gastronomia. Capital histórica de Entre Ríos, oferece praias, termas, carnavais e uma rica vida cultural."
+        "tagline": "Onde estamos",
+        "title": "O Litoral entrerriano",
+        "intro": "A Hospeda cobre as cidades da costa do rio Uruguai e do centro e sul de Entre Ríos. São mais de vinte destinos, cada um com o seu charme:",
+        "items": {
+            "termas": {
+                "label": "Termas",
+                "text": "Federación, Colón, Concordia, Chajarí, Villa Elisa, San José, Concepción del Uruguay e Gualeguaychú."
+            },
+            "riverBeaches": {
+                "label": "Praias de rio",
+                "text": "Colón, Concepción del Uruguay, Gualeguaychú e San José."
+            },
+            "carnivals": {
+                "label": "Carnavais",
+                "text": "Gualeguaychú, com o Carnaval del País, Concepción del Uruguay e Gualeguay."
+            },
+            "nature": {
+                "label": "Natureza",
+                "text": "o Parque Nacional El Palmar, perto de Ubajay, e o Delta entrerriano, em Ibicuy e Villa Paranacito."
+            },
+            "history": {
+                "label": "História",
+                "text": "o Palacio San José, em Caseros; os povoados da colonização em San José e Villa Elisa; o antigo frigorífico de Pueblo Liebig; e Concepción del Uruguay, a capital histórica da província."
+            }
+        },
+        "cta": "Ver todos os destinos"
     },
     "cta": {
         "title": "Descubra o Litoral",
         "tagline": "Pronto para explorar?",
-        "button": "Ver alojamentos"
+        "button": "Explore o Litoral"
     },
     "team": {
         "title": "Nossa Equipe",
@@ -102,5 +133,10 @@
         "ctaTitle": "Vamos Nos Conectar e Crescer Juntos",
         "ctaText": "Tem perguntas ou deseja fazer parte da nossa rede de acomodacoes? Adorariamos conhece-lo e trabalhar juntos para fortalecer o turismo na regiao.",
         "ctaButton": "Entre em Contato"
+    },
+    "vision": {
+        "tagline": "Para onde vamos",
+        "title": "Nossa visão",
+        "text": "Ser o guia de referência do Litoral entrerriano, feito com a gente daqui, para que cada vez mais visitantes escolham ficar, comer e sair na região."
     }
 }

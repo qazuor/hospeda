@@ -306,7 +306,7 @@
         "typeDetails": {
             "hotel": {
                 "name": "Hotéis",
-                "description": "Descubra os melhores hotéis em Concepción del Uruguay e na região do Litoral argentino. Conforto e serviços de qualidade para sua estadia.",
+                "description": "Descubra os melhores hotéis no Litoral entrerriano. Conforto e serviços de qualidade para sua estadia.",
                 "pageTitle": "Acomodações - Hotéis"
             },
             "hostel": {
@@ -351,7 +351,7 @@
         "types": {
             "APARTMENT": {
                 "name": "Apartamentos",
-                "description": "Apartamentos equipados em Concepción del Uruguay e no Litoral entrerriano, ideais para estadias curtas e longas com o conforto de se sentir em casa.",
+                "description": "Apartamentos equipados no Litoral entrerriano, ideais para estadias curtas e longas com o conforto de se sentir em casa.",
                 "pageTitle": "Apartamentos para Alugar"
             },
             "HOUSE": {
@@ -361,7 +361,7 @@
             },
             "COUNTRY_HOUSE": {
                 "name": "Chácaras",
-                "description": "Chácaras com jardim e piscina nos arredores de Concepción del Uruguay, perfeitas para relaxar em contato com a natureza.",
+                "description": "Chácaras com jardim e piscina nos arredores das cidades de Entre Ríos, perfeitas para relaxar em contato com a natureza.",
                 "pageTitle": "Chácaras"
             },
             "CABIN": {
@@ -371,7 +371,7 @@
             },
             "HOTEL": {
                 "name": "Hotéis",
-                "description": "Os melhores hotéis em Concepción del Uruguay e na região do Litoral argentino, com conforto e serviços de qualidade para sua estadia.",
+                "description": "Os melhores hotéis no Litoral entrerriano, com conforto e serviços de qualidade para sua estadia.",
                 "pageTitle": "Hotéis"
             },
             "HOSTEL": {
@@ -386,7 +386,7 @@
             },
             "ROOM": {
                 "name": "Quartos",
-                "description": "Quartos privativos para alugar em Concepción del Uruguay, uma opção prática e econômica para sua estadia.",
+                "description": "Quartos privativos para alugar no Litoral entrerriano, uma opção prática e econômica para sua estadia.",
                 "pageTitle": "Quartos para Alugar"
             },
             "MOTEL": {
@@ -401,7 +401,7 @@
             },
             "APART_HOTEL": {
                 "name": "Apart Hotéis",
-                "description": "Apart hotéis que combinam o conforto de um apartamento com os serviços de um hotel, em Concepción del Uruguay e na região.",
+                "description": "Apart hotéis que combinam o conforto de um apartamento com os serviços de um hotel, no Litoral entrerriano.",
                 "pageTitle": "Apart Hotéis"
             },
             "ESTANCIA": {
@@ -411,7 +411,7 @@
             },
             "BED_AND_BREAKFAST": {
                 "name": "Bed & Breakfast",
-                "description": "Hospedagens Bed & Breakfast com calor e hospitalidade local em Concepción del Uruguay e no Litoral argentino.",
+                "description": "Hospedagens Bed & Breakfast com calor e hospitalidade local no Litoral entrerriano.",
                 "pageTitle": "Bed & Breakfast"
             }
         },

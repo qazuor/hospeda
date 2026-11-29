@@ -306,7 +306,7 @@
         "typeDetails": {
             "hotel": {
                 "name": "Hotels",
-                "description": "Discover the best hotels in Concepción del Uruguay and the Argentine Litoral region. Comfort and quality services for your stay.",
+                "description": "Discover the best hotels in the Entre Ríos Litoral. Comfort and quality services for your stay.",
                 "pageTitle": "Accommodations - Hotels"
             },
             "hostel": {
@@ -351,7 +351,7 @@
         "types": {
             "APARTMENT": {
                 "name": "Apartments",
-                "description": "Fully equipped apartments in Concepción del Uruguay and the Entre Ríos Litoral, ideal for short and long stays with the comfort of feeling at home.",
+                "description": "Fully equipped apartments in the Entre Ríos Litoral, ideal for short and long stays with the comfort of feeling at home.",
                 "pageTitle": "Apartments for Rent"
             },
             "HOUSE": {
@@ -361,7 +361,7 @@
             },
             "COUNTRY_HOUSE": {
                 "name": "Country Houses",
-                "description": "Country houses with gardens and pools on the outskirts of Concepción del Uruguay, perfect for unwinding surrounded by nature.",
+                "description": "Country houses with gardens and pools on the outskirts of the cities of Entre Ríos, perfect for unwinding surrounded by nature.",
                 "pageTitle": "Country Houses"
             },
             "CABIN": {
@@ -371,7 +371,7 @@
             },
             "HOTEL": {
                 "name": "Hotels",
-                "description": "The best hotels in Concepción del Uruguay and the Argentine Litoral region, with comfort and quality services for your stay.",
+                "description": "The best hotels in the Entre Ríos Litoral, with comfort and quality services for your stay.",
                 "pageTitle": "Hotels"
             },
             "HOSTEL": {
@@ -386,7 +386,7 @@
             },
             "ROOM": {
                 "name": "Rooms",
-                "description": "Private rooms for rent in Concepción del Uruguay, a practical and affordable option for your stay.",
+                "description": "Private rooms for rent in the Entre Ríos Litoral, a practical and affordable option for your stay.",
                 "pageTitle": "Rooms for Rent"
             },
             "MOTEL": {
@@ -401,7 +401,7 @@
             },
             "APART_HOTEL": {
                 "name": "Apart Hotels",
-                "description": "Apart hotels combining the comfort of an apartment with hotel-style services, in Concepción del Uruguay and the region.",
+                "description": "Apart hotels combining the comfort of an apartment with hotel-style services, in the Entre Ríos Litoral.",
                 "pageTitle": "Apart Hotels"
             },
             "ESTANCIA": {
@@ -411,7 +411,7 @@
             },
             "BED_AND_BREAKFAST": {
                 "name": "Bed & Breakfast",
-                "description": "Bed & Breakfast stays with warmth and local hospitality in Concepción del Uruguay and the Argentine Litoral.",
+                "description": "Bed & Breakfast stays with warmth and local hospitality in the Entre Ríos Litoral.",
                 "pageTitle": "Bed & Breakfast"
             }
         },

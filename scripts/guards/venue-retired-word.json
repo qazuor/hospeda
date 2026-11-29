@@ -330,15 +330,12 @@
         "b": {
             "files": {},
             "keys": {
-                "packages/i18n/src/locales/en/about.json#region.text": 0,
                 "packages/i18n/src/locales/en/about.json#page.regionText2": 0,
                 "packages/i18n/src/locales/en/blog.json#listPage.description": 0,
                 "packages/i18n/src/locales/en/event.json#categoryPage.categories.WORKSHOP.description": 0,
-                "packages/i18n/src/locales/es/about.json#region.text": 1,
                 "packages/i18n/src/locales/es/about.json#page.regionText2": 1,
                 "packages/i18n/src/locales/es/blog.json#listPage.description": 1,
                 "packages/i18n/src/locales/es/event.json#categoryPage.categories.WORKSHOP.description": 1,
-                "packages/i18n/src/locales/pt/about.json#region.text": 1,
                 "packages/i18n/src/locales/pt/about.json#page.regionText2": 1,
                 "packages/i18n/src/locales/pt/blog.json#listPage.description": 1,
                 "packages/i18n/src/locales/pt/event.json#categoryPage.categories.WORKSHOP.description": 1,
@@ -398,5 +395,5 @@
         }
     },
     "historyWordFiles": 14,
-    "ledgerFingerprint": "7d883ac239170315cf7ee8e2a149344f25c7c23345babf17ffa7067c02f86291"
+    "ledgerFingerprint": "6675b75d94932785fc09ae02a9d047a9d21711f50fd8b5aa10513c87e495bbe8"
 }

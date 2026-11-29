@@ -14,7 +14,7 @@
         "titleMain": "Todo lo que",
         "titleAccent": "Hospeda",
         "titleEnd": "hace por vos.",
-        "lede": "La plataforma para descubrir y gestionar turismo en Concepción del Uruguay y el Litoral argentino. Para el que viaja, para el que recibe huéspedes, y para los negocios y marcas que quieren estar donde se planean las escapadas. Esto es, en criollo, todo lo que vas a encontrar adentro.",
+        "lede": "La plataforma para descubrir y gestionar turismo en el Litoral entrerriano. Para el que viaja, para el que recibe huéspedes, y para los negocios y marcas que quieren estar donde se planean las escapadas. Esto es, en criollo, todo lo que vas a encontrar adentro.",
         "stats": {
             "features": {
                 "value": "+120",
@@ -407,7 +407,7 @@
         "button": "Conocer Hospeda"
     },
     "footer": {
-        "tagline": "Turismo del Litoral · Concepción del Uruguay, Entre Ríos",
+        "tagline": "Turismo del Litoral · Entre Ríos",
         "note": "Este es un resumen en criollo de lo que ofrece la plataforma hoy."
     }
 }

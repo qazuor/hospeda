@@ -213,6 +213,14 @@
             "item3": {
                 "title": "Sem comissão por consulta",
                 "desc": "Você paga seu plano (mensal ou anual) e pronto. Nenhuma consulta gera comissão extra."
+            },
+            "item4": {
+                "title": "Promoções e prato do dia",
+                "desc": "Publique promoções, o prato do dia e eventos do seu estabelecimento, de acordo com o seu plano."
+            },
+            "item5": {
+                "title": "Cardápio com código QR",
+                "desc": "Monte o seu cardápio na Hospeda e compartilhe com um QR. Nos planos que incluem, você vê quantas vezes ele foi escaneado."
             }
         },
         "howItWorks": {

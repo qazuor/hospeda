@@ -105,6 +105,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     LinkedIn: ['en', 'pt'],
     'X (Twitter)': ['en', 'pt'],
     Hospeda: ['en', 'pt'],
+    // HOS-2647 Nosotros: the founder's first name, and a word spelled the same in Portuguese.
+    Leandro: ['en', 'pt'],
+    Termas: ['pt'],
     Hotel: ['en', 'pt'],
     Motel: ['en', 'pt'],
     Premium: ['en', 'pt'],

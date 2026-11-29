@@ -1,6 +1,5 @@
 {
     "en": [
-        "about.json:region.title",
         "accommodations.json:activeFilters.hasWifi",
         "accommodations.json:activeFilters.minRating",
         "accommodations.json:amenities",
@@ -2006,7 +2005,6 @@
         "venue.json:types.PUB"
     ],
     "pt": [
-        "about.json:region.title",
         "accommodations.json:activeFilters.hasPool",
         "accommodations.json:activeFilters.hasWifi",
         "accommodations.json:activeFilters.sortBy",
