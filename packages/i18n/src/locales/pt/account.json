@@ -795,6 +795,7 @@
             "dates": "De {{start}} a {{end}}"
         },
         "mine": {
+            "addAddons": "Adicionar complementos",
             "title": "Suas assinaturas",
             "replacedBy": "Substituída por {{plan}}; será cancelada na próxima hora.",
             "empty": "Você não tem assinaturas vigentes.",

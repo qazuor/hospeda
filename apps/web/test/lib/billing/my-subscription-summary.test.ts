@@ -63,6 +63,30 @@ describe('resolveMySubscriptionSummary discount lines — HOS-2694', () => {
         expect(summary.priceLine).toContain('account.subscription.mine.listPrice');
     });
 
+    it('HOS-2698 leads with the next charge and cuts the line around its amount', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: discounted,
+            locale: 'es',
+            t: (key, _fallback, params) =>
+                `<${key}|${String(params?.amount)}|${String(params?.date)}>`
+        });
+        expect(summary.emphasis).toBe('renewal');
+        expect(summary.nextChargeParts).not.toBeNull();
+        const parts = summary.nextChargeParts;
+        expect(`${parts?.before}${parts?.amount}${parts?.after}`).toBe(summary.nextChargeLine);
+        expect(parts?.amount).toBe(formatPrice({ amount: 140, currency: 'ARS', locale: 'es' }));
+    });
+
+    it('HOS-2698 keeps the price leading and uncut without a discount', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: null },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.emphasis).toBe('price');
+        expect(summary.nextChargeParts).toBeNull();
+    });
+
     it('does not claim a discount without a promo', () => {
         const summary = resolveMySubscriptionSummary({
             row: { ...discounted, promo: null },

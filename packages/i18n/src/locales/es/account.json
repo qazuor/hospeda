@@ -795,6 +795,7 @@
             "dates": "Del {{start}} al {{end}}"
         },
         "mine": {
+            "addAddons": "Agregar complementos",
             "title": "Tus suscripciones",
             "replacedBy": "Reemplazada por {{plan}}; se da de baja en la próxima hora.",
             "empty": "No tenés suscripciones vigentes.",

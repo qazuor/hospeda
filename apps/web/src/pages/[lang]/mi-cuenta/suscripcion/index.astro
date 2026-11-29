@@ -18,6 +18,9 @@
  * vertical whose read fails is left out, never invented. The block is
  * self-contained so B13a.4 can move it whole.
  *
+ * HOS-2698: the add-on purchase sections moved to the «Complementos» tab; this page links
+ * there. Subscriptions, receipts and the help block are kit `Section`s (gradient top bar).
+ *
  * HOS-2485: on the account kit — `PageHeader` with the «Plan / Complementos»
  * `NavTabs` (which replace the bare add-ons link), each subscription a
  * `PlanSummary`, the trial promo block a `Section`. Presentation only: the
@@ -42,7 +45,6 @@ import { ExpiredDeclinedSignupNotice } from '@/components/account/ExpiredDecline
 import { PromoCodeRedeem } from '@/components/account/PromoCodeRedeem.client';
 import StripMercadoPagoReturnParams from '@/components/billing/StripMercadoPagoReturnParams.astro';
 import { SubscriptionReturn } from '@/components/billing/SubscriptionReturn.client';
-import { AddonPurchaseGate } from '@/components/billing/addon-purchase/AddonPurchaseGate.client';
 import { TrialStatusEnum, type OwnReceipt } from '@repo/schemas';
 import { billingSubscriptionApi, publishApi, type PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
@@ -114,10 +116,13 @@ const whatsappHref = getBrandPhoneWhatsAppUrl();
 
 const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
 
-const addonVerticals = [...new Set(eligibleSubscriptionTargets({
+// HOS-2698: add-ons are bought on the «Complementos» tab. This page only links there,
+// and only when at least one subscription can take an add-on (same eligibility the tab uses).
+const hasAddonTargets = eligibleSubscriptionTargets({
     subscriptions: ownSubscriptions?.subscriptions ?? [],
     compatibleVerticals: ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []
-}).map((row) => row.vertical))];
+}).length > 0;
+const addonsHref = hasAddonTargets ? buildUrl({ locale, path: 'mi-cuenta/complementos' }) : undefined;
 
 // HOS-1979: the payer returns from Mercado Pago with `?subscription=<our id>`.
 // Read that attempt's real status here, server-side; the island polls from there.
@@ -186,13 +191,8 @@ if (returnSubscriptionId) {
 			<ReceiptViewer client:load locale={locale} receiptId={receiptId} backHref={buildUrl({ locale, path: 'mi-cuenta/suscripcion' })} />
 		</section>
 	)}
-	<MySubscriptions locale={locale} result={ownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} />
+	<MySubscriptions locale={locale} result={ownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} />
 	<ReceiptsList locale={locale} receipts={ownReceipts} />
-    {addonVerticals.map((vertical) => (
-        <Section id={`addons-${vertical}`} helpId="section:complementos.recurrentes" title={t('billing.addonPurchase.verticalTitle', undefined, { vertical: t(resolveMySubscriptionVerticalLabelKey({ vertical })) })}>
-            <AddonPurchaseGate client:visible locale={locale} returnOrderRequestId={null} accountEmail={user.email} onlyVertical={vertical} plansPath={plansPathForVertical({ vertical })} />
-        </Section>
-    ))}
 	<TrialSummary locale={locale} entries={trialSummaries} liveSubscriptionVerticals={ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []} audience={isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist'} />
 	{trialSummaries.some(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE) && <div data-testid="trial-promo-redeem">
 		<Section title={t('account.subscription.promoRedeem.trialSectionTitle')} helpId="section:suscripcion.promo">
@@ -202,14 +202,15 @@ if (returnSubscriptionId) {
 		</Section>
 	</div>}
 	{whatsappHref && (
-		<section class="sub-page__help" aria-labelledby="subscription-help-title" data-testid="subscription-help">
-			<h2 id="subscription-help-title" class="sub-page__help-title">{t('account.subscription.mine.help.title')}</h2>
-			<p class="sub-page__help-text">{t('account.subscription.mine.help.body')}</p>
-			<LinkButton href={whatsappHref} external locale={locale} variant="secondary" data-testid="subscription-help-whatsapp">
-				<WhatsappIcon size="md" aria-hidden="true" />
-				{t('account.subscription.mine.help.whatsapp')}
-			</LinkButton>
-		</section>
+		<div data-testid="subscription-help">
+			<Section title={t('account.subscription.mine.help.title')} helpId="section:suscripcion.ayuda">
+				<p class="sub-page__help-text">{t('account.subscription.mine.help.body')}</p>
+				<LinkButton href={whatsappHref} external locale={locale} variant="secondary" data-testid="subscription-help-whatsapp">
+					<WhatsappIcon size="md" aria-hidden="true" />
+					{t('account.subscription.mine.help.whatsapp')}
+				</LinkButton>
+			</Section>
+		</div>
 	)}
 	</div>
 </AccountLayout>
@@ -220,20 +221,6 @@ if (returnSubscriptionId) {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
-	}
-
-	/* Compact block, not a kit Section: Section requires its own help anchor and
-	   this one would only repeat the plan help link already in the header. */
-	.sub-page__help {
-		padding: var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-surface);
-	}
-
-	.sub-page__help-title {
-		margin: 0 0 var(--space-2);
-		font: var(--app-section);
-		color: var(--core-foreground);
 	}
 
 	.sub-page__help-text {

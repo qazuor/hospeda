@@ -57,6 +57,50 @@ describe('mi-cuenta/suscripcion touch-ups — HOS-2694', () => {
         );
     });
 
+    it('HOS-2698 stretches every action trigger full width under the narrow container query', () => {
+        const narrow = subscriptionsCss.slice(
+            subscriptionsCss.indexOf('@container (width < 30rem)')
+        );
+        // «Dar de baja» is `.actions > astro-island > button`; «Pausar» and «Cambiar de plan»
+        // sit one level deeper, inside the island's own <section>.
+        for (const selector of [
+            '.actions > :global(astro-island) > button',
+            '.actions > :global(astro-island) > a',
+            '.actions > :global(astro-island) > section > button',
+            '.actions > :global(astro-island) > section > a'
+        ]) {
+            expect(narrow).toContain(selector);
+        }
+        expect(narrow).toMatch(/inline-size:\s*100%/u);
+        expect(narrow).toMatch(/display:\s*flex/u);
+    });
+
+    it('HOS-2698 renders subscriptions, receipts and the help block inside the kit Section', () => {
+        const subscriptions = read('src/components/account/MySubscriptions.astro');
+        expect(subscriptions).toContain(
+            `<Section title={t('account.subscription.mine.title')} helpId="section:suscripcion.plan">`
+        );
+        expect(receipts).toContain(
+            `<Section title={t('account.subscription.receipts.title')} helpId="section:suscripcion.recibos">`
+        );
+        expect(page).toContain(
+            `<Section title={t('account.subscription.mine.help.title')} helpId="section:suscripcion.ayuda">`
+        );
+        // e2e and the help block order depend on these hooks staying put.
+        for (const testId of ['receipts-list', 'subscription-help', 'subscription-help-whatsapp']) {
+            expect(page + receipts).toContain(`data-testid="${testId}"`);
+        }
+        expect(page).toContain('data-testid="receipt-section"');
+        expect(page).toContain('data-testid="trial-promo-redeem"');
+        expect(subscriptions).toContain('data-testid="my-subscription"');
+    });
+
+    it('HOS-2698 leads a discounted card with the next charge, a regular one with the price', () => {
+        const subscriptions = read('src/components/account/MySubscriptions.astro');
+        expect(subscriptions).toContain('emphasis={summary.emphasis}');
+        expect(subscriptions).toContain('<strong>{summary.nextChargeParts.amount}</strong>');
+    });
+
     it('wraps the promo form in the kit Disclosure, whose summary keeps the island visible', () => {
         expect(promoIsland).toContain('<Disclosure summary={t(titleKey)}>');
     });

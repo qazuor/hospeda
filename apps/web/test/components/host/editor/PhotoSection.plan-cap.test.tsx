@@ -105,6 +105,7 @@ const defaultProps: PhotoSectionProps = {
  * old billing (HOS-1637, AC:B13a:20), so it is the plan upgrade.
  */
 const PLAN_HREF = '/es/mi-cuenta/suscripcion/';
+const ADDONS_HREF = '/es/mi-cuenta/complementos/#addons-accommodation';
 
 /** Build N gallery-only rows (never featured) for `listMedia`. */
 function buildGalleryRows(count: number) {
@@ -591,7 +592,7 @@ describe('HOS-1024 — sober upsell when the gallery is full at the plan cap', (
         await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(15));
 
         const addonLink = await screen.findByRole('link', { name: /Ampliar con / });
-        expect(addonLink).toHaveAttribute('href', `${PLAN_HREF}#addons-accommodation`);
+        expect(addonLink).toHaveAttribute('href', ADDONS_HREF);
         const planLink = screen.getByRole('link', {
             name: createTranslations('es').t('billing.limit.max_photos_per_accommodation.cta')
         });

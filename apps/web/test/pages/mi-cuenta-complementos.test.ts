@@ -27,22 +27,39 @@ describe('AC:B10:11 account addon purchase page', () => {
         );
         expect(frontmatter).toContain("Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }))");
         expect(source).toMatch(/returnOrderRequestId && <AddonPurchase\s+client:load/u);
-        expect(source).not.toContain('<AddonPurchaseGate');
         expect(source).toContain('id="recurring-addons"');
         expect(source).toContain('listingId={listingId}');
     });
-    it('places each eligible vertical purchase section inside subscriptions with browser reads', () => {
+    it('HOS-2698 renders the active add-ons first, then one purchase section per eligible vertical', () => {
+        expect(frontmatter).toContain('eligibleSubscriptionTargets({');
+        expect(frontmatter).toContain('billingSubscriptionApi.listMine({ cookieHeader })');
+        expect(source).toContain('addonVerticals.map((vertical)');
+        expect(source).toMatch(/id=\{`addons-\$\{vertical\}`\}/);
+        expect(source).toContain('<AddonPurchaseGate client:visible');
+        expect(source).toContain('onlyVertical={vertical}');
+        expect(source).toContain('helpId="section:complementos.recurrentes"');
+        expect(source).toContain("t('billing.addonPurchase.addSectionTitle')");
+        expect(source.indexOf('id="recurring-addons"')).toBeLessThan(
+            source.indexOf('data-testid="add-addons"')
+        );
+        expect(source).toContain('purchaseBelow={addonVerticals.length > 0}');
+    });
+    it('HOS-2698 leaves the purchase sections out while a Mercado Pago return settles', () => {
+        expect(frontmatter).toMatch(/if \(!returnOrderRequestId\) \{\s*try \{/u);
+    });
+    it('HOS-2698 no longer renders the purchase sections on the subscription page, only a link here', () => {
         const subscriptionPage = readFileSync(
             'src/pages/[lang]/mi-cuenta/suscripcion/index.astro',
             'utf8'
         );
+        expect(subscriptionPage).not.toContain('<AddonPurchaseGate');
+        expect(subscriptionPage).not.toContain('addonVerticals');
+        expect(subscriptionPage).toContain("path: 'mi-cuenta/complementos'");
+        expect(subscriptionPage).toContain('addonsHref={addonsHref}');
         expect(subscriptionPage).toContain('eligibleSubscriptionTargets({');
-        expect(subscriptionPage).toContain('addonVerticals.map((vertical)');
-        expect(subscriptionPage).toMatch(/id=\{`addons-\$\{vertical\}`\}/);
-        expect(subscriptionPage).toContain('<AddonPurchaseGate client:visible');
-        expect(subscriptionPage).toContain('onlyVertical={vertical}');
-        expect(subscriptionPage).toContain('helpId="section:complementos.recurrentes"');
-        expect(subscriptionPage).not.toContain('section:complementos.compra');
+        const subscriptions = readFileSync('src/components/account/MySubscriptions.astro', 'utf8');
+        expect(subscriptions).toContain('{addonsHref && (');
+        expect(subscriptions).toContain("t('account.subscription.mine.addAddons')");
     });
 });
 
@@ -67,7 +84,8 @@ describe('D5b complementos route access', () => {
         const redirect = vi.fn();
         // Execute the actual route guard with the real cached helper; Astro markup
         // is covered by the wiring assertions and the withdrawal component tests.
-        const guard = frontmatter.slice(frontmatter.indexOf('if (!returnOrderRequestId'));
+        const start = frontmatter.indexOf('if (!returnOrderRequestId');
+        const guard = frontmatter.slice(start, frontmatter.indexOf('\n}\n', start) + 3);
         expect(guard).toContain('return Astro.redirect');
         const execute = new Function(
             'hasBillingPresence',
@@ -129,5 +147,86 @@ describe('D5b complementos route access', () => {
         expect(await runPageGuard('123e4567-e89b-42d3-a456-426614174002')).not.toHaveBeenCalled();
         expect(listMine).not.toHaveBeenCalled();
         expect(listRecurringAddons).not.toHaveBeenCalled();
+    });
+});
+
+describe('HOS-2698 complementos purchase read: a failed read is not «nothing to buy»', () => {
+    async function runPurchaseRead(returnOrderRequestId: string | null = null) {
+        const { billingSubscriptionApi } = await import('@/lib/api/endpoints-protected');
+        const { parseOwnSubscriptions } = await import('@/lib/billing/self-cancel');
+        const { eligibleSubscriptionTargets } = await import('@/lib/billing/addon-purchase');
+        const start = frontmatter.indexOf('let addonVerticals');
+        // The block is TypeScript: drop the one annotation so `new Function` can run it.
+        const block = frontmatter.slice(start).replace(': readonly string[]', '');
+        const execute = new Function(
+            'billingSubscriptionApi',
+            'parseOwnSubscriptions',
+            'eligibleSubscriptionTargets',
+            'returnOrderRequestId',
+            'cookieHeader',
+            `return (async () => { ${block}
+                return { addonVerticals, addonsLoadFailed, needsActiveSubscription }; })();`
+        );
+        return (await execute(
+            billingSubscriptionApi,
+            parseOwnSubscriptions,
+            eligibleSubscriptionTargets,
+            returnOrderRequestId,
+            'cookie'
+        )) as {
+            addonVerticals: readonly string[];
+            addonsLoadFailed: boolean;
+            needsActiveSubscription: boolean;
+        };
+    }
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+    });
+
+    it('flags an API refusal as a failed read', async () => {
+        listMine.mockResolvedValue({ ok: false, error: { status: 500 } });
+        expect(await runPurchaseRead()).toEqual({
+            addonVerticals: [],
+            addonsLoadFailed: true,
+            needsActiveSubscription: false
+        });
+    });
+
+    it('flags a thrown read as a failed read', async () => {
+        listMine.mockRejectedValue(new Error('offline'));
+        expect((await runPurchaseRead()).addonsLoadFailed).toBe(true);
+    });
+
+    it('a good read with nothing eligible needs an active subscription, it did not fail', async () => {
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [],
+                deferredCourtesies: [],
+                declinedSignups: [],
+                expiredDeclinedSignups: []
+            }
+        });
+        expect(await runPurchaseRead()).toEqual({
+            addonVerticals: [],
+            addonsLoadFailed: false,
+            needsActiveSubscription: true
+        });
+    });
+
+    it('does not read at all while a payment return settles', async () => {
+        const result = await runPurchaseRead('123e4567-e89b-42d3-a456-426614174002');
+        expect(listMine).not.toHaveBeenCalled();
+        expect(result.addonsLoadFailed).toBe(false);
+        expect(result.needsActiveSubscription).toBe(false);
+    });
+
+    it('renders the same retryable PageLoadError the Plan tab uses, and keeps purchaseBelow off', () => {
+        expect(source).toMatch(
+            /addonsLoadFailed && \([\s\S]*?<PageLoadError client:load[\s\S]*?billing\.addonPurchase\.loadError/u
+        );
+        expect(source).toContain('purchaseBelow={addonVerticals.length > 0}');
+        expect(source).toContain('needsActiveSubscription={needsActiveSubscription}');
     });
 });

@@ -7,6 +7,9 @@
  * `PENDING_AUTHORIZATION` / `CHARGE_DECLINED` with their to-do line, grace,
  * pause, plan change, scheduled cancellation), moved into the kit piece. The
  * plan name and price line come from `resolveMySubscriptionSummary` (catalog).
+ * The list sits in the kit `Section` (gradient top bar, `section:suscripcion.plan`
+ * help anchor). A card whose next charge is discounted leads with that charge
+ * (`emphasis="renewal"`) and keeps the list price as the small reference (HOS-2698).
  */
 import { OwnSubscriptionsResponseSchema, type PricingSituationVertical } from '@repo/schemas';
 import type { z } from 'zod';
@@ -28,7 +31,7 @@ import {
 import { MY_SUBSCRIPTION_TODO_KEY, findActiveSuccessor, resolveMySubscriptionSummary, resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { CreditCardIcon } from '@repo/icons';
-import { EmptyState, LinkButton, PlanSummary, StatusPill, toneFor } from '@/components/account/ui';
+import { EmptyState, LinkButton, PlanSummary, Section, StatusPill, TextLink, toneFor } from '@/components/account/ui';
 import { PageLoadError } from './PageLoadError.client';
 import { buildUrl } from '@/lib/urls';
 import styles from './MySubscriptions.module.css';
@@ -39,8 +42,13 @@ interface Props {
     readonly result: OwnSubscriptionsResult | null;
     /** Where the empty state's «Ver planes» goes (`resolveEmptySubscriptionPlansPath`, owner decision 2). */
     readonly plansPath: string;
+    /**
+     * «Complementos» tab URL (HOS-2698). Present only when the owner has a subscription
+     * that can take an add-on: it is the single door from this page to the purchase.
+     */
+    readonly addonsHref?: string;
 }
-const { locale, result, plansPath } = Astro.props;
+const { locale, result, plansPath, addonsHref } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 const date = (iso: string) => formatSelfCancelDate({ iso, locale }) ?? '';
 const STATUS_KEY = { ACTIVE: 'account.subscription.mine.status.ACTIVE', GRACE_PERIOD: 'account.subscription.mine.status.GRACE_PERIOD', SUSPENDED: 'account.subscription.mine.status.SUSPENDED', CANCEL_SCHEDULED: 'account.subscription.mine.status.CANCEL_SCHEDULED', PAUSED: 'account.subscription.mine.status.PAUSED', PENDING_AUTHORIZATION: 'account.subscription.mine.status.PENDING_AUTHORIZATION', CHARGE_DECLINED: 'account.subscription.mine.status.CHARGE_DECLINED' } as const;
@@ -53,8 +61,13 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
     return resolveScheduledRenewal({ row }).kind;
 };
 ---
-<section class={styles.list} aria-labelledby="my-subscriptions-title" data-help="section:suscripcion.plan">
-    <h2 id="my-subscriptions-title" class={styles.title}>{t('account.subscription.mine.title')}</h2>
+<Section title={t('account.subscription.mine.title')} helpId="section:suscripcion.plan">
+{addonsHref && (
+    <TextLink slot="actions" href={addonsHref} data-testid="my-subscription-add-addons">
+        {t('account.subscription.mine.addAddons')}<span aria-hidden="true"> →</span>
+    </TextLink>
+)}
+<div class={styles.list}>
     {!result && <PageLoadError client:load locale={locale} title={t('account.subscription.mine.loadError')} helpId="section:suscripcion.plan" />}
     {result && result.subscriptions.length === 0 && result.deferredCourtesies.length === 0 && (
         <EmptyState variant="compact" title={t('account.subscription.mine.empty')} description={t('account.subscription.mine.emptyDescription')}>
@@ -72,11 +85,11 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
             : null;
         return (
             <div class={styles.item} data-testid="my-subscription" data-subscription-id={row.id} data-renewal={renewalKind(row)}>
-            <PlanSummary name={summary.title}>
+            <PlanSummary name={summary.title} emphasis={summary.emphasis}>
                 <span slot="scope" data-testid="my-subscription-vertical">{t(summary.verticalLabelKey)}</span>
                 {!(activeSuccessor && successorSummary) && <StatusPill slot="status" tone={toneFor({ domain: 'subscription', status: row.status })}>{t(statusKey(row))}</StatusPill>}
                 {!(activeSuccessor && successorSummary) && summary.priceLine && <span slot="price" data-testid="my-subscription-price">{summary.priceLine}</span>}
-                {!(activeSuccessor && successorSummary) && summary.nextChargeLine && <span slot="renewal" data-testid="my-subscription-next-charge">{summary.nextChargeLine}</span>}
+                {!(activeSuccessor && successorSummary) && summary.nextChargeLine && <span slot="renewal" data-testid="my-subscription-next-charge">{summary.nextChargeParts ? <>{summary.nextChargeParts.before}<strong>{summary.nextChargeParts.amount}</strong>{summary.nextChargeParts.after}</> : summary.nextChargeLine}</span>}
                 {activeSuccessor && successorSummary
                     ? <p class={styles.line} data-testid="my-subscription-replaced">{t('account.subscription.mine.replacedBy', undefined, { plan: successorSummary.title })}</p>
                     : <>
@@ -114,4 +127,5 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
             </PlanSummary>
         </div>
     ))}
-</section>
+</div>
+</Section>

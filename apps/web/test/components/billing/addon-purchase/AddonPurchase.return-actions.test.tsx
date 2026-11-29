@@ -237,7 +237,7 @@ describe('HOS-2680 return actions: closed recurring purchase', () => {
             'El precio o las condiciones de este complemento cambiaron. Recargá la página para ver la versión actual.'
         );
         const store = screen.getByTestId('addon-return-store') as HTMLAnchorElement;
-        expect(store.getAttribute('href')).toContain('/es/mi-cuenta/suscripcion');
+        expect(store.getAttribute('href')).toContain('/es/mi-cuenta/complementos');
         expect(store.textContent).toBe('Volver a la tienda');
         expect(navigate).not.toHaveBeenCalled();
     });
@@ -272,5 +272,29 @@ describe('HOS-2680 return actions: one-time purchases keep their flow', () => {
         back({ ...read, chargeKind: 'UNA_VEZ' });
         await waitFor(() => expect(readPurchase).toHaveBeenCalled());
         expect(screen.queryByTestId('addon-return-actions')).toBeNull();
+    });
+});
+
+describe('HOS-2698 «Agregar otro complemento» on terminal outcomes', () => {
+    const active = { ...pending, status: 'ACTIVE', processing: false };
+
+    it.each([
+        ['an active recurring purchase', active],
+        ['an active one-time purchase', { ...active, chargeKind: 'UNA_VEZ' }],
+        ['a closed one-time purchase', { ...closed, chargeKind: 'UNA_VEZ' }]
+    ])('links back to the Complementos tab without the return param for %s', async (_name, read) => {
+        back(read);
+        const link = (await screen.findByTestId('addon-return-add-another')) as HTMLAnchorElement;
+        expect(link.textContent).toBe('Agregar otro complemento');
+        expect(link.getAttribute('href')).toBe('/es/mi-cuenta/complementos/');
+    });
+
+    it.each([
+        ['a pending recurring purchase', pending],
+        ['a closed recurring purchase', closed]
+    ])('does not offer it for %s, which has its own actions', async (_name, read) => {
+        back(read);
+        await screen.findByTestId('addon-return-actions');
+        expect(screen.queryByTestId('addon-return-add-another')).toBeNull();
     });
 });

@@ -914,6 +914,7 @@
         }
     },
     "addonPurchase": {
+        "addSectionTitle": "Agregar complementos",
         "verticalTitle": "Complementos de {{vertical}}",
         "filterCategory": "Filtrar complementos por categoría",
         "allCategories": "Todos",
@@ -972,7 +973,8 @@
             "startNew": "Empezar una compra nueva",
             "alreadyPaid": "Mercado Pago ya registró tu pago. Lo estamos activando: en unos minutos lo vas a ver activo, no hace falta pagar de nuevo.",
             "stillPreparing": "Mercado Pago todavía está preparando el pago. Probá de nuevo en unos minutos.",
-            "backToStore": "Volver a la tienda"
+            "backToStore": "Volver a la tienda",
+            "addAnother": "Agregar otro complemento"
         },
         "pageExpired": "La página de pago venció sin un pago aprobado. Podés volver a comprarlo.",
         "paymentNotConfirmed": "No pudimos confirmar el pago de este complemento. Si querés, volvé a comprarlo.",
@@ -999,6 +1001,9 @@
             "loading": "Cargando complementos activos…",
             "empty": "No tenés complementos activos.",
             "viewSubscriptions": "Ver suscripciones y complementos",
+            "emptyPurchaseBelow": "Podés agregar uno más abajo, en esta misma página.",
+            "emptyNeedsActiveSubscription": "Para agregar complementos, tu suscripción tiene que estar activa.",
+            "viewSubscription": "Ver mi suscripción",
             "loadError": "No pudimos cargar tus complementos activos.",
             "invalidListing": "La ficha indicada no es válida.",
             "noListing": "Sin ficha asociada",

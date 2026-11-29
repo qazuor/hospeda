@@ -89,7 +89,7 @@ describe('applyLimitAddonOffer', () => {
             locale: 'es'
         });
         expect(result.action.label).toMatch(/^Ampliar con .*Pack de fotos|^Ampliar con /);
-        expect(result.action.href).toBe('/es/mi-cuenta/suscripcion/#addons-accommodation');
+        expect(result.action.href).toBe('/es/mi-cuenta/complementos/#addons-accommodation');
         expect(result.secondaryAction).toEqual(PLAN.action);
     });
 

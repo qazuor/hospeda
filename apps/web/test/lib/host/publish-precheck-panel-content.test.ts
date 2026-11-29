@@ -66,7 +66,7 @@ describe('publish precheck panel content', () => {
         expect(actions[upgradeIndex + 1]).toMatchObject({
             kind: 'link',
             variant: 'secondary',
-            href: `${BASE.subscriptionUrl}#addons-venue`,
+            href: '/es/mi-cuenta/complementos/#addons-venue',
             labelKey: 'publish.capAddon.cta',
             labelParams: { name: 'Ficha extra', price: '$ 5.000' }
         });
