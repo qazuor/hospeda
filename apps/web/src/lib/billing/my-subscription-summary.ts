@@ -1,5 +1,6 @@
 import type { OwnSubscriptionsResponseSchema, VerticalEnum } from '@repo/schemas';
 import type { z } from 'zod';
+import { isNextChargeDiscounted } from '@/lib/billing/next-charge-discount';
 import { formatSelfCancelDate, type OwnSubscriptionStatus } from '@/lib/billing/self-cancel';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { getPlanName } from '@/lib/billing-i18n';
@@ -82,21 +83,31 @@ export function resolveMySubscriptionSummary({
         plan: { slug: row.plan.slug, name: row.plan.name, description: '' },
         t
     });
+    const discount = isNextChargeDiscounted({ row });
+    const priceKey = discount
+        ? 'account.subscription.mine.listPrice'
+        : 'account.subscription.mine.price';
     const priceLine = MY_SUBSCRIPTION_PRICE_SHOWN[row.status]
-        ? t('account.subscription.mine.price', undefined, {
+        ? t(priceKey, undefined, {
               amount: formatMinor({ amount: row.plan.amount, currency: row.plan.currency, locale }),
               cycle: t(SIGNUP_CYCLE_LABEL_KEY[row.plan.cycle])
           })
         : null;
     const nextChargeLine = row.nextCharge
-        ? t('account.subscription.mine.nextCharge', undefined, {
-              date: formatSelfCancelDate({ iso: row.nextCharge.at, locale }),
-              amount: formatMinor({
-                  amount: row.nextCharge.amount,
-                  currency: row.nextCharge.currency,
-                  locale
-              })
-          })
+        ? t(
+              discount
+                  ? 'account.subscription.mine.nextChargeDiscounted'
+                  : 'account.subscription.mine.nextCharge',
+              undefined,
+              {
+                  date: formatSelfCancelDate({ iso: row.nextCharge.at, locale }),
+                  amount: formatMinor({
+                      amount: row.nextCharge.amount,
+                      currency: row.nextCharge.currency,
+                      locale
+                  })
+              }
+          )
         : null;
     return {
         title,

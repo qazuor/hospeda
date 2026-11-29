@@ -85,7 +85,7 @@ export function PlanChangeOffer({
             {state === 'closed' && (
                 <Button
                     variant="secondary"
-                    size="sm"
+                    size="md"
                     onClick={() => void open()}
                 >
                     {t('account.subscription.mine.planChange.open')}
@@ -118,7 +118,7 @@ export function PlanChangeOffer({
                     <div className={styles.actions}>
                         <Button
                             variant="ghost"
-                            size="sm"
+                            size="md"
                             onClick={() => setState('closed')}
                         >
                             {t('account.subscription.mine.planChange.back')}
@@ -196,14 +196,14 @@ export function PlanChangeOffer({
                     )}
                     <div className={styles.actions}>
                         <Button
-                            size="sm"
+                            size="md"
                             onClick={() => void submitSelectedPlanChange()}
                         >
                             {t('account.subscription.mine.planChange.confirm')}
                         </Button>
                         <Button
                             variant="ghost"
-                            size="sm"
+                            size="md"
                             onClick={() => setState('choices')}
                         >
                             {t('account.subscription.mine.planChange.back')}

@@ -137,7 +137,7 @@ test.describe('TEST:B13a:18 AC:B13a:17 paid after cancellation does not renew @b
             await expect(row).toContainText('Tu pago entró y tenés servicio hasta');
             await expect(row).toContainText(marketDate);
             await expect(row).toContainText('no se renueva');
-            await expect(row).toContainText('El cobro de tus complementos recurrentes');
+            await expect(row).toContainText('Los extras con cobro automático');
         });
     }
 });

@@ -132,7 +132,7 @@ test.describe('TEST:B8b:26 AC:B8b:26 pause and both resumptions end to end; sin 
                 confirmation.locator('p').nth(1),
                 `TEST:B8b:26 ${step}: complete listing and retention consequence.`
             ).toHaveText(
-                'Tu ficha sale del sitio público hoy. Vuelve sola al reanudar si el cupo del plan alcanza. Durante la pausa no se archiva, no se borra ni recibe avisos de retención; el reloj se detiene y arranca de cero al volver.'
+                'Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.'
             );
             await expect(
                 confirmation.getByText('Los addons recurrentes de esta vertical', { exact: false }),

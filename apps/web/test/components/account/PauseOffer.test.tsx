@@ -74,21 +74,23 @@ describe('TEST:B8b:25 PauseOffer', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Pausar suscripción' }));
         expect(await screen.findByTestId('pause-courtesy-forfeit')).toHaveTextContent(
-            'Tenés una cortesía hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.'
+            'Tenés meses de regalo hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.'
         );
         const panel = screen.getByTestId('pause-confirmation');
         fireEvent.change(screen.getByLabelText('Meses de pausa'), { target: { value: '2' } });
-        expect(panel).toHaveTextContent('tu cortesía termina hoy y perdés el tiempo que quedaba');
+        expect(panel).toHaveTextContent(
+            'tus meses de regalo terminan hoy y perdés el tiempo que quedaba'
+        );
         expect(panel).toHaveTextContent('5 de enero de 2027');
         expect(
             [...screen.getByTestId('pause-offer').querySelectorAll('p')].map((line) =>
                 line.textContent?.trim()
             )
         ).toEqual([
-            'Tenés una cortesía hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.',
-            'Al confirmar la pausa, tu cortesía termina hoy y perdés el tiempo que quedaba.',
+            'Tenés meses de regalo hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.',
+            'Al confirmar la pausa, tus meses de regalo terminan hoy y perdés el tiempo que quedaba.',
             'Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.',
-            'Tu ficha sale del sitio público hoy. Vuelve sola al reanudar si el cupo del plan alcanza. Durante la pausa no se archiva, no se borra ni recibe avisos de retención; el reloj se detiene y arranca de cero al volver.'
+            'Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.'
         ]);
         fireEvent.click(within(panel).getByRole('button', { name: 'Confirmar pausa' }));
         await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument());
@@ -124,7 +126,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         const panel = await screen.findByTestId('pause-confirmation');
         fireEvent.click(within(panel).getByRole('button', { name: 'Confirmar pausa' }));
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'Confirmá que perdés el tiempo restante de la cortesía antes de pausar.'
+            'Confirmá que perdés los meses de regalo que quedan antes de pausar.'
         );
     });
     it('shows the complete dated confirmation and posts the selected duration', async () => {
@@ -144,7 +146,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         ).toBeInTheDocument();
         expect(
             within(panel).getByText(
-                'Tu ficha sale del sitio público hoy. Vuelve sola al reanudar si el cupo del plan alcanza. Durante la pausa no se archiva, no se borra ni recibe avisos de retención; el reloj se detiene y arranca de cero al volver.'
+                'Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.'
             )
         ).toBeInTheDocument();
         expect(
@@ -162,7 +164,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
             within(panel).getByText('Cuenta sigue activo porque queda otra vertical compatible.')
         ).toBeInTheDocument();
         expect(panel.textContent).toBe(
-            'Información: Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.Tu ficha sale del sitio público hoy. Vuelve sola al reanudar si el cupo del plan alcanza. Durante la pausa no se archiva, no se borra ni recibe avisos de retención; el reloj se detiene y arranca de cero al volver.Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:GaleríaDestacado se pausa porque no queda otra vertical compatible activa.Cuenta sigue activo porque queda otra vertical compatible.Confirmar pausa'
+            'Información: Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:GaleríaDestacado se pausa porque no queda otra vertical compatible activa.Cuenta sigue activo porque queda otra vertical compatible.Confirmar pausa'
         );
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar pausa' }));
         await waitFor(() =>
@@ -190,7 +192,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Pausar suscripción' }));
         expect(await screen.findByTestId('pause-refusal')).toHaveTextContent(
-            'Tenés una cortesía hasta el 5 de diciembre de 2026; mientras dure no podés pausar.'
+            'Tenés meses de regalo hasta el 5 de diciembre de 2026; mientras duren no podés pausar.'
         );
         expect(within(screen.getByTestId('pause-offer')).queryAllByRole('button')).toEqual([]);
     });

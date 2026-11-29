@@ -76,7 +76,7 @@ export function PausedCancel({
             {state === 'idle' && (
                 <Button
                     variant="danger-ghost"
-                    size="sm"
+                    size="md"
                     onClick={() => void open()}
                 >
                     {t('account.subscription.cancel.open')}
@@ -120,7 +120,7 @@ export function PausedCancel({
                     <div className={styles.actions}>
                         <Button
                             variant="danger"
-                            size="sm"
+                            size="md"
                             onClick={() => void applyCancellation()}
                         >
                             {t('account.subscription.mine.pausedCancel.confirm')}

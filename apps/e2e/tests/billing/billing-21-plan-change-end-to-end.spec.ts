@@ -156,7 +156,7 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
             confirmation.locator('p').nth(1),
             `TEST:B8b:26 ${args.worldName}: checkout consequence.`
         ).toHaveText(
-            'Si el cambio requiere autorización, vas a ir al checkout de Mercado Pago; tu plan actual sigue hasta que autorices.'
+            'Si el cambio requiere autorización, vas a ir a hacer el pago en Mercado Pago; tu plan actual sigue hasta que autorices.'
         );
         await expect(
             confirmation.locator('p').nth(2),

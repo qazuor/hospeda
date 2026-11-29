@@ -491,7 +491,7 @@ describe('get_my_plan', () => {
             expect(result.items[0]).toMatchObject({
                 plan: { slug: 'owner-basico', name: 'Básico', version: ACCOMMODATION_VERSION },
                 status: 'COURTESY',
-                statusLabel: 'Cortesía',
+                statusLabel: 'Meses de regalo',
                 coverageEndsAt: COURTESY_END.toISOString(),
                 nextChargeAt: null
             });

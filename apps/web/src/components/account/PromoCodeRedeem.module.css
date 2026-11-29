@@ -8,13 +8,8 @@
     color: var(--core-foreground);
 }
 
-.root h3,
 .root p {
     margin: 0;
-}
-
-.title {
-    font: var(--app-card-title);
 }
 
 .form {

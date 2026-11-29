@@ -34,7 +34,7 @@ covers:
   - "page:mi-cuenta/suscripcion"
 entryFor:
   - "page:mi-cuenta/complementos"
-reviewedAt: "2026-11-26"
+reviewedAt: "2026-11-29"
 ---
 
 ## Qué podés hacer
@@ -48,7 +48,7 @@ Comprar un complemento desde la sección de tu categoría en {{link:subscription
 3. Elegí la ficha (o la suscripción) a la que se aplica.
 4. Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.
 5. Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.
-6. Consultá los complementos recurrentes en la pestaña «Complementos», en «Tus complementos activos». Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te lleva a «Suscripción» para comprarlos.
+6. Consultá los complementos con cobro automático en la pestaña «Complementos», en «Tus complementos activos». Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te lleva a «Suscripción» para comprarlos.
 7. Si ves «Compras pausadas», por ahora no se pueden comprar complementos: probá más tarde.
 
 ## Qué esperar

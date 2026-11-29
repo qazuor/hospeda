@@ -10,6 +10,7 @@
 
 .item {
     min-inline-size: 0;
+    container-type: inline-size;
 }
 
 .title {
@@ -46,4 +47,19 @@
 .promo {
     padding-block-start: var(--space-3);
     border-block-start: 1px solid var(--border);
+}
+
+/* Narrow cards (HOS-2694): the actions stack, each button the full width, so
+   a large touch target never sits half off-screen next to another one. */
+@container (width < 30rem) {
+    .actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .actions > button,
+    .actions > a {
+        display: flex;
+        inline-size: 100%;
+    }
 }

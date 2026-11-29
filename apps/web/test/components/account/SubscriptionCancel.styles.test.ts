@@ -50,7 +50,7 @@ describe('TEST:1762:6 the cancellation flow ranks its actions', () => {
         expect(tags.length).toBeGreaterThan(0);
         for (const tag of tags) {
             expect(tag).toContain('variant="');
-            expect(tag).toContain('size="sm"');
+            expect(tag).toContain('size="md"');
         }
     });
 

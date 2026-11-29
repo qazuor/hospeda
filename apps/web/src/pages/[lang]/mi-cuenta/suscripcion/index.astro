@@ -29,7 +29,9 @@
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import { hasBillingPresence } from '@/lib/account-billing-presence';
-import { PageHeader, Section } from '@/components/account/ui';
+import { LinkButton, PageHeader, Section } from '@/components/account/ui';
+import { WhatsappIcon } from '@repo/icons';
+import { getBrandPhoneWhatsAppUrl } from '@/lib/brand-phone';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
 import TrialSummary from '@/components/account/TrialSummary.astro';
@@ -105,6 +107,10 @@ try {
 const RECEIPT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const requestedReceipt = Astro.url.searchParams.get('recibo');
 const receiptId = requestedReceipt && RECEIPT_ID.test(requestedReceipt) ? requestedReceipt : null;
+
+// HOS-2694: help line at the bottom. `null` when the configured number is not dialable:
+// the whole block is then left out instead of rendering a dead link.
+const whatsappHref = getBrandPhoneWhatsAppUrl();
 
 const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
 
@@ -195,6 +201,16 @@ if (returnSubscriptionId) {
 		)}
 		</Section>
 	</div>}
+	{whatsappHref && (
+		<section class="sub-page__help" aria-labelledby="subscription-help-title" data-testid="subscription-help">
+			<h2 id="subscription-help-title" class="sub-page__help-title">{t('account.subscription.mine.help.title')}</h2>
+			<p class="sub-page__help-text">{t('account.subscription.mine.help.body')}</p>
+			<LinkButton href={whatsappHref} external locale={locale} variant="secondary" data-testid="subscription-help-whatsapp">
+				<WhatsappIcon size="md" aria-hidden="true" />
+				{t('account.subscription.mine.help.whatsapp')}
+			</LinkButton>
+		</section>
+	)}
 	</div>
 </AccountLayout>
 
@@ -204,5 +220,24 @@ if (returnSubscriptionId) {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
+	}
+
+	/* Compact block, not a kit Section: Section requires its own help anchor and
+	   this one would only repeat the plan help link already in the header. */
+	.sub-page__help {
+		padding: var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-surface);
+	}
+
+	.sub-page__help-title {
+		margin: 0 0 var(--space-2);
+		font: var(--app-section);
+		color: var(--core-foreground);
+	}
+
+	.sub-page__help-text {
+		margin: 0 0 var(--space-3);
+		color: var(--core-muted-foreground);
 	}
 </style>

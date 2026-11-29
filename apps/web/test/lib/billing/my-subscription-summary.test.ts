@@ -45,6 +45,36 @@ describe('resolveMySubscriptionSummary — TEST:1755:5', () => {
     });
 });
 
+describe('resolveMySubscriptionSummary discount lines — HOS-2694', () => {
+    const discounted = row({
+        promo: { endsAt: null },
+        nextCharge: { at: '2026-12-01T03:00:00.000Z', amount: 14000, currency: 'ARS' }
+    });
+
+    it('says the next charge is discounted and shows the normal price', () => {
+        // Arrange / Act
+        const summary = resolveMySubscriptionSummary({
+            row: discounted,
+            locale: 'es',
+            t: fallbackT
+        });
+        // Assert
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextChargeDiscounted');
+        expect(summary.priceLine).toContain('account.subscription.mine.listPrice');
+    });
+
+    it('does not claim a discount without a promo', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: null },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextCharge');
+        expect(summary.nextChargeLine).not.toContain('Discounted');
+        expect(summary.priceLine).toContain('account.subscription.mine.price');
+    });
+});
+
 describe('findActiveSuccessor — HOS-2220', () => {
     it('finds the active successor so the predecessor can be shown as replaced', () => {
         const predecessor = row({ id: 'old-subscription' });
