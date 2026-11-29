@@ -33,8 +33,9 @@ const logger = createLogger('redeem-discount-code');
  *
  * @param input - The user id, promo code string, and vertical.
  * @param ports - The payment provider and a wall-clock for activity timestamps.
- * @returns The redemption id, the amount before and after the promo, currency, duration kind,
- *   and the remaining charges for multi-cycle discounts.
+ * @returns The redemption id, the amount before this redemption, the amount with it, the amount
+ *   once this redemption is exhausted (`afterAmountMinor`), currency, duration kind, and the
+ *   remaining charges for multi-cycle discounts.
  * @throws ServiceError NOT_FOUND `PROMO_CODE_NOT_FOUND` when the code does not exist;
  *   ALREADY_EXISTS `PROMO_NOT_COMBINABLE` | `PROMO_CODE_ALREADY_REDEEMED` when stacking is
  *   forbidden or the user already redeemed the code; VALIDATION_ERROR `PROMO_UNSUPPORTED_CURRENCY`
@@ -47,6 +48,7 @@ export async function redeemDiscountCode(
 ): Promise<{
     readonly redemptionId: string;
     readonly previousAmountMinor: number;
+    readonly afterAmountMinor: number;
     readonly amountMinor: number;
     readonly currency: string;
     readonly durationKind: 'FIRST_CHARGE' | 'N_CHARGES' | 'FOREVER';
@@ -136,6 +138,26 @@ export async function redeemDiscountCode(
             listAmountMinor: option.amount,
             promos: [...priorPromos, { discountKind: promo.discountKind, value: promo.value }]
         }).amountMinor;
+        const remainingCharges =
+            promo.durationKind === 'FIRST_CHARGE'
+                ? 1
+                : promo.durationKind === 'N_CHARGES'
+                  ? promo.durationCharges
+                  : null;
+        // A FOREVER promo never ends, so there is no "after" distinct from the discounted amount.
+        const afterAmountMinor =
+            remainingCharges === null
+                ? amountMinor
+                : composePromoAmount({
+                      listAmountMinor: option.amount,
+                      promos: live
+                          .filter(
+                              (item) =>
+                                  item.remainingCharges === null ||
+                                  item.remainingCharges > remainingCharges
+                          )
+                          .map(({ discountKind, value }) => ({ discountKind, value }))
+                  }).amountMinor;
         const amount = { amountMinor, currency: option.currency };
         assertAboveProviderFloor({ amountMinor });
         const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
@@ -158,12 +180,6 @@ export async function redeemDiscountCode(
                 PromoRedemptionReason.PROMO_MUTATION_NOT_APPLIED
             );
         }
-        const remainingCharges =
-            promo.durationKind === 'FIRST_CHARGE'
-                ? 1
-                : promo.durationKind === 'N_CHARGES'
-                  ? promo.durationCharges
-                  : null;
         try {
             const [redemption] = await tx
                 .insert(promoRedemptions)
@@ -185,6 +201,7 @@ export async function redeemDiscountCode(
             return {
                 redemptionId: redemption.id,
                 previousAmountMinor,
+                afterAmountMinor,
                 amountMinor,
                 currency: option.currency,
                 durationKind: promo.durationKind,

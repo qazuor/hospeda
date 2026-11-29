@@ -10,6 +10,8 @@ export async function seedPromoCode(input: {
     readonly stackable?: boolean;
     readonly usableWithAnotherActive?: boolean;
     readonly durationKind?: 'FIRST_CHARGE' | 'N_CHARGES' | 'FOREVER';
+    /** Charges an `N_CHARGES` code lasts. Defaults to 2. */
+    readonly durationCharges?: number;
     readonly totalQuota?: number | null;
     readonly validFrom?: Date;
     readonly validUntil?: Date | null;
@@ -44,7 +46,9 @@ export async function seedPromoCode(input: {
             usableWithAnotherActive: input.usableWithAnotherActive ?? true,
             durationKind: effectKind === 'DISCOUNT' ? durationKind : null,
             durationCharges:
-                effectKind === 'TRIAL_EXTENSION' || durationKind !== 'N_CHARGES' ? null : 2
+                effectKind === 'TRIAL_EXTENSION' || durationKind !== 'N_CHARGES'
+                    ? null
+                    : (input.durationCharges ?? 2)
         })
         .returning();
     if (!code) throw new Error('Promo code fixture failed');
