@@ -13,7 +13,7 @@
  * The API answers 404 for a receipt that does not exist AND for one that is
  * somebody else's (`apps/api/docs/error-contract.md`), and this module keeps
  * that: both become `notFound`, as does a malformed id, so nothing here reveals
- * whether an id exists.
+ * whether an id exists. A 400 from the API is an `error`, never `notFound`.
  */
 
 import { getApiUrl, getInternalApiUrl, getInternalRequestSecret } from '@/lib/env';
@@ -24,6 +24,15 @@ import { getApiUrl, getInternalApiUrl, getInternalRequestSecret } from '@/lib/en
  */
 const RECEIPT_ID_PATTERN =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * The `Accept` sent to the API. The API's validation middleware negotiates JSON
+ * and rejects any other concrete type with 400 `INVALID_ACCEPT_HEADER`
+ * (`apps/api/src/middlewares/validation.ts`), so `application/pdf` is refused even
+ * on a route that answers a PDF. `*\/*` is on its allow list and still true: the
+ * caller takes whatever the route returns.
+ */
+const RECEIPT_ACCEPT = '*/*';
 
 /** How long the server waits for the API to render the PDF. */
 const RECEIPT_TIMEOUT_MS = 15_000;
@@ -75,7 +84,7 @@ export async function openOwnReceiptPdf({
         // `error` outcome (fallback viewer), never a 500.
         const internal = getInternalApiUrl();
         const base = internal ?? getApiUrl();
-        const headers: Record<string, string> = { cookie: cookieHeader, Accept: 'application/pdf' };
+        const headers: Record<string, string> = { cookie: cookieHeader, Accept: RECEIPT_ACCEPT };
         // Same rule as the API client (HOS-103): the shared secret only travels over
         // the internal network, so it can never leak through the public URL.
         const secret = internal ? getInternalRequestSecret() : undefined;
@@ -88,7 +97,10 @@ export async function openOwnReceiptPdf({
         return { kind: 'error' };
     }
 
-    if (upstream.status === 404 || upstream.status === 400) return { kind: 'notFound' };
+    // A 400 is NOT «not found»: the id was validated above, so a 400 is a contract
+    // bug with the API. Hiding it behind the not-found page is what made the
+    // rejected Accept header invisible (HOS-2682); `error` falls back to the viewer.
+    if (upstream.status === 404) return { kind: 'notFound' };
     if (upstream.status === 401) return { kind: 'signIn' };
     const contentType = upstream.headers.get('content-type') ?? '';
     if (!upstream.ok || !contentType.includes('application/pdf') || !upstream.body) {
