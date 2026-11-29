@@ -534,7 +534,7 @@
                     "VALIDATION_ERROR": "Invalid request. Please refresh the page and try again.",
                     "UNAUTHORIZED": "You need to sign in to use this feature.",
                     "ENTITLEMENT_REQUIRED": "Your plan does not include AI text improvement. Upgrade your plan to access.",
-                    "LIMIT_REACHED": "Monthly AI improvement limit reached. Upgrade your plan or wait for next month.",
+                    "LIMIT_REACHED": "Monthly AI improvement limit reached. Upgrade your plan or wait until the 1st of next month (calendar month).",
                     "MODERATION_BLOCKED": "Content policy violation — your original text is unchanged.",
                     "RATE_LIMIT_EXCEEDED": "Too many requests. Please wait a moment and try again.",
                     "ENGINE_EXHAUSTED": "AI providers are temporarily unavailable. Try again later.",

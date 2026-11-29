@@ -55,6 +55,8 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Ver código QR': ['pt'],
     'Código QR: {{name}}': ['pt'],
     'Ver {{name}}': ['pt'],
+    // HOS-2674 AI quota upsell CTA spelled the same in Brazilian Portuguese.
+    'Ver {{plan}}': ['pt'],
     'Página {{page}} de {{total}}': ['pt'],
     // HOS-2688 per-listing QR page: identical spelling in Brazilian Portuguese.
     'Código QR': ['pt'],
