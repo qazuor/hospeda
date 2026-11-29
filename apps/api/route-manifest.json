@@ -3951,6 +3951,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/users/me/ai-usage"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/users/me/effective-set"
         },
         {
