@@ -26,7 +26,7 @@
  * @module SearchChatPanel
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AiQuotaCounter } from '@/components/accommodation/AiQuotaCounter';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useAiChatQuota } from '@/hooks/use-ai-chat-quota';
@@ -43,6 +43,7 @@ import styles from './SearchChatPanel.module.css';
 import { LOW_CONFIDENCE_THRESHOLD, MAX_CONTENT_LENGTH } from './search-chat-panel.constants';
 import { resolveComposerPlaceholder } from './search-composer-placeholder';
 import { useSearchChat } from './useSearchChat';
+import { useSearchPanelScroll } from './useSearchPanelScroll';
 
 // ─── Public types ──────────────────────────────────────────────────────────────
 
@@ -133,28 +134,12 @@ export function SearchChatPanel({
         apiUrl
     });
 
-    // Ref to the bottom of the messages list — used to auto-scroll on new messages.
-    const messagesEndRef = useRef<HTMLDivElement>(null);
-
-    // Ref to the chat textarea — used to autofocus on mount for authenticated users (W14).
-    const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-    // Autofocus textarea on mount for authenticated users (W14).
-    useEffect(() => {
-        if (isAuthenticated) {
-            textareaRef.current?.focus();
-        }
-    }, [isAuthenticated]);
-
-    // Auto-scroll to bottom whenever a new message or streaming token arrives.
-    // Guard: scrollIntoView is not available in jsdom (test environment) — the
-    // optional-chain makes the effect a no-op in tests without extra stubs.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: messages + currentReply are intentional triggers (the effect re-scrolls on each new turn/token) even though it only reads the ref.
-    useEffect(() => {
-        if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
-            messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-        }
-    }, [chat.messages, chat.currentReply]);
+    // Composer autofocus (W14) and auto-scroll to the newest message or token.
+    const { messagesEndRef, textareaRef } = useSearchPanelScroll({
+        isAuthenticated,
+        messages: chat.messages,
+        currentReply: chat.currentReply
+    });
 
     const handleSend = useCallback(() => {
         const text = draft.trim();
