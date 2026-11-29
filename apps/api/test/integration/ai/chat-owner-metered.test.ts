@@ -317,6 +317,7 @@ import { createErrorHandler } from '../../../src/middlewares/response';
 import { protectedAiChatRoute } from '../../../src/routes/ai/protected/chat';
 import { persistChatTurn } from '../../../src/services/ai-chat-persistence';
 import type { AppBindings } from '../../../src/types';
+import { TOURIST_CHAT_QUOTA_FEATURES } from '../../../src/utils/listing-access/ai-quota-catalog';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -541,6 +542,9 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — owner-metered (SPEC-211 
             );
             expect(countArgs[0]?.features).toEqual(['chat']);
             expect(countArgs[1]?.features).toEqual(['chat', 'chat_venue', 'chat_experience']);
+            // The route must pass the shared catalog constant (the one the usage
+            // endpoint sums), not a hand-copied list: pinned from the route's own call.
+            expect(countArgs[1]?.features).toEqual([...TOURIST_CHAT_QUOTA_FEATURES]);
         });
 
         it('AC-5.1/AC-5.3: an exhausted owner refuses with the translatable key and never evaluates the tourist gate', async () => {
