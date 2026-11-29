@@ -45,6 +45,9 @@ describe('AI chat quota threshold renderer', () => {
         expect(subject).toBe(`Tu ${noun} ya usó el 80% de sus consultas de IA del mes`);
         expect(html).toContain('mes calendario');
         expect(html).toContain('40 de 50');
+        // Tourists spend the quota on the owner's listings, so the owner never "used" it.
+        expect(html).toContain('los turistas hicieron');
+        expect(html).not.toContain('usaste');
         expect(html).toContain('1 de diciembre de 2026');
         expect(html).toContain(`https://hospeda.test${path}`);
         expect(html).not.toContain('Consultar, ');

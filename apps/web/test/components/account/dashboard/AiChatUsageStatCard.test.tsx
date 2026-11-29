@@ -76,7 +76,11 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
 
         // Assert
         await waitFor(() => expect(card(container)).toHaveAttribute('data-state', 'normal'));
-        expect(screen.getByText('Usaste 12 de 50 consultas de IA este mes')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'Los turistas hicieron 12 de 50 consultas de IA en tus fichas este mes'
+            )
+        ).toBeInTheDocument();
         expect(
             screen.getByText('Se renueva el 1 de diciembre (mes calendario)')
         ).toBeInTheDocument();
@@ -114,7 +118,7 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
         await waitFor(() => expect(card(container)).toHaveAttribute('data-state', 'at-limit'));
         expect(
             screen.getByText(
-                'Llegaste al límite: los viajeros ven el botón Consultar en lugar del chat hasta el 1 de diciembre.'
+                'Tus fichas llegaron al límite de consultas de IA de este mes: los viajeros ven el botón Consultar en lugar del chat hasta el 1 de diciembre.'
             )
         ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
@@ -126,7 +130,7 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
         const { container } = renderCard();
 
         await waitFor(() => expect(card(container)).toHaveAttribute('data-state', 'unlimited'));
-        expect(screen.getByText('Consultas de IA ilimitadas este mes')).toBeInTheDocument();
+        expect(screen.getByText('Consultas de IA ilimitadas en tus fichas')).toBeInTheDocument();
         expect(card(container)?.textContent ?? '').not.toMatch(/\d+ de \d+/);
     });
 
@@ -151,12 +155,16 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
 
         const venue = renderCard('venue');
         await waitFor(() => expect(card(venue.container, 'venue')).not.toBeNull());
-        expect(screen.getByText('Usaste 3 de 10 consultas de IA este mes')).toBeInTheDocument();
+        expect(
+            screen.getByText('Los turistas hicieron 3 de 10 consultas de IA en tus fichas este mes')
+        ).toBeInTheDocument();
         venue.unmount();
 
         const experience = renderCard('experience');
         expect(
-            await screen.findByText('Usaste 7 de 20 consultas de IA este mes')
+            await screen.findByText(
+                'Los turistas hicieron 7 de 20 consultas de IA en tus fichas este mes'
+            )
         ).toBeInTheDocument();
         expect(card(experience.container, 'experience')).not.toBeNull();
     });
@@ -187,8 +195,8 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
     });
 
     it.each([
-        ['en', 'You used 12 of 50 AI questions this month'],
-        ['pt', 'Você usou 12 de 50 consultas de IA neste mês']
+        ['en', 'Travellers asked 12 of 50 AI questions on your listings this month'],
+        ['pt', 'Os viajantes fizeram 12 de 50 consultas de IA nos seus anúncios neste mês']
     ] as const)('renders the %s copy', async (locale, expected) => {
         respond([{ vertical: 'accommodation', balance: metered(12, 50) }]);
 
@@ -209,7 +217,9 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
         renderCard();
 
         expect(
-            await screen.findByText('Usaste 0 de 1 consulta de IA este mes')
+            await screen.findByText(
+                'Los turistas hicieron 0 de 1 consulta de IA en tus fichas este mes'
+            )
         ).toBeInTheDocument();
     });
 });

@@ -48,13 +48,13 @@ export function AiChatQuotaThresholdEmail({
                     : `Tu ${verticalName} está por agotar sus consultas de IA`}
             </Heading>
             <Text>
-                Este mes calendario usaste {used} de {limit} consultas de IA en tu {verticalName}.
-                El cupo se cuenta por mes calendario y se renueva el {resetDate} (hora de
-                Argentina).
+                Este mes calendario los turistas hicieron {used} de {limit} consultas de IA en tu{' '}
+                {verticalName}. El cupo se cuenta por mes calendario y se renueva el {resetDate}{' '}
+                (hora de Argentina).
             </Text>
             <Callout tone={exhausted ? 'warning' : 'info'}>
                 <InfoRow
-                    label="Consultas usadas"
+                    label="Consultas de IA de tus turistas"
                     value={`${used} de ${limit}`}
                 />
                 <InfoRow

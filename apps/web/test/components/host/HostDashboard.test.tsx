@@ -275,7 +275,9 @@ describe('HostDashboard (HOS-2474)', () => {
             mockAiUsageGetMine.mockResolvedValue(usage);
             const { container } = renderDashboard();
             expect(
-                await screen.findByText('Usaste 12 de 50 consultas de IA este mes')
+                await screen.findByText(
+                    'Los turistas hicieron 12 de 50 consultas de IA en tus fichas este mes'
+                )
             ).toBeInTheDocument();
             expect(
                 screen.getByText('Se renueva el 1 de diciembre (mes calendario)')
