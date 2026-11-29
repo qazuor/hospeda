@@ -1,7 +1,7 @@
 /**
  * @file stat-grid-even-columns.test.ts
  * @description Static guard (HOS-2674) for the `StatGrid` layout: four owner
- * dashboard cards must sit as an even 2x2 below a very wide container, never as
+ * dashboard cards must sit as an even 2x2 at every container width, never as
  * one cramped row, and an odd last card must span the row instead of leaving a
  * hole.
  */
@@ -35,17 +35,16 @@ describe('StatGrid even columns', () => {
         );
     });
 
-    it('does not switch to auto-fit columns before 72rem (no single row of four)', () => {
+    it('never switches to auto-fit columns nor to a 72rem breakpoint', () => {
+        expect(css).not.toMatch(/auto-fit/);
+        expect(css).not.toMatch(/72rem/);
         expect(css).not.toMatch(/@container \(width >= 48rem\)/);
-        expect(containerBlock('(width >= 72rem)')).toContain(
-            'repeat(auto-fit, minmax(16rem, 1fr))'
-        );
-        expect(css.match(/auto-fit/g)).toHaveLength(1);
     });
 
-    it('spans an odd last card across the two-column row', () => {
-        const block = containerBlock('(width >= 30rem) and (width < 72rem)');
-        expect(block).toContain('.grid > :last-child:nth-child(odd)');
-        expect(block).toContain('grid-column: 1 / -1');
+    it('spans an odd last card across the two-column row with no upper bound', () => {
+        expect(css).not.toMatch(/width <\s*\d/);
+        expect(css).toMatch(
+            /@container \(width >= 30rem\) \{\s*\.grid > :last-child:nth-child\(odd\) \{\s*grid-column: 1 \/ -1;/
+        );
     });
 });
