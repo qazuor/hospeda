@@ -46,16 +46,8 @@ const includesLabel = t('pricing.features.label', 'Incluye');
 						<span class="tourist-plans__check" aria-hidden="true">
 							<CheckIcon size="sm" weight="bold" color="currentColor" />
 						</span>
-						<span>
-							{t(benefit.labelKey)}{benefit.value === 'yes' ? null : (
-								<>
-									{': '}
-									<strong class="tourist-plans__value">
-										{benefit.value === 'unlimited' ? unlimitedLabel : benefit.value}
-									</strong>
-								</>
-							)}
-						</span>
+						{/* No whitespace between the parts below: Astro renders it as visible spaces ("Favoritos : 5"). */}
+						<span>{t(benefit.labelKey)}{benefit.value === 'yes' ? null : (<Fragment>{': '}<strong class="tourist-plans__value">{benefit.value === 'unlimited' ? unlimitedLabel : benefit.value}</strong></Fragment>)}</span>
 					</li>
 				))}
 			</ul>
