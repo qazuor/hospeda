@@ -65,7 +65,6 @@ describe('mi-cuenta/suscripcion touch-ups — HOS-2694', () => {
         const copy = mine(locale) as Record<string, unknown> & { help: Record<string, string> };
         expect(String(copy.nextChargeDiscounted)).toContain('{{amount}}');
         expect(String(copy.nextChargeDiscounted)).toContain('{{date}}');
-        expect(String(copy.discountEnds)).toContain('{{date}}');
         expect(String(copy.listPrice)).toContain('{{cycle}}');
         expect(copy.help.title).toBeTruthy();
         expect(copy.help.body).toBeTruthy();

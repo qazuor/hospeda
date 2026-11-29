@@ -202,15 +202,14 @@ if (returnSubscriptionId) {
 		</Section>
 	</div>}
 	{whatsappHref && (
-		<div data-testid="subscription-help">
-			<Section title={t('account.subscription.mine.help.title')} helpId="section:suscripcion.plan">
-				<p class="sub-page__help-text">{t('account.subscription.mine.help.body')}</p>
-				<LinkButton href={whatsappHref} external locale={locale} variant="secondary" data-testid="subscription-help-whatsapp">
-					<WhatsappIcon size="md" aria-hidden="true" />
-					{t('account.subscription.mine.help.whatsapp')}
-				</LinkButton>
-			</Section>
-		</div>
+		<section class="sub-page__help" aria-labelledby="subscription-help-title" data-testid="subscription-help">
+			<h2 id="subscription-help-title" class="sub-page__help-title">{t('account.subscription.mine.help.title')}</h2>
+			<p class="sub-page__help-text">{t('account.subscription.mine.help.body')}</p>
+			<LinkButton href={whatsappHref} external locale={locale} variant="secondary" data-testid="subscription-help-whatsapp">
+				<WhatsappIcon size="md" aria-hidden="true" />
+				{t('account.subscription.mine.help.whatsapp')}
+			</LinkButton>
+		</section>
 	)}
 	</div>
 </AccountLayout>
@@ -221,6 +220,20 @@ if (returnSubscriptionId) {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
+	}
+
+	/* Compact block, not a kit Section: Section requires its own help anchor and
+	   this one would only repeat the plan help link already in the header. */
+	.sub-page__help {
+		padding: var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-surface);
+	}
+
+	.sub-page__help-title {
+		margin: 0 0 var(--space-2);
+		font: var(--app-section);
+		color: var(--core-foreground);
 	}
 
 	.sub-page__help-text {

@@ -147,12 +147,13 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island',
             />
         );
         const root = screen.getByTestId('promo-redeem');
-        const details = root.querySelector('details');
+        const details = root.querySelector('details') as HTMLDetailsElement;
         expect(details).not.toBeNull();
-        expect(details).not.toHaveAttribute('open');
+        expect(details.open).toBe(false);
         const summary = screen.getByText('¿Tenés un código promocional?');
         expect(summary.closest('summary')).not.toBeNull();
         fireEvent.click(summary);
-        expect(details?.querySelector('input[name="code"]')).not.toBeNull();
+        expect(details.open).toBe(true);
+        expect(details.querySelector('input[name="code"]')).not.toBeNull();
     });
 });
