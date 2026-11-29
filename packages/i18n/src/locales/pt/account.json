@@ -2544,12 +2544,12 @@
         "trafficLockedDescription": "As visitas aos seus anúncios vêm com estes planos.",
         "aiChatUsage": {
             "title": "Consultas de IA dos seus anúncios",
-            "used_one": "Os viajantes fizeram {{used}} de {{limit}} consulta de IA nos seus anúncios neste mês",
-            "used_other": "Os viajantes fizeram {{used}} de {{limit}} consultas de IA nos seus anúncios neste mês",
+            "used_one": "Os turistas fizeram {{used}} de {{limit}} consulta de IA nos seus anúncios neste mês",
+            "used_other": "Os turistas fizeram {{used}} de {{limit}} consultas de IA nos seus anúncios neste mês",
             "unlimited": "Consultas de IA ilimitadas nos seus anúncios",
             "resets": "Renova em {{date}} (mês calendário)",
-            "nearLimit": "Está acabando. Melhore seu plano para que os viajantes continuem recebendo respostas.",
-            "atLimit": "Seus anúncios atingiram o limite de consultas de IA deste mês: os viajantes veem o botão Enviar consulta no lugar do chat até {{date}}.",
+            "nearLimit": "Está acabando. Melhore seu plano para que os turistas continuem recebendo respostas.",
+            "atLimit": "Seus anúncios atingiram o limite de consultas de IA deste mês: os turistas veem o botão Enviar consulta no lugar do chat até {{date}}.",
             "cta": "Ver planos"
         }
     },

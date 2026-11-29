@@ -64,12 +64,12 @@ export function AiChatQuotaThresholdEmail({
             </Callout>
             {exhausted ? (
                 <Text>
-                    Hasta que se renueve, los viajeros no pueden usar el chat con IA en tu{' '}
+                    Hasta que se renueve, los turistas no pueden usar el chat con IA en tu{' '}
                     {verticalName}, pero siguen pudiendo escribirte desde el botón Consultar.
                 </Text>
             ) : (
                 <Text>
-                    Cuando llegues al límite, los viajeros dejan de ver el chat con IA y pasan a
+                    Cuando llegues al límite, los turistas dejan de ver el chat con IA y pasan a
                     escribirte desde el botón Consultar. Si querés que sigan recibiendo respuestas
                     automáticas, podés mejorar tu plan.
                 </Text>

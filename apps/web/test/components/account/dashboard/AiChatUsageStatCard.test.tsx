@@ -118,7 +118,7 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
         await waitFor(() => expect(card(container)).toHaveAttribute('data-state', 'at-limit'));
         expect(
             screen.getByText(
-                'Tus fichas llegaron al límite de consultas de IA de este mes: los viajeros ven el botón Consultar en lugar del chat hasta el 1 de diciembre.'
+                'Tus fichas llegaron al límite de consultas de IA de este mes: los turistas ven el botón Consultar en lugar del chat hasta el 1 de diciembre.'
             )
         ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
@@ -195,8 +195,8 @@ describe('AiChatUsageStatCard (HOS-2674 US-7)', () => {
     });
 
     it.each([
-        ['en', 'Travellers asked 12 of 50 AI questions on your listings this month'],
-        ['pt', 'Os viajantes fizeram 12 de 50 consultas de IA nos seus anúncios neste mês']
+        ['en', 'Tourists asked 12 of 50 AI questions on your listings this month'],
+        ['pt', 'Os turistas fizeram 12 de 50 consultas de IA nos seus anúncios neste mês']
     ] as const)('renders the %s copy', async (locale, expected) => {
         respond([{ vertical: 'accommodation', balance: metered(12, 50) }]);
 
