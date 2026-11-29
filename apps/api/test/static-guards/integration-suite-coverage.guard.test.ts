@@ -71,7 +71,11 @@ describe('API integration suite coverage (HOS-1891)', () => {
 
     it('CI shards the API suite into a complete 1..N/N set and keeps it out of the packages leg', () => {
         const ci = readFileSync(join(API_ROOT, '../../.github/workflows/ci.yml'), 'utf8');
-        const shards = [...ci.matchAll(/^\s+shard: (\d+)\/(\d+)\s*$/gm)].map((match) => ({
+        // Only the API legs (`- suite: api N/M` + `shard: N/M`): other suites, such as
+        // service-core since #4878, carry their own independent shard sets.
+        const shards = [
+            ...ci.matchAll(/^\s+- suite: api (\d+)\/(\d+)\s*\n\s+shard: \1\/\2\s*$/gm)
+        ].map((match) => ({
             index: Number(match[1]),
             total: Number(match[2])
         }));
