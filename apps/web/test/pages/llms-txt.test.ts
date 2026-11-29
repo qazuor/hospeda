@@ -98,7 +98,8 @@ describe('llms.txt — GET handler', () => {
             const response = await GET({ request: makeRequest('hospeda.com.ar') } as never);
             const body = await response.text();
 
-            expect(body).toContain('> Hospeda es la plataforma');
+            expect(body).toContain('> Hospeda es la guía');
+            expect(body).not.toMatch(/reservar/i);
         });
 
         it('emits all 8 section links with absolute /es-prefixed URLs', async () => {

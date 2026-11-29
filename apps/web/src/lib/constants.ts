@@ -112,7 +112,7 @@ export const SOCIAL_PROFILE_URLS: readonly string[] = SOCIAL_PROFILES.filter(
 export const ORGANIZATION_INFO = {
     /** One-paragraph description of the platform. */
     description:
-        'Hospeda es la plataforma para descubrir y reservar alojamientos turísticos en el Litoral de Entre Ríos, Argentina: desde cabañas y casas de campo hasta hoteles, con información turística de la región.',
+        'Hospeda es la guía para descubrir alojamientos, lugares para comer y salir y experiencias en el Litoral de Entre Ríos, Argentina, con información turística de la región.',
     /**
      * Public contact phone in E.164 form, derived from `HOSPEDA_BRAND_PHONE`
      * (HOS-364 — see `./brand-phone`). Deliberately WITHOUT the AR mobile
