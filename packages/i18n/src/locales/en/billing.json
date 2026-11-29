@@ -914,6 +914,7 @@
         }
     },
     "addonPurchase": {
+        "addSectionTitle": "Add add-ons",
         "verticalTitle": "Add-ons for {{vertical}}",
         "filterCategory": "Filter add-ons by category",
         "allCategories": "All",
@@ -999,6 +1000,7 @@
             "loading": "Loading active add-ons…",
             "empty": "You have no active add-ons.",
             "viewSubscriptions": "View subscriptions and add-ons",
+            "emptyPurchaseBelow": "You can add one below, on this same page.",
             "loadError": "We could not load your active add-ons.",
             "invalidListing": "The listing is invalid.",
             "noListing": "No associated listing",

@@ -914,6 +914,7 @@
         }
     },
     "addonPurchase": {
+        "addSectionTitle": "Adicionar complementos",
         "verticalTitle": "Complementos de {{vertical}}",
         "filterCategory": "Filtrar complementos por categoria",
         "allCategories": "Todos",
@@ -999,6 +1000,7 @@
             "loading": "Carregando complementos ativos…",
             "empty": "Você não tem complementos ativos.",
             "viewSubscriptions": "Ver assinaturas e complementos",
+            "emptyPurchaseBelow": "Você pode adicionar um logo abaixo, nesta mesma página.",
             "loadError": "Não foi possível carregar seus complementos ativos.",
             "invalidListing": "O anúncio informado é inválido.",
             "noListing": "Sem anúncio associado",

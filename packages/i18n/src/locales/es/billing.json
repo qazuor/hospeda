@@ -914,6 +914,7 @@
         }
     },
     "addonPurchase": {
+        "addSectionTitle": "Agregar complementos",
         "verticalTitle": "Complementos de {{vertical}}",
         "filterCategory": "Filtrar complementos por categoría",
         "allCategories": "Todos",
@@ -999,6 +1000,7 @@
             "loading": "Cargando complementos activos…",
             "empty": "No tenés complementos activos.",
             "viewSubscriptions": "Ver suscripciones y complementos",
+            "emptyPurchaseBelow": "Podés agregar uno más abajo, en esta misma página.",
             "loadError": "No pudimos cargar tus complementos activos.",
             "invalidListing": "La ficha indicada no es válida.",
             "noListing": "Sin ficha asociada",

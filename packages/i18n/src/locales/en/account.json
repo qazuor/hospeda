@@ -795,6 +795,7 @@
             "dates": "From {{start}} to {{end}}"
         },
         "mine": {
+            "addAddons": "Add add-ons",
             "title": "Your subscriptions",
             "replacedBy": "Replaced by {{plan}}; it will be canceled within the next hour.",
             "empty": "You have no current subscriptions.",
