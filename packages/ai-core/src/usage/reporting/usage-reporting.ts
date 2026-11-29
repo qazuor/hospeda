@@ -8,8 +8,8 @@
  * AC-4 isolation: this module NEVER imports `@repo/db` or any Drizzle types
  * directly.  All database access flows through the storage layer.
  *
- * Decision (owner-approved 2026-06-04): the "month" period is calendar-month
- * UTC.  The `year` and `month` parameters are supplied by the caller (route /
+ * Decision (owner, HOS-2674 D-2/D-2b): the "month" period (and every day
+ * bucket) is the Argentina calendar one.  The `year` and `month` parameters are supplied by the caller (route /
  * admin service) — this module does NOT read `Date.now()` to derive the
  * current calendar month.
  *
@@ -25,6 +25,7 @@ import type {
     AiUsageDailyRow,
     AiUsageMonthlyRow
 } from '@repo/schemas';
+import { getLocalDateString } from '@repo/utils';
 import {
     aggregateAiUsageByFeature,
     aggregateAiUsageByFeatureModel,
@@ -34,7 +35,7 @@ import {
     aggregateAiUsageByUser,
     aggregateAiUsageDaily
 } from '../../storage/index.js';
-import { getUtcMonthRange } from './month-range.js';
+import { getQuotaMonthRangeForYearMonth } from './month-range.js';
 
 // ---------------------------------------------------------------------------
 // getMonthlyUsage
@@ -67,7 +68,7 @@ export interface GetMonthlyUsageInput {
 }
 
 /**
- * Returns AI usage aggregated by calendar month (UTC).
+ * Returns AI usage aggregated by Argentina calendar month.
  *
  * Each row in the result covers one calendar month and includes totals for
  * calls, prompt tokens, completion tokens, and cost (integer µUSD).
@@ -75,7 +76,7 @@ export interface GetMonthlyUsageInput {
  * Months with zero activity are NOT included — the caller is responsible for
  * filling gaps for chart rendering.
  *
- * Decision (owner-approved 2026-06-04): bucketing is calendar-month UTC,
+ * Decision (owner, HOS-2674 D-2): bucketing is the Argentina calendar month,
  * NOT the billing-cycle anniversary.
  *
  * @param input - {@link GetMonthlyUsageInput}
@@ -121,14 +122,14 @@ export interface GetUsageByUserInput {
 }
 
 /**
- * Returns AI usage aggregated by user for the given calendar month (UTC).
+ * Returns AI usage aggregated by user for the given calendar month (Argentina time).
  *
  * The month window is computed as the half-open range `[monthStart, monthEnd)`
- * using UTC calendar boundaries.  Rows with `userId: null` represent
+ * using Argentina calendar boundaries (HOS-2674 D-2b).  Rows with `userId: null` represent
  * anonymised usage from deleted users.
  *
- * Decision (owner-approved 2026-06-04): the `year`/`month` parameters specify
- * a calendar-month UTC window — the caller (route/admin service) supplies
+ * Decision (owner, HOS-2674 D-2b): the `year`/`month` parameters specify
+ * an Argentina calendar-month window — the caller (route/admin service) supplies
  * these values from the request context.
  *
  * @param input - {@link GetUsageByUserInput}
@@ -144,7 +145,7 @@ export async function getUsageByUser(
     input: GetUsageByUserInput
 ): Promise<readonly AiUsageByUserRow[]> {
     const { year, month, feature } = input;
-    const { monthStart, monthEnd } = getUtcMonthRange({ year, month });
+    const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({ year, month });
 
     const rows = await aggregateAiUsageByUser({ monthStart, monthEnd, feature });
     return rows as readonly AiUsageByUserRow[];
@@ -174,13 +175,13 @@ export interface GetUsageByFeatureInput {
 }
 
 /**
- * Returns AI usage aggregated by feature for the given calendar month (UTC).
+ * Returns AI usage aggregated by feature for the given calendar month (Argentina time).
  *
  * The month window is computed as the half-open range `[monthStart, monthEnd)`
- * using UTC calendar boundaries.
+ * using Argentina calendar boundaries (HOS-2674 D-2b).
  *
- * Decision (owner-approved 2026-06-04): the `year`/`month` parameters specify
- * a calendar-month UTC window — the caller (route/admin service) supplies
+ * Decision (owner, HOS-2674 D-2b): the `year`/`month` parameters specify
+ * an Argentina calendar-month window — the caller (route/admin service) supplies
  * these values from the request context.
  *
  * @param input - {@link GetUsageByFeatureInput}
@@ -196,7 +197,7 @@ export async function getUsageByFeature(
     input: GetUsageByFeatureInput
 ): Promise<readonly AiUsageByFeatureRow[]> {
     const { year, month, userId } = input;
-    const { monthStart, monthEnd } = getUtcMonthRange({ year, month });
+    const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({ year, month });
 
     const rows = await aggregateAiUsageByFeature({ monthStart, monthEnd, userId });
     return rows as readonly AiUsageByFeatureRow[];
@@ -252,7 +253,7 @@ export interface GetUsageByModelInput {
 /**
  * Returns AI usage aggregated by model for the given window.
  *
- * When `year` and `month` are given, the window is the half-open UTC calendar
+ * When `year` and `month` are given, the window is the half-open Argentina calendar
  * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
  * those dates are used as-is.  The two modes are mutually exclusive — the
  * caller should provide one or the other.
@@ -327,7 +328,7 @@ export interface GetUsageByProviderInput {
 /**
  * Returns AI usage aggregated by provider for the given window.
  *
- * When `year` and `month` are given, the window is the half-open UTC calendar
+ * When `year` and `month` are given, the window is the half-open Argentina calendar
  * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
  * those dates are used as-is.
  *
@@ -395,7 +396,7 @@ export interface GetUsageByFeatureModelInput {
  * Each row represents one unique `(feature, model)` combination present in
  * the window, enabling direct cost comparison of models within a feature.
  *
- * When `year` and `month` are given, the window is the half-open UTC calendar
+ * When `year` and `month` are given, the window is the half-open Argentina calendar
  * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
  * those dates are used as-is.
  *
@@ -473,29 +474,20 @@ export interface GetDailyUsageInput {
 }
 
 /**
- * Returns AI usage aggregated by UTC calendar day for the given window.
+ * Returns AI usage aggregated by Argentina calendar day for the given window.
  *
  * **Daily zero-fill (AC-3.3):** the storage layer only returns days that have
- * at least one row.  This wrapper fills every UTC day within the resolved
+ * at least one row.  This wrapper fills every Argentina day within the resolved
  * window that is absent from the storage result with a zero row, so callers
  * always receive a **continuous day series** — no gaps.
  *
- * UTC off-by-one guard: the window boundaries are resolved exclusively via
- * {@link getUtcMonthRange} (when `year`+`month` is given) or the caller's
- * explicit `since`/`until` dates.  `since` is inclusive, `until` is exclusive.
- * Day iteration uses the same UTC epoch arithmetic as `getUtcMonthRange` to
- * avoid boundary confusion.
- *
- * When `year` and `month` are given, the window is the half-open UTC calendar
- * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
- * those dates are used as-is.
- *
- * INVARIANT: `since` must be a UTC-midnight boundary (all current callers pass
- * either `year`+`month` or `YYYY-MM-DD` strings, which coerce to midnight). The
- * zero-fill floors `since` to its UTC day, but the storage query filters with
- * the raw `since` (`gte(createdAt, since)`); a non-midnight `since` would make
- * the first zero-filled day under-report rows that fell before that time. Pass
- * midnight, or align the storage window to the floored day if that ever changes.
+ * Every day label is an ARGENTINA calendar day (HOS-2674 D-2b), the same one the
+ * storage query buckets by, so `sum(daily) == monthly total` for a month window.
+ * The window boundaries are resolved exclusively via
+ * {@link getQuotaMonthRangeForYearMonth} (when `year`+`month` is given) or the
+ * caller's explicit `since`/`until` instants. `since` is inclusive, `until` is
+ * exclusive; the series covers every Argentina day from the one containing
+ * `since` to the one containing `until - 1ms`.
  *
  * @param input - {@link GetDailyUsageInput}
  * @returns Immutable array of {@link AiUsageDailyRow} ordered by day ASC
@@ -525,27 +517,21 @@ export async function getDailyUsage(
         rowByDay.set(row.day, row);
     }
 
-    // Zero-fill: iterate every UTC day in [since, until) and emit a zero row
-    // for any day that the storage layer did not return.
-    //
-    // UTC off-by-one safety: we advance by exactly 86,400,000 ms per day
-    // (milliseconds in one day) using epoch arithmetic, matching the UTC day
-    // boundary the DB uses for date_trunc('day', ...).  This avoids DST
-    // ambiguity because Date.UTC always operates in UTC.
+    // Zero-fill: emit one row per ARGENTINA calendar day in [since, until), a
+    // zero row for any day the storage layer did not return. The labels are the
+    // same Argentina days the storage query buckets by (HOS-2674 D-2b), taken
+    // from `getLocalDateString` and advanced by calendar-day arithmetic on a UTC
+    // anchor, never by a multiple of 24 hours. `until` is exclusive, so the last
+    // day is the one containing `until - 1ms`.
     const result: AiUsageDailyRow[] = [];
 
     if (resolvedWindow.since !== undefined && resolvedWindow.until !== undefined) {
-        const MS_PER_DAY = 86_400_000;
-        // Truncate since to UTC midnight to align with date_trunc('day', ...)
-        const sinceEpoch = resolvedWindow.since.getTime();
-        // Align to the UTC day start (floor to midnight)
-        const sinceDayStart = sinceEpoch - (sinceEpoch % MS_PER_DAY);
-        const untilEpoch = resolvedWindow.until.getTime();
+        const firstDay = getLocalDateString({ instant: resolvedWindow.since });
+        const lastDay = getLocalDateString({
+            instant: new Date(resolvedWindow.until.getTime() - 1)
+        });
 
-        for (let dayEpoch = sinceDayStart; dayEpoch < untilEpoch; dayEpoch += MS_PER_DAY) {
-            const dayDate = new Date(dayEpoch);
-            // Format as YYYY-MM-DD in UTC to match DB to_char output
-            const day = formatUtcDay(dayDate);
+        for (let day = firstDay; day <= lastDay; day = nextCalendarDay(day)) {
             const stored = rowByDay.get(day);
             result.push(
                 stored ?? {
@@ -581,10 +567,10 @@ interface ResolvedWindow {
 }
 
 /**
- * Resolves a query window from either `year`+`month` (calendar-month UTC) or
+ * Resolves a query window from either `year`+`month` (Argentina calendar month) or
  * explicit `since`/`until` dates.
  *
- * When `year` and `month` are both provided, delegates to `getUtcMonthRange`
+ * When `year` and `month` are both provided, delegates to `getQuotaMonthRangeForYearMonth`
  * and returns `{ since: monthStart, until: monthEnd }`.
  * Otherwise, passes `since`/`until` through unchanged.
  *
@@ -597,7 +583,7 @@ function resolveWindow(input: {
     readonly until?: Date;
 }): ResolvedWindow {
     if (input.year !== undefined && input.month !== undefined) {
-        const { monthStart, monthEnd } = getUtcMonthRange({
+        const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({
             year: input.year,
             month: input.month
         });
@@ -607,16 +593,14 @@ function resolveWindow(input: {
 }
 
 /**
- * Formats a Date as `'YYYY-MM-DD'` using UTC date components.
- *
- * Matches the output of `to_char(date_trunc('day', created_at), 'YYYY-MM-DD')`
- * in PostgreSQL (which truncates to UTC midnight when the column has time zone).
+ * Returns the calendar day after `day` (`'YYYY-MM-DD'`), by arithmetic on a UTC
+ * anchor so no zone or DST rule can skip or repeat a day.
  *
  * @internal
  */
-function formatUtcDay(date: Date): string {
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+function nextCalendarDay(day: string): string {
+    const anchor = new Date(
+        Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)) + 1)
+    );
+    return anchor.toISOString().slice(0, 10);
 }

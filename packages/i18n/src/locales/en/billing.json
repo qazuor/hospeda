@@ -476,7 +476,7 @@
             "title": "You've reached your active private galleries limit"
         },
         "max_ai_faq_draft_per_month": {
-            "title": "Monthly AI FAQ draft limit reached"
+            "title": "AI FAQ draft limit reached for this calendar month"
         },
         "max_free_visible_promotions": {
             "title": "Visible promotions limit reached"
@@ -775,10 +775,10 @@
             "featured": "Your listing appears in top positions in search results.",
             "branding": "Customize your listing's look with your own visual identity.",
             "verificationBadge": "An official badge showing your property has been verified by Hospeda.",
-            "aiTextImprove": "Monthly uses of AI to improve and refine your listing text.",
-            "aiTranslate": "Monthly AI-powered translations of your listing content.",
-            "aiImport": "Monthly AI-assisted imports of listing data from external sources.",
-            "aiChatOwner": "Monthly AI queries available to you as a host.",
+            "aiTextImprove": "Uses of AI to improve and refine your listing text, per calendar month.",
+            "aiTranslate": "AI-powered translations of your listing content, per calendar month.",
+            "aiImport": "AI-assisted imports of listing data from external sources, per calendar month.",
+            "aiChatOwner": "AI queries available to you as a host, per calendar month.",
             "aiSupport": "An AI assistant that helps you resolve platform questions in real time.",
             "menuQrScanMetrics": "A table QR that opens your menu, with a scan panel: total, by day, and by device and language.",
             "maxVenues": "Number of venues you can have published at once.",
@@ -796,11 +796,11 @@
             "experienceDirections": "Explain how to reach the meeting point so nobody gets lost.",
             "experienceCertificate": "Issue a certificate to those who took part in your experience.",
             "listingPdf": "Download your listing as a PDF to share or print.",
-            "aiChatListing": "Number of monthly AI queries available for your listing."
+            "aiChatListing": "Number of AI queries available for your listing, per calendar month."
         },
         "note": {
-            "aiSearch": "For registered users",
-            "aiChatTourist": "Available in accommodations that enabled it",
+            "aiSearch": "For registered users. Per calendar month.",
+            "aiChatTourist": "Total per calendar month across the accommodations, venues and experiences that enabled it",
             "aiChatOwner": "You enable it for your guests",
             "aiSupportAddon": "Available as an add-on",
             "featuredAddon": "Also available as an add-on on any plan"
@@ -846,21 +846,21 @@
         "max_staff_accounts": "How many team accounts can manage the complex. At the cap you have to remove one to invite someone else.",
         "max_active_alerts": "How many price alerts you can keep active at once. At the cap you have to turn one off to create another.",
         "max_compare_items": "How many places you can compare on one screen. At the cap you have to drop one to add another.",
-        "max_ai_text_improve_per_month": "How many times a month you can ask the AI to improve your texts. The quota resets at the start of each month.",
-        "max_ai_chat_per_month": "How many questions the AI can answer about your places each month. Once spent, it comes back the following month.",
-        "max_ai_chat_consumer_per_month": "How many questions you can ask the AI assistant each month. Once spent, the quota resets the following month.",
-        "max_ai_chat_venue_per_month": "How many questions the AI can answer about your venue each month. Once spent, it comes back the following month.",
-        "max_ai_chat_experience_per_month": "How many questions the AI can answer about your experience each month. Once spent, it comes back the following month.",
-        "max_ai_search_per_month": "How many AI searches you can run each month. Once spent, you keep using the regular search until the following month.",
-        "max_ai_support_per_month": "How many questions a month you can ask the AI support assistant. The quota resets at the start of each month.",
-        "max_ai_translate_per_month": "How many automatic translations of your content you can request each month. The quota resets at the start of each month.",
-        "max_ai_accommodation_import_per_month": "How many places you can import from another platform each month with AI help. The quota resets at the start of each month.",
+        "max_ai_text_improve_per_month": "How many times a month you can ask the AI to improve your texts. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_per_month": "How many questions the AI can answer about your places each month. Once spent, the chat is available again when the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_consumer_per_month": "How many questions you can ask the AI assistant each month. It is one total shared across accommodations, venues and experiences. Once spent, the quota renews with the new month. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_venue_per_month": "How many questions the AI can answer about your venue each month. Once spent, the chat is available again when the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_experience_per_month": "How many questions the AI can answer about your experience each month. Once spent, the chat is available again when the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_search_per_month": "How many AI searches you can run each month. Once spent, you keep using the regular search until the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_support_per_month": "How many questions a month you can ask the AI support assistant. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_translate_per_month": "How many automatic translations of your content you can request each month. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_accommodation_import_per_month": "How many places you can import from another platform each month with AI help. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
         "max_search_history_entries": "How many past searches are kept in your history. Beyond the cap, the oldest ones are removed.",
         "max_collections": "How many favourite lists you can keep. At the cap you have to delete one to create another.",
         "max_venues": "How many food and drink venues you can have published at once. At the cap you need a higher plan to add another.",
         "max_experiences": "How many experiences you can have published at once. At the cap you need a higher plan to add another.",
         "max_active_private_galleries": "How many private galleries you can keep alive at the same time. Each gallery expires on its own once its term is up and is deleted, so slots free up as they lapse.",
-        "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. The quota resets at the start of each month.",
+        "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
         "max_free_visible_promotions": "How many \"for everyone\" promotions a tourist on the free plan sees in full per page. The rest appear blurred, with an invitation to become VIP."
     },
     "addon": {

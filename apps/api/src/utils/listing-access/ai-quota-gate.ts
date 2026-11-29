@@ -42,6 +42,13 @@ export async function evaluateAiQuota(args: {
      * listing chat's tourist-side gate passes `'consumer'`.
      */
     readonly countKeyedBy?: AiUsageQuotaKey;
+    /**
+     * Features summed into the monthly count (`feature IN (...)`). Defaults to
+     * `[feature]`. `feature` keeps meaning "the feature recorded on the
+     * `quota_exceeded` row"; `countFeatures` means "the features counted"
+     * (HOS-2674 D-1: the tourist's chat balance spans the three chat features).
+     */
+    readonly countFeatures?: readonly [AiFeature, ...AiFeature[]];
 }): Promise<AiQuotaDecision> {
     const snapshot = args.effectiveSetSnapshot;
     const effectiveSet = snapshot ? async () => snapshot : getListingAccessPorts().effectiveSet;
@@ -65,7 +72,7 @@ export async function evaluateAiQuota(args: {
 
     const count = await getMonthlyCallCount({
         userId: args.userId,
-        feature: args.feature,
+        features: args.countFeatures ?? [args.feature],
         now: new Date(),
         ...(args.countKeyedBy === undefined ? {} : { keyedBy: args.countKeyedBy })
     });
@@ -100,6 +107,8 @@ export async function enforceAiQuota(args: {
     readonly effectiveSetSnapshot?: RehydratedEffectiveSet;
     /** @see evaluateAiQuota */
     readonly countKeyedBy?: AiUsageQuotaKey;
+    /** @see evaluateAiQuota */
+    readonly countFeatures?: readonly [AiFeature, ...AiFeature[]];
     /**
      * Who the rejected attempt's `quota_exceeded` row is attributed to
      * (HOS-2100). Defaults to `{ userId }` with no consumer.

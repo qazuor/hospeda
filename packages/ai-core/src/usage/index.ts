@@ -44,21 +44,23 @@ export {
     type GetDailyUsageInput,
     type GetMonthlyCallCountInput,
     type GetMonthlyUsageInput,
+    type GetQuotaMonthRangeForYearMonthInput,
+    type GetQuotaMonthRangeInput,
     type GetUsageByFeatureInput,
     type GetUsageByFeatureModelInput,
     type GetUsageByModelInput,
     type GetUsageByProviderInput,
     type GetUsageByUserInput,
-    type GetUtcMonthRangeInput,
     getDailyUsage,
     getMonthlyCallCount,
     getMonthlyUsage,
+    getQuotaMonthRange,
+    getQuotaMonthRangeForYearMonth,
     getUsageByFeature,
     getUsageByFeatureModel,
     getUsageByModel,
     getUsageByProvider,
     getUsageByUser,
-    getUtcMonthRange,
-    type UtcMonthRange
+    type QuotaMonthRange
 } from './reporting/index.js';
 export { type RecordAiUsageInput, recordAiUsage } from './usage-recorder.js';

@@ -145,6 +145,10 @@ const SHARED_FALLBACKS: Readonly<Record<string, string>> = Object.freeze({
     errorDefault: 'No se pudo mostrar la respuesta. Por favor intentá de nuevo.',
     atCapMessage: 'Alcanzaste el límite de esta conversación.',
     newConversation: 'Nueva conversación',
+    ownerLimitReached:
+        'Esta ficha alcanzó su límite de consultas de IA de este mes. Podés escribirle directamente desde Consultar.',
+    ownerLimitReachedNoConsult: 'Esta ficha alcanzó su límite de consultas de IA de este mes.',
+    ownerLimitConsultCta: 'Consultar',
     close: 'Cerrar chat',
     expand: 'Expandir panel',
     collapse: 'Reducir panel',

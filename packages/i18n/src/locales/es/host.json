@@ -534,7 +534,7 @@
                     "VALIDATION_ERROR": "Solicitud inválida. Por favor recargá la página e intentá de nuevo.",
                     "UNAUTHORIZED": "Necesitás iniciar sesión para usar esta función.",
                     "ENTITLEMENT_REQUIRED": "Tu plan no incluye mejora de texto con IA. Actualizá tu plan para acceder.",
-                    "LIMIT_REACHED": "Alcanzaste el límite mensual de mejoras con IA. Actualizá tu plan o esperá el próximo mes.",
+                    "LIMIT_REACHED": "Alcanzaste el límite mensual de mejoras con IA. Actualizá tu plan o esperá al día 1 del mes que viene (mes calendario).",
                     "MODERATION_BLOCKED": "El contenido no pasa las políticas de uso. Tu texto original no fue modificado.",
                     "RATE_LIMIT_EXCEEDED": "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
                     "ENGINE_EXHAUSTED": "Los proveedores de IA no están disponibles temporalmente. Intentá más tarde.",

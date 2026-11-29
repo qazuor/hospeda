@@ -6,11 +6,18 @@
  * the owner-inbox link (HOS-2418).
  */
 
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockHostDashboardGet = vi.fn();
+const mockAiUsageGetMine = vi.fn();
+
+// The AI usage card (HOS-2674) reads its own endpoint; pending by default so the
+// older tests never see it settle. Its own suite covers every state.
+vi.mock('@/lib/api/endpoints-protected-ai-usage', () => ({
+    aiUsageApi: { getMine: (...args: unknown[]) => mockAiUsageGetMine(...args) }
+}));
 
 vi.mock('@/lib/api/endpoints-protected', () => ({
     get hostDashboardApi() {
@@ -61,6 +68,10 @@ const READY = {
     unreadConversations: 2,
     unavailable: []
 };
+
+beforeEach(() => {
+    mockAiUsageGetMine.mockReturnValue(new Promise(() => {}));
+});
 
 afterEach(() => {
     vi.clearAllMocks();
@@ -238,5 +249,52 @@ describe('HostDashboard (HOS-2474)', () => {
         );
         expect(hrefs.length).toBeGreaterThan(0);
         for (const href of hrefs) expect(href).toContain('/mi-cuenta/consultas-propietario');
+    });
+
+    describe('AI chat usage card (HOS-2674 AC-7.1, AC-7.6)', () => {
+        const usage = {
+            ok: true,
+            data: {
+                period: {
+                    startsAt: '2026-11-01T03:00:00.000Z',
+                    resetsAt: '2026-12-01T03:00:00.000Z',
+                    timeZone: 'America/Argentina/Buenos_Aires'
+                },
+                owner: [
+                    {
+                        vertical: 'accommodation',
+                        limitKey: 'max_ai_chat_per_month',
+                        balance: { kind: 'metered', used: 12, limit: 50, remaining: 38 }
+                    }
+                ]
+            }
+        };
+
+        it('shows 12 of 50 and the renewal date next to the plan card', async () => {
+            mockHostDashboardGet.mockResolvedValue({ ok: true, data: READY });
+            mockAiUsageGetMine.mockResolvedValue(usage);
+            const { container } = renderDashboard();
+            expect(
+                await screen.findByText('Usaste 12 de 50 consultas de IA este mes')
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText('Se renueva el 1 de diciembre (mes calendario)')
+            ).toBeInTheDocument();
+            expect(card(container, 'aiChatUsage-accommodation')).not.toBeNull();
+            expect(mockAiUsageGetMine).toHaveBeenCalledWith({ scope: 'owner' });
+        });
+
+        it('leaves the rest of the dashboard intact when the usage endpoint fails', async () => {
+            mockHostDashboardGet.mockResolvedValue({ ok: true, data: READY });
+            mockAiUsageGetMine.mockResolvedValue({ ok: false, error: { code: 'INTERNAL_ERROR' } });
+            const { container } = renderDashboard();
+            await screen.findByText('5');
+            await waitFor(() => expect(mockAiUsageGetMine).toHaveBeenCalled());
+            await waitFor(() => expect(card(container, 'aiChatUsage-accommodation')).toBeNull());
+            expect(
+                within(card(container, 'hostUnreadMessages')).getByText('2')
+            ).toBeInTheDocument();
+            expect(card(container, 'hostProperties')).toHaveAttribute('data-state', 'ready');
+        });
     });
 });

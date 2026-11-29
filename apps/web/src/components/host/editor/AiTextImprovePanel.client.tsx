@@ -95,7 +95,7 @@ const ERROR_FALLBACKS: Readonly<Record<string, string>> = Object.freeze({
     ENTITLEMENT_REQUIRED:
         'Tu plan no incluye mejora de texto con IA. Actualizá tu plan para acceder.',
     LIMIT_REACHED:
-        'Alcanzaste el límite mensual de mejoras con IA. Actualizá tu plan o esperá el próximo mes.',
+        'Alcanzaste el límite mensual de mejoras con IA. Actualizá tu plan o esperá al día 1 del mes que viene (mes calendario).',
     MODERATION_BLOCKED:
         'El contenido no pasa las políticas de uso. Tu texto original no fue modificado.',
     RATE_LIMIT_EXCEEDED: 'Demasiadas solicitudes. Esperá un momento e intentá de nuevo.',

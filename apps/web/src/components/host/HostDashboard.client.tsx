@@ -9,7 +9,8 @@
  * - a LockedState naming the catalog plans when the plan lacks the dashboard
  *   entitlement (HOS-2214: never a raw «Entitlement required»).
  *
- * A third «Plan» card shows the current plan and one next step (HOS-2664).
+ * A third «Plan» card shows the current plan and one next step (HOS-2664). A fourth
+ * card shows the AI chat usage of the month when the owner is entitled (HOS-2674).
  *
  * @example
  * ```astro
@@ -37,6 +38,7 @@ import {
 import { hostDashboardApi } from '@/lib/api/endpoints-protected';
 import { createT, createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { AiChatUsageStatCard } from '../account/dashboard/AiChatUsageStatCard.client';
 import { HostPlanStatCard } from '../account/dashboard/HostPlanStatCard.client';
 import { AnalyticsSection } from './AnalyticsSection.client';
 
@@ -198,6 +200,11 @@ export function HostDashboard({
                 <HostPlanStatCard
                     locale={locale}
                     planNames={planNamesBySlug}
+                />
+                <AiChatUsageStatCard
+                    locale={locale}
+                    vertical="accommodation"
+                    plansHref={plansHref}
                 />
             </StatGrid>
 

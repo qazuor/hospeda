@@ -2,7 +2,7 @@
  * Unit tests for AI usage reporting (SPEC-173 T-018).
  *
  * Coverage:
- *   - getUtcMonthRange: pure function — Jan, Jun, Dec (year rollover), half-open boundaries.
+ *   - getQuotaMonthRangeForYearMonth: pure function — Jan, Jun, Dec (year rollover), half-open boundaries.
  *   - getMonthlyUsage: stubs storage, asserts correct filters forwarded, rows returned.
  *   - getUsageByUser: stubs storage, asserts month range computed correctly, feature forwarded.
  *   - getUsageByFeature: stubs storage, asserts month range computed correctly, userId forwarded.
@@ -33,7 +33,7 @@ vi.mock('../src/storage/index.js', () => ({
 }));
 
 import * as storageModule from '../src/storage/index.js';
-import { getUtcMonthRange } from '../src/usage/reporting/month-range.js';
+import { getQuotaMonthRangeForYearMonth } from '../src/usage/reporting/month-range.js';
 import {
     getMonthlyUsage,
     getUsageByFeature,
@@ -45,68 +45,71 @@ const mockAggregateByUser = storageModule.aggregateAiUsageByUser as ReturnType<t
 const mockAggregateByFeature = storageModule.aggregateAiUsageByFeature as ReturnType<typeof vi.fn>;
 
 // ---------------------------------------------------------------------------
-// getUtcMonthRange — pure function
+// getQuotaMonthRangeForYearMonth — pure function
 // ---------------------------------------------------------------------------
 
-describe('getUtcMonthRange', () => {
+describe('getQuotaMonthRangeForYearMonth', () => {
     describe('when given January 2026', () => {
-        it('should set monthStart to 2026-01-01T00:00:00.000Z', () => {
+        it('should set monthStart to 2026-01-01T03:00:00.000Z', () => {
             // Arrange + Act
-            const { monthStart } = getUtcMonthRange({ year: 2026, month: 1 });
+            const { monthStart } = getQuotaMonthRangeForYearMonth({ year: 2026, month: 1 });
 
             // Assert
-            expect(monthStart.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+            expect(monthStart.toISOString()).toBe('2026-01-01T03:00:00.000Z');
         });
 
-        it('should set monthEnd to 2026-02-01T00:00:00.000Z', () => {
+        it('should set monthEnd to 2026-02-01T03:00:00.000Z', () => {
             // Arrange + Act
-            const { monthEnd } = getUtcMonthRange({ year: 2026, month: 1 });
+            const { monthEnd } = getQuotaMonthRangeForYearMonth({ year: 2026, month: 1 });
 
             // Assert
-            expect(monthEnd.toISOString()).toBe('2026-02-01T00:00:00.000Z');
+            expect(monthEnd.toISOString()).toBe('2026-02-01T03:00:00.000Z');
         });
     });
 
     describe('when given June 2026', () => {
-        it('should set monthStart to 2026-06-01T00:00:00.000Z', () => {
+        it('should set monthStart to 2026-06-01T03:00:00.000Z', () => {
             // Arrange + Act
-            const { monthStart } = getUtcMonthRange({ year: 2026, month: 6 });
+            const { monthStart } = getQuotaMonthRangeForYearMonth({ year: 2026, month: 6 });
 
             // Assert
-            expect(monthStart.toISOString()).toBe('2026-06-01T00:00:00.000Z');
+            expect(monthStart.toISOString()).toBe('2026-06-01T03:00:00.000Z');
         });
 
-        it('should set monthEnd to 2026-07-01T00:00:00.000Z', () => {
+        it('should set monthEnd to 2026-07-01T03:00:00.000Z', () => {
             // Arrange + Act
-            const { monthEnd } = getUtcMonthRange({ year: 2026, month: 6 });
+            const { monthEnd } = getQuotaMonthRangeForYearMonth({ year: 2026, month: 6 });
 
             // Assert
-            expect(monthEnd.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(monthEnd.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
     });
 
     describe('when given December 2026 (year-rollover)', () => {
-        it('should set monthStart to 2026-12-01T00:00:00.000Z', () => {
+        it('should set monthStart to 2026-12-01T03:00:00.000Z', () => {
             // Arrange + Act
-            const { monthStart } = getUtcMonthRange({ year: 2026, month: 12 });
+            const { monthStart } = getQuotaMonthRangeForYearMonth({ year: 2026, month: 12 });
 
             // Assert
-            expect(monthStart.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+            expect(monthStart.toISOString()).toBe('2026-12-01T03:00:00.000Z');
         });
 
-        it('should set monthEnd to 2027-01-01T00:00:00.000Z (rolls over to next year)', () => {
+        it('should set monthEnd to 2027-01-01T03:00:00.000Z (rolls over to next year)', () => {
             // Arrange + Act
-            const { monthEnd } = getUtcMonthRange({ year: 2026, month: 12 });
+            const { monthEnd } = getQuotaMonthRangeForYearMonth({ year: 2026, month: 12 });
 
             // Assert
-            expect(monthEnd.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+            expect(monthEnd.toISOString()).toBe('2027-01-01T03:00:00.000Z');
         });
     });
 
     describe('half-open boundary semantics', () => {
         it('should have monthEnd strictly after monthStart', () => {
             // Arrange + Act
-            const { monthStart, monthEnd } = getUtcMonthRange({ year: 2026, month: 6 });
+            const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({
+                year: 2026,
+                month: 6
+            });
 
             // Assert
             expect(monthEnd.getTime()).toBeGreaterThan(monthStart.getTime());
@@ -114,7 +117,10 @@ describe('getUtcMonthRange', () => {
 
         it('should span exactly 30 days for June (30-day month)', () => {
             // Arrange + Act
-            const { monthStart, monthEnd } = getUtcMonthRange({ year: 2026, month: 6 });
+            const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({
+                year: 2026,
+                month: 6
+            });
             const spanMs = monthEnd.getTime() - monthStart.getTime();
             const spanDays = spanMs / (1000 * 60 * 60 * 24);
 
@@ -124,7 +130,10 @@ describe('getUtcMonthRange', () => {
 
         it('should span exactly 31 days for January (31-day month)', () => {
             // Arrange + Act
-            const { monthStart, monthEnd } = getUtcMonthRange({ year: 2026, month: 1 });
+            const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({
+                year: 2026,
+                month: 1
+            });
             const spanMs = monthEnd.getTime() - monthStart.getTime();
             const spanDays = spanMs / (1000 * 60 * 60 * 24);
 
@@ -136,19 +145,25 @@ describe('getUtcMonthRange', () => {
     describe('when given invalid inputs', () => {
         it('should throw RangeError for month 0', () => {
             // Arrange + Act + Assert
-            expect(() => getUtcMonthRange({ year: 2026, month: 0 })).toThrow(RangeError);
+            expect(() => getQuotaMonthRangeForYearMonth({ year: 2026, month: 0 })).toThrow(
+                RangeError
+            );
         });
 
         it('should throw RangeError for month 13', () => {
-            expect(() => getUtcMonthRange({ year: 2026, month: 13 })).toThrow(RangeError);
+            expect(() => getQuotaMonthRangeForYearMonth({ year: 2026, month: 13 })).toThrow(
+                RangeError
+            );
         });
 
         it('should throw RangeError for non-integer year', () => {
-            expect(() => getUtcMonthRange({ year: 2026.5, month: 6 })).toThrow(RangeError);
+            expect(() => getQuotaMonthRangeForYearMonth({ year: 2026.5, month: 6 })).toThrow(
+                RangeError
+            );
         });
 
         it('should throw RangeError for zero year', () => {
-            expect(() => getUtcMonthRange({ year: 0, month: 6 })).toThrow(RangeError);
+            expect(() => getQuotaMonthRangeForYearMonth({ year: 0, month: 6 })).toThrow(RangeError);
         });
     });
 });
@@ -239,7 +254,7 @@ describe('getUsageByUser', () => {
     });
 
     describe('when given year=2026, month=6', () => {
-        it('should call aggregateAiUsageByUser with the correct UTC month range', async () => {
+        it('should call aggregateAiUsageByUser with the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByUser.mockResolvedValue([]);
 
@@ -253,8 +268,8 @@ describe('getUsageByUser', () => {
                 monthEnd: Date;
                 feature?: string;
             };
-            expect(callArg.monthStart.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.monthEnd.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.monthStart.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.monthEnd.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
 
         it('should forward the feature filter to storage', async () => {
@@ -271,7 +286,7 @@ describe('getUsageByUser', () => {
     });
 
     describe('when given year=2026, month=12 (year rollover)', () => {
-        it('should compute monthEnd as 2027-01-01T00:00:00.000Z', async () => {
+        it('should compute monthEnd as 2027-01-01T03:00:00.000Z', async () => {
             // Arrange
             mockAggregateByUser.mockResolvedValue([]);
 
@@ -280,7 +295,7 @@ describe('getUsageByUser', () => {
 
             // Assert
             const callArg = mockAggregateByUser.mock.calls[0][0] as { monthEnd: Date };
-            expect(callArg.monthEnd.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+            expect(callArg.monthEnd.toISOString()).toBe('2027-01-01T03:00:00.000Z');
         });
     });
 
@@ -332,7 +347,7 @@ describe('getUsageByFeature', () => {
     });
 
     describe('when given year=2026, month=6', () => {
-        it('should call aggregateAiUsageByFeature with the correct UTC month range', async () => {
+        it('should call aggregateAiUsageByFeature with the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByFeature.mockResolvedValue([]);
 
@@ -346,8 +361,8 @@ describe('getUsageByFeature', () => {
                 monthEnd: Date;
                 userId?: string;
             };
-            expect(callArg.monthStart.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.monthEnd.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.monthStart.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.monthEnd.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
 
         it('should forward the userId filter to storage', async () => {

@@ -117,7 +117,11 @@ describe('TEST:V5:32 AI gates', () => {
             })
         ).resolves.toEqual({ allowed: true });
         expect(getMonthlyCallCount).toHaveBeenCalledWith(
-            expect.objectContaining({ userId: OWNER_WITH_KEY, feature, now: expect.any(Date) })
+            expect.objectContaining({
+                userId: OWNER_WITH_KEY,
+                features: [feature],
+                now: expect.any(Date)
+            })
         );
     });
 
