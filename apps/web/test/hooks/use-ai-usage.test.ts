@@ -1,6 +1,6 @@
 import type { AiUsageResponse } from '@repo/schemas';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAiUsage } from '@/hooks/use-ai-usage';
 
 const { getMine } = vi.hoisted(() => ({ getMine: vi.fn() }));
@@ -95,5 +95,100 @@ describe('useAiUsage', () => {
 
         // Assert
         expect(result.current.data).toBeUndefined();
+    });
+
+    describe('refetch at the monthly reset', () => {
+        const RESETS_AT = Date.parse('2026-12-01T03:00:00.000Z');
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.setSystemTime(RESETS_AT - 60_000);
+        });
+        afterEach(() => vi.useRealTimers());
+
+        it('should refetch once resetsAt passes and show the new period', async () => {
+            // Arrange
+            const next = usage(0);
+            getMine.mockResolvedValueOnce({ ok: true, data: usage(10) }).mockResolvedValue({
+                ok: true,
+                data: { ...next, period: { ...next.period, resetsAt: '2027-01-01T03:00:00.000Z' } }
+            });
+            const { result } = renderHook(() => useAiUsage({ scope: 'tourist', enabled: true }));
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            expect(result.current.status).toBe('ready');
+            expect(getMine).toHaveBeenCalledTimes(1);
+
+            // Act: before the reset nothing happens, after it a background read runs.
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(59_000);
+            });
+            expect(getMine).toHaveBeenCalledTimes(1);
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(2_000);
+            });
+
+            // Assert
+            expect(getMine).toHaveBeenCalledTimes(2);
+            expect(result.current.data?.tourist?.chat).toMatchObject({ used: 0 });
+        });
+
+        it('should re-arm instead of overflowing when the reset is beyond the timer cap', async () => {
+            // Arrange: 40 days away, over the 2^31-1 ms (~24.8 days) limit.
+            vi.setSystemTime(RESETS_AT - 40 * 24 * 3_600_000);
+            getMine.mockResolvedValue({ ok: true, data: usage(1) });
+            renderHook(() => useAiUsage({ scope: 'tourist', enabled: true }));
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+
+            // Act + Assert: crossing the cap alone does not refetch.
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(2_147_483_647 + 1_000);
+            });
+            expect(getMine).toHaveBeenCalledTimes(1);
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(16 * 24 * 3_600_000);
+            });
+            expect(getMine.mock.calls.length).toBeGreaterThan(1);
+        });
+
+        it('should clear the timer on unmount', async () => {
+            // Arrange
+            getMine.mockResolvedValue({ ok: true, data: usage(1) });
+            const { unmount } = renderHook(() => useAiUsage({ scope: 'tourist', enabled: true }));
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+
+            // Act
+            unmount();
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(120_000);
+            });
+
+            // Assert
+            expect(getMine).toHaveBeenCalledTimes(1);
+        });
+
+        it('should refetch when the tab becomes visible after the reset', async () => {
+            // Arrange
+            getMine.mockResolvedValue({ ok: true, data: usage(1) });
+            renderHook(() => useAiUsage({ scope: 'tourist', enabled: true }));
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            vi.setSystemTime(RESETS_AT + 5_000);
+
+            // Act
+            await act(async () => {
+                document.dispatchEvent(new Event('visibilitychange'));
+                await vi.advanceTimersByTimeAsync(0);
+            });
+
+            // Assert
+            expect(getMine).toHaveBeenCalledTimes(2);
+        });
     });
 });

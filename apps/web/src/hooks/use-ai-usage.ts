@@ -12,6 +12,13 @@ import type { AiUsageResponse, AiUsageScope } from '@repo/schemas';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiUsageApi } from '@/lib/api/endpoints-protected-ai-usage';
 
+/** Largest delay `setTimeout` accepts (2^31 - 1 ms); a longer one fires at once. */
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
+/** Grace after `resetsAt` so the server has crossed into the new period. */
+const RESET_REFETCH_SLACK_MS = 1_000;
+/** Wait before retrying when the payload still names a reset in the past. */
+const STALE_RESET_RETRY_MS = 30_000;
+
 /** Lifecycle of one usage read. */
 export type AiUsageStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -85,6 +92,41 @@ export function useAiUsage({ scope, enabled }: UseAiUsageInput): UseAiUsageResul
         if (!enabled) return;
         void load({ background: true });
     }, [enabled, load]);
+
+    // A panel left open across the monthly reset (00:00 on the 1st, Argentina)
+    // would stay exhausted: refetch once `resetsAt` passes. The timer is capped at
+    // the setTimeout limit and re-armed when the reset is farther away; a tab that
+    // was asleep also checks on becoming visible, because timers stall there.
+    const resetsAt = state.data?.period.resetsAt;
+    useEffect(() => {
+        if (!enabled || resetsAt === undefined) return;
+        const resetMs = Date.parse(resetsAt);
+        if (Number.isNaN(resetMs)) return;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const arm = () => {
+            const remaining = resetMs + RESET_REFETCH_SLACK_MS - Date.now();
+            if (remaining <= 0) {
+                // Already past: the payload is stale. Retry slowly so a server
+                // that keeps answering the old period cannot spin a tight loop.
+                timer = setTimeout(refresh, STALE_RESET_RETRY_MS);
+                return;
+            }
+            if (remaining > MAX_TIMER_DELAY_MS) {
+                timer = setTimeout(arm, MAX_TIMER_DELAY_MS);
+                return;
+            }
+            timer = setTimeout(refresh, remaining);
+        };
+        const onVisible = () => {
+            if (document.visibilityState === 'visible' && Date.now() >= resetMs) refresh();
+        };
+        arm();
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            if (timer !== undefined) clearTimeout(timer);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [enabled, resetsAt, refresh]);
 
     return { status: state.status, data: state.data, refresh };
 }
