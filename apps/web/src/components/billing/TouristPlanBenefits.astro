@@ -1,0 +1,126 @@
+---
+/**
+ * @file TouristPlanBenefits.astro
+ * @description Per-plan traveller benefits, rendered from the catalog (HOS-2647).
+ *
+ * One card per active traveller plan listing only the rows that plan grants. Plan names, grants
+ * and quotas come from `buildTouristPlanBenefits`, which resolves them with the same row model as
+ * the comparison table, so this list can never say more or less than the catalog does. Server
+ * rendered, no session read: it stays safe on a cacheable page.
+ */
+import { CheckIcon } from '@repo/icons';
+import type { PublicPlanData } from '@/lib/billing/fetch-plans';
+import { getPlanName } from '@/lib/billing/plan-name';
+import { buildTouristPlanBenefits } from '@/lib/billing/tourist-plan-benefits';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	/** The tourist catalog, as read by `fetchPublicPlans({ vertical: 'tourist' })`. */
+	readonly plans: readonly PublicPlanData[];
+}
+
+const { locale, plans } = Astro.props;
+const { t } = createTranslations(locale);
+
+const entries = buildTouristPlanBenefits({ plans });
+const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
+const includesLabel = t('pricing.features.label', 'Incluye');
+---
+
+<div class="tourist-plans" data-testid="tourist-plan-benefits">
+	{entries.map((plan, i) => (
+		<article
+			class="tourist-plans__plan"
+			data-plan-slug={plan.slug}
+			data-reveal="up"
+			data-stagger-index={Math.min(i, 6)}
+			data-stagger-step="100"
+		>
+			<h3 class="tourist-plans__name">{getPlanName({ plan, t })}</h3>
+			<p class="tourist-plans__includes">{includesLabel}</p>
+			<ul class="tourist-plans__list">
+				{plan.benefits.map((benefit) => (
+					<li class="tourist-plans__item" data-benefit-id={benefit.id}>
+						<span class="tourist-plans__check" aria-hidden="true">
+							<CheckIcon size="sm" weight="bold" color="currentColor" />
+						</span>
+						<span>
+							{t(benefit.labelKey)}
+							{benefit.value === 'yes' ? null : (
+								<>
+									{': '}
+									<strong class="tourist-plans__value">
+										{benefit.value === 'unlimited' ? unlimitedLabel : benefit.value}
+									</strong>
+								</>
+							)}
+						</span>
+					</li>
+				))}
+			</ul>
+		</article>
+	))}
+</div>
+
+<style>
+	.tourist-plans {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+		gap: var(--space-card-gap);
+		margin-top: var(--space-8);
+		text-align: left;
+	}
+
+	.tourist-plans__plan {
+		background-color: var(--core-card);
+		border-radius: var(--radius-card);
+		padding: var(--space-6);
+		box-shadow: var(--shadow-card);
+	}
+
+	.tourist-plans__name {
+		font-family: var(--font-heading);
+		font-weight: 700;
+		font-size: var(--text-lg);
+		color: var(--core-foreground);
+		margin: 0 0 var(--space-1);
+	}
+
+	.tourist-plans__includes {
+		font-family: var(--font-sans);
+		font-size: var(--text-body);
+		color: var(--core-muted-foreground);
+		margin: 0 0 var(--space-3);
+	}
+
+	.tourist-plans__list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.tourist-plans__item {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-2);
+		font-family: var(--font-sans);
+		font-size: var(--text-body);
+		color: var(--core-foreground);
+		line-height: 1.5;
+	}
+
+	.tourist-plans__check {
+		display: inline-flex;
+		flex-shrink: 0;
+		margin-top: 2px;
+		color: var(--brand-primary);
+	}
+
+	.tourist-plans__value {
+		font-weight: 700;
+	}
+</style>

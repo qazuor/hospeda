@@ -8,8 +8,10 @@
 
 import MarketingLayout from '@/layouts/MarketingLayout.astro';
 import { TouristPlanAction } from '@/components/billing/TouristPlanAction.client';
+import TouristPlanBenefits from '@/components/billing/TouristPlanBenefits.astro';
 import { fetchPublicPlans } from '@/lib/billing/fetch-plans';
 import { TOURIST_BENEFIT_CARDS as touristBenefits } from '@/lib/billing/tourist-benefit-content';
+import { buildTouristPlanBenefits } from '@/lib/billing/tourist-plan-benefits';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import MarketingHero from '@/components/marketing/MarketingHero.astro';
@@ -27,6 +29,8 @@ import {
 	MapIcon,
 	MegaphoneIcon,
 	PhoneIcon,
+	PromotionsIcon,
+	QrCodeIcon,
 	ReceiptIcon,
 	SettingsIcon,
 	ShieldIcon,
@@ -42,6 +46,11 @@ import { applyCacheHeaders } from '@/lib/cache/response-cache';
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
 const touristCatalog = await fetchPublicPlans({ vertical: 'tourist' });
+// HOS-2647: what each traveller plan grants is read off the catalog, never written as copy. When
+// the catalog read fails there is nothing to list per plan, so the plan-agnostic cards stay as the
+// degraded fallback (that response is also not cacheable, see `cacheable` below).
+const hasTouristPlanBenefits =
+	touristCatalog.ok && buildTouristPlanBenefits({ plans: touristCatalog.plans }).length > 0;
 
 // --- Edge cacheability (HOS-369 W2-2) ---
 // No session, no API call — the content is i18n + code, so it only changes on
@@ -75,8 +84,8 @@ const ownerBenefits = [
  * string and both the landing and this page follow. Only the section chrome
  * (tagline, CTA label) is local to the benefits page.
  *
- * Three items each, against five for tourist/owner — the grid is `auto-fit`,
- * so a shorter row lays out on its own without a placeholder.
+ * Five items each, like tourist/owner. The grid is `auto-fit`, so the count
+ * can change again without a placeholder.
  */
 const experienceBenefits = [
 	{
@@ -93,6 +102,16 @@ const experienceBenefits = [
 		Icon: ShieldIcon,
 		titleKey: 'experience.landing.benefits.item3.title',
 		descKey: 'experience.landing.benefits.item3.desc'
+	},
+	{
+		Icon: StatisticsIcon,
+		titleKey: 'experience.landing.benefits.item4.title',
+		descKey: 'experience.landing.benefits.item4.desc'
+	},
+	{
+		Icon: StarIcon,
+		titleKey: 'experience.landing.benefits.item5.title',
+		descKey: 'experience.landing.benefits.item5.desc'
 	}
 ] as const;
 
@@ -111,6 +130,16 @@ const venueBenefits = [
 		Icon: ShieldIcon,
 		titleKey: 'venue.landing.benefits.item3.title',
 		descKey: 'venue.landing.benefits.item3.desc'
+	},
+	{
+		Icon: PromotionsIcon,
+		titleKey: 'venue.landing.benefits.item4.title',
+		descKey: 'venue.landing.benefits.item4.desc'
+	},
+	{
+		Icon: QrCodeIcon,
+		titleKey: 'venue.landing.benefits.item5.title',
+		descKey: 'venue.landing.benefits.item5.desc'
 	}
 ] as const;
 
@@ -238,6 +267,9 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 					</svg>
 				</span>
 			</h2>
+			{hasTouristPlanBenefits && touristCatalog.ok ? (
+				<TouristPlanBenefits locale={locale} plans={touristCatalog.plans} />
+			) : (
 			<div class="benefits-section__grid">
 				{touristBenefits.map((b, i) => {
 					const Icon = b.Icon;
@@ -252,6 +284,7 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 					);
 				})}
 			</div>
+			)}
 			<div class="benefits-section__cta" data-reveal="up">
 				<TouristPlanAction
 					client:visible
