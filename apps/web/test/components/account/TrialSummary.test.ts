@@ -121,10 +121,13 @@ describe('TrialSummary.astro — row 4, the accumulated trial days', () => {
         expect(SOURCE).toContain(
             'hasLiveSubscription: liveSubscriptionVerticals.includes(vertical)'
         );
+        // HOS-2694: the converted-with-plan case draws no card at all.
         expect(SOURCE).toContain("state.kind === 'ended_converted'");
         expect(SOURCE).toContain(
-            "const endInstant = state.kind === 'ended_converted' ? null : state.endsAt;"
+            "if (state.kind === 'hidden' || state.kind === 'ended_converted') return [];"
         );
+        expect(SOURCE).not.toContain("trialSummary.endedConverted'");
+        expect(SOURCE).toContain('const endInstant = state.endsAt;');
     });
 
     it('TEST:1772:6 — every locale states the end date without claiming a plan', () => {
@@ -167,7 +170,7 @@ describe('TrialSummary.astro — row 4, the accumulated trial days', () => {
         expect(SOURCE).toContain(
             'hasLiveSubscription: liveSubscriptionVerticals.includes(vertical)'
         );
-        expect(SOURCE).toContain("if (state.kind === 'hidden') return [];");
+        expect(SOURCE).toContain("state.kind === 'hidden'");
     });
 
     it('uses ended copy and the same localized pricing link for expired trials', () => {

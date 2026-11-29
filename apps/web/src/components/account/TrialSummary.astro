@@ -83,7 +83,9 @@ const views = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
 		summary,
 		hasLiveSubscription: liveSubscriptionVerticals.includes(vertical)
 	});
-	if (state.kind === 'hidden') return [];
+	// HOS-2694: a converted trial with a live plan behind it has nothing left to say
+	// («Ya tenés tu plan» only repeated the plan card above), so no card is drawn.
+	if (state.kind === 'hidden' || state.kind === 'ended_converted') return [];
 
 	const verticalName = t(VERTICAL_KEY[vertical]);
 	if (state.kind === 'running') {
@@ -91,7 +93,8 @@ const views = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
 			.map(([origin, key]) => tPlural(key, state.origins[origin], { count: state.origins[origin] }))
 			.join(', ');
 		const start = state.startedAt ? formatNoticeInstant({ iso: state.startedAt, locale }) : null;
-		const end = state.endsAt ? formatNoticeInstant({ iso: state.endsAt, locale }) : null;
+		const endInstant = state.endsAt;
+	const end = endInstant ? formatNoticeInstant({ iso: endInstant, locale }) : null;
 		return [{
 			vertical,
 			state: 'running' as const,
@@ -117,15 +120,12 @@ const views = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
 	const title = t('account.subscription.trialSummary.endedTitle', undefined, {
 		vertical: verticalName
 	});
-	// A converted trial only says "you have your plan" with a live subscription behind it.
-	// Without one, it states when the trial ended, from the trial's own end instant.
-	const endInstant = state.kind === 'ended_converted' ? null : state.endsAt;
+	// Without a live plan, the card states when the trial ended, from the trial's own end instant.
+	const endInstant = state.endsAt;
 	const end = endInstant ? formatNoticeInstant({ iso: endInstant, locale }) : null;
-	const notice = state.kind === 'ended_converted'
-		? t('account.subscription.trialSummary.endedConverted')
-		: end
-			? t('account.subscription.trialSummary.endedExpired', undefined, { end })
-			: null;
+	const notice = end
+		? t('account.subscription.trialSummary.endedExpired', undefined, { end })
+		: null;
 	return [{
 		vertical,
 		state: 'ended' as const,

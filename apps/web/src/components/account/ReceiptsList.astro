@@ -2,13 +2,15 @@
 /**
  * @file ReceiptsList.astro
  * @description The owner's payment receipts on Mi Suscripción, each with a
- * «Ver recibo» button (HOS-2566). The button leads to the authenticated receipt
+ * «Ver recibo» button (HOS-2566). Each row leads with date and amount, in words
+ * (HOS-2694), and keeps the receipt number and concept as secondary text. The button leads to the authenticated receipt
  * page; nothing here opens the file itself. Renders nothing when the owner has
  * no receipts, and an inline notice when the read failed (a failed read is not
  * «you have nothing»).
  */
 import type { OwnReceipt } from '@repo/schemas';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 import { buildUrl } from '@/lib/urls';
 import styles from './ReceiptsList.module.css';
 
@@ -20,13 +22,8 @@ interface Props {
 const { locale, receipts } = Astro.props;
 const { t } = createTranslations(locale);
 
-const dateOf = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale === 'pt' ? 'pt-BR' : locale === 'en' ? 'en-US' : 'es-AR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        timeZone: 'America/Argentina/Buenos_Aires'
-    });
+// Dates in words («16 de noviembre de 2026»), the page-wide long-date helper (HOS-2694).
+const dateOf = (iso: string) => formatNoticeInstant({ iso, locale }) ?? '';
 const amountOf = (receipt: OwnReceipt) =>
     receipt.amountMinor === null || receipt.currency === null
         ? null
@@ -44,11 +41,12 @@ const amountOf = (receipt: OwnReceipt) =>
                 {receipts.map((receipt) => (
                     <li class={styles.item}>
                         <div class={styles.text}>
-                            <span class={styles.number}>{t('account.subscription.receipts.number', undefined, { number: receipt.receiptNumber })}</span>
-                            <span class={styles.line}>
+                            <span class={styles.number} data-testid="receipt-primary">
+                                {[dateOf(receipt.issuedAt), amountOf(receipt)].filter(Boolean).join(' · ')}
+                            </span>
+                            <span class={styles.line} data-testid="receipt-secondary">
                                 {[
-                                    dateOf(receipt.issuedAt),
-                                    amountOf(receipt),
+                                    t('account.subscription.receipts.number', undefined, { number: receipt.receiptNumber }),
                                     receipt.conceptName ?? t(receipt.conceptKind === 'ADDON' ? 'account.subscription.receipts.kindAddon' : 'account.subscription.receipts.kindPlan')
                                 ].filter(Boolean).join(' · ')}
                             </span>
