@@ -1,5 +1,5 @@
 {
-  "contentHash": "5fefeaffe641ca041e481c6ebd7b6712b69fc4b9c558dae36040608880a67580",
+  "contentHash": "0b73652e4cdad93e597128d5ec3913b4820de68a459adf575a18ec92e2bd72ba",
   "locales": {
     "es": [
       {
@@ -42,7 +42,7 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-11-26",
+        "reviewedAt": "2026-11-29",
         "sections": {
           "canDo": "Comprar un complemento desde la sección de tu categoría en {{link:subscription|Suscripción}} y consultar o dar de baja los recurrentes desde {{link:addons|Complementos}}.",
           "expect": "- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
@@ -54,7 +54,7 @@
               "Elegí la ficha (o la suscripción) a la que se aplica.",
               "Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.",
               "Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.",
-              "Consultá los complementos recurrentes en la pestaña «Complementos», en «Tus complementos activos». Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te lleva a «Suscripción» para comprarlos.",
+              "Consultá los complementos con cobro automático en la pestaña «Complementos», en «Tus complementos activos». Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te lleva a «Suscripción» para comprarlos.",
               "Si ves «Compras pausadas», por ahora no se pueden comprar complementos: probá más tarde."
             ]
           },
@@ -481,17 +481,17 @@
           "publish-requirements",
           "calendar"
         ],
-        "reviewedAt": "2026-11-28",
+        "reviewedAt": "2026-11-29",
         "sections": {
           "canDo": "Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.\n\nComparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.",
-          "expect": "- Si el cambio requiere autorización, pasás por el checkout de Mercado Pago y tu plan actual sigue hasta que autorices.\n- Si el cambio se programa, ves la fecha exacta desde la que rige.\n- Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.\n- Los importes se ven en la lista de opciones y en la página de planes.\n- Debajo de tus suscripciones, «Suscripción» lista tus recibos, cada uno con el botón «Ver recibo». El comprobante se abre en PDF solo con la cuenta que hizo el pago, y no es una factura.",
+          "expect": "- Si el cambio requiere autorización, hacés el pago en Mercado Pago y tu plan actual sigue hasta que autorices.\n- Si el cambio se programa, ves la fecha exacta desde la que rige.\n- Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.\n- Los importes se ven en la lista de opciones y en la página de planes.\n- Debajo de tus suscripciones, «Suscripción» lista tus recibos, cada uno con el botón «Ver recibo». El comprobante se abre en PDF solo con la cuenta que hizo el pago, y no es una factura.",
           "howTo": {
             "after": "",
             "steps": [
               "Entrá a «Suscripción». Ahí ves tus suscripciones, el estado de cada una y el resumen de tu prueba gratis.",
               "En la suscripción activa, tocá «Cambiar de plan».",
               "Elegí otro plan u otra frecuencia de cobro entre las opciones que se listan. Los importes los ves en esa lista y en la página de planes.",
-              "Leé cómo funciona el cambio: si requiere autorización, vas al checkout de Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.",
+              "Leé cómo funciona el cambio: si requiere autorización, vas a hacer el pago en Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.",
               "Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio».",
               "Si «Cambiar de plan» no aparece o el sitio dice que no se puede, te explica el motivo: un pago pendiente, la suscripción pausada, un cambio ya programado o que todavía no llegó la fecha en que podés cambiar.",
               "Para dejar de pagar, usá «Dar de baja» en la misma suscripción: se corta el cobro automático y seguís con el servicio hasta el final del período pago."
