@@ -1196,6 +1196,8 @@
         "collapse": "Reducir panel",
         "consumerLimitReached": "Alcanzaste tu límite mensual de chats con IA. Actualizá tu plan para obtener más acceso.",
         "consumerLimitUpgradeCta": "Ver planes",
+        "ownerLimitReached": "Esta ficha alcanzó su límite de consultas de IA de este mes. Podés escribirle directamente desde Consultar.",
+        "ownerLimitConsultCta": "Consultar",
         "error": {
             "EMPTY_ANSWER": "No pudimos generar una respuesta. Probá de nuevo en un momento."
         }
