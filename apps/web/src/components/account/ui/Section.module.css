@@ -1,12 +1,16 @@
 /* Section.module.css — the flat surface of D5 «secciones planas con barra degradé»
    (HOS-2413 T-005). A bordered core-card with a 3px gradient top bar. No
-   shadow and no hover rule, ever: a Section is not interactive. */
+   shadow and no hover rule, ever: a Section is not interactive.
+
+   The root does NOT clip its overflow: a popover opened from inside it (the
+   listing card «more actions» menu) must stay whole at the section's edge. The
+   gradient bar rounds its own top corners instead. A `flush` section, which
+   hosts edge-to-edge tables and lists, still clips (`overflow: clip`). */
 
 .root {
     container-type: inline-size;
     position: relative;
     box-sizing: border-box;
-    overflow: hidden;
     background-color: var(--core-card);
     border: 1px solid var(--border);
     border-radius: var(--radius-surface);
@@ -20,8 +24,14 @@
     inset-block-start: 0;
     inset-inline: 0;
     block-size: 3px;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
     background: linear-gradient(to right, var(--brand-primary), var(--brand-accent));
     opacity: 0.65;
+}
+
+.flush {
+    overflow: clip;
 }
 
 .danger {
