@@ -2535,7 +2535,17 @@
         "trafficLabel": "Visitas",
         "trafficHint_one": "en los últimos {{days}} días · {{unique}} persona",
         "trafficHint_other": "en los últimos {{days}} días · {{unique}} personas",
-        "trafficLockedDescription": "Las visitas a tus fichas vienen con estos planes."
+        "trafficLockedDescription": "Las visitas a tus fichas vienen con estos planes.",
+        "aiChatUsage": {
+            "title": "Consultas de IA de tus fichas",
+            "used_one": "Usaste {{used}} de {{limit}} consulta de IA este mes",
+            "used_other": "Usaste {{used}} de {{limit}} consultas de IA este mes",
+            "unlimited": "Consultas de IA ilimitadas este mes",
+            "resets": "Se renueva el {{date}} (mes calendario)",
+            "nearLimit": "Te queda poco. Mejorá tu plan para que los viajeros sigan recibiendo respuestas.",
+            "atLimit": "Llegaste al límite: los viajeros ven el botón Consultar en lugar del chat hasta el {{date}}.",
+            "cta": "Ver planes"
+        }
     },
     "editorFields": {
         "contact": {

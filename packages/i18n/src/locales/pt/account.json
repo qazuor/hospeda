@@ -2535,7 +2535,17 @@
         "trafficLabel": "Visualizações",
         "trafficHint_one": "nos últimos {{days}} dias · {{unique}} pessoa",
         "trafficHint_other": "nos últimos {{days}} dias · {{unique}} pessoas",
-        "trafficLockedDescription": "As visitas aos seus anúncios vêm com estes planos."
+        "trafficLockedDescription": "As visitas aos seus anúncios vêm com estes planos.",
+        "aiChatUsage": {
+            "title": "Consultas de IA dos seus anúncios",
+            "used_one": "Você usou {{used}} de {{limit}} consulta de IA neste mês",
+            "used_other": "Você usou {{used}} de {{limit}} consultas de IA neste mês",
+            "unlimited": "Consultas de IA ilimitadas neste mês",
+            "resets": "Renova em {{date}} (mês calendário)",
+            "nearLimit": "Está acabando. Melhore seu plano para que os viajantes continuem recebendo respostas.",
+            "atLimit": "Você atingiu o limite: os viajantes veem o botão Enviar consulta no lugar do chat até {{date}}.",
+            "cta": "Ver planos"
+        }
     },
     "editorFields": {
         "contact": {
