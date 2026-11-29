@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4865, #4875
+    {
+        id: '2026-11-28-receipt-direct-link-and-branded-pdf',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tu recibo de pago se abre directo desde el mail',
+            en: 'Your payment receipt opens straight from the email',
+            pt: 'O seu recibo de pagamento abre direto pelo e-mail'
+        },
+        body: {
+            es: 'El botón «Ver recibo» del mail «Recibimos tu pago» ahora abre el PDF del recibo directamente (te pide iniciar sesión si hace falta). Además, el recibo estrena un diseño con la identidad de Hospeda y todos los datos del pago.',
+            en: 'The "View receipt" button in the "We received your payment" email now opens the receipt PDF directly (it asks you to sign in first if needed). The receipt also has a new Hospeda-branded design with all the payment details.',
+            pt: 'O botão «Ver recibo» do e-mail «Recebemos o seu pagamento» agora abre o PDF do recibo diretamente (pede para você entrar na conta, se for preciso). Além disso, o recibo ganhou um novo design com a identidade da Hospeda e todos os dados do pagamento.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4869
     {
         id: '2026-11-29-admin-direct-emails',
