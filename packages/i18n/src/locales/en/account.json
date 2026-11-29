@@ -2544,12 +2544,12 @@
         "trafficLockedDescription": "Visits to your listings come with these plans.",
         "aiChatUsage": {
             "title": "AI questions on your listings",
-            "used_one": "You used {{used}} of {{limit}} AI question this month",
-            "used_other": "You used {{used}} of {{limit}} AI questions this month",
-            "unlimited": "Unlimited AI questions this month",
+            "used_one": "Tourists asked {{used}} of {{limit}} AI question on your listings this month",
+            "used_other": "Tourists asked {{used}} of {{limit}} AI questions on your listings this month",
+            "unlimited": "Unlimited AI questions on your listings",
             "resets": "Renews on {{date}} (calendar month)",
-            "nearLimit": "You are running low. Upgrade your plan so travellers keep getting answers.",
-            "atLimit": "You reached the limit: travellers see the Inquire button instead of the chat until {{date}}.",
+            "nearLimit": "You are running low. Upgrade your plan so tourists keep getting answers.",
+            "atLimit": "Your listings reached this month's AI question limit: tourists see the Inquire button instead of the chat until {{date}}.",
             "cta": "See plans"
         }
     },

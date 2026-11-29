@@ -174,7 +174,9 @@ describe.each([
         });
         const { container } = renderFor(vertical);
         expect(
-            await screen.findByText('Usaste 12 de 50 consultas de IA este mes')
+            await screen.findByText(
+                'Los turistas hicieron 12 de 50 consultas de IA en tus fichas este mes'
+            )
         ).toBeInTheDocument();
         expect(card(container, `aiChatUsage-${vertical}`)).not.toBeNull();
         expect(card(container, 'aiChatUsage-accommodation')).toBeNull();
