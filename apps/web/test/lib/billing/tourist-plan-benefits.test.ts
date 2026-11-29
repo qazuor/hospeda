@@ -125,4 +125,40 @@ describe('buildTouristPlanBenefits', () => {
             expect(benefit.labelKey).toMatch(/^billing\.comparison\.row\./);
         }
     });
+
+    describe('WhatsApp rows', () => {
+        const whatsappIds = (benefits: readonly { readonly id: string }[]) =>
+            ids(benefits).filter((id) => id.startsWith('whatsapp'));
+
+        it('lists WhatsApp once when the plan grants both display and direct contact', () => {
+            const [vip] = buildTouristPlanBenefits({
+                plans: [
+                    plan({
+                        slug: 'tourist-vip-test',
+                        name: 'Plan VIP',
+                        entitlements: [
+                            EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DISPLAY,
+                            EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DIRECT
+                        ]
+                    })
+                ]
+            });
+
+            expect(whatsappIds(vip?.benefits ?? [])).toEqual(['whatsappDirect']);
+        });
+
+        it('keeps the display row for a plan that only grants display', () => {
+            const [display] = buildTouristPlanBenefits({
+                plans: [
+                    plan({
+                        slug: 'tourist-display-test',
+                        name: 'Plan Display',
+                        entitlements: [EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DISPLAY]
+                    })
+                ]
+            });
+
+            expect(whatsappIds(display?.benefits ?? [])).toEqual(['whatsappDisplay']);
+        });
+    });
 });
