@@ -37,7 +37,7 @@
         "balanceAtLimit_one": "Usaste tu búsqueda con IA de este mes. Se renueva el {{date}}.",
         "balanceAtLimit_other": "Usaste tus {{limit}} búsquedas con IA de este mes. Se renuevan el {{date}}.",
         "balanceNone": "Tu plan actual no incluye búsquedas con IA.",
-        "balanceUpsell": "Con {{plan}} tenés más búsquedas con IA por mes.",
+        "balanceUpsell": "Con {{plan}} tenés más búsquedas con IA cada mes calendario.",
         "balanceUpsellCta": "Ver {{plan}}"
     },
     "placeholder": "Describí lo que buscás, ej: cabaña para 4 con pileta cerca del río",

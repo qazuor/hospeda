@@ -476,7 +476,7 @@
             "title": "Você atingiu o limite de galerias privadas ativas"
         },
         "max_ai_faq_draft_per_month": {
-            "title": "Limite mensal de rascunhos de FAQ com IA atingido"
+            "title": "Limite de rascunhos de FAQ com IA atingido neste mês calendário"
         },
         "max_free_visible_promotions": {
             "title": "Limite de promoções visíveis atingido"

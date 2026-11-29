@@ -209,7 +209,9 @@ describe('SearchChatPanel monthly quota (HOS-2674)', () => {
 
             // Assert
             expect(
-                await screen.findByText('Con Fixture Gold tenés más búsquedas con IA por mes.')
+                await screen.findByText(
+                    'Con Fixture Gold tenés más búsquedas con IA cada mes calendario.'
+                )
             ).toBeTruthy();
             expect(screen.getByTestId('ai-quota-counter').getAttribute('data-state')).toBe(
                 'near-limit'

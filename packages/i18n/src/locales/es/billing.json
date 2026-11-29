@@ -476,7 +476,7 @@
             "title": "Llegaste al límite de galerías privadas activas"
         },
         "max_ai_faq_draft_per_month": {
-            "title": "Límite mensual de borradores de respuesta con IA alcanzado"
+            "title": "Alcanzaste el límite de borradores de respuesta con IA de este mes calendario"
         },
         "max_free_visible_promotions": {
             "title": "Límite de promociones visibles alcanzado"

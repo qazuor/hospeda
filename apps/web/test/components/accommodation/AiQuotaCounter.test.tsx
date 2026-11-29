@@ -77,7 +77,9 @@ describe('AiQuotaCounter', () => {
         expect(screen.getByTestId('ai-quota-counter').getAttribute('data-state')).toBe(
             'near-limit'
         );
-        expect(screen.getByText('Con Fixture Plan Gold tenés más consultas por mes.')).toBeTruthy();
+        expect(
+            screen.getByText('Con Fixture Plan Gold tenés más consultas cada mes calendario.')
+        ).toBeTruthy();
         const link = screen.getByRole('link', { name: 'Ver Fixture Plan Gold' });
         expect(link.getAttribute('href')).toBe(UPSELL.href);
     });

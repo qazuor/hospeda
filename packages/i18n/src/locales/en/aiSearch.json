@@ -37,7 +37,7 @@
         "balanceAtLimit_one": "You used your AI search for this month. It renews on {{date}}.",
         "balanceAtLimit_other": "You used all {{limit}} of your AI searches for this month. They renew on {{date}}.",
         "balanceNone": "Your current plan does not include AI searches.",
-        "balanceUpsell": "With {{plan}} you get more AI searches each month.",
+        "balanceUpsell": "With {{plan}} you get more AI searches each calendar month.",
         "balanceUpsellCta": "See {{plan}}"
     },
     "placeholder": "Describe what you're looking for, e.g. cabin for 4 with a pool near the river",

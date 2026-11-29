@@ -1202,7 +1202,7 @@
         "balanceAtLimit_one": "Você usou sua pergunta à IA deste mês. Ela renova em {{date}}.",
         "balanceAtLimit_other": "Você usou suas {{limit}} perguntas à IA deste mês. Elas renovam em {{date}}.",
         "balanceNone": "Seu plano atual não inclui perguntas à IA.",
-        "balanceUpsell": "Com {{plan}} você tem mais perguntas por mês.",
+        "balanceUpsell": "Com {{plan}} você tem mais perguntas a cada mês calendário.",
         "balanceUpsellCta": "Ver {{plan}}",
         "ownerLimitReached": "Esta ficha atingiu o limite de consultas de IA deste mês. Você pode escrever diretamente ao anfitrião pelo botão Enviar consulta.",
         "ownerLimitConsultCta": "Enviar consulta",
