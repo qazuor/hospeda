@@ -73,7 +73,7 @@ describe('getUsageByModel', () => {
     });
 
     describe('window resolution via year+month', () => {
-        it('should resolve year=2026, month=6 to the correct UTC month range', async () => {
+        it('should resolve year=2026, month=6 to the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByModel.mockResolvedValue([]);
 
@@ -86,8 +86,8 @@ describe('getUsageByModel', () => {
                 since: Date;
                 until: Date;
             };
-            expect(callArg.since.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.until.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.since.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
 
         it('should handle December year-rollover correctly', async () => {
@@ -99,7 +99,7 @@ describe('getUsageByModel', () => {
 
             // Assert
             const callArg = mockAggregateByModel.mock.calls[0][0] as { until: Date };
-            expect(callArg.until.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2027-01-01T03:00:00.000Z');
         });
     });
 
@@ -202,7 +202,7 @@ describe('getUsageByProvider', () => {
     });
 
     describe('window resolution via year+month', () => {
-        it('should resolve year=2026, month=6 to the correct UTC month range', async () => {
+        it('should resolve year=2026, month=6 to the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByProvider.mockResolvedValue([]);
 
@@ -214,8 +214,8 @@ describe('getUsageByProvider', () => {
                 since: Date;
                 until: Date;
             };
-            expect(callArg.since.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.until.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.since.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
     });
 
@@ -286,7 +286,7 @@ describe('getUsageByFeatureModel', () => {
     });
 
     describe('window resolution via year+month', () => {
-        it('should resolve year=2026, month=6 to the correct UTC month range', async () => {
+        it('should resolve year=2026, month=6 to the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByFeatureModel.mockResolvedValue([]);
 
@@ -298,8 +298,8 @@ describe('getUsageByFeatureModel', () => {
                 since: Date;
                 until: Date;
             };
-            expect(callArg.since.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.until.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.since.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
     });
 
@@ -519,8 +519,9 @@ describe('getDailyUsage', () => {
             expect(result[29]?.calls).toBe(2);
         });
 
-        it('should NOT emit July 1 when window is June (until is exclusive)', async () => {
-            // Arrange
+        it('should NOT emit July 1 when window is June (partial trailing bucket is dropped)', async () => {
+            // Arrange — the Argentina June window ends at 2026-07-01T03:00Z; the
+            // series keeps one row per calendar day of the month (HOS-2674 D-2b).
             mockAggregateDaily.mockResolvedValue([]);
 
             // Act

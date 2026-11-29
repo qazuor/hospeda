@@ -1073,6 +1073,9 @@ importers:
       '@repo/schemas':
         specifier: workspace:*
         version: link:../schemas
+      '@repo/utils':
+        specifier: workspace:*
+        version: link:../utils
       ai:
         specifier: ^6.0.315
         version: 6.0.315(zod@4.6.6)

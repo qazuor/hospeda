@@ -34,7 +34,7 @@ import {
     aggregateAiUsageByUser,
     aggregateAiUsageDaily
 } from '../../storage/index.js';
-import { getUtcMonthRange } from './month-range.js';
+import { getQuotaMonthRangeForYearMonth } from './month-range.js';
 
 // ---------------------------------------------------------------------------
 // getMonthlyUsage
@@ -121,14 +121,14 @@ export interface GetUsageByUserInput {
 }
 
 /**
- * Returns AI usage aggregated by user for the given calendar month (UTC).
+ * Returns AI usage aggregated by user for the given calendar month (Argentina time).
  *
  * The month window is computed as the half-open range `[monthStart, monthEnd)`
- * using UTC calendar boundaries.  Rows with `userId: null` represent
+ * using Argentina calendar boundaries (HOS-2674 D-2b).  Rows with `userId: null` represent
  * anonymised usage from deleted users.
  *
- * Decision (owner-approved 2026-06-04): the `year`/`month` parameters specify
- * a calendar-month UTC window — the caller (route/admin service) supplies
+ * Decision (owner, HOS-2674 D-2b): the `year`/`month` parameters specify
+ * an Argentina calendar-month window — the caller (route/admin service) supplies
  * these values from the request context.
  *
  * @param input - {@link GetUsageByUserInput}
@@ -144,7 +144,7 @@ export async function getUsageByUser(
     input: GetUsageByUserInput
 ): Promise<readonly AiUsageByUserRow[]> {
     const { year, month, feature } = input;
-    const { monthStart, monthEnd } = getUtcMonthRange({ year, month });
+    const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({ year, month });
 
     const rows = await aggregateAiUsageByUser({ monthStart, monthEnd, feature });
     return rows as readonly AiUsageByUserRow[];
@@ -174,13 +174,13 @@ export interface GetUsageByFeatureInput {
 }
 
 /**
- * Returns AI usage aggregated by feature for the given calendar month (UTC).
+ * Returns AI usage aggregated by feature for the given calendar month (Argentina time).
  *
  * The month window is computed as the half-open range `[monthStart, monthEnd)`
- * using UTC calendar boundaries.
+ * using Argentina calendar boundaries (HOS-2674 D-2b).
  *
- * Decision (owner-approved 2026-06-04): the `year`/`month` parameters specify
- * a calendar-month UTC window — the caller (route/admin service) supplies
+ * Decision (owner, HOS-2674 D-2b): the `year`/`month` parameters specify
+ * an Argentina calendar-month window — the caller (route/admin service) supplies
  * these values from the request context.
  *
  * @param input - {@link GetUsageByFeatureInput}
@@ -196,7 +196,7 @@ export async function getUsageByFeature(
     input: GetUsageByFeatureInput
 ): Promise<readonly AiUsageByFeatureRow[]> {
     const { year, month, userId } = input;
-    const { monthStart, monthEnd } = getUtcMonthRange({ year, month });
+    const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({ year, month });
 
     const rows = await aggregateAiUsageByFeature({ monthStart, monthEnd, userId });
     return rows as readonly AiUsageByFeatureRow[];
@@ -252,7 +252,7 @@ export interface GetUsageByModelInput {
 /**
  * Returns AI usage aggregated by model for the given window.
  *
- * When `year` and `month` are given, the window is the half-open UTC calendar
+ * When `year` and `month` are given, the window is the half-open Argentina calendar
  * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
  * those dates are used as-is.  The two modes are mutually exclusive — the
  * caller should provide one or the other.
@@ -327,7 +327,7 @@ export interface GetUsageByProviderInput {
 /**
  * Returns AI usage aggregated by provider for the given window.
  *
- * When `year` and `month` are given, the window is the half-open UTC calendar
+ * When `year` and `month` are given, the window is the half-open Argentina calendar
  * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
  * those dates are used as-is.
  *
@@ -395,7 +395,7 @@ export interface GetUsageByFeatureModelInput {
  * Each row represents one unique `(feature, model)` combination present in
  * the window, enabling direct cost comparison of models within a feature.
  *
- * When `year` and `month` are given, the window is the half-open UTC calendar
+ * When `year` and `month` are given, the window is the half-open Argentina calendar
  * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
  * those dates are used as-is.
  *
@@ -481,17 +481,22 @@ export interface GetDailyUsageInput {
  * always receive a **continuous day series** — no gaps.
  *
  * UTC off-by-one guard: the window boundaries are resolved exclusively via
- * {@link getUtcMonthRange} (when `year`+`month` is given) or the caller's
+ * {@link getQuotaMonthRangeForYearMonth} (when `year`+`month` is given) or the caller's
  * explicit `since`/`until` dates.  `since` is inclusive, `until` is exclusive.
- * Day iteration uses the same UTC epoch arithmetic as `getUtcMonthRange` to
+ * Day iteration uses the same UTC epoch arithmetic as `getQuotaMonthRangeForYearMonth` to
  * avoid boundary confusion.
  *
- * When `year` and `month` are given, the window is the half-open UTC calendar
+ * When `year` and `month` are given, the window is the half-open Argentina calendar
  * month `[monthStart, monthEnd)`.  When `since`/`until` are given directly,
  * those dates are used as-is.
  *
- * INVARIANT: `since` must be a UTC-midnight boundary (all current callers pass
- * either `year`+`month` or `YYYY-MM-DD` strings, which coerce to midnight). The
+ * HOS-2674 D-2b: a `year`+`month` window starts at 03:00Z on the 1st (Argentina
+ * midnight), so the first UTC-day bucket is partial and the series
+ * drops the trailing UTC bucket of the following 1st (its 00:00Z-03:00Z slice),
+ * so the series has one row per calendar day. Day labels stay UTC because the storage layer buckets with a UTC `date_trunc`.
+ *
+ * INVARIANT (explicit `since`): `since` must be a UTC-midnight boundary (callers
+ * passing `YYYY-MM-DD` strings coerce to midnight). The
  * zero-fill floors `since` to its UTC day, but the storage query filters with
  * the raw `since` (`gte(createdAt, since)`); a non-midnight `since` would make
  * the first zero-filled day under-report rows that fell before that time. Pass
@@ -540,7 +545,14 @@ export async function getDailyUsage(
         const sinceEpoch = resolvedWindow.since.getTime();
         // Align to the UTC day start (floor to midnight)
         const sinceDayStart = sinceEpoch - (sinceEpoch % MS_PER_DAY);
-        const untilEpoch = resolvedWindow.until.getTime();
+        const rawUntilEpoch = resolvedWindow.until.getTime();
+        // A `year`+`month` window ends at 03:00Z on the next 1st (Argentina
+        // midnight): keep one row per calendar day of the month by flooring the
+        // exclusive end to its UTC day, dropping the 00:00Z-03:00Z trailing bucket.
+        const untilEpoch =
+            input.year !== undefined && input.month !== undefined
+                ? rawUntilEpoch - (rawUntilEpoch % MS_PER_DAY)
+                : rawUntilEpoch;
 
         for (let dayEpoch = sinceDayStart; dayEpoch < untilEpoch; dayEpoch += MS_PER_DAY) {
             const dayDate = new Date(dayEpoch);
@@ -581,10 +593,10 @@ interface ResolvedWindow {
 }
 
 /**
- * Resolves a query window from either `year`+`month` (calendar-month UTC) or
+ * Resolves a query window from either `year`+`month` (Argentina calendar month) or
  * explicit `since`/`until` dates.
  *
- * When `year` and `month` are both provided, delegates to `getUtcMonthRange`
+ * When `year` and `month` are both provided, delegates to `getQuotaMonthRangeForYearMonth`
  * and returns `{ since: monthStart, until: monthEnd }`.
  * Otherwise, passes `since`/`until` through unchanged.
  *
@@ -597,7 +609,7 @@ function resolveWindow(input: {
     readonly until?: Date;
 }): ResolvedWindow {
     if (input.year !== undefined && input.month !== undefined) {
-        const { monthStart, monthEnd } = getUtcMonthRange({
+        const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({
             year: input.year,
             month: input.month
         });
@@ -615,8 +627,5 @@ function resolveWindow(input: {
  * @internal
  */
 function formatUtcDay(date: Date): string {
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return date.toISOString().slice(0, 10);
 }

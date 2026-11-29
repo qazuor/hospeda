@@ -349,16 +349,20 @@ export interface CountAiUsageForUserFeatureMonthInput {
      *   tourist's used quota to zero.
      */
     readonly keyedBy?: AiUsageQuotaKey;
-    /** AI feature to count (e.g. `'text_improve'`, `'chat'`). */
-    readonly feature: string;
     /**
-     * Inclusive start of the calendar-month window (UTC).
-     * Typically sourced from {@link getUtcMonthRange}.
+     * AI features summed into the count (`feature IN (...)`), e.g.
+     * `['text_improve']` or the three chat features of the tourist's single
+     * chat balance (HOS-2674 D-1). Non-empty by type.
+     */
+    readonly features: readonly [string, ...string[]];
+    /**
+     * Inclusive start of the calendar-month window.
+     * Typically sourced from `getQuotaMonthRange`.
      */
     readonly monthStart: Date;
     /**
-     * Exclusive end of the calendar-month window (UTC).
-     * Typically sourced from {@link getUtcMonthRange}.
+     * Exclusive end of the calendar-month window.
+     * Typically sourced from `getQuotaMonthRange`.
      */
     readonly monthEnd: Date;
     /**
@@ -382,7 +386,7 @@ export interface CountAiUsageForUserFeatureMonthInput {
  *
  * This is the lean call-count query used by the monthly quota enforcement
  * layer (SPEC-173 T-031).  It counts rows matching:
- *   `user_id = userId AND feature = feature AND created_at IN [monthStart, monthEnd)`
+ *   `user_id = userId AND feature IN features AND created_at IN [monthStart, monthEnd)`
  *   AND `status IN statuses`.
  *
  * **Decision (owner-approved T-031)**: only calls that delivered value count
@@ -401,9 +405,9 @@ export interface CountAiUsageForUserFeatureMonthInput {
  * ```ts
  * const n = await countAiUsageForUserFeatureMonth({
  *   userId: 'abc-123',
- *   feature: 'text_improve',
- *   monthStart: new Date('2026-06-01T00:00:00Z'),
- *   monthEnd:   new Date('2026-07-01T00:00:00Z'),
+ *   features: ['text_improve'],
+ *   monthStart: new Date('2026-06-01T03:00:00Z'),
+ *   monthEnd:   new Date('2026-07-01T03:00:00Z'),
  *   statuses: ['success', 'fallback'],
  * });
  * // n === 7
@@ -412,13 +416,13 @@ export interface CountAiUsageForUserFeatureMonthInput {
 export async function countAiUsageForUserFeatureMonth(
     input: CountAiUsageForUserFeatureMonthInput
 ): Promise<number> {
-    const { userId, feature, monthStart, monthEnd, statuses, tx } = input;
+    const { userId, features, monthStart, monthEnd, statuses, tx } = input;
     const keyedBy: AiUsageQuotaKey = input.keyedBy ?? 'user';
     const db = tx ?? getDb();
 
     // Build base conditions using the shared helper. The user filter is added
     // below, on the column `keyedBy` names (HOS-2095).
-    const baseConditions = buildConditions({ since: monthStart, until: monthEnd, feature });
+    const baseConditions = buildConditions({ since: monthStart, until: monthEnd });
 
     // HOS-2095 cutover: before `consumer_user_id` existed, the listing chat
     // recorded the consumer as a SEPARATE row keyed by `user_id`. Those legacy
@@ -452,7 +456,12 @@ export async function countAiUsageForUserFeatureMonth(
     const placeholders = statuses.map((s) => sql`${s}`);
     const statusCondition = sql`${aiUsage.status} IN (${sql.join(placeholders, sql`, `)})`;
 
-    const allConditions = [...baseConditions, userCondition, statusCondition];
+    // `feature IN (...)` (HOS-2674 D-1): one feature or several, same join
+    // pattern as the statuses above. Both quota indexes serve it as a range scan.
+    const featurePlaceholders = features.map((f) => sql`${f}`);
+    const featureCondition = sql`${aiUsage.feature} IN (${sql.join(featurePlaceholders, sql`, `)})`;
+
+    const allConditions = [...baseConditions, userCondition, statusCondition, featureCondition];
 
     const [row] = await db
         .select({ total: count(aiUsage.id) })
