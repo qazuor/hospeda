@@ -772,7 +772,6 @@
         "trialSummary": {
             "title": "Your free {{vertical}} trial",
             "endedTitle": "Your free {{vertical}} trial has ended",
-            "endedConverted": "You now have your plan.",
             "endedExpired": "End date: {{end}}.",
             "activePlanMessage": "When your trial ends, your listing will no longer be visible. Choose a plan to keep it published.",
             "endedPlanMessage": "Choose a plan to publish again.",
@@ -902,7 +901,7 @@
                 "MANUAL": "You can't change plans while you have a payment pending. Get your subscription up to date by paying your installment; once your subscription is up to date, you'll be able to make changes to your plan."
             },
             "paidAfterCancellation": "Your payment went through and you have service until {{date}}; your subscription was already cancelled, so it does not renew: if you want to continue, subscribe again.",
-            "paidAfterCancellationAddons": "The extras you paid for every month with this subscription also stopped being charged: you keep seeing them until {{date}}.",
+            "paidAfterCancellationAddons": "The automatically billed extras on this subscription also stopped being charged: you keep seeing them until {{date}}.",
             "deferredCourtesy_one": "You have 1 month left, which starts running when you complete the payment.",
             "deferredCourtesy_other": "You have {{count}} months left, which start running when you complete the payment.",
             "pendingAuthorizationTodo": "You still need to authorize the payment in Mercado Pago to activate your plan. Until you do, this subscription gives no service.",
@@ -914,13 +913,13 @@
                 "GRACE_PERIOD": "Payment pending",
                 "PAUSED": "Paused",
                 "SUSPENDED": "Suspended",
-                "CANCEL_SCHEDULED": "Ending soon",
+                "CANCEL_SCHEDULED": "Cancelled",
                 "NOT_RENEWING": "Not renewing",
                 "COURTESY": "Gift",
                 "PERMANENT_GRANT": "Permanent access"
             },
             "loadError": "We could not read your subscriptions. Reload the page.",
-            "scheduledUntil": "Your plan ends on {{date}}. We will not charge you again.",
+            "scheduledUntil": "Your plan ends on {{date}} and does not renew.",
             "grace": "We could not charge your installment. If you change the card you pay with on Mercado Pago, the charge is retried right away; we cannot promise it will go through. If it does not go through before {{date}}, your subscription is suspended and you will have to subscribe again.",
             "vertical": {
                 "accommodation": "Accommodation",
@@ -933,7 +932,6 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Next charge: {{date}}, for {{amount}}.",
             "nextChargeDiscounted": "Next payment: {{amount}} on {{date}}, with your discount.",
-            "discountEnds": "The discount lasts until {{date}}.",
             "listPrice": "Regular price: {{amount}} {{cycle}}",
             "help": {
                 "title": "Need help?",
@@ -949,7 +947,7 @@
             "suspendedEnds": "If you confirm, the subscription ends today: it was suspended, so there is no paid period left to keep.",
             "graceEnds": "If you confirm, the service ends today: you lose the service the grace period was giving you until {{date}}. In exchange, we will not claim the installment we could not charge.",
             "noMoreCharges": "You will not be charged again. Our email arrives first; then Mercado Pago may send one about the cancellation.",
-            "addonsTitle": "These extras you pay for every month are cancelled with your subscription:",
+            "addonsTitle": "These automatically billed extras are cancelled with your subscription:",
             "addon": {
                 "CHARGE_CUT_TODAY": "{{name}}: {{price}} {{cycle}}. Its charge stops today and you keep seeing it until {{date}}.",
                 "AT_SERVICE_END": "{{name}}: {{price}} {{cycle}}. It is awaiting authorization or has a pending charge: it turns off on {{date}}, when the service ends.",

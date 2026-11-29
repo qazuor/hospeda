@@ -772,7 +772,6 @@
         "trialSummary": {
             "title": "Tu prueba gratis de {{vertical}}",
             "endedTitle": "Tu prueba gratis de {{vertical}} terminó",
-            "endedConverted": "Ya tenés tu plan.",
             "endedExpired": "Fecha de finalización: {{end}}.",
             "activePlanMessage": "Cuando termine la prueba, tu ficha deja de verse. Elegí un plan para que siga publicada.",
             "endedPlanMessage": "Elegí un plan para volver a publicar.",
@@ -902,7 +901,7 @@
                 "MANUAL": "No podés cambiar de plan mientras tengas un pago pendiente. Regularizalo pagando tu cuota y, con la suscripción al día, vas a poder hacer cambios en tu plan."
             },
             "paidAfterCancellation": "Tu pago entró y tenés servicio hasta el {{date}}; tu suscripción ya estaba cancelada, así que no se renueva: si querés seguir, volvé a suscribirte.",
-            "paidAfterCancellationAddons": "Los extras que pagabas todos los meses con esta suscripción también dejaron de cobrarse: los seguís viendo hasta el {{date}}.",
+            "paidAfterCancellationAddons": "Los extras con cobro automático de esta suscripción también dejaron de cobrarse: los seguís viendo hasta el {{date}}.",
             "deferredCourtesy_one": "Te queda 1 mes, que empieza a correr cuando completes el pago.",
             "deferredCourtesy_other": "Te quedan {{count}} meses, que empiezan a correr cuando completes el pago.",
             "pendingAuthorizationTodo": "Falta que autorices el pago en Mercado Pago para activar tu plan. Hasta que lo hagas, esta suscripción no da servicio.",
@@ -914,13 +913,13 @@
                 "GRACE_PERIOD": "Pago pendiente",
                 "PAUSED": "Pausada",
                 "SUSPENDED": "Suspendida",
-                "CANCEL_SCHEDULED": "Termina pronto",
+                "CANCEL_SCHEDULED": "Dada de baja",
                 "NOT_RENEWING": "No se renueva",
                 "COURTESY": "Regalo",
                 "PERMANENT_GRANT": "Acceso permanente"
             },
             "loadError": "No pudimos leer tus suscripciones. Recargá la página.",
-            "scheduledUntil": "Tu plan termina el {{date}}. No te vamos a cobrar más.",
+            "scheduledUntil": "Tu plan termina el {{date}} y no se renueva.",
             "grace": "No pudimos cobrar tu cuota. Si cambiás la tarjeta con la que pagás en Mercado Pago, el cobro se vuelve a intentar en el momento; no podemos asegurarte que entre. Si el cobro no entra antes del {{date}}, tu suscripción se suspende y vas a tener que volver a suscribirte.",
             "vertical": {
                 "accommodation": "Alojamiento",
@@ -933,7 +932,6 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Próximo cobro: {{date}}, por {{amount}}.",
             "nextChargeDiscounted": "Próximo pago: {{amount}} el {{date}}, con tu descuento.",
-            "discountEnds": "El descuento dura hasta el {{date}}.",
             "listPrice": "Precio normal: {{amount}} {{cycle}}",
             "help": {
                 "title": "¿Necesitás ayuda?",
@@ -949,7 +947,7 @@
             "suspendedEnds": "Si confirmás, la suscripción termina hoy: estaba suspendida, así que no queda período pagado que sostener.",
             "graceEnds": "Si confirmás, el servicio termina hoy: perdés el servicio que el período de gracia te daba hasta el {{date}}. A cambio, no te reclamamos la cuota que no se pudo cobrar.",
             "noMoreCharges": "No se te va a volver a cobrar. Primero te llega nuestro correo; después puede llegarte uno de Mercado Pago avisando la cancelación.",
-            "addonsTitle": "Estos extras que pagás todos los meses se cancelan con tu suscripción:",
+            "addonsTitle": "Estos extras con cobro automático se cancelan con tu suscripción:",
             "addon": {
                 "CHARGE_CUT_TODAY": "{{name}}: {{price}} {{cycle}}. Su cobro se corta hoy y lo seguís viendo hasta el {{date}}.",
                 "AT_SERVICE_END": "{{name}}: {{price}} {{cycle}}. Está esperando autorización o tiene un cobro pendiente: se apaga el {{date}}, con el fin del servicio.",

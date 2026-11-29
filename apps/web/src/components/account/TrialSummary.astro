@@ -93,8 +93,7 @@ const views = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
 			.map(([origin, key]) => tPlural(key, state.origins[origin], { count: state.origins[origin] }))
 			.join(', ');
 		const start = state.startedAt ? formatNoticeInstant({ iso: state.startedAt, locale }) : null;
-		const endInstant = state.endsAt;
-	const end = endInstant ? formatNoticeInstant({ iso: endInstant, locale }) : null;
+		const end = state.endsAt ? formatNoticeInstant({ iso: state.endsAt, locale }) : null;
 		return [{
 			vertical,
 			state: 'running' as const,

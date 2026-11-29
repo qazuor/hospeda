@@ -772,7 +772,6 @@
         "trialSummary": {
             "title": "Seu teste grátis de {{vertical}}",
             "endedTitle": "Seu teste grátis de {{vertical}} terminou",
-            "endedConverted": "Agora você tem seu plano.",
             "endedExpired": "Data de término: {{end}}.",
             "activePlanMessage": "Quando seu teste terminar, seu anúncio deixará de aparecer. Escolha um plano para mantê-lo publicado.",
             "endedPlanMessage": "Escolha um plano para publicar novamente.",
@@ -902,7 +901,7 @@
                 "MANUAL": "Você não pode mudar de plano enquanto tiver um pagamento pendente. Regularize sua assinatura pagando sua parcela; quando a assinatura estiver em dia, você poderá fazer alterações no seu plano."
             },
             "paidAfterCancellation": "Seu pagamento entrou e você tem serviço até {{date}}; sua assinatura já estava cancelada, então ela não é renovada: se quiser continuar, assine de novo.",
-            "paidAfterCancellationAddons": "Os extras que você pagava todo mês com esta assinatura também deixaram de ser cobrados: você continua vendo-os até {{date}}.",
+            "paidAfterCancellationAddons": "Os extras com cobrança automática desta assinatura também deixaram de ser cobrados: você continua vendo-os até {{date}}.",
             "deferredCourtesy_one": "Você tem 1 mês restante, que começa a contar quando você concluir o pagamento.",
             "deferredCourtesy_other": "Você tem {{count}} meses restantes, que começam a contar quando você concluir o pagamento.",
             "pendingAuthorizationTodo": "Falta você autorizar o pagamento no Mercado Pago para ativar seu plano. Até lá, esta assinatura não dá serviço.",
@@ -914,13 +913,13 @@
                 "GRACE_PERIOD": "Pagamento pendente",
                 "PAUSED": "Pausada",
                 "SUSPENDED": "Suspensa",
-                "CANCEL_SCHEDULED": "Termina em breve",
+                "CANCEL_SCHEDULED": "Cancelada",
                 "NOT_RENEWING": "Não será renovada",
                 "COURTESY": "Presente",
                 "PERMANENT_GRANT": "Acesso permanente"
             },
             "loadError": "Não conseguimos ler suas assinaturas. Recarregue a página.",
-            "scheduledUntil": "Seu plano termina em {{date}}. Não vamos cobrar você novamente.",
+            "scheduledUntil": "Seu plano termina em {{date}} e não será renovado.",
             "grace": "Não conseguimos cobrar sua parcela. Se você trocar o cartão com que paga no Mercado Pago, a cobrança é tentada de novo na hora; não podemos garantir que ela passe. Se a cobrança não passar antes de {{date}}, sua assinatura é suspensa e você vai ter que assinar de novo.",
             "vertical": {
                 "accommodation": "Hospedagem",
@@ -933,7 +932,6 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Próxima cobrança: {{date}}, no valor de {{amount}}.",
             "nextChargeDiscounted": "Próximo pagamento: {{amount}} em {{date}}, com o seu desconto.",
-            "discountEnds": "O desconto vale até {{date}}.",
             "listPrice": "Preço normal: {{amount}} {{cycle}}",
             "help": {
                 "title": "Precisa de ajuda?",
@@ -949,7 +947,7 @@
             "suspendedEnds": "Se você confirmar, a assinatura termina hoje: ela estava suspensa, então não resta período pago.",
             "graceEnds": "Se você confirmar, o serviço termina hoje: você perde o serviço que o período de carência lhe dava até {{date}}. Em troca, não cobramos a parcela que não conseguimos cobrar.",
             "noMoreCharges": "Você não será cobrado de novo. Primeiro chega o nosso e-mail; depois o Mercado Pago pode enviar um avisando o cancelamento.",
-            "addonsTitle": "Estes extras que você paga todo mês são cancelados com a sua assinatura:",
+            "addonsTitle": "Estes extras com cobrança automática são cancelados com a sua assinatura:",
             "addon": {
                 "CHARGE_CUT_TODAY": "{{name}}: {{price}} {{cycle}}. A cobrança para hoje e você continua vendo até {{date}}.",
                 "AT_SERVICE_END": "{{name}}: {{price}} {{cycle}}. Está aguardando autorização ou tem uma cobrança pendente: desliga em {{date}}, com o fim do serviço.",
