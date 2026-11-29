@@ -31,7 +31,7 @@ const TITLE = '# Hospeda';
 
 /** One-paragraph blockquote summary describing what Hospeda is. */
 const SUMMARY =
-    '> Hospeda es la plataforma para descubrir y reservar alojamientos turísticos en el Litoral de Entre Ríos, Argentina: desde cabañas y casas de campo hasta hoteles, con información turística de la región.';
+    '> Hospeda es la guía para descubrir alojamientos, lugares para comer y salir y experiencias en el Litoral de Entre Ríos, Argentina, con información turística de la región.';
 
 /**
  * The primary sections to surface in the index. `path` is appended to the

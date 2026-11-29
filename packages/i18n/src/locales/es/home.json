@@ -194,13 +194,11 @@
         "title": "Empresas e instituciones que confían y apoyan"
     },
     "page": {
-        "title": "Inicio",
-        "description": "Descubre alojamientos unicos en Concepcion del Uruguay y el Litoral argentino. Hoteles, cabanas, departamentos y mas."
+        "title": "Inicio"
     },
     "heroCarousel": {
         "accentSubtitle": "Descubri el Litoral",
         "headline": "Tu aventura empieza en la costa del Uruguay",
-        "subheadline": "Encontra alojamientos unicos en Concepcion del Uruguay y la region del Litoral argentino",
         "statsDestinations": "destinos",
         "statsAccommodations": "alojamientos",
         "phrases": {

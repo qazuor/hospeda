@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4869
+    {
+        id: '2026-11-29-admin-direct-emails',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Correos directos: mandá mails uno a uno con el diseño de Hospeda',
+            en: 'Direct emails: send one-to-one emails with the Hospeda design',
+            pt: 'E-mails diretos: envie e-mails individuais com o design da Hospeda'
+        },
+        body: {
+            es: 'En Marketing → Correos directos escribís un correo para una o varias direcciones, por ejemplo una propuesta comercial. Cada destinatario recibe su propio mensaje con el diseño de Hospeda, y las respuestas te llegan a vos. Antes de mandar ves la vista previa y podés hacer un envío de prueba. El historial muestra a quién le llegó, y podés guardar plantillas para reusar. Si alguien pide la baja desde el link del correo, no se le puede volver a escribir.',
+            en: 'In Marketing → Direct emails you write an email to one or more addresses, for example a business proposal. Each recipient gets their own message with the Hospeda design, and replies come to you. Before sending you see a preview and can send a test. The history shows who received it, and you can save templates to reuse. If someone opts out from the link in the email, they cannot be emailed again.',
+            pt: 'Em Marketing → E-mails diretos você escreve um e-mail para um ou mais endereços, por exemplo uma proposta comercial. Cada destinatário recebe sua própria mensagem com o design da Hospeda, e as respostas chegam para você. Antes de enviar você vê a pré-visualização e pode fazer um envio de teste. O histórico mostra quem recebeu, e você pode salvar modelos para reutilizar. Se alguém pedir o descadastro pelo link do e-mail, não poderá receber novos e-mails.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4867
     {
         id: '2026-11-28-listing-qr-own-page-sticker',
