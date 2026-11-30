@@ -19,11 +19,19 @@ describe('shared navigation selector', () => {
         expect(ids([])).toContain('dashboard');
     });
     it.each([
+        [P.OWNER_PROMOTION_VIEW_OWN],
+        [P.HOST_TRADE_VIEW]
+    ] as const)('keeps a non-host with only %s out of the host group', (permission) => {
+        expect(nav([permission]).some((group) => group.id === 'anfitrion')).toBe(false);
+    });
+    it.each([
         [P.OWNER_PROMOTION_VIEW_OWN, 'promotions'],
         [P.HOST_TRADE_VIEW, 'providerDirectory']
-    ] as const)('admits independently granted %s without create', (permission, id) => {
-        const host = nav([permission]).find((group) => group.id === 'anfitrion');
-        expect(host?.items.map((item) => item.id)).toEqual([id]);
+    ] as const)('admits %s to a host together with host access', (permission, id) => {
+        const host = nav([P.ACCOMMODATION_CREATE, permission]).find(
+            (group) => group.id === 'anfitrion'
+        );
+        expect(host?.items.map((item) => item.id)).toContain(id);
     });
     it('does not give the owner inbox to a bare CONVERSATION_VIEW_OWN grant (accommodations only)', () => {
         expect(ids([P.CONVERSATION_VIEW_OWN])).not.toContain('ownerMessages');
