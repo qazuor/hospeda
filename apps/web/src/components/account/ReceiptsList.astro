@@ -75,7 +75,7 @@ const amountOf = (receipt: OwnReceipt) =>
                             aria-label={`${t('account.subscription.receipts.viewLabel', undefined, { number: receipt.receiptNumber })} ${t('account.ui.opensInNewTab')}`}
                             data-testid="receipt-view"
                         >{t('account.subscription.receipts.view')}</LinkButton>
-                        <ReceiptDownloadButton client:visible receiptId={receipt.id} receiptNumber={receipt.receiptNumber} locale={locale} />
+                        <ReceiptDownloadButton client:idle receiptId={receipt.id} receiptNumber={receipt.receiptNumber} locale={locale} />
                     </div>
                 </li>
             ))}

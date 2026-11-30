@@ -36,14 +36,19 @@ const title = t('account.pages.subscription.title', 'Suscripción');
 const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
 
 // A failed read is shown as such, never as «none» (HOS-2566).
-let ownReceipts: readonly OwnReceipt[] | null = null;
-try {
-    const receiptsRead = await billingSubscriptionApi.listReceipts({ cookieHeader });
-    ownReceipts = receiptsRead.ok ? receiptsRead.data.receipts : null;
-} catch {
-    ownReceipts = null;
-}
-const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
+const readReceipts = async (): Promise<readonly OwnReceipt[] | null> => {
+    try {
+        const receiptsRead = await billingSubscriptionApi.listReceipts({ cookieHeader });
+        return receiptsRead.ok ? receiptsRead.data.receipts : null;
+    } catch {
+        return null;
+    }
+};
+// Independent reads: run them together.
+const [ownReceipts, billingPresence] = await Promise.all([
+    readReceipts(),
+    hasBillingPresence({ userId: user.id, cookieHeader })
+]);
 ---
 
 <AccountLayout locale={locale} title={title} activeSection="suscripcion">

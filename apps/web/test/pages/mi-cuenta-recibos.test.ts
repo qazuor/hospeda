@@ -20,7 +20,7 @@ describe('«Recibos» tab page', () => {
         expect(recibos).toContain("t('account.pages.subscription.title'");
         expect(recibos).toContain('current="receipts"');
         expect(recibos).toContain('showAddons={billingPresence}');
-        expect(recibos).toContain('await hasBillingPresence({ userId: user.id, cookieHeader })');
+        expect(recibos).toContain('hasBillingPresence({ userId: user.id, cookieHeader })');
     });
 
     it('sends a visitor without a session to sign in and returns here afterwards', () => {
@@ -29,7 +29,7 @@ describe('«Recibos» tab page', () => {
 
     it('reads the list and tells a failed read apart from an empty one', () => {
         expect(recibos).toContain('billingSubscriptionApi.listReceipts({ cookieHeader })');
-        expect(recibos).toMatch(/catch \{\s*ownReceipts = null;/u);
+        expect(recibos).toMatch(/catch \{\s*return null;/u);
         expect(list).toContain('receipts === null');
         expect(list).toContain('<PageLoadError client:load');
         expect(list).toContain('receipts.length === 0');
@@ -51,9 +51,15 @@ describe('«Ver» and «Descargar» on each row', () => {
         expect(list).toContain('account.ui.opensInNewTab');
     });
 
-    it('mounts the download island lazily with the receipt id and number', () => {
-        expect(list).toContain('<ReceiptDownloadButton client:visible receiptId={receipt.id}');
+    it('mounts the download island on idle with the receipt id and number', () => {
+        expect(list).toContain('<ReceiptDownloadButton client:idle receiptId={receipt.id}');
         expect(list).toContain('receiptNumber={receipt.receiptNumber}');
+    });
+});
+
+describe('«Recibos» page reads', () => {
+    it('reads the list and the billing presence together', () => {
+        expect(recibos).toMatch(/Promise\.all\(\[\s*readReceipts\(\),\s*hasBillingPresence/u);
     });
 });
 
