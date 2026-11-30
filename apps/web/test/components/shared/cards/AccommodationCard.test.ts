@@ -218,20 +218,21 @@ describe('AccommodationCard.astro', () => {
             expect(styles).toContain('display: contents;');
         });
 
-        it('should raise the "Ver más" CTA above the compare overlay so it still navigates in compare mode', () => {
-            // The CompareCardSelect overlay (z-index: 5) covers the whole card
-            // <a> while compare mode is active. The CTA must sit above it so a
-            // click on "Ver más" reaches the card link and navigates to the
-            // detail page instead of toggling the compare selection.
+        it('has no visible CTA: the whole card is the link, named for screen readers', () => {
+            // Owner decision (30/11/2026): the «Ver alojamiento» button only
+            // repeated the whole-card link. The link stays — its ::after makes
+            // the card clickable — with the CTA text as sr-only content. In
+            // compare mode the overlay (z-index 5) now owns every click.
             const footer = readFileSync(
                 'src/components/shared/cards/CardPriceFooter.astro',
                 'utf8'
             );
-            const ctaRuleIndex = footer.indexOf('.card-price-footer__cta {');
-            expect(ctaRuleIndex).toBeGreaterThan(-1);
-            const ctaRule = footer.slice(ctaRuleIndex, footer.indexOf('}', ctaRuleIndex));
-            expect(ctaRule).toContain('position: relative;');
-            expect(ctaRule).toMatch(/z-index:\s*6/);
+            expect(footer).not.toContain('card-price-footer__cta');
+            expect(footer).not.toContain('ArrowRightIcon');
+            expect(footer).toMatch(
+                /<a href=\{href\} class="card-price-footer__link">\s*<span class="sr-only">\{cta\}/
+            );
+            expect(footer).toMatch(/\.card-price-footer__link::after \{[^}]*inset: 0/);
         });
     });
 
