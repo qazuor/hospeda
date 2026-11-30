@@ -31,26 +31,50 @@ describe('HOS-2714 pendingAuthorization on an own subscription', () => {
     it('accepts a row without the block, as every row did before', () => {
         expect(parse({}).success).toBe(true);
     });
-    it('accepts the stored link with the closing instant', () => {
-        const result = parse({
-            pendingAuthorization: {
-                checkoutUrl:
-                    'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=a',
-                windowEndsAt: '2026-11-17T12:00:00.000Z'
-            }
-        });
-        expect(result.success).toBe(true);
+    it('accepts every state with the stored link and the closing instant', () => {
+        for (const state of ['open', 'expired', 'preparing', 'unavailable']) {
+            const result = parse({
+                pendingAuthorization: {
+                    state,
+                    cancellable: true,
+                    checkoutUrl:
+                        'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=a',
+                    windowEndsAt: '2026-11-17T12:00:00.000Z'
+                }
+            });
+            expect(result.success).toBe(true);
+        }
     });
     it('accepts a withheld link', () => {
         expect(
-            parse({ pendingAuthorization: { checkoutUrl: null, windowEndsAt: null } }).success
+            parse({
+                pendingAuthorization: {
+                    state: 'preparing',
+                    cancellable: false,
+                    checkoutUrl: null,
+                    windowEndsAt: null
+                }
+            }).success
         ).toBe(true);
     });
     it('rejects a link that is not a URL', () => {
         expect(
-            parse({ pendingAuthorization: { checkoutUrl: 'not a url', windowEndsAt: null } })
-                .success
+            parse({
+                pendingAuthorization: {
+                    state: 'open',
+                    cancellable: true,
+                    checkoutUrl: 'not a url',
+                    windowEndsAt: null
+                }
+            }).success
         ).toBe(false);
+    });
+    it('rejects an unknown state and a block without cancellable', () => {
+        const base = { checkoutUrl: null, windowEndsAt: null };
+        expect(
+            parse({ pendingAuthorization: { ...base, state: 'weird', cancellable: true } }).success
+        ).toBe(false);
+        expect(parse({ pendingAuthorization: { ...base, state: 'open' } }).success).toBe(false);
     });
 });
 

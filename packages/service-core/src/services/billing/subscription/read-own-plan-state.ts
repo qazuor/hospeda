@@ -46,7 +46,10 @@ import { createCutExpectedAmountPolicy } from '../reconciliation/sweep/compariso
 import { computeCourtesyBalanceMonths } from './courtesy-balance';
 import { readOwnDeclinedSignupNotices } from './declined-signup-notices';
 import { PAID_AFTER_CANCELLATION_TEMPLATE } from './paid-after-cancellation-notice';
-import { readResumableCheckoutUrl } from './resolve-live-commitment';
+import {
+    readResumableCheckoutUrl,
+    resolvePendingAttemptCancellability
+} from './resolve-live-commitment';
 
 const logger = createLogger('read-own-subscriptions');
 const arsCurrencySchema = z.literal('ARS');
@@ -75,20 +78,22 @@ const SETTLED_STATUSES: readonly string[] = [
  */
 const UNSETTLED_STATUSES: readonly string[] = ['PENDING_AUTHORIZATION', 'CHARGE_DECLINED'];
 
-/** Whether a pending checkout's authorization window is still open at `now`. */
-function isAuthorizationWindowOpen(input: {
-    readonly windowEndsAt: Date | null;
-    readonly now: Date;
-}): boolean {
-    return input.windowEndsAt !== null && input.windowEndsAt > input.now;
+/** What the own-subscriptions read exposes for a `PENDING_AUTHORIZATION` row (HOS-2714). */
+export interface PendingAuthorizationBlock {
+    readonly state: 'open' | 'expired' | 'preparing' | 'unavailable';
+    readonly cancellable: boolean;
+    readonly checkoutUrl: string | null;
+    readonly windowEndsAt: string | null;
 }
 
 /**
- * The resumable-checkout block of a `PENDING_AUTHORIZATION` row (HOS-2714).
+ * Resolves, with the caller's injected clock, what a `PENDING_AUTHORIZATION` row offers.
  *
- * The stored, already sanitized link is offered only while the authorization window is open:
- * once it has closed the provider will not take the payment, so the link is withheld and the
- * page explains it instead. Nothing here calls the provider and nothing is written.
+ * `state` is decided in this order: a creation that has not completed is `preparing`; a closed
+ * window is `expired`; a stored, still-open link is `open`; anything else (rejected or unapplied
+ * creation, manual row, no stored window) is `unavailable`. The link is exposed only in `open`.
+ * `cancellable` is the predicate S40 itself runs on the row, so the page cannot offer a
+ * cancellation S40 refuses on those grounds. Nothing here calls the provider or writes.
  *
  * @param input.commitment - The row with its newest creation key and provider link, or null.
  * @param input.windowEndsAt - When the authorization window closes, when stored.
@@ -99,14 +104,26 @@ export function buildPendingAuthorization(input: {
     readonly commitment: LiveCommitment | null;
     readonly windowEndsAt: Date | null;
     readonly now: Date;
-}): { readonly checkoutUrl: string | null; readonly windowEndsAt: string | null } {
-    const open = isAuthorizationWindowOpen(input);
+}): PendingAuthorizationBlock {
+    const { commitment, windowEndsAt, now } = input;
+    const cancellable = commitment
+        ? resolvePendingAttemptCancellability({ commitment }).cancellable
+        : false;
+    const windowIso = windowEndsAt?.toISOString() ?? null;
+    const key = commitment?.idempotencyKey;
+    if (!commitment || !key || key.completedAt === null)
+        return { state: 'preparing', cancellable, checkoutUrl: null, windowEndsAt: windowIso };
+    if (windowEndsAt !== null && windowEndsAt <= now)
+        return { state: 'expired', cancellable, checkoutUrl: null, windowEndsAt: windowIso };
+    const checkoutUrl =
+        windowEndsAt !== null && commitment.subscription.paymentMethod !== 'MANUAL'
+            ? readResumableCheckoutUrl({ commitment })
+            : null;
     return {
-        checkoutUrl:
-            open && input.commitment
-                ? readResumableCheckoutUrl({ commitment: input.commitment })
-                : null,
-        windowEndsAt: input.windowEndsAt?.toISOString() ?? null
+        state: checkoutUrl ? 'open' : 'unavailable',
+        cancellable,
+        checkoutUrl,
+        windowEndsAt: windowIso
     };
 }
 
@@ -257,22 +274,21 @@ export async function readOwnSubscriptions(input: {
             })
         )
     );
-    // HOS-2714: a checkout waiting for authorization can be resumed from Mi suscripción. The
-    // stored link is offered only while the authorization window is still open: once it has
-    // closed the provider will not take the payment, and the page says so instead.
+    // HOS-2714: what a checkout waiting for authorization offers on Mi suscripción, resolved
+    // here with the injected clock (`now`) so the page never re-derives it.
     const pendingAuthorizationById = new Map(
         await Promise.all(
             rows
                 .filter((row) => row.status === 'PENDING_AUTHORIZATION')
                 .map(async (row) => {
-                    const windowEndsAt = row.subscription.authorizationWindowEndsAt;
-                    const open = isAuthorizationWindowOpen({ windowEndsAt, now });
-                    const commitment = open
-                        ? await findPendingAttemptById({ subscriptionId: row.id })
-                        : null;
+                    const commitment = await findPendingAttemptById({ subscriptionId: row.id });
                     return [
                         row.id,
-                        buildPendingAuthorization({ commitment, windowEndsAt, now })
+                        buildPendingAuthorization({
+                            commitment,
+                            windowEndsAt: row.subscription.authorizationWindowEndsAt,
+                            now
+                        })
                     ] as const;
                 })
         )

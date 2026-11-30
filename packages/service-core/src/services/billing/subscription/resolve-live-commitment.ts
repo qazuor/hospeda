@@ -107,6 +107,36 @@ export function readResumableCheckoutUrl(input: {
     return parsed.success ? parsed.data.checkoutUrl : null;
 }
 
+/** Why S40 cannot cancel a pending attempt, as the 409 `reason` it answers. */
+export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_ATTEMPT_IN_PROGRESS';
+
+/**
+ * The preconditions S40 (`cancelPendingAttempt`) checks on the row itself, before it reads the
+ * provider: a `PENDING_AUTHORIZATION` PRINCIPAL row (otherwise `COMMITMENT_TAKEN`) that has a
+ * provider link and a COMPLETED creation key (otherwise `PREVIOUS_ATTEMPT_IN_PROGRESS`).
+ *
+ * One predicate for S40 and for the own-subscriptions read (HOS-2714), so the page never offers
+ * a cancellation S40 would refuse on these grounds. It cannot see the one refusal that needs the
+ * provider (an authorization that is no longer `pending`/`cancelled`, e.g. a payment already
+ * being processed); that stays a 409 the client must handle.
+ *
+ * @param input.commitment - The row with its newest creation key and provider link.
+ * @returns The provider link when cancellable, else the refusal S40 answers.
+ */
+export function resolvePendingAttemptCancellability(input: { readonly commitment: LiveCommitment }):
+    | {
+          readonly cancellable: true;
+          readonly providerLink: NonNullable<LiveCommitment['providerLink']>;
+      }
+    | { readonly cancellable: false; readonly refusal: PendingAttemptCancellationRefusal } {
+    const { subscription, providerLink, idempotencyKey } = input.commitment;
+    if (subscription.status !== 'PENDING_AUTHORIZATION' || subscription.class !== 'PRINCIPAL')
+        return { cancellable: false, refusal: 'COMMITMENT_TAKEN' };
+    if (!providerLink || !idempotencyKey || idempotencyKey.completedAt === null)
+        return { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
+    return { cancellable: true, providerLink };
+}
+
 /** The today's 409 for an occupied commitment slot (H11). */
 export function commitmentTaken(commitment?: LiveCommitment): ServiceError {
     const takenBy: CommitmentTakenBy | undefined = commitment
