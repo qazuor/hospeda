@@ -102,6 +102,8 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
         '`PhotoCreditParts.url`, produced by `formatPhotoCredit`, which calls the sanitizer itself',
     'components/shared/ImageAttribution.astro#{credit.url}':
         'same `formatPhotoCredit` output as the lightbox above',
+    'lib/account/receipt-links.ts#objectUrl;':
+        'HOS-2713: a `blob:` URL created right there with `URL.createObjectURL` from the receipt PDF just fetched with the owner session, used only for a programmatic `download` click; no stored or user-supplied URL ever reaches it',
     'components/account/receipts/ReceiptViewer.client.tsx#{state.objectUrl}':
         'HOS-2566: a `blob:` URL the island itself creates with `URL.createObjectURL` from the receipt PDF it fetched with the owner session; no stored or user-supplied URL ever reaches it',
     'components/MapPlaceholder.astro#{mapsUrl}':
