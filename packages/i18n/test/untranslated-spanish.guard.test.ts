@@ -65,6 +65,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // and the add-on purchase steps).
     Plan: ['en'],
     Complementos: ['pt'],
+    // HOS-2713 receipts tab and billing-period selector: identical spelling in Brazilian Portuguese.
+    Recibos: ['pt'],
+    Anual: ['pt'],
+    Trimestral: ['pt'],
+    Semestral: ['pt'],
     // HOS-2655 cookie inventory: identical spelling in Brazilian Portuguese.
     '5 minutos': ['pt'],
     // HOS-2649 card labels: identical spelling in Brazilian Portuguese.
