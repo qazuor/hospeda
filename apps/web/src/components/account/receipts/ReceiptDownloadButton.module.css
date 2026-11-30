@@ -1,0 +1,12 @@
+/* ReceiptDownloadButton.module.css (HOS-2713). Tokens only. */
+
+.root {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.error {
+    color: var(--status-danger-fg);
+    font: var(--app-meta);
+}

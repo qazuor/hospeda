@@ -1,15 +1,17 @@
-import type { PricingSituationVertical } from '@repo/schemas';
+import type { BillingCycle, PricingSituationVertical } from '@repo/schemas';
 import { useState } from 'react';
 import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
+import type { PlanChangeOfferView, PlanChangePlan } from '@/lib/billing/plan-change-cards';
 import {
     loadPlanChangeChoices,
     type PlanChangeChoice,
     parsePayerEmail,
     submitPlanChange
 } from '@/lib/billing/plan-change-offer';
+import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
-import { Alert, Button, Field, OptionCard, OptionCardGrid, TextInput } from './ui';
+import { Alert, Button, Disclosure, Field, StatusPill, Tabs, TextInput } from './ui';
 
 /** Props for the owner-facing plan-change offer. */
 export interface PlanChangeOfferProps {
@@ -20,7 +22,7 @@ export interface PlanChangeOfferProps {
     readonly courtesyMonths?: number;
 }
 
-/** List other choices, confirm the consequences, and display the server outcome. */
+/** The «Cambiar de plan» offer: a period selector, one card per plan, then the confirmation. */
 export function PlanChangeOffer({
     subscriptionId,
     vertical,
@@ -32,7 +34,8 @@ export function PlanChangeOffer({
     const [state, setState] = useState<
         'closed' | 'loading' | 'choices' | 'confirm' | 'pending' | 'done' | 'error'
     >('closed');
-    const [choices, setChoices] = useState<readonly PlanChangeChoice[]>([]);
+    const [view, setView] = useState<PlanChangeOfferView | null>(null);
+    const [cycle, setCycle] = useState<BillingCycle>('monthly');
     const [selected, setSelected] = useState<PlanChangeChoice | null>(null);
     const [message, setMessage] = useState('');
     const [payerEmail, setPayerEmail] = useState('');
@@ -43,11 +46,12 @@ export function PlanChangeOffer({
     async function open() {
         setState('loading');
         const loaded = await loadPlanChangeChoices({ subscriptionId, vertical, locale });
-        if (!loaded) {
+        if (!loaded || loaded.view.cycles.length === 0) {
             setState('error');
             return;
         }
-        setChoices(loaded.choices);
+        setView(loaded.view);
+        setCycle(loaded.view.defaultCycle);
         setPayerEmail(loaded.declaredPayerEmail);
         setUsingRememberedEmail(loaded.payerEmailRemembered);
         setState('choices');
@@ -94,27 +98,39 @@ export function PlanChangeOffer({
             {state === 'loading' && (
                 <p aria-live="polite">{t('account.subscription.mine.planChange.loading')}</p>
             )}
-            {state === 'choices' && (
+            {state === 'choices' && view && (
                 <div className={styles.panel}>
                     <h4>{t('account.subscription.mine.planChange.heading')}</h4>
-                    <div
-                        data-testid="plan-change-options"
-                        className={styles.choices}
-                    >
-                        <OptionCardGrid>
-                            {choices.map((choice) => (
-                                <OptionCard
-                                    key={choice.id}
-                                    title={choice.label}
-                                    data-billing-option-id={choice.id}
-                                    onClick={() => {
-                                        setSelected(choice);
-                                        setState('confirm');
-                                    }}
-                                />
-                            ))}
-                        </OptionCardGrid>
-                    </div>
+                    <Tabs
+                        variant="segmented"
+                        ariaLabel={t('account.subscription.mine.planChange.periodAriaLabel')}
+                        value={cycle}
+                        onValueChange={(next) => setCycle(next as BillingCycle)}
+                        items={view.cycles.map((entry) => ({
+                            id: entry,
+                            label: t(`account.subscription.mine.planChange.period.${entry}`),
+                            panel:
+                                entry === cycle ? (
+                                    <div
+                                        data-testid="plan-change-options"
+                                        className={styles.cards}
+                                    >
+                                        {view.plans.map((plan) => (
+                                            <PlanCard
+                                                key={plan.slug}
+                                                plan={plan}
+                                                cycle={cycle}
+                                                locale={locale}
+                                                onChoose={(choice) => {
+                                                    setSelected(choice);
+                                                    setState('confirm');
+                                                }}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : null
+                        }))}
+                    />
                     <div className={styles.actions}>
                         <Button
                             variant="ghost"
@@ -226,5 +242,80 @@ export function PlanChangeOffer({
                 <p role="alert">{t('account.subscription.mine.planChange.error')}</p>
             )}
         </section>
+    );
+}
+
+/** One plan: name, price for the selected period, what it includes, and the choose action. */
+function PlanCard({
+    plan,
+    cycle,
+    locale,
+    onChoose
+}: {
+    readonly plan: PlanChangePlan;
+    readonly cycle: BillingCycle;
+    readonly locale: SupportedLocale;
+    readonly onChoose: (choice: PlanChangeChoice) => void;
+}) {
+    const { t } = createTranslations(locale);
+    const option = plan.options[cycle];
+    // A plan not sold in this period has no price to show: it does not get a card here.
+    if (!option) return null;
+    const cycleLabel = t(SIGNUP_CYCLE_LABEL_KEY[cycle]);
+    const seeAll = t('pricing.seeAll').replace('{count}', String(plan.hidden.length));
+    return (
+        <article
+            className={styles.card}
+            data-testid="plan-change-card"
+            data-plan-slug={plan.slug}
+            data-current={option.isCurrent ? 'true' : undefined}
+        >
+            <header className={styles.cardHeader}>
+                <h5 className={styles.cardName}>{plan.name}</h5>
+                {option.isCurrent && (
+                    <StatusPill tone="plan">
+                        {t('account.subscription.mine.planChange.currentPlan')}
+                    </StatusPill>
+                )}
+            </header>
+            <p className={styles.cardPrice}>
+                <strong data-testid="plan-change-price">{option.priceText}</strong>{' '}
+                <span>{cycleLabel}</span>
+            </p>
+            <p className={styles.cardIncludes}>{t('pricing.includesAll')}</p>
+            <PlanItems items={plan.visible} />
+            {plan.hidden.length > 0 && (
+                <Disclosure summary={seeAll}>
+                    <PlanItems items={plan.hidden} />
+                </Disclosure>
+            )}
+            {!option.isCurrent && (
+                <Button
+                    variant="secondary"
+                    size="md"
+                    data-billing-option-id={option.id}
+                    aria-label={t('account.subscription.mine.planChange.chooseLabel', undefined, {
+                        plan: plan.name,
+                        cycle: cycleLabel
+                    })}
+                    onClick={() => onChoose(option)}
+                >
+                    {t('account.subscription.mine.planChange.choose')}
+                </Button>
+            )}
+        </article>
+    );
+}
+
+/** The inclusion list of a card: a bullet per entitlement, a «name: value» line per limit. */
+function PlanItems({ items }: { readonly items: PlanChangePlan['visible'] }) {
+    return (
+        <ul className={styles.items}>
+            {items.map((item) => (
+                <li key={`${item.kind}-${item.id}`}>
+                    {item.kind === 'feature' ? item.label : item.text}
+                </li>
+            ))}
+        </ul>
     );
 }

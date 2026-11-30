@@ -90,7 +90,10 @@ describe('mi-cuenta/suscripcion touch-ups — HOS-2694', () => {
         for (const testId of ['receipts-list', 'subscription-help', 'subscription-help-whatsapp']) {
             expect(page + receipts).toContain(`data-testid="${testId}"`);
         }
-        expect(page).toContain('data-testid="receipt-section"');
+        // HOS-2713: the receipts live on the «Recibos» tab, not on this page.
+        expect(page).not.toContain('receipt-section');
+        expect(page).not.toContain('ReceiptsList');
+        expect(page).not.toContain('ReceiptViewer');
         expect(page).toContain('data-testid="trial-promo-redeem"');
         expect(subscriptions).toContain('data-testid="my-subscription"');
     });

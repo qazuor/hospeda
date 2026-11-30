@@ -1,7 +1,7 @@
 ---
 id: change-plan
 title: "Cambiar de plan"
-summary: "Cómo pasar a otro plan o frecuencia de cobro, cuándo rige el cambio y por qué a veces no se puede."
+summary: "Cómo pasar a otro plan o frecuencia de cobro, cuándo rige el cambio, por qué a veces no se puede y dónde ver o descargar tus recibos."
 audiences:
   - host
   - venue
@@ -21,6 +21,10 @@ keywords:
   - "bajar de plan"
   - "cancelar suscripcion"
   - "dar de baja la suscripcion"
+  - "recibo"
+  - "recibos"
+  - "comprobante"
+  - "descargar recibo"
 destinations:
   - kind: subscription
     label: "Suscripción"
@@ -41,18 +45,22 @@ related:
   - calendar
 covers:
   - "page:mi-cuenta/suscripcion"
+  - "page:mi-cuenta/recibos"
   - "page:planes/anfitriones"
   - "page:planes/comer-y-salir"
   - "page:planes/experiencias"
   - "file:apps/web/src/components/account/PlanChangeOffer.client.tsx"
 entryFor:
   - "page:mi-cuenta/suscripcion"
-reviewedAt: "2026-11-29"
+  - "page:mi-cuenta/recibos"
+reviewedAt: "2026-11-30"
 ---
 
 ## Qué podés hacer
 
 Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.
+
+Ver y descargar tus recibos de pago desde {{link:page:accountReceipts|la pestaña «Recibos»}} de {{link:subscription|Suscripción}}.
 
 Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.
 
@@ -60,19 +68,20 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 
 1. Entrá a «Suscripción». Ahí ves tus suscripciones, el estado de cada una y el resumen de tu prueba gratis.
 2. En la suscripción activa, tocá «Cambiar de plan».
-3. Elegí otro plan u otra frecuencia de cobro entre las opciones que se listan. Los importes los ves en esa lista y en la página de planes.
+3. Elegí el período arriba, «Mensual» o «Anual». Debajo ves una tarjeta por plan, con su precio para ese período y lo que incluye: los beneficios y los límites (si son muchos, «Ver todo lo que incluye» muestra el resto). Tu plan actual lleva la marca «Plan actual». Tocá «Elegir este plan» en el que quieras.
 4. Leé cómo funciona el cambio: si requiere autorización, vas a hacer el pago en Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.
 5. Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio».
 6. Si «Cambiar de plan» no aparece o el sitio dice que no se puede, te explica el motivo: un pago pendiente, la suscripción pausada, un cambio ya programado o que todavía no llegó la fecha en que podés cambiar.
-7. Para dejar de pagar, usá «Dar de baja» en la misma suscripción: se corta el cobro automático y seguís con el servicio hasta el final del período pago.
+7. Para ver o descargar un recibo, abrí la pestaña «Recibos», junto a «Plan» y «Complementos». Cada recibo muestra su fecha y su importe. «Ver» abre el PDF en otra pestaña del navegador y «Descargar» guarda el archivo, sin salir de la página. La pestaña «Recibos» también aparece si ya no tenés una suscripción activa pero tenés recibos de pagos anteriores.
+8. Para dejar de pagar, usá «Dar de baja» en la misma suscripción: se corta el cobro automático y seguís con el servicio hasta el final del período pago.
 
 ## Qué esperar
 
 - Si el cambio requiere autorización, hacés el pago en Mercado Pago y tu plan actual sigue hasta que autorices.
 - Si el cambio se programa, ves la fecha exacta desde la que rige.
 - Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.
-- Los importes se ven en la lista de opciones y en la página de planes.
-- Debajo de tus suscripciones, «Suscripción» lista tus recibos, cada uno con el botón «Ver recibo». El comprobante se abre en PDF solo con la cuenta que hizo el pago, y no es una factura.
+- Los importes se ven en cada tarjeta de plan y en la página de planes.
+- La pestaña «Recibos» lista tus recibos, del más reciente al más antiguo. El comprobante se abre o se descarga en PDF solo con la cuenta que hizo el pago, y no es una factura. Si todavía no hiciste ningún pago, la pestaña te avisa que no hay recibos; si no se pudo cargar la lista, te lo dice y podés reintentar.
 
 ## Qué NO esperar
 

@@ -858,6 +858,16 @@
                 "courtesyLost_other": "Você perde {{count}} meses de presente; pode continuar no mensal e mantê-los.",
                 "open": "Mudar de plano",
                 "heading": "Escolha outro plano",
+                "periodAriaLabel": "Período de cobrança",
+                "period": {
+                    "monthly": "Mensal",
+                    "quarterly": "Trimestral",
+                    "semiannual": "Semestral",
+                    "annual": "Anual"
+                },
+                "currentPlan": "Plano atual",
+                "choose": "Escolher este plano",
+                "chooseLabel": "Escolher o plano {{plan}}, {{cycle}}",
                 "choice": "{{plan}} · {{cycle}} · {{price}}",
                 "loading": "Carregando planos...",
                 "confirmHeading": "Como funciona a mudança",
@@ -1016,13 +1026,19 @@
         "tabs": {
             "ariaLabel": "Seções da assinatura",
             "plan": "Plano",
-            "addons": "Complementos"
+            "addons": "Complementos",
+            "receipts": "Recibos"
         },
         "receipts": {
             "title": "Seus comprovantes",
             "loadError": "Não conseguimos carregar seus recibos.",
             "number": "Comprovante n.º {{number}}",
-            "view": "Ver comprovante",
+            "view": "Ver",
+            "download": "Baixar",
+            "downloadLabel": "Baixar o comprovante n.º {{number}}",
+            "downloadError": "Não conseguimos baixar o comprovante. Tente novamente em instantes.",
+            "emptyTitle": "Você ainda não tem comprovantes",
+            "emptyDescription": "Quando você fizer um pagamento, o comprovante aparecerá aqui.",
             "viewLabel": "Ver o comprovante n.º {{number}}",
             "kindPlan": "Assinatura",
             "kindAddon": "Complemento",
@@ -1035,7 +1051,7 @@
                 "notFoundHint": "Confira se você entrou com a conta que fez o pagamento.",
                 "error": "Não conseguimos abrir o comprovante. Tente de novo em instantes.",
                 "retry": "Tentar novamente",
-                "back": "Voltar para Minha assinatura"
+                "back": "Voltar para Recibos"
             }
         }
     },

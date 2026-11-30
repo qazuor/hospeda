@@ -1001,7 +1001,7 @@
             "loading": "Loading active add-ons…",
             "empty": "You have no active add-ons.",
             "viewSubscriptions": "View subscriptions and add-ons",
-            "emptyPurchaseBelow": "You can add one below, on this same page.",
+            "emptyPurchaseBelow": "You can add add-ons right below.",
             "emptyNeedsActiveSubscription": "To add add-ons, your subscription has to be active.",
             "viewSubscription": "View my subscription",
             "loadError": "We could not load your active add-ons.",

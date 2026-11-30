@@ -118,6 +118,8 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
     }) {
         const article = articleFor(args.page, args.subscriptionId);
         await article.getByRole('button', { name: 'Cambiar de plan' }).click();
+        // HOS-2713: the offer shows one period at a time; it starts on the subscription's own.
+        if (args.cycleName === 'por año') await article.getByRole('tab', { name: 'Anual' }).click();
         const option = article.locator(`button[data-billing-option-id="${args.billingOptionId}"]`);
         await expect(
             option,
@@ -138,10 +140,19 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
                 maximumFractionDigits: amount % 100 === 0 ? 0 : 2
             }
         ).format(amount / 100)}`;
+        // HOS-2713: the choose button sits on the plan's card, which carries the price of the
+        // selected period. The card is found from the button itself, so the assertion does not
+        // depend on how the catalog name is rendered (i18n overrides the catalog name).
+        const priceText = selectedLabel.split(' · ')[2] ?? '';
+        const card = option.locator('xpath=ancestor::article[@data-testid="plan-change-card"]');
         await expect(
-            option,
-            `TEST:B8b:26 ${args.worldName}: complete plan option label.`
-        ).toHaveText(selectedLabel);
+            card,
+            `TEST:B8b:26 ${args.worldName}: the target plan has a card in the selected period.`
+        ).toHaveCount(1);
+        await expect(
+            card.getByTestId('plan-change-price'),
+            `TEST:B8b:26 ${args.worldName}: plan card shows its price.`
+        ).toHaveText(priceText);
         await option.click();
         const confirmation = article.getByTestId('plan-change-offer');
         await expect(

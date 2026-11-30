@@ -15,7 +15,8 @@
  * - If the API fails, the page falls back to the receipt viewer island inside
  *   the account layout, which retries from the browser and offers open/download.
  *
- * The receipts list on Mi Suscripción keeps its own viewer (HOS-2566).
+ * The receipts list (the «Recibos» tab, `../index.astro`) links here with «Ver»; this page is
+ * also where a failed direct open falls back to the viewer island (HOS-2566, HOS-2713).
  *
  * @route /{lang}/mi-cuenta/recibos/{receiptId}/
  * @rendering SSR (on-demand, auth-protected)
@@ -28,10 +29,10 @@ import { getAccountSectionLabel } from '@/lib/account-nav-model';
 import { ReceiptViewer } from '@/components/account/receipts/ReceiptViewer.client';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
-import { buildUrl } from '@/lib/urls';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
 import { openOwnReceiptPdf } from '@/lib/account/receipt-direct';
+import { buildReceiptsTabUrl } from '@/lib/account/receipt-links';
 
 export const prerender = false;
 
@@ -57,13 +58,16 @@ if (outcome.kind === 'notFound' || !receiptId) {
 }
 
 const title = t('account.subscription.receipts.page.title');
-const backHref = buildUrl({ locale, path: 'mi-cuenta/suscripcion' });
+const backHref = buildReceiptsTabUrl({ locale });
 ---
 
 <AccountLayout locale={locale} title={title} activeSection="suscripcion">
 	<PageHeader locale={locale} title={title} breadcrumbs={buildAccountBreadcrumbs({
 		t,
-		parents: [{ label: getAccountSectionLabel({ t, section: 'suscripcion' }), path: 'mi-cuenta/suscripcion' }],
+		parents: [
+			{ label: getAccountSectionLabel({ t, section: 'suscripcion' }), path: 'mi-cuenta/suscripcion' },
+			{ label: t('account.subscription.tabs.receipts'), path: 'mi-cuenta/recibos' }
+		],
 		current: title
 	})} />
 	<ReceiptViewer client:load locale={locale} receiptId={receiptId} backHref={backHref} />

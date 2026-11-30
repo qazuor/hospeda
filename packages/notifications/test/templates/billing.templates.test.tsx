@@ -129,7 +129,8 @@ describe('Billing Email Templates', () => {
 
             // Assert
             expect(html).toContain('Ver recibo');
-            expect(html).toContain('/es/mi-cuenta/suscripcion');
+            // HOS-2713: the button leads to the «Recibos» tab, where every receipt is listed.
+            expect(html).toContain('/es/mi-cuenta/recibos/');
         });
 
         it('renders the exact pesos amount without dividing by 100 (regression, HOS-839)', () => {

@@ -21,8 +21,8 @@ const catalog = {
             rank: 1,
             trialDays: 0,
             inheritsTouristVip: false,
-            entitlements: [],
-            limits: {},
+            entitlements: ['publish_accommodations'],
+            limits: { max_accommodations: 1 },
             billingOptions: [{ id: currentId, cycle: 'monthly', amount: 250000, currency: 'ARS' }]
         },
         {
@@ -35,8 +35,8 @@ const catalog = {
             rank: 2,
             trialDays: 0,
             inheritsTouristVip: false,
-            entitlements: [],
-            limits: {},
+            entitlements: ['publish_accommodations', 'edit_accommodation_info'],
+            limits: { max_accommodations: 5, max_photos_per_accommodation: 30 },
             billingOptions: [
                 { id: higherId, cycle: 'monthly', amount: 350050, currency: 'ARS' },
                 { id: lowerId, cycle: 'annual', amount: 3500000, currency: 'ARS' }
@@ -87,6 +87,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** Clicks the choose button of one billing option, switching period tab when it is not shown. */
+function clickOption(id: string) {
+    const find = () => document.querySelector(`button[data-billing-option-id="${id}"]`);
+    if (!find()) {
+        for (const tab of screen.getAllByRole('tab')) {
+            fireEvent.click(tab);
+            if (find()) break;
+        }
+    }
+    const button = find();
+    expect(button, `option ${id} is offered on some period`).not.toBeNull();
+    fireEvent.click(button as Element);
+}
+
 async function choose(id: string) {
     render(
         <PlanChangeOffer
@@ -97,14 +111,12 @@ async function choose(id: string) {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
     const list = await screen.findByTestId('plan-change-options');
-    const items = within(list).getAllByRole('button');
-    expect(items.map((item) => item.getAttribute('data-billing-option-id'))).toEqual([
-        higherId,
-        lowerId
-    ]);
-    expect(items[0]).toHaveTextContent(/Pro.*por mes.*3[.]500,50/u);
-    expect(items[1]).toHaveTextContent(/Pro.*por año.*35[.]000/u);
-    fireEvent.click(items.find((item) => item.getAttribute('data-billing-option-id') === id)!);
+    expect(
+        within(list)
+            .getAllByRole('button')
+            .map((item) => item.getAttribute('data-billing-option-id'))
+    ).toEqual([higherId]);
+    clickOption(id);
     // HOS-2218: a row without a declared email leaves the field empty; the payer declares one.
     const email = screen.getByTestId('plan-change-payer-email') as HTMLInputElement;
     if (!email.value) fireEvent.change(email, { target: { value: 'typed@example.test' } });
@@ -137,8 +149,8 @@ async function openConfirm({
         />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
-    const list = await screen.findByTestId('plan-change-options');
-    fireEvent.click(within(list).getAllByRole('button')[0]);
+    await screen.findByTestId('plan-change-options');
+    clickOption(higherId);
 }
 
 describe('HOS-2616 plan change shows the remembered-email note only on the fallback', () => {
@@ -176,8 +188,8 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
             />
         );
         fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
-        const list = await screen.findByTestId('plan-change-options');
-        fireEvent.click(within(list).getAllByRole('button')[0]);
+        await screen.findByTestId('plan-change-options');
+        clickOption(higherId);
         expect(screen.getByTestId('plan-change-promo-warning').textContent).toBe(
             'Si cambiás de plan, perdés tu promo: el importe nuevo no lleva el descuento y el código no se puede volver a canjear.'
         );
@@ -192,8 +204,8 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
             />
         );
         fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
-        const list = await screen.findByTestId('plan-change-options');
-        fireEvent.click(within(list).getAllByRole('button')[1]);
+        await screen.findByTestId('plan-change-options');
+        clickOption(lowerId);
         expect(screen.getByTestId('plan-change-courtesy-warning').textContent).toBe(
             'Perdés 2 meses de regalo; podés seguir en mensual y conservarlos.'
         );
@@ -234,9 +246,8 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
             />
         );
         fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
-        const list = await screen.findByTestId('plan-change-options');
-        const choice = within(list).getByText(/Pro.*por trimestre/u);
-        fireEvent.click(choice);
+        await screen.findByTestId('plan-change-options');
+        clickOption(quarterly);
         expect(screen.getByTestId('plan-change-courtesy-warning').textContent).toBe(
             'Perdés 1 mes de regalo; podés seguir en mensual y conservarlo.'
         );
@@ -470,8 +481,8 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
             />
         );
         fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
-        const list = await screen.findByTestId('plan-change-options');
-        fireEvent.click(within(list).getAllByRole('button')[0]!);
+        await screen.findByTestId('plan-change-options');
+        clickOption(higherId);
         return screen.getByTestId('plan-change-payer-email') as HTMLInputElement;
     }
 
@@ -499,7 +510,7 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
         );
         expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
     });
-    it('HOS-2599 toggles data-expanded and renders the plans as kit option cards', async () => {
+    it('HOS-2599 toggles data-expanded and renders one choose button per offered plan', async () => {
         render(
             <PlanChangeOffer
                 subscriptionId={subscriptionId}
@@ -512,11 +523,10 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
         const list = await screen.findByTestId('plan-change-options');
         expect(root).toHaveAttribute('data-expanded', 'true');
-        expect(list.querySelector('ul')).toBeNull();
-        const cards = within(list).getAllByRole('button');
-        expect(cards.length).toBeGreaterThan(0);
-        for (const card of cards) {
-            expect(card).toHaveAttribute('data-billing-option-id');
+        const buttons = within(list).getAllByRole('button');
+        expect(buttons.length).toBeGreaterThan(0);
+        for (const button of buttons) {
+            expect(button).toHaveAttribute('data-billing-option-id');
         }
     });
 
@@ -529,11 +539,129 @@ describe('HOS-2218 PlanChangeOffer payer email', () => {
             />
         );
         fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
-        const list = await screen.findByTestId('plan-change-options');
-        fireEvent.click(within(list).getAllByRole('button')[0]);
+        await screen.findByTestId('plan-change-options');
+        clickOption(higherId);
         const email = screen.getByTestId('plan-change-payer-email');
         const label = document.querySelector(`label[for="${email.id}"]`);
         expect(label).not.toBeNull();
         expect(email.getAttribute('aria-describedby')).toContain('-hint');
+    });
+});
+
+describe('HOS-2713 PlanChangeOffer plan cards', () => {
+    async function open() {
+        render(
+            <PlanChangeOffer
+                subscriptionId={subscriptionId}
+                vertical="accommodation"
+                locale="es"
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
+        return screen.findByTestId('plan-change-options');
+    }
+    const cardOf = (list: HTMLElement, slug: string) =>
+        list.querySelector(`[data-plan-slug="${slug}"]`) as HTMLElement;
+
+    it('offers a Mensual / Anual selector that starts on the period of the current plan', async () => {
+        await open();
+        const tabs = screen.getAllByRole('tab');
+        expect(tabs.map((tab) => tab.textContent)).toEqual(['Mensual', 'Anual']);
+        expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('shows one card per plan with the price of the selected period', async () => {
+        const list = await open();
+        const cards = within(list).getAllByTestId('plan-change-card');
+        expect(cards.map((card) => card.getAttribute('data-plan-slug'))).toEqual([
+            'owner-basico',
+            'owner-pro'
+        ]);
+        expect(cardOf(list, 'owner-pro')).toHaveTextContent(/Pro/u);
+        expect(cardOf(list, 'owner-pro')).toHaveTextContent(/3[.]500,50\s*por mes/u);
+        fireEvent.click(screen.getByRole('tab', { name: 'Anual' }));
+        const annual = await screen.findByTestId('plan-change-options');
+        // Only Pro is sold per year in the fixture; its card now carries the annual price.
+        expect(within(annual).getAllByTestId('plan-change-card')).toHaveLength(1);
+        expect(cardOf(annual, 'owner-pro')).toHaveTextContent(/35[.]000\s*por año/u);
+    });
+
+    it('lists what each plan includes from the catalog: entitlements and limits', async () => {
+        const list = await open();
+        const pro = cardOf(list, 'owner-pro');
+        expect(pro).toHaveTextContent('Alojamientos publicados: 5');
+        expect(pro).toHaveTextContent('Fotos por alojamiento: 30');
+        expect(pro).toHaveTextContent('Publicar alojamientos');
+        expect(pro).toHaveTextContent('Editar información del alojamiento');
+        const basico = cardOf(list, 'owner-basico');
+        expect(basico).toHaveTextContent('Alojamientos publicados: 1');
+        expect(basico).not.toHaveTextContent('Fotos por alojamiento');
+    });
+
+    it('marks the current plan and gives it no choose button', async () => {
+        const list = await open();
+        const basico = cardOf(list, 'owner-basico');
+        expect(basico).toHaveAttribute('data-current', 'true');
+        expect(basico).toHaveTextContent('Plan actual');
+        expect(within(basico).queryByRole('button')).toBeNull();
+        expect(within(cardOf(list, 'owner-pro')).getByRole('button')).toHaveAttribute(
+            'data-billing-option-id',
+            higherId
+        );
+    });
+
+    it('moves the extra inclusions behind a disclosure so the price and button stay up front', async () => {
+        const manyEntitlements = structuredClone(catalog);
+        manyEntitlements.plans[1].entitlements = [
+            'publish_accommodations',
+            'edit_accommodation_info',
+            'publish_venue',
+            'edit_venue_info'
+        ];
+        fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+            if (url.includes('/api/v1/public/plan-catalog'))
+                return response({ success: true, data: manyEntitlements });
+            return init?.method === 'GET'
+                ? response({
+                      success: true,
+                      data: { status: 'ACTIVE', billingOptionId: currentId }
+                  })
+                : response({ success: true, data: {} });
+        });
+        const list = await open();
+        const pro = cardOf(list, 'owner-pro');
+        // 2 limits + 4 entitlements = 6 items, 5 shown, 1 behind «Ver todo lo que incluye (1 más)».
+        expect(pro.querySelector('details')).not.toBeNull();
+        expect(pro).toHaveTextContent('Ver todo lo que incluye (1 más)');
+    });
+
+    it('keeps the confirmation step on the full plan, period and price line', async () => {
+        const list = await open();
+        fireEvent.click(within(cardOf(list, 'owner-pro')).getByRole('button'));
+        expect(screen.getByText(/Profesional · por mes · \$\s*3[.]500,50/u)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeInTheDocument();
+    });
+
+    it('shows the error state, not an empty tablist, when the catalog sells nothing', async () => {
+        fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+            if (url.includes('/api/v1/public/plan-catalog'))
+                return response({ success: true, data: { ...catalog, plans: [] } });
+            return init?.method === 'GET'
+                ? response({
+                      success: true,
+                      data: { status: 'ACTIVE', billingOptionId: currentId }
+                  })
+                : response({ success: true, data: {} });
+        });
+        render(
+            <PlanChangeOffer
+                subscriptionId={subscriptionId}
+                vertical="accommodation"
+                locale="es"
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(screen.queryByRole('tablist')).toBeNull();
     });
 });

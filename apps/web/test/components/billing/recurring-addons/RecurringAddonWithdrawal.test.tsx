@@ -204,9 +204,7 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
             />
         );
         expect(await screen.findByText('No tenés complementos activos.')).toBeInTheDocument();
-        expect(
-            screen.getByText('Podés agregar uno más abajo, en esta misma página.')
-        ).toBeInTheDocument();
+        expect(screen.getByText('Podés agregar complementos acá abajo.')).toBeInTheDocument();
         expect(screen.queryByRole('link')).toBeNull();
     });
 

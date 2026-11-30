@@ -1001,7 +1001,7 @@
             "loading": "Carregando complementos ativos…",
             "empty": "Você não tem complementos ativos.",
             "viewSubscriptions": "Ver assinaturas e complementos",
-            "emptyPurchaseBelow": "Você pode adicionar um logo abaixo, nesta mesma página.",
+            "emptyPurchaseBelow": "Você pode adicionar complementos logo abaixo.",
             "emptyNeedsActiveSubscription": "Para adicionar complementos, sua assinatura precisa estar ativa.",
             "viewSubscription": "Ver minha assinatura",
             "loadError": "Não foi possível carregar seus complementos ativos.",

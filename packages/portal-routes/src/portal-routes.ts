@@ -127,6 +127,8 @@ export const PORTAL_ROUTE_TEMPLATES = {
     accountNewsletter: 'mi-cuenta/newsletter',
     /** The partner's allies page. */
     accountAllies: 'mi-cuenta/aliados',
+    /** The «Recibos» tab of the subscription: the owner's payment receipts (HOS-2713). */
+    accountReceipts: 'mi-cuenta/recibos',
     /** Subscriber checkout. */
     checkout: 'suscriptores/checkout',
     /** Plans for subscribers. */
@@ -183,6 +185,7 @@ export const PORTAL_PAGE_LABELS = {
     accountPreferences: 'Abrir mis preferencias',
     accountNewsletter: 'Administrar el boletín',
     accountAllies: 'Ver mis aliados',
+    accountReceipts: 'Ver mis recibos',
     checkout: 'Ir al pago',
     subscriberPlans: 'Ver los planes de suscriptores',
     joinPartner: 'Sumarte como partner',

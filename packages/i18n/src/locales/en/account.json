@@ -858,6 +858,16 @@
                 "courtesyLost_other": "You lose {{count}} gift months; you can stay monthly and keep them.",
                 "open": "Change plan",
                 "heading": "Choose another plan",
+                "periodAriaLabel": "Billing period",
+                "period": {
+                    "monthly": "Monthly",
+                    "quarterly": "Quarterly",
+                    "semiannual": "Semiannual",
+                    "annual": "Annual"
+                },
+                "currentPlan": "Current plan",
+                "choose": "Choose this plan",
+                "chooseLabel": "Choose the {{plan}} plan, {{cycle}}",
                 "choice": "{{plan}} · {{cycle}} · {{price}}",
                 "loading": "Loading plans...",
                 "confirmHeading": "How the change works",
@@ -1016,13 +1026,19 @@
         "tabs": {
             "ariaLabel": "Subscription sections",
             "plan": "Plan",
-            "addons": "Add-ons"
+            "addons": "Add-ons",
+            "receipts": "Receipts"
         },
         "receipts": {
             "title": "Your receipts",
             "loadError": "We could not load your receipts.",
             "number": "Receipt no. {{number}}",
-            "view": "View receipt",
+            "view": "View",
+            "download": "Download",
+            "downloadLabel": "Download receipt no. {{number}}",
+            "downloadError": "We could not download the receipt. Try again in a moment.",
+            "emptyTitle": "You have no receipts yet",
+            "emptyDescription": "When you make a payment, its receipt appears here.",
             "viewLabel": "View receipt no. {{number}}",
             "kindPlan": "Subscription",
             "kindAddon": "Add-on",
@@ -1035,7 +1051,7 @@
                 "notFoundHint": "Check that you are signed in with the account that made the payment.",
                 "error": "We could not open the receipt. Please try again in a moment.",
                 "retry": "Try again",
-                "back": "Back to My subscription"
+                "back": "Back to Receipts"
             }
         }
     },
