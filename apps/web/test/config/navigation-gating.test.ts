@@ -19,19 +19,30 @@ describe('shared navigation selector', () => {
         expect(ids([])).toContain('dashboard');
     });
     it.each([
-        [P.CONVERSATION_VIEW_OWN, 'ownerMessages'],
         [P.OWNER_PROMOTION_VIEW_OWN, 'promotions'],
         [P.HOST_TRADE_VIEW, 'providerDirectory']
     ] as const)('admits independently granted %s without create', (permission, id) => {
         const host = nav([permission]).find((group) => group.id === 'anfitrion');
         expect(host?.items.map((item) => item.id)).toEqual([id]);
     });
+    it('does not give the owner inbox to a bare CONVERSATION_VIEW_OWN grant (accommodations only)', () => {
+        expect(ids([P.CONVERSATION_VIEW_OWN])).not.toContain('ownerMessages');
+        expect(
+            nav([P.CONVERSATION_VIEW_OWN, P.VENUE_EDIT_OWN]).map((group) => group.id)
+        ).not.toContain('anfitrion');
+    });
     it('does not infer inbox/directory/promotions authority from host eligibility', () => {
         expect(
             nav([P.ACCOMMODATION_CREATE])
                 .find((group) => group.id === 'anfitrion')
                 ?.items.map((item) => item.id)
-        ).toEqual(['hostDashboard', 'properties', 'receivedReviews', 'benefitUsages']);
+        ).toEqual([
+            'hostDashboard',
+            'properties',
+            'receivedReviews',
+            'ownerMessages',
+            'benefitUsages'
+        ]);
     });
     it.each([
         P.VENUE_EDIT_OWN,

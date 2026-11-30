@@ -45,7 +45,7 @@ describe('ACCOUNT_NAV_GROUPS (config shape)', () => {
         expect(anfitrion?.requiredPermission).toBeUndefined();
         expect(
             anfitrion?.items.find((item) => item.id === 'ownerMessages')?.requiredPermissions
-        ).toEqual(PUBLISHER_ACCESS.inbox.requiredPermissions);
+        ).toEqual(PUBLISHER_ACCESS.host.requiredPermissions);
         expect(venues?.requiredPermissions).toEqual(PUBLISHER_ACCESS.venue.requiredPermissions);
         expect(experiences?.requiredPermissions).toEqual(
             PUBLISHER_ACCESS.experience.requiredPermissions

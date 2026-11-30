@@ -255,8 +255,12 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 surfaces: FULL_SURFACES
             },
             {
+                // Owner inquiries exist only for accommodations
+                // (`conversations.accommodation_id` is the sole listing link), so
+                // the entry follows host eligibility, not the bare inbox grant that
+                // venue and experience owners also hold.
                 id: 'ownerMessages',
-                ...PUBLISHER_ACCESS.inbox,
+                ...PUBLISHER_ACCESS.host,
                 i18nKey: 'conversations.inbox.ownerInboxTitle',
                 href: 'mi-cuenta/consultas-propietario',
                 icon: ChatIcon,

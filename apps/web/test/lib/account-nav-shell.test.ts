@@ -2,7 +2,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { buildAccountNavModel } from '../../src/lib/account-nav-model';
 import { getActiveSectionKey } from '../../src/lib/account-nav-section';
-import { buildFullAccountMenu } from '../../src/lib/account-nav-shell';
+import { buildFullAccountMenu, buildShellNavModel } from '../../src/lib/account-nav-shell';
 
 const base = {
     roles: null,
@@ -150,5 +150,50 @@ describe('zone link copy and lone-vertical headers (HOS-2622 review)', () => {
         // Assert
         const host = full.groups.find((entry) => entry.group.id === 'anfitrion');
         expect(host?.suppressHeader).toBe(false);
+    });
+});
+
+describe('owner inquiries exist only for accommodations', () => {
+    const shellOf = ({ permissions }: { readonly permissions: readonly string[] }) => {
+        const input = { ...base, permissions };
+        const model = buildAccountNavModel(input);
+        const args = { ...input, groups: model.groups, doors: model.doors };
+        return {
+            model,
+            personal: buildShellNavModel(args),
+            full: buildFullAccountMenu(args)
+        };
+    };
+    const itemIds = (
+        groups: readonly { readonly items: readonly { readonly item: { readonly id: string } }[] }[]
+    ) => groups.flatMap((entry) => entry.items.map((it) => it.item.id));
+
+    it.each([
+        PermissionEnum.VENUE_EDIT_OWN,
+        PermissionEnum.EXPERIENCE_EDIT_OWN
+    ])('gives a non-host with CONVERSATION_VIEW_OWN and %s no inbox, host group or host zone link', (vertical) => {
+        const { model, personal, full } = shellOf({
+            permissions: [PermissionEnum.CONVERSATION_VIEW_OWN, vertical]
+        });
+        for (const groups of [model.groups, personal.groups, full.groups]) {
+            expect(itemIds(groups)).not.toContain('ownerMessages');
+            expect(groups.some((entry) => entry.group.id === 'anfitrion')).toBe(false);
+        }
+        expect(personal.zoneLinks.some((link) => link.id === 'anfitrion')).toBe(false);
+        expect(personal.zoneLinks.length).toBe(1);
+    });
+
+    it('keeps the inbox, the host group and the host zone link for a host', () => {
+        const { model, personal, full } = shellOf({
+            permissions: [
+                PermissionEnum.ACCOMMODATION_CREATE,
+                PermissionEnum.CONVERSATION_VIEW_OWN,
+                PermissionEnum.VENUE_EDIT_OWN
+            ]
+        });
+        expect(itemIds(model.groups)).toContain('ownerMessages');
+        expect(itemIds(full.groups)).toContain('ownerMessages');
+        const hostLink = personal.zoneLinks.find((link) => link.id === 'anfitrion');
+        expect(hostLink?.href).toContain('mi-cuenta/host-dashboard');
     });
 });
