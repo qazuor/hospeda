@@ -218,20 +218,21 @@ describe('AccommodationCard.astro', () => {
             expect(styles).toContain('display: contents;');
         });
 
-        it('should raise the "Ver más" CTA above the compare overlay so it still navigates in compare mode', () => {
-            // The CompareCardSelect overlay (z-index: 5) covers the whole card
-            // <a> while compare mode is active. The CTA must sit above it so a
-            // click on "Ver más" reaches the card link and navigates to the
-            // detail page instead of toggling the compare selection.
+        it('has no visible CTA: the whole card is the link, named for screen readers', () => {
+            // Owner decision (30/11/2026): the «Ver alojamiento» button only
+            // repeated the whole-card link. The link stays — its ::after makes
+            // the card clickable — with the CTA text as sr-only content. In
+            // compare mode the overlay (z-index 5) now owns every click.
             const footer = readFileSync(
                 'src/components/shared/cards/CardPriceFooter.astro',
                 'utf8'
             );
-            const ctaRuleIndex = footer.indexOf('.card-price-footer__cta {');
-            expect(ctaRuleIndex).toBeGreaterThan(-1);
-            const ctaRule = footer.slice(ctaRuleIndex, footer.indexOf('}', ctaRuleIndex));
-            expect(ctaRule).toContain('position: relative;');
-            expect(ctaRule).toMatch(/z-index:\s*6/);
+            expect(footer).not.toContain('card-price-footer__cta');
+            expect(footer).not.toContain('ArrowRightIcon');
+            expect(footer).toMatch(
+                /<a href=\{href\} class="card-price-footer__link">\s*<span class="sr-only">\{cta\}/
+            );
+            expect(footer).toMatch(/\.card-price-footer__link::after \{[^}]*inset: 0/);
         });
     });
 
@@ -462,5 +463,25 @@ describe('AccommodationCard.astro', () => {
         expect(content).not.toContain('CardPromotionPills');
         const rule = styles.slice(styles.indexOf('.acc-card__promo-badges {'));
         expect(rule.slice(0, rule.indexOf('}'))).toContain('position: absolute;');
+    });
+
+    it('keeps the featured badge and the promotion pills in one non-wrapping row', () => {
+        const row = src.slice(
+            src.indexOf('data-testid="accommodation-promo-badges"'),
+            src.indexOf('Wave separator')
+        );
+        expect(row).toContain('acc-card__featured-badge');
+        expect(row).toContain('<CardPromotionPills');
+        const rule = styles.slice(styles.indexOf('.acc-card__promo-badges {'));
+        expect(rule.slice(0, rule.indexOf('}'))).toContain('flex-wrap: nowrap;');
+        // The featured badge is no longer positioned on its own.
+        expect(styles).not.toMatch(/\.acc-card__featured-badge \{[^}]*position: absolute/);
+    });
+
+    it('shows only the VIP pill when a listing carries both promotions', () => {
+        const pills = readFileSync('src/components/shared/cards/CardPromotionPills.astro', 'utf8');
+        expect(pills).toContain('const showFree = badges.free && !plan;');
+        expect(pills).toContain('{showFree && (');
+        expect(pills).not.toContain('{badges.free && (');
     });
 });

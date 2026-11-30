@@ -1,13 +1,13 @@
 ---
 /**
- * Shared card footer: an optional metadata row, then the price on ONE line and
- * the call to action on the line below it.
+ * Shared card footer: an optional metadata row, then the price on ONE line.
  *
- * Price and CTA used to share a two-column row, which squeezed «Consultar
- * precio» into two lines and left priced and unpriced cards with different
- * footers. Stacked, both kinds take exactly one price line and one CTA line.
+ * There is no visible call to action: the whole card is the link (owner
+ * decision, 30/11/2026), so a «Ver alojamiento» button only repeated it and
+ * cost every card a line. The link stays, with its CTA text as screen-reader
+ * content — its `::after` is what makes the whole card clickable, and it is
+ * the card's single tab stop (the focus ring outlines the card).
  */
-import { ArrowRightIcon } from '@repo/icons';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 
 interface Props {
@@ -32,12 +32,11 @@ const { t } = createTranslations(locale);
             <strong class:list={['card-price-footer__amount', { 'card-price-footer__amount--on-request': !price }]}>{price || t('experience.priceOnRequest')}</strong>
             {price && unit && <small>{unit}</small>}
         </p>
-        {href ? (
+        {href && (
             <a href={href} class="card-price-footer__link">
-                <span class="card-price-footer__cta">{cta}<ArrowRightIcon size={14} aria-hidden="true" /></span>
-                {listingName && <span class="sr-only"> — {listingName}</span>}
+                <span class="sr-only">{cta}{listingName && ` — ${listingName}`}</span>
             </a>
-        ) : <span class="card-price-footer__cta">{cta}<ArrowRightIcon size={14} aria-hidden="true" /></span>}
+        )}
     </div>
 </footer>
 
@@ -53,7 +52,6 @@ const { t } = createTranslations(locale);
     .card-price-footer__body {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
         padding-block-start: 0.75rem;
         border-block-start: 1px solid var(--brand-primary-a15);
     }
@@ -77,25 +75,14 @@ const { t } = createTranslations(locale);
         line-height: 1.2;
         color: var(--core-foreground);
     }
-    .card-price-footer__amount--on-request { font-size: var(--text-lg); }
+    /* «Consultar precio» sits between the amount and its «Desde» / «/noche»
+       labels: present, but not shouting like a real price. */
+    .card-price-footer__amount--on-request {
+        font-family: var(--font-sans);
+        font-size: var(--text-body);
+        font-weight: 600;
+    }
     .card-price-footer__link { text-decoration: none; }
     .card-price-footer__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
     .card-price-footer__link:focus-visible::after { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-    .card-price-footer__cta {
-        position: relative;
-        z-index: 6;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.375rem;
-        min-block-size: 2.5rem;
-        /* Outlined, not filled: on the dark theme a brand tint behind the brand
-           text dropped it to 4.47:1 (axe needs 4.5:1). */
-        border: 1px solid var(--brand-primary-a35);
-        border-radius: var(--radius-pill);
-        color: var(--brand-primary);
-        font-weight: 600;
-        transition: border-color var(--duration-fast) ease;
-    }
-    .card-price-footer__link:hover .card-price-footer__cta { border-color: var(--brand-primary); }
 </style>
