@@ -143,6 +143,15 @@ const compareGatePlanNames = await getGatePlanNames({
 			)}
 
 
+			<!-- Promotion pills sit on the photo, not in the content column: in the
+			     column they pushed the name down on promo cards only, so names in a
+			     grid stopped lining up. -->
+			{(data.hasFreePromotion || data.hasVipPromotion) && (
+				<div class="acc-card__promo-badges" data-testid="accommodation-promo-badges">
+					<CardPromotionPills badges={resolvePromotionBadges(data)} locale={locale} />
+				</div>
+			)}
+
 			<!-- Wave separator -->
 			<div class="acc-card__wave" aria-hidden="true">
 				<svg viewBox="0 0 432 40" preserveAspectRatio="none" fill="var(--core-card, white)">
@@ -179,12 +188,6 @@ const compareGatePlanNames = await getGatePlanNames({
 					<span>{data.cityName ?? data.location.city}</span>
 				</div>
 			</div>
-
-			{(data.hasFreePromotion || data.hasVipPromotion) && (
-				<div class="acc-card__promo-badges" data-testid="accommodation-promo-badges">
-					<CardPromotionPills badges={resolvePromotionBadges(data)} locale={locale} />
-				</div>
-			)}
 
 			<!-- Name -->
 			<h3 class="acc-card__name">{data.name}</h3>
@@ -227,9 +230,10 @@ const compareGatePlanNames = await getGatePlanNames({
 			<CardPriceFooter locale={locale} href={detailUrl} listingName={data.name} price={formattedPrice} cta={t('account.recommendations.viewDetails')}
 				prefix={t('home.accommodations.price.from')} unit={t('home.accommodations.price.perNight')}>
 				<Fragment slot="meta">
-					{data.isVerified && <CardTooltip label={t('home.accommodations.badge.verified')} description={t('home.accommodations.badge.verified')}><CheckCircleIcon size={16} aria-hidden="true" /></CardTooltip>}
-					{data.hasAiChat && <CardTooltip label={t('home.accommodations.badge.aiChat')} description={t('home.accommodations.badge.aiChat')}><AskToAiIcon size={16} aria-hidden="true" /></CardTooltip>}
-					{(data.photoCount ?? 0) > 0 && <CardTooltip description={tPlural('common.photos', data.photoCount ?? 0)}><GalleryIcon size={16} aria-hidden="true" /><span class="sr-only">{tPlural('common.photos', data.photoCount ?? 0)}</span><span aria-hidden="true">{data.photoCount}</span></CardTooltip>}
+					{/* Each chip names what it is next to its icon; the hint explains it. */}
+					{data.isVerified && <CardTooltip class="acc-card__chip acc-card__chip--verified" description={t('home.accommodations.badge.verifiedHint')}><CheckCircleIcon size={14} aria-hidden="true" /><span>{t('home.accommodations.badge.verified')}</span></CardTooltip>}
+					{data.hasAiChat && <CardTooltip class="acc-card__chip" description={t('home.accommodations.badge.aiChatHint')}><AskToAiIcon size={14} aria-hidden="true" /><span>{t('home.accommodations.badge.aiChat')}</span></CardTooltip>}
+					{(data.photoCount ?? 0) > 0 && <CardTooltip class="acc-card__chip" description={t('home.accommodations.badge.photosHint')}><GalleryIcon size={14} aria-hidden="true" /><span>{tPlural('common.photos', data.photoCount ?? 0)}</span></CardTooltip>}
 				</Fragment>
 			</CardPriceFooter>
 		</div>

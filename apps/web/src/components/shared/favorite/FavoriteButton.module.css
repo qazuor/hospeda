@@ -55,17 +55,21 @@
     transform: scale(0.94);
 }
 
-/* --- Pressed / favorited state --- */
+/* --- Pressed / favorited state ---
+ * The red tint is layered OVER the card surface instead of replacing it: a
+ * bare translucent tint let the photo show through, and the favorited button
+ * lost the white disc that keeps it visible on a card image. */
 .button[aria-pressed="true"] {
     color: var(--destructive);
     border-color: var(--destructive-a35);
-    background-color: var(--destructive-a08);
+    background-color: var(--core-card);
+    background-image: linear-gradient(var(--destructive-a08), var(--destructive-a08));
 }
 
 .button[aria-pressed="true"]:hover {
     color: var(--destructive-l85);
     border-color: var(--destructive-a50);
-    background-color: var(--destructive-a12);
+    background-image: linear-gradient(var(--destructive-a12), var(--destructive-a12));
 }
 
 /* --- Variant: compact --- */

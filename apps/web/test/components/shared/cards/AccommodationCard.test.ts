@@ -374,13 +374,14 @@ describe('AccommodationCard.astro', () => {
             expect(footer).toMatch(/margin-block-start:\s*auto/);
         });
 
-        it('allows the consult label to wrap in narrow cards without widening the CTA row', () => {
+        it('gives the consult label its own full-width line instead of wrapping it beside the CTA', () => {
             const footer = readFileSync(
                 'src/components/shared/cards/CardPriceFooter.astro',
                 'utf8'
             );
-            expect(footer).toContain('minmax(0, 1fr)');
-            expect(footer).toContain("<strong>{price || t('experience.priceOnRequest')}</strong>");
+            expect(footer).toContain("{price || t('experience.priceOnRequest')}</strong>");
+            expect(footer).toContain("'card-price-footer__amount--on-request': !price");
+            expect(footer).toMatch(/\.card-price-footer__price \{[^}]*white-space: nowrap/);
         });
 
         it('styles the map sidebar consult label like the accommodation card', () => {
@@ -440,7 +441,26 @@ describe('AccommodationCard.astro', () => {
             src.indexOf('<CardPriceFooter'),
             src.indexOf('</CardPriceFooter>')
         );
-        expect(footer).toContain('class="sr-only">{tPlural(\'common.photos\'');
-        expect(footer).toContain('{data.photoCount}</span>');
+        expect(footer).toContain("<span>{tPlural('common.photos'");
+    });
+
+    it('labels every metadata chip with visible text instead of a bare icon', () => {
+        const meta = src.slice(src.indexOf('slot="meta"'), src.indexOf('</CardPriceFooter>'));
+        expect(meta).toContain("<span>{t('home.accommodations.badge.verified')}</span>");
+        expect(meta).toContain("<span>{t('home.accommodations.badge.aiChat')}</span>");
+        expect(meta.match(/class="acc-card__chip/g)).toHaveLength(3);
+        // The hint adds information instead of repeating the label.
+        expect(meta).toContain('badge.verifiedHint');
+        expect(meta).toContain('badge.aiChatHint');
+        expect(meta).toContain('badge.photosHint');
+    });
+
+    it('renders the promotion pills on the photo, not between the category row and the name', () => {
+        const imageArea = src.slice(src.indexOf('IMAGE AREA'), src.indexOf('CONTENT AREA'));
+        const content = src.slice(src.indexOf('CONTENT AREA'));
+        expect(imageArea).toContain('accommodation-promo-badges');
+        expect(content).not.toContain('CardPromotionPills');
+        const rule = styles.slice(styles.indexOf('.acc-card__promo-badges {'));
+        expect(rule.slice(0, rule.indexOf('}'))).toContain('position: absolute;');
     });
 });

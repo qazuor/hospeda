@@ -43,7 +43,10 @@
             "new": "Nuevo",
             "featured": "Destacado",
             "aiChat": "Chat IA",
-            "verified": "Verificado"
+            "verified": "Verificado",
+            "verifiedHint": "Hospeda verificó los datos de este alojamiento.",
+            "aiChatHint": "Preguntale a la IA sobre este alojamiento y recibí respuestas al instante.",
+            "photosHint": "Abrí la ficha para ver la galería completa."
         },
         "price": {
             "from": "Desde",

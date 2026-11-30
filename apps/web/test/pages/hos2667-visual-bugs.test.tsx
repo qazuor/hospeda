@@ -119,10 +119,16 @@ describe('HOS-2667 navigation and buttons', () => {
 describe('HOS-2667 cards', () => {
     const footer = source('components/shared/cards/CardPriceFooter.astro');
 
-    it('keeps the amount and its unit on one line and reserves room for both footers', () => {
+    it('keeps the price on one line, with the CTA on its own line below it', () => {
+        // Price and CTA used to share a two-column row, which broke «Consultar
+        // precio» into two lines. Stacked, priced and unpriced cards end alike.
         expect(footer).toContain('card-price-footer__amount');
-        expect(footer).toMatch(/\.card-price-footer__amount \{ display: flex; flex-wrap: wrap;/);
-        expect(footer).toMatch(/grid-template-rows: minmax\(2\.8rem, auto\) auto/);
+        expect(footer).toMatch(/\.card-price-footer__price \{[^}]*white-space: nowrap/);
+        expect(footer).toMatch(/\.card-price-footer__body \{[^}]*flex-direction: column/);
+        expect(footer).not.toContain('grid-template-columns');
+        expect(footer.indexOf('card-price-footer__price"')).toBeLessThan(
+            footer.indexOf('card-price-footer__link"')
+        );
     });
 
     it('keeps a promotion pill at its natural width and lets its row wrap', () => {
