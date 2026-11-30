@@ -866,8 +866,18 @@
                     "annual": "Annual"
                 },
                 "currentPlan": "Current plan",
-                "choose": "Choose this plan",
-                "chooseLabel": "Choose the {{plan}} plan, {{cycle}}",
+                "choose": "Change to this plan",
+                "chooseLabel": "Change to the {{plan}} plan, {{cycle}}",
+                "changePeriod": "Change billing period",
+                "changePeriodLabel": "Change the {{plan}} plan to {{period}} billing",
+                "currentPlanBilled": "Your current plan, billed {{period}}",
+                "confirmPeriodChange": "You are moving your {{plan}} plan to {{period}} billing. The plan stays the same; only how often you are charged changes.",
+                "periodAdverb": {
+                    "monthly": "monthly",
+                    "quarterly": "quarterly",
+                    "semiannual": "every six months",
+                    "annual": "annually"
+                },
                 "choice": "{{plan}} · {{cycle}} · {{price}}",
                 "loading": "Loading plans...",
                 "confirmHeading": "How the change works",
