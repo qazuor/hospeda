@@ -647,7 +647,7 @@ describe('HOS-2713 PlanChangeOffer plan cards', () => {
         );
         fireEvent.click(within(basico).getByRole('button'));
         expect(await screen.findByTestId('plan-change-period-notice')).toHaveTextContent(
-            'Vas a pasar tu plan Básico a cobro anualmente'
+            'Vas a pagar tu plan Básico anualmente'
         );
     });
 

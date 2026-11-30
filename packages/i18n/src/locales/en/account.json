@@ -869,9 +869,9 @@
                 "choose": "Change to this plan",
                 "chooseLabel": "Change to the {{plan}} plan, {{cycle}}",
                 "changePeriod": "Change billing period",
-                "changePeriodLabel": "Change the {{plan}} plan to {{period}} billing",
+                "changePeriodLabel": "Pay the {{plan}} plan {{period}}",
                 "currentPlanBilled": "Your current plan, billed {{period}}",
-                "confirmPeriodChange": "You are moving your {{plan}} plan to {{period}} billing. The plan stays the same; only how often you are charged changes.",
+                "confirmPeriodChange": "You will pay your {{plan}} plan {{period}}. The plan stays the same; only how often you are charged changes.",
                 "periodAdverb": {
                     "monthly": "monthly",
                     "quarterly": "quarterly",

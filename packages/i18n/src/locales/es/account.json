@@ -869,9 +869,9 @@
                 "choose": "Cambiar a este plan",
                 "chooseLabel": "Cambiar al plan {{plan}}, {{cycle}}",
                 "changePeriod": "Cambiar período de cobro",
-                "changePeriodLabel": "Cambiar el plan {{plan}} a cobro {{period}}",
+                "changePeriodLabel": "Pagar el plan {{plan}} {{period}}",
                 "currentPlanBilled": "Tu plan actual, cobrado {{period}}",
-                "confirmPeriodChange": "Vas a pasar tu plan {{plan}} a cobro {{period}}. El plan es el mismo; cambia solo cada cuánto se te cobra.",
+                "confirmPeriodChange": "Vas a pagar tu plan {{plan}} {{period}}. El plan es el mismo; cambia solo cada cuánto se te cobra.",
                 "periodAdverb": {
                     "monthly": "mensualmente",
                     "quarterly": "trimestralmente",
