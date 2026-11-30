@@ -900,6 +900,31 @@
             "deferredCourtesy_other": "Você tem {{count}} meses restantes, que começam a contar quando você concluir o pagamento.",
             "pendingAuthorizationTodo": "Falta você autorizar o pagamento no Mercado Pago para ativar seu plano. Até lá, esta assinatura não dá serviço.",
             "chargeDeclinedTodo": "O Mercado Pago recusou a cobrança. Revise ou troque o meio de pagamento no Mercado Pago para que a cobrança seja tentada de novo; enquanto isso não podemos garantir que seu plano continue ativo.",
+            "pendingAuthorization": {
+                "resume": "Concluir o pagamento no Mercado Pago",
+                "deadline": "Você pode concluir o pagamento no Mercado Pago até {{date}}.",
+                "stuckHint": "O Mercado Pago não deixa você continuar? Cancele esta tentativa e comece uma nova.",
+                "preparing": "Ainda estamos preparando o pagamento. Tente de novo em um minuto.",
+                "reload": "Ver de novo",
+                "processing": "Seu pagamento já está sendo processado. Recarregue em alguns minutos para ver como ficou.",
+                "unavailableCancellable": "Não conseguimos recuperar o link de pagamento desta tentativa. Cancele e depois comece de novo.",
+                "unavailableSupport": "Não podemos retomar esta tentativa daqui. Fale conosco e resolvemos.",
+                "support": "Fale conosco no WhatsApp",
+                "cancel": "Cancelar esta tentativa",
+                "cancelled": "Cancelamos esta tentativa. Nada foi cobrado de você.",
+                "confirm": {
+                    "title": "Cancelar esta tentativa?",
+                    "body": "Vamos encerrar o pagamento que você começou no Mercado Pago para o plano {{plan}}. Nada é cobrado e depois você pode começar de novo quando quiser.",
+                    "action": "Cancelar esta tentativa",
+                    "keep": "Voltar"
+                },
+                "expired": {
+                    "title": "Esta tentativa de pagamento venceu",
+                    "cta": "Começar de novo",
+                    "bodyCancellable": "O Mercado Pago não aceita mais o pagamento do plano {{plan}}. Nada foi cobrado de você. Cancele esta tentativa e depois você pode começar de novo.",
+                    "bodySupport": "O Mercado Pago não aceita mais o pagamento do plano {{plan}}. Nada foi cobrado de você. Não podemos encerrar esta tentativa daqui: fale conosco e resolvemos."
+                }
+            },
             "status": {
                 "ACTIVE": "Ativa",
                 "PENDING_AUTHORIZATION": "Aguardando autorização",

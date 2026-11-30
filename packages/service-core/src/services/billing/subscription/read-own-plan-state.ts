@@ -14,6 +14,7 @@
  * service-core does not own one.
  */
 
+import type { LiveCommitment } from '@repo/db';
 import {
     and,
     asc,
@@ -45,7 +46,10 @@ import { createCutExpectedAmountPolicy } from '../reconciliation/sweep/compariso
 import { computeCourtesyBalanceMonths } from './courtesy-balance';
 import { readOwnDeclinedSignupNotices } from './declined-signup-notices';
 import { PAID_AFTER_CANCELLATION_TEMPLATE } from './paid-after-cancellation-notice';
-import { readResumableCheckoutUrl } from './resolve-live-commitment';
+import {
+    readResumableCheckoutUrl,
+    resolvePendingAttemptCancellability
+} from './resolve-live-commitment';
 
 const logger = createLogger('read-own-subscriptions');
 const arsCurrencySchema = z.literal('ARS');
@@ -73,6 +77,55 @@ const SETTLED_STATUSES: readonly string[] = [
  * the declined-signup rule (`declined-signup-notices.ts`) still shows it.
  */
 const UNSETTLED_STATUSES: readonly string[] = ['PENDING_AUTHORIZATION', 'CHARGE_DECLINED'];
+
+/** What the own-subscriptions read exposes for a `PENDING_AUTHORIZATION` row (HOS-2714). */
+export interface PendingAuthorizationBlock {
+    readonly state: 'open' | 'expired' | 'preparing' | 'unavailable';
+    readonly cancellable: boolean;
+    readonly checkoutUrl: string | null;
+    readonly windowEndsAt: string | null;
+}
+
+/**
+ * Resolves, with the caller's injected clock, what a `PENDING_AUTHORIZATION` row offers.
+ *
+ * `state` is decided in this order: a creation that has not completed is `preparing`; a closed
+ * window is `expired`; a stored, still-open link is `open`; anything else (rejected or unapplied
+ * creation, manual row, no stored window) is `unavailable`. The link is exposed only in `open`.
+ * `cancellable` is the predicate S40 itself runs on the row, so the page cannot offer a
+ * cancellation S40 refuses on those grounds. Nothing here calls the provider or writes.
+ *
+ * @param input.commitment - The row with its newest creation key and provider link, or null.
+ * @param input.windowEndsAt - When the authorization window closes, when stored.
+ * @param input.now - The caller's clock instant.
+ * @returns The block the own-subscriptions read exposes.
+ */
+export function buildPendingAuthorization(input: {
+    readonly commitment: LiveCommitment | null;
+    readonly windowEndsAt: Date | null;
+    readonly now: Date;
+}): PendingAuthorizationBlock {
+    const { commitment, windowEndsAt, now } = input;
+    const cancellable = commitment
+        ? resolvePendingAttemptCancellability({ commitment }).cancellable
+        : false;
+    const windowIso = windowEndsAt?.toISOString() ?? null;
+    const key = commitment?.idempotencyKey;
+    if (!commitment || !key || key.completedAt === null)
+        return { state: 'preparing', cancellable, checkoutUrl: null, windowEndsAt: windowIso };
+    if (windowEndsAt !== null && windowEndsAt <= now)
+        return { state: 'expired', cancellable, checkoutUrl: null, windowEndsAt: windowIso };
+    const checkoutUrl =
+        windowEndsAt !== null && commitment.subscription.paymentMethod !== 'MANUAL'
+            ? readResumableCheckoutUrl({ commitment })
+            : null;
+    return {
+        state: checkoutUrl ? 'open' : 'unavailable',
+        cancellable,
+        checkoutUrl,
+        windowEndsAt: windowIso
+    };
+}
 
 /**
  * Reads the owner's principal subscriptions that have a self-service cancellation surface.
@@ -221,6 +274,25 @@ export async function readOwnSubscriptions(input: {
             })
         )
     );
+    // HOS-2714: what a checkout waiting for authorization offers on Mi suscripción, resolved
+    // here with the injected clock (`now`) so the page never re-derives it.
+    const pendingAuthorizationById = new Map(
+        await Promise.all(
+            rows
+                .filter((row) => row.status === 'PENDING_AUTHORIZATION')
+                .map(async (row) => {
+                    const commitment = await findPendingAttemptById({ subscriptionId: row.id });
+                    return [
+                        row.id,
+                        buildPendingAuthorization({
+                            commitment,
+                            windowEndsAt: row.subscription.authorizationWindowEndsAt,
+                            now
+                        })
+                    ] as const;
+                })
+        )
+    );
     const marks =
         ids.length === 0
             ? []
@@ -367,6 +439,7 @@ export async function readOwnSubscriptions(input: {
                 scheduledChange: queuedEffectiveAt
                     ? { effectiveAt: queuedEffectiveAt.toISOString() }
                     : null,
+                pendingAuthorization: pendingAuthorizationById.get(row.id) ?? null,
                 succession: successor
                     ? {
                           checkoutOpen: true as const,

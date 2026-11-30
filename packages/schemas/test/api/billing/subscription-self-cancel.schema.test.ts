@@ -6,6 +6,78 @@ import {
     SubscriptionCancellationRequestSchema
 } from '../../../src/api/billing/subscription-self-cancel.schema.js';
 
+describe('HOS-2714 pendingAuthorization on an own subscription', () => {
+    const row = {
+        id: '00000000-0000-4000-8000-000000000010',
+        vertical: 'partner',
+        status: 'PENDING_AUTHORIZATION',
+        paymentMethod: 'CARD',
+        serviceEndsAt: null,
+        graceEndsAt: null,
+        createdAt: '2026-11-10T12:00:00.000Z',
+        paidAfterCancellation: null,
+        pause: null,
+        promo: null,
+        succession: null,
+        plan: { slug: 'silver', name: 'Silver', amount: 1000, currency: 'ARS', cycle: 'monthly' },
+        nextCharge: null
+    };
+    const parse = (extra: Record<string, unknown>) =>
+        OwnSubscriptionsResponseSchema.safeParse({
+            subscriptions: [{ ...row, ...extra }],
+            deferredCourtesies: []
+        });
+
+    it('accepts a row without the block, as every row did before', () => {
+        expect(parse({}).success).toBe(true);
+    });
+    it('accepts every state with the stored link and the closing instant', () => {
+        for (const state of ['open', 'expired', 'preparing', 'unavailable']) {
+            const result = parse({
+                pendingAuthorization: {
+                    state,
+                    cancellable: true,
+                    checkoutUrl:
+                        'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=a',
+                    windowEndsAt: '2026-11-17T12:00:00.000Z'
+                }
+            });
+            expect(result.success).toBe(true);
+        }
+    });
+    it('accepts a withheld link', () => {
+        expect(
+            parse({
+                pendingAuthorization: {
+                    state: 'preparing',
+                    cancellable: false,
+                    checkoutUrl: null,
+                    windowEndsAt: null
+                }
+            }).success
+        ).toBe(true);
+    });
+    it('rejects a link that is not a URL', () => {
+        expect(
+            parse({
+                pendingAuthorization: {
+                    state: 'open',
+                    cancellable: true,
+                    checkoutUrl: 'not a url',
+                    windowEndsAt: null
+                }
+            }).success
+        ).toBe(false);
+    });
+    it('rejects an unknown state and a block without cancellable', () => {
+        const base = { checkoutUrl: null, windowEndsAt: null };
+        expect(
+            parse({ pendingAuthorization: { ...base, state: 'weird', cancellable: true } }).success
+        ).toBe(false);
+        expect(parse({ pendingAuthorization: { ...base, state: 'open' } }).success).toBe(false);
+    });
+});
+
 describe('self cancellation schemas', () => {
     describe('HOS-2064 declined signups', () => {
         const entry = {
