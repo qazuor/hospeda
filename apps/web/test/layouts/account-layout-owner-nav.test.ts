@@ -25,7 +25,7 @@ describe('SSR publisher navigation wiring', () => {
         expect(sidebar).toContain('data-tour={item.tourTarget}');
         expect(sidebar).not.toContain('function getTourTarget');
     });
-    it('admits an independent inbox grant and denies retained roles without permission', () => {
+    it('hides the owner inbox from a bare inbox grant and from retained roles without permission', () => {
         const base = {
             roles: ['HOST'],
             ownsHostTradeListing: false,
@@ -43,6 +43,16 @@ describe('SSR publisher navigation wiring', () => {
             granted.groups
                 .find((entry) => entry.group.id === 'anfitrion')
                 ?.items.map((entry) => entry.item.id)
-        ).toEqual(['ownerMessages']);
+        ).toBeUndefined();
+        const host = buildAccountNavModel({
+            ...base,
+            roles: ['USER'],
+            permissions: [P.ACCOMMODATION_CREATE, P.CONVERSATION_VIEW_OWN]
+        });
+        expect(
+            host.groups
+                .find((entry) => entry.group.id === 'anfitrion')
+                ?.items.map((entry) => entry.item.id)
+        ).toContain('ownerMessages');
     });
 });
