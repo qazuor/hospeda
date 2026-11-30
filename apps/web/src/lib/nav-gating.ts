@@ -7,6 +7,12 @@ import { canAccessPublisherArea } from '@/lib/account/publisher-access';
 export interface GatedNavNode {
     readonly requiredPermission?: PermissionEnum;
     readonly requiredPermissions?: readonly PermissionEnum[];
+    /**
+     * Every clause must be satisfied by ANY of its permissions (AND of ORs),
+     * on top of the two fields above. Lets an entry require a vertical AND a
+     * feature permission (e.g. host access AND promotions).
+     */
+    readonly requiredAllOf?: readonly (readonly PermissionEnum[])[];
 }
 
 /** Evaluates effective permissions; an empty/loading list fails closed for gated nodes. */
@@ -14,6 +20,13 @@ export function isVisibleByPermissions(
     node: GatedNavNode,
     permissions: readonly string[]
 ): boolean {
+    if (
+        node.requiredAllOf &&
+        !node.requiredAllOf.every((clause) =>
+            clause.some((permission) => permissions.includes(permission))
+        )
+    )
+        return false;
     if (node.requiredPermissions)
         return node.requiredPermissions.some((permission) => permissions.includes(permission));
     return !node.requiredPermission || permissions.includes(node.requiredPermission);
