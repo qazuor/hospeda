@@ -902,9 +902,14 @@
             "chargeDeclinedTodo": "Mercado Pago declined the charge. Check or change your payment method in Mercado Pago so the charge is retried; meanwhile we cannot guarantee your plan stays active.",
             "pendingAuthorization": {
                 "resume": "Finish the payment on Mercado Pago",
-                "deadline": "You have until {{date}} to finish the payment on Mercado Pago.",
+                "deadline": "You can finish the payment on Mercado Pago until {{date}}.",
                 "stuckHint": "Does Mercado Pago not let you continue? Cancel this attempt and start a new one.",
-                "noLink": "We could not recover the payment link for this attempt. Cancel it and start again.",
+                "preparing": "We are still preparing the payment. Try again in a minute.",
+                "reload": "Check again",
+                "processing": "Your payment is already being processed. Reload in a few minutes to see how it ended up.",
+                "unavailableCancellable": "We could not recover the payment link for this attempt. Cancel it and then start again.",
+                "unavailableSupport": "We cannot resume this attempt from here. Message us and we will sort it out.",
+                "support": "Message us on WhatsApp",
                 "cancel": "Cancel this attempt",
                 "cancelled": "We cancelled this attempt. You were not charged.",
                 "confirm": {
@@ -915,8 +920,9 @@
                 },
                 "expired": {
                     "title": "This payment attempt has expired",
-                    "body": "Mercado Pago no longer accepts the payment for the {{plan}} plan. You were not charged. You can cancel this attempt and start again.",
-                    "cta": "Start again"
+                    "cta": "Start again",
+                    "bodyCancellable": "Mercado Pago no longer accepts the payment for the {{plan}} plan. You were not charged. Cancel this attempt and then you can start again.",
+                    "bodySupport": "Mercado Pago no longer accepts the payment for the {{plan}} plan. You were not charged. We cannot close this attempt from here: message us and we will sort it out."
                 }
             },
             "status": {
