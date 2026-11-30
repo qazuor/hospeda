@@ -66,7 +66,8 @@ describe('ACCOUNT_NAV_GROUPS (config shape)', () => {
         expect(experiences?.i18nKey).toBe('account.nav.groupExperiences');
         expect(venues?.items.map((item) => [item.id, item.href])).toEqual([
             ['venueDashboard', 'mi-cuenta/tablero-locales'],
-            ['venue-listings', 'mi-cuenta/comercio?vertical=venue']
+            ['venue-listings', 'mi-cuenta/comercio?vertical=venue'],
+            ['venuePromotions', 'mi-cuenta/promociones']
         ]);
         expect(experiences?.items.map((item) => [item.id, item.href])).toEqual([
             ['experienceDashboard', 'mi-cuenta/tablero-experiencias'],

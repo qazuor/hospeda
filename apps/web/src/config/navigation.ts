@@ -76,6 +76,11 @@ export interface NavItem {
     readonly requiredPermission?: PermissionEnum;
     /** Any one of these permissions makes this navigation node visible. */
     readonly requiredPermissions?: readonly PermissionEnum[];
+    /**
+     * Every clause must be satisfied by any one of its permissions, in addition
+     * to the fields above (see `GatedNavNode.requiredAllOf`).
+     */
+    readonly requiredAllOf?: readonly (readonly PermissionEnum[])[];
     /** Which surfaces render this item. */
     readonly surfaces: readonly NavSurface[];
     /** `data-tour` target id for the welcome tour (`src/config/tours.ts`), if any. */
@@ -137,6 +142,15 @@ const FULL_SURFACES: readonly NavSurface[] = ['sidebar', 'mobile'];
  * `FULL_SURFACES` so `getNavForSurface({ surface: 'avatar' })` returns them.
  */
 const CURATED_SURFACES: readonly NavSurface[] = [...FULL_SURFACES, 'avatar'];
+
+/** Host access AND the promotions permission, for the host group's `promotions` entry. */
+const HOST_PROMOTIONS_CLAUSES = [
+    PUBLISHER_ACCESS.host.requiredPermissions,
+    PUBLISHER_ACCESS.promotions.requiredPermissions
+] as const;
+
+/** Id of the host panel entry, the target of the «Mis alojamientos» row. */
+export const HOST_DASHBOARD_NAV_ITEM_ID = 'hostDashboard';
 
 /**
  * Single source of truth for the `/mi-cuenta/*` navigation, grouped per the
@@ -228,7 +242,7 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
         i18nKey: 'account.nav.groupHost',
         items: [
             {
-                id: 'hostDashboard',
+                id: HOST_DASHBOARD_NAV_ITEM_ID,
                 ...PUBLISHER_ACCESS.host,
                 i18nKey: 'account.nav.hostDashboard',
                 href: 'mi-cuenta/host-dashboard',
@@ -268,8 +282,12 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 tourTarget: 'messages'
             },
             {
+                // Owner promotions apply to accommodations AND venues, so the entry
+                // lives under each vertical (`venuePromotions` in the venue group).
+                // Here it needs host access as well: the promotions permission
+                // alone must not keep a host group alive for a venue owner.
                 id: 'promotions',
-                ...PUBLISHER_ACCESS.promotions,
+                requiredAllOf: HOST_PROMOTIONS_CLAUSES,
                 i18nKey: 'account.nav.promotions',
                 href: 'mi-cuenta/promociones',
                 icon: MegaphoneIcon,
@@ -277,8 +295,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 tourTarget: 'promotions'
             },
             {
+                // Host-only: a bare HOST_TRADE_VIEW must not leave a non-host with
+                // a host group.
                 id: 'providerDirectory',
-                ...PUBLISHER_ACCESS.directory,
+                requiredAllOf: [
+                    PUBLISHER_ACCESS.host.requiredPermissions,
+                    PUBLISHER_ACCESS.directory.requiredPermissions
+                ],
                 i18nKey: 'account.nav.tradeDirectory',
                 href: 'mi-cuenta/directorio-proveedores',
                 icon: WrenchIcon,
@@ -318,6 +341,20 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 icon: VenueIcon,
                 surfaces: FULL_SURFACES,
                 tourTarget: 'comercio-listings-venue'
+            },
+            {
+                // Same page as the host group's `promotions` (one `/mi-cuenta/promociones/`
+                // for both verticals). Both entries share the section key, so on
+                // that page every group that lists it is highlighted and opened.
+                id: 'venuePromotions',
+                requiredAllOf: [
+                    PUBLISHER_ACCESS.venue.requiredPermissions,
+                    PUBLISHER_ACCESS.promotions.requiredPermissions
+                ],
+                i18nKey: 'account.nav.promotions',
+                href: 'mi-cuenta/promociones',
+                icon: MegaphoneIcon,
+                surfaces: FULL_SURFACES
             }
         ]
     },
@@ -495,6 +532,8 @@ export type NavVisibilityPredicate = (node: {
     readonly requiredPermission?: PermissionEnum;
     /** Any one of these permissions makes this navigation node visible. */
     readonly requiredPermissions?: readonly PermissionEnum[];
+    /** Every clause must be satisfied by any one of its permissions. */
+    readonly requiredAllOf?: readonly (readonly PermissionEnum[])[];
 }) => boolean;
 
 /** Input for `getNavForSurface`. */

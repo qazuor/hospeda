@@ -24,7 +24,12 @@ import {
     PROFILE_GROUP_ID,
     PROFILE_NAV_ITEM_IDS
 } from '@/config/account-zones';
-import { ACCOUNT_NAV_GROUPS, DASHBOARD_NAV_ITEM_ID, PROVIDER_NAV_GROUP } from '@/config/navigation';
+import {
+    ACCOUNT_NAV_GROUPS,
+    DASHBOARD_NAV_ITEM_ID,
+    HOST_DASHBOARD_NAV_ITEM_ID,
+    PROVIDER_NAV_GROUP
+} from '@/config/navigation';
 import {
     ACCOUNT_GROUP_ID,
     resolveShellGroupOpen,
@@ -51,6 +56,9 @@ export const ZONE_LINK_LABEL_KEYS: Readonly<Record<(typeof BUSINESS_GROUP_IDS)[n
     partner: 'account.nav.partner',
     proveedor: 'account.nav.provider'
 };
+
+/** Id of the host group (the «anfitrion» area). */
+const HOST_GROUP_ID = 'anfitrion';
 
 /** Which zone the kit shell shows (HOS-2551). */
 export type AccountNavMode = 'personal' | 'business';
@@ -305,7 +313,12 @@ export function buildShellNavModel({
     return {
         ...personal,
         zoneLinks: business.groups.flatMap((entry) => {
-            const first = entry.items[0];
+            // «Mis alojamientos» opens the host panel and exists only for an
+            // account that has it; every other row opens its group's first entry.
+            const first =
+                entry.group.id === HOST_GROUP_ID
+                    ? entry.items.find((it) => it.item.id === HOST_DASHBOARD_NAV_ITEM_ID)
+                    : entry.items[0];
             return first
                 ? [
                       {
