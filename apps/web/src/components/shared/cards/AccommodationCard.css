@@ -87,52 +87,54 @@
     white-space: nowrap;
 }
 
-/* Featured badge — right edge matches the actions column above
- * (12px from card edge) so favorite, photo-count and featured stack
- * along the same vertical guideline. Look (color/font/padding/icon
- * gap) comes from the shared `.featured-badge` rule in components.css. */
-.acc-card__featured-badge {
-    position: absolute;
-    bottom: 48px;
-    right: 12px;
-}
-
-/* Promotion pills overlay the photo, bottom-left just above the wave (the
- * featured badge owns bottom-right on desktop). Out of the content column so
- * the name starts at the same height on every card of a grid. The pills get
- * a solid card surface + shadow to stay legible over any photo. */
+/* Photo badge row: featured + promotion pill(s) on ONE line, bottom-left just
+ * above the wave (top-left is the "Nuevo" corner, top-right the favorite).
+ * Out of the content column so the name starts at the same height on every
+ * card of a grid. At most two items fit (Promo and Promo VIP never show
+ * together, see CardPromotionPills), so the row never wraps. */
 .acc-card__promo-badges {
+    --acc-photo-badge-height: 1.5rem;
+    --acc-photo-badge-font-size: 0.6875rem;
     position: absolute;
     bottom: 44px;
     left: 12px;
     right: 12px;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 6px;
     z-index: 2;
     pointer-events: none;
 }
 
+/* Same height and type size for the three badges. Look of the featured one
+ * (colour/weight/icon gap) still comes from the shared `.featured-badge`. */
+.acc-card__featured-badge,
+.acc-card__promo-badges > :global(.card-tooltip-trigger) {
+    box-sizing: border-box;
+    block-size: var(--acc-photo-badge-height);
+    min-block-size: var(--acc-photo-badge-height);
+    padding-block: 0;
+    padding-inline: 0.5rem;
+    font-size: var(--acc-photo-badge-font-size);
+    line-height: 1;
+    flex-shrink: 0;
+}
+
 .acc-card__promo-badges > :global(.card-tooltip-trigger) {
     pointer-events: auto;
-    min-block-size: 1.75rem;
     background: var(--core-card);
     box-shadow: var(--shadow-card);
 }
 
-/* A featured listing already has its badge at bottom: 48px (right on desktop,
- * left on mobile): the pills stack one row above it so the two never touch. */
-.acc-card__image-area:has(.acc-card__featured-badge) .acc-card__promo-badges {
-    bottom: 84px;
-}
-
-/* Pills and chips are drawn 28px tall; this keeps their hit area at the 44px
- * the card touch-target rule asks for without growing the visible shape. */
+/* Pills (24px) and chips (28px) are drawn smaller than the 44px the card
+ * touch-target rule asks for; this pads their hit area without growing the
+ * visible shape. */
 .acc-card__promo-badges > :global(.card-tooltip-trigger)::before,
 .acc-card__content :global(.card-tooltip-trigger.acc-card__chip)::before {
     content: "";
     position: absolute;
-    inset: -8px 0;
+    inset: -10px 0;
 }
 
 /* Metadata chips (verified / AI chat / photos) in the footer: icon + label,
@@ -278,8 +280,8 @@
 .acc-card__name {
     font-family: var(--font-heading);
     font-weight: 700;
-    font-size: clamp(1rem, 0.5vw + 0.875rem, 1.25rem);
-    line-height: clamp(1.375rem, 0.5vw + 1.25rem, 1.75rem);
+    font-size: clamp(0.9375rem, 0.5vw + 0.8125rem, 1.125rem);
+    line-height: clamp(1.3125rem, 0.5vw + 1.1875rem, 1.625rem);
     color: var(--core-foreground);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -445,17 +447,5 @@
 
     .acc-card__reviews-count {
         display: none;
-    }
-
-    /* In mobile the image area shrinks via clamp(160px,…); placing the
-	 * featured badge at bottom-right made it collide vertically with the
-	 * actions column (favorite + photo count). Top-left is occupied by
-	 * the "Nuevo" status corner, top-right by the actions column —
-	 * bottom-left, just above the wave, is the only quadrant left clear. */
-    .acc-card__featured-badge {
-        bottom: 48px;
-        left: 12px;
-        right: auto;
-        top: auto;
     }
 }

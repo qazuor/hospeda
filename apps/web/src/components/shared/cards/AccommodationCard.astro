@@ -134,21 +134,21 @@ const compareGatePlanNames = await getGatePlanNames({
 				</div>
 			)}
 
-			<!-- Featured badge -->
-			{photoBadge === 'featured' && (
-				<div class="acc-card__featured-badge featured-badge">
-					<StarIcon size={12} weight="fill" aria-hidden="true" />
-					<span>{t('home.accommodations.badge.featured', 'Destacado')}</span>
-				</div>
-			)}
-
-
-			<!-- Promotion pills sit on the photo, not in the content column: in the
-			     column they pushed the name down on promo cards only, so names in a
-			     grid stopped lining up. -->
-			{(data.hasFreePromotion || data.hasVipPromotion) && (
+			<!-- Featured badge + promotion pills share ONE row on the photo, just
+			     above the wave. On the photo, not in the content column: in the
+			     column the pills pushed the name down on promo cards only, so
+			     names in a grid stopped lining up. -->
+			{(photoBadge === 'featured' || data.hasFreePromotion || data.hasVipPromotion) && (
 				<div class="acc-card__promo-badges" data-testid="accommodation-promo-badges">
-					<CardPromotionPills badges={resolvePromotionBadges(data)} locale={locale} />
+					{photoBadge === 'featured' && (
+						<div class="acc-card__featured-badge featured-badge">
+							<StarIcon size={12} weight="fill" aria-hidden="true" />
+							<span>{t('home.accommodations.badge.featured', 'Destacado')}</span>
+						</div>
+					)}
+					{(data.hasFreePromotion || data.hasVipPromotion) && (
+						<CardPromotionPills badges={resolvePromotionBadges(data)} locale={locale} />
+					)}
 				</div>
 			)}
 

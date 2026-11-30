@@ -463,4 +463,24 @@ describe('AccommodationCard.astro', () => {
         const rule = styles.slice(styles.indexOf('.acc-card__promo-badges {'));
         expect(rule.slice(0, rule.indexOf('}'))).toContain('position: absolute;');
     });
+
+    it('keeps the featured badge and the promotion pills in one non-wrapping row', () => {
+        const row = src.slice(
+            src.indexOf('data-testid="accommodation-promo-badges"'),
+            src.indexOf('Wave separator')
+        );
+        expect(row).toContain('acc-card__featured-badge');
+        expect(row).toContain('<CardPromotionPills');
+        const rule = styles.slice(styles.indexOf('.acc-card__promo-badges {'));
+        expect(rule.slice(0, rule.indexOf('}'))).toContain('flex-wrap: nowrap;');
+        // The featured badge is no longer positioned on its own.
+        expect(styles).not.toMatch(/\.acc-card__featured-badge \{[^}]*position: absolute/);
+    });
+
+    it('shows only the VIP pill when a listing carries both promotions', () => {
+        const pills = readFileSync('src/components/shared/cards/CardPromotionPills.astro', 'utf8');
+        expect(pills).toContain('const showFree = badges.free && !plan;');
+        expect(pills).toContain('{showFree && (');
+        expect(pills).not.toContain('{badges.free && (');
+    });
 });

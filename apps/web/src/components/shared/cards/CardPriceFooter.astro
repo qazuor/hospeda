@@ -77,7 +77,13 @@ const { t } = createTranslations(locale);
         line-height: 1.2;
         color: var(--core-foreground);
     }
-    .card-price-footer__amount--on-request { font-size: var(--text-lg); }
+    /* «Consultar precio» sits between the amount and its «Desde» / «/noche»
+       labels: present, but not shouting like a real price. */
+    .card-price-footer__amount--on-request {
+        font-family: var(--font-sans);
+        font-size: var(--text-body);
+        font-weight: 600;
+    }
     .card-price-footer__link { text-decoration: none; }
     .card-price-footer__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
     .card-price-footer__link:focus-visible::after { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
