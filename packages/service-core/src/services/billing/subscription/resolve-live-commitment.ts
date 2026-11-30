@@ -69,6 +69,20 @@ export function isRecreatableCreationResult(result: unknown): boolean {
     );
 }
 
+/**
+ * Whether a stored creation result is a provider REJECTION only (HOS-2726), never a throttle.
+ *
+ * Narrower than `isRecreatableCreationResult` on purpose: S1 recreates after either one because
+ * a person is retrying, possibly with another email, while the creations sweep must not
+ * resend a deterministic 4xx unattended. An unparsable or unknown result answers `false`.
+ *
+ * @param result - The `result` JSON of a `PREAPPROVAL_CREATE` idempotency key
+ * @returns `true` only for the stored `REJECTED_BY_PROVIDER` result
+ */
+export function isRejectedCreationResult(result: unknown): boolean {
+    return RejectedCreationResultSchema.safeParse(result).success;
+}
+
 /** Builds the stored result for a rejected preapproval creation. */
 export function rejectedCreationResult(): RejectedCreationResult {
     return { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' };
