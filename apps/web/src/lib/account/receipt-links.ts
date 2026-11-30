@@ -101,7 +101,7 @@ export async function downloadReceiptPdf({
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    // The browser has the blob by the time the click handler returns; revoke after a tick.
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+    // Safari and older Firefox read the blob after the click returns: keep it alive for a while.
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
     return { ok: true };
 }

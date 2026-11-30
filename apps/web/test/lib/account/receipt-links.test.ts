@@ -66,6 +66,22 @@ describe('downloadReceiptPdf', () => {
         click.mockRestore();
     });
 
+    it('keeps the object URL alive for 10 seconds before revoking it', async () => {
+        vi.useFakeTimers();
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        await downloadReceiptPdf({
+            url: '/x',
+            fileName: 'f.pdf',
+            fetchImpl: vi.fn().mockResolvedValue(pdfResponse())
+        });
+        vi.advanceTimersByTime(9_999);
+        expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:receipt');
+        click.mockRestore();
+        vi.useRealTimers();
+    });
+
     it.each([
         ['a 404 page', pdfResponse({ status: 404, type: 'text/html' })],
         ['a 200 that is not a PDF', pdfResponse({ type: 'text/html' })]
