@@ -46,7 +46,7 @@ export function PlanChangeOffer({
     async function open() {
         setState('loading');
         const loaded = await loadPlanChangeChoices({ subscriptionId, vertical, locale });
-        if (!loaded) {
+        if (!loaded || loaded.view.cycles.length === 0) {
             setState('error');
             return;
         }

@@ -79,8 +79,9 @@ export interface PlanChangeOfferView {
 /**
  * Builds the offer view from the plan catalog.
  *
- * A plan without a monthly price is left out, as the offer always did. The subscription's own
- * option stays in the view, flagged `isCurrent`, so the card of the current plan can say so.
+ * A plan without a monthly price is left out, as the offer always did, unless the subscription is
+ * on it (an annual-only current plan still gets its card, in the period where it exists). The
+ * subscription's own option stays in the view, flagged `isCurrent`, so the card of the current plan can say so.
  *
  * @param input.catalog - The parsed public plan catalog of the subscription's vertical.
  * @param input.currentBillingOptionId - The option the subscription is anchored to.
@@ -105,7 +106,11 @@ export function buildPlanChangeOfferView({
     const audience = AUDIENCE_BY_VERTICAL[catalog.vertical];
     const limitLineTemplate = t('pricing.limitLine', '{label}: {value}');
     const sold = [...catalog.plans]
-        .filter((plan) => plan.billingOptions.some((option) => option.cycle === 'monthly'))
+        .filter((plan) =>
+            plan.billingOptions.some(
+                (option) => option.cycle === 'monthly' || option.id === currentBillingOptionId
+            )
+        )
         .sort((a, b) => a.pricingOrder - b.pricingOrder);
 
     const plans = sold.map((plan): PlanChangePlan => {

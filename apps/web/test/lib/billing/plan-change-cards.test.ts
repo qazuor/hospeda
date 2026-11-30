@@ -129,4 +129,28 @@ describe('buildPlanChangeOfferView', () => {
         );
         expect(result.plans[0]?.visible[0]).toMatchObject({ id: 'group-tourist-vip' });
     });
+
+    it('keeps an annual-only current plan, with its card in the annual period', () => {
+        const result = view(
+            [plan('a', 1, [[1, 'monthly', 100000]]), plan('legacy', 2, [[2, 'annual', 900000]])],
+            id(2)
+        );
+        expect(result.plans.map((p) => p.slug)).toEqual(['a', 'legacy']);
+        expect(result.cycles).toEqual(['monthly', 'annual']);
+        expect(result.defaultCycle).toBe('annual');
+        expect(result.plans[1]?.options.monthly).toBeUndefined();
+        expect(result.plans[1]?.options.annual?.isCurrent).toBe(true);
+    });
+
+    it('still leaves out an annual-only plan the subscription is not on', () => {
+        const result = view(
+            [plan('a', 1, [[1, 'monthly', 100000]]), plan('x', 2, [[2, 'annual', 900000]])],
+            id(1)
+        );
+        expect(result.plans.map((p) => p.slug)).toEqual(['a']);
+    });
+
+    it('has no periods at all when nothing is sold', () => {
+        expect(view([], null).cycles).toEqual([]);
+    });
 });

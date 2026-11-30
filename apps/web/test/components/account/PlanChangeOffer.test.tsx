@@ -641,4 +641,27 @@ describe('HOS-2713 PlanChangeOffer plan cards', () => {
         expect(screen.getByText(/Profesional · por mes · \$\s*3[.]500,50/u)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Confirmar cambio' })).toBeInTheDocument();
     });
+
+    it('shows the error state, not an empty tablist, when the catalog sells nothing', async () => {
+        fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+            if (url.includes('/api/v1/public/plan-catalog'))
+                return response({ success: true, data: { ...catalog, plans: [] } });
+            return init?.method === 'GET'
+                ? response({
+                      success: true,
+                      data: { status: 'ACTIVE', billingOptionId: currentId }
+                  })
+                : response({ success: true, data: {} });
+        });
+        render(
+            <PlanChangeOffer
+                subscriptionId={subscriptionId}
+                vertical="accommodation"
+                locale="es"
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Cambiar de plan' }));
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
+        expect(screen.queryByRole('tablist')).toBeNull();
+    });
 });
