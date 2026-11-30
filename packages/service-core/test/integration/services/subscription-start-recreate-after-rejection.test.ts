@@ -381,7 +381,11 @@ describe('subscription start after rejected creation', () => {
         expect(result.subscriptionId).toBe(row.id);
     });
 
-    it('TEST:1732:18 lets the creation sweep recreate and the next S1 request reuse its link', async () => {
+    // HOS-2726 (owner decision, 30/11/2026): this test used to assert that the sweep recreated
+    // after a rejection. A provider rejection is deterministic, so the sweep resending it
+    // unattended only repeated the same 4xx (116 times on staging). Only the person's own S1
+    // retry recreates a rejected creation now.
+    it('TEST:1732:18 leaves a rejected creation to the next S1 request instead of recreating it in the creation sweep', async () => {
         const choice = await seedChoice();
         const { fake, provider } = createReconciliationFake(clock);
         vi.spyOn(fake, 'authorize').mockRejectedValueOnce(
@@ -411,7 +415,14 @@ describe('subscription start after rejected creation', () => {
         const summary = await withSeededPendingCreations(() =>
             runCreationsSweep({}, { provider, clock, returnUrl: input.returnUrl })
         );
-        expect(summary).toMatchObject({ rowsExamined: 1, recreated: 1 });
+        expect(summary).toMatchObject({ rowsExamined: 1, recreated: 0, skippedRejected: 1 });
+        expect(vi.mocked(fake.authorize)).toHaveBeenCalledTimes(1);
+        expect(
+            await getServiceTestDb()
+                .select()
+                .from(idempotencyKeys)
+                .where(eq(idempotencyKeys.subjectId, row.id))
+        ).toHaveLength(1);
         const result = await startSubscription(input, { ...ports(fake), provider });
         expect(result.subscriptionId).toBe(row.id);
         expect(vi.mocked(fake.authorize)).toHaveBeenCalledTimes(2);
