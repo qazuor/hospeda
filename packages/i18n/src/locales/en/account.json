@@ -858,6 +858,16 @@
                 "courtesyLost_other": "You lose {{count}} gift months; you can stay monthly and keep them.",
                 "open": "Change plan",
                 "heading": "Choose another plan",
+                "periodAriaLabel": "Billing period",
+                "period": {
+                    "monthly": "Monthly",
+                    "quarterly": "Quarterly",
+                    "semiannual": "Semiannual",
+                    "annual": "Annual"
+                },
+                "currentPlan": "Current plan",
+                "choose": "Choose this plan",
+                "chooseLabel": "Choose the {{plan}} plan, {{cycle}}",
                 "choice": "{{plan}} · {{cycle}} · {{price}}",
                 "loading": "Loading plans...",
                 "confirmHeading": "How the change works",

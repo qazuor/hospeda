@@ -858,6 +858,16 @@
                 "courtesyLost_other": "Você perde {{count}} meses de presente; pode continuar no mensal e mantê-los.",
                 "open": "Mudar de plano",
                 "heading": "Escolha outro plano",
+                "periodAriaLabel": "Período de cobrança",
+                "period": {
+                    "monthly": "Mensal",
+                    "quarterly": "Trimestral",
+                    "semiannual": "Semestral",
+                    "annual": "Anual"
+                },
+                "currentPlan": "Plano atual",
+                "choose": "Escolher este plano",
+                "chooseLabel": "Escolher o plano {{plan}}, {{cycle}}",
                 "choice": "{{plan}} · {{cycle}} · {{price}}",
                 "loading": "Carregando planos...",
                 "confirmHeading": "Como funciona a mudança",
