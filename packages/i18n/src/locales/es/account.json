@@ -991,13 +991,19 @@
         "tabs": {
             "ariaLabel": "Secciones de la suscripción",
             "plan": "Plan",
-            "addons": "Complementos"
+            "addons": "Complementos",
+            "receipts": "Recibos"
         },
         "receipts": {
             "title": "Tus recibos",
             "loadError": "No pudimos cargar tus recibos.",
             "number": "Comprobante n.º {{number}}",
-            "view": "Ver recibo",
+            "view": "Ver",
+            "download": "Descargar",
+            "downloadLabel": "Descargar el recibo n.º {{number}}",
+            "downloadError": "No pudimos descargar el recibo. Probá de nuevo en un momento.",
+            "emptyTitle": "Todavía no tenés recibos",
+            "emptyDescription": "Cuando hagas un pago, su recibo aparece acá.",
             "viewLabel": "Ver el recibo n.º {{number}}",
             "kindPlan": "Suscripción",
             "kindAddon": "Complemento",
@@ -1010,7 +1016,7 @@
                 "notFoundHint": "Revisá que hayas iniciado sesión con la cuenta que hizo el pago.",
                 "error": "No pudimos abrir el recibo. Probá de nuevo en un momento.",
                 "retry": "Reintentar",
-                "back": "Volver a Mi suscripción"
+                "back": "Volver a Recibos"
             }
         }
     },

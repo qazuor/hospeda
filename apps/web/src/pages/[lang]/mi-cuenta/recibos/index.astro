@@ -1,0 +1,66 @@
+---
+/**
+ * @file mi-cuenta/recibos/index.astro
+ * @description The «Recibos» tab of Mi suscripción (HOS-2713), next to «Plan» and
+ * «Complementos»: the owner's payment receipts, each with «Ver» (the PDF in a new browser tab)
+ * and «Descargar». It shares the H1 and the sidebar item of «Suscripción». The tab bar shows
+ * under the same billing-presence rule as «Complementos»; the page itself stays reachable
+ * without it, because an account that stopped paying still owns its receipts.
+ *
+ * The receipt itself lives one level down (`/mi-cuenta/recibos/{id}/`, HOS-2682), which the
+ * «Recibimos tu pago» email also links to. An old `?recibo=<id>` link on the Plan page
+ * redirects here.
+ *
+ * @route /{lang}/mi-cuenta/recibos/
+ * @rendering SSR
+ */
+import { PageHeader } from '@/components/account/ui';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import ReceiptsList from '@/components/account/ReceiptsList.astro';
+import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import type { OwnReceipt } from '@repo/schemas';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const user = Astro.locals.user;
+if (!user) {
+    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+const { t } = createTranslations(locale);
+// «Plan», «Complementos» and «Recibos» read as one page: they share the H1 and the sidebar item.
+const title = t('account.pages.subscription.title', 'Suscripción');
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+
+// A failed read is shown as such, never as «none» (HOS-2566).
+let ownReceipts: readonly OwnReceipt[] | null = null;
+try {
+    const receiptsRead = await billingSubscriptionApi.listReceipts({ cookieHeader });
+    ownReceipts = receiptsRead.ok ? receiptsRead.data.receipts : null;
+} catch {
+    ownReceipts = null;
+}
+const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
+---
+
+<AccountLayout locale={locale} title={title} activeSection="suscripcion">
+    <div class="receipts-page">
+    <PageHeader locale={locale} title={title}>
+        <PageHelpLink slot="help" locale={locale} />
+        <SubscriptionTabs slot="tabs" locale={locale} current="receipts" showAddons={billingPresence} />
+    </PageHeader>
+    <ReceiptsList locale={locale} receipts={ownReceipts} />
+    </div>
+</AccountLayout>
+
+<style>
+    /* The account content slot has no flow gap: one stack owns the rhythm. */
+    .receipts-page {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+    }
+</style>
