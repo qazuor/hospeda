@@ -39,6 +39,47 @@ describe('MySubscriptions SSR block', () => {
         }
     });
 
+    it('HOS-2714: a pending-authorization card mounts the resume/cancel island and drops the dead-end line only when expired', () => {
+        expect(source).toMatch(
+            /row\.status === 'PENDING_AUTHORIZATION' && <PendingAuthorizationActions\s+client:visible\s+subscriptionId=\{row\.id\}/u
+        );
+        expect(source).toContain("pendingProps(row).view !== 'expired'");
+        expect(source).toContain('plansPathForVertical({ vertical: row.vertical })');
+    });
+
+    it('HOS-2714: ships the pending-authorization copy in every supported locale', () => {
+        for (const locale of locales) {
+            const translations = JSON.parse(
+                readFileSync(
+                    resolve(
+                        __dirname,
+                        '../../../../../packages/i18n/src/locales',
+                        locale,
+                        'account.json'
+                    ),
+                    'utf8'
+                )
+            ) as {
+                subscription: {
+                    mine: { pendingAuthorization: Record<string, unknown> };
+                };
+            };
+            const copy = translations.subscription.mine.pendingAuthorization;
+            expect(Object.keys(copy).sort()).toEqual(
+                [
+                    'cancel',
+                    'cancelled',
+                    'confirm',
+                    'deadline',
+                    'expired',
+                    'noLink',
+                    'resume',
+                    'stuckHint'
+                ].sort()
+            );
+        }
+    });
+
     it('renders the individual grace notice only for card payments with their grace date', () => {
         expect(source).toContain(
             "row.status === 'GRACE_PERIOD' && GRACE_NOTICE[row.paymentMethod] && row.graceEndsAt"
@@ -243,7 +284,7 @@ describe('MySubscriptions cancellation confirmation — TEST:1762:5', () => {
             "CHARGE_DECLINED: 'account.subscription.mine.status.CHARGE_DECLINED'"
         );
         expect(source).toMatch(
-            /row\.status === 'PENDING_AUTHORIZATION' \|\| row\.status === 'CHARGE_DECLINED'\) && <p[^>]*data-testid="my-subscription-todo"/u
+            /row\.status === 'CHARGE_DECLINED' \|\| \(row\.status === 'PENDING_AUTHORIZATION' && pendingProps\(row\)\.view !== 'expired'\)\) && <p[^>]*data-testid="my-subscription-todo"/u
         );
     });
 

@@ -18,8 +18,11 @@ import { PromoCodeRedeem } from './PromoCodeRedeem.client';
 import { PlanChangeOffer } from './PlanChangeOffer.client';
 import { PlanChangeCheckoutPending } from './PlanChangeCheckoutPending.client';
 import { PauseOffer } from './PauseOffer.client';
+import { PendingAuthorizationActions } from './PendingAuthorizationActions.client';
 import { ResumeOffer } from './ResumeOffer.client';
 import { PausedCancel } from './PausedCancel.client';
+import { resolvePendingAuthorizationView } from '@/lib/billing/pending-authorization';
+import { plansPathForVertical } from '@/lib/billing/addon-purchase';
 import { PROMO_REDEEM_OFFERED } from '@/lib/billing/promo-redeem';
 import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { CANCELLATION_OFFERED, formatSelfCancelDate, GRACE_NOTICE, resolveScheduledRenewal } from '@/lib/billing/self-cancel';
@@ -50,11 +53,21 @@ interface Props {
 }
 const { locale, result, plansPath, addonsHref } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
+const now = new Date();
 const date = (iso: string) => formatSelfCancelDate({ iso, locale }) ?? '';
 const STATUS_KEY = { ACTIVE: 'account.subscription.mine.status.ACTIVE', GRACE_PERIOD: 'account.subscription.mine.status.GRACE_PERIOD', SUSPENDED: 'account.subscription.mine.status.SUSPENDED', CANCEL_SCHEDULED: 'account.subscription.mine.status.CANCEL_SCHEDULED', PAUSED: 'account.subscription.mine.status.PAUSED', PENDING_AUTHORIZATION: 'account.subscription.mine.status.PENDING_AUTHORIZATION', CHARGE_DECLINED: 'account.subscription.mine.status.CHARGE_DECLINED' } as const;
 const statusKey = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
     if (row.status === 'CANCEL_SCHEDULED') return resolveScheduledRenewal({ row }).statusKey;
     return STATUS_KEY[row.status];
+};
+const pendingProps = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
+    const view = resolvePendingAuthorizationView({ pendingAuthorization: row.pendingAuthorization, now });
+    const windowEndsAt = row.pendingAuthorization?.windowEndsAt;
+    return {
+        view: view.kind,
+        resumeHref: view.kind === 'resumable' ? view.resumeHref : null,
+        deadline: view.kind === 'resumable' && windowEndsAt ? date(windowEndsAt) : null
+    };
 };
 const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
     if (row.status !== 'CANCEL_SCHEDULED') return undefined;
@@ -93,7 +106,15 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
                 {activeSuccessor && successorSummary
                     ? <p class={styles.line} data-testid="my-subscription-replaced">{t('account.subscription.mine.replacedBy', undefined, { plan: successorSummary.title })}</p>
                     : <>
-                {(row.status === 'PENDING_AUTHORIZATION' || row.status === 'CHARGE_DECLINED') && <p class={styles.line} data-testid="my-subscription-todo">{t(MY_SUBSCRIPTION_TODO_KEY[row.status])}</p>}
+                {(row.status === 'CHARGE_DECLINED' || (row.status === 'PENDING_AUTHORIZATION' && pendingProps(row).view !== 'expired')) && <p class={styles.line} data-testid="my-subscription-todo">{t(MY_SUBSCRIPTION_TODO_KEY[row.status])}</p>}
+                {row.status === 'PENDING_AUTHORIZATION' && <PendingAuthorizationActions
+                    client:visible
+                    subscriptionId={row.id}
+                    {...pendingProps(row)}
+                    planName={summary.title}
+                    startAgainHref={buildUrl({ locale, path: plansPathForVertical({ vertical: row.vertical }) })}
+                    locale={locale}
+                />}
                 {row.status === 'ACTIVE' && row.scheduledChange && <p class={styles.line} data-testid="my-subscription-scheduled-change">{t('account.subscription.mine.planChange.downgrade', undefined, { date: date(row.scheduledChange.effectiveAt) })}</p>}
                 {row.status === 'ACTIVE' && row.succession?.checkoutOpen && <p class={styles.line} data-testid="my-subscription-plan-change-checkout">{t('account.subscription.mine.planChange.reason.succession')}</p>}
                 {row.succession?.checkoutDeadline && <p class={styles.line} data-testid="my-subscription-plan-change-deadline">{t('account.subscription.mine.planChange.checkoutDeadline', undefined, { date: date(row.succession.checkoutDeadline) })}</p>}
