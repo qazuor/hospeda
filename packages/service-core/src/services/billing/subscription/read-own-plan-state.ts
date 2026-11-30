@@ -14,6 +14,7 @@
  * service-core does not own one.
  */
 
+import type { LiveCommitment } from '@repo/db';
 import {
     and,
     asc,
@@ -73,6 +74,41 @@ const SETTLED_STATUSES: readonly string[] = [
  * the declined-signup rule (`declined-signup-notices.ts`) still shows it.
  */
 const UNSETTLED_STATUSES: readonly string[] = ['PENDING_AUTHORIZATION', 'CHARGE_DECLINED'];
+
+/** Whether a pending checkout's authorization window is still open at `now`. */
+function isAuthorizationWindowOpen(input: {
+    readonly windowEndsAt: Date | null;
+    readonly now: Date;
+}): boolean {
+    return input.windowEndsAt !== null && input.windowEndsAt > input.now;
+}
+
+/**
+ * The resumable-checkout block of a `PENDING_AUTHORIZATION` row (HOS-2714).
+ *
+ * The stored, already sanitized link is offered only while the authorization window is open:
+ * once it has closed the provider will not take the payment, so the link is withheld and the
+ * page explains it instead. Nothing here calls the provider and nothing is written.
+ *
+ * @param input.commitment - The row with its newest creation key and provider link, or null.
+ * @param input.windowEndsAt - When the authorization window closes, when stored.
+ * @param input.now - The caller's clock instant.
+ * @returns The block the own-subscriptions read exposes.
+ */
+export function buildPendingAuthorization(input: {
+    readonly commitment: LiveCommitment | null;
+    readonly windowEndsAt: Date | null;
+    readonly now: Date;
+}): { readonly checkoutUrl: string | null; readonly windowEndsAt: string | null } {
+    const open = isAuthorizationWindowOpen(input);
+    return {
+        checkoutUrl:
+            open && input.commitment
+                ? readResumableCheckoutUrl({ commitment: input.commitment })
+                : null,
+        windowEndsAt: input.windowEndsAt?.toISOString() ?? null
+    };
+}
 
 /**
  * Reads the owner's principal subscriptions that have a self-service cancellation surface.
@@ -221,6 +257,26 @@ export async function readOwnSubscriptions(input: {
             })
         )
     );
+    // HOS-2714: a checkout waiting for authorization can be resumed from Mi suscripción. The
+    // stored link is offered only while the authorization window is still open: once it has
+    // closed the provider will not take the payment, and the page says so instead.
+    const pendingAuthorizationById = new Map(
+        await Promise.all(
+            rows
+                .filter((row) => row.status === 'PENDING_AUTHORIZATION')
+                .map(async (row) => {
+                    const windowEndsAt = row.subscription.authorizationWindowEndsAt;
+                    const open = isAuthorizationWindowOpen({ windowEndsAt, now });
+                    const commitment = open
+                        ? await findPendingAttemptById({ subscriptionId: row.id })
+                        : null;
+                    return [
+                        row.id,
+                        buildPendingAuthorization({ commitment, windowEndsAt, now })
+                    ] as const;
+                })
+        )
+    );
     const marks =
         ids.length === 0
             ? []
@@ -367,6 +423,7 @@ export async function readOwnSubscriptions(input: {
                 scheduledChange: queuedEffectiveAt
                     ? { effectiveAt: queuedEffectiveAt.toISOString() }
                     : null,
+                pendingAuthorization: pendingAuthorizationById.get(row.id) ?? null,
                 succession: successor
                     ? {
                           checkoutOpen: true as const,

@@ -86,6 +86,19 @@ export const OwnSubscriptionsResponseSchema = z.object({
              * with the instant it takes effect; null when nothing is queued.
              */
             scheduledChange: z.object({ effectiveAt: z.string().datetime() }).nullable().optional(),
+            /**
+             * HOS-2714: the checkout of a `PENDING_AUTHORIZATION` row, to finish the payment.
+             * `checkoutUrl` is the sanitized link already stored for THIS attempt, and is null
+             * once the authorization window has closed or when none was stored; `windowEndsAt`
+             * is when the window closes. Null on every other status.
+             */
+            pendingAuthorization: z
+                .object({
+                    checkoutUrl: z.url().nullable(),
+                    windowEndsAt: z.iso.datetime().nullable()
+                })
+                .nullable()
+                .optional(),
             plan: OwnSubscriptionPlanSchema,
             nextCharge: OwnSubscriptionNextChargeSchema
         })
