@@ -1,0 +1,228 @@
+/**
+ * HOS-2726: the creations sweep must not recreate a creation the provider REJECTED.
+ *
+ * A 4xx from the provider is deterministic (e.g. "Both payer and collector must be real or
+ * test users"): minting a new key and calling `authorize` again only repeats the same
+ * rejection. On staging the sweep did exactly that every 30 minutes, 116 times, because the
+ * recreate branch read the newest key's age but never its stored result, and a rejected
+ * recreation never recorded its attempt, so the HOS-1999 backoff never escalated.
+ *
+ * A throttled (429, HOS-1976) or incomplete key still recreates, and the search step still
+ * runs for a rejected row so a pending preapproval naming it is linked.
+ */
+import { creationSweepModel, eq, idempotencyKeys, providerLinks } from '@repo/db';
+import { PaymentProviderError } from '@repo/payments';
+import type { FakePaymentProvider } from '@repo/payments/fake';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAdjustableClock } from '../../../../test-clock/src/adjustable-clock.js';
+import {
+    CREATION_GRACE_MS,
+    runCreationsSweep
+} from '../../../src/services/billing/reconciliation/creations/creations-sweep.service.js';
+import {
+    rejectedCreationResult,
+    throttledCreationResult
+} from '../../../src/services/billing/subscription/resolve-live-commitment.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import {
+    createReconciliationFake,
+    resetSeededReconciliationInventory,
+    seedPendingCreation,
+    withSeededPendingCreations
+} from './reconciliation-sweep-fixtures.js';
+
+afterAll(closeServiceTestPool);
+beforeEach(resetSeededReconciliationInventory);
+
+type Clock = ReturnType<typeof createAdjustableClock>;
+type Row = Awaited<ReturnType<typeof seedPendingCreation>>;
+
+const MINUTE = 60_000;
+const KEY_CREATED_AT = new Date('2026-11-20T12:00:00.000Z');
+
+/** A clock `minutes` after the row's only creation key was written. */
+function clockAt(minutes: number): Clock {
+    return createAdjustableClock({ start: new Date(KEY_CREATED_AT.getTime() + minutes * MINUTE) });
+}
+
+function sweep(fake: FakePaymentProvider, time: Clock) {
+    return withSeededPendingCreations(() =>
+        runCreationsSweep(
+            {},
+            { provider: fake, clock: time, returnUrl: 'https://example.test', random: () => 0 }
+        )
+    );
+}
+
+/** Rewrites the row's only creation key: its age and, when given, its completed result. */
+async function setOnlyKey(row: Row, result: Record<string, unknown> | null): Promise<void> {
+    await getServiceTestDb()
+        .update(idempotencyKeys)
+        .set({
+            createdAt: KEY_CREATED_AT,
+            result,
+            completedAt: result ? KEY_CREATED_AT : null
+        })
+        .where(eq(idempotencyKeys.key, row.key!));
+}
+
+function creationKeysOf(row: Row) {
+    return getServiceTestDb()
+        .select()
+        .from(idempotencyKeys)
+        .where(eq(idempotencyKeys.subjectId, row.subscription.id));
+}
+
+async function attemptOf(row: Row) {
+    const [attempt] = await creationSweepModel.listAttempts({
+        subscriptionIds: [row.subscription.id]
+    });
+    return attempt;
+}
+
+function authorizeFor(fake: FakePaymentProvider, row: Row, reason = 'test') {
+    return fake.authorize({
+        reference: row.subscription.id,
+        amount: { amountMinor: 250000, currency: 'ARS' },
+        cadence: { everyMonths: 1 },
+        reason,
+        returnUrl: 'https://example.test',
+        payerEmail: row.userEmail!
+    });
+}
+
+function rejection(): PaymentProviderError {
+    return new PaymentProviderError({
+        code: 'REJECTED',
+        capability: 'authorize',
+        message: 'Both payer and collector must be real or test users'
+    });
+}
+
+describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
+    it('skips a rejected row on every due tick, records the attempt and backs off to 60 minutes', async () => {
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        await setOnlyKey(row, rejectedCreationResult());
+        const authorize = vi.spyOn(fake, 'authorize');
+        const search = vi.spyOn(fake, 'searchAuthorizations');
+
+        const first = await sweep(fake, time);
+        expect(first).toMatchObject({ recreated: 0, skippedRejected: 1, rowsFailed: 0 });
+        expect(await attemptOf(row)).toMatchObject({
+            attempts: 1,
+            nextSearchAt: new Date(KEY_CREATED_AT.getTime() + 45 * MINUTE),
+            resetMarker: row.key
+        });
+
+        time.advance({ ms: 30 * MINUTE });
+        const second = await sweep(fake, time);
+        expect(second).toMatchObject({ recreated: 0, skippedRejected: 1 });
+        expect(await attemptOf(row)).toMatchObject({
+            attempts: 2,
+            nextSearchAt: new Date(KEY_CREATED_AT.getTime() + 120 * MINUTE)
+        });
+
+        time.advance({ ms: 30 * MINUTE });
+        const notDue = await sweep(fake, time);
+        expect(notDue).toMatchObject({ skippedNotDue: 1, skippedRejected: 0, recreated: 0 });
+
+        time.advance({ ms: 30 * MINUTE });
+        const third = await sweep(fake, time);
+        expect(third).toMatchObject({ recreated: 0, skippedRejected: 1 });
+        const attempt = await attemptOf(row);
+        expect(attempt?.attempts).toBe(3);
+        expect(attempt!.nextSearchAt.getTime() - time.now().getTime()).toBeGreaterThanOrEqual(
+            60 * MINUTE
+        );
+
+        expect(search).toHaveBeenCalledTimes(3);
+        expect(authorize).not.toHaveBeenCalled();
+        expect(await creationKeysOf(row)).toHaveLength(1);
+    });
+
+    it('records the attempt when its own recreation ends rejected, then stops recreating', async () => {
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        await setOnlyKey(row, null);
+        const authorize = vi.spyOn(fake, 'authorize').mockRejectedValue(rejection());
+
+        const rejected = await sweep(fake, time);
+        expect(rejected).toMatchObject({ recreated: 0, rowsFailed: 1 });
+        expect(authorize).toHaveBeenCalledTimes(1);
+        const keys = await creationKeysOf(row);
+        expect(keys).toHaveLength(2);
+        const minted = keys.find((key) => key.key !== row.key);
+        expect(minted?.result).toEqual(rejectedCreationResult());
+        expect(await attemptOf(row)).toMatchObject({
+            attempts: 1,
+            nextSearchAt: new Date(time.now().getTime() + 15 * MINUTE),
+            resetMarker: minted?.key
+        });
+
+        // Past the minted key's grace period, the rejected recreation still backed the row off
+        // instead of leaving it due on the next tick.
+        time.advance({ ms: CREATION_GRACE_MS + MINUTE });
+        expect(await sweep(fake, time)).toMatchObject({ skippedNotDue: 1, recreated: 0 });
+
+        time.advance({ ms: 15 * MINUTE });
+        expect(await sweep(fake, time)).toMatchObject({ skippedRejected: 1, recreated: 0 });
+        expect(await attemptOf(row)).toMatchObject({ attempts: 2, resetMarker: minted?.key });
+        expect(authorize).toHaveBeenCalledTimes(1);
+        expect(await creationKeysOf(row)).toHaveLength(2);
+    });
+
+    it('still recreates a throttled creation (HOS-1976)', async () => {
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        await setOnlyKey(row, throttledCreationResult());
+        const authorize = vi.spyOn(fake, 'authorize');
+
+        const summary = await sweep(fake, time);
+        expect(summary).toMatchObject({ recreated: 1, skippedRejected: 0, rowsFailed: 0 });
+        expect(authorize).toHaveBeenCalledTimes(1);
+        expect(await creationKeysOf(row)).toHaveLength(2);
+    });
+
+    it('still recreates an incomplete creation', async () => {
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        await setOnlyKey(row, null);
+        const authorize = vi.spyOn(fake, 'authorize');
+
+        const summary = await sweep(fake, time);
+        expect(summary).toMatchObject({ recreated: 1, skippedRejected: 0, rowsFailed: 0 });
+        expect(authorize).toHaveBeenCalledTimes(1);
+    });
+
+    it('still links a pending preapproval naming a rejected row and cancels the late duplicate', async () => {
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        await setOnlyKey(row, rejectedCreationResult());
+        const older = await authorizeFor(fake, row);
+        time.advance({ ms: 1_000 });
+        const newer = await authorizeFor(fake, row, 'late duplicate');
+        const authorize = vi.spyOn(fake, 'authorize');
+        const cancel = vi.spyOn(fake, 'cancel');
+
+        const summary = await sweep(fake, time);
+        expect(summary).toMatchObject({
+            linked: 1,
+            duplicatesCancelled: 1,
+            recreated: 0,
+            skippedRejected: 0
+        });
+        const [link] = await getServiceTestDb()
+            .select()
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, row.subscription.id));
+        expect(link?.providerId).toBe(newer.authorizationId);
+        expect(cancel).toHaveBeenCalledExactlyOnceWith({ authorizationId: older.authorizationId });
+        expect(authorize).not.toHaveBeenCalled();
+    });
+});
