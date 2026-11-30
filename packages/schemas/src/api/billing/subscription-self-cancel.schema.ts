@@ -44,6 +44,14 @@ export const UNSETTLED_OWN_SUBSCRIPTION_STATUSES = [
     'CHARGE_DECLINED'
 ] as const;
 
+/** What a `PENDING_AUTHORIZATION` row offers; see `pendingAuthorization` on the own-subscriptions row. */
+export const PENDING_AUTHORIZATION_STATES = [
+    'open',
+    'expired',
+    'preparing',
+    'unavailable'
+] as const;
+
 /** A principal subscription shown on the owner's billing page. */
 export const OwnSubscriptionsResponseSchema = z.object({
     subscriptions: z.array(
@@ -86,6 +94,28 @@ export const OwnSubscriptionsResponseSchema = z.object({
              * with the instant it takes effect; null when nothing is queued.
              */
             scheduledChange: z.object({ effectiveAt: z.string().datetime() }).nullable().optional(),
+            /**
+             * HOS-2714: what the owner can do with a `PENDING_AUTHORIZATION` row, resolved by the
+             * server with its own clock so the page never re-derives it.
+             * - `state`: `open` (window open, link stored), `expired` (window closed),
+             *   `preparing` (the provider creation has not completed yet), `unavailable`
+             *   (no usable link: a rejected or unapplied creation, a manual row, no window).
+             * - `cancellable`: S40 would accept the cancellation on the row's own preconditions
+             *   (the same predicate S40 runs). A payment already being processed is only known
+             *   to the provider, so the cancellation can still answer 409.
+             * - `checkoutUrl`: the sanitized link stored for THIS attempt; non-null only in `open`.
+             * - `windowEndsAt`: when the authorization window closes.
+             * Null on every other status.
+             */
+            pendingAuthorization: z
+                .object({
+                    state: z.enum(PENDING_AUTHORIZATION_STATES),
+                    cancellable: z.boolean(),
+                    checkoutUrl: z.url().nullable(),
+                    windowEndsAt: z.iso.datetime().nullable()
+                })
+                .nullable()
+                .optional(),
             plan: OwnSubscriptionPlanSchema,
             nextCharge: OwnSubscriptionNextChargeSchema
         })

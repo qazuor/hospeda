@@ -14,7 +14,11 @@ import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sin
 import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision.js';
 import { reevaluateRetainedPayments } from './expire-authorization-windows.service.js';
-import { commitmentTaken, previousAttemptInProgress } from './resolve-live-commitment.js';
+import {
+    commitmentTaken,
+    previousAttemptInProgress,
+    resolvePendingAttemptCancellability
+} from './resolve-live-commitment.js';
 import type { BeforeCancelNotice } from './start-subscription.service.js';
 
 const logger = createLogger('cancel-pending-attempt');
@@ -53,17 +57,13 @@ export async function cancelPendingAttempt(
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');
     if (candidate.subscription.status === 'ABANDONED')
         return { subscriptionId: input.subscriptionId, outcome: 'ALREADY_ABANDONED' };
-    if (
-        candidate.subscription.status !== 'PENDING_AUTHORIZATION' ||
-        candidate.subscription.class !== 'PRINCIPAL'
-    )
-        throw commitmentTaken();
+    const gate = resolvePendingAttemptCancellability({ commitment: candidate });
+    if (!gate.cancellable)
+        throw gate.refusal === 'COMMITMENT_TAKEN' ? commitmentTaken() : previousAttemptInProgress();
     // HOS-2344: a pending successor is cancellable too. Its predecessor needs no write: once the
     // successor is no longer live, the succession is no longer in progress (HOS-2351).
     const predecessorId = candidate.subscription.succeedsId;
-    const link = candidate.providerLink;
-    if (!link || !candidate.idempotencyKey || candidate.idempotencyKey.completedAt === null)
-        throw previousAttemptInProgress();
+    const link = gate.providerLink;
 
     const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
     actStartInstant({ act });
