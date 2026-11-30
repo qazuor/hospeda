@@ -89,11 +89,13 @@ const { t } = createTranslations(locale);
         justify-content: center;
         gap: 0.375rem;
         min-block-size: 2.5rem;
+        /* Outlined, not filled: on the dark theme a brand tint behind the brand
+           text dropped it to 4.47:1 (axe needs 4.5:1). */
+        border: 1px solid var(--brand-primary-a35);
         border-radius: var(--radius-pill);
-        background: var(--brand-primary-a08);
         color: var(--brand-primary);
         font-weight: 600;
-        transition: background-color var(--duration-fast) ease;
+        transition: border-color var(--duration-fast) ease;
     }
-    .card-price-footer__link:hover .card-price-footer__cta { background: var(--brand-primary-a15); }
+    .card-price-footer__link:hover .card-price-footer__cta { border-color: var(--brand-primary); }
 </style>
