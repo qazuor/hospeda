@@ -187,6 +187,30 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         expect(await creationKeysOf(row)).toHaveLength(2);
     });
 
+    it('leaves the row due when its own recreation is throttled (429), with the key completed as throttled', async () => {
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        await setOnlyKey(row, null);
+        const authorize = vi.spyOn(fake, 'authorize').mockRejectedValue(
+            new PaymentProviderError({
+                code: 'UNAVAILABLE',
+                capability: 'authorize',
+                message: 'Mercado Pago request failed (429)',
+                transient: { kind: 'RATE_LIMITED' }
+            })
+        );
+
+        const summary = await sweep(fake, time);
+
+        expect(summary).toMatchObject({ recreated: 0, skippedRejected: 0, rowsFailed: 1 });
+        expect(authorize).toHaveBeenCalledTimes(1);
+        expect(await attemptOf(row)).toBeUndefined();
+        const minted = (await creationKeysOf(row)).find((key) => key.key !== row.key);
+        expect(minted?.result).toEqual(throttledCreationResult());
+        expect(minted?.completedAt).toBeInstanceOf(Date);
+    });
+
     it('does not recreate on a stale snapshot when S1 minted a newer key meanwhile', async () => {
         const time = clockAt(30);
         const { fake } = createReconciliationFake(time);
