@@ -47,14 +47,16 @@ export function buildReceiptPdfUrl({
  * File name offered when a receipt is saved. Only characters safe in a file name survive.
  *
  * @param params.receiptNumber - The receipt number, as printed on the receipt.
- * @returns For example `comprobante-0001-00000042.pdf`.
+ * @returns For example `comprobante-42.pdf`.
  */
 export function buildReceiptFileName({
     receiptNumber
 }: {
-    readonly receiptNumber: string;
+    readonly receiptNumber: string | number;
 }): string {
-    const safe = receiptNumber.replace(/[^0-9A-Za-z_-]+/g, '-').replace(/^-+|-+$/g, '');
+    const safe = String(receiptNumber)
+        .replace(/[^0-9A-Za-z_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
     return `comprobante-${safe || 'recibo'}.pdf`;
 }
 

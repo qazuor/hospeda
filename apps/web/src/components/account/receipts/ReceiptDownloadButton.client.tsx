@@ -20,7 +20,7 @@ export interface ReceiptDownloadButtonProps {
     /** The receipt row id. */
     readonly receiptId: string;
     /** The receipt number, for the accessible name and the file name. */
-    readonly receiptNumber: string;
+    readonly receiptNumber: number | string;
     /** Page locale. */
     readonly locale: SupportedLocale;
 }
@@ -57,7 +57,7 @@ export function ReceiptDownloadButton({
                 size="md"
                 loading={busy}
                 aria-label={t('account.subscription.receipts.downloadLabel', undefined, {
-                    number: receiptNumber
+                    number: String(receiptNumber)
                 })}
                 onClick={() => void download()}
             >

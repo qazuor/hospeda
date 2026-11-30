@@ -12,7 +12,7 @@ function renderButton() {
     return render(
         <ReceiptDownloadButton
             receiptId={RECEIPT}
-            receiptNumber="0001-00000042"
+            receiptNumber={42}
             locale="es"
         />
     );
@@ -30,9 +30,7 @@ describe('ReceiptDownloadButton', () => {
 
     it('names the receipt in its accessible name', () => {
         renderButton();
-        expect(
-            screen.getByRole('button', { name: 'Descargar el recibo n.º 0001-00000042' })
-        ).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Descargar el recibo n.º 42' })).toBeTruthy();
     });
 
     it('reads the receipt route of this origin and downloads it without navigating', async () => {
@@ -49,7 +47,7 @@ describe('ReceiptDownloadButton', () => {
         renderButton();
         fireEvent.click(screen.getByRole('button'));
 
-        await waitFor(() => expect(downloads).toEqual(['comprobante-0001-00000042.pdf']));
+        await waitFor(() => expect(downloads).toEqual(['comprobante-42.pdf']));
         expect(fetchMock).toHaveBeenCalledWith(`/es/mi-cuenta/recibos/${RECEIPT}/`, {
             credentials: 'same-origin'
         });

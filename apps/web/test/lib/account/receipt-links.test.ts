@@ -28,6 +28,7 @@ describe('receipt URLs', () => {
     });
 
     it('names the file after the receipt number and keeps only safe characters', () => {
+        expect(buildReceiptFileName({ receiptNumber: 42 })).toBe('comprobante-42.pdf');
         expect(buildReceiptFileName({ receiptNumber: '0001-00000042' })).toBe(
             'comprobante-0001-00000042.pdf'
         );
