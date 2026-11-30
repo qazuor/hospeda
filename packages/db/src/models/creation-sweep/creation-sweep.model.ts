@@ -43,6 +43,12 @@ export interface PendingCreationRow {
 export interface MintCreateKeyIfUnlinkedInput {
     readonly subscriptionId: string;
     readonly createdAt: Date;
+    /**
+     * The newest `PREAPPROVAL_CREATE` key the caller decided on (`null` when it saw none). The
+     * mint is refused when another writer added a newer key since (HOS-2726), so a decision
+     * taken on a stale snapshot never resends a creation S1 already retried.
+     */
+    readonly expectedNewestKey: string | null;
     readonly tx?: DrizzleClient;
 }
 
@@ -158,8 +164,12 @@ export class CreationSweepModel {
     }
 
     /**
-     * Locks and rechecks a pending unlinked row, then persists a fresh creation key.
+     * Locks and rechecks a pending unlinked row whose newest creation key is still
+     * `expectedNewestKey`, then persists a fresh creation key.
      * The caller's transaction is reused or a local one commits before the provider call.
+     *
+     * @returns The minted key, or `null` when the row is no longer pending and unlinked or its
+     *   newest key changed since the caller read it
      */
     async mintCreateKeyIfUnlinked(
         input: MintCreateKeyIfUnlinkedInput
@@ -175,6 +185,19 @@ export class CreationSweepModel {
             ) {
                 return null;
             }
+            // HOS-2726: same ordering as `findLiveCommitment` and the sweep's page read.
+            const [newest] = await tx
+                .select({ key: idempotencyKeys.key })
+                .from(idempotencyKeys)
+                .where(
+                    and(
+                        eq(idempotencyKeys.subjectId, input.subscriptionId),
+                        eq(idempotencyKeys.operation, 'PREAPPROVAL_CREATE')
+                    )
+                )
+                .orderBy(desc(idempotencyKeys.createdAt), desc(idempotencyKeys.key))
+                .limit(1);
+            if ((newest?.key ?? null) !== input.expectedNewestKey) return null;
             const key = randomUUID();
             await tx.insert(idempotencyKeys).values({
                 key,

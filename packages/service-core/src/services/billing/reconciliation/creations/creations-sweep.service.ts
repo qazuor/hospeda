@@ -248,7 +248,9 @@ export async function runCreationsSweep(
                     }
                     const minted = await creationSweepModel.mintCreateKeyIfUnlinked({
                         subscriptionId: subscription.id,
-                        createdAt: ports.clock.now()
+                        createdAt: ports.clock.now(),
+                        // HOS-2726: refuse when S1 minted a newer key after this page was read.
+                        expectedNewestKey: newestCreateKey?.key ?? null
                     });
                     if (!minted) {
                         skippedRaced++;

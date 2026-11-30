@@ -187,6 +187,36 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         expect(await creationKeysOf(row)).toHaveLength(2);
     });
 
+    it('does not recreate on a stale snapshot when S1 minted a newer key meanwhile', async () => {
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation();
+        await setOnlyKey(row, throttledCreationResult());
+        const s1RetryKey = crypto.randomUUID();
+        const search = fake.searchAuthorizations.bind(fake);
+        // The page was already read; S1's retry mints a key the provider rejects before the mint.
+        vi.spyOn(fake, 'searchAuthorizations').mockImplementation(async (input) => {
+            await getServiceTestDb().insert(idempotencyKeys).values({
+                key: s1RetryKey,
+                operation: 'PREAPPROVAL_CREATE',
+                subjectId: row.subscription.id,
+                createdAt: time.now(),
+                result: rejectedCreationResult(),
+                completedAt: time.now()
+            });
+            return search(input);
+        });
+        const authorize = vi.spyOn(fake, 'authorize');
+
+        const summary = await sweep(fake, time);
+
+        expect(summary).toMatchObject({ recreated: 0, skippedRaced: 1, rowsFailed: 0 });
+        expect(authorize).not.toHaveBeenCalled();
+        expect((await creationKeysOf(row)).map(({ key }) => key).sort()).toEqual(
+            [row.key!, s1RetryKey].sort()
+        );
+    });
+
     it('still recreates an incomplete creation', async () => {
         const time = clockAt(30);
         const { fake } = createReconciliationFake(time);

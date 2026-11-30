@@ -82,7 +82,8 @@ describe('TEST:B11:23 creations sweep over the fake', () => {
         time.advance({ ms: 60_000 });
         const newKey = await creationSweepModel.mintCreateKeyIfUnlinked({
             subscriptionId: row.subscription.id,
-            createdAt: time.now()
+            createdAt: time.now(),
+            expectedNewestKey: row.key
         });
         expect(newKey).not.toBeNull();
         await run();
