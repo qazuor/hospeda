@@ -73,10 +73,10 @@ export function PaymentSuccess({
             </Section>
 
             <Text style={styles.paragraph}>
-                Podés descargar tu recibo desde tu panel de facturación.
+                Podés ver y descargar tu recibo desde la pestaña «Recibos» de tu suscripción.
             </Text>
 
-            <Button href={`${baseUrl}/es/mi-cuenta/suscripcion/`}>Ver recibo</Button>
+            <Button href={`${baseUrl}/es/mi-cuenta/recibos/`}>Ver recibo</Button>
 
             <Text style={styles.footerNote}>Este correo confirma el pago de tu suscripción.</Text>
         </EmailLayout>
