@@ -1,44 +1,84 @@
 import { describe, expect, it } from 'vitest';
-import { resolvePendingAuthorizationView } from '@/lib/billing/pending-authorization';
+import {
+    isMercadoPagoCheckoutUrl,
+    type PendingAuthorizationInput,
+    resolvePendingAuthorizationView
+} from '@/lib/billing/pending-authorization';
 
-const NOW = new Date('2026-11-30T12:00:00.000Z');
 const URL_OK = 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=abc';
 
+function block(overrides: Partial<PendingAuthorizationInput>): PendingAuthorizationInput {
+    return {
+        state: 'open',
+        cancellable: true,
+        checkoutUrl: URL_OK,
+        windowEndsAt: '2026-12-02T12:00:00.000Z',
+        ...overrides
+    };
+}
+
 describe('HOS-2714: resolvePendingAuthorizationView', () => {
-    it('offers the stored link while the window is open', () => {
+    it('offers the stored link when the server says the attempt is open', () => {
         // Act
+        const view = resolvePendingAuthorizationView({ pendingAuthorization: block({}) });
+
+        // Assert
+        expect(view).toEqual({ kind: 'resumable', resumeHref: URL_OK, cancellable: true });
+    });
+
+    it('trusts the server state and cancellable flag, whatever the window instant says', () => {
+        // Arrange: a window instant long past, but the server (its injected clock) says open
         const view = resolvePendingAuthorizationView({
-            pendingAuthorization: { checkoutUrl: URL_OK, windowEndsAt: '2026-12-02T12:00:00.000Z' },
-            now: NOW
+            pendingAuthorization: block({ windowEndsAt: '2020-01-01T00:00:00.000Z' })
         });
 
         // Assert
-        expect(view).toEqual({ kind: 'resumable', resumeHref: URL_OK });
+        expect(view.kind).toBe('resumable');
     });
 
-    it('says the attempt is over once the window has closed, even when a link is still sent', () => {
-        // Act
-        const view = resolvePendingAuthorizationView({
-            pendingAuthorization: { checkoutUrl: URL_OK, windowEndsAt: '2026-11-30T12:00:00.000Z' },
-            now: NOW
-        });
-
-        // Assert
-        expect(view).toEqual({ kind: 'expired' });
+    it('maps every non-open server state to its own view and keeps the cancellable flag', () => {
+        for (const state of ['expired', 'preparing', 'unavailable'] as const) {
+            for (const cancellable of [true, false]) {
+                expect(
+                    resolvePendingAuthorizationView({
+                        pendingAuthorization: block({ state, cancellable, checkoutUrl: null })
+                    })
+                ).toEqual({ kind: state, cancellable });
+            }
+        }
     });
 
-    it('falls back to cancel-only when no usable link was stored', () => {
-        // Act + Assert
-        for (const pendingAuthorization of [
-            { checkoutUrl: null, windowEndsAt: '2026-12-02T12:00:00.000Z' },
-            { checkoutUrl: 'javascript:alert(1)', windowEndsAt: null },
-            { checkoutUrl: 'not a url', windowEndsAt: null },
+    it('degrades an open attempt whose link fails the browser check to unavailable', () => {
+        for (const checkoutUrl of [
             null,
-            undefined
+            'not a url',
+            'javascript:alert(1)',
+            'http://www.mercadopago.com.ar/x',
+            'https://evil.example/subscriptions/checkout',
+            'https://mercadopago.com.ar.evil.example/x'
         ]) {
-            expect(resolvePendingAuthorizationView({ pendingAuthorization, now: NOW })).toEqual({
-                kind: 'noLink'
+            expect(
+                resolvePendingAuthorizationView({ pendingAuthorization: block({ checkoutUrl }) })
+            ).toEqual({ kind: 'unavailable', cancellable: true });
+        }
+    });
+
+    it('reads a missing block as unavailable and not cancellable', () => {
+        for (const pendingAuthorization of [null, undefined]) {
+            expect(resolvePendingAuthorizationView({ pendingAuthorization })).toEqual({
+                kind: 'unavailable',
+                cancellable: false
             });
         }
+    });
+});
+
+describe('HOS-2714: isMercadoPagoCheckoutUrl', () => {
+    it('accepts https Mercado Pago hosts and their subdomains only', () => {
+        expect(isMercadoPagoCheckoutUrl({ checkoutUrl: URL_OK })).toBe(true);
+        expect(isMercadoPagoCheckoutUrl({ checkoutUrl: 'https://mercadopago.com/x' })).toBe(true);
+        expect(isMercadoPagoCheckoutUrl({ checkoutUrl: 'https://notmercadopago.com/x' })).toBe(
+            false
+        );
     });
 });
