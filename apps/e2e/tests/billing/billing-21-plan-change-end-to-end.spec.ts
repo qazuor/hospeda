@@ -140,15 +140,19 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
                 maximumFractionDigits: amount % 100 === 0 ? 0 : 2
             }
         ).format(amount / 100)}`;
-        // HOS-2713: the choose button sits on the plan's card, which carries the plan name and the
-        // price of the selected period; the full «plan · period · price» line is the confirmation.
+        // HOS-2713: the choose button sits on the plan's card, which carries the price of the
+        // selected period. The card is found from the button itself, so the assertion does not
+        // depend on how the catalog name is rendered (i18n overrides the catalog name).
         const priceText = selectedLabel.split(' · ')[2] ?? '';
-        const card = article.getByTestId('plan-change-card').filter({ has: option });
+        const card = option.locator('xpath=ancestor::article[@data-testid="plan-change-card"]');
         await expect(
             card,
-            `TEST:B8b:26 ${args.worldName}: plan card shows the plan name and its price.`
-        ).toContainText(args.planName);
-        await expect(card.getByTestId('plan-change-price')).toHaveText(priceText);
+            `TEST:B8b:26 ${args.worldName}: the target plan has a card in the selected period.`
+        ).toHaveCount(1);
+        await expect(
+            card.getByTestId('plan-change-price'),
+            `TEST:B8b:26 ${args.worldName}: plan card shows its price.`
+        ).toHaveText(priceText);
         await option.click();
         const confirmation = article.getByTestId('plan-change-offer');
         await expect(
