@@ -152,6 +152,20 @@ export function PlanChangeOffer({
                     >
                         <p>{t('account.subscription.mine.planChange.confirmCheckout')}</p>
                         <p>{t('account.subscription.mine.planChange.confirmScheduled')}</p>
+                        {selected.action === 'changePeriod' && (
+                            <p data-testid="plan-change-period-notice">
+                                {t(
+                                    'account.subscription.mine.planChange.confirmPeriodChange',
+                                    undefined,
+                                    {
+                                        plan: selected.planName,
+                                        period: t(
+                                            `account.subscription.mine.planChange.periodAdverb.${selected.cycle}`
+                                        )
+                                    }
+                                )}
+                            </p>
+                        )}
                     </Alert>
                     {usingRememberedEmail ? (
                         <RememberedPayerEmailNote
@@ -289,18 +303,47 @@ function PlanCard({
                     <PlanItems items={plan.hidden} />
                 </Disclosure>
             )}
-            {!option.isCurrent && (
+            {option.action === 'changePeriod' && plan.currentCycle && (
+                <p
+                    className={styles.cardIncludes}
+                    data-testid="plan-change-current-note"
+                >
+                    {t('account.subscription.mine.planChange.currentPlanBilled', undefined, {
+                        period: t(
+                            `account.subscription.mine.planChange.periodAdverb.${plan.currentCycle}`
+                        )
+                    })}
+                </p>
+            )}
+            {option.action !== 'current' && (
                 <Button
                     variant="secondary"
                     size="md"
                     data-billing-option-id={option.id}
-                    aria-label={t('account.subscription.mine.planChange.chooseLabel', undefined, {
-                        plan: plan.name,
-                        cycle: cycleLabel
-                    })}
+                    aria-label={
+                        option.action === 'changePeriod'
+                            ? t(
+                                  'account.subscription.mine.planChange.changePeriodLabel',
+                                  undefined,
+                                  {
+                                      plan: plan.name,
+                                      period: t(
+                                          `account.subscription.mine.planChange.periodAdverb.${cycle}`
+                                      )
+                                  }
+                              )
+                            : t('account.subscription.mine.planChange.chooseLabel', undefined, {
+                                  plan: plan.name,
+                                  cycle: cycleLabel
+                              })
+                    }
                     onClick={() => onChoose(option)}
                 >
-                    {t('account.subscription.mine.planChange.choose')}
+                    {t(
+                        option.action === 'changePeriod'
+                            ? 'account.subscription.mine.planChange.changePeriod'
+                            : 'account.subscription.mine.planChange.choose'
+                    )}
                 </Button>
             )}
         </article>

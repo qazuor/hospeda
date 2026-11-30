@@ -68,7 +68,7 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 
 1. Entrá a «Suscripción». Ahí ves tus suscripciones, el estado de cada una y el resumen de tu prueba gratis.
 2. En la suscripción activa, tocá «Cambiar de plan».
-3. Elegí el período arriba, «Mensual» o «Anual». Debajo ves una tarjeta por plan, con su precio para ese período y lo que incluye: los beneficios y los límites (si son muchos, «Ver todo lo que incluye» muestra el resto). Tu plan actual lleva la marca «Plan actual». Tocá «Elegir este plan» en el que quieras.
+3. Elegí el período arriba, «Mensual» o «Anual». Debajo ves una tarjeta por plan, con su precio para ese período y lo que incluye: los beneficios y los límites (si son muchos, «Ver todo lo que incluye» muestra el resto). Tu plan actual lleva la marca «Plan actual» en el período en que lo pagás. En el otro período, ese mismo plan dice «Cambiar período de cobro»: cambia solo cada cuánto se te cobra. Para pasar a otro plan, tocá «Cambiar a este plan» en el que quieras.
 4. Leé cómo funciona el cambio: si requiere autorización, vas a hacer el pago en Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.
 5. Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio».
 6. Si «Cambiar de plan» no aparece o el sitio dice que no se puede, te explica el motivo: un pago pendiente, la suscripción pausada, un cambio ya programado o que todavía no llegó la fecha en que podés cambiar.

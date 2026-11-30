@@ -5,6 +5,7 @@ import { PlanChangeOffer } from '@/components/account/PlanChangeOffer.client';
 const subscriptionId = '123e4567-e89b-42d3-a456-426614174000';
 const currentId = '123e4567-e89b-42d3-a456-426614174001';
 const higherId = '123e4567-e89b-42d3-a456-426614174002';
+const annualBasicoId = '123e4567-e89b-42d3-a456-426614174004';
 const lowerId = '123e4567-e89b-42d3-a456-426614174003';
 const catalog = {
     vertical: 'accommodation',
@@ -608,6 +609,53 @@ describe('HOS-2713 PlanChangeOffer plan cards', () => {
             'data-billing-option-id',
             higherId
         );
+    });
+
+    it('offers the current plan in another period as a billing-period change (HOS-2727)', async () => {
+        const withAnnual = structuredClone(catalog);
+        withAnnual.plans[0].billingOptions.push({
+            id: annualBasicoId,
+            cycle: 'annual',
+            amount: 2500000,
+            currency: 'ARS'
+        });
+        fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+            if (url.includes('/api/v1/public/plan-catalog'))
+                return response({ success: true, data: withAnnual });
+            return init?.method === 'GET'
+                ? response({
+                      success: true,
+                      data: { status: 'ACTIVE', billingOptionId: currentId }
+                  })
+                : response({ success: true, data: {} });
+        });
+        const list = await open();
+        // Current period: current plan has no button, the other plan says «Cambiar a este plan».
+        expect(within(cardOf(list, 'owner-basico')).queryByRole('button')).toBeNull();
+        expect(
+            within(cardOf(list, 'owner-pro')).getByRole('button', { name: /Cambiar al plan Pro/u })
+        ).toHaveTextContent('Cambiar a este plan');
+        fireEvent.click(screen.getByRole('tab', { name: 'Anual' }));
+        const annual = await screen.findByTestId('plan-change-options');
+        const basico = cardOf(annual, 'owner-basico');
+        expect(basico).not.toHaveAttribute('data-current');
+        expect(basico).not.toHaveTextContent('Plan actual');
+        expect(basico).toHaveTextContent('Tu plan actual, cobrado mensualmente');
+        expect(within(basico).getByRole('button')).toHaveTextContent('Cambiar período de cobro');
+        expect(within(cardOf(annual, 'owner-pro')).getByRole('button')).toHaveTextContent(
+            'Cambiar a este plan'
+        );
+        fireEvent.click(within(basico).getByRole('button'));
+        expect(await screen.findByTestId('plan-change-period-notice')).toHaveTextContent(
+            'Vas a pagar tu plan Básico anualmente'
+        );
+    });
+
+    it('does not mention a period change when the plan changes (HOS-2727)', async () => {
+        const list = await open();
+        fireEvent.click(within(cardOf(list, 'owner-pro')).getByRole('button'));
+        await screen.findByText('Así funciona el cambio');
+        expect(screen.queryByTestId('plan-change-period-notice')).toBeNull();
     });
 
     it('moves the extra inclusions behind a disclosure so the price and button stay up front', async () => {
