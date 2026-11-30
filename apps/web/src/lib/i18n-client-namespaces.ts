@@ -160,12 +160,25 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'billing.addonPurchase',
     'billing.checkout',
     'billing.common',
+    // HOS-2713 — the plan-change offer island builds its plan cards with the pricing
+    // helpers (`billing-i18n.ts`): limit names (`comparison.limitLabel`), limit help and the
+    // per-audience entitlement overrides.
+    'billing.comparison',
     'billing.entitlement',
+    'billing.entitlementByAudience',
     'billing.limit',
+    'billing.limitHelp',
     // HOS-1759 — the checkout island resolves the selected plan's localized
     // name through `billing/plan-name.ts`.
     'billing.plan',
+    // HOS-2713 — the plan-change offer's card lists (limit line, traveler-VIP group, «ver todo»,
+    // «este plan incluye») and the helper that reads `recommendedFor`.
+    'pricing.group',
+    'pricing.includesAll',
+    'pricing.limitLine',
     'pricing.planStatus',
+    'pricing.recommendedFor',
+    'pricing.seeAll',
     // HOS-1491 — the subscribe button and the publish button's no-plans
     // rejection render these keys in the browser.
     'publish.noPlans',
