@@ -2,7 +2,7 @@
 /**
  * @file SubscriptionTabs.astro
  * @description The «Plan / Complementos / Recibos» tabs shared by the subscription, the
- * add-ons and the receipts pages (HOS-2485, AC-8; «Recibos» added by HOS-2713): kit `NavTabs`,
+ * add-ons and the receipts pages (HOS-2485, AC-8; «Recibos» added by HOS-2713, which shows for billing presence or receipts): kit `NavTabs`,
  * real links between the pages, the current one marked.
  */
 import { NavTabs } from '@/components/account/ui';
@@ -14,15 +14,17 @@ interface Props {
     readonly locale: SupportedLocale;
     /** Which page renders the tabs. */
     readonly current: 'plan' | 'addons' | 'receipts';
-    /** Hide the tab navigation when the account has no billing presence (same rule for every tab). */
+    /** Show «Complementos»: needs billing presence. @default true */
     readonly showAddons?: boolean;
+    /** Show «Recibos»: billing presence or at least one receipt (HOS-2713). @default true */
+    readonly showReceipts?: boolean;
 }
 
-const { locale, current, showAddons = true } = Astro.props;
+const { locale, current, showAddons = true, showReceipts = true } = Astro.props;
 const { t } = createTranslations(locale);
 ---
 
-{showAddons && <NavTabs
+{(showAddons || showReceipts) && <NavTabs
     ariaLabel={t('account.subscription.tabs.ariaLabel')}
     items={[
         {
@@ -30,15 +32,15 @@ const { t } = createTranslations(locale);
             label: t('account.subscription.tabs.plan'),
             current: current === 'plan'
         },
-        {
+        ...(showAddons ? [{
             href: buildUrl({ locale, path: 'mi-cuenta/complementos' }),
             label: t('account.subscription.tabs.addons'),
             current: current === 'addons'
-        },
-        {
+        }] : []),
+        ...(showReceipts ? [{
             href: buildUrl({ locale, path: 'mi-cuenta/recibos' }),
             label: t('account.subscription.tabs.receipts'),
             current: current === 'receipts'
-        }
+        }] : [])
     ]}
 />}

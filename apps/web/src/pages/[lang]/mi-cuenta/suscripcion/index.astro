@@ -59,6 +59,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { buildReceiptsTabUrl } from '@/lib/account/receipt-links';
+import { readHasReceipts, resolveSubscriptionTabVisibility } from '@/lib/account/subscription-tabs';
 import { isOwnerAudience, resolveEmptySubscriptionPlansPath } from '@/lib/account-roles';
 
 const locale = Astro.locals.locale as SupportedLocale;
@@ -107,6 +108,12 @@ try {
 const whatsappHref = getBrandPhoneWhatsAppUrl();
 
 const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
+// HOS-2713: «Recibos» also shows for an ex-subscriber with receipts. With billing presence the
+// tab shows anyway, so the extra read is skipped.
+const tabs = resolveSubscriptionTabVisibility({
+	billingPresence,
+	hasReceipts: billingPresence ? false : await readHasReceipts({ cookieHeader })
+});
 
 // HOS-2698: add-ons are bought on the «Complementos» tab. This page only links there,
 // and only when at least one subscription can take an add-on (same eligibility the tab uses).
@@ -140,7 +147,7 @@ if (returnSubscriptionId) {
 	<StripMercadoPagoReturnParams slot="head-early" />
 	<PageHeader locale={locale} title={title}>
 		<PageHelpLink slot="help" locale={locale} />
-		<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={billingPresence} />
+		<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={tabs.showAddons} showReceipts={tabs.showReceipts} />
 	</PageHeader>
 	{returnSubscriptionId && <SubscriptionReturn
 		client:load

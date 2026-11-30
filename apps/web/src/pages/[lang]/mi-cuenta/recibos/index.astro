@@ -3,9 +3,10 @@
  * @file mi-cuenta/recibos/index.astro
  * @description The «Recibos» tab of Mi suscripción (HOS-2713), next to «Plan» and
  * «Complementos»: the owner's payment receipts, each with «Ver» (the PDF in a new browser tab)
- * and «Descargar». It shares the H1 and the sidebar item of «Suscripción». The tab bar shows
- * under the same billing-presence rule as «Complementos»; the page itself stays reachable
- * without it, because an account that stopped paying still owns its receipts.
+ * and «Descargar». It shares the H1 and the sidebar item of «Suscripción». The «Recibos» tab shows
+ * with billing presence or when the account has receipts; «Complementos» needs billing presence.
+ * The page itself has no billing guard, because an account that stopped paying still owns its
+ * receipts.
  *
  * The receipt itself lives one level down (`/mi-cuenta/recibos/{id}/`, HOS-2682), which the
  * «Recibimos tu pago» email also links to. An old `?recibo=<id>` link on the Plan page
@@ -21,6 +22,7 @@ import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import { hasBillingPresence } from '@/lib/account-billing-presence';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import { resolveSubscriptionTabVisibility } from '@/lib/account/subscription-tabs';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import type { OwnReceipt } from '@repo/schemas';
@@ -49,13 +51,17 @@ const [ownReceipts, billingPresence] = await Promise.all([
     readReceipts(),
     hasBillingPresence({ userId: user.id, cookieHeader })
 ]);
+const tabs = resolveSubscriptionTabVisibility({
+    billingPresence,
+    hasReceipts: (ownReceipts?.length ?? 0) > 0
+});
 ---
 
 <AccountLayout locale={locale} title={title} activeSection="suscripcion">
     <div class="receipts-page">
     <PageHeader locale={locale} title={title}>
         <PageHelpLink slot="help" locale={locale} />
-        <SubscriptionTabs slot="tabs" locale={locale} current="receipts" showAddons={billingPresence} />
+        <SubscriptionTabs slot="tabs" locale={locale} current="receipts" showAddons={tabs.showAddons} showReceipts={tabs.showReceipts} />
     </PageHeader>
     <ReceiptsList locale={locale} receipts={ownReceipts} />
     </div>

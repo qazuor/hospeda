@@ -19,7 +19,8 @@ describe('«Recibos» tab page', () => {
         expect(recibos).toContain('activeSection="suscripcion"');
         expect(recibos).toContain("t('account.pages.subscription.title'");
         expect(recibos).toContain('current="receipts"');
-        expect(recibos).toContain('showAddons={billingPresence}');
+        expect(recibos).toContain('showAddons={tabs.showAddons} showReceipts={tabs.showReceipts}');
+        expect(recibos).toContain('hasReceipts: (ownReceipts?.length ?? 0) > 0');
         expect(recibos).toContain('hasBillingPresence({ userId: user.id, cookieHeader })');
     });
 
@@ -81,5 +82,17 @@ describe('the Plan page no longer hosts receipts', () => {
 
     it('keeps the receipt page the fallback viewer, now backed by the tab', () => {
         expect(direct).toContain('buildReceiptsTabUrl({ locale })');
+    });
+});
+
+describe('ex-subscribers keep their receipts (HOS-2713)', () => {
+    it('renders the Recibos page with no billing guard or redirect', () => {
+        expect(recibos).not.toContain('Astro.redirect(buildUrl');
+        expect(recibos).not.toMatch(/if \(!billingPresence\)/u);
+    });
+
+    it('lets the Plan page add the receipts read only when billing presence is missing', () => {
+        expect(plan).toContain('billingPresence ? false : await readHasReceipts({ cookieHeader })');
+        expect(plan).toContain('showReceipts={tabs.showReceipts}');
     });
 });

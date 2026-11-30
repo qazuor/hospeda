@@ -104,7 +104,7 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
 
     it('both pages carry the «Plan / Complementos» NavTabs, each marking itself', () => {
         expect(read('pages/[lang]/mi-cuenta/suscripcion/index.astro')).toContain(
-            '<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={billingPresence} />'
+            '<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={tabs.showAddons} showReceipts={tabs.showReceipts} />'
         );
         expect(read('pages/[lang]/mi-cuenta/complementos/index.astro')).toContain(
             '<SubscriptionTabs slot="tabs" locale={locale} current="addons" />'
@@ -123,7 +123,11 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
         );
         const tabs = read('components/account/SubscriptionTabs.astro');
         expect(tabs).toContain('readonly showAddons?: boolean');
+        expect(tabs).toContain('readonly showReceipts?: boolean');
         expect(tabs).toContain('showAddons = true');
-        expect(tabs).toMatch(/\{showAddons && <NavTabs[\s\S]*\/>\}/);
+        // The bar renders when at least one extra tab applies, each tab on its own flag.
+        expect(tabs).toMatch(/\{\(showAddons \|\| showReceipts\) && <NavTabs[\s\S]*\/>\}/);
+        expect(tabs).toContain('...(showAddons ? [{');
+        expect(tabs).toContain('...(showReceipts ? [{');
     });
 });
