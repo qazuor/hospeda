@@ -45,6 +45,10 @@ describe('MySubscriptions SSR block', () => {
         );
         expect(source).toContain("pendingProps(row).view !== 'expired'");
         expect(source).toContain('plansPathForVertical({ vertical: row.vertical })');
+        // The server resolved the state with its clock: the page never compares dates itself.
+        expect(source).not.toContain('new Date()');
+        expect(source).toContain('formatSignupWindowEnd({ iso: windowEndsAt, locale })');
+        expect(source).toContain('getBrandPhoneWhatsAppUrl()');
     });
 
     it('HOS-2714: ships the pending-authorization copy in every supported locale', () => {
@@ -72,9 +76,14 @@ describe('MySubscriptions SSR block', () => {
                     'confirm',
                     'deadline',
                     'expired',
-                    'noLink',
+                    'preparing',
+                    'processing',
+                    'reload',
                     'resume',
-                    'stuckHint'
+                    'stuckHint',
+                    'support',
+                    'unavailableCancellable',
+                    'unavailableSupport'
                 ].sort()
             );
         }

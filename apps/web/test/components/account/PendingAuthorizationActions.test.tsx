@@ -10,7 +10,9 @@ const props = {
     subscriptionId,
     view: 'resumable' as const,
     resumeHref,
-    deadline: '2 de diciembre de 2026',
+    cancellable: true,
+    whatsappHref: 'https://wa.me/5493442000000',
+    deadline: '2 de diciembre de 2026, 9:00 p. m.',
     planName: 'Silver',
     startAgainHref: '/es/suscriptores/',
     locale: 'es' as const
@@ -40,7 +42,7 @@ describe('HOS-2714: PendingAuthorizationActions', () => {
         expect(resume.getAttribute('href')).toBe(resumeHref);
         expect(resume.textContent).toBe('Terminar el pago en Mercado Pago');
         expect(screen.getByTestId('my-subscription-pending-deadline').textContent).toContain(
-            '2 de diciembre de 2026'
+            '2 de diciembre de 2026, 9:00 p. m.'
         );
         expect(screen.getByTestId('my-subscription-pending-cancel').textContent).toBe(
             'Cancelar este intento'
@@ -85,11 +87,143 @@ describe('HOS-2714: PendingAuthorizationActions', () => {
             `/billing/subscriptions/${subscriptionId}/pending-attempt-cancellation`
         );
         expect(init.method).toBe('POST');
-        expect(timeout).toHaveBeenCalled();
+        expect(timeout.mock.calls.some(([, delay]) => delay === 2500)).toBe(true);
     });
 
-    it('keeps the attempt and the dialog open when the API refuses', async () => {
+    it('keeps the attempt and the dialog open on an unexpected API failure', async () => {
         // Arrange
+        fetchMock.mockResolvedValueOnce({
+            ok: false,
+            status: 500,
+            json: async () => ({
+                success: false,
+                error: { code: 'INTERNAL_ERROR', message: 'boom' }
+            })
+        });
+        render(<PendingAuthorizationActions {...props} />);
+        fireEvent.click(screen.getByTestId('my-subscription-pending-cancel'));
+        await waitFor(() => expect(screen.getByRole('alertdialog')).toBeTruthy());
+
+        // Act
+        fireEvent.click(
+            within(screen.getByRole('alertdialog')).getByRole('button', {
+                name: 'Cancelar este intento'
+            })
+        );
+
+        // Assert
+        await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+        expect(screen.queryByTestId('my-subscription-pending-cancelled')).toBeNull();
+        expect(screen.getByRole('alertdialog')).toBeTruthy();
+    });
+
+    it('explains an expired attempt, offers only cancel while the server allows it', () => {
+        // Act
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                view="expired"
+                resumeHref={null}
+                deadline={null}
+            />
+        );
+
+        // Assert
+        expect(screen.queryByTestId('my-subscription-pending-resume')).toBeNull();
+        expect(screen.getByText('Este intento de pago venció')).toBeTruthy();
+        expect(screen.getByTestId('my-subscription-pending-cancel')).toBeTruthy();
+        expect(screen.queryByTestId('my-subscription-pending-support')).toBeNull();
+    });
+
+    it('offers the support line instead of cancel when the server says it is not cancellable', () => {
+        // Act
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                view="unavailable"
+                cancellable={false}
+                resumeHref={null}
+                deadline={null}
+            />
+        );
+
+        // Assert
+        expect(screen.queryByTestId('my-subscription-pending-cancel')).toBeNull();
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        const support = screen.getByTestId('my-subscription-pending-support');
+        expect(support.getAttribute('href')).toBe('https://wa.me/5493442000000');
+    });
+
+    it('asks to try again while the payment is being prepared, with no cancel', () => {
+        // Act
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                view="preparing"
+                cancellable={false}
+                resumeHref={null}
+                deadline={null}
+            />
+        );
+
+        // Assert
+        expect(screen.getByTestId('my-subscription-pending-preparing').textContent).toContain(
+            'Probá de nuevo en un minuto'
+        );
+        expect(screen.getByTestId('my-subscription-pending-reload')).toBeTruthy();
+        expect(screen.queryByTestId('my-subscription-pending-cancel')).toBeNull();
+        expect(screen.queryByTestId('my-subscription-pending-support')).toBeNull();
+    });
+
+    it('says the cancellable-but-linkless attempt can be cancelled, without a resume link', () => {
+        // Act
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                view="unavailable"
+                resumeHref={null}
+                deadline={null}
+            />
+        );
+
+        // Assert
+        expect(screen.queryByTestId('my-subscription-pending-resume')).toBeNull();
+        expect(screen.getByTestId('my-subscription-pending-unavailable')).toBeTruthy();
+        expect(screen.getByTestId('my-subscription-pending-cancel')).toBeTruthy();
+    });
+
+    it('offers starting again after cancelling an expired attempt, without reloading', async () => {
+        // Arrange
+        const timeout = vi.spyOn(window, 'setTimeout');
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                view="expired"
+                resumeHref={null}
+                deadline={null}
+            />
+        );
+        fireEvent.click(screen.getByTestId('my-subscription-pending-cancel'));
+        await waitFor(() => expect(screen.getByRole('alertdialog')).toBeTruthy());
+
+        // Act
+        fireEvent.click(
+            within(screen.getByRole('alertdialog')).getByRole('button', {
+                name: 'Cancelar este intento'
+            })
+        );
+
+        // Assert
+        await waitFor(() =>
+            expect(
+                screen.getByTestId('my-subscription-pending-start-again').getAttribute('href')
+            ).toBe('/es/suscriptores/')
+        );
+        expect(timeout.mock.calls.some(([, delay]) => delay === 2500)).toBe(false);
+    });
+
+    it('tells a payment already in progress apart from a generic failure', async () => {
+        // Arrange: S40 answers 409 when the provider already moved
         fetchMock.mockResolvedValueOnce({
             ok: false,
             status: 409,
@@ -110,44 +244,11 @@ describe('HOS-2714: PendingAuthorizationActions', () => {
         );
 
         // Assert
-        await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
-        expect(screen.queryByTestId('my-subscription-pending-cancelled')).toBeNull();
-        expect(screen.getByRole('alertdialog')).toBeTruthy();
-    });
-
-    it('explains an expired attempt and offers to start again, with no resume link', () => {
-        // Act
-        render(
-            <PendingAuthorizationActions
-                {...props}
-                view="expired"
-                resumeHref={null}
-                deadline={null}
-            />
+        await waitFor(() =>
+            expect(screen.getByTestId('my-subscription-pending-processing').textContent).toContain(
+                'Tu pago ya se está procesando'
+            )
         );
-
-        // Assert
-        expect(screen.queryByTestId('my-subscription-pending-resume')).toBeNull();
-        expect(screen.getByText('Este intento de pago venció')).toBeTruthy();
-        const again = screen.getByTestId('my-subscription-pending-start-again');
-        expect(again.getAttribute('href')).toBe('/es/suscriptores/');
-        expect(screen.getByTestId('my-subscription-pending-cancel')).toBeTruthy();
-    });
-
-    it('offers only cancelling when no link was stored', () => {
-        // Act
-        render(
-            <PendingAuthorizationActions
-                {...props}
-                view="noLink"
-                resumeHref={null}
-                deadline={null}
-            />
-        );
-
-        // Assert
-        expect(screen.queryByTestId('my-subscription-pending-resume')).toBeNull();
-        expect(screen.getByTestId('my-subscription-pending-no-link')).toBeTruthy();
-        expect(screen.getByTestId('my-subscription-pending-cancel')).toBeTruthy();
+        expect(screen.queryByRole('alertdialog')).toBeNull();
     });
 });
