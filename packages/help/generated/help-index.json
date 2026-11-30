@@ -1,5 +1,5 @@
 {
-  "contentHash": "136402a89bcc836285c26d0a00e6c9c71596b09aeaf8c0d2e9703d78ab3dcf8f",
+  "contentHash": "d0d3595786d7f418152c7fe808e4bc491161b455ea7ffc9ef117680547953472",
   "locales": {
     "es": [
       {
@@ -500,7 +500,7 @@
               "Leé cómo funciona el cambio: si requiere autorización, vas a hacer el pago en Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.",
               "Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio».",
               "Si «Cambiar de plan» no aparece o el sitio dice que no se puede, te explica el motivo: un pago pendiente, la suscripción pausada, un cambio ya programado o que todavía no llegó la fecha en que podés cambiar.",
-              "Para ver o descargar un recibo, abrí la pestaña «Recibos», junto a «Plan» y «Complementos». Cada recibo muestra su fecha y su importe. «Ver» abre el PDF en otra pestaña del navegador y «Descargar» guarda el archivo, sin salir de la página.",
+              "Para ver o descargar un recibo, abrí la pestaña «Recibos», junto a «Plan» y «Complementos». Cada recibo muestra su fecha y su importe. «Ver» abre el PDF en otra pestaña del navegador y «Descargar» guarda el archivo, sin salir de la página. La pestaña «Recibos» también aparece si ya no tenés una suscripción activa pero tenés recibos de pagos anteriores.",
               "Para dejar de pagar, usá «Dar de baja» en la misma suscripción: se corta el cobro automático y seguís con el servicio hasta el final del período pago."
             ]
           },
