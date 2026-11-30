@@ -43,7 +43,10 @@
             "new": "Novo",
             "featured": "Destaque",
             "aiChat": "Chat IA",
-            "verified": "Verificado"
+            "verified": "Verificado",
+            "verifiedHint": "A Hospeda verificou os dados desta hospedagem.",
+            "aiChatHint": "Pergunte à IA sobre esta hospedagem e receba respostas na hora.",
+            "photosHint": "Abra o anúncio para ver a galeria completa."
         },
         "price": {
             "from": "A partir de",

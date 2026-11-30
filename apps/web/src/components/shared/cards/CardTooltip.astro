@@ -1,5 +1,12 @@
 ---
-/** A native click/tap and keyboard disclosure for compact card metadata. */
+/**
+ * A native click/tap and keyboard disclosure for compact card metadata.
+ *
+ * The hint is a native `popover`, so it renders in the top layer and is never
+ * clipped by the card. The script anchors it to its trigger (flipping above
+ * when there is no room below); with the UA default every hint opened in the
+ * same spot of the viewport, far from the control that opened it.
+ */
 interface Props {
     readonly description: string;
     readonly label?: string;
@@ -14,6 +21,49 @@ const id = `card-hint-${crypto.randomUUID()}`;
     <slot />
 </button>
 <span id={id} popover="auto" class="card-tooltip-content">{description}</span>
+
+<script>
+    import { positionCardHint } from './utils/position-card-hint';
+
+    /** Gap in px between the trigger and its hint. */
+    const OFFSET = 6;
+
+    // `toggle` does not bubble, so it is caught in the capture phase.
+    document.addEventListener(
+        'toggle',
+        (event) => {
+            const hint = event.target;
+            if (!(hint instanceof HTMLElement) || !hint.classList.contains('card-tooltip-content')) return;
+            if ((event as ToggleEvent).newState !== 'open') {
+                delete hint.dataset.positioned;
+                return;
+            }
+            const trigger = document.querySelector<HTMLElement>(`[popovertarget="${hint.id}"]`);
+            if (!trigger) return;
+            const { top, left } = positionCardHint({
+                trigger: trigger.getBoundingClientRect(),
+                hint: { width: hint.offsetWidth, height: hint.offsetHeight },
+                viewport: { width: window.innerWidth, height: window.innerHeight },
+                offset: OFFSET
+            });
+            hint.style.top = `${top}px`;
+            hint.style.left = `${left}px`;
+            hint.dataset.positioned = 'true';
+        },
+        true
+    );
+
+    // A fixed-position hint would drift away from its trigger on scroll: close it.
+    window.addEventListener(
+        'scroll',
+        () => {
+            for (const hint of document.querySelectorAll<HTMLElement>('.card-tooltip-content:popover-open')) {
+                hint.hidePopover();
+            }
+        },
+        { passive: true }
+    );
+</script>
 
 <style>
     .card-tooltip-trigger {
@@ -38,17 +88,28 @@ const id = `card-hint-${crypto.randomUUID()}`;
         outline: 2px solid var(--brand-primary);
         outline-offset: 2px;
     }
+    /* top/left come from the script; the UA default (centred in the viewport)
+       is what this overrides. Hidden until positioned so it never flashes at
+       the origin for one frame. */
     .card-tooltip-content {
-        inset: auto var(--space-4) var(--space-8);
+        position: fixed;
+        inset: auto;
+        top: 0;
+        left: 0;
+        margin: 0;
         width: max-content;
-        max-inline-size: calc(100% - var(--space-8));
-        margin: 0 auto;
-        padding: var(--space-3);
+        max-inline-size: min(18rem, calc(100vw - var(--space-8)));
+        padding: var(--space-2) var(--space-3);
         border: 1px solid var(--border);
         border-radius: var(--radius-md);
         background: var(--core-card);
         color: var(--core-foreground);
         box-shadow: var(--shadow-card);
+        font-size: var(--text-sm);
+        line-height: 1.4;
         overflow-wrap: anywhere;
+    }
+    .card-tooltip-content:not([data-positioned]) {
+        visibility: hidden;
     }
 </style>

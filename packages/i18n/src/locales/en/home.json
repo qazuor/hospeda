@@ -43,7 +43,10 @@
             "new": "New",
             "featured": "Featured",
             "aiChat": "AI Chat",
-            "verified": "Verified"
+            "verified": "Verified",
+            "verifiedHint": "Hospeda has verified this accommodation's details.",
+            "aiChatHint": "Ask the AI about this accommodation and get instant answers.",
+            "photosHint": "Open the listing to see the full gallery."
         },
         "price": {
             "from": "From",

@@ -70,6 +70,7 @@ const FIXED_POSITION_FILES: Readonly<Record<string, FixedPositionCategory>> = Ob
     'components/shared/compare/CompareUpsellPopover.client.tsx': 'comment',
     'components/shared/compare/CompareModeToggle.module.css': 'comment',
     'components/shared/favorite/collection-picker-popover.css': 'overlay',
+    'components/shared/cards/CardTooltip.astro': 'overlay',
     'components/shared/compare/CompareUpsellPopover.module.css': 'overlay',
     'components/shared/filters/filter-types/DateRangeFilter.module.css': 'overlay',
     'components/shared/filters/components/SortPopover.module.css': 'overlay',
