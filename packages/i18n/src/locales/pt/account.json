@@ -866,8 +866,18 @@
                     "annual": "Anual"
                 },
                 "currentPlan": "Plano atual",
-                "choose": "Escolher este plano",
-                "chooseLabel": "Escolher o plano {{plan}}, {{cycle}}",
+                "choose": "Mudar para este plano",
+                "chooseLabel": "Mudar para o plano {{plan}}, {{cycle}}",
+                "changePeriod": "Mudar período de cobrança",
+                "changePeriodLabel": "Pagar o plano {{plan}} {{period}}",
+                "currentPlanBilled": "Seu plano atual, cobrado {{period}}",
+                "confirmPeriodChange": "Você vai pagar seu plano {{plan}} {{period}}. O plano é o mesmo; muda apenas a frequência da cobrança.",
+                "periodAdverb": {
+                    "monthly": "mensalmente",
+                    "quarterly": "trimestralmente",
+                    "semiannual": "semestralmente",
+                    "annual": "anualmente"
+                },
                 "choice": "{{plan}} · {{cycle}} · {{price}}",
                 "loading": "Carregando planos...",
                 "confirmHeading": "Como funciona a mudança",

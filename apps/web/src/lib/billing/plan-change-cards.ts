@@ -42,6 +42,33 @@ const AUDIENCE_BY_VERTICAL: Record<PublicPlanCatalogResponse['vertical'], Pricin
     tourist: 'tourist'
 };
 
+/**
+ * What a card offers for one option of a plan (HOS-2727):
+ * - `current`: the option the subscription is on; nothing to do.
+ * - `changePeriod`: the subscription's own plan, in another billing period.
+ * - `changePlan`: any option of another plan.
+ */
+export type PlanChangeActionKind = 'current' | 'changePeriod' | 'changePlan';
+
+/**
+ * Classifies an option against the subscription. "Same plan" is plan identity, whatever the
+ * billing option: only the option the subscription is anchored to is `current`.
+ *
+ * @param input.isCurrentPlan - Whether the option belongs to the subscription's own plan.
+ * @param input.isCurrentOption - Whether the option is the one the subscription is on.
+ * @returns The action the card offers.
+ */
+export function resolvePlanChangeAction({
+    isCurrentPlan,
+    isCurrentOption
+}: {
+    readonly isCurrentPlan: boolean;
+    readonly isCurrentOption: boolean;
+}): PlanChangeActionKind {
+    if (isCurrentOption) return 'current';
+    return isCurrentPlan ? 'changePeriod' : 'changePlan';
+}
+
 /** One purchasable price of a plan: the plan at one billing period. */
 export interface PlanChangeOption {
     /** Billing option id, the value the API receives. */
@@ -53,6 +80,10 @@ export interface PlanChangeOption {
     readonly priceText: string;
     /** Whether this is the option the subscription is on right now. */
     readonly isCurrent: boolean;
+    /** What choosing this option means for the subscription (HOS-2727). */
+    readonly action: PlanChangeActionKind;
+    /** Plan name, for the confirmation of a billing-period change. */
+    readonly planName: string;
 }
 
 /** One card: a plan, what it includes, and its price for each period it is sold in. */
@@ -65,6 +96,10 @@ export interface PlanChangePlan {
     readonly hidden: readonly PricingCardItem[];
     /** The plan's prices by period. */
     readonly options: Readonly<Partial<Record<BillingCycle, PlanChangeOption>>>;
+    /** Whether the subscription is on this plan, in whatever billing period (HOS-2727). */
+    readonly isCurrentPlan: boolean;
+    /** The period the subscription pays this plan in; `null` unless this is its plan. */
+    readonly currentCycle: BillingCycle | null;
 }
 
 /** Everything the offer renders. */
@@ -159,6 +194,10 @@ export function buildPlanChangeOfferView({
                 : []
         });
 
+        const currentOption = plan.billingOptions.find(
+            (option) => option.id === currentBillingOptionId
+        );
+        const isCurrentPlan = currentOption !== undefined;
         const options: Partial<Record<BillingCycle, PlanChangeOption>> = {};
         for (const option of plan.billingOptions) {
             const priceText = formatPrice({
@@ -171,6 +210,11 @@ export function buildPlanChangeOfferView({
                 cycle: option.cycle,
                 priceText,
                 isCurrent: option.id === currentBillingOptionId,
+                action: resolvePlanChangeAction({
+                    isCurrentPlan,
+                    isCurrentOption: option.id === currentBillingOptionId
+                }),
+                planName: name,
                 label: t('account.subscription.mine.planChange.choice', undefined, {
                     plan: name,
                     cycle: t(SIGNUP_CYCLE_LABEL_KEY[option.cycle]),
@@ -178,7 +222,15 @@ export function buildPlanChangeOfferView({
                 })
             };
         }
-        return { slug: plan.slug, name, visible, hidden, options };
+        return {
+            slug: plan.slug,
+            name,
+            visible,
+            hidden,
+            options,
+            isCurrentPlan,
+            currentCycle: currentOption?.cycle ?? null
+        };
     });
 
     const cycles = CYCLE_ORDER.filter((cycle) => plans.some((plan) => plan.options[cycle]));

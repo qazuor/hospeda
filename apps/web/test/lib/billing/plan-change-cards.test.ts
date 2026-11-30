@@ -4,7 +4,7 @@
  */
 import type { PublicPlanCatalogResponse } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import { buildPlanChangeOfferView } from '@/lib/billing/plan-change-cards';
+import { buildPlanChangeOfferView, resolvePlanChangeAction } from '@/lib/billing/plan-change-cards';
 import { createTranslations } from '@/lib/i18n';
 
 const id = (n: number) => `123e4567-e89b-42d3-a456-4266141740${String(n).padStart(2, '0')}`;
@@ -152,5 +152,51 @@ describe('buildPlanChangeOfferView', () => {
 
     it('has no periods at all when nothing is sold', () => {
         expect(view([], null).cycles).toEqual([]);
+    });
+});
+
+describe('resolvePlanChangeAction', () => {
+    it.each([
+        [true, true, 'current'],
+        [true, false, 'changePeriod'],
+        [false, false, 'changePlan']
+    ] as const)('plan=%s option=%s -> %s', (isCurrentPlan, isCurrentOption, expected) => {
+        expect(resolvePlanChangeAction({ isCurrentPlan, isCurrentOption })).toBe(expected);
+    });
+});
+
+describe('buildPlanChangeOfferView action kinds (HOS-2727)', () => {
+    const plans = [
+        plan('a', 1, [
+            [1, 'monthly', 100000],
+            [2, 'annual', 1000000]
+        ]),
+        plan('b', 2, [
+            [3, 'monthly', 200000],
+            [4, 'annual', 2000000]
+        ])
+    ];
+
+    it('flags the own plan in the other period as a period change, not as current', () => {
+        const result = view(plans, id(1));
+        const own = result.plans[0];
+        expect(own?.isCurrentPlan).toBe(true);
+        expect(own?.currentCycle).toBe('monthly');
+        expect(own?.options.monthly?.action).toBe('current');
+        expect(own?.options.annual?.action).toBe('changePeriod');
+        expect(own?.options.annual?.isCurrent).toBe(false);
+    });
+
+    it('treats every option of another plan as a plan change', () => {
+        const other = view(plans, id(1)).plans[1];
+        expect(other?.isCurrentPlan).toBe(false);
+        expect(other?.currentCycle).toBeNull();
+        expect(other?.options.monthly?.action).toBe('changePlan');
+        expect(other?.options.annual?.action).toBe('changePlan');
+    });
+
+    it('treats nothing as current when the subscription option is unknown', () => {
+        const result = view(plans, null);
+        expect(result.plans.every((p) => !p.isCurrentPlan)).toBe(true);
     });
 });
