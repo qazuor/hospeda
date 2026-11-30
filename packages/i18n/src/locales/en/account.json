@@ -900,6 +900,25 @@
             "deferredCourtesy_other": "You have {{count}} months left, which start running when you complete the payment.",
             "pendingAuthorizationTodo": "You still need to authorize the payment in Mercado Pago to activate your plan. Until you do, this subscription gives no service.",
             "chargeDeclinedTodo": "Mercado Pago declined the charge. Check or change your payment method in Mercado Pago so the charge is retried; meanwhile we cannot guarantee your plan stays active.",
+            "pendingAuthorization": {
+                "resume": "Finish the payment on Mercado Pago",
+                "deadline": "You have until {{date}} to finish the payment on Mercado Pago.",
+                "stuckHint": "Does Mercado Pago not let you continue? Cancel this attempt and start a new one.",
+                "noLink": "We could not recover the payment link for this attempt. Cancel it and start again.",
+                "cancel": "Cancel this attempt",
+                "cancelled": "We cancelled this attempt. You were not charged.",
+                "confirm": {
+                    "title": "Cancel this attempt?",
+                    "body": "We will close the payment you started on Mercado Pago for the {{plan}} plan. You are not charged, and you can start again whenever you like.",
+                    "action": "Cancel this attempt",
+                    "keep": "Go back"
+                },
+                "expired": {
+                    "title": "This payment attempt has expired",
+                    "body": "Mercado Pago no longer accepts the payment for the {{plan}} plan. You were not charged. You can cancel this attempt and start again.",
+                    "cta": "Start again"
+                }
+            },
             "status": {
                 "ACTIVE": "Active",
                 "PENDING_AUTHORIZATION": "Waiting for authorization",
