@@ -155,7 +155,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4360, #4431, #4797, #4800, #4802, #4809, #4816
     {
         id: '2026-11-14-connect-your-ai-assistant-to-hospeda',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T13:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -173,7 +173,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4865, #4875
     {
         id: '2026-11-28-receipt-direct-link-and-branded-pdf',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T12:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -191,7 +191,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4867
     {
         id: '2026-11-28-listing-qr-own-page-sticker',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T11:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -209,7 +209,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4817
     {
         id: '2026-11-26-reply-to-reviews',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T10:06:04Z',
         highlight: false,
         roles: ['HOST'],
         title: {
@@ -227,7 +227,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4845, #4843, #4837
     {
         id: '2026-11-27-price-alert-target-price',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T09:06:04Z',
         highlight: false,
         roles: ['USER'],
         title: {
@@ -245,7 +245,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4834
     {
         id: '2026-11-27-host-dashboard-plan-card',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T08:06:04Z',
         highlight: false,
         roles: ['HOST'],
         title: {
@@ -263,7 +263,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4830
     {
         id: '2026-11-27-listing-translations-one-model',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T07:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -281,7 +281,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4826
     {
         id: '2026-11-26-listing-detail-actions-and-compare',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T06:06:04Z',
         highlight: false,
         title: {
             es: 'La ficha tiene acciones más claras y modo comparar',
@@ -298,7 +298,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4799
     {
         id: '2026-11-26-venue-experience-minimal-create-step',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T05:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -316,7 +316,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4714, #4715, #4718, #4720, #4735, #4737, #4739, #4747, #4754, #4755, #4758, #4759, #4766, #4781, #4784
     {
         id: '2026-11-23-listing-pages-easier-to-browse',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T04:06:04Z',
         highlight: false,
         title: {
             es: 'Las fichas de alojamientos, experiencias y comer y salir son más fáciles de recorrer',
@@ -333,7 +333,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4732
     {
         id: '2026-11-23-unpublish-without-plan',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T03:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -351,7 +351,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4713
     {
         id: '2026-11-23-faster-mobile-home',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T02:06:04Z',
         highlight: false,
         title: {
             es: 'La página de inicio carga más rápido en el celular',
@@ -368,7 +368,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4414
     {
         id: '2026-11-16-owners-can-downgrade-their-plan',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T01:06:04Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -386,7 +386,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4618, #4636
     {
         id: '2026-11-20-buy-one-time-highlights-in-store',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-12-01T00:06:04Z',
         highlight: false,
         roles: ['HOST'],
         title: {
@@ -404,7 +404,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4594, #4543, #4550, #4607, #4609
     {
         id: '2026-11-19-venue-pro-premium-promotions',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T23:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
         title: {
@@ -422,7 +422,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4541, #4608
     {
         id: '2026-11-19-venue-promotion-happy-hour',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T22:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
         title: {
@@ -440,7 +440,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4528
     {
         id: '2026-11-19-venue-event-ticket-link',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T21:06:04Z',
         highlight: false,
         roles: ['VENUE_OWNER'],
         title: {
@@ -458,7 +458,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
     // origin: #4457
     {
         id: '2026-11-17-ai-search-keeps-every-filter',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-30T20:06:04Z',
         highlight: false,
         title: {
             es: 'La búsqueda con IA respeta todos los filtros que pedís',
