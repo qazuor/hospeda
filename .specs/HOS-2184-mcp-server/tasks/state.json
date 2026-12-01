@@ -1,0 +1,890 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2184",
+    "title": "Hospeda MCP server (phase A; phase B blocked)",
+    "created": "2026-11-14T22:10:15.000Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "phase": "setup",
+            "complexity": 1,
+            "blockedBy": [],
+            "tags": ["research", "db", "auth"],
+            "title": "Resolve OQ-2: how Better Auth tables are named and mapped in packages/db",
+            "description": "Read apps/api/src/lib/auth.ts (drizzleAdapter config, schema mapping) and the Better Auth tables in packages/db/src/schemas. Decide the table names for oauthClient/oauthAccessToken/oauthRefreshToken/oauthConsent/oauthClientAssertion/jwks (follow the existing mapping; singular if the mapping allows). Record the decision as a note in this task and in the PR description. No code, no tests.\n\nRESOLVED: drizzleAdapter maps by explicit schema keys (apps/api/src/lib/auth.ts:186-195), no usePlural. Existing tables: users, session, account, verification. Add schema keys oauthClient, oauthAccessToken, oauthRefreshToken, oauthConsent, oauthClientAssertion (+ oauthClientResource if resources need it) and jwks; SQL names singular snake (oauth_client, oauth_access_token, ..., jwks), userId FK to users.id. Generate columns from the Better Auth CLI output. No secondaryStorage configured.",
+            "status": "completed",
+            "blocks": ["T-005", "T-011"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": "n/a",
+                "typecheck": "n/a",
+                "tests": "n/a"
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": "2026-11-14T22:12:23.000Z",
+                "completed": "2026-11-14T22:12:23.000Z"
+            }
+        },
+        {
+            "id": "T-002",
+            "phase": "setup",
+            "complexity": 3,
+            "blockedBy": [],
+            "tags": ["auth", "deps"],
+            "title": "Upgrade better-auth and @better-auth/expo to 1.7.25 (exact)",
+            "description": "Bump better-auth and @better-auth/expo to 1.7.25 in every package.json that declares them; corepack pnpm install. Check whether auth.ts uses secondaryStorage (then session.storeSessionInDatabase must be true, R-1). Tests: run apps/api auth unit/integration tests, packages/auth-ui tests, apps/admin auth tests, apps/mobile auth tests (targeted files, never full suites). Separate commit (R-1). AC-13 partial.",
+            "status": "completed",
+            "blocks": ["T-004"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:22:17Z"
+            }
+        },
+        {
+            "id": "T-003",
+            "phase": "setup",
+            "complexity": 2,
+            "blockedBy": [],
+            "tags": ["config", "env"],
+            "title": "Register MCP env vars",
+            "description": "Add HOSPEDA_MCP_ENABLED (boolean, default false), HOSPEDA_MCP_RESOURCE_URL (url, canonical public MCP URL), HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS and HOSPEDA_MCP_RATE_LIMIT_MAX to packages/config env-registry, apps/api/src/utils/env.ts (Zod), apps/api/.env.example and docs/guides/environment-variables.md. Tests: pnpm env:check:registry; env.ts unit test for defaults and URL validation.",
+            "status": "completed",
+            "blocks": ["T-004", "T-009", "T-022"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:22:17Z"
+            }
+        },
+        {
+            "id": "T-004",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-002", "T-003"],
+            "tags": ["auth"],
+            "title": "Register jwt(), oauthProvider() and cimd plugins in Better Auth",
+            "description": "apps/api/src/lib/auth.ts: add jwt({ disableSettingJwtHeader: true }), oauthProvider(...) and @better-auth/cimd (pin exact). Config: PKCE S256 required, CIMD advertised, DCR enabled as fallback, offline_access refresh rotation, iss in authorization responses, audience = HOSPEDA_MCP_RESOURCE_URL, redirect allowlist (claude.ai/claude.com callbacks, ChatGPT callback, loopback any port), login page = web login with return URL, consent page = new web route. Tests: unit test of the plugin options builder (allowlist, audience, PKCE) in apps/api/test/lib/.\n\nNOTE: Better Auth 1.7 docs: resources replaces validAudiences; dynamic clients need enforcePerClientResources:false and explicit grant_types; PKCE on by default; cimd({fetchClientMetadataResource, metadataProfile:\"mcp-2026-07-28\"}) from @better-auth/cimd(/node).",
+            "status": "completed",
+            "blocks": ["T-005", "T-006", "T-008", "T-027"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:22:08Z"
+            }
+        },
+        {
+            "id": "T-005",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-001", "T-004"],
+            "tags": ["db", "migration"],
+            "title": "Drizzle schema + migration for OAuth provider tables",
+            "description": "Add Drizzle schemas for the oauth provider tables and jwks in packages/db/src/schemas (naming per T-001), wire them into the Better Auth drizzle adapter, run pnpm db:generate, commit the migration. Tests: packages/db schema test that the tables/columns exist with the expected FKs to users; migration applies on a fresh DB (db:migrate in the worktree DB).",
+            "status": "completed",
+            "blocks": ["T-026", "T-031"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T08:04:45Z"
+            }
+        },
+        {
+            "id": "T-006",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-004"],
+            "tags": ["api", "auth"],
+            "title": "Mount OAuth/OIDC well-known endpoints at the API root behind the flag",
+            "description": "Hono: /.well-known/oauth-protected-resource (+ path-inserted alias /.well-known/oauth-protected-resource/mcp), /.well-known/oauth-authorization-server, /.well-known/openid-configuration, delegating to Better Auth. resource in protected-resource metadata equals HOSPEDA_MCP_RESOURCE_URL byte for byte. Flag off → 404. Tests (apps/api/test/routes/well-known/): AC-1 404 with flag off; metadata shape with flag on; resource equality (AC-4 part).",
+            "status": "completed",
+            "blocks": ["T-029"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:31:05Z"
+            }
+        },
+        {
+            "id": "T-007",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": [],
+            "tags": ["api", "auth", "refactor"],
+            "title": "Extract actor building into a reusable function",
+            "description": "Move the user→actor construction (DB roles + permissions) from apps/api/src/middlewares/actor.ts into a named function (e.g. buildActorForUserId) used by the session middleware and later by the MCP bearer middleware. No behaviour change. Tests: existing actor middleware tests stay green; new unit test for the extracted function (user with roles, missing user → guest).",
+            "status": "completed",
+            "blocks": ["T-008"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:22:17Z"
+            }
+        },
+        {
+            "id": "T-008",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-004", "T-007"],
+            "tags": ["api", "auth"],
+            "title": "MCP bearer-token middleware",
+            "description": "apps/api/src/middlewares/mcp-auth.ts: verifyAccessTokenRequest with local JWKS, check aud = MCP resource, build actor via T-007 from the token subject, expose clientId on the context. Missing/invalid → 401 with WWW-Authenticate: Bearer resource_metadata=\"…\". Tests: valid token → actor set; no token / bad signature / wrong audience / revoked → 401 with header (AC-4).",
+            "status": "completed",
+            "blocks": ["T-009", "T-010"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:47:27Z"
+            }
+        },
+        {
+            "id": "T-009",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-003", "T-008"],
+            "tags": ["api", "rate-limit"],
+            "title": "Per-token MCP rate limiter",
+            "description": "Redis sliding window keyed rl:mcp:<clientId>:<userId> using the existing rate-limit utilities, limits from HOSPEDA_MCP_RATE_LIMIT_*. Exceeded → MCP tool error (not HTTP 429 on the session routes). Tests: limit hit returns error; a different client of the same user is independent; web session limiter unaffected (AC-10).\n\nNOTE (from T-012 f4d62e178a): the tool framework maps RATE_LIMIT_EXCEEDED (and QUOTA_EXCEEDED) to the Spanish rate-limit message. The limiter must surface exceeded as a tool error with code RATE_LIMIT_EXCEEDED, enforced inside the tool binding path (apps/api/src/lib/mcp/bind-tool.ts / src/mcp/tools/run-tool.ts) or at the /mcp route keyed by clientId+userId — pick the one that yields a tool error, not HTTP 429.",
+            "status": "completed",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T04:31:44Z"
+            }
+        },
+        {
+            "id": "T-010",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-008"],
+            "tags": ["api", "mcp", "deps"],
+            "title": "Resolve OQ-3 and mount the /mcp Streamable HTTP endpoint",
+            "description": "Add @modelcontextprotocol/server and @modelcontextprotocol/hono (exact versions; Context7 first). Verify they compose with the T-008 middleware; if not, document and fall back per spec. Mount POST/GET /mcp in apps/api behind HOSPEDA_MCP_ENABLED (off → 404) with an empty tool registry. Tests: initialize handshake works with a valid token; flag off → 404; no token → 401.\n\nNOTE: MCP SDK v2.4.0: createMcpHandler(()=>server).fetch(c.req.raw,{parsedBody,authInfo}); stateless; tools read ctx.http.authInfo. requireBearerAuth in @modelcontextprotocol/server is an alternative to the Better Auth verifier. Verify npm versions.",
+            "status": "completed",
+            "blocks": ["T-012"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T04:11:34Z"
+            }
+        },
+        {
+            "id": "T-011",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-001"],
+            "tags": ["db", "audit"],
+            "title": "Resolve OQ-4 and implement write-tool audit",
+            "description": "Look for an existing audit table/service (codegraph). Reuse it if it fits actor+client+tool+target+outcome; otherwise add singular table mcp_audit_event (schema, model, migration) and a recordMcpAuditEvent service helper. Tests: helper writes a row with all fields; failure to audit is logged and does not swallow the tool result (decide and test the policy).\n\nNOTE: OQ-4 resolved: reuse audit_log_entries via auditLog() in apps/api/src/utils/audit-logger.ts:410 with a new AuditEventType (e.g. mcp.tool.call); clientId/clientName/tool/outcome in data. No new table.",
+            "status": "completed",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:50:14Z"
+            }
+        },
+        {
+            "id": "T-012",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-010"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool layer framework",
+            "description": "Plain functions (actor, input) → result in apps/api/src/mcp/tools/ (reusable by HOS-2185), plus the MCP binding wrapper: Zod input, readOnlyHint/destructiveHint, Spanish error mapping (NOT_FOUND→'no encontrado', VALIDATION_ERROR, rate limit), _meta['mcp/www_authenticate'] on auth errors, untrusted-data delimiting helper (§6.6), audit hook for write tools (T-011). Tests: binding maps each ServiceError code; write tool triggers audit; untrusted field wrapping.\n\nNOTE (from T-008 fix 1cababccf8): MCP calls bypass authorization.ts per-operation person-state checks. The tool framework MUST apply resolvePersonStateStep (EMAIL_NOT_VERIFIED etc.) per tool operation, using actor.emailVerified, so read-only operations allowed today stay allowed and writes are refused for unverified users. Test it. Also call recordMcpToolCall (apps/api/src/lib/mcp/record-tool-call.ts, sync, never throws) for write tools.",
+            "status": "completed",
+            "blocks": ["T-013", "T-014", "T-018", "T-020", "T-021", "T-024"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T04:28:23Z"
+            }
+        },
+        {
+            "id": "T-013",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-012"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool list_my_listings",
+            "description": "Owner's listings across accommodation, venue, experience: id, vertical, name, publication status. Backed by the existing get-own/list-own services. Tests: returns only the actor's listings in all 3 verticals; empty account → empty list (AC-2 part).",
+            "status": "completed",
+            "blocks": ["T-029", "T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T08:35:37Z"
+            }
+        },
+        {
+            "id": "T-014",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-012"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool get_listing",
+            "description": "Per-vertical get-own returning the editable-set fields (description, opening hours, contact, amenities/features) plus public URL. Foreign or missing id → not found (AC-6). Tests per vertical: own listing ok; foreign → not found; missing → not found.",
+            "status": "completed",
+            "blocks": ["T-016", "T-017", "T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T08:35:37Z"
+            }
+        },
+        {
+            "id": "T-015",
+            "phase": "core",
+            "complexity": 1,
+            "blockedBy": [],
+            "tags": ["research"],
+            "title": "Resolve OQ-1: where owners edit accommodation amenities/features",
+            "description": "Locate the route/service the web owner editor uses to set accommodation amenities and features (codegraph). Record the finding in this task; it decides T-017. No code.\n\nRESOLVED: Accommodation amenities/features ARE in AccommodationUpdateHttpSchema (inherited from create shape :361/:365) and handled by httpToDomainAccommodationUpdate (:951) + accommodation.service _beforeUpdate/_afterUpdate junction sync. Description = summary+description; contact = phone (contactInfo.mobilePhone) + website; accommodations have NO opening-hours field.",
+            "status": "completed",
+            "blocks": ["T-017"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": "n/a",
+                "typecheck": "n/a",
+                "tests": "n/a"
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": "2026-11-14T22:12:23.000Z",
+                "completed": "2026-11-14T22:12:23.000Z"
+            }
+        },
+        {
+            "id": "T-016",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-014"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool update_listing_basic for venue and experience",
+            "description": "Input schema = .pick() of VenueOwnerUpdateInputSchema / ExperienceOwnerUpdateInputSchema (description, openingHours, contactInfo, amenityIds, featureIds) with .strict(); calls updateOwn. Tests: each field updates; extra field rejected with validation error (AC-5); foreign → not found; audit row written.\n\nDONE (ab74b58991 + 6313204753): flat object input (vertical enum + optional fields, superRefine per-vertical allowlist); listing access via decideListingAccess(ownerOnly) extracted from enforceListingAccess.",
+            "status": "completed",
+            "blocks": ["T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": "2026-11-15T06:10:00Z",
+                "completed": "2026-11-15T07:00:00Z"
+            }
+        },
+        {
+            "id": "T-017",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-014", "T-015"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool update_listing_basic for accommodation",
+            "description": "Same allowlist for accommodation using AccommodationUpdateHttpSchema.pick() + the amenities/features path found in T-015, through the same authorization as the PATCH route (resolveListingAccess EDIT). Tests: each field; outside-allowlist rejected; foreign → not found; audit.\n\nNOTE: Use AccommodationUpdateHttpSchema.pick({summary,description,phone,website,amenityIds,featureIds}) + httpToDomainAccommodationUpdate + accommodationService.update. No opening hours for accommodation.\n\nDONE (39f839c67a): flat object input (vertical enum + optional fields, superRefine per-vertical allowlist); listing access via decideListingAccess(ownerOnly) extracted from enforceListingAccess.",
+            "status": "completed",
+            "blocks": ["T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": "2026-11-15T06:10:00Z",
+                "completed": "2026-11-15T07:00:00Z"
+            }
+        },
+        {
+            "id": "T-018",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-012"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool set_listing_publication",
+            "description": "pause → unpublish, resume → publish/reactivate via ListingPublicationService, same checks as the HTTP routes, destructiveHint on pause, cache revalidation as today. Tests: pause/resume per vertical; foreign → not found; audit (AC-7).\n\nNOTE (from T-012): emailUnverifiedOperation is static per tool. Today set_listing_publication without it refuses unverified users even for reactivate, which HTTP allows (REACTIVATE_LISTING). Strict is acceptable; revisit only if needed.\n\nDONE (5f1df55fce refactor + 7b046b88fd): state-driven plan (pause PUBLISHED→unpublish/EDIT; resume DRAFT|UNPUBLISHED_BY_BILLING→publish/PUBLISH; ARCHIVED→reactivate/REACTIVATE to DRAFT, never chained; MODERATED refused; else no-op). decideListingAccess ownerOnly. Refusals get tool-local reasons (NO_COVERAGE, NO_CAPABILITY, SUBSCRIPTION_REQUIRED, NO_PLANS_AVAILABLE, LISTING_LIMIT_REACHED, FIRST_PUBLISH_PAUSED, LISTING_INCOMPLETE, DUPLICATE_LOCATION, PUBLICATION_STATE_CHANGED, LISTING_MODERATED). destructiveHint true, idempotentHint false. No emailUnverifiedOperation (strict).",
+            "status": "completed",
+            "blocks": ["T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": "2026-11-15T09:40:00Z",
+                "completed": "2026-11-15T10:05:00Z"
+            },
+            "notes": " Owner 2026-11-15: archived resume stays two explicit steps (reactivate->DRAFT, then publish)."
+        },
+        {
+            "id": "T-019",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": [],
+            "tags": ["service-core", "refactor"],
+            "title": "Extract accommodation-conversation ownership into a service helper",
+            "description": "Move the hand-written ownership query from apps/api/src/routes/conversations/protected/owner/reply.ts into a ConversationService helper (e.g. findOwnedConversation). reply.ts uses it; behaviour unchanged (foreign → 404). Tests: helper unit tests (own, foreign, missing); existing reply route tests green.",
+            "status": "completed",
+            "blocks": ["T-021", "T-023"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T03:22:17Z"
+            }
+        },
+        {
+            "id": "T-020",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-012"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool list_inquiries",
+            "description": "ConversationService.listForOwner with status/page/pageSize; accommodation only (NG-1), tool description says so. Tests: only own conversations; pagination; non-accommodation owner → empty.",
+            "status": "completed",
+            "blocks": ["T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T04:04:26Z"
+            }
+        },
+        {
+            "id": "T-021",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-012", "T-019"],
+            "tags": ["mcp", "tools", "security"],
+            "title": "Tool get_inquiry",
+            "description": "ConversationService.getThread via the T-019 helper; guest text returned in delimited guestMessage fields, description marks it untrusted (§6.6). Tests: own thread; foreign → not found; guest text wrapped, never top-level.",
+            "status": "completed",
+            "blocks": ["T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T04:04:26Z"
+            }
+        },
+        {
+            "id": "T-022",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-003"],
+            "tags": ["redis", "security"],
+            "title": "reply_inquiry confirmation-token store",
+            "description": "Redis store: single-use token, TTL 10 min, bound to (userId, conversationId, sha256(text)); issue/consume API. Tests: consume with same binding ok once; reuse rejected; altered text rejected; other user rejected; expiry rejected (fake clock).",
+            "status": "completed",
+            "blocks": ["T-023"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T05:42:03Z"
+            }
+        },
+        {
+            "id": "T-023",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-019", "T-022"],
+            "tags": ["mcp", "tools"],
+            "title": "Tool reply_inquiry (two-step, literal text)",
+            "description": "First call: moderateText dry → rejection or preview 'Se va a enviar: … ¿Confirmás?' + token. Second call with token: verify binding, MessageService.createMessage(SYSTEM_ACTOR, OWNER); 422 surfaced as tool error. Param description demands verbatim text. Tests (AC-8): no token never sends; valid token sends exact text; altered/reused/expired rejected; moderation rejection stores nothing; audit row.",
+            "status": "completed",
+            "blocks": ["T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T04:20:42Z"
+            },
+            "notes": " Owner 2026-11-16: get_inquiry never marks read; a successful reply marks read; audit rows carry step preview|send; list_inquiries gets listingId filter. Pause-without-plan split to HOS-2244."
+        },
+        {
+            "id": "T-024",
+            "phase": "core",
+            "complexity": 3,
+            "blockedBy": ["T-012"],
+            "tags": ["mcp", "tools", "stats"],
+            "title": "Tool get_listing_stats: views and reviews (all verticals)",
+            "description": "Date range input; views from EntityViewService daily series, reviews count/average/latest; previous-period comparison from the same series. Tests: range aggregation; previous period; foreign listing → not found.",
+            "status": "completed",
+            "blocks": ["T-025"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T04:38:26Z"
+            }
+        },
+        {
+            "id": "T-025",
+            "phase": "core",
+            "complexity": 2,
+            "blockedBy": ["T-024"],
+            "tags": ["mcp", "tools", "stats"],
+            "title": "get_listing_stats: accommodation extras",
+            "description": "Favorites (UserBookmarkService.countBookmarksForEntity), inquiries and avg response time (getHostMonthlyInquiries, getHostResponseRate) for accommodation; omitted (not zero) for venue/experience (AC-9). Tests: present for accommodation; absent keys for other verticals.",
+            "status": "completed",
+            "blocks": ["T-030"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T04:38:26Z"
+            }
+        },
+        {
+            "id": "T-026",
+            "phase": "integration",
+            "complexity": 3,
+            "blockedBy": ["T-005"],
+            "tags": ["api", "auth"],
+            "title": "Protected endpoints: list and revoke connected AI clients",
+            "description": "GET /api/v1/protected/ai-connections (client name, created, last use) and DELETE /api/v1/protected/ai-connections/:clientId (revokes refresh + access tokens + consent of that client for the actor). Foreign client → 404. Register in route manifest. Tests: list own only; revoke then MCP call → 401 (AC-11); foreign → 404.\n\nNOTE (from T-008): MCP access tokens are unstored JWTs; /oauth2/revoke cannot revoke them. mcp-auth.ts rejects a token when the oauthConsent row for (clientId,userId) is missing or the oauthClient is disabled. So revoke MUST delete the oauthConsent AND revoke/delete the refresh tokens for (clientId,userId) — deleteOAuthConsent alone leaves refresh tokens alive. Test both.",
+            "status": "completed",
+            "blocks": ["T-028", "T-029"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T05:09:17Z"
+            }
+        },
+        {
+            "id": "T-027",
+            "phase": "integration",
+            "complexity": 3,
+            "blockedBy": ["T-004"],
+            "tags": ["web", "i18n"],
+            "title": "Web OAuth consent page (client island)",
+            "description": "New apps/web route with a client island calling authClient.oauth2.consent: Hospeda branding, client name, scope summary, Permitir/Cancelar. es/en/pt via @repo/i18n. Page stays session-blind (guard test). Tests: island renders client name and scopes; accept/deny call the client; session-blind guard green.",
+            "status": "completed",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-15T06:48:02Z"
+            }
+        },
+        {
+            "id": "T-028",
+            "phase": "integration",
+            "complexity": 3,
+            "blockedBy": ["T-026"],
+            "tags": ["web", "i18n"],
+            "title": "Web panel 'Asistentes de IA' (client island)",
+            "description": "Panel section: MCP URL to copy, per-client instructions (Claude, ChatGPT, Gemini), connected clients list with last use, Desconectar. es/en/pt. Tests: list renders; disconnect calls DELETE and refreshes; empty state.\n\nOWNER DECISION 2026-11-15: the panel is its own section \"Asistentes de IA\" inside Mi cuenta (sibling of Perfil/Seguridad), listing connected assistants with connection date and a Desconectar button. The consent page links to it.",
+            "status": "completed",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T05:37:42Z"
+            },
+            "notes": " API: GET /api/v1/protected/ai-connections, DELETE /api/v1/protected/ai-connections/{clientId} (encodeURIComponent: CIMD ids are URLs). name/uri/logoUri are untrusted client-declared text. lastUsedAt approximate (refresh issue). Endpoints not gated by HOSPEDA_MCP_ENABLED."
+        },
+        {
+            "id": "T-029",
+            "phase": "testing",
+            "complexity": 3,
+            "blockedBy": ["T-006", "T-013", "T-026"],
+            "tags": ["testing", "integration"],
+            "title": "Integration test: OAuth + MCP end to end",
+            "description": "apps/api integration test: register client (CIMD or DCR) → authorize with PKCE → token with resource → /mcp initialize → list_my_listings; then revoke → 401. Covers AC-2/AC-4/AC-11 in-process.",
+            "status": "completed",
+            "blocks": ["T-031", "T-032"],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T06:13:53Z"
+            }
+        },
+        {
+            "id": "T-030",
+            "phase": "testing",
+            "complexity": 2,
+            "blockedBy": [
+                "T-013",
+                "T-014",
+                "T-016",
+                "T-017",
+                "T-018",
+                "T-020",
+                "T-021",
+                "T-023",
+                "T-025"
+            ],
+            "tags": ["testing", "security"],
+            "title": "Cross-user not-found sweep across all tools",
+            "description": "One parametrized test calling every tool with another user's listing/inquiry id and asserting the same not-found result (AC-6). Plus audit-row presence for every write tool (AC-12).",
+            "status": "completed",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T06:13:53Z"
+            }
+        },
+        {
+            "id": "T-031",
+            "phase": "testing",
+            "complexity": 2,
+            "blockedBy": ["T-005", "T-029"],
+            "tags": ["testing", "auth"],
+            "title": "Auth regression after plugins (AC-13)",
+            "description": "Run targeted login/session suites for web, admin and mobile plus api auth integration after all plugin additions; fix regressions. Record results in the PR.",
+            "status": "completed",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T06:13:53Z"
+            }
+        },
+        {
+            "id": "T-032",
+            "phase": "docs",
+            "complexity": 2,
+            "blockedBy": ["T-029"],
+            "tags": ["docs"],
+            "title": "Docs and Linear bookkeeping",
+            "description": "apps/api/docs/mcp-server.md (architecture, tools, flag, smoke steps), route-architecture.md update, env docs; record env vars and migrations on HOS-2184; ask owner to set env vars in Coolify. Apply status-needs-smoke-staging.",
+            "status": "completed",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-16T06:35:19Z"
+            },
+            "notes": " Docs done; Linear bookkeeping at PR time."
+        },
+        {
+            "id": "T-035",
+            "phase": "phase-b",
+            "complexity": 2,
+            "status": "completed",
+            "blockedBy": [],
+            "tags": ["stats", "phase-b"],
+            "title": "[Phase B] Plan status (informational) in get_listing_stats and list_my_listings",
+            "description": "BLOCKED (phase B). Expiry and what the plan includes (AC-16).",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": "2026-11-26T09:30:00.000Z"
+            }
+        },
+        {
+            "id": "T-037",
+            "phase": "phase-b",
+            "complexity": 2,
+            "status": "in-progress",
+            "blockedBy": ["T-040"],
+            "tags": ["docs", "phase-b"],
+            "title": "[Phase B] ChatGPT directory submission + privacy-policy AI section",
+            "description": "BLOCKED (phase B). Privacy policy, tool descriptions, test account; submit (AC-17). Code part done (PR #4809: privacy section). Remaining: owner submits the ChatGPT directory app.",
+            "blocks": [],
+            "subtasks": [],
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-11-14T22:10:15.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-038",
+            "title": "Tool list_amenities_and_features (catalog for update_listing_basic)",
+            "description": "OWNER DECISION 2026-11-15: read-only tool list_amenities_and_features({vertical}) returning available amenities/features for that vertical (id, slug, Spanish name via @repo/i18n by slug) so the model can ADD amenities via update_listing_basic (AC-5). Reuse the public catalog services behind /api/v1/public/amenities|features?applicableVertical=. Tests: per vertical scoping; names localized; registered with readOnlyHint.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-012"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["mcp", "tool"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": true,
+                "typecheck": true,
+                "tests": true
+            },
+            "timestamps": {
+                "created": "2026-11-15T20:46:39Z",
+                "started": null,
+                "completed": "2026-11-16T01:53:19Z"
+            }
+        },
+        {
+            "id": "T-039",
+            "title": "[Phase B] Catalog key ai_assistant_access granted by every plan",
+            "description": "Global boolean key (no quota) + generated SQL migration (G18) + seed data-migration granting it on every version of Básico, Profesional, Premium and pre-trial of the 3 verticals (NOT floor; dual-write). Trial inherits from Premium. No add-on. Update frozen catalog tests.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": ["T-040", "T-041"],
+            "subtasks": [],
+            "tags": ["catalog", "db", "seed"],
+            "phase": "phase-b",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-11-26T00:33:17Z",
+                "started": null,
+                "completed": "2026-11-26T09:30:00.000Z"
+            }
+        },
+        {
+            "id": "T-040",
+            "title": "[Phase B] ai_assistant_access gate per tool call",
+            "description": "In bind-tool, after actor build: allow if any of the 3 verticals grants the key; read failure with no grant -> service unavailable; none -> Spanish ENTITLEMENT_REQUIRED tool error linking to plans. Audited. Exemptions per owner decisions.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-039"],
+            "blocks": ["T-041"],
+            "subtasks": [],
+            "tags": ["api", "mcp"],
+            "phase": "phase-b",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-11-26T00:33:17Z",
+                "started": null,
+                "completed": "2026-11-26T09:30:00.000Z"
+            }
+        },
+        {
+            "id": "T-041",
+            "title": "[Phase B] Panel shows when the plan does not include the assistant",
+            "description": "GET protected access endpoint {hasAccess}; AiAssistantsPanel shows a notice + plans link when false. No add-on. i18n es/en/pt.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-040"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api", "web"],
+            "phase": "phase-b",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-11-26T00:33:17Z",
+                "started": null,
+                "completed": "2026-11-26T09:30:00.000Z"
+            }
+        },
+        {
+            "id": "T-042",
+            "title": "[Phase B] tools/list filtered by the actor permissions",
+            "description": "Add requiredPermissions (any-of) to ToolDefinition; tools/list publishes only tools the actor can use (PermissionEnum, never role). Handler checks stay; test pins declared permissions vs handler checks. Gate (T-040) skips accounts with no accommodation/venue/experience plan; get_help and get_my_plan exempt for floor-only owners.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api", "mcp"],
+            "phase": "phase-b",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-11-26T01:15:30Z",
+                "started": null,
+                "completed": "2026-11-26T09:30:00.000Z"
+            }
+        }
+    ],
+    "summary": {
+        "total": 39,
+        "pending": 0,
+        "inProgress": 1,
+        "completed": 38,
+        "blocked": 0,
+        "averageComplexity": 2.4
+    },
+    "revisedAt": "2026-11-26T00:32:29Z",
+    "revisionNote": "2026-11-25 owner decisions: assistant included in every plan, still modelled as the ai_assistant_access entitlement so a future plan can omit it. No add-on. Old T-033/T-034/T-036 replaced by T-039/T-040/T-041."
+}
