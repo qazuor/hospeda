@@ -101,6 +101,7 @@ vi.mock('../../../src/utils/notification-helper.js', () => ({
 import { AiCeilingHitError, invalidateConfigCache, invalidatePromptCache } from '@repo/ai-core';
 import { aiSettings, aiUsage, getDb, notificationLog } from '@repo/db';
 import type { AiSettingsValue } from '@repo/schemas';
+import { getLocalMonthWindow } from '@repo/utils';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createConfiguredAiService } from '../../../src/services/ai-service.factory';
@@ -427,12 +428,13 @@ describe('AI cost-ceiling hard stop (SPEC-173 T-037 AC-8 + AC-13)', () => {
 
             // The hook is fire-and-forget (no await). Poll briefly for the async
             // sendNotification mock to complete and write to notificationLog.
-            const expectedPeriod = (() => {
-                const now = new Date();
-                const y = now.getUTCFullYear();
-                const m = String(now.getUTCMonth() + 1).padStart(2, '0');
-                return `${y}-${m}`;
-            })();
+            // The ceiling labels its period with the LOCAL (Argentina) month, not
+            // the UTC one: between 21:00 and 24:00 local on the last day of a
+            // month the two differ, and a UTC label made this test fail.
+            const expectedPeriod = getLocalMonthWindow({ instant: new Date() }).monthLabel.slice(
+                0,
+                7
+            );
 
             // Expected idempotency key format (from ai-cost-alert.service.ts):
             // ai_cost_alert:<scope>:<featureOrGlobal>:<thresholdPct>:<period>
