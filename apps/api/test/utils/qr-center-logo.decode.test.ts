@@ -70,6 +70,13 @@ const DATA = 'https://hospeda.com.ar/q/k7Qm2XbT';
 const MARGIN = 4;
 const SIZES = [256, 512, 1024] as const;
 
+/**
+ * Each sweep case renders and decodes every URL at every sweep size. That runs
+ * in a few seconds alone, but blew the 30 s default whenever the CI shard ran the
+ * whole suite in parallel (a staging→main promotion touches every package).
+ */
+const SWEEP_CASE_TIMEOUT_MS = 120_000;
+
 const ALL_LEVELS = [
     QrCodeErrorCorrectionLevelEnum.L,
     QrCodeErrorCorrectionLevelEnum.M,
@@ -128,34 +135,36 @@ describe('a code carrying the mark still scans', () => {
         { label: 'the sweep corpus', urls: SWEEP_URLS },
         { label: 'HOLD-OUT urls the sweep never saw', urls: HOLDOUT_URLS }
     ])('over $label', ({ urls }) => {
-        it.each(
-            LEVELS_THE_GATE_ALLOWS
-        )('decodes with the mark at %s at its own largest disc', async (errorCorrectionLevel) => {
-            let checked = 0;
-            for (const url of urls) {
-                for (const size of SWEEP_SIZES) {
-                    const buffer = await renderQrPng({
-                        data: url,
-                        options: {
-                            errorCorrectionLevel,
-                            centerLogo: QrCodeCenterLogoEnum.HOSPEDA,
-                            margin: MARGIN,
-                            size
-                        }
-                    });
+        it.each(LEVELS_THE_GATE_ALLOWS)(
+            'decodes with the mark at %s at its own largest disc',
+            async (errorCorrectionLevel) => {
+                let checked = 0;
+                for (const url of urls) {
+                    for (const size of SWEEP_SIZES) {
+                        const buffer = await renderQrPng({
+                            data: url,
+                            options: {
+                                errorCorrectionLevel,
+                                centerLogo: QrCodeCenterLogoEnum.HOSPEDA,
+                                margin: MARGIN,
+                                size
+                            }
+                        });
 
-                    expect(
-                        decode(buffer),
-                        `A ${errorCorrectionLevel} code for ${url} at ${size}px (disc ratio ` +
-                            `${QR_CODE_CENTER_LOGO_DIAMETER_RATIO[errorCorrectionLevel]}) stopped ` +
-                            'decoding with the mark on. The gate approves this configuration, so ' +
-                            'this is a code the panel will happily let somebody print.'
-                    ).toBe(url);
-                    checked += 1;
+                        expect(
+                            decode(buffer),
+                            `A ${errorCorrectionLevel} code for ${url} at ${size}px (disc ratio ` +
+                                `${QR_CODE_CENTER_LOGO_DIAMETER_RATIO[errorCorrectionLevel]}) stopped ` +
+                                'decoding with the mark on. The gate approves this configuration, so ' +
+                                'this is a code the panel will happily let somebody print.'
+                        ).toBe(url);
+                        checked += 1;
+                    }
                 }
-            }
-            expect(checked).toBe(urls.length * SWEEP_SIZES.length);
-        });
+                expect(checked).toBe(urls.length * SWEEP_SIZES.length);
+            },
+            SWEEP_CASE_TIMEOUT_MS
+        );
     });
 
     it('keeps the hold-out set disjoint from the sweep corpus, and rich in large symbols', () => {
