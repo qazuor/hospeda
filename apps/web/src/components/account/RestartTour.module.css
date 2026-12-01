@@ -1,0 +1,26 @@
+/* RestartTour.module.css — layout only (HOS-2479). Kit Section and Button own
+   the look; tokens only. */
+
+.list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font: var(--app-control);
+    color: var(--core-foreground);
+}

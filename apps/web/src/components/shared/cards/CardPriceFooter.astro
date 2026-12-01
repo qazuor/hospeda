@@ -1,0 +1,88 @@
+---
+/**
+ * Shared card footer: an optional metadata row, then the price on ONE line.
+ *
+ * There is no visible call to action: the whole card is the link (owner
+ * decision, 30/11/2026), so a «Ver alojamiento» button only repeated it and
+ * cost every card a line. The link stays, with its CTA text as screen-reader
+ * content — its `::after` is what makes the whole card clickable, and it is
+ * the card's single tab stop (the focus ring outlines the card).
+ */
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly locale: SupportedLocale;
+    readonly cta: string;
+    readonly price?: string | null;
+    readonly prefix?: string;
+    readonly unit?: string;
+    readonly href?: string;
+    readonly listingName?: string;
+}
+
+const { locale, cta, price, prefix, unit, href, listingName } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<footer class="card-price-footer">
+    {Astro.slots.has('meta') && <div class="card-price-footer__meta"><slot name="meta" /></div>}
+    <div class="card-price-footer__body">
+        <p class="card-price-footer__price">
+            {price && prefix && <small>{prefix}</small>}
+            <strong class:list={['card-price-footer__amount', { 'card-price-footer__amount--on-request': !price }]}>{price || t('experience.priceOnRequest')}</strong>
+            {price && unit && <small>{unit}</small>}
+        </p>
+        {href && (
+            <a href={href} class="card-price-footer__link">
+                <span class="sr-only">{cta}{listingName && ` — ${listingName}`}</span>
+            </a>
+        )}
+    </div>
+</footer>
+
+<style>
+    .card-price-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-block-start: auto;
+        font-size: var(--text-sm);
+    }
+    .card-price-footer__meta { display: flex; flex-wrap: wrap; gap: 0.375rem; min-block-size: 1.75rem; }
+    .card-price-footer__body {
+        display: flex;
+        flex-direction: column;
+        padding-block-start: 0.75rem;
+        border-block-start: 1px solid var(--brand-primary-a15);
+    }
+    /* One line, always: the unit is what gives way (ellipsis), never the amount. */
+    .card-price-footer__price {
+        display: flex;
+        align-items: baseline;
+        column-gap: 0.3rem;
+        min-inline-size: 0;
+        margin: 0;
+        white-space: nowrap;
+        color: var(--core-muted-foreground);
+    }
+    .card-price-footer__price small { font-size: var(--text-sm); }
+    .card-price-footer__price small:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+    .card-price-footer__amount {
+        flex-shrink: 0;
+        font-family: var(--font-heading);
+        font-size: var(--text-xl);
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--core-foreground);
+    }
+    /* «Consultar precio» sits between the amount and its «Desde» / «/noche»
+       labels: present, but not shouting like a real price. */
+    .card-price-footer__amount--on-request {
+        font-family: var(--font-sans);
+        font-size: var(--text-body);
+        font-weight: 600;
+    }
+    .card-price-footer__link { text-decoration: none; }
+    .card-price-footer__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+    .card-price-footer__link:focus-visible::after { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+</style>

@@ -25,7 +25,7 @@
     "title": "Destinos Turísticos",
     "description": "Descubra os melhores destinos turísticos. Explore lugares únicos e planeje a sua próxima aventura.",
     "heading": "Destinos Turísticos",
-    "subheading": "Descubra lugares incríveis e viva experiências únicas nos melhores destinos do mundo",
+    "subheading": "Descubra lugares incríveis e viva experiências únicas no Litoral entrerriano",
     "found": "destinos encontrados",
     "emptyTitle": "Nenhum destino disponível",
     "emptyMessage": "Em breve adicionaremos destinos incríveis para você.",
@@ -168,6 +168,8 @@
         }
     },
     "byAttraction": {
+        "filterTitle": "Filtre por atração",
+        "subtitle": "Conheça as cidades onde você pode visitar esta atração: {{attraction}}.",
         "tagline": "Atração",
         "heading": "Destinos com {{attraction}}",
         "seoSuffix": "Descubra os destinos do Litoral que a oferecem.",
@@ -215,6 +217,7 @@
             "reviews_other": "avaliações"
         },
         "nearby": {
+            "exploreCities": "Explorar cidades",
             "title": "Outros destinos na região",
             "subtitle": "Próximos na região — explore o que há por perto"
         },

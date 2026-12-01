@@ -30,19 +30,38 @@
  * fold.
  */
 
+import { EntityTypeEnum, type ListingTrafficStatsEntityType } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
+import { KeyValueList } from '@/components/account/ui/KeyValueList';
+import { Section } from '@/components/account/ui/Section';
+import { Skeleton } from '@/components/account/ui/Skeleton';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { VenueOrExperience } from '@/lib/listing/owner-listings';
 import styles from './ListingViewsWidget.module.css';
+import { TrafficStatsCards } from './TrafficStatsCards.client';
+
+/** Verticals that get their own traffic section, in display order. */
+const TRAFFIC_VERTICALS: readonly VenueOrExperience[] = ['venue', 'experience'];
+
+/** Traffic-stats entity type for each owner vertical. */
+const TRAFFIC_ENTITY_TYPE: Readonly<Record<VenueOrExperience, ListingTrafficStatsEntityType>> = {
+    venue: EntityTypeEnum.VENUE,
+    experience: EntityTypeEnum.EXPERIENCE
+};
 
 /** Minimal listing shape the widget needs — id, vertical, and display name. */
 export interface ListingViewsWidgetListing {
     readonly id: string;
     readonly vertical: VenueOrExperience;
     readonly name: string;
+    /**
+     * `true` for a `PURGED` listing (HOS-1492 keeps it in the views list on
+     * purpose). A purged listing offers no traffic section: nothing to measure.
+     */
+    readonly purged?: boolean;
 }
 
 export interface ListingViewsWidgetProps {
@@ -69,12 +88,19 @@ type WidgetState =
           readonly status: 'ready';
           readonly rows: readonly ViewRow[];
           readonly hasLockedVertical: boolean;
+          /** Verticals the API refused with `ENTITLEMENT_REQUIRED` (no traffic cards for them). */
+          readonly lockedVerticals: readonly VenueOrExperience[];
       }
     | { readonly status: 'error' };
 
 /** What {@link fetchRows} resolves to: rows plus the locked flag, or a genuine failure. */
 type FetchOutcome =
-    | { readonly ok: true; readonly rows: readonly ViewRow[]; readonly hasLockedVertical: boolean }
+    | {
+          readonly ok: true;
+          readonly rows: readonly ViewRow[];
+          readonly hasLockedVertical: boolean;
+          readonly lockedVerticals: readonly VenueOrExperience[];
+      }
     | { readonly ok: false };
 
 /**
@@ -97,11 +123,14 @@ async function fetchRows(
     );
 
     let hasLockedVertical = false;
+    const lockedVerticals: VenueOrExperience[] = [];
     const rows: ViewRow[] = [];
-    for (const result of results) {
+    for (const [index, result] of results.entries()) {
         if (!result.ok) {
             if (result.error.status === 403 && result.error.code === 'ENTITLEMENT_REQUIRED') {
                 hasLockedVertical = true;
+                const lockedVertical = verticals[index];
+                if (lockedVertical !== undefined) lockedVerticals.push(lockedVertical);
                 continue;
             }
             return { ok: false };
@@ -115,7 +144,7 @@ async function fetchRows(
             });
         }
     }
-    return { ok: true, rows, hasLockedVertical };
+    return { ok: true, rows, hasLockedVertical, lockedVerticals };
 }
 
 /**
@@ -134,24 +163,42 @@ export function ListingViewsWidget({
     const { t } = createTranslations(locale);
     const [windowParam, setWindowParam] = useState<'7d' | '30d'>('30d');
     const [state, setState] = useState<WidgetState>({ status: 'loading' });
+    /**
+     * Verticals refused with `ENTITLEMENT_REQUIRED`, or `null` while unknown or
+     * after a genuine failure. Kept apart from `state` and updated ONLY when a
+     * read settles: deriving it from `state.status` would empty the traffic
+     * sections on every window toggle (status goes back to `loading`), unmounting
+     * the islands instead of handing them the new `window` prop.
+     */
+    const [lockedVerticals, setLockedVerticals] = useState<readonly VenueOrExperience[] | null>(
+        null
+    );
 
     useEffect(() => {
         let cancelled = false;
 
         if (listings.length === 0) {
-            setState({ status: 'ready', rows: [], hasLockedVertical: false });
+            setState({
+                status: 'ready',
+                rows: [],
+                hasLockedVertical: false,
+                lockedVerticals: []
+            });
+            setLockedVerticals([]);
             return;
         }
 
         setState({ status: 'loading' });
         fetchRows(listings, windowParam).then((outcome) => {
             if (cancelled) return;
+            setLockedVerticals(outcome.ok ? outcome.lockedVerticals : null);
             setState(
                 outcome.ok
                     ? {
                           status: 'ready',
                           rows: outcome.rows,
-                          hasLockedVertical: outcome.hasLockedVertical
+                          hasLockedVertical: outcome.hasLockedVertical,
+                          lockedVerticals: outcome.lockedVerticals
                       }
                     : { status: 'error' }
             );
@@ -166,86 +213,172 @@ export function ListingViewsWidget({
         return null;
     }
 
+    // HOS-2119: Umami traffic cards per listing whose vertical answered the
+    // views read. A locked vertical (no tier) gets none: the island would only
+    // spend a request to be refused. A PURGED listing gets none either. The set
+    // survives a window toggle (see `lockedVerticals`), so islands stay mounted.
+    const trafficListings =
+        lockedVerticals === null
+            ? []
+            : listings.filter(
+                  (listing) => !listing.purged && !lockedVerticals.includes(listing.vertical)
+              );
+
     return (
         <div
             className={styles.widget}
             data-testid="listing-views-widget"
         >
-            <div className={styles.header}>
-                <h2 className={styles.title}>{t('listing.owner.list.views.title', 'Vistas')}</h2>
-                <fieldset
-                    className={styles.toggle}
-                    aria-label={t('common.window.ariaLabel', 'Período de tiempo')}
-                >
-                    <button
-                        type="button"
-                        className={windowParam === '7d' ? styles.toggleActive : styles.toggleButton}
-                        onClick={() => setWindowParam('7d')}
-                        aria-pressed={windowParam === '7d'}
+            <Section
+                title={t('listing.owner.list.views.title', 'Vistas')}
+                helpId="section:comercio.vistas"
+                actions={
+                    <fieldset
+                        className={styles.toggle}
+                        aria-label={t('common.window.ariaLabel', 'Período de tiempo')}
                     >
-                        {t('common.window.7d', '7 días')}
-                    </button>
-                    <button
-                        type="button"
-                        className={
-                            windowParam === '30d' ? styles.toggleActive : styles.toggleButton
-                        }
-                        onClick={() => setWindowParam('30d')}
-                        aria-pressed={windowParam === '30d'}
-                    >
-                        {t('common.window.30d', '30 días')}
-                    </button>
-                </fieldset>
-            </div>
-
-            {state.status === 'ready' && state.hasLockedVertical && (
-                <p
-                    className={styles.locked}
-                    data-testid="listing-views-locked"
-                >
-                    {t(
-                        'listing.owner.list.views.locked',
-                        'Las vistas de tus fichas aparecen mientras están publicadas, con un plan activo o en período de prueba.'
-                    )}
-                </p>
-            )}
-
-            {state.status === 'error' && (
-                <p
-                    className={styles.error}
-                    role="alert"
-                >
-                    {t(
-                        'listing.owner.list.views.error',
-                        'No pudimos cargar las vistas. Probá de nuevo más tarde.'
-                    )}
-                </p>
-            )}
-
-            {state.status === 'ready' && state.rows.length > 0 && (
-                <ul
-                    className={styles.list}
-                    data-testid="listing-views-list"
-                >
-                    {state.rows.map((row) => (
-                        <li
-                            key={row.id}
-                            className={styles.row}
-                            data-testid="listing-views-row"
+                        <button
+                            type="button"
+                            className={
+                                windowParam === '7d' ? styles.toggleActive : styles.toggleButton
+                            }
+                            onClick={() => setWindowParam('7d')}
+                            aria-pressed={windowParam === '7d'}
                         >
-                            <span className={styles.rowName}>{row.name}</span>
-                            <span className={styles.rowStats}>
-                                <span data-testid="listing-views-unique">
-                                    {row.unique} {t('listing.owner.list.views.unique', 'únicos')}
-                                </span>
-                                <span data-testid="listing-views-total">
-                                    {row.total} {t('listing.owner.list.views.total', 'totales')}
-                                </span>
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            )}
+                            {t('common.window.7d', '7 días')}
+                        </button>
+                        <button
+                            type="button"
+                            className={
+                                windowParam === '30d' ? styles.toggleActive : styles.toggleButton
+                            }
+                            onClick={() => setWindowParam('30d')}
+                            aria-pressed={windowParam === '30d'}
+                        >
+                            {t('common.window.30d', '30 días')}
+                        </button>
+                    </fieldset>
+                }
+            >
+                {state.status === 'loading' && (
+                    <Skeleton
+                        locale={locale}
+                        lines={3}
+                    />
+                )}
+
+                {state.status === 'ready' && state.hasLockedVertical && (
+                    <p
+                        className={styles.locked}
+                        data-testid="listing-views-locked"
+                    >
+                        {t(
+                            'listing.owner.list.views.locked',
+                            'Las vistas de tus fichas aparecen mientras están publicadas, con un plan activo o en período de prueba.'
+                        )}
+                    </p>
+                )}
+
+                {state.status === 'error' && (
+                    <p
+                        className={styles.error}
+                        role="alert"
+                    >
+                        {t(
+                            'listing.owner.list.views.error',
+                            'No pudimos cargar las vistas. Probá de nuevo más tarde.'
+                        )}
+                    </p>
+                )}
+
+                {state.status === 'ready' && state.rows.length > 0 && (
+                    <ul
+                        className={styles.list}
+                        data-testid="listing-views-list"
+                    >
+                        {state.rows.map((row) => (
+                            <li
+                                key={row.id}
+                                className={styles.row}
+                                data-testid="listing-views-row"
+                            >
+                                <span className={styles.rowName}>{row.name}</span>
+                                <KeyValueList
+                                    items={[
+                                        {
+                                            key: 'unique',
+                                            label: t('listing.owner.list.views.unique', 'únicos'),
+                                            value: (
+                                                <span data-testid="listing-views-unique">
+                                                    {row.unique.toLocaleString(locale)}
+                                                </span>
+                                            )
+                                        },
+                                        {
+                                            key: 'total',
+                                            label: t('listing.owner.list.views.total', 'totales'),
+                                            value: (
+                                                <span data-testid="listing-views-total">
+                                                    {row.total.toLocaleString(locale)}
+                                                </span>
+                                            )
+                                        }
+                                    ]}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </Section>
+
+            {TRAFFIC_VERTICALS.map((vertical) => {
+                const verticalListings = trafficListings.filter(
+                    (listing) => listing.vertical === vertical
+                );
+                if (verticalListings.length === 0) return null;
+                return (
+                    <div
+                        key={vertical}
+                        data-testid={`listing-traffic-section-${vertical}`}
+                    >
+                        <Section
+                            helpId="section:comercio.trafico"
+                            title={t(
+                                'listing.owner.traffic.verticalTitle',
+                                'Tráfico: {{vertical}}',
+                                {
+                                    vertical: t(
+                                        `listing.owner.list.badge.${vertical}`,
+                                        vertical === 'venue' ? 'Comer y salir' : 'Experiencia'
+                                    )
+                                }
+                            )}
+                        >
+                            {verticalListings.map((listing) => (
+                                <section
+                                    key={listing.id}
+                                    className={styles.trafficListing}
+                                    aria-labelledby={`listing-traffic-name-${listing.id}`}
+                                    data-testid="listing-traffic-listing"
+                                >
+                                    <p
+                                        id={`listing-traffic-name-${listing.id}`}
+                                        className={styles.trafficListingName}
+                                    >
+                                        {listing.name}
+                                    </p>
+                                    <TrafficStatsCards
+                                        locale={locale}
+                                        entityType={TRAFFIC_ENTITY_TYPE[vertical]}
+                                        entityId={listing.id}
+                                        window={windowParam}
+                                    />
+                                </section>
+                            ))}
+                        </Section>
+                    </div>
+                );
+            })}
         </div>
     );
 }

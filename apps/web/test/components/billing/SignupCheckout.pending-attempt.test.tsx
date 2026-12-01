@@ -55,6 +55,49 @@ afterEach(() => {
 });
 
 describe('TEST:1735:11 pending attempt checkout panel', () => {
+    it('shows the live successor deadline after a blocked start', async () => {
+        api.start.mockResolvedValueOnce({
+            ok: false,
+            error: { status: 409, reason: 'COMMITMENT_TAKEN' }
+        });
+        api.signupNotice.mockResolvedValueOnce({
+            ok: true,
+            data: {
+                plan: { ...pendingAttempt.plan },
+                pendingAttempt: null,
+                blockingCommitment: {
+                    takenBy: 'SUCCESSOR_PENDING',
+                    checkoutDeadline: '2026-10-13T02:30:00.000Z'
+                },
+                vertical: 'accommodation',
+                touristVip: { status: 'NOT_AFFECTED' },
+                trial: { status: 'NOT_RUNNING' }
+            }
+        });
+        render(
+            <SignupCheckout
+                {...props}
+                pendingAttempt={null}
+            />
+        );
+        fireEvent.click(screen.getByTestId('signup-checkout-confirm'));
+        expect(await screen.findByTestId('signup-checkout-rejection')).toHaveTextContent(
+            'Tenés un cambio de plan pendiente de autorización hasta el 12 de octubre de 2026'
+        );
+    });
+
+    it('shows the persisted principal detail in the pending row', () => {
+        render(
+            <SignupCheckout
+                {...props}
+                pendingAttempt={{ ...pendingAttempt, takenBy: 'LIVE_PRINCIPAL' }}
+            />
+        );
+        expect(screen.getByTestId('signup-checkout-taken-by')).toHaveTextContent(
+            'Ya tenés un alta de suscripción en curso'
+        );
+    });
+
     it('TEST:1759:4 shows the localized plan name of the pending attempt', () => {
         render(
             <SignupCheckout
@@ -90,6 +133,45 @@ describe('TEST:1735:11 pending attempt checkout panel', () => {
         );
         expect(island.queryByTestId('signup-checkout-confirm')).toBeNull();
         expect(island.queryByTestId('signup-checkout-payer-email')).toBeNull();
+    });
+
+    it('HOS-2388 ends the body with a single period when the es time already ends in one', () => {
+        // Arrange: 02:30Z is 11:30 p. m. in Argentina, and the es time format
+        // ends in "p. m." while the copy closes the sentence with its own ".".
+        render(
+            <SignupCheckout
+                {...props}
+                pendingAttempt={pendingAttempt}
+            />
+        );
+
+        // Act
+        const panel = screen.getByTestId('signup-checkout-pending-attempt');
+
+        // Assert
+        expect(panel).toHaveTextContent('p. m.');
+        expect(panel.textContent).not.toMatch(/\.\./);
+    });
+
+    it('HOS-2388 keeps the closing period when the en time does not end in one', () => {
+        // Arrange
+        render(
+            <SignupCheckout
+                {...props}
+                locale="en"
+                plansHref="/en/planes/"
+                pendingAttempt={pendingAttempt}
+            />
+        );
+
+        // Act
+        const body = screen
+            .getByTestId('signup-checkout-pending-attempt')
+            .querySelector('p')?.textContent;
+
+        // Assert
+        expect(body).toMatch(/PM\.$/);
+        expect(body).not.toMatch(/\.\./);
     });
 
     it('omits resume when checkoutUrl is null and keeps cancel', () => {

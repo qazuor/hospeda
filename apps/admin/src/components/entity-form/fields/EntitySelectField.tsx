@@ -25,6 +25,7 @@ import { Label } from '@/components/ui-wrapped';
 import { cn } from '@/lib/utils';
 
 import type { FieldConfig, SelectOption } from '../types/field-config.types';
+import { filterClientOptions } from './entity-selects/utils/option-search-terms';
 
 /**
  * Props for the EntitySelectField component
@@ -71,10 +72,11 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
     ) => {
         // Extract configuration
         const { id, label, description, placeholder, typeConfig } = config;
-        const entityConfig =
-            config.type === FieldTypeEnum.ENTITY_SELECT
-                ? (typeConfig as EntitySelectFieldConfig)
-                : null;
+        // ENTITY_MULTISELECT shares the same typeConfig shape as ENTITY_SELECT
+        const isEntitySelectType =
+            config.type === FieldTypeEnum.ENTITY_SELECT ||
+            config.type === FieldTypeEnum.ENTITY_MULTISELECT;
+        const entityConfig = isEntitySelectType ? (typeConfig as EntitySelectFieldConfig) : null;
 
         // Hooks
         const { addToast } = useToast();
@@ -104,7 +106,8 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
         }, [entityConfig?.searchFn, entityConfig?.loadByIdsFn, entityConfig?.loadAllFn]);
 
         // Determine if multiple selection is allowed
-        const isMultiple = entityConfig?.multiple || false;
+        const isMultiple =
+            config.type === FieldTypeEnum.ENTITY_MULTISELECT || entityConfig?.multiple || false;
         const values = Array.isArray(value) ? value : value ? [value] : [];
 
         // IDs for accessibility
@@ -185,9 +188,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                         return;
                     }
 
-                    const filtered = allOptions.filter((option) =>
-                        option.label.toLowerCase().includes(query.toLowerCase())
-                    );
+                    const filtered = filterClientOptions({ options: allOptions, query });
                     setSearchOptions(filtered);
                     return;
                 }
@@ -340,6 +341,15 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
 
             if (isMultiple) {
                 const currentValues = Array.isArray(value) ? value : [];
+                const maxItems = entityConfig?.maxItems;
+                // Removing is always allowed; adding stops at the configured cap.
+                if (
+                    maxItems !== undefined &&
+                    !currentValues.includes(selectedValue) &&
+                    currentValues.length >= maxItems
+                ) {
+                    return;
+                }
                 const updatedValues = currentValues.includes(selectedValue)
                     ? currentValues.filter((v) => v !== selectedValue)
                     : [...currentValues, selectedValue];

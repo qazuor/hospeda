@@ -3,6 +3,7 @@ import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { startSuccession } from '../../../src/services/billing/subscription/start-succession.service';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { noTouristVip } from './support/tourist-vip';
 
 const clock = { now: () => new Date('2026-10-08T20:00:00.000Z') };
@@ -36,11 +37,12 @@ describe('TEST:1739:3 succession rejects manual-only Partner plans', () => {
             .values({
                 planId: plan.id,
                 vertical: 'partner',
-                rank: Math.floor(Math.random() * 100000000) + 1000,
+                rank: nextPlanVersionRank(),
                 sellable: true,
                 current: true,
                 trialDays: 0,
-                allowsPause: false
+                allowsPause: false,
+                paymentMethods: ['CARD', 'MANUAL']
             })
             .returning();
         if (!version) throw new Error('Could not seed partner succession plan version');
@@ -63,7 +65,8 @@ describe('TEST:1739:3 succession rejects manual-only Partner plans', () => {
                 userId: user.id,
                 predecessorSubscriptionId: crypto.randomUUID(),
                 billingOptionId: option.id,
-                returnUrl: 'https://example.test'
+                returnUrl: 'https://example.test',
+                payerEmail: 'payer@example.test'
             },
             {
                 provider: fake,
@@ -86,7 +89,7 @@ describe('TEST:1739:3 succession rejects manual-only Partner plans', () => {
         if ('error' in result) {
             expect(result.error).toMatchObject({
                 code: 'VALIDATION_ERROR',
-                reason: 'PARTNER_MANUAL_ONLY'
+                reason: 'PLAN_NOT_SELF_SERVICE'
             });
         }
         expect(readAuthorization).not.toHaveBeenCalled();

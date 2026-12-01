@@ -8,6 +8,8 @@
 
 import { getSiteUrl } from '@/lib/env';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { ContactForm } from '@/components/ContactForm.client';
 import SectionHeader from '@/components/shared/layout/SectionHeader.astro';
 import ContactFAQ from '@/components/contact/ContactFAQ.astro';
@@ -34,6 +36,7 @@ import {
 } from '@repo/icons';
 
 import { CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
+import { BRAND_SOCIAL_PROFILES, type BrandSocialPlatform } from '@repo/config';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
@@ -73,7 +76,7 @@ const officeLat = -32.4847;
 const officeLng = -58.2329;
 
 const trustSignals = [
-	t('contact.trust.responseTime', 'Respondemos en menos de 24 hs'),
+	t('contact.hours.subtitle'),
 	t('contact.trust.secure', 'Tus datos están protegidos'),
 	t('contact.trust.humans', 'Te atiende una persona, no un bot')
 ];
@@ -132,11 +135,16 @@ const hours = [
 	}
 ];
 
+/** URL of one brand profile, from {@link BRAND_SOCIAL_PROFILES}. */
+const brandProfileUrl = (platform: BrandSocialPlatform): string =>
+	BRAND_SOCIAL_PROFILES.find((profile) => profile.platform === platform)?.url ?? '';
+
 // The WhatsApp icon is dropped entirely when there is no link to give it: an
 // icon-only social entry has no text to degrade to.
 const socialLinks = [
-	{ key: 'instagram', label: 'Instagram', href: 'https://instagram.com/hospeda.com.ar', Icon: InstagramIcon },
-	{ key: 'facebook', label: 'Facebook', href: 'https://facebook.com/hospeda', Icon: FacebookIcon },
+	// HOS-2565 PR-4: profile URLs come from the one brand source in @repo/config.
+	{ key: 'instagram', label: 'Instagram', href: brandProfileUrl('instagram'), Icon: InstagramIcon },
+	{ key: 'facebook', label: 'Facebook', href: brandProfileUrl('facebook'), Icon: FacebookIcon },
 	...(whatsappHref
 		? [{ key: 'whatsapp', label: 'WhatsApp', href: whatsappHref, Icon: WhatsappIcon }]
 		: [])
@@ -196,6 +204,7 @@ const contactPageJsonLd = {
 		</div>
 
 		<div class="contact-hero__container">
+            <Breadcrumbs locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'contact' }) }]} />
 			<div class="contact-hero__content" data-reveal="up">
 				<p class="contact-hero__tagline">{t('contact.tagline', 'Escribinos')}</p>
 				<h1 class="contact-hero__title">{t('contact.heading', 'Contactanos')}</h1>
@@ -685,7 +694,7 @@ const contactPageJsonLd = {
 
 	.contact-channel__description {
 		font-family: var(--font-sans);
-		font-size: var(--text-body-sm);
+		font-size: var(--text-body);
 		color: var(--core-muted-foreground);
 		margin: 0;
 		line-height: 1.5;
@@ -798,7 +807,7 @@ const contactPageJsonLd = {
 		align-items: baseline;
 		gap: var(--space-3, 0.75rem);
 		font-family: var(--font-sans);
-		font-size: var(--text-body-sm);
+		font-size: var(--text-body);
 	}
 
 	.contact-visit-card__row dt {
@@ -814,7 +823,7 @@ const contactPageJsonLd = {
 
 	.contact-visit-card__note {
 		font-family: var(--font-sans);
-		font-size: var(--text-body-sm);
+		font-size: var(--text-body);
 		color: var(--core-muted-foreground);
 		margin: 0;
 		line-height: 1.5;

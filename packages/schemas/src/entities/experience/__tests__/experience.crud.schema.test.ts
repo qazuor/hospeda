@@ -164,7 +164,7 @@ describe('ExperienceAdminCreateInputSchema', () => {
             }
         });
 
-        it('applies the same null-price rule to the owner create schema (HOS-1943)', () => {
+        it('allows owner drafts without pricing, including explicit null (HOS-2641)', () => {
             // Arrange
             const { ownerId: _ownerId, ...ownerBase } = buildAdminCreateInput();
             const onRequest = {
@@ -181,12 +181,7 @@ describe('ExperienceAdminCreateInputSchema', () => {
 
             // Assert
             expect(onRequestResult.success).toBe(true);
-            expect(pricedResult.success).toBe(false);
-            if (!pricedResult.success) {
-                expect(pricedResult.error.issues.map((i) => i.path.join('.'))).toContain(
-                    'priceFrom'
-                );
-            }
+            expect(pricedResult.success).toBe(true);
         });
 
         it('accepts an omitted priceUnit when the price is on request (H-156)', () => {
@@ -374,23 +369,22 @@ describe('ExperienceOwnerUpdateInputSchema', () => {
             expect(result.success).toBe(false);
         });
 
-        it('should accept nameI18n with valid locale keys', () => {
-            const i18nValue = { es: 'Nombre ES', en: 'Name EN', pt: 'Nome PT' };
-            const result = ExperienceOwnerUpdateInputSchema.safeParse({ nameI18n: i18nValue });
-            expect(result.success).toBe(true);
-            if (result.success) {
-                expect((result.data as Record<string, unknown>).nameI18n).toEqual(i18nValue);
-            }
-        });
-
-        it('should accept summaryI18n, descriptionI18n, richDescriptionI18n simultaneously', () => {
+        it('should strip the four translation columns (HOS-2658 AC-22)', () => {
+            // Arrange
             const i18nValue = { es: 'Texto ES', en: 'Text EN', pt: 'Texto PT' };
+
+            // Act
             const result = ExperienceOwnerUpdateInputSchema.safeParse({
+                name: 'Nombre valido',
+                nameI18n: i18nValue,
                 summaryI18n: i18nValue,
                 descriptionI18n: i18nValue,
                 richDescriptionI18n: i18nValue
             });
+
+            // Assert
             expect(result.success).toBe(true);
+            expect(result.data).toEqual({ name: 'Nombre valido' });
         });
     });
 

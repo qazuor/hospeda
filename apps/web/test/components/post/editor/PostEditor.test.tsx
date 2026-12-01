@@ -13,6 +13,8 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EditorAutoSaveChip } from '@/components/account/editor-shell/EditorAutoSaveChip.client';
+import { getEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
 import { PostEditor } from '../../../../src/components/post/editor/PostEditor.client';
 import type { PostEditDetail } from '../../../../src/lib/api/types';
 
@@ -42,7 +44,8 @@ vi.mock('@/components/host/editor/RichTextEditor.client', () => ({
     )
 }));
 
-vi.mock('../../../../src/lib/i18n', () => ({
+vi.mock('../../../../src/lib/i18n', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../../src/lib/i18n')>()),
     createTranslations: () => ({
         t: (key: string, fallback?: string) => fallback ?? `[MISSING:${key}]`,
         tPlural: (key: string, count: number) => `[MISSING:${key}] ${count}`
@@ -138,13 +141,17 @@ describe('PostEditor — saving', () => {
         fireEvent.change(screen.getByLabelText('Título *'), {
             target: { value: 'Un título nuevo' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        expect(screen.getAllByRole('button', { name: /Guardar/ })).toHaveLength(1);
+        expect(document.querySelectorAll('[data-status="dirty"]')).toHaveLength(1);
+        fireEvent.click(screen.getByRole('button', { name: /Guardar/ }));
 
         await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
         expect(mockUpdate.mock.calls[0]?.[0]).toEqual({
             id: 'post-1',
             data: { title: 'Un título nuevo' }
         });
+        await waitFor(() => expect(getEditorAutoSave().status).toBe('saved'));
+        expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
     });
 
     it('never sends a publication-state field, whatever was edited', async () => {
@@ -154,7 +161,7 @@ describe('PostEditor — saving', () => {
         fireEvent.change(screen.getByLabelText('Contenido *'), {
             target: { value: 'y'.repeat(200) }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: /Guardar/ }));
 
         await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
         const body = mockUpdate.mock.calls[0]?.[0]?.data as Record<string, unknown>;
@@ -163,13 +170,36 @@ describe('PostEditor — saving', () => {
         expect(body).not.toHaveProperty('moderationState');
     });
 
-    it('does not call the API when nothing changed, and says so', () => {
+    it('offers no save control while nothing changed (D8: the bar shows only when dirty)', () => {
         renderEditor();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-
+        expect(screen.queryByRole('button', { name: /Guardar/ })).not.toBeInTheDocument();
         expect(mockUpdate).not.toHaveBeenCalled();
-        expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'info' }));
+    });
+
+    it('keeps the header chip in sync on dirty, discard and save', async () => {
+        mockUpdate.mockResolvedValueOnce({ ok: true, data: {} });
+        render(
+            <EditorAutoSaveChip
+                locale="es"
+                saveModel="bar"
+            />
+        );
+        renderEditor();
+        expect(screen.getByText('Todo guardado')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Título *'), {
+            target: { value: 'Un título nuevo' }
+        });
+        expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+        expect(screen.getByText('Todo guardado')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
+        fireEvent.change(screen.getByLabelText('Título *'), {
+            target: { value: 'Un título nuevo' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: /Guardar/ }));
+        await waitFor(() => expect(getEditorAutoSave().status).toBe('saved'));
+        expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
     });
 
     it('blocks the save and flags the field when the title exceeds the domain limit', () => {
@@ -182,7 +212,7 @@ describe('PostEditor — saving', () => {
         fireEvent.change(screen.getByLabelText('Título *'), {
             target: { value: 'a'.repeat(180) }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: /Guardar/ }));
 
         expect(mockUpdate).not.toHaveBeenCalled();
     });
@@ -323,14 +353,14 @@ describe('PostEditor — moderation edit lock (§7.6.3)', () => {
         renderEditor({ isEditLocked: true });
 
         expect(screen.getByTestId('post-editor-lock-notice')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Guardar/ })).not.toBeInTheDocument();
     });
 
     it('disables the plain fields', () => {
         renderEditor({ isEditLocked: true });
 
         expect(screen.getByLabelText('Título *')).toBeDisabled();
-        expect(screen.getByLabelText('Categoría *')).toBeDisabled();
+        expect(screen.getByRole('combobox', { name: /Categoría/ })).toBeDisabled();
     });
 
     it('disables the rich-text body too', () => {
@@ -346,6 +376,7 @@ describe('PostEditor — moderation edit lock (§7.6.3)', () => {
         renderEditor({ isEditLocked: false });
 
         expect(screen.queryByTestId('post-editor-lock-notice')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Título *'), { target: { value: 'Otro título' } });
+        expect(screen.getByRole('button', { name: /Guardar/ })).toBeInTheDocument();
     });
 });

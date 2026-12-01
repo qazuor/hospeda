@@ -11,14 +11,16 @@
         },
         "mode": {
             "toggleLabel": "Comparar hospedagens",
-            "activeLabel": "Comparando",
+            "activeLabel": "Sair da comparação",
             "on": "Modo de comparação ativado",
             "off": "Modo de comparação desativado",
             "bannerHint": "Escolha as hospedagens que você quer comparar"
         },
         "gate": {
             "authMessage": "Faça login para comparar hospedagens.",
-            "upsellMessage": "Seu plano não inclui a comparação de hospedagens.",
+            "upsellMessage": "Compare hospedagens lado a lado.",
+            "benefit_one": "Compare até {{count}} hospedagem lado a lado com {{plan}}.",
+            "benefit_other": "Compare até {{count}} hospedagens lado a lado com {{plan}}.",
             "upsellCta": "Ver planos"
         },
         "toast": {
@@ -28,7 +30,9 @@
         },
         "upsell": {
             "title": "Comparação de hospedagens",
-            "message": "Comparar hospedagens está disponível nos planos Plus e VIP.",
+            "message_one": "Comparar hospedagens está disponível no plano {{plans}}.",
+            "message_other": "Comparar hospedagens está disponível nos planos {{plans}}.",
+            "messageNoPlans": "Comparar hospedagens não está incluído no seu plano atual.",
             "cta": "Ver planos"
         },
         "limit": {
@@ -62,6 +66,7 @@
             "count_other": "Comparando {{count}} hospedagens"
         },
         "empty": {
+            "suggestions": "Hospedagens sugeridas para comparar",
             "title": "Nenhuma hospedagem para comparar",
             "message": "Adicione hospedagens a partir da lista para vê-las lado a lado.",
             "cta": "Explorar hospedagens"
@@ -245,7 +250,7 @@
         "checkOutPlaceholder": "Saída",
         "minCapacity": "Capacidade mínima",
         "search": "Busca por texto",
-        "searchPlaceholder": "Buscar por nome ou descrição...",
+        "searchPlaceholder": "Nome ou descrição",
         "features": "Características",
         "includeNoPrice": "Incluir sem preço",
         "includeNoReviews": "Incluir sem avaliação",
@@ -301,7 +306,7 @@
         "typeDetails": {
             "hotel": {
                 "name": "Hotéis",
-                "description": "Descubra os melhores hotéis em Concepción del Uruguay e na região do Litoral argentino. Conforto e serviços de qualidade para sua estadia.",
+                "description": "Descubra os melhores hotéis no Litoral entrerriano. Conforto e serviços de qualidade para sua estadia.",
                 "pageTitle": "Acomodações - Hotéis"
             },
             "hostel": {
@@ -346,7 +351,7 @@
         "types": {
             "APARTMENT": {
                 "name": "Apartamentos",
-                "description": "Apartamentos equipados em Concepción del Uruguay e no Litoral entrerriano, ideais para estadias curtas e longas com o conforto de se sentir em casa.",
+                "description": "Apartamentos equipados no Litoral entrerriano, ideais para estadias curtas e longas com o conforto de se sentir em casa.",
                 "pageTitle": "Apartamentos para Alugar"
             },
             "HOUSE": {
@@ -356,7 +361,7 @@
             },
             "COUNTRY_HOUSE": {
                 "name": "Chácaras",
-                "description": "Chácaras com jardim e piscina nos arredores de Concepción del Uruguay, perfeitas para relaxar em contato com a natureza.",
+                "description": "Chácaras com jardim e piscina nos arredores das cidades de Entre Ríos, perfeitas para relaxar em contato com a natureza.",
                 "pageTitle": "Chácaras"
             },
             "CABIN": {
@@ -366,7 +371,7 @@
             },
             "HOTEL": {
                 "name": "Hotéis",
-                "description": "Os melhores hotéis em Concepción del Uruguay e na região do Litoral argentino, com conforto e serviços de qualidade para sua estadia.",
+                "description": "Os melhores hotéis no Litoral entrerriano, com conforto e serviços de qualidade para sua estadia.",
                 "pageTitle": "Hotéis"
             },
             "HOSTEL": {
@@ -381,7 +386,7 @@
             },
             "ROOM": {
                 "name": "Quartos",
-                "description": "Quartos privativos para alugar em Concepción del Uruguay, uma opção prática e econômica para sua estadia.",
+                "description": "Quartos privativos para alugar no Litoral entrerriano, uma opção prática e econômica para sua estadia.",
                 "pageTitle": "Quartos para Alugar"
             },
             "MOTEL": {
@@ -396,7 +401,7 @@
             },
             "APART_HOTEL": {
                 "name": "Apart Hotéis",
-                "description": "Apart hotéis que combinam o conforto de um apartamento com os serviços de um hotel, em Concepción del Uruguay e na região.",
+                "description": "Apart hotéis que combinam o conforto de um apartamento com os serviços de um hotel, no Litoral entrerriano.",
                 "pageTitle": "Apart Hotéis"
             },
             "ESTANCIA": {
@@ -406,13 +411,11 @@
             },
             "BED_AND_BREAKFAST": {
                 "name": "Bed & Breakfast",
-                "description": "Hospedagens Bed & Breakfast com calor e hospitalidade local em Concepción del Uruguay e no Litoral argentino.",
+                "description": "Hospedagens Bed & Breakfast com calor e hospitalidade local no Litoral entrerriano.",
                 "pageTitle": "Bed & Breakfast"
             }
         },
         "labels": {
-            "breadcrumbHome": "Início",
-            "breadcrumbAccommodations": "Acomodações",
             "emptyTitle": "Não há hospedagens do tipo {{type}} disponíveis"
         }
     },
@@ -429,6 +432,116 @@
         "clearFilters": "Limpar filtros"
     },
     "detail": {
+        "descriptionToggle": {
+            "more": "Ler mais",
+            "less": "Ler menos"
+        },
+        "sectionTabs": {
+            "label": "Seções da acomodação",
+            "photos": "Fotos",
+            "details": "Detalhes",
+            "amenities": "Comodidades",
+            "location": "Localização",
+            "reviews": "Avaliações",
+            "host": "Anfitrião",
+            "hours": "Horários",
+            "contact": "Contato",
+            "offers": "O que oferece",
+            "labelVenue": "Seções do estabelecimento",
+            "labelExperience": "Seções da experiência"
+        },
+        "listingContact": {
+            "bar": {
+                "dockMenu": "Cardápio",
+                "dockChat": "Chat",
+                "dockSave": "Salvar",
+                "dockShare": "Compartilhar",
+                "dockCompare": "Comparar",
+                "actions": {
+                    "inquire": "Enviar consulta",
+                    "viewMenu": "Ver cardápio",
+                    "whatsapp": "Enviar mensagem no WhatsApp",
+                    "call": "Ligar",
+                    "favoriteAdd": "Salvar nos favoritos",
+                    "favoriteRemove": "Remover dos favoritos",
+                    "share": "Compartilhar",
+                    "compareAdd": "Adicionar à comparação",
+                    "compareRemove": "Remover da comparação"
+                },
+                "inquire": "Enviar consulta",
+                "contact": "Entrar em contato",
+                "viewMenu": "Ver cardápio",
+                "priceOnRequest": "Consultar preço"
+            },
+            "panel": {
+                "title": "Fale com o anfitrião: {{name}}",
+                "shortcuts": {
+                    "whatsapp": "WhatsApp",
+                    "phone": "Ligar",
+                    "email": "E-mail"
+                },
+                "trust": "Sua consulta vai direto para o anfitrião. Sem comissões."
+            },
+            "channels": {
+                "title": "Contato",
+                "website": "Site",
+                "social": "Redes sociais"
+            },
+            "fields": {
+                "checkIn": "Chegada",
+                "checkOut": "Saída",
+                "guests": "Hóspedes"
+            },
+            "placeholders": {
+                "checkIn": "Escolha a chegada",
+                "checkOut": "Escolha a saída",
+                "guests": "Número de hóspedes"
+            },
+            "card": {
+                "direct": "Ou contate diretamente",
+                "existingConversation": "Você já tem uma conversa com este anfitrião."
+            },
+            "errors": {
+                "checkOutAfterCheckIn": "A saída deve ser depois da chegada",
+                "invalidDate": "Informe uma data válida.",
+                "guestsRange": "Informe um número inteiro de hóspedes entre 1 e {{capacity}}.",
+                "guestsCapacityUnavailable": "O limite de hóspedes desta acomodação não está disponível."
+            },
+            "inquiry": {
+                "dates": "de {{checkIn}} a {{checkOut}}",
+                "from": "a partir de {{checkIn}}",
+                "until": "até {{checkOut}}",
+                "guests_one": "para {{count}} pessoa",
+                "guests_other": "para {{count}} pessoas",
+                "withDates": "Olá, está disponível {{dates}}?",
+                "withGuests": "Olá, está disponível {{guests}}?",
+                "withDatesAndGuests": "Olá, está disponível {{dates}} {{guests}}?"
+            },
+            "summary": {
+                "title": "Preço e contato",
+                "fromPrice": "A partir de {{amount}}",
+                "priceOnRequest": "Preço sob consulta",
+                "requestPrice": "Solicitar preço",
+                "writeEmail": "Enviar um e-mail",
+                "requestByEmail": "Consulte o preço por e-mail.",
+                "hostReply": "O anfitrião responderá com o preço."
+            },
+            "units": {
+                "perNight": "/noite",
+                "perDay": "/dia",
+                "perHour": "/hora",
+                "perPerson": "/pessoa",
+                "perGroup": "/grupo"
+            },
+            "social": {
+                "website": "Site",
+                "instagram": "Instagram",
+                "facebook": "Facebook",
+                "twitter": "X (Twitter)",
+                "youtube": "YouTube",
+                "tiktok": "TikTok"
+            }
+        },
         "home": "Início",
         "accommodations": "Acomodações",
         "description": "Descrição",
@@ -443,24 +556,31 @@
             "cta": "Consultar pelo WhatsApp",
             "messageTemplate": "Olá, tenho interesse em mais informações sobre {{name}}",
             "numberLabel": "WhatsApp do anfitrião",
-            "upsellText": "Assine o Plus para ver o WhatsApp do anfitrião.",
+            "compactGate": "Ver o WhatsApp do anfitrião",
+            "previewLabel": "Mensagem a enviar",
+            "upsellText_one": "Assine o plano {{plans}} para ver o WhatsApp do anfitrião.",
+            "upsellText_other": "Assine um dos planos {{plans}} para ver o WhatsApp do anfitrião.",
+            "upsellTextNoPlans": "Seu plano atual não inclui ver o WhatsApp do anfitrião.",
             "upsellCta": "Ver planos"
         },
         "contact": {
             "title": "Contato",
             "phoneAriaLabel": "Ligar para a acomodação",
+            "landlineAriaLabel": "Ligar para o telefone fixo da acomodação",
             "emailAriaLabel": "Enviar email para a acomodação",
             "websiteAriaLabel": "Visitar o site da acomodação",
             "facebookAriaLabel": "Facebook da acomodação",
-            "instagramAriaLabel": "Instagram da acomodação"
+            "instagramAriaLabel": "Instagram da acomodação",
+            "fallbackNotice": "Para enviar a consulta daqui é preciso JavaScript. Enquanto isso, entre em contato direto com a acomodação:",
+            "fallbackNoChannels": "Para enviar a consulta daqui é preciso JavaScript. Recarregue a página para tentar de novo."
         },
         "share": "Compartilhar",
         "checkIn": "Check-in",
         "checkOut": "Check-out",
         "stars": "estrelas",
         "reviewsLabel": "avaliações",
-        "bookNow": "Reservar agora",
         "quickFacts": {
+            "scrollLabel": "Dados da hospedagem",
             "capacity": "Capacidade",
             "bedrooms": "Quartos",
             "beds": "Camas",
@@ -469,12 +589,20 @@
             "maxNights": "Máximo de noites",
             "guests_one": "{{count}} hóspede",
             "guests_other": "{{count}} hóspedes",
+            "compactBedrooms_one": "{{count}} quarto",
+            "compactBedrooms_other": "{{count}} quartos",
+            "compactBeds_one": "{{count}} cama",
+            "compactBeds_other": "{{count}} camas",
+            "compactBathrooms_one": "{{count}} banheiro",
+            "compactBathrooms_other": "{{count}} banheiros",
             "nights_one": "{{count}} noite",
             "nights_other": "{{count}} noites"
         },
         "gallery": {
-            "viewAll": "Ver todas as fotos",
+            "viewAll": "Ver as fotos em uma página",
             "moreOverlay": "+{{count}} mais",
+            "viewAllCount_one": "Ver a foto",
+            "viewAllCount_other": "Ver as {{count}} fotos",
             "viewFullscreen": "Ver foto {n} em tela cheia",
             "backToAccommodation": "← Voltar ao alojamento",
             "photosSubpage": "Fotos"
@@ -493,6 +621,7 @@
             "feesHeading": "Custos adicionais",
             "discountsHeading": "Descontos",
             "consult": "Consultar",
+            "consultContext": "Consulte o preço diretamente com o anfitrião.",
             "included": "incluído",
             "optional": "opcional",
             "perNightFlag": "por noite",
@@ -529,6 +658,8 @@
             }
         },
         "reviewsDetail": {
+            "anonymous": "Anônimo",
+            "stripLabel": "Avaliações em destaque",
             "noReviews": "Ainda não há avaliações",
             "viewAll_one": "Ver a {{count}} avaliação",
             "viewAll_other": "Ver todas as {{count}} avaliações",
@@ -549,7 +680,14 @@
                 "error": "Não foi possível carregar as avaliações",
                 "retry": "Tentar novamente",
                 "loading": "Carregando avaliações…"
-            }
+            },
+            "hostReply": "Resposta do anfitrião",
+            "hostReplyEdited": "modificada"
+        },
+        "host": {
+            "title": "Seu anfitrião",
+            "since": "Anfitrião desde {date}",
+            "languages": "Atende em {languages}"
         },
         "owner": {
             "memberSince": "Membro desde {date}",
@@ -564,19 +702,21 @@
             "title": "Comodidades",
             "viewAll_one": "Ver a {{count}} comodidade",
             "viewAll_other": "Ver todas as {{count}} comodidades",
-            "collapse": "Ver menos",
+            "close": "Fechar",
             "additionalCost": "(custo adicional)"
         },
         "features": {
-            "title": "Características"
+            "title": "Características",
+            "viewAll_one": "Ver a {{count}} característica",
+            "viewAll_other": "Ver todas as {{count}} características",
+            "close": "Fechar"
         },
         "faqsDetail": {
             "title": "Perguntas frequentes",
             "generalCategory": "Geral"
         },
         "locationDetail": {
-            "title": "Localização",
-            "mapPlaceholder": "Mapa em breve"
+            "title": "Localização"
         },
         "nearbyPoi": {
             "title": "O que há por perto"
@@ -608,13 +748,34 @@
         "priceAlert": {
             "create": "Avise-me quando o preço baixar",
             "creating": "Criando...",
-            "createSuccess": "Alerta criado",
+            "createSuccess": "Alerta criado. Você receberá um e-mail se a queda atingir o limite definido.",
+            "gateTitle": "Alertas de preços",
+            "gateBenefit": "Receba um aviso se o preço baixar com o plano {{plan}}.",
+            "confirmCreate": "Criar alerta",
+            "targetPercent": "Queda de preço (%)",
+            "defaultThreshold": "Alerta ativo: avisamos quando o preço cair, sem um limite que você tenha escolhido.",
+            "activeThreshold": "Alerta ativo para uma queda de {{threshold}}% no preço.",
+            "activeThresholdPrice": "Avisamos se cair {{percent}}% ou mais (para {{price}} ou menos).",
+            "modeLabel": "Como você quer definir o alerta",
+            "modePercent": "Percentual de queda",
+            "modePrice": "Preço-alvo",
+            "targetPrice": "Preço-alvo (ARS)",
+            "currentPrice": "Preço atual: {{price}}",
+            "previewPrice": "Avisamos se cair para {{price}} ou menos",
+            "previewEquivalent": "Equivale a uma queda de {{percent}}%",
+            "errorPercent": "Informe um percentual inteiro entre 1 e 100.",
+            "errorPriceInvalid": "Informe um preço maior que zero.",
+            "errorPriceNotBelow": "O preço-alvo deve ser menor que o preço atual ({{price}}).",
+            "errorPriceTooClose": "A queda mínima é de 1%: informe um preço de {{price}} ou menos.",
+            "activeDate": "Criado em {{date}}.",
             "createError": "Não foi possível criar o alerta",
             "cancel": "Cancelar alerta",
             "cancelling": "Cancelando...",
             "cancelSuccess": "Alerta cancelado",
             "cancelError": "Não foi possível cancelar o alerta",
             "locked": "Avise-me quando o preço baixar",
+            "lockedHint": "Disponível com Turista VIP",
+            "vipOnly": "Exclusivo para turistas VIP",
             "maxReached": "Limite de alertas atingido",
             "signInTitle": "Alertas de preço",
             "signInHint": "Você precisa de uma conta para avisarmos quando o preço baixar.",
@@ -978,7 +1139,6 @@
     },
     "emptySuggestion": {
         "viewMap": "Ver no mapa",
-        "popular": "Mais salvos",
         "allDestinations": "Explorar destinos"
     },
     "typeChips": {
@@ -1003,9 +1163,25 @@
         "pets": "Aceita pets"
     },
     "aiChat": {
+        "guestIntro": "Pergunte à IA o que quiser saber sobre esta acomodação.",
+        "guestExample1": "Aceitam animais de estimação?",
+        "guestExample2": "Tem piscina e estacionamento?",
+        "guestExample3": "Como funciona o check-in?",
+        "guestExamplesLead": "Por exemplo:",
+        "guestFree": "É grátis com a sua conta.",
+        "guestMonthlyQuota_one": "Crie sua conta grátis e faça até {{count}} pergunta por mês calendário, somando todas as hospedagens, locais e experiências. Renova no dia 1º de cada mês.",
+        "guestMonthlyQuota_other": "Crie sua conta grátis e faça até {{count}} perguntas por mês calendário, somando todas as hospedagens, locais e experiências. Renova no dia 1º de cada mês.",
+        "monthlyAllowance_one": "Seu plano inclui {{count}} pergunta por mês calendário.",
+        "monthlyAllowance_other": "Seu plano inclui {{count}} perguntas por mês calendário.",
+        "noticeLabel": "Sobre a IA e a sua privacidade",
+        "greeting": "Olá! O que você gostaria de saber?",
+        "guestSignUp": "Criar conta grátis",
+        "guestSignIn": "Entrar",
         "fabLabel": "Perguntar à IA sobre esta acomodação",
+        "dockLabel": "IA",
         "panelLabel": "Chat com IA — Perguntas sobre a acomodação",
         "headerDisclaimer": "As respostas são geradas por IA e podem conter erros. Sempre verifique as informações com a acomodação.",
+        "readNotice": "O anfitrião pode ler as perguntas feitas neste chat. Não compartilhe dados pessoais.",
         "priceDisclaimer": "Os preços e disponibilidade podem ter mudado. Entre em contato com a acomodação para confirmar.",
         "placeholder": "Digite sua pergunta aqui…",
         "send": "Enviar",
@@ -1018,8 +1194,19 @@
         "unavailable": "O chat de IA não está disponível para esta acomodação",
         "expand": "Expandir painel",
         "collapse": "Recolher painel",
-        "consumerLimitReached": "Você atingiu seu limite mensal de chats com IA. Atualize seu plano para obter mais acesso.",
+        "consumerLimitReached": "Você atingiu seu limite de chats com IA deste mês calendário. Renova no dia 1º de cada mês. Atualize seu plano para obter mais acesso.",
         "consumerLimitUpgradeCta": "Ver planos",
+        "balance_one": "Resta {{remaining}} de {{limit}} perguntas à IA neste mês",
+        "balance_other": "Restam {{remaining}} de {{limit}} perguntas à IA neste mês",
+        "balanceResets": "Renova em {{date}} (mês calendário, horário da Argentina)",
+        "balanceAtLimit_one": "Você usou sua pergunta à IA deste mês. Ela renova em {{date}}.",
+        "balanceAtLimit_other": "Você usou suas {{limit}} perguntas à IA deste mês. Elas renovam em {{date}}.",
+        "balanceNone": "Seu plano atual não inclui perguntas à IA.",
+        "balanceUpsell": "Com {{plan}} você tem mais perguntas a cada mês calendário.",
+        "balanceUpsellCta": "Ver {{plan}}",
+        "ownerLimitReached": "Esta ficha atingiu o limite de consultas de IA deste mês. Você pode escrever diretamente ao anfitrião pelo botão Enviar consulta.",
+        "ownerLimitConsultCta": "Enviar consulta",
+        "ownerLimitReachedNoConsult": "Esta ficha atingiu o limite de consultas de IA deste mês.",
         "error": {
             "EMPTY_ANSWER": "Não conseguimos gerar uma resposta. Tente novamente em instantes."
         }

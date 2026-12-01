@@ -104,7 +104,12 @@ export async function readMercadoPagoErrorBody(response: Response): Promise<unkn
     } catch {
         return undefined;
     }
-    const sanitized = sanitizeErrorBody(body);
+    return sanitizeMercadoPagoErrorBody(body);
+}
+
+/** Sanitizes and bounds an MP error body before it reaches provider error hooks. */
+export function sanitizeMercadoPagoErrorBody(value: unknown): unknown {
+    const sanitized = sanitizeErrorBody(value);
     let serialized: string;
     try {
         serialized = JSON.stringify(sanitized);
@@ -153,12 +158,14 @@ export function providerError(
     code: 'UNAVAILABLE' | 'NOT_FOUND' | 'REJECTED',
     capability: PaymentCapability,
     message: string,
-    cause?: unknown
+    cause?: unknown,
+    refundRefusal?: 'AMOUNT_NOT_ACCEPTED'
 ): PaymentProviderError {
     return new PaymentProviderError({
         code,
         capability,
         message,
-        ...(cause === undefined ? {} : { cause })
+        ...(cause === undefined ? {} : { cause }),
+        ...(refundRefusal === undefined ? {} : { refundRefusal })
     });
 }

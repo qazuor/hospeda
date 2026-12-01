@@ -1,4 +1,4 @@
-import type { ProtectedEffectiveSetResponse } from '@repo/schemas';
+import { type ProtectedEffectiveSetResponse, VenuePromoBadgeSchema } from '@repo/schemas';
 /**
  * Centralized API response to card component prop transformations.
  *
@@ -30,15 +30,20 @@ import type {
     PartnerDetailData,
     ReviewCardData,
     VenueCardData,
+    VenueContactInfo,
     VenueDailySpecial,
     VenueDetailData,
+    VenueDetailLocation,
     VenueEvent,
     VenueMenuSection,
     VenueOpeningHoursEntry,
-    VenueSocialNetworks
+    VenueSocialNetworks,
+    VenueWhatsappState
 } from '@/data/types';
 import { getInitialsFromName } from '../avatar-utils';
 import { parseListingPolicyValues } from '../listing/listing-policies';
+import { normalizeListingVideos } from '../listing/listing-videos';
+import { parseLocationException } from '../listing/location-exception-view';
 import { webLogger } from '../logger';
 import {
     extractFeaturedImage,
@@ -47,6 +52,7 @@ import {
     type MediaAttribution,
     toRenderableImageUrl
 } from '../media';
+import { resolvePromotionBadges } from '../promotions/promotion-badges';
 import {
     type I18nTextLike,
     resolveI18nText,
@@ -306,6 +312,18 @@ function extractRelationItems(
  * @param item - Raw accommodation object from the API
  * @returns Typed AccommodationCardData for the card component
  */
+/** HOS-2589 D-6: the list's promotion presence flags, only when present. */
+function promotionBadgeFlags(item: Record<string, unknown>): {
+    readonly hasFreePromotion?: boolean;
+    readonly hasVipPromotion?: boolean;
+} {
+    const { free, vip } = resolvePromotionBadges(item);
+    return {
+        ...(free ? { hasFreePromotion: true } : {}),
+        ...(vip ? { hasVipPromotion: true } : {})
+    };
+}
+
 export function toAccommodationCardProps({
     item,
     locale = 'es'
@@ -399,7 +417,8 @@ export function toAccommodationCardProps({
         bookmarkCount: item.bookmarkCount === undefined ? undefined : Number(item.bookmarkCount),
         // F1: owner-level AI_CHAT entitlement, surfaced by the public list
         // endpoint. Absent on responses that don't enrich it.
-        hasAiChat: item.hasAiChat === undefined ? undefined : Boolean(item.hasAiChat)
+        hasAiChat: item.hasAiChat === undefined ? undefined : Boolean(item.hasAiChat),
+        ...promotionBadgeFlags(item)
     };
 }
 
@@ -678,7 +697,9 @@ export function toEventCardProps({
         fallback: '/assets/images/placeholder-event.svg'
     });
 
-    const dateObj = item.date as { start?: string; end?: string; precision?: string } | undefined;
+    const dateObj = item.date as
+        | { start?: string; end?: string; precision?: string; isAllDay?: boolean }
+        | undefined;
     const locationObj = item.location as Record<string, unknown> | undefined;
     const organizerObj = item.organizer as Record<string, unknown> | undefined;
     const { cityName, cityPath, cityDestinationSlug } = deriveCityFields(locationObj);
@@ -717,7 +738,10 @@ export function toEventCardProps({
                   ? String(item.endDate)
                   : undefined,
             // HOS-280: precision is nested at item.date.precision.
-            precision: dateObj?.precision === 'MONTH' ? 'MONTH' : 'EXACT'
+            precision: dateObj?.precision === 'MONTH' ? 'MONTH' : 'EXACT',
+            ...(dateObj?.isAllDay === true || (dateObj?.isAllDay == null && item.isAllDay === true)
+                ? { isAllDay: true }
+                : {})
         },
         isFeatured: Boolean(item.isFeatured),
         location: locationObj
@@ -939,9 +963,13 @@ export function toAccommodationDetailPageProps({
         socialNetworksRaw?.instagram == null ? undefined : String(socialNetworksRaw.instagram)
     );
     const phone = contactInfoRaw?.mobilePhone ? String(contactInfoRaw.mobilePhone) : undefined;
+    // HOS-2042: the optional landline, published next to the mobile phone.
+    const landlinePhone = contactInfoRaw?.workPhone ? String(contactInfoRaw.workPhone) : undefined;
     const email = contactInfoRaw?.personalEmail ? String(contactInfoRaw.personalEmail) : undefined;
     const contactInfo: AccommodationDetailData['contactInfo'] =
-        phone || email || safeWebsite ? { phone, email, website: safeWebsite } : undefined;
+        phone || landlinePhone || email || safeWebsite
+            ? { phone, landlinePhone, email, website: safeWebsite }
+            : undefined;
     const socialNetworks: AccommodationDetailData['socialNetworks'] =
         safeFacebook || safeInstagram
             ? { facebook: safeFacebook, instagram: safeInstagram }
@@ -1034,54 +1062,9 @@ export function toAccommodationDetailPageProps({
             : {}),
         media: (() => {
             const galleryItems = extractGalleryItems(item);
-            const rawVideos = mediaObj?.videos as readonly unknown[] | undefined;
-            // Normalize videos to `{ url, caption?, description? }`. Accepts both
-            // the schema shape (objects) and legacy bare-URL strings so older
-            // accommodation records keep rendering.
-            //
-            // HOS-1022: `moderationState` is read here ONLY to filter — it is
-            // still dropped from the output object, exactly as before. Nothing
-            // read `videos` on the public detail page prior to this ticket, so
-            // no filter existed; now that a video actually reaches the DOM as an
-            // `<iframe>`, an un-approved one must not render. A legacy bare-URL
-            // string entry carries no `moderationState` at all (it predates the
-            // field), which is treated as "not approved" — fail closed, matching
-            // the platform's moderation default, rather than assuming old data is
-            // safe to publish unreviewed.
-            const videos = (rawVideos ?? [])
-                .map((entry) => {
-                    if (typeof entry === 'string') {
-                        return entry.length > 0 ? { url: entry, moderationState: undefined } : null;
-                    }
-                    if (entry && typeof entry === 'object') {
-                        const v = entry as Record<string, unknown>;
-                        const url = typeof v.url === 'string' ? v.url : '';
-                        if (!url) return null;
-                        return {
-                            url,
-                            caption: typeof v.caption === 'string' ? v.caption : undefined,
-                            description:
-                                typeof v.description === 'string' ? v.description : undefined,
-                            moderationState:
-                                typeof v.moderationState === 'string'
-                                    ? v.moderationState
-                                    : undefined
-                        };
-                    }
-                    return null;
-                })
-                .filter(
-                    (
-                        entry
-                    ): entry is {
-                        url: string;
-                        caption?: string;
-                        description?: string;
-                        moderationState?: string;
-                    } => entry !== null
-                )
-                .filter((entry) => entry.moderationState === 'APPROVED')
-                .map(({ moderationState: _moderationState, ...rest }) => rest);
+            // HOS-1022 / HOS-2258: the approved-only normalization is shared with
+            // the venue detail page (`normalizeListingVideos`).
+            const videos = normalizeListingVideos({ raw: mediaObj?.videos });
             return {
                 images: mediaObj?.images ?? extractGalleryUrls(item),
                 // Preserve caption/description alongside gallery URLs so
@@ -1153,9 +1136,11 @@ export function toAccommodationDetailPageProps({
         socialNetworks,
         owner: {
             id: String(ownerObj?.id || ''),
-            name: String(ownerObj?.name || 'Unknown'),
+            // HOS-2520 AC-2.5: never invent host data. A missing owner stays empty
+            // (the page then renders no host section) instead of «Unknown» / today.
+            name: ownerObj?.name ? String(ownerObj.name) : '',
             image: ownerObj?.image ? String(ownerObj.image) : null,
-            createdAt: ownerObj?.createdAt ? String(ownerObj.createdAt) : new Date().toISOString()
+            createdAt: ownerObj?.createdAt ? String(ownerObj.createdAt) : null
         },
         // SPEC-018: extract displayWeight from either the join row or the
         // nested entity (API shape varies), then order DESC so the detail
@@ -1396,12 +1381,16 @@ export function transformHostDashboard({
             ? {
                   name: String(plan.name ?? ''),
                   status: String(plan.status ?? ''),
+                  subscriptionStatus:
+                      typeof plan.subscriptionStatus === 'string' ? plan.subscriptionStatus : null,
+                  serviceEndsAt: typeof plan.serviceEndsAt === 'string' ? plan.serviceEndsAt : null,
                   isTrial: Boolean(plan.isTrial)
               }
             : null,
+        planUnavailable: item.planUnavailable === true,
         unreadCount: Number(item.unreadConversations ?? 0),
         quickActions: [
-            { label: 'Mis propiedades', href: 'mi-cuenta/propiedades', icon: 'building' },
+            { label: 'Mis alojamientos', href: 'mi-cuenta/propiedades', icon: 'building' },
             { label: 'Promociones', href: 'mi-cuenta/promociones', icon: 'megaphone' },
             { label: 'Mensajes', href: 'mi-cuenta/consultas', icon: 'chat-dots' },
             { label: 'Suscripción', href: 'mi-cuenta/suscripcion', icon: 'credit-card' }
@@ -1984,6 +1973,8 @@ export function transformAccommodationEdit({
         number: String(locationObj?.number ?? ''),
         floor: String(locationObj?.floor ?? ''),
         apartment: String(locationObj?.apartment ?? ''),
+        locationDuplicate: item.locationDuplicate === true,
+        locationException: parseLocationException({ raw: item.locationException }),
         maxGuests: extraInfo?.capacity == null ? null : Number(extraInfo.capacity),
         bedrooms: extraInfo?.bedrooms == null ? null : Number(extraInfo.bedrooms),
         bathrooms: extraInfo?.bathrooms == null ? null : Number(extraInfo.bathrooms),
@@ -2036,6 +2027,13 @@ export function transformAccommodationEdit({
         whatsapp: String(
             (item.whatsapp as string) ??
                 ((item.contactInfo as Record<string, unknown> | undefined)?.whatsapp as string) ??
+                ''
+        ),
+        // HOS-2042: the landline lives in `contactInfo.workPhone`; the flat
+        // `landlinePhone` key is only what the editor form and PATCH body use.
+        landlinePhone: String(
+            (item.landlinePhone as string) ??
+                ((item.contactInfo as Record<string, unknown> | undefined)?.workPhone as string) ??
                 ''
         ),
         email: String(
@@ -2291,9 +2289,8 @@ function extractFieldStatus(rawI18n: unknown, rawPlain: unknown): TranslatableFi
 /**
  * Extracts translation status data from a raw accommodation API response.
  *
- * Returns an {@link AccommodationTranslationData} object that the host-facing
- * TranslationPanel uses to determine which locales already have content and
- * which ones are missing — WITHOUT touching or polluting
+ * Returns an {@link AccommodationTranslationData} object that the accommodation
+ * translations page uses (HOS-2658: only to decide its redirect to the hub) — WITHOUT touching or polluting
  * {@link AccommodationEditData}, which exclusively drives the PATCH diff.
  *
  * BETA-199: `richDescription` is the premium pair, so the protected GET omits BOTH
@@ -2370,6 +2367,7 @@ export function transformOwnerPromotion({
         touristAudience: String(
             item.touristAudience ?? 'plus'
         ) as import('./types').OwnerPromotionTouristAudience,
+        vipPausedAt: item.vipPausedAt == null ? null : String(item.vipPausedAt),
         createdAt: String(item.createdAt ?? ''),
         updatedAt: String(item.updatedAt ?? '')
     };
@@ -2726,7 +2724,14 @@ export function toVenueCardProps({
     });
 
     // Resolve destination name from API join (destinationId is the FK)
-    const destinationObj = item.destination as { name?: unknown; nameI18n?: unknown } | undefined;
+    const destinationObj = item.destination as
+        | { name?: unknown; nameI18n?: unknown; slug?: unknown }
+        | undefined;
+    // HOS-2579: the header links the location line to the destination page.
+    const destinationSlug =
+        typeof destinationObj?.slug === 'string' && destinationObj.slug.trim() !== ''
+            ? destinationObj.slug
+            : null;
     const destinationName = destinationObj
         ? resolveI18nText(
               (destinationObj.nameI18n as I18nTextLike | string) ?? destinationObj.name ?? '',
@@ -2758,10 +2763,12 @@ export function toVenueCardProps({
         featuredImage,
         destinationId: String(item.destinationId || ''),
         destinationName,
+        destinationSlug,
         priceRange: item.priceRange == null ? null : String(item.priceRange),
         averageRating: Number(item.averageRating ?? 0),
         reviewsCount: Number(item.reviewsCount ?? 0),
         isFeatured: Boolean(item.isFeatured),
+        promoBadge: VenuePromoBadgeSchema.safeParse(item.promoBadge).data,
         openingHours: normalizeOpeningHours(item.openingHours),
         createdAt: item.createdAt ? String(item.createdAt) : null,
         // SPEC-098: pass through favorite/bookmark enrichment when present.
@@ -2975,9 +2982,55 @@ function mapVenueEvents(raw: unknown): readonly VenueEvent[] {
             date: event.date == null ? null : String(event.date),
             weekday: typeof event.weekday === 'number' ? event.weekday : null,
             startTime: String(event.startTime ?? ''),
-            endTime: event.endTime == null ? null : String(event.endTime)
+            endTime: event.endTime == null ? null : String(event.endTime),
+            ticketUrl: typeof event.ticketUrl === 'string' ? event.ticketUrl : null
         }))
         .filter((event) => event.id.length > 0 && event.title.length > 0);
+}
+
+/**
+ * Reads the public `location` of a venue payload (HOS-2189).
+ *
+ * @param raw - The payload's `location`, of unknown shape.
+ * @returns The address, or `null` when absent or when it carries no street, so
+ * the page never paints a block with nothing to say.
+ */
+function toVenueDetailLocation(raw: unknown): VenueDetailLocation | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const obj = raw as Record<string, unknown>;
+    const coordinates =
+        obj.coordinates && typeof obj.coordinates === 'object'
+            ? (obj.coordinates as Record<string, unknown>)
+            : {};
+    const read = (source: Record<string, unknown>, key: string): string =>
+        typeof source[key] === 'string' ? (source[key] as string).trim() : '';
+    const street = read(obj, 'street');
+    if (street === '') return null;
+
+    return {
+        street,
+        number: read(obj, 'number'),
+        floor: read(obj, 'floor'),
+        apartment: read(obj, 'apartment'),
+        lat: read(coordinates, 'lat'),
+        long: read(coordinates, 'long')
+    };
+}
+
+/**
+ * Reads the public WhatsApp block of a venue (HOS-2256). Fail-closed: anything
+ * that is not exactly one of the two documented shapes is "no button", and the
+ * number is kept only for `PUBLIC`, so a malformed payload can never turn a
+ * `LOGGED_IN_ONLY` block into a published number.
+ */
+function parseVenueWhatsapp(raw: unknown): VenueWhatsappState | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const obj = raw as Record<string, unknown>;
+    if (obj.mode === 'LOGGED_IN_ONLY') return { mode: 'LOGGED_IN_ONLY' };
+    if (obj.mode === 'PUBLIC' && typeof obj.number === 'string' && obj.number.trim()) {
+        return { mode: 'PUBLIC', number: obj.number.trim() };
+    }
+    return null;
 }
 
 /**
@@ -3006,11 +3059,14 @@ export function toVenueDetailPageProps({
 
     return {
         ...cardProps,
+        location: toVenueDetailLocation(item.location),
         description: resolveI18nText(
             (item.descriptionI18n as I18nTextLike | string) ?? item.description ?? '',
             locale
         ),
         richDescription: item.richDescription == null ? null : String(item.richDescription),
+        contactInfo: normalizeVenueContactInfo(item.contactInfo),
+        whatsapp: parseVenueWhatsapp(item.whatsapp),
         menuUrl: item.menuUrl == null ? null : String(item.menuUrl),
         // HOS-895 PR2: both already withheld server-side (null / absent) for a
         // listing whose owner does not currently hold
@@ -3024,6 +3080,11 @@ export function toVenueDetailPageProps({
         // re-applies either.
         dailySpecials: mapVenueDailySpecials(item.dailySpecials),
         venueEvents: mapVenueEvents(item.venueEvents),
+        // HOS-2258: already withheld by the API's trait projection for a plan
+        // without `can_embed_video`; only approved entries are kept here.
+        videos: normalizeListingVideos({
+            raw: (item.media as { videos?: unknown } | null)?.videos
+        }),
         nightInfo: toVenueNightInfo({ item, locale }),
         policies: parseListingPolicyValues({ raw: item.policies }),
         rating: parsePublicDimensionRatings(item.rating),
@@ -3110,6 +3171,34 @@ function normalizeExperienceContactInfo(raw: unknown): ExperienceContactInfo | n
 }
 
 /**
+ * Normalize the contact info a venue publishes (HOS-2042).
+ *
+ * Mirrors {@link normalizeExperienceContactInfo}: only `workEmail`,
+ * `workPhone` (the landline), `mobilePhone` and `website` are read; anything
+ * else the payload might carry is ignored. Returns `null` when no publishable
+ * channel is present, so the caller renders nothing.
+ */
+function normalizeVenueContactInfo(raw: unknown): VenueContactInfo | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const obj = raw as Record<string, unknown>;
+    const read = (key: string): string | null => {
+        const value = obj[key];
+        if (typeof value !== 'string') return null;
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const contact: VenueContactInfo = {
+        workEmail: read('workEmail'),
+        workPhone: read('workPhone'),
+        mobilePhone: read('mobilePhone'),
+        website: read('website')
+    };
+
+    return Object.values(contact).some((value) => value !== null) ? contact : null;
+}
+
+/**
  * Transforms a raw API experience item to ExperienceCardData props.
  *
  * @param item - Raw experience object from the API
@@ -3131,7 +3220,14 @@ export function toExperienceCardProps({
         fallback: '/assets/images/placeholder-experience.svg'
     });
 
-    const destinationObj = item.destination as { name?: unknown; nameI18n?: unknown } | undefined;
+    const destinationObj = item.destination as
+        | { name?: unknown; nameI18n?: unknown; slug?: unknown }
+        | undefined;
+    // HOS-2579: the header links the location line to the destination page.
+    const destinationSlug =
+        typeof destinationObj?.slug === 'string' && destinationObj.slug.trim() !== ''
+            ? destinationObj.slug
+            : null;
     const destinationName = destinationObj
         ? resolveI18nText(
               (destinationObj.nameI18n as I18nTextLike | string) ?? destinationObj.name ?? '',
@@ -3156,6 +3252,7 @@ export function toExperienceCardProps({
         featuredImage,
         destinationId: String(item.destinationId || ''),
         destinationName,
+        destinationSlug,
         // HOS-1943: a price "a consultar" is null. Keep it null instead of
         // inventing a 0 that reads as "$0" downstream.
         priceFrom: item.priceFrom == null ? null : Number(item.priceFrom),
@@ -3318,6 +3415,29 @@ export function toExperienceDetailPageProps({
  * @param locale - Active locale for i18n field resolution
  * @returns Typed PartnerDetailData for the partner detail page
  */
+/**
+ * Resolves the public partner type `{ slug, name, nameI18n }` (HOS-2336 D5) to
+ * the label the page renders: `nameI18n[locale]`, then Spanish, then `name`.
+ * A bare string (an API older than HOS-2336) yields `null` here and is carried
+ * as `legacyType` instead, so it never renders as "[object Object]" or a raw
+ * enum value.
+ *
+ * @param input - The raw `type` value and the page locale.
+ * @returns The label, or `null` when the payload carries no type.
+ */
+function resolvePartnerTypeLabel({
+    type,
+    locale
+}: {
+    readonly type: unknown;
+    readonly locale: string;
+}): string | null {
+    if (!type || typeof type !== 'object') return null;
+    const { name, nameI18n } = type as { name?: unknown; nameI18n?: I18nTextLike };
+    const label = resolveI18nTextWithLegacyFallback({ i18n: nameI18n, legacy: name, locale });
+    return label || null;
+}
+
 export function toPartnerDetailProps({
     item,
     locale = 'es'
@@ -3332,7 +3452,8 @@ export function toPartnerDetailProps({
             legacy: item.name,
             locale
         }),
-        type: String(item.type || ''),
+        typeLabel: resolvePartnerTypeLabel({ type: item.type, locale }),
+        legacyType: typeof item.type === 'string' && item.type !== '' ? item.type : null,
         description:
             item.description == null
                 ? null
@@ -3383,8 +3504,9 @@ export function toPartnerData({ item }: { readonly item: Record<string, unknown>
         name: String(item.name || ''),
         logoPath: String(item.logoUrl || ''),
         url: item.websiteUrl == null ? undefined : String(item.websiteUrl),
-        // Retained for the internal page link V7 restores on the public key.
+        // Public-page visibility comes from the carousel's effective entitlement set.
         slug: item.slug == null ? undefined : String(item.slug),
+        hasPublicPage: item.hasPublicPage === true,
         aspectRatio: DEFAULT_PARTNER_LOGO_ASPECT_RATIO
     };
 }

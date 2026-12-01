@@ -82,14 +82,40 @@ const SRC_ROOT = join(__dirname, '../../src');
  * instead.
  */
 const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
-    'components/ImageGallery.client.tsx#{credit.url}':
+    'pages/[lang]/nosotros/index.astro#{FOUNDER_URL}':
+        'HOS-2647: `FOUNDER_URL` is the literal constant `https://qazuor.com` declared in the same page frontmatter (the founder link the owner approved); no user or DB value reaches it',
+    'components/listing/contact/ListingContactBlock.astro#{href}':
+        'presentation-only: the channel hrefs come from the builders in `lib/listing-contact/listing-contact-block.ts`, which pass every website URL through `resolveSafeExternalUrl` (pinned by the migrated entry in outbound-href-migration.test.ts) and compose tel:/mailto: themselves',
+    'components/listing/contact/ListingContactBlock.astro#{menuLink.href}':
+        'the venue menu link, set by `buildVenueContactBlock` only from `resolveSafeExternalUrl(menuUrl)`; an unsafe value yields no `menuLink` at all',
+    'components/listing/contact/ListingSocialLinks.astro#{href}':
+        'presentation-only: the social hrefs come from the same builders, each one `resolveSafeExternalUrl`-ed before it reaches the props',
+    'components/listing/contact/ListingChannelsPanel.client.tsx#{channel.href}':
+        'built only by `buildExperienceChannels`/`buildVenueChannels` (`lib/listing-contact/listing-channels.ts`), which pass every website and social URL through `resolveSafeExternalUrl` and compose tel:/mailto: themselves',
+    'components/listing/contact/ListingContactActions.tsx#{primaryLink.href}':
+        'the venue menu link, produced by `resolveVenueContactMode`, which passes `menuUrl` through `resolveSafeExternalUrl` and yields no link when it returns undefined',
+    'components/listing/contact/ListingActionBarButtons.tsx#{primary.href}':
+        'HOS-2579: the venue «Ver carta» link, produced by `resolveVenueContactMode`, which passes `menuUrl` through `resolveSafeExternalUrl`; the venue page sets `primary.kind = "menu"` only from that output',
+    'components/listing/contact/ListingActionBarButtons.tsx#{venueWhatsappHref}':
+        'HOS-2579: `buildWhatsAppLink` composes `https://wa.me/<digits>` from the venue PUBLIC number (HOS-2256); a non-dialable number yields null and the anchor is not rendered',
+    'components/gallery/GalleryLightboxCaption.tsx#{credit.url}':
         '`PhotoCreditParts.url`, produced by `formatPhotoCredit`, which calls the sanitizer itself',
     'components/shared/ImageAttribution.astro#{credit.url}':
         'same `formatPhotoCredit` output as the lightbox above',
+    'lib/account/receipt-links.ts#objectUrl;':
+        'HOS-2713: a `blob:` URL created right there with `URL.createObjectURL` from the receipt PDF just fetched with the owner session, used only for a programmatic `download` click; no stored or user-supplied URL ever reaches it',
+    'components/account/receipts/ReceiptViewer.client.tsx#{state.objectUrl}':
+        'HOS-2566: a `blob:` URL the island itself creates with `URL.createObjectURL` from the receipt PDF it fetched with the owner session; no stored or user-supplied URL ever reaches it',
     'components/MapPlaceholder.astro#{mapsUrl}':
         'composed here as `https://maps.google.com/?q=` + an encoded address — the scheme is our literal',
+    'components/listing/location/LocationSection.astro#{externalMapHref}':
+        'only the venue builder sets it (`lib/listing-location/build-location-section.ts`), from `buildVenueMapUrl`, which composes `https://www.openstreetmap.org/` from two `Number()`-parsed coordinates; non-finite values yield null, so the scheme and host are our literal',
+    'components/listing/contact/ListingPriceCard.astro#{direct.href}':
+        '`resolvePriceCardAction` sanitizes menu URLs and emits only validated tel: or encoded mailto: destinations for other direct channels',
     'components/ShareButtons.client.tsx#{link.href}':
-        'share intents composed in this file from literal provider bases (wa.me, facebook.com/sharer, t.me)',
+        'share intents composed by lib/share-intents.ts from literal provider bases (wa.me, facebook.com/sharer, twitter.com/intent, t.me)',
+    'components/presentacion/PresentationShareRow.client.tsx#{buildShareIntentUrl({ network: action.network, url: shortUrl(action.network), title: presentation.headline })}':
+        'HOS-2359: the same lib/share-intents.ts builder (literal provider bases), sharing a /go/ short link this app composed on its own site origin',
     'components/accommodation/ExternalReviews.client.tsx#{GOOGLE_ATTRIBUTION_HREF}':
         "module constant 'https://www.google.com/maps', required by the Google Places display policy",
     'components/accommodation/ExternalReputationSummaryRow.astro#{deepLinkHref}':
@@ -100,16 +126,16 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
         'the same `resolvePlatformHref` output, for the "Ver las N reseñas en Google" CTA',
     'components/accommodation/WhatsAppContact.client.tsx#{waUrl}':
         '`buildWhatsAppLink` composes `https://wa.me/<digits>`; a non-dialable number yields null, not a URL',
-    'components/account/ProfileCompletionConsentFields.tsx#{`/${locale}/legal/terminos/`}':
-        'an internal path literal; it carries `rel="noopener"` only because it opens in a new tab',
-    'components/shared/navigation/MobileMenu.client.tsx#{adminPanelItem.href}':
+    'components/venue/VenueWhatsAppButton.client.tsx#{url}':
+        '`buildWhatsAppLink` composes `https://wa.me/<digits>` from the venue number (HOS-2256); a non-dialable number yields null, not a URL, and the number never reaches an href as a raw string',
+    'components/shared/navigation/AccountSheet.client.tsx#{admin.href}':
         '`buildAdminPanelItem` over the same admin origin',
     'components/shared/navigation/UserMenu.client.tsx#{adminPanelItem.href}':
         '`buildAdminPanelItem` over the same admin origin',
-    'components/host/PropertyCard.astro#{viewOnSiteUrl}':
-        '`buildUrl` — an internal accommodation page opened in a new tab',
-    'components/host/host-trades/TradeCard.tsx#{contactHref}':
-        '`resolveContactHref` in this same file: it asks the sanitizer first and degrades everything else to `tel:`',
+    'components/account/ui/Menu.tsx#{item.href}':
+        'caller-built by contract (MenuItem.href JSDoc): the only external item today is the property card «Ver en el sitio», a `buildUrl` internal accommodation page opened in a new tab (HOS-2483); a URL from user data must go through the sanitizer before it reaches a Menu',
+    'lib/help/help-entry.ts#helpArticlePath({ id: entry.id':
+        '`helpLinkAttributes` builds the "?" link with `helpArticlePath` (lib/help/help-tokens.ts), an internal `mi-cuenta/ayuda/<id>` path from `buildUrl`; outbound only because the "?" opens the article in a new tab outside the help center (HOS-2410, HOS-2552)',
     'components/destination/DestinationPOIFilter.client.tsx#{href}':
         'an internal POI facet URL from `buildMultiToggleParamHref`; outbound only because HOS-524 puts `rel="nofollow"` on facet chips',
     'components/destination/DestinationPOIFilter.client.tsx#{clearChip.href}':
@@ -119,7 +145,7 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
     'components/newsletter/WhatsAppCTA.astro#{channelUrl}':
         'PUBLIC_HOSPEDA_WHATSAPP_CHANNEL_URL — our own channel, set by us in the deployment env',
     'components/shared/SocialLinks.astro#profile.url':
-        "SOCIAL_PROFILES in `lib/constants` — Hospeda's own accounts, hardcoded",
+        "SOCIAL_PROFILES in `lib/constants` — Hospeda's own accounts, from BRAND_SOCIAL_PROFILES in @repo/config (HOS-2565) plus the brand WhatsApp link",
     'components/shared/SocialLinks.astro#{href}':
         'the same SOCIAL_PROFILES list, destructured one line later',
     'pages/[lang]/autores/[slug]/index.astro#{url}':
@@ -135,6 +161,12 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
     'pages/[lang]/preguntas-frecuentes/index.astro#{whatsappHref}':
         'getBrandPhoneWhatsAppUrl() (@/lib/brand-phone, HOS-364) — composed from our own configured number'
 });
+
+/** Same-site partner page assembled by buildUrl, recognized from its shape. */
+const isInternalPartnerPageLink = (site: ReturnType<typeof findLinkSites>[number]): boolean =>
+    /\bhref\s*:\s*\{?\s*buildUrl\s*\(/.test(site.owner) &&
+    /\bdestination\s*:\s*['"]OWN_PAGE['"]/.test(site.owner) &&
+    /path\s*:\s*`?partners\//.test(site.owner);
 
 /**
  * Field names that carry a URL somebody outside Hospeda authored.
@@ -180,14 +212,14 @@ const SCHEME_PREDICATES: readonly RegExp[] = [
  * still sanitized on the read side before it is ever linked.
  */
 const SCHEME_PREDICATE_EXEMPTIONS: Readonly<Record<string, string>> = Object.freeze({
-    'components/host/editor/SocialNetworksSection.client.tsx':
+    'components/host/editor/forms/social-handle.ts':
         'composeSocialUrl — a write-side handle/URL discriminator, not a link gate'
 });
 
 describe('outbound hrefs — every link off this site goes through the allow-list', () => {
     it('has no outbound href that neither calls the sanitizer nor carries a written exemption', () => {
         const unproven = findUnprovenOutboundSites(SRC_ROOT).filter(
-            (site) => !(siteKey(site) in SAFE_OUTBOUND_HREFS)
+            (site) => !(siteKey(site) in SAFE_OUTBOUND_HREFS) && !isInternalPartnerPageLink(site)
         );
 
         expect(
@@ -205,7 +237,11 @@ describe('outbound hrefs — every link off this site goes through the allow-lis
         // An exemption for a site that has been deleted or renamed silently
         // widens the allow-list: it stops describing anything, and the next
         // reader has no way to tell a live claim from a dead one.
-        const live = new Set(findUnprovenOutboundSites(SRC_ROOT).map(siteKey));
+        const live = new Set(
+            findUnprovenOutboundSites(SRC_ROOT)
+                .filter((site) => !isInternalPartnerPageLink(site))
+                .map(siteKey)
+        );
         const stale = Object.keys(SAFE_OUTBOUND_HREFS).filter((key) => !live.has(key));
 
         expect(
@@ -353,6 +389,20 @@ describe('outbound hrefs — the scanner itself', () => {
         const site = findLinkSites(source, 'probe.tsx').at(-1);
         expect(site).toBeDefined();
         expect(isSanitized(site as never, source)).toBe(false);
+    });
+
+    it('accepts the internal buildUrl shape but still rejects an unsanitized external link in that module', () => {
+        const internal = `href: buildUrl({ locale, path: \`partners/\${partner.slug}\` }), destination: 'OWN_PAGE'`;
+        const external = `href: partner.websiteUrl, rel: 'sponsored nofollow noopener', target: '_blank', destination: 'EXTERNAL'`;
+        const internalSite = findLinkSites(internal, 'same-module.ts')[0];
+        const externalSite = findLinkSites(external, 'same-module.ts')[0];
+
+        expect(internalSite).toBeDefined();
+        expect(isInternalPartnerPageLink(internalSite!)).toBe(true);
+        expect(externalSite).toBeDefined();
+        expect(isInternalPartnerPageLink(externalSite!)).toBe(false);
+        expect(isSanitized(externalSite!, external)).toBe(false);
+        expect(isOutbound(externalSite!)).toBe(true);
     });
 
     it('does not call an internal link outbound', () => {

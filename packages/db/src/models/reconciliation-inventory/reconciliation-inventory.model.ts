@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, gt, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { domainEvent } from '../../schemas/domain-event/domain_event.dbschema.ts';
+import { addonInstances } from '../../schemas/vertical/addon-product.dbschema.ts';
 import {
     type InsertProviderLink,
     providerLinks,
@@ -22,6 +23,21 @@ export interface ListSweepInventoryPageInput {
     readonly excludeSubscriptionIds?: readonly string[];
     readonly limit: number;
     readonly tx?: DrizzleClient;
+}
+
+/** Input for one read-only keyset page of live addon instance identifiers. */
+export interface ListLiveAddonInstanceIdsPageInput {
+    /** Exclusive addon instance id cursor. */
+    readonly afterInstanceId?: string;
+    /** Maximum number of identifiers to return. */
+    readonly limit: number;
+    /** Optional read-only transaction client. */
+    readonly tx?: DrizzleClient;
+}
+
+/** The sole selected column of a live addon instance inventory row. */
+export interface LiveAddonInstanceIdRow {
+    readonly id: string;
 }
 
 /** One owned subscription and the provider identifier used to read it. */
@@ -52,12 +68,16 @@ export interface CancellationDecision {
 /** Input for one keyset page of the cancellation-retry population. */
 export interface ListCancellationRetryPageInput {
     readonly afterSubscriptionId?: string;
+    /** Include live S11 scheduled cancellations for the frequent notice-settled retry only. */
+    readonly includeScheduled?: boolean;
     readonly limit: number;
     readonly unconfirmedOnly?: boolean;
+    /** Only rows whose most recent decision was recorded at or after this instant (HOS-1955). */
+    readonly decidedSince?: Date;
     readonly tx?: DrizzleClient;
 }
 
-/** One terminal linked subscription with its most recent cancellation decision. */
+/** One eligible linked subscription with its most recent cancellation decision. */
 export interface CancellationRetryRow extends SweepInventoryRow {
     readonly decision: CancellationDecision;
 }
@@ -102,6 +122,31 @@ export interface InsertReceiptTombstoneInput {
 
 /** Read-only inventory and narrow link persistence used by reconciliation. */
 export class ReconciliationInventoryModel {
+    /**
+     * Lists PENDING_AUTHORIZATION and ACTIVE addon instance ids for the fourth zero-call check.
+     * Uses an exclusive id cursor, ascending id order and the requested page limit. The query
+     * selects only the id and does not lock rows; callers may use a read-only transaction.
+     *
+     * @param input Page limit, optional exclusive id cursor and optional read-only client.
+     * @returns Matching instance ids in ascending order, at most `input.limit` rows.
+     */
+    async listLiveAddonInstanceIdsPage(
+        input: ListLiveAddonInstanceIdsPageInput
+    ): Promise<ReadonlyArray<LiveAddonInstanceIdRow>> {
+        const db = input.tx ?? getDb();
+        return db
+            .select({ id: addonInstances.id })
+            .from(addonInstances)
+            .where(
+                and(
+                    inArray(addonInstances.status, ['PENDING_AUTHORIZATION', 'ACTIVE']),
+                    ...(input.afterInstanceId ? [gt(addonInstances.id, input.afterInstanceId)] : [])
+                )
+            )
+            .orderBy(addonInstances.id)
+            .limit(input.limit);
+    }
+
     /**
      * Lists keyset-paginated linked PRINCIPAL and COMPLEMENTO rows in live states.
      * Terminal rows return through the exception queries, starting with
@@ -152,8 +197,11 @@ export class ReconciliationInventoryModel {
      * cancellation records the decision, so a terminal row from the mirror or from S17, or the
      * tombstone of a probe, does not enter. Returns terminal rows (any class) with a provider link
      * and at least one `subscription.provider_cancellation_decided` event, each with its most
-     * recent decision. Keyset by `subscription.id` ascending, like `listSweepInventoryPage`; the
-     * decision lookup rides `domain_event_entity_idx` (entity_type, entity_id, occurred_at).
+     * recent decision. With `includeScheduled`, it also includes S11 `CANCEL_SCHEDULED` rows for
+     * the frequent notice-settled retry; callers still verify the notice state before retrying.
+     * Keyset by `subscription.id` ascending, like `listSweepInventoryPage`; the decision lookup
+     * rides `domain_event_entity_idx` (entity_type, entity_id, occurred_at). `decidedSince` limits
+     * the most recent decision by its recorded instant.
      */
     async listCancellationRetryPage(
         input: ListCancellationRetryPageInput
@@ -173,7 +221,7 @@ export class ReconciliationInventoryModel {
                     eq(domainEvent.eventType, CANCELLATION_DECIDED_EVENT)
                 )
             )
-            .orderBy(domainEvent.entityId, desc(domainEvent.occurredAt), desc(domainEvent.id))
+            .orderBy(domainEvent.entityId, desc(domainEvent.occurredAt), desc(domainEvent.seq))
             .as('decision');
         const rows = await db
             .select({
@@ -188,7 +236,18 @@ export class ReconciliationInventoryModel {
             .innerJoin(decision, eq(decision.entityId, sql`${subscriptions.id}::text`))
             .where(
                 and(
-                    inArray(subscriptions.status, TERMINAL_SUBSCRIPTION_STATUSES),
+                    input.includeScheduled
+                        ? or(
+                              inArray(subscriptions.status, TERMINAL_SUBSCRIPTION_STATUSES),
+                              and(
+                                  eq(subscriptions.status, 'CANCEL_SCHEDULED'),
+                                  eq(decision.transition, 'S11')
+                              )
+                          )
+                        : inArray(subscriptions.status, TERMINAL_SUBSCRIPTION_STATUSES),
+                    input.decidedSince === undefined
+                        ? undefined
+                        : gte(decision.decidedAt, input.decidedSince),
                     input.afterSubscriptionId === undefined
                         ? undefined
                         : gt(subscriptions.id, input.afterSubscriptionId),
@@ -232,7 +291,7 @@ export class ReconciliationInventoryModel {
                     eq(domainEvent.eventType, CANCELLATION_DECIDED_EVENT)
                 )
             )
-            .orderBy(desc(domainEvent.occurredAt), desc(domainEvent.id))
+            .orderBy(desc(domainEvent.occurredAt), desc(domainEvent.seq))
             .limit(1);
         if (!row) return null;
         return { eventId: row.eventId, transition: row.transition ?? '', decidedAt: row.decidedAt };

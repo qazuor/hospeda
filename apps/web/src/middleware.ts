@@ -64,6 +64,7 @@ import {
     buildLocaleRedirect,
     buildLoginRedirect,
     buildProfileCompletionRedirect,
+    buildRedirectResponse,
     buildSetPasswordRedirect,
     extractLocaleFromPath,
     IMAGE_ENDPOINT_CACHE_CONTROL,
@@ -139,6 +140,9 @@ const NOINDEX_HOSTS = parseNoindexHosts(getNoindexHosts());
  */
 const CSP_HEADER_NAME = 'Content-Security-Policy';
 
+/** `Cache-Control` for every 404 this app emits (HOS-2578). */
+const NO_STORE_CONTROL = 'no-store';
+
 /**
  * Startup self-check for the SSR internal-request rate-limit bypass
  * (HOS-155, incident follow-up to HOS-103).
@@ -187,7 +191,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         headers: context.request.headers,
         fn: () => runMiddlewarePipeline(context, next, isNestedPass)
     });
-    applySecurityHeaders({ headers: response.headers });
+    applySecurityHeaders({ headers: response.headers, pathname: context.url.pathname });
     return response;
 });
 
@@ -210,12 +214,10 @@ async function runMiddlewarePipeline(
     // handler, before the static-asset early return, so that whatever request
     // reaches this container first starts the clock.
     //
-    // Note what that is today: `health_check_enabled` is FALSE on the web
-    // resources and the Dockerfile declares no HEALTHCHECK, so there is no
-    // probe — the first request is the first real one to reach the origin.
-    // Enabling Coolify's healthcheck (configured, just off) is what would make
-    // it a probe and the timing deterministic; see the module for why that
-    // matters more once HOS-426 raises the TTLs.
+    // Coolify's healthcheck is enabled on both environments, so the first
+    // request is normally the `/api/health/` probe and the timing is
+    // deterministic. The module purges twice from here (120 s and 300 s, HOS-2577)
+    // so the old container's drain window is covered; see its header.
     //
     // No-ops on every subsequent call, never awaits, and never throws.
     void schedulePurgeOnDeploy();
@@ -247,6 +249,11 @@ async function runMiddlewarePipeline(
         // (HOS-160 lever C). All other static routes pass through untouched.
         if (isImageEndpointRoute({ path })) {
             const response = await next();
+            if (response.status === 404) {
+                // HOS-2578: a bad `href` may be a file generated later.
+                response.headers.set('Cache-Control', NO_STORE_CONTROL);
+                return response;
+            }
             // Only cache SUCCESSFUL transforms as immutable. A transient Sharp
             // failure (500) or a bad `href` (404) must NOT be pinned for a year
             // by the browser/CDN, which would keep serving a broken hero long
@@ -256,7 +263,21 @@ async function runMiddlewarePipeline(
             }
             return response;
         }
-        return next();
+        // HOS-2578: a 404 on this branch is never cacheable. It covers the
+        // content-addressed assets (`/_astro/<hash>.*`, `/icons/<hash>.svg`,
+        // `/i18n/<hash>.js`) and the `/_image` endpoint. During a rollout the OLD
+        // container answers the NEW hash with a 404 carrying no Cache-Control;
+        // Cloudflare stores it and hands the browser its zone default
+        // (`max-age=14400`), so a shared chunk (`react.<hash>.js`) leaves every
+        // island un-hydrated for 4h. A 404 is a statement about "right now": an
+        // asset generated after the rollout must not stay missing in a cache.
+        // Same mechanism as HOS-2080. Only the 404 is touched; a 200 keeps the
+        // adapter's own header.
+        const response = await next();
+        if (response.status === 404) {
+            response.headers.set('Cache-Control', NO_STORE_CONTROL);
+        }
+        return response;
     }
 
     // Step 2: Server Island requests skip locale validation (Astro routes them
@@ -294,10 +315,22 @@ async function runMiddlewarePipeline(
         const search = context.url.search;
         const pathWithSlash = `${path}/`;
         const legacyRedirect = resolveLegacyRedirectTarget({ path: pathWithSlash });
+        // HOS-2359 (OD-6): every redirect below that copies `search` goes
+        // through `buildRedirectResponse`, which marks it no-store when the
+        // query is non-empty — a cached redirect would replay one visitor's
+        // UTMs to the next.
         if (legacyRedirect) {
-            return context.redirect(`${legacyRedirect.target}${search}`, legacyRedirect.status);
+            return buildRedirectResponse({
+                context,
+                location: `${legacyRedirect.target}${search}`,
+                status: legacyRedirect.status
+            });
         }
-        return context.redirect(`${pathWithSlash}${search}`, 301);
+        return buildRedirectResponse({
+            context,
+            location: `${pathWithSlash}${search}`,
+            status: 301
+        });
     }
 
     // Step 3.1: Legacy URL aliases (the position ordinary, already-slashed
@@ -308,7 +341,11 @@ async function runMiddlewarePipeline(
     const legacyRedirect = resolveLegacyRedirectTarget({ path });
     if (legacyRedirect) {
         const search = context.url.search;
-        return context.redirect(`${legacyRedirect.target}${search}`, legacyRedirect.status);
+        return buildRedirectResponse({
+            context,
+            location: `${legacyRedirect.target}${search}`,
+            status: legacyRedirect.status
+        });
     }
 
     // Step 4: Extract and validate locale from the URL path.
@@ -343,7 +380,7 @@ async function runMiddlewarePipeline(
             restOfPath: restOfPath || path,
             search: context.url.search
         });
-        return context.redirect(redirectUrl, 301);
+        return buildRedirectResponse({ context, location: redirectUrl, status: 301 });
     }
 
     // A language-neutral route carries no locale segment to read, but every step
@@ -381,7 +418,12 @@ async function runMiddlewarePipeline(
 
         // Step 7: Redirect unauthenticated users away from protected routes.
         if (isProtectedRoute({ path }) && !user) {
-            const loginUrl = buildLoginRedirect({ locale, currentUrl: path });
+            // HOS-2555: keep the query string (pagination, filters, search) so the
+            // post-login landing is exactly the URL the visitor asked for.
+            const loginUrl = buildLoginRedirect({
+                locale,
+                currentUrl: `${path}${context.url.search}`
+            });
             return context.redirect(loginUrl);
         }
 
@@ -389,8 +431,7 @@ async function runMiddlewarePipeline(
         // onboarding gate below so finishing them lands there instead of on
         // `/mi-cuenta/` (HOS-838). Includes the query string: a destination
         // like a legacy vertical segment in an account URL is only useful
-        // with its params intact. `buildLoginRedirect` above deliberately keeps
-        // using the bare pathname — changing that is a separate decision.
+        // with its params intact. `buildLoginRedirect` above carries it too (HOS-2555).
         const interruptedDestination = `${path}${context.url.search}`;
 
         // Step 7.2 (SPEC-239): Must-change-password gate.
@@ -604,7 +645,6 @@ async function runMiddlewarePipeline(
         // body there would consume the static file's stream, and a build-time
         // hash could not describe a body served straight off disk anyway.
         let scriptHashes: readonly string[] = [];
-        let styleHashes: readonly string[] = [];
 
         if (!context.isPrerendered) {
             // SSR pages: read the rendered body, hash its inline blocks, and
@@ -615,7 +655,6 @@ async function runMiddlewarePipeline(
             const originalBody = await response.text();
             const collected = await collectCspHashes({ html: originalBody });
             scriptHashes = collected.scriptHashes;
-            styleHashes = collected.styleHashes;
 
             const newHeaders = new Headers(response.headers);
             newHeaders.delete('content-length');
@@ -627,16 +666,19 @@ async function runMiddlewarePipeline(
 
         const directives = buildCspHeader({
             scriptHashes,
-            styleHashes,
             apiUrl: (import.meta.env.PUBLIC_API_URL as string | undefined) ?? undefined,
             sentryReportUri,
             // Drop the external *.sentry.io connect-src when the first-party
             // Sentry tunnel is active (SPEC-181 follow-up).
             sentryTunnelEnabled: Boolean(import.meta.env.PUBLIC_SENTRY_TUNNEL),
-            // Dev-only CSP relaxations, both caused by Astro's ClientRouter
-            // behaving differently under `astro dev` (see buildCspHeader JSDoc):
-            // HOS-91's style-src, plus frame-src 'self' for the hidden
-            // same-origin iframe it uses to prepare `client:only` islands.
+            // HOS-2119: Umami lives on its own subdomain; allow its origin.
+            umamiScriptUrl:
+                (import.meta.env.PUBLIC_UMAMI_SCRIPT_URL as string | undefined) ?? undefined,
+            // Dev-only CSP relaxations caused by Astro's ClientRouter behaving
+            // differently under `astro dev` (see buildCspHeader JSDoc):
+            // frame-src 'self' for the hidden same-origin iframe it uses to
+            // prepare `client:only` islands. (style-src is shared with prod
+            // since HOS-2576.)
             isDev: isDevelopment()
         });
 
@@ -701,6 +743,16 @@ async function runMiddlewarePipeline(
     // branch for the same reason Step 11 is — that branch REPLACES `response`.
     if (isResponseDegraded({ locals: context.locals })) {
         response.headers.set('Cache-Control', LISTING_PRIVATE_CONTROL);
+    }
+
+    // Step 11b: A page 404 is never cacheable (HOS-2578). It is a statement
+    // about "right now": a listing published a minute later must not stay a
+    // cached 404 in the browser for the zone's 4h Browser Cache TTL. The error
+    // page carries no Cache-Control of its own, so Cloudflare would otherwise
+    // apply its default. Runs before the tag emission so a 404 is never tagged
+    // (`no-store` is not edge-cacheable). 410 keeps its own semantics (HOS-562).
+    if (response.status === 404) {
+        response.headers.set('Cache-Control', NO_STORE_CONTROL);
     }
 
     if (context.locals.cacheTags.size > 0) {

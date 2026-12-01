@@ -1422,6 +1422,419 @@
       "when": 1794461399118,
       "tag": "0202_hos_2105_faq_draft_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1794683382749,
+      "tag": "0203_hos_2075_ai_conversation_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1794683383749,
+      "tag": "0204_hos_2189_venue_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1794702909714,
+      "tag": "0205_hos_1810_one_address_rule",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1794703856041,
+      "tag": "0206_hos_1810_exception_bound_to_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1794703916041,
+      "tag": "0207_hos1484_partner_resolve_application",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1794703976041,
+      "tag": "0208_hos1551_billing_refund_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1794704036041,
+      "tag": "0209_hos1485_partner_application_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1794704096041,
+      "tag": "0210_hos1486_session_auth_method",
+      "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1794704156041,
+      "tag": "0211_hos1541_manual_payment_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1794704216041,
+      "tag": "0212_hos1487_partner_edit_own",
+      "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1794704276041,
+      "tag": "0213_hos1488_partner_presence_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1794704336041,
+      "tag": "0214_hos1542_manual_payment_reimputed_and_entry",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1794704396041,
+      "tag": "0215_hos1489_partner_configure_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1794704456041,
+      "tag": "0216_hos1498_partner_empty_presence",
+      "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1794704516041,
+      "tag": "0217_large_bug",
+      "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1794704576041,
+      "tag": "0218_hos1515_cycle_price",
+      "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1794704636041,
+      "tag": "0219_vengeful_frog_thor",
+      "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1794704696041,
+      "tag": "0220_hos1593_addon_domain_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1794704756041,
+      "tag": "0221_hos1595_addon_version_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1794704816041,
+      "tag": "0222_lucky_hiroim",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1794704876041,
+      "tag": "0223_hos1612_migrate_plan_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1794704936041,
+      "tag": "0224_hos2104_scheduled_change_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1794728441218,
+      "tag": "0225_hos2222_partner_claim_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1794796993481,
+      "tag": "0226_hos2192_location_exception_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1794810969242,
+      "tag": "0227_hos2184_oauth_provider_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1794903610623,
+      "tag": "0228_hos2314_domain_event_seq",
+      "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1794940750138,
+      "tag": "0229_hos919_provider_trade_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1794978870610,
+      "tag": "0230_hos1512_provider_watch",
+      "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1794987220228,
+      "tag": "0231_hos2347_session_recording_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1794996122220,
+      "tag": "0232_hos2256_entity_interactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1795013865711,
+      "tag": "0233_hos2349_mcp_activity_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1795019853854,
+      "tag": "0234_hos2256_venue_whatsapp_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1795023775360,
+      "tag": "0235_hos2270_special_offer_discount_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1795023790143,
+      "tag": "0236_hos2270_owner_promotions_entity",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1795034446162,
+      "tag": "0237_hos2336_partner_types_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1795041949646,
+      "tag": "0238_hos2255_venue_event_ticket_url",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1795048579974,
+      "tag": "0239_hos2272_promotion_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1795059224505,
+      "tag": "0240_hos2352_promo_redemption_charge_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1795085998580,
+      "tag": "0241_hos2179_one_time_payment_page",
+      "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1795103481566,
+      "tag": "0242_hos2179_addon_instance_mark_reasons",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1795114753689,
+      "tag": "0243_hos2179_idempotency_key_request",
+      "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1795152635401,
+      "tag": "0244_hos2391_addon_instance_chargeback_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1795237318594,
+      "tag": "0245_hos2519_email_template_preview",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1795382074529,
+      "tag": "0246_hos2534_conversation_inquiry_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1795400639982,
+      "tag": "0247_hos1883_payment_rejection_observed_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1795415625451,
+      "tag": "0248_hos2568_conversation_pending_message",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1795423800544,
+      "tag": "0249_hos2359_newsletter_campaign_attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1795538578173,
+      "tag": "0250_hos2589_owner_promotion_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1795538598790,
+      "tag": "0251_hos2589_promotion_catalog_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1795657033361,
+      "tag": "0252_hos2184_ai_assistant_access_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1795685632352,
+      "tag": "0253_black_robin_chapel",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1795707262628,
+      "tag": "0254_hos2495_listing_photo_keys_and_packs",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1795724431559,
+      "tag": "0255_hos2196_plan_version_payment_methods",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1795729729110,
+      "tag": "0256_hos2658_venue_experience_translation_meta",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1795739021937,
+      "tag": "0257_hos2616_users_last_successful_payer_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1795768455470,
+      "tag": "0258_hos2636_newsletter_campaign_resolved_body",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1795852347214,
+      "tag": "0259_hos2679_qr_code_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1795901649721,
+      "tag": "0260_hos2687_receipt_data_snapshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1795908097034,
+      "tag": "0261_hos2685_direct_email",
+      "breakpoints": true
     }
   ]
 }

@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContactHost } from '../../../src/components/accommodation/ContactHost.client';
 import { buildAuthSnapshot } from '../../helpers/auth-session';
 
-vi.mock('../../../src/lib/analytics/posthog-client', () => ({
+vi.mock('../../../src/lib/analytics/umami-client', () => ({
     trackEvent: vi.fn()
 }));
 
@@ -87,7 +87,7 @@ describe('ContactHost — accurate API error message (HOS-190)', () => {
             />
         );
 
-        const textarea = document.getElementById('contact-message') as HTMLTextAreaElement;
+        const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
         fireEvent.change(textarea, {
             target: { value: 'Hola, quería consultar por disponibilidad para el finde.' }
         });

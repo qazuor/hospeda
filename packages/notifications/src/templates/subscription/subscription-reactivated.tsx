@@ -1,8 +1,7 @@
-import { Section, Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Text } from '@react-email/components';
+import { Button, Callout, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
-import { EmailLayout } from '../components/layout.js';
 import { formatDate } from '../utils/index.js';
 
 /**
@@ -34,10 +33,7 @@ export function SubscriptionReactivated({
         : undefined;
 
     return (
-        <EmailLayout
-            previewText={`Tu suscripcion al plan ${planName} esta activa nuevamente`}
-            showUnsubscribe={false}
-        >
+        <EmailLayout previewText={`Tu suscripcion al plan ${planName} esta activa nuevamente`}>
             <Heading>Tu suscripcion ha sido reactivada</Heading>
 
             <Text style={styles.greeting}>Hola {recipientName},</Text>
@@ -46,7 +42,7 @@ export function SubscriptionReactivated({
                 Tu suscripcion al plan <strong>{planName}</strong> esta activa nuevamente.
             </Text>
 
-            <Section style={styles.successBox}>
+            <Callout tone="success">
                 <InfoRow
                     label="Plan"
                     value={planName}
@@ -61,7 +57,7 @@ export function SubscriptionReactivated({
                         value={formattedBillingDate}
                     />
                 )}
-            </Section>
+            </Callout>
 
             {formattedBillingDate && (
                 <Text style={styles.paragraph}>
@@ -69,9 +65,7 @@ export function SubscriptionReactivated({
                 </Text>
             )}
 
-            <Section style={styles.buttonContainer}>
-                <Button href={`${baseUrl}/es/mi-cuenta/`}>Ir al panel</Button>
-            </Section>
+            <Button href={`${baseUrl}/es/mi-cuenta/`}>Ir al panel</Button>
         </EmailLayout>
     );
 }
@@ -88,16 +82,5 @@ const styles = {
         fontSize: '16px',
         lineHeight: '24px',
         margin: '0 0 16px'
-    },
-    successBox: {
-        backgroundColor: '#f0fdf4',
-        borderRadius: '8px',
-        borderLeft: '4px solid #0f766e',
-        padding: '24px',
-        margin: '24px 0'
-    },
-    buttonContainer: {
-        margin: '32px 0',
-        textAlign: 'center' as const
     }
 };

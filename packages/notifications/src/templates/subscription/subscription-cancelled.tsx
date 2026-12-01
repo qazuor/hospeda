@@ -1,8 +1,7 @@
-import { Section, Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Text } from '@react-email/components';
+import { Button, Callout, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
-import { EmailLayout } from '../components/layout.js';
 import { formatDate } from '../utils/index.js';
 
 /**
@@ -34,25 +33,22 @@ export function SubscriptionCancelled({
         : undefined;
 
     return (
-        <EmailLayout
-            previewText={`Tu suscripcion al plan ${planName} ha sido cancelada`}
-            showUnsubscribe={false}
-        >
-            <Heading>Tu suscripcion ha sido cancelada</Heading>
+        <EmailLayout previewText={`Tu suscripción al plan ${planName} fue cancelada`}>
+            <Heading>Tu suscripción fue cancelada</Heading>
 
             <Text style={styles.greeting}>Hola {recipientName},</Text>
 
             <Text style={styles.paragraph}>
-                Tu suscripcion al plan <strong>{planName}</strong> ha sido cancelada.
+                Tu suscripción al plan <strong>{planName}</strong> fue cancelada.
             </Text>
 
             {formattedEndDate && (
                 <Text style={styles.paragraph}>
-                    Tu acceso continuara activo hasta el <strong>{formattedEndDate}</strong>.
+                    Tu acceso sigue activo hasta el <strong>{formattedEndDate}</strong>.
                 </Text>
             )}
 
-            <Section style={styles.infoBox}>
+            <Callout tone="info">
                 <InfoRow
                     label="Plan"
                     value={planName}
@@ -63,15 +59,12 @@ export function SubscriptionCancelled({
                         value={formattedEndDate}
                     />
                 )}
-            </Section>
+            </Callout>
 
-            <Text style={styles.paragraph}>
-                Si no realizaste esta cancelacion, contactanos para resolverlo.
-            </Text>
+            <Text style={styles.paragraph}>Si no fuiste vos, escribinos para resolverlo.</Text>
 
-            <Section style={styles.buttonContainer}>
-                <Button href={`${baseUrl}/es/mi-cuenta/suscripcion/`}>Reactivar suscripcion</Button>
-            </Section>
+            {/* No "reactivar": a cancelled subscription cannot come back (HOS-2580 §A2, PROH:B:1). */}
+            <Button href={`${baseUrl}/es/mi-cuenta/suscripcion/`}>Ver mi suscripción</Button>
         </EmailLayout>
     );
 }
@@ -88,16 +81,5 @@ const styles = {
         fontSize: '16px',
         lineHeight: '24px',
         margin: '0 0 16px'
-    },
-    infoBox: {
-        backgroundColor: '#f8fafc',
-        borderRadius: '8px',
-        borderLeft: '4px solid #0f766e',
-        padding: '24px',
-        margin: '24px 0'
-    },
-    buttonContainer: {
-        margin: '32px 0',
-        textAlign: 'center' as const
     }
 };

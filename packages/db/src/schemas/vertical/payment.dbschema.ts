@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, integer, pgTable, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+    boolean,
+    check,
+    integer,
+    pgTable,
+    timestamp,
+    unique,
+    uuid,
+    varchar
+} from 'drizzle-orm/pg-core';
 import { addonInstances } from './addon-product.dbschema.ts';
 import { quotedList } from './quoted-list.ts';
 import { subscriptions } from './subscription.dbschema.ts';
@@ -39,12 +48,27 @@ export const payments = pgTable(
          * `cc_rejected_high_risk`); null when the payment was not rejected or the provider gave none (HOS-1991).
          */
         providerStatusDetail: varchar('provider_status_detail', { length: 255 }),
+        /**
+         * When a rejection of this charge was first observed (HOS-1883). Set once, by the first
+         * read that sees the charge rejected (terminal or inside the provider's retry window),
+         * through `… WHERE rejection_observed_at IS NULL`; the call whose write took the row is
+         * the only one that reports the decline. Null while no rejection was ever read, and on
+         * payments rejected before the column existed. It is not the payment's state: a charge
+         * retried and later approved keeps it, and `status` stays the only source of truth.
+         */
+        rejectionObservedAt: timestamp('rejection_observed_at', { withTimezone: true }),
         /** fecha del hecho */
         factAt: timestamp('fact_at', { withTimezone: true }).notNull(),
         /** monto reembolsado acumulado */
         refundedAmount: integer('refunded_amount').notNull().default(0),
         /** versión optimista */
         version: integer('version').notNull().default(1),
+        /**
+         * True once P1 credited the payment with the per-charge promo ledger in place
+         * (HOS-2352). A credited payment left `false` predates the ledger: its promo
+         * history is unknown, so the reconciliation never reports it as undercharged.
+         */
+        promoChargesRecorded: boolean('promo_charges_recorded').notNull().default(false),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
     },

@@ -6,10 +6,12 @@
  * rule).  All other sub-modules (including `usage/reporting`) must call
  * functions from this file and use `@repo/schemas` types instead.
  *
- * Decision (owner-approved 2026-06-04): the "month" period is calendar-month
- * UTC — `date_trunc('month', created_at)` where `created_at` is a
- * `timestamp with time zone` stored in UTC.  This matches the repo precedent
- * in `conversation.model.ts:426-468`. NOT the billing-cycle anniversary.
+ * Decision (owner, HOS-2674 D-2/D-2b, supersedes the 2026-06-04 UTC decision):
+ * every "month" and "day" bucket is the Argentina calendar one —
+ * `date_trunc('month'|'day', created_at AT TIME ZONE <MARKET_TIMEZONE>)` where
+ * `created_at` is a `timestamp with time zone` stored in UTC. A bare
+ * `date_trunc(.., created_at)` is a UTC bucket and is forbidden here (guard:
+ * `ai-quota-month-argentina.guard.test.ts`). NOT the billing-cycle anniversary.
  *
  * Index alignment:
  *   - (userId, feature, createdAt desc) — used by byMonth(userId/feature) and byUser.
@@ -30,6 +32,7 @@
 
 import type { DrizzleClient } from '@repo/db';
 import { aiUsage, and, count, eq, getDb, gte, isNull, lt, or, sql } from '@repo/db';
+import { MARKET_TIMEZONE } from '@repo/utils';
 
 /**
  * Column a per-user quota count is keyed on (HOS-2095): `'user'` matches
@@ -94,8 +97,8 @@ export interface AiUsageMonthlyAggRow {
  * Optional filters narrow the window to a specific user, feature, and/or
  * date range.  Filters are applied before aggregation so indexes are effective.
  *
- * Decision (owner-approved 2026-06-04): bucketing uses calendar-month UTC
- * via `date_trunc('month', created_at)`.
+ * Decision (owner, HOS-2674 D-2/D-2b): bucketing uses the Argentina calendar
+ * month via `date_trunc('month', created_at AT TIME ZONE <MARKET_TIMEZONE>)`.
  *
  * @param input - {@link AggregateAiUsageByMonthInput}
  * @returns Rows ordered by month ASC.
@@ -120,7 +123,7 @@ export async function aggregateAiUsageByMonth(
 
     const rows = await db
         .select({
-            month: sql<string>`to_char(date_trunc('month', ${aiUsage.createdAt}), 'YYYY-MM')`,
+            month: sql<string>`to_char(${localBucket('month')}, 'YYYY-MM')`,
             calls: count(aiUsage.id),
             tokensIn: sql<string>`sum(${aiUsage.tokensIn})`,
             tokensOut: sql<string>`sum(${aiUsage.tokensOut})`,
@@ -128,8 +131,8 @@ export async function aggregateAiUsageByMonth(
         })
         .from(aiUsage)
         .where(conditions.length > 0 ? and(...(conditions as Parameters<typeof and>)) : undefined)
-        .groupBy(sql`date_trunc('month', ${aiUsage.createdAt})`)
-        .orderBy(sql`date_trunc('month', ${aiUsage.createdAt}) ASC`);
+        .groupBy(localBucket('month'))
+        .orderBy(sql`${localBucket('month')} ASC`);
 
     return rows.map((r) => ({
         month: r.month,
@@ -349,16 +352,20 @@ export interface CountAiUsageForUserFeatureMonthInput {
      *   tourist's used quota to zero.
      */
     readonly keyedBy?: AiUsageQuotaKey;
-    /** AI feature to count (e.g. `'text_improve'`, `'chat'`). */
-    readonly feature: string;
     /**
-     * Inclusive start of the calendar-month window (UTC).
-     * Typically sourced from {@link getUtcMonthRange}.
+     * AI features summed into the count (`feature IN (...)`), e.g.
+     * `['text_improve']` or the three chat features of the tourist's single
+     * chat balance (HOS-2674 D-1). Non-empty by type.
+     */
+    readonly features: readonly [string, ...string[]];
+    /**
+     * Inclusive start of the calendar-month window.
+     * Typically sourced from `getQuotaMonthRange`.
      */
     readonly monthStart: Date;
     /**
-     * Exclusive end of the calendar-month window (UTC).
-     * Typically sourced from {@link getUtcMonthRange}.
+     * Exclusive end of the calendar-month window.
+     * Typically sourced from `getQuotaMonthRange`.
      */
     readonly monthEnd: Date;
     /**
@@ -382,7 +389,7 @@ export interface CountAiUsageForUserFeatureMonthInput {
  *
  * This is the lean call-count query used by the monthly quota enforcement
  * layer (SPEC-173 T-031).  It counts rows matching:
- *   `user_id = userId AND feature = feature AND created_at IN [monthStart, monthEnd)`
+ *   `user_id = userId AND feature IN features AND created_at IN [monthStart, monthEnd)`
  *   AND `status IN statuses`.
  *
  * **Decision (owner-approved T-031)**: only calls that delivered value count
@@ -401,9 +408,9 @@ export interface CountAiUsageForUserFeatureMonthInput {
  * ```ts
  * const n = await countAiUsageForUserFeatureMonth({
  *   userId: 'abc-123',
- *   feature: 'text_improve',
- *   monthStart: new Date('2026-06-01T00:00:00Z'),
- *   monthEnd:   new Date('2026-07-01T00:00:00Z'),
+ *   features: ['text_improve'],
+ *   monthStart: new Date('2026-06-01T03:00:00Z'),
+ *   monthEnd:   new Date('2026-07-01T03:00:00Z'),
  *   statuses: ['success', 'fallback'],
  * });
  * // n === 7
@@ -412,13 +419,13 @@ export interface CountAiUsageForUserFeatureMonthInput {
 export async function countAiUsageForUserFeatureMonth(
     input: CountAiUsageForUserFeatureMonthInput
 ): Promise<number> {
-    const { userId, feature, monthStart, monthEnd, statuses, tx } = input;
+    const { userId, features, monthStart, monthEnd, statuses, tx } = input;
     const keyedBy: AiUsageQuotaKey = input.keyedBy ?? 'user';
     const db = tx ?? getDb();
 
     // Build base conditions using the shared helper. The user filter is added
     // below, on the column `keyedBy` names (HOS-2095).
-    const baseConditions = buildConditions({ since: monthStart, until: monthEnd, feature });
+    const baseConditions = buildConditions({ since: monthStart, until: monthEnd });
 
     // HOS-2095 cutover: before `consumer_user_id` existed, the listing chat
     // recorded the consumer as a SEPARATE row keyed by `user_id`. Those legacy
@@ -452,7 +459,12 @@ export async function countAiUsageForUserFeatureMonth(
     const placeholders = statuses.map((s) => sql`${s}`);
     const statusCondition = sql`${aiUsage.status} IN (${sql.join(placeholders, sql`, `)})`;
 
-    const allConditions = [...baseConditions, userCondition, statusCondition];
+    // `feature IN (...)` (HOS-2674 D-1): one feature or several, same join
+    // pattern as the statuses above. Both quota indexes serve it as a range scan.
+    const featurePlaceholders = features.map((f) => sql`${f}`);
+    const featureCondition = sql`${aiUsage.feature} IN (${sql.join(featurePlaceholders, sql`, `)})`;
+
+    const allConditions = [...baseConditions, userCondition, statusCondition, featureCondition];
 
     const [row] = await db
         .select({ total: count(aiUsage.id) })
@@ -821,8 +833,8 @@ export interface AiUsageDailyAggRow {
 }
 
 /**
- * Groups `ai_usage` rows by UTC calendar day (`date_trunc('day', created_at)`)
- * and returns aggregate totals, ordered by day ascending.
+ * Groups `ai_usage` rows by Argentina calendar day
+ * (`date_trunc('day', created_at AT TIME ZONE <MARKET_TIMEZONE>)`) and returns aggregate totals, ordered by day ascending.
  *
  * Only days with at least one row are returned — the reporting wrapper fills
  * missing days with zero rows for continuous chart axes (AC-3.3).
@@ -831,7 +843,7 @@ export interface AiUsageDailyAggRow {
  * the date window.
  *
  * @param input - {@link AggregateAiUsageDailyInput}
- * @returns Rows ordered by day ASC (YYYY-MM-DD strings, UTC).
+ * @returns Rows ordered by day ASC (YYYY-MM-DD strings, Argentina days).
  *
  * @example
  * ```ts
@@ -852,7 +864,7 @@ export async function aggregateAiUsageDaily(
 
     const rows = await db
         .select({
-            day: sql<string>`to_char(date_trunc('day', ${aiUsage.createdAt}), 'YYYY-MM-DD')`,
+            day: sql<string>`to_char(${localBucket('day')}, 'YYYY-MM-DD')`,
             calls: count(aiUsage.id),
             tokensIn: sql<string>`sum(${aiUsage.tokensIn})`,
             tokensOut: sql<string>`sum(${aiUsage.tokensOut})`,
@@ -860,8 +872,8 @@ export async function aggregateAiUsageDaily(
         })
         .from(aiUsage)
         .where(conditions.length > 0 ? and(...(conditions as Parameters<typeof and>)) : undefined)
-        .groupBy(sql`date_trunc('day', ${aiUsage.createdAt})`)
-        .orderBy(sql`date_trunc('day', ${aiUsage.createdAt}) ASC`);
+        .groupBy(localBucket('day'))
+        .orderBy(sql`${localBucket('day')} ASC`);
 
     return rows.map((r) => ({
         day: r.day,
@@ -875,6 +887,24 @@ export async function aggregateAiUsageDaily(
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * Builds `date_trunc('<unit>', created_at AT TIME ZONE '<MARKET_TIMEZONE>')`.
+ *
+ * The zone is inlined as a literal (not a bind parameter) on purpose: the same
+ * expression appears in SELECT, GROUP BY and ORDER BY, and Postgres only treats
+ * them as one expression when they are textually identical, which two distinct
+ * `$n` placeholders are not. The value is the code constant, validated to be a
+ * plain IANA name, so there is nothing to inject.
+ *
+ * @internal
+ */
+function localBucket(unit: 'day' | 'month') {
+    if (!/^[A-Za-z_]+(\/[A-Za-z_]+)*$/.test(MARKET_TIMEZONE)) {
+        throw new Error(`MARKET_TIMEZONE is not a plain IANA zone name: ${MARKET_TIMEZONE}`);
+    }
+    return sql`date_trunc(${sql.raw(`'${unit}'`)}, ${aiUsage.createdAt} AT TIME ZONE ${sql.raw(`'${MARKET_TIMEZONE}'`)})`;
+}
 
 /**
  * Builds a Drizzle SQL condition array from optional common filters.

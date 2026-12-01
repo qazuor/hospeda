@@ -44,7 +44,8 @@ import { recalculateHostTradeAggregates } from './host-trade-aggregates';
 import {
     checkCanDeclareUsageAsHost,
     checkCanManageUsages,
-    checkCanViewAllUsages
+    checkCanViewAllUsages,
+    isUsageCounterpart
 } from './host-trade-usage.permissions';
 
 /**
@@ -188,6 +189,17 @@ const declareAsProviderInputSchema = z.object({
 });
 
 /**
+ * The order of every paginated usage list: newest first, then by id, so rows
+ * created in the same instant keep one order across pages. Without it the
+ * base model does not order at all and a page boundary is arbitrary.
+ */
+const USAGE_LIST_ORDER = {
+    sortBy: 'createdAt',
+    sortOrder: 'desc',
+    thenSortBy: 'id'
+} as const;
+
+/**
  * Service for the benefit-usage record (HOS-376).
  *
  * Implements the declaration half of the "one party declares, the other
@@ -291,6 +303,41 @@ export class HostTradeUsageService extends BaseCrudService<
     }
 
     /**
+     * Builds the provider refs for a page: identity plus the provider's
+     * catalog categories (HOS-919), in catalog order.
+     *
+     * Two queries for the WHOLE page however many rows it has: one for the
+     * provider rows and ONE batched `hydrateCategories` for their categories
+     * (never one per provider). Soft-deleted providers still resolve, as
+     * `findByIds` returns them.
+     *
+     * @param ids - De-duplicated provider ids on the page.
+     * @param ctx - Optional service context, for transaction propagation.
+     * @returns Map from provider id to its ref.
+     */
+    private async resolveProviderRefs(
+        ids: readonly string[],
+        ctx?: ServiceContext
+    ): Promise<Map<string, HostTradeUsageProviderRef>> {
+        const [providers, categoriesById] = await Promise.all([
+            this.hostTradeModel.findByIds(ids, ctx?.tx),
+            this.hostTradeModel.hydrateCategories({ hostTradeIds: ids, tx: ctx?.tx })
+        ]);
+
+        return new Map(
+            providers.map((provider) => [
+                provider.id,
+                {
+                    id: provider.id,
+                    slug: provider.slug,
+                    name: provider.name,
+                    categories: categoriesById.get(provider.id) ?? []
+                }
+            ])
+        );
+    }
+
+    /**
      * Resolves each row's provider and host into displayable refs.
      *
      * An id that does not resolve yields `null` on that side and the row keeps
@@ -311,22 +358,10 @@ export class HostTradeUsageService extends BaseCrudService<
         const tradeIds = [...new Set(items.map((item) => item.hostTradeId))];
         const hostIds = [...new Set(items.map((item) => item.hostUserId))];
 
-        const [providers, hosts] = await Promise.all([
-            this.hostTradeModel.findByIds(tradeIds, ctx?.tx),
+        const [providerById, hosts] = await Promise.all([
+            this.resolveProviderRefs(tradeIds, ctx),
             this.userModel.findByIds(hostIds, ctx?.tx)
         ]);
-
-        const providerById = new Map<string, HostTradeUsageProviderRef>(
-            providers.map((provider) => [
-                provider.id,
-                {
-                    id: provider.id,
-                    slug: provider.slug,
-                    name: provider.name,
-                    category: provider.category
-                }
-            ])
-        );
 
         const hostById = new Map<string, HostTradeUsageHostRef>(
             hosts.map((host) => [
@@ -799,7 +834,7 @@ export class HostTradeUsageService extends BaseCrudService<
 
                 const { items, total } = await this.model.findAll(
                     where,
-                    { page: validated.page, pageSize: validated.pageSize },
+                    { page: validated.page, pageSize: validated.pageSize, ...USAGE_LIST_ORDER },
                     undefined,
                     ctx?.tx
                 );
@@ -840,19 +875,7 @@ export class HostTradeUsageService extends BaseCrudService<
         if (items.length === 0) return [];
 
         const ids = [...new Set(items.map((item) => item.hostTradeId))];
-        const providers = await this.hostTradeModel.findByIds(ids, ctx?.tx);
-
-        const byId = new Map<string, HostTradeUsageProviderRef>(
-            providers.map((provider) => [
-                provider.id,
-                {
-                    id: provider.id,
-                    slug: provider.slug,
-                    name: provider.name,
-                    category: provider.category
-                }
-            ])
-        );
+        const byId = await this.resolveProviderRefs(ids, ctx);
 
         const reviewedTradeIds = await this.resolveReviewedTradeIds(items, ids, ctx);
 
@@ -929,7 +952,12 @@ export class HostTradeUsageService extends BaseCrudService<
         },
         actor: Actor,
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ items: HostTradeBenefitUsage[]; total: number }>> {
+    ): Promise<
+        ServiceOutput<{
+            items: (HostTradeBenefitUsage & { hostDisplayName: string | null })[];
+            total: number;
+        }>
+    > {
         return this.runWithLoggingAndValidation({
             methodName: 'listForProvider',
             input: { ...input, actor },
@@ -951,14 +979,66 @@ export class HostTradeUsageService extends BaseCrudService<
 
                 const { items, total } = await this.model.findAll(
                     where,
-                    { page: validated.page, pageSize: validated.pageSize },
+                    { page: validated.page, pageSize: validated.pageSize, ...USAGE_LIST_ORDER },
                     undefined,
                     ctx?.tx
                 );
 
-                return { items: items as HostTradeBenefitUsage[], total };
+                return {
+                    items: await this.attachHostNames(items as HostTradeBenefitUsage[], ctx),
+                    total
+                };
             }
         });
+    }
+
+    /**
+     * Attaches the host's display name to the HOST-DECLARED rows of the
+     * PROVIDER-facing list (HOS-2376). Without it the provider cannot tell which
+     * host a pending row is about, while the confirmation e-mail does name them.
+     *
+     * SCOPE IS THE PRIVACY PROPERTY: only rows with `declaredBy === HOST` get a
+     * name, because there the host identified themselves to this provider by
+     * declaring. On a provider-declared row the host was named BY the provider
+     * (possibly by e-mail), so naming them back would turn the list into an
+     * e-mail-to-real-name oracle. Those rows carry `null`, exactly as before.
+     *
+     * ONE query for the page, only for the hosts that need it. The label is the
+     * display name, else first plus last name, else `null`: never the e-mail and
+     * never the id (unlike {@link resolveHostLabel}, which falls back to it).
+     *
+     * @param items - The page of usage rows.
+     * @param ctx - Optional service context, for transaction propagation.
+     */
+    private async attachHostNames(
+        items: HostTradeBenefitUsage[],
+        ctx?: ServiceContext
+    ): Promise<(HostTradeBenefitUsage & { hostDisplayName: string | null })[]> {
+        if (items.length === 0) return [];
+
+        const hostIds = [
+            ...new Set(
+                items
+                    .filter((item) => item.declaredBy === HostTradeUsageDeclaredByEnum.HOST)
+                    .map((item) => item.hostUserId)
+            )
+        ];
+        const hosts = hostIds.length > 0 ? await this.userModel.findByIds(hostIds, ctx?.tx) : [];
+        const nameById = new Map<string, string>();
+        for (const host of hosts) {
+            const label =
+                host.displayName ||
+                [host.firstName, host.lastName].filter(Boolean).join(' ').trim();
+            if (label) nameById.set(host.id, label);
+        }
+
+        return items.map((item) => ({
+            ...item,
+            hostDisplayName:
+                item.declaredBy === HostTradeUsageDeclaredByEnum.HOST
+                    ? (nameById.get(item.hostUserId) ?? null)
+                    : null
+        }));
     }
 
     /**
@@ -1008,6 +1088,47 @@ export class HostTradeUsageService extends BaseCrudService<
     // --- Transitions ------------------------------------------------------
 
     /**
+     * Reads a usage the actor may answer, without changing it (HOS-2332).
+     *
+     * The read half of {@link confirmUsage} / {@link rejectUsage}: the SAME
+     * counterpart check, so a caller that previews an answer before committing
+     * it (the MCP `confirm_benefit_usage` / `reject_benefit_usage` preview) is
+     * refused exactly where the transition would be. A foreign usage, the
+     * declarant's own declaration (AC-6) and a missing id are one NOT_FOUND,
+     * never FORBIDDEN. The state is NOT checked here: the transition does that,
+     * and a reader may want to say "already answered" in its own words.
+     *
+     * The row comes back with its provider ref, the projection the host-facing
+     * lists carry, so the caller can name the provider without a second read.
+     *
+     * @param input - The usage id.
+     * @param actor - Must be the counterpart of whoever declared it.
+     * @param ctx - Optional service context.
+     * @returns The usage with its provider ref.
+     */
+    public async getAnswerableUsage(
+        input: { usageId: string },
+        actor: Actor,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ usage: HostTradeBenefitUsageWithProvider }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'getAnswerableUsage',
+            input: { ...input, actor },
+            schema: usageIdInputSchema,
+            ctx,
+            execute: async (validated, validatedActor) => {
+                const usage = await this.requireAnswerableBy(
+                    validated.usageId,
+                    validatedActor,
+                    ctx
+                );
+                const [withProvider] = await this.attachProviders([usage], ctx);
+                return { usage: withProvider ?? { ...usage, hostTrade: null, hasReview: false } };
+            }
+        });
+    }
+
+    /**
      * Confirms a pending usage. Only the counterpart may do it.
      *
      * @param input - The usage id.
@@ -1033,17 +1154,18 @@ export class HostTradeUsageService extends BaseCrudService<
                 );
                 this.requireStatus(usage, HostTradeUsageStatusEnum.PENDING);
 
-                const updated = await this.model.update(
-                    { id: validated.usageId },
-                    {
+                const updated = await this.transitionFrom({
+                    usageId: validated.usageId,
+                    from: HostTradeUsageStatusEnum.PENDING,
+                    data: {
                         status: HostTradeUsageStatusEnum.CONFIRMED,
                         confirmedAt: new Date(),
                         confirmedById: validatedActor.id,
                         updatedById: validatedActor.id
                         // TYPE-WORKAROUND: a state-machine transition writes status and its stamps, none of which the update schema declares
                     } as unknown as Partial<HostTradeBenefitUsage>,
-                    ctx?.tx
-                );
+                    tx: ctx?.tx
+                });
 
                 // The ONLY transition that moves a counter, and it does not go
                 // through the base update, so `_afterUpdate` never fires for
@@ -1055,7 +1177,7 @@ export class HostTradeUsageService extends BaseCrudService<
                     tx: ctx?.tx
                 });
 
-                return { usage: updated as HostTradeBenefitUsage };
+                return { usage: updated };
             }
         });
     }
@@ -1098,9 +1220,10 @@ export class HostTradeUsageService extends BaseCrudService<
                     );
                     this.requireStatus(usage, HostTradeUsageStatusEnum.PENDING);
 
-                    const updated = await this.model.update(
-                        { id: validated.usageId },
-                        {
+                    const updated = await this.transitionFrom({
+                        usageId: validated.usageId,
+                        from: HostTradeUsageStatusEnum.PENDING,
+                        data: {
                             status: HostTradeUsageStatusEnum.REJECTED,
                             rejectedAt: new Date(),
                             rejectedById: validatedActor.id,
@@ -1108,12 +1231,12 @@ export class HostTradeUsageService extends BaseCrudService<
                             updatedById: validatedActor.id
                             // TYPE-WORKAROUND: a state-machine transition writes status and its stamps, none of which the update schema declares
                         } as unknown as Partial<HostTradeBenefitUsage>,
-                        execCtx.tx
-                    );
+                        tx: execCtx.tx
+                    });
 
                     await this.applyRejectionThreshold(usage.hostTradeId, execCtx);
 
-                    return { usage: updated as HostTradeBenefitUsage };
+                    return { usage: updated };
                 };
 
                 return ctx?.tx ? run(ctx) : withServiceTransaction(run);
@@ -1390,9 +1513,13 @@ export class HostTradeUsageService extends BaseCrudService<
                 }
                 this.requireStatus(usage, HostTradeUsageStatusEnum.REJECTED);
 
-                const updated = await this.model.update(
-                    { id: validated.usageId },
-                    {
+                const updated = await this.transitionFrom({
+                    usageId: validated.usageId,
+                    from: HostTradeUsageStatusEnum.REJECTED,
+                    // Also keyed on who rejected it: a parallel undo-and-reject
+                    // by someone else must not reopen a row they did not close.
+                    where: { rejectedById: validatedActor.id },
+                    data: {
                         status: HostTradeUsageStatusEnum.PENDING,
                         rejectedAt: null,
                         rejectedById: null,
@@ -1400,10 +1527,10 @@ export class HostTradeUsageService extends BaseCrudService<
                         updatedById: validatedActor.id
                         // TYPE-WORKAROUND: undoing a rejection clears status and its stamps, all transition columns the update schema does not declare
                     } as unknown as Partial<HostTradeBenefitUsage>,
-                    ctx?.tx
-                );
+                    tx: ctx?.tx
+                });
 
-                return { usage: updated as HostTradeBenefitUsage };
+                return { usage: updated };
             }
         });
     }
@@ -1438,18 +1565,57 @@ export class HostTradeUsageService extends BaseCrudService<
     ): Promise<HostTradeBenefitUsage> {
         const usage = await this.requireUsage(usageId, ctx);
 
-        let counterpartId: string | null;
-        if (usage.declaredBy === HostTradeUsageDeclaredByEnum.PROVIDER) {
-            counterpartId = usage.hostUserId;
-        } else {
-            const provider = await this.hostTradeModel.findById(usage.hostTradeId, ctx?.tx);
-            counterpartId = provider?.ownerUserId ?? null;
-        }
+        // The listing is only read when the HOST declared the row: a
+        // provider-declared row names its counterpart on the row itself.
+        const providerOwnerUserId =
+            usage.declaredBy === HostTradeUsageDeclaredByEnum.PROVIDER
+                ? null
+                : ((await this.hostTradeModel.findById(usage.hostTradeId, ctx?.tx))?.ownerUserId ??
+                  null);
 
-        if (!counterpartId || counterpartId !== actor.id) {
+        if (
+            !isUsageCounterpart({
+                declaredBy: usage.declaredBy,
+                hostUserId: usage.hostUserId,
+                providerOwnerUserId,
+                actorId: actor.id
+            })
+        ) {
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Usage not found');
         }
         return usage;
+    }
+
+    /**
+     * Writes a transition only if the row is still in `from` (compare-and-set).
+     *
+     * The status read before it is a fast refusal, not the guarantee: two
+     * commits in parallel (a confirm and a reject of the same PENDING usage)
+     * both pass that read. The status in the UPDATE's WHERE lets exactly one of
+     * them match; the other matches zero rows and gets the same refusal as
+     * {@link requireStatus}, so it writes nothing and its caller sends no email.
+     */
+    private async transitionFrom({
+        usageId,
+        from,
+        where,
+        data,
+        tx
+    }: {
+        readonly usageId: string;
+        readonly from: HostTradeUsageStatusEnum;
+        readonly where?: Readonly<Record<string, unknown>>;
+        readonly data: Partial<HostTradeBenefitUsage>;
+        readonly tx?: ServiceContext['tx'];
+    }): Promise<HostTradeBenefitUsage> {
+        const updated = await this.model.update({ ...where, id: usageId, status: from }, data, tx);
+        if (!updated) {
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                `Usage is no longer ${from}, expected ${from}`
+            );
+        }
+        return updated;
     }
 
     /** Asserts the usage is in the state the transition requires. */

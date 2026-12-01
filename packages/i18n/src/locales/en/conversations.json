@@ -69,6 +69,7 @@
     },
     "form": {
         "charCount": "{current}/{max} characters",
+        "missingFields": "Complete these fields: {fields}.",
         "email": "Email",
         "emailPlaceholder": "your@email.com",
         "message": "Message",
@@ -104,6 +105,8 @@
         }
     },
     "inbox": {
+        "guestSubtitle": "Follow your conversations with hosts and read their replies.",
+        "ownerSubtitle": "Review guest inquiries and reply about your accommodations.",
         "accommodation": "Accommodation",
         "guest": "Guest",
         "guestInboxTitle": "My inquiries",
@@ -113,14 +116,23 @@
         "ownerInboxTitle": "Guest messages",
         "status": "Status",
         "title": "Inbox",
-        "unreadCount": "{count} unread"
+        "unreadCount": "{count} unread",
+        "loadError": {
+            "title": "We couldn't load your inquiries",
+            "body": "There was a problem reading your inbox. Your inquiries are still there: please try again in a moment.",
+            "retry": "Try again"
+        },
+        "sectionTitle": "Conversations",
+        "guestListLabel": "Your inquiries",
+        "ownerListLabel": "Conversations with guests",
+        "noActivity": "No messages yet"
     },
     "notifications": {
         "conversationArchived": "Conversation archived.",
         "conversationBlocked": "Conversation blocked.",
         "conversationClosed": "Conversation closed.",
         "messageSent": "Your message was sent successfully.",
-        "verificationSent": "We sent you a verification email. Please check your inbox."
+        "verificationSent": "We sent you a verification email. Please check your inbox. Your message reaches the host only after you confirm your email."
     },
     "senderLabels": {
         "guest": "Guest",
@@ -145,9 +157,30 @@
         "sending": "Sending…",
         "systemMessage": "System message",
         "title": "Conversation with {senderName}",
+        "inquiry": {
+            "label": "Inquiry details",
+            "from": "From {{date}}",
+            "until": "Until {{date}}",
+            "guests_one": "{{count}} guest",
+            "guests_other": "{{count}} guests"
+        },
         "listingAvailability": {
             "gone": "This listing no longer exists.",
             "notPublished": "For now you cannot send messages about this listing."
+        },
+        "sectionTitle": "Messages",
+        "backToOwnerInbox": "Back to guest messages",
+        "loadError": {
+            "title": "We couldn't load the conversation",
+            "body": "There was a problem reading the messages. Please try again in a moment."
+        },
+        "empty": {
+            "title": "No messages yet",
+            "body": "When this conversation has messages, you will see them here."
         }
+    },
+    "ownerLocked": {
+        "feature": "Guest messages",
+        "description": "This inbox receives the inquiries about the accommodations you publish. It opens once your account is a host account."
     }
 }

@@ -1,25 +1,68 @@
+/* MySubscriptions.module.css — the list of PlanSummary cards (HOS-2485).
+   Tokens only: the cards themselves are the kit PlanSummary. */
+
 .list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3, 0.75rem);
-    margin: 0 0 var(--space-5, 1.5rem);
-}
-.item {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2, 0.5rem);
-    padding: var(--space-4, 1rem) var(--space-5, 1.25rem);
-    background: var(--core-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card, 16px);
-    color: var(--core-foreground);
-}
-.title {
+    gap: var(--space-3);
     margin: 0;
-    font-size: 1rem;
 }
+
+.item {
+    min-inline-size: 0;
+    container-type: inline-size;
+}
+
 .line {
     margin: 0;
     color: var(--core-muted-foreground);
-    line-height: 1.5;
+}
+
+/* The action islands of one subscription sit in one wrapping row. Each island
+   root is a flex item (astro-island is display: contents). A root that opened
+   its panel (data-expanded) takes the full row and moves below the triggers. */
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.actions:not(:has(*)) {
+    display: none;
+}
+
+.actions [data-expanded="true"] {
+    flex: 1 1 100%;
+    order: 1;
+}
+
+/* Promo redemption: its own block, set apart from the action row. */
+.promo {
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--border);
+}
+
+/* Narrow cards (HOS-2694, HOS-2698): the actions stack, each button the full
+   width, so a large touch target never sits half off-screen next to another one.
+   The DOM is `.actions > astro-island > (section | button | a)`, and the island
+   root is `display: contents`, so the island child is the flex item. A trigger
+   that lives inside the island's own `<section>` (pause, plan change) would
+   keep its content width, so the section's direct button/link is stretched too.
+   Child combinators only: the buttons of an opened panel keep their own layout. */
+@container (width < 30rem) {
+    .actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .actions > button,
+    .actions > a,
+    .actions > :global(astro-island) > button,
+    .actions > :global(astro-island) > a,
+    .actions > :global(astro-island) > section > button,
+    .actions > :global(astro-island) > section > a {
+        display: flex;
+        inline-size: 100%;
+    }
 }

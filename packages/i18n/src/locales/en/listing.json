@@ -9,6 +9,22 @@
         "premiumBadge": "Premium"
     },
     "owner": {
+        "downloads": {
+            "label": "Download",
+            "forListing": "Download files for {{name}}"
+        },
+        "qrPage": {
+            "menuItem": "QR code",
+            "menuItemUnpublished": "QR code · once you publish it",
+            "breadcrumb": "QR code",
+            "title": "QR code for {{name}}",
+            "description": "Print the sticker, cut it out and put it on your door, window or counter: whoever scans it lands on your listing.",
+            "noticeMessage": "Your listing is live! Your printable QR code is ready.",
+            "noticeAction": "See my QR code",
+            "errorTitle": "We couldn’t load your QR code",
+            "errorDescription": "We couldn’t read your listing. Try again in a few minutes.",
+            "retry": "Try again"
+        },
         "nav": "My business",
         "purgeAddons": {
             "title": "These add-ons are lost with the listing, with no refund:",
@@ -25,16 +41,34 @@
             "retry": "Retry"
         },
         "list": {
+            "buckets": {
+                "published": "Published",
+                "drafts": "Drafts",
+                "archived": "Archived",
+                "deleted": "Deleted"
+            },
             "title": "My business",
-            "subtitle": "Manage the information of your published listings.",
-            "empty": "You don't have any businesses yet. Create your first listing to get started.",
+            "subtitle": {
+                "venue": "Manage the information of your published listings.",
+                "experience": "Manage the information of your published experiences."
+            },
+            "empty": {
+                "venue": "You don't have any businesses yet. Create your first listing to get started.",
+                "experience": "You don't have any experiences yet. Create your first listing to get started."
+            },
             "edit": "Edit",
             "badge": {
                 "venue": "Food & nightlife",
                 "experience": "Experience"
             },
-            "emptyCta": "Create my first business",
-            "createCta": "+ New business",
+            "emptyCta": {
+                "venue": "Add business",
+                "experience": "Add experience"
+            },
+            "createCta": {
+                "venue": "Add business",
+                "experience": "Add experience"
+            },
             "state": {
                 "published": "Published",
                 "viewPublic": "View public listing",
@@ -48,12 +82,12 @@
             },
             "usage": {
                 "venue": {
-                    "label_one": "{{current}} of {{max}} Food & nightlife listing",
-                    "label_other": "{{current}} of {{max}} Food & nightlife listings"
+                    "label_one": "Publishing capacity: {{current}} of {{max}} Food & nightlife listing",
+                    "label_other": "Publishing capacity: {{current}} of {{max}} Food & nightlife listings"
                 },
                 "experience": {
-                    "label_one": "{{current}} of {{max}} experience listing",
-                    "label_other": "{{current}} of {{max}} experience listings"
+                    "label_one": "Publishing capacity: {{current}} of {{max}} experience listing",
+                    "label_other": "Publishing capacity: {{current}} of {{max}} experience listings"
                 },
                 "upgrade": "Add more capacity",
                 "atLimit": "You have reached your plan limit. To publish another listing, add more capacity."
@@ -81,11 +115,45 @@
                 "seePlans": "See plans",
                 "error": "We couldn't load the QR scans. Please try again later.",
                 "empty": "No scans yet in this period."
-            }
+            },
+            "venueStats": {
+                "title": "Listing metrics",
+                "venue": "Venue",
+                "error": "We couldn't load the metrics. Please try again later.",
+                "lockedPreTrial": "Advanced metrics will be available when you publish your listing.",
+                "lockedWithPlan": "Unlock the daily chart, clicks by channel, click rate and {{history}} of data with {{plan}}.",
+                "lockedWithoutPlan": "Advanced metrics include a daily chart, clicks by channel, click rate and {{history}} of data.",
+                "historyDays_one": "{{count}} day",
+                "historyDays_other": "{{count}} days",
+                "seePlans": "See plans",
+                "views": "visits",
+                "clicks": "contact clicks",
+                "clickRate": "click rate",
+                "clickRateHelp": "Out of every 100 visits, how many tapped a contact option.",
+                "empty": "There are no visits in this period yet.",
+                "channel": {
+                    "phone": "Phone",
+                    "map": "Map",
+                    "website": "Website",
+                    "instagram": "Instagram",
+                    "tickets": "Tickets",
+                    "whatsapp": "WhatsApp"
+                }
+            },
+            "loadError": {
+                "title": {
+                    "venue": "We couldn't load your listings",
+                    "experience": "We couldn't load your experiences"
+                },
+                "body": "There was a problem reading your listings. They haven't gone anywhere: please try again in a moment.",
+                "retry": "Try again"
+            },
+            "moreActions": "More actions for {{name}}"
         },
         "editor": {
             "sectionNav": {
                 "basicInfo": "Basic information",
+                "location": "Location",
                 "contactInfo": "Contact",
                 "socialNetworks": "Social networks",
                 "openingHours": "Opening hours",
@@ -100,12 +168,31 @@
                 "menu": "Menu",
                 "dailySpecials": "Today's menu",
                 "venueEvents": "Events",
+                "venuePromotions": "Promotions",
                 "nightInfo": "Night out info",
                 "aiQuestions": "AI questions"
+            },
+            "groups": {
+                "basicInfo": "Identity and description",
+                "practicalInfo": "Practical details of the trip",
+                "price": "How much it costs",
+                "amenities": {
+                    "venue": "What your business offers",
+                    "experience": "What your experience offers"
+                }
             },
             "sections": {
                 "type": "Category",
                 "summary": "Summary",
+                "location": "Address",
+                "locationStreet": "Street",
+                "locationNumber": "Number",
+                "locationFloor": "Floor (optional)",
+                "locationApartment": "Apartment or unit (optional)",
+                "locationHint": "The city comes from the destination you chose in Basic information. This address is shown on your public listing.",
+                "locationLat": "Latitude (optional)",
+                "locationLong": "Longitude (optional)",
+                "locationCoordsHint": "If you enter both coordinates, we show the venue on a map. You can leave them empty.",
                 "openingHours": "Opening hours",
                 "openingHoursHint": "Every day starts as \"Closed\". Uncheck \"Closed\" on a day to enter its hours, and use \"Copy to every day\" to repeat them across the week.",
                 "openingHoursCopyToAll": "Copy to every day",
@@ -123,7 +210,10 @@
                 "features": "Features",
                 "translations": "Translations",
                 "faqs": "FAQ",
-                "name": "Business name",
+                "name": {
+                    "venue": "Business name",
+                    "experience": "Experience name"
+                },
                 "destination": "City / Destination",
                 "description": "Description",
                 "destinationLoadError": "We couldn't load the list of cities / destinations. Reload the page to try again.",
@@ -148,11 +238,36 @@
                 "whatToBringHint": "One item per line. What the person signing up has to bring.",
                 "requirements": "Requirements",
                 "requirementsPlaceholder": "Minimum age 12\nMust know how to swim\nNot suitable during pregnancy",
-                "requirementsHint": "One requirement per line. Age, fitness, health — whatever it takes to join in."
+                "requirementsHint": "One requirement per line. Age, fitness, health — whatever it takes to join in.",
+                "openingHoursDays": {
+                    "mon": "Mon",
+                    "tue": "Tue",
+                    "wed": "Wed",
+                    "thu": "Thu",
+                    "fri": "Fri",
+                    "sat": "Sat",
+                    "sun": "Sun"
+                },
+                "openingHoursClosed": "Closed",
+                "openingHoursClosedAria": "{{day}} closed",
+                "openingHoursOpenAria": "{{day}} opening time {{index}}",
+                "openingHoursCloseAria": "{{day}} closing time {{index}}",
+                "openingHoursRemoveShiftAria": "Remove shift {{day}} {{index}}",
+                "openingHoursAddShiftAria": "Add shift {{day}}"
             },
             "contactField": {
                 "mobilePhone": "Phone",
-                "workEmail": "Email"
+                "landlinePhone": "Landline",
+                "publicHint": "These contact details are shown publicly on your listing.",
+                "workEmail": "Email",
+                "whatsapp": "WhatsApp",
+                "whatsappVisibility": {
+                    "legend": "Who sees the WhatsApp button",
+                    "loggedInOnly": "Signed-in users only",
+                    "public": "Public",
+                    "publicWarning": "Your number will be visible on the page and anyone can copy it, including automated programs.",
+                    "loggedInHint": "The number does not appear on the page: only signed-in people can see it."
+                }
             },
             "validation": {
                 "summaryMin": "Minimum 10 characters.",
@@ -172,24 +287,12 @@
                 "per_person": "Per person",
                 "per_group": "Per group"
             },
-            "translationPanel": {
-                "sectionTitle": "Translations",
-                "sectionDescription": "Edit the translations of the main fields of your listing in the three available languages.",
-                "fieldName": "Name",
-                "fieldSummary": "Summary",
-                "fieldDescription": "Description",
-                "fieldRichDescription": "Extended description",
-                "localePlaceholder": "Enter text in {{locale}}...",
-                "saveSuccess": "Translations saved.",
-                "saveError": "Could not save translations.",
-                "generating": "Generating translations...",
-                "generateButton": "Generate missing translations"
-            },
             "faqManager": {
                 "sectionTitle": "Frequently asked questions",
                 "emptyState": "No questions yet. Add the first one.",
                 "addButton": "Add question",
                 "editButton": "Edit",
+                "editAria": "Edit \"{{question}}\"",
                 "deleteButton": "Delete",
                 "saveButton": "Save",
                 "cancelButton": "Cancel",
@@ -219,7 +322,8 @@
                 "visibleOnListingLabel": "Visible on the listing page",
                 "usableByAiLabel": "Usable by AI",
                 "notVisibleBadge": "Not visible on the listing",
-                "notAiUsableBadge": "Not usable by AI"
+                "notAiUsableBadge": "Not usable by AI",
+                "emptyDescription": "Answering the most common questions helps your guests and the listing assistant."
             },
             "noChanges": "No changes to save",
             "success": "Changes saved.",
@@ -229,11 +333,11 @@
             },
             "unsavedChanges": "You have unsaved changes. If you leave now they will be lost. Leave anyway?",
             "media": {
+                "uploadHint": "JPG, PNG, WebP or HEIC — max {{maxSize}}MB",
                 "featured": "Featured image",
                 "gallery": "Photo gallery",
                 "add": "Add photo",
                 "remove": "Remove",
-                "uploadHint": "JPG, PNG, WebP or HEIC — max. {{maxSize}}MB",
                 "invalidType": "Only JPG, PNG, WebP or HEIC files are allowed",
                 "tooLarge": "The file cannot exceed {{maxSize}}MB",
                 "uploadFailed": "Error uploading the image",
@@ -273,7 +377,7 @@
                     "faqs_other": "{{count}} questions",
                     "selected_one": "{{count}} selected",
                     "selected_other": "{{count}} selected",
-                    "blockedFromPublishing": "⛔ Needed to publish: {{fields}}",
+                    "blockedFromPublishing": "Needed to publish: {{fields}}",
                     "lockedWithData_one": "Locked by your plan · {{count}} item saved (not published)",
                     "lockedWithData_other": "Locked by your plan · {{count}} items saved (not published)",
                     "lockedEmpty": "Locked by your plan"
@@ -301,13 +405,15 @@
             },
             "nightInfo": {
                 "entryPriceFrom": "Price from (in pesos)",
-                "entryNoteLabel": "Note (es/en/pt)",
+                "entryNoteLabel": "Entry note",
+                "entryNoteTranslationsHint": "Write it in Spanish. The English and Portuguese versions are edited in the Translations section.",
                 "dressCodeNoteLabel": "Dress code note (es/en/pt)",
                 "notInformed": "Not informed",
                 "priceUpdatedAt": "Updated {{month}}",
                 "localeEs": "Spanish",
                 "localeEn": "English",
                 "localePt": "Portuguese",
+                "localeHasError": "Has an error",
                 "minAgeScopeLabel": "Minimum-age scope",
                 "minAgeScopeOption": {
                     "all_day": "Applies all day",
@@ -324,6 +430,28 @@
                 "description": "We could not read your listing section states. Please try again in a few minutes.",
                 "retry": "Try again",
                 "back": "Back to my listings"
+            },
+            "video": {
+                "sectionTitle": "Videos",
+                "sectionDescription": "Add links to YouTube, Vimeo or Dailymotion videos that show your venue.",
+                "empty": "You haven't added any videos yet.",
+                "urlLabel": "Video link",
+                "urlPlaceholder": "https://youtu.be/...",
+                "captionLabel": "Title (optional)",
+                "addButton": "Add video",
+                "saveButton": "Save videos",
+                "removeAria": "Remove video {{index}}",
+                "urlInvalid": "Enter a valid video URL",
+                "captionInvalid": "The title must be between 3 and 100 characters, or leave it empty",
+                "saveSuccess": "Videos saved",
+                "saveFailed": "The videos could not be saved",
+                "forbidden": "Your plan does not include videos. Nothing was saved.",
+                "tooMany": "You can add up to 6 videos.",
+                "network": "Connection error",
+                "noChanges": "There are no changes to save",
+                "saving": "Saving...",
+                "unsavedChanges": "You have unsaved changes. If you leave now they will be lost. Leave anyway?",
+                "locked": "Videos for your venue are included in the {{plan}} plan."
             }
         },
         "checklist": {
@@ -354,6 +482,18 @@
             "publishCtaTrialNoCount": "Publish for free"
         },
         "create": {
+            "sectionTitle": "Start with the basics",
+            "sectionHint": "Create a draft with these details. You can complete your listing in the editor next.",
+            "hint": {
+                "name": "Use the name your customers know you by.",
+                "type": "Choose the category that best describes what you offer.",
+                "summary": "Summarize what you offer in one sentence. This appears in listing cards.",
+                "destination": "Choose your listing’s city or destination."
+            },
+            "placeholder": {
+                "type": "Choose a category",
+                "destination": "Choose a city or destination"
+            },
             "fields": {
                 "name": {
                     "venue": "Business name",
@@ -361,7 +501,6 @@
                 },
                 "type": "Category",
                 "summary": "Summary",
-                "description": "Description",
                 "destination": "City / Destination",
                 "destinationLoadError": "We couldn't load the list of cities / destinations. Reload the page to try again.",
                 "destinationEmpty": "There are no cities / destinations available yet. Contact us so we can help you complete this field."
@@ -403,6 +542,80 @@
                 "experience": "Choose an experiences plan"
             },
             "missingRequirements": "The listing could not be published because information is missing."
+        },
+        "locationDuplicate": {
+            "warning": "You already have another published listing at this address. Each physical place goes in a single listing: add the missing category to it instead of creating another one. You can keep editing this draft, but you will not be able to publish it.",
+            "blocked": "You already have a published listing at this address. Each physical place goes in a single listing: add the missing category to it instead of creating another one."
+        },
+        "traffic": {
+            "title": "Traffic to your listings",
+            "partnerTitle": "Traffic to your page",
+            "propertySelectLabel": "Property",
+            "verticalTitle": "Traffic: {{vertical}}",
+            "unavailable": "Statistics are not available right now. Please try again later.",
+            "window": {
+                "label": "Period"
+            },
+            "referrers": {
+                "title": "Where visitors come from",
+                "direct": "Direct",
+                "internal": "From Hospeda"
+            },
+            "countries": {
+                "title": "Countries"
+            },
+            "devices": {
+                "title": "Devices",
+                "desktop": "Desktop",
+                "laptop": "Laptop",
+                "mobile": "Mobile",
+                "tablet": "Tablet",
+                "other": "Other"
+            },
+            "contacts": {
+                "title": "Contacts",
+                "views": "Views",
+                "started": "Contact started",
+                "completed": "Contact completed"
+            },
+            "empty": "No data yet",
+            "emptyDescription": "Once your listings get visits, you will see where they come from here.",
+            "visitors_one": "{{count}} visitor",
+            "visitors_other": "{{count}} visitors"
+        },
+        "locationException": {
+            "requestButton": "Request an exception",
+            "askAgainButton": "Request again",
+            "form": {
+                "title": "Request an address exception",
+                "reasonLabel": "Reason",
+                "reasonHint": "Tell us why this listing needs to be published at an address where you already have another published listing.",
+                "counter": "{{count}} of {{max}} characters",
+                "submit": "Send request",
+                "submitting": "Sending...",
+                "cancel": "Cancel"
+            },
+            "validation": {
+                "tooShort": "The reason must be at least {{min}} characters long.",
+                "tooLong": "The reason cannot exceed {{max}} characters."
+            },
+            "status": {
+                "pending": "Your exception request is under review. We will email you when there is an answer.",
+                "approved": "Your address exception was approved: you can now publish this listing.",
+                "approvedMove": "Approved: you can now save that address.",
+                "rejected": "Your exception request was rejected. Reason: {{reason}}",
+                "rejectedNoReason": "Your exception request was rejected."
+            },
+            "sent": "Request sent. Your exception request is under review.",
+            "errors": {
+                "requestPending": "You already have an exception request under review for this listing.",
+                "alreadyGranted": "This listing already has the exception approved: you can publish it.",
+                "notNeeded": "This listing does not share its address with another published listing of yours, so no exception is needed.",
+                "needsKey": "Fill in the listing's address (street and number) before requesting an exception.",
+                "invalidReason": "The reason is not valid. Write between {{min}} and {{max}} characters.",
+                "notFound": "We could not find this listing.",
+                "generic": "We could not send the request. Please try again in a while."
+            }
         }
     },
     "notices": {
@@ -447,7 +660,8 @@
             "hidden": "It is not shown on the site until an admin lifts the moderation.",
             "canDo": "Meanwhile you can see it, export it, edit it and delete it, but not publish it.",
             "recurring_one": "You have {{count}} recurring featured placement on this listing: it keeps being charged until you cancel it.",
-            "recurring_other": "You have {{count}} recurring featured placements on this listing: they keep being charged until you cancel them."
+            "recurring_other": "You have {{count}} recurring featured placements on this listing: they keep being charged until you cancel them.",
+            "withdrawLink": "Withdraw these featured add-ons"
         },
         "fixRequest": {
             "title": "You were asked to fix this listing",

@@ -50,7 +50,8 @@ describe('TEST:B3:39 S1 succession branch, seeded rows, no route', () => {
                 userId: choice.user.id,
                 predecessorSubscriptionId: seeded.predecessor.id,
                 billingOptionId: choice.targetBillingOptionId,
-                returnUrl: successionReturnUrl
+                returnUrl: successionReturnUrl,
+                payerEmail: 'payer@example.test'
             },
             successionPorts(seeded.provider)
         );
@@ -96,7 +97,8 @@ describe('TEST:B3:39 S1 succession branch, seeded rows, no route', () => {
             .from(subscriptions)
             .where(eq(subscriptions.id, seeded.predecessor.id));
         expect(predecessor?.status).toBe('ACTIVE');
-        expect(predecessor?.succeededById).toBe(result.subscriptionId);
+        // HOS-2351: S1 leaves the pointer to S18; the successor's succeeds_id marks the succession.
+        expect(predecessor?.succeededById).toBeNull();
     });
 
     it('creates over CANCEL_SCHEDULED without reading its preapproval in the gate', async () => {
@@ -120,7 +122,8 @@ describe('TEST:B3:39 S1 succession branch, seeded rows, no route', () => {
                 userId: choice.user.id,
                 predecessorSubscriptionId: seeded.predecessor.id,
                 billingOptionId: choice.targetBillingOptionId,
-                returnUrl: successionReturnUrl
+                returnUrl: successionReturnUrl,
+                payerEmail: 'payer@example.test'
             },
             successionPorts(seeded.provider)
         );
@@ -160,7 +163,8 @@ describe('TEST:B3:39 S1 succession branch, seeded rows, no route', () => {
                 userId: choice.user.id,
                 predecessorSubscriptionId: seeded.predecessor.id,
                 billingOptionId: choice.targetBillingOptionId,
-                returnUrl: successionReturnUrl
+                returnUrl: successionReturnUrl,
+                payerEmail: 'payer@example.test'
             },
             successionPorts(seeded.provider)
         );
@@ -195,7 +199,8 @@ describe('TEST:B3:39 S1 succession branch, seeded rows, no route', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: choice.targetBillingOptionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider, mirror)
             );
@@ -233,7 +238,8 @@ describe('TEST:B3:39 S1 succession branch, seeded rows, no route', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: choice.targetBillingOptionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider)
             )

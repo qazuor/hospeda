@@ -1,7 +1,6 @@
-import { Section, Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Text } from '@react-email/components';
+import { Button, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
-import { EmailLayout } from '../components/layout.js';
 
 /**
  * Props for the UsageConfirmationReminder email template (HOS-376 AC-8).
@@ -38,10 +37,7 @@ export function UsageConfirmationReminder({
     actionUrl
 }: UsageConfirmationReminderProps) {
     return (
-        <EmailLayout
-            previewText={`Sigue pendiente el uso del beneficio con ${counterpartName}`}
-            showUnsubscribe={false}
-        >
+        <EmailLayout previewText={`Sigue pendiente el uso del beneficio con ${counterpartName}`}>
             <Heading>Te quedó algo pendiente</Heading>
 
             <Text style={styles.greeting}>Hola {recipientName},</Text>
@@ -51,9 +47,7 @@ export function UsageConfirmationReminder({
                 todavía no nos dijiste si estuvo bien.
             </Text>
 
-            <Section style={styles.actions}>
-                <Button href={actionUrl}>Confirmar o rechazar</Button>
-            </Section>
+            <Button href={actionUrl}>Confirmar o rechazar</Button>
 
             <Text style={styles.footnote}>
                 Es el único recordatorio que te mandamos. Si preferís no hacer nada, el registro
@@ -75,9 +69,6 @@ const styles = {
         fontSize: '16px',
         lineHeight: '24px',
         margin: '0 0 16px'
-    },
-    actions: {
-        margin: '0 0 24px'
     },
     footnote: {
         color: '#64748b',

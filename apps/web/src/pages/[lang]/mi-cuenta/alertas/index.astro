@@ -18,10 +18,13 @@
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { getApiUrl } from '@/lib/env';
+import { EntitlementKeyEnum } from '@repo/schemas';
+import { fetchPublicPlans, planNamesWithEntitlement } from '@/lib/billing/fetch-plans';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import AccountPageHeader from '@/components/account/AccountPageHeader.astro';
-import AccountSectionCard from '@/components/account/AccountSectionCard.astro';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { PageHeader } from '@/components/account/ui';
 import { AlertsList } from '@/components/account/AlertsList.client';
 
 const locale = Astro.locals.locale as SupportedLocale;
@@ -29,27 +32,31 @@ const user = Astro.locals.user;
 
 // Auth guard — middleware should have redirected already, this is the safety net.
 if (!user) {
-    return Astro.redirect(buildUrl({ locale, path: 'auth/signin' }));
+    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
 }
 
 const { t } = createTranslations(locale);
-const title = t('account.pages.alerts.title', 'Alertas de precio');
-const description = t(
-    'account.pages.alerts.description',
-    'Gestioná tus alertas de bajada de precio en Hospeda'
-);
+const title = t('account.pages.alerts.title');
+const description = t('account.pages.alerts.description');
 const apiUrl = getApiUrl();
+// HOS-2437: the plan gate names the catalog plans that carry price alerts. The catalog
+// reader is server-only, so the names are read here and handed to the island.
+const gatePlanNames = planNamesWithEntitlement({
+    result: await fetchPublicPlans({ vertical: 'tourist' }),
+    entitlement: EntitlementKeyEnum.PRICE_ALERTS
+});
 ---
 
-<AccountLayout locale={locale} title={title} description={description} activeSection="alertas">
-    <AccountPageHeader title={title} />
+<AccountLayout locale={locale} title={title} description={description} activeSection="alertas" template="list">
+    <PageHeader title={title} description={description} locale={locale}>
+        <PageHelpLink slot="help" locale={locale} />
+    </PageHeader>
 
-    <AccountSectionCard>
-        <AlertsList
-            client:load
-            locale={locale}
-            apiUrl={apiUrl}
-            userId={user.id}
-        />
-    </AccountSectionCard>
+    <AlertsList
+        client:load
+        locale={locale}
+        apiUrl={apiUrl}
+        userId={user.id}
+        gatePlanNames={gatePlanNames}
+    />
 </AccountLayout>

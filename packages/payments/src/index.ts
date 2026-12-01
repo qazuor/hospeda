@@ -15,6 +15,8 @@
  */
 export { MERCADOPAGO_CAPABILITY_SUPPORT } from './adapters/mercadopago/mercadopago-capability-support';
 export { MercadoPagoPaymentProvider } from './adapters/mercadopago/mercadopago-payment-provider';
+// HOS-1512 provider watch battery (appended to keep composition changes conflict-light).
+export * from './battery/index';
 export {
     isProbeSubject,
     PROBE_MANIFEST,
@@ -60,6 +62,7 @@ export {
     PaymentProviderError,
     type PaymentProviderErrorCode,
     type PaymentProviderErrorInput,
+    type RefundRefusal,
     type TransientProviderFailure
 } from './provider/errors';
 export type {
@@ -76,18 +79,20 @@ export type {
     ChargeInput,
     ChargePurpose,
     ChargeRef,
+    ChargeRefund,
     ChargeResult,
+    ChargeSearchInput,
+    ChargeSearchResult,
     ChargeSnapshot,
     ChargeStatus,
     Money,
     MutationAcknowledgement,
     NoticeDelivery,
     NoticeResourceKind,
-    OrderRef,
-    OrderSearchInput,
-    OrderSearchResult,
-    OrderSnapshot,
-    OrderSummary,
+    OneTimePaymentInput,
+    OneTimePaymentResult,
+    PaymentPageRef,
+    PaymentPageSnapshot,
     PaymentProvider,
     PaymentProviderMethod,
     ProviderNotice,
@@ -119,10 +124,12 @@ export {
     ChangeAmountInputSchema,
     ChargeInputSchema,
     ChargeRefSchema,
+    ChargeSearchInputSchema,
     MoneySchema,
     NoticeDeliverySchema,
-    OrderRefSchema,
-    OrderSearchInputSchema,
+    OneTimePaymentInputSchema,
+    oneTimePaymentInputSchemaFor,
+    PaymentPageRefSchema,
     PaymentProviderOptionsSchema,
     parseProviderInput,
     RefundInputSchema

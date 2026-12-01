@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
+import { UmamiPageviews } from '@/components/analytics/UmamiPageviews';
 import { BrowserGateBanner } from '@/components/BrowserGateBanner';
 import { DevtoolsGate } from '@/components/DevtoolsGate';
 import { AdminFeedbackHeadlessHost } from '@/components/feedback/AdminFeedbackHeadlessHost';
@@ -17,7 +18,7 @@ import { ToastProvider } from '@/components/ui/ToastProvider';
 import { validatedConfig } from '@/config/ia/validate';
 import { env, validateAdminEnv } from '@/env';
 import { useTranslations } from '@/hooks/use-translations';
-import { initPostHog } from '@/lib/analytics/posthog-client';
+import { initUmami } from '@/lib/analytics/umami-client';
 import { useSession } from '@/lib/auth-client';
 import { GlobalErrorBoundary } from '@/lib/error-boundaries';
 import { initSentry } from '@/lib/sentry';
@@ -29,8 +30,8 @@ validateAdminEnv();
 // Initialize Sentry for error tracking (only in production with valid DSN)
 initSentry();
 
-// Initialize PostHog analytics (only in production with valid VITE_POSTHOG_KEY)
-initPostHog();
+// Initialize Umami analytics (only in production with VITE_UMAMI_* configured)
+initUmami();
 
 import appCss from '../styles.css?url';
 
@@ -238,6 +239,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             </head>
             <body>
                 <DocumentTitle />
+                {/* HOS-2119: router-driven Umami pageviews; after DocumentTitle so the title is current. */}
+                <UmamiPageviews />
                 {/*
                  * SPEC-176 T-008 — Browser-gate banner. First visible child of
                  * the body so it sits above ALL admin content (including the

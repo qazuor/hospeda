@@ -55,7 +55,14 @@ const PROVIDER = {
     id: '22222222-2222-4222-8222-222222222222',
     slug: 'plomero-centro',
     name: 'Plomero Centro',
-    category: 'PLOMERIA' as const
+    categories: [
+        {
+            id: 'cat-plomeria',
+            slug: 'plomeria',
+            nameI18n: { es: 'Plomería', en: 'Plumbing', pt: 'Encanamento' },
+            groupSlug: 'instalaciones'
+        }
+    ]
 };
 
 const OTHER_PROVIDER = {
@@ -164,6 +171,27 @@ describe('BenefitUsagesPanel — what each list shows', () => {
         expect(mockListUsages).not.toHaveBeenCalled();
     });
 
+    it('shows every category of the provider as a badge, capped at 3 plus «+N» (HOS-919)', () => {
+        const many = {
+            ...PROVIDER,
+            categories: ['Plomería', 'Electricidad', 'Piletas', 'Pintura', 'Herrería'].map(
+                (es, i) => ({
+                    id: `cat-${i}`,
+                    slug: `cat-${i}`,
+                    nameI18n: { es, en: '', pt: '' },
+                    groupSlug: 'g'
+                })
+            )
+        };
+        renderPanel({ pending: [makeUsage({ hostTrade: many })], history: [] });
+
+        const badges = within(inbox()).getByRole('list', { name: 'Rubros' });
+        expect(within(badges).getAllByRole('listitem')).toHaveLength(4);
+        expect(within(badges).getByText('Piletas')).toBeInTheDocument();
+        expect(within(badges).queryByText('Pintura')).toBeNull();
+        expect(within(badges).getByText('+2')).toBeInTheDocument();
+    });
+
     it('names the provider on the row rather than showing its id', () => {
         renderPanel({ pending: [makeUsage()], history: [] });
 
@@ -206,10 +234,65 @@ describe('BenefitUsagesPanel — what each list shows', () => {
         expect(within(history()).getByText('Vencido')).toBeInTheDocument();
     });
 
-    it('surfaces a failed server read as an alert', () => {
+    it('surfaces a failed server read as an error with a retry, never as the empty state', () => {
         renderPanel({ pending: [], history: [], total: 0, loadFailed: true });
 
         expect(screen.getByRole('alert')).toHaveTextContent(/no pudimos cargar/i);
+        expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument();
+        // «No tenés usos pendientes» would be a false answer to a host whose lists did not load
+        expect(screen.queryByText(/no tenés usos pendientes/i)).not.toBeInTheDocument();
+    });
+
+    it('re-reads both lists on retry and leaves the error state once they load', async () => {
+        const user = userEvent.setup();
+        mockListPending.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [makeUsage()],
+                pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 }
+            }
+        });
+        renderPanel({ pending: [], history: [], total: 0, loadFailed: true });
+
+        await user.click(screen.getByRole('button', { name: /reintentar/i }));
+
+        expect(
+            await screen.findByRole('region', { name: /esperan tu confirmación/i })
+        ).toBeInTheDocument();
+        expect(mockListPending).toHaveBeenCalledTimes(1);
+        expect(mockListUsages).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the error state when the retry fails too', async () => {
+        const user = userEvent.setup();
+        mockListPending.mockResolvedValue({
+            ok: false,
+            error: { status: 500, code: 'INTERNAL_ERROR', message: 'boom' }
+        });
+        renderPanel({ pending: [], history: [], total: 0, loadFailed: true });
+
+        await user.click(screen.getByRole('button', { name: /reintentar/i }));
+
+        await waitFor(() => expect(mockListPending).toHaveBeenCalled());
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(screen.queryByText(/no tenés usos pendientes/i)).not.toBeInTheDocument();
+    });
+
+    it('shows how many usages wait on the host as a count pill in the inbox', () => {
+        renderPanel({
+            pending: [makeUsage({ id: 'a' }), makeUsage({ id: 'b' })],
+            history: []
+        });
+
+        expect(
+            within(inbox()).getByRole('img', { name: /pendientes de confirmar: 2/i })
+        ).toBeInTheDocument();
+    });
+
+    it('shows no count pill when nothing is pending', () => {
+        renderPanel({ pending: [], history: [makeUsage()] });
+
+        expect(within(inbox()).queryByRole('img')).not.toBeInTheDocument();
     });
 });
 

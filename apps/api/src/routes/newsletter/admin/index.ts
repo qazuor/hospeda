@@ -12,6 +12,7 @@
 
 import { createRouter } from '../../../utils/create-app';
 import {
+    adminCampaignAudienceCountRoute,
     adminCampaignErrorsRoute,
     adminCampaignMetricsRoute,
     adminCancelCampaignRoute,
@@ -19,10 +20,12 @@ import {
     adminDeleteCampaignRoute,
     adminGetCampaignRoute,
     adminListCampaignsRoute,
+    adminResolvePreviewCampaignRoute,
     adminSendCampaignRoute,
     adminTestSendCampaignRoute,
     adminUpdateCampaignRoute
 } from './campaigns';
+import { adminDynamicSourcesRoute } from './dynamic-sources';
 import { adminListSubscribersRoute, adminSubscribersStatsRoute } from './subscribers';
 import { adminSubscribersByPreferenceRoute } from './subscribers-by-preference';
 
@@ -35,6 +38,8 @@ import { adminSubscribersByPreferenceRoute } from './subscribers-by-preference';
  *    BEFORE `campaigns/{id}` so the action segments are not consumed as an id.
  */
 export const newsletterAdminRoutes = createRouter()
+    .route('/', adminDynamicSourcesRoute)
+    .route('/', adminResolvePreviewCampaignRoute)
     // ── Subscriber routes ──────────────────────────────────────────────────
     // /api/v1/admin/newsletter/subscribers/by-preference (most specific first — SPEC-155 T-007)
     .route('/', adminSubscribersByPreferenceRoute)
@@ -57,6 +62,8 @@ export const newsletterAdminRoutes = createRouter()
     .route('/', adminCancelCampaignRoute)
     // /api/v1/admin/newsletter/campaigns/:id/metrics
     .route('/', adminCampaignMetricsRoute)
+    // /api/v1/admin/newsletter/campaigns/:id/audience-count
+    .route('/', adminCampaignAudienceCountRoute)
     // /api/v1/admin/newsletter/campaigns/:id/errors
     .route('/', adminCampaignErrorsRoute)
 

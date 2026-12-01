@@ -171,6 +171,26 @@ describe('runAiQuestionsWeeklyDigest', () => {
         ]);
     });
 
+    it.each([
+        ['es', '[teléfono oculto]', '[email oculto]'],
+        ['en', '[phone hidden]', '[email hidden]'],
+        ['pt', '[telefone oculto]', '[e-mail oculto]']
+    ] as const)('shows %s labels instead of the raw redaction markers (HOS-2320)', async (locale, phoneLabel, emailLabel) => {
+        // Arrange
+        const deps = buildDeps({
+            rows: [row({ question: 'Call [REDACTED_PHONE] or [REDACTED_EMAIL]' })],
+            settings: { languageWeb: locale }
+        });
+
+        // Act
+        await runAiQuestionsWeeklyDigest({ now: NOW, deps });
+
+        // Assert
+        const questions = deps.send.mock.calls[0]?.[0].listings[0].questions;
+        expect(questions).toEqual([`Call ${phoneLabel} or ${emailLabel}`]);
+        expect(JSON.stringify(questions)).not.toContain('REDACTED');
+    });
+
     it('sends nothing on a manual re-run later in the same week (Tuesday)', async () => {
         // Arrange: a log that remembers what was sent, keyed like production.
         const sentKeys = new Set<string>();
@@ -225,6 +245,15 @@ describe('selection helpers', () => {
         const mine = digests.find((digest) => digest.ownerId === OWNER);
         expect(mine?.totalUnanswered).toBe(7);
         expect(mine?.listings[0]?.questions).toEqual(['q6', 'q5', 'q4', 'q3', 'q2']);
+    });
+
+    it('quotes the questions with phones and emails redacted (HOS-2075)', () => {
+        const { digests } = groupDigestRows({
+            rows: [row({ question: 'Llamenme al +54 9 3442 123456 o a juan@mail.com' })]
+        });
+
+        const quoted = digests[0]?.listings[0]?.questions[0];
+        expect(quoted).toBe('Llamenme al [REDACTED_PHONE] o a [REDACTED_EMAIL]');
     });
 
     it.each([

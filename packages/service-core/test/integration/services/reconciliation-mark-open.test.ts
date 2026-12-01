@@ -13,6 +13,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service';
 import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { noTouristVip } from './support/tourist-vip.ts';
 
 afterAll(closeServiceTestPool);
@@ -73,7 +74,7 @@ async function fixture() {
     const versionId = (
         await getServiceTestPool().query<{ id: string }>(
             "INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, 'accommodation', $2, true, true, 0, false) RETURNING id",
-            [planId, Math.floor(Math.random() * 1e8) + 1]
+            [planId, nextPlanVersionRank()]
         )
     ).rows[0]?.id;
     const optionId = (
@@ -426,7 +427,7 @@ describe('TEST:B3:14 S14 reconciliation marks', () => {
         ).rejects.toMatchObject({ reason: 'MARK_SUBJECT_REASON_MISMATCH' });
     });
 
-    it('hangs MOT:23 from an addon instance and rejects mismatched or missing subjects', async () => {
+    it('hangs MOT:23, MOT:5 and MOT:20 from an addon instance and rejects mismatched or missing subjects', async () => {
         const { userId } = await fixture();
         const addonId = (
             await getServiceTestPool().query<{ id: string }>(
@@ -470,14 +471,42 @@ describe('TEST:B3:14 S14 reconciliation marks', () => {
                 correlationId: mismatchCorrelationId
             })
         ).rejects.toMatchObject({ reason: 'MARK_SUBJECT_REASON_MISMATCH' });
+        // HOS-2179: an addon instance also carries MOT:5 (AC-8) and MOT:20 (AC-11), and
+        // MOT:17 since HOS-2391 (a chargeback on the payment that activated it)...
+        for (const reason of ['DIVERGENCIA_DE_MONTO', 'COBRO_DUPLICADO', 'CONTRACARGO'] as const) {
+            const opened = await openReconciliationMark({
+                subject: { kind: 'ADDON_INSTANCE', addonInstanceId },
+                reason,
+                actor: actor(userId),
+                correlationId: crypto.randomUUID()
+            });
+            expect(opened.mark).toMatchObject({ addonInstanceId, reason, liftedAt: null });
+        }
+        // ...and nothing else.
         await expect(
             openReconciliationMark({
                 subject: { kind: 'ADDON_INSTANCE', addonInstanceId },
-                reason: 'DIVERGENCIA_DE_MONTO',
+                reason: 'REEMBOLSO_FUERA_DEL_FLUJO',
                 actor: actor(userId),
                 correlationId: crypto.randomUUID()
             })
         ).rejects.toMatchObject({ reason: 'MARK_SUBJECT_REASON_MISMATCH' });
+        // The CHECK holds the same rule below the service.
+        await expect(
+            getServiceTestPool().query(
+                "INSERT INTO reconciliation_mark (addon_instance_id, reason) VALUES ($1, 'REEMBOLSO_FUERA_DEL_FLUJO')",
+                [addonInstanceId]
+            )
+        ).rejects.toMatchObject({
+            code: '23514',
+            constraint: 'ck_reconciliation_mark_instance_reasons'
+        });
+        await expect(
+            getServiceTestPool().query(
+                "INSERT INTO reconciliation_mark (subscription_id, reason) VALUES ($1, 'ORDEN_PAGADA_SIN_INSTANCIA')",
+                [crypto.randomUUID()]
+            )
+        ).rejects.toMatchObject({ code: '23514' });
         await expect(
             openReconciliationMark({
                 subject: { kind: 'SUBSCRIPTION', subscriptionId },

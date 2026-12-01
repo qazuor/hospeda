@@ -9,6 +9,7 @@ import {
     ensureDeadlineVersion,
     type FakeWorld,
     recordCreditedCycle,
+    runCron,
     WEB_URL
 } from '../../fixtures/arrears-cycle.ts';
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
@@ -21,8 +22,9 @@ import {
     monthlyOptionForSlug,
     openSignupCheckout
 } from '../../fixtures/signup-checkout.ts';
+import { describeSweepCandidates } from '../../fixtures/sweep-candidates.ts';
 
-test.describe('TEST:B13a:6 TEST:B13a:7 Mi Suscripción notices @p0 @billing @clock', () => {
+test.describe('TEST:B13a:6 TEST:B8b:14 TEST:B13a:7 Mi Suscripción notices @p0 @billing @clock', () => {
     test.describe.configure({ mode: 'serial' });
     test.setTimeout(300_000);
     let world: FakeWorld | null = null;
@@ -34,6 +36,7 @@ test.describe('TEST:B13a:6 TEST:B13a:7 Mi Suscripción notices @p0 @billing @clo
         const clock = createAdjustableClock({ start: new Date() });
         const fakeServer = await startE2eFakeProvider({
             provider: new FakePaymentProvider({
+                allowLocalHttpReturnUrl: true,
                 clock,
                 idNamespace: randomUUID(),
                 honestAbout: [
@@ -65,7 +68,9 @@ test.describe('TEST:B13a:6 TEST:B13a:7 Mi Suscripción notices @p0 @billing @clo
         }
     });
 
-    test('TEST:B13a:6 shows the literal AU notice and no plan-change control', async ({ page }) => {
+    test('TEST:B13a:6 TEST:B8b:14 offers changing an ACTIVE plan with the original notices intact', async ({
+        page
+    }) => {
         if (!world) throw new Error('Expected fake provider world.');
         const subscriber = await createSubscriber();
         userIds.push(subscriber.user.id, subscriber.admin.id);
@@ -86,25 +91,42 @@ test.describe('TEST:B13a:6 TEST:B13a:7 Mi Suscripción notices @p0 @billing @clo
             subscriptionId,
             authorizationId
         });
+        // The provider advanced its calendar after the credited cycle. The real
+        // reconciliation sweep copies that date into the subscription row.
+        const nextChargeAt = (
+            await world.fakeServer.provider.readAuthorization({
+                authorizationId
+            })
+        ).snapshot.nextChargeAt;
+        if (!nextChargeAt) throw new Error('Expected a future provider charge after the cycle.');
+        const sweep = await runCron({
+            jobName: 'billing-reconciliation-sweep',
+            adminCookie: subscriber.admin.sessionCookie
+        });
+        expect(sweep.success, JSON.stringify(await describeSweepCandidates())).toBe(true);
+        const synced = await execSQL<{ next_charge_at: Date | null }>(
+            'SELECT next_charge_at FROM subscription WHERE id = $1',
+            [subscriptionId]
+        );
+        expect(synced[0]?.next_charge_at?.toISOString()).toBe(nextChargeAt);
 
         await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
         const subscription = page.locator(
-            `article[data-testid="my-subscription"][data-subscription-id="${subscriptionId}"]`
+            `[data-testid="my-subscription"][data-subscription-id="${subscriptionId}"]`
         );
         await expect(subscription).toContainText('Básico');
         await expect(subscription).toContainText('Alojamiento');
         await expect(subscription.getByTestId('my-subscription-price')).toContainText('por mes');
-        const notice = subscription.getByTestId('my-subscription-plan-change-unavailable');
-        await expect(notice).toBeVisible();
-        await expect(notice).toHaveText(
-            'Todavía no se puede cambiar de plan: date de baja al fin del período y volvé a suscribirte.'
-        );
-        await expect(subscription.getByRole('button', { name: /cambiar (de )?plan/i })).toHaveCount(
-            0
-        );
-        await expect(subscription.getByRole('link', { name: /cambiar (de )?plan/i })).toHaveCount(
-            0
-        );
+        await expect(subscription.getByRole('button', { name: /cambiar de plan/i })).toBeVisible();
+        // The kit PlanSummary shows the status as a StatusPill beside the plan
+        // name, not as a body line; the paragraph lines must still be exactly
+        // the original ones, with no extra notice.
+        await expect(subscription).toContainText('Activa');
+        await expect(subscription.locator('p')).toHaveText([
+            'Alojamiento',
+            /por mes/,
+            /Próximo cobro:/
+        ]);
     });
 
     test('TEST:B13a:7 shows a deferred balance with its condition until it closes', async ({
@@ -147,9 +169,9 @@ test.describe('TEST:B13a:6 TEST:B13a:7 Mi Suscripción notices @p0 @billing @clo
         courtesyGrantIds.push(courtesyGrantId);
 
         await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
-        const section = page.locator('section[aria-label="Tus suscripciones"]');
+        const section = page.getByRole('region', { name: 'Tus suscripciones', exact: true });
         const courtesy = section.locator(
-            `article[data-testid="my-subscription-deferred-courtesy"][data-courtesy-grant-id="${courtesyGrantId}"]`
+            `[data-testid="my-subscription-deferred-courtesy"][data-courtesy-grant-id="${courtesyGrantId}"]`
         );
         await expect(courtesy).toBeVisible();
         await expect(courtesy).toContainText('Alojamiento');

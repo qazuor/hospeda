@@ -2,8 +2,8 @@ import { type PricingSituationResponse, PublicationStatusEnum } from '@repo/sche
 import { describe, expect, it } from 'vitest';
 import {
     hasBillingUnpublishedListing,
-    PLAN_CHANGE_UNAVAILABLE_KEY,
-    PRICING_PLAN_CHANGE_NOTICE,
+    isGrantedPlan,
+    PRICING_PLAN_CHANGE_OFFER,
     resolvePlanCardCta,
     resolvePlanCardTrialOffer
 } from '../../../src/lib/billing/pricing-situation';
@@ -47,7 +47,7 @@ describe('TEST:1621:5 pricing card CTA situation resolver', () => {
         });
         expect(result.kind).toBe('current');
         if (result.kind === 'current')
-            expect(result.showsPlanChangeNotice).toBe(status === 'ACTIVE');
+            expect(result.changeOptions).toEqual(status === 'ACTIVE' ? ['annual-a'] : []);
     });
 
     it('TEST:1735:14 offers all checkout options during a pending authorization', () => {
@@ -93,7 +93,10 @@ describe('TEST:1621:5 pricing card CTA situation resolver', () => {
             planVersionId: 'version-a',
             billingOptionId: 'monthly-a'
         };
-        expect(resolve(active, 'version-b').kind).toBe('planChangeUnavailable');
+        expect(resolve(active, 'version-b')).toEqual({
+            kind: 'planChange',
+            optionIds: ['annual-a']
+        });
         const mismatchedCard = resolvePlanCardCta({
             locale: 'es',
             vertical: 'accommodation',
@@ -103,7 +106,7 @@ describe('TEST:1621:5 pricing card CTA situation resolver', () => {
             },
             result: { ok: true, data: active }
         });
-        expect(mismatchedCard.kind).toBe('planChangeUnavailable');
+        expect(mismatchedCard).toEqual({ kind: 'none' });
     });
 
     it('builds monthly and annual checkout links from their exact option ids', () => {
@@ -148,13 +151,19 @@ describe('TEST:1621:5 pricing card CTA situation resolver', () => {
         ).toBe('none');
     });
 
-    it('shows the AU notice only for ACTIVE', () => {
+    it('TEST:B8b:14 offers changes only for ACTIVE', () => {
         expect(
-            Object.entries(PRICING_PLAN_CHANGE_NOTICE)
+            Object.entries(PRICING_PLAN_CHANGE_OFFER)
                 .filter(([, value]) => value)
                 .map(([key]) => key)
         ).toEqual(['ACTIVE']);
-        expect(PLAN_CHANGE_UNAVAILABLE_KEY).toBe('account.subscription.mine.planChangeUnavailable');
+        const grace: PricingSituationResponse = {
+            situation: 'SUBSCRIBED',
+            status: 'GRACE_PERIOD',
+            planVersionId: 'version-a',
+            billingOptionId: 'monthly-a'
+        };
+        expect(resolve(grace, 'version-b')).toEqual({ kind: 'none' });
     });
 });
 
@@ -188,6 +197,7 @@ describe('TEST:1758:2 HOS-1967 pricing card trial offer', () => {
             CHECKOUT: false,
             SUBSCRIBED: false,
             COVERED: false,
+            GRANTED: false,
             NO_PLANS: false,
             TOURIST_VIP_INHERITED: false
         };
@@ -208,6 +218,45 @@ describe('TEST:1758:2 HOS-1967 pricing card trial offer', () => {
                 eligible
             );
         }
+    });
+});
+
+describe('HOS-2665 GRANTED pricing card CTA', () => {
+    const granted: PricingSituationResponse = {
+        situation: 'GRANTED',
+        planId: 'plan-a',
+        planVersionId: 'older-floor',
+        planName: 'Turista VIP',
+        since: '2026-11-01T10:00:00.000Z'
+    };
+    const cta = (planId: string | undefined, planVersionId = 'version-a') =>
+        resolvePlanCardCta({
+            locale: 'es',
+            vertical: 'tourist',
+            plan: { planId, planVersionId, billingOptions: plan.billingOptions },
+            result: { ok: true, data: granted }
+        });
+
+    it('marks the granted plan as granted, never as a checkout', () => {
+        expect(cta('plan-a')).toEqual({ kind: 'granted' });
+    });
+
+    it('offers nothing on any other card, as COVERED did', () => {
+        expect(cta('plan-b')).toEqual({ kind: 'none' });
+    });
+
+    it('falls back to the floor version when the card carries no plan id', () => {
+        expect(cta(undefined, 'older-floor')).toEqual({ kind: 'granted' });
+        expect(cta(undefined, 'version-a')).toEqual({ kind: 'none' });
+    });
+
+    it('prefers the plan id over the version: a newer catalog version is still the granted plan', () => {
+        expect(
+            isGrantedPlan({
+                plan: { planId: 'plan-a', planVersionId: 'current-version' },
+                granted: granted as Extract<PricingSituationResponse, { situation: 'GRANTED' }>
+            })
+        ).toBe(true);
     });
 });
 

@@ -289,7 +289,7 @@ export function applyCacheHeaders({
  * header argues against: it has to be remembered in 18 places, and the one that
  * forgets is silent. So the call lives inside the COMPONENTS that draw the
  * failure state (`components/shared/feedback/ErrorBanner.astro` and
- * `components/ErrorBanner.astro`'s `error` variant). An `.astro` component's
+ * `components/shared/feedback/ErrorBanner.astro`). An `.astro` component's
  * frontmatter runs when, and only when, the component is actually rendered, so
  * "this response shows an error" and "this response is marked degraded" become
  * the same event. A page cannot render the banner and forget the mark, because
@@ -311,6 +311,32 @@ export function applyCacheHeaders({
  */
 export function markResponseDegraded({ locals }: { readonly locals: App.Locals }): void {
     locals.responseDegraded = true;
+}
+
+/**
+ * Mark the response degraded when any public API read it rendered came back
+ * flagged `degraded` (HOS-2009): the API answered 2xx with `Cache-Control:
+ * no-store`, meaning the owner's effective set could not be resolved and paid
+ * sections were withheld. Caching that HTML at the edge would present a
+ * transient failure as "this owner did not pay" until the TTL expired.
+ *
+ * Distinguishes "failed to resolve" (flagged) from "resolved: not entitled"
+ * (a normal, cacheable answer). Depends only on the API response, never on the
+ * visitor, so the page stays session-blind.
+ *
+ * @param params.locals - `Astro.locals` for the current request.
+ * @param params.results - The API results the page renders.
+ */
+export function markResponseDegradedFromApi({
+    locals,
+    results
+}: {
+    readonly locals: App.Locals;
+    readonly results: ReadonlyArray<{ readonly ok: boolean; readonly degraded?: true }>;
+}): void {
+    if (results.some((result) => result.ok && result.degraded === true)) {
+        markResponseDegraded({ locals });
+    }
 }
 
 /**

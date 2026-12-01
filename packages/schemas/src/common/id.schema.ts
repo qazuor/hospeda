@@ -61,6 +61,16 @@ export type PoiCategoryIdType = z.infer<typeof PoiCategoryIdSchema>;
 export const HostTradeIdSchema = BaseIdSchema;
 export type HostTradeIdType = z.infer<typeof HostTradeIdSchema>;
 
+export const HostTradeCategoryIdSchema = BaseIdSchema;
+export type HostTradeCategoryIdType = z.infer<typeof HostTradeCategoryIdSchema>;
+
+export const HostTradeCategoryGroupIdSchema = BaseIdSchema;
+export type HostTradeCategoryGroupIdType = z.infer<typeof HostTradeCategoryGroupIdSchema>;
+
+/** Id of a row in `partner_types`, the admin-managed partner type catalog (HOS-2336). */
+export const PartnerTypeIdSchema = BaseIdSchema;
+export type PartnerTypeIdType = z.infer<typeof PartnerTypeIdSchema>;
+
 /**
  * Id of a row in `partners` — the alliance/sponsor directory.
  *
@@ -285,3 +295,6 @@ export type AccommodationCalendarSyncIdType = z.infer<typeof AccommodationCalend
 // === Redirectable QR codes (HOS-981) ===
 export const QrCodeIdSchema = BaseIdSchema;
 export type QrCodeIdType = z.infer<typeof QrCodeIdSchema>;
+/** QR-code tag catalog (HOS-2679). */
+export const QrCodeTagIdSchema = BaseIdSchema;
+export type QrCodeTagIdType = z.infer<typeof QrCodeTagIdSchema>;

@@ -15,14 +15,16 @@ const profileCompletion = readFileSync(
 );
 
 const profileEdit = readFileSync(
-    resolve(__dirname, '../../../src/components/account/ProfileEditPersonalSection.tsx'),
+    resolve(__dirname, '../../../src/components/account/ProfileEditIdentitySection.tsx'),
     'utf8'
 );
 
 function birthDateBlock(src: string): string {
     // Pull the JSX block that starts at `id="(pc-)?birthDate"` and runs
     // through the closing tag so the assertions live near the input.
-    const match = src.match(/id=(?:"pc-birthDate"|"birthDate")[\s\S]*?\/>/);
+    const match = src.match(
+        /id=(?:"pc-birthDate"|"birthDate")[\s\S]*?\/>|name="birthDate"[\s\S]*?\/>/
+    );
     return match?.[0] ?? '';
 }
 
@@ -33,8 +35,10 @@ describe('birth-date input (SPEC-113 dd/mm/yyyy hint)', () => {
         // birth-date input from type="date" (with lang="es-AR") to type="text"
         // with a dd/mm/yyyy mask. The lang attribute is no longer needed or present;
         // assert the text-mask approach instead.
-        const block = birthDateBlock(profileCompletion);
-        expect(block).toContain('type="text"');
+        // The input is now a kit TextInput inside a kit Field whose id is `pc-birthDate`.
+        expect(profileCompletion).toContain("idParts={{ prefix: 'pc', name: 'birthDate' }}");
+        expect(profileCompletion).toContain('onChange(maskBirthDate(e.target.value))');
+        expect(profileCompletion).not.toMatch(/<TextInput[^>]*type="date"/);
     });
 
     it('ProfileCompletion hint mentions dd/mm/yyyy', () => {
@@ -47,6 +51,12 @@ describe('birth-date input (SPEC-113 dd/mm/yyyy hint)', () => {
     });
 
     it('ProfileEdit hint mentions dd/mm/yyyy', () => {
-        expect(profileEdit).toContain('dd/mm/yyyy');
+        // The copy lives in the catalog; the section reads it through this key.
+        expect(profileEdit).toContain('account.editProfile.fields.birthDateHint');
+        const es = readFileSync(
+            resolve(__dirname, '../../../../../packages/i18n/src/locales/es/account.json'),
+            'utf8'
+        );
+        expect(es).toMatch(/"birthDateHint": "[^"]*dd\/mm\/yyyy/);
     });
 });

@@ -84,6 +84,10 @@ export {
     resolveGrantValues,
     selectGrantForVertical
 } from './effective-set/grant-ratchet';
+export {
+    type EffectiveLimitBreakdown,
+    resolveEffectiveLimitBreakdown
+} from './effective-set/limit-breakdown';
 export { hasLiveNonTrialTitle, selectPlegableSources } from './effective-set/plegable';
 export {
     type ResolvedEffectiveSet,
@@ -126,6 +130,7 @@ export type {
     EffectiveSetCodec,
     RedisLike
 } from './effective-set-cache/types';
+export * from './featured/index';
 export { resolveBusinessLinesChange } from './listing-sections/business-lines-change';
 export {
     type ResolvedListingSection,

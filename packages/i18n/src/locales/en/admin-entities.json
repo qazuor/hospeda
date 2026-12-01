@@ -112,6 +112,12 @@
             "plural": "Security log",
             "description": "Authentication events: login failures, lockouts, and access denied"
         },
+        "mcpActivity": {
+            "singular": "Assistant use",
+            "plural": "AI assistant activity",
+            "description": "Every AI assistant (MCP) call made on behalf of a user",
+            "coverageNote": "Calls stopped by the rate limit, calls that fail before reaching the tool and calls whose record is lost while saving are not recorded."
+        },
         "hostTrade": {
             "singular": "Trade",
             "plural": "Trades",
@@ -338,6 +344,16 @@
             "actor": "Actor",
             "target": "Target",
             "message": "Detail"
+        },
+        "mcpActivity": {
+            "loggedAt": "Date/Time",
+            "user": "User",
+            "tool": "Tool",
+            "access": "Type",
+            "outcome": "Result",
+            "errorCode": "Error code",
+            "client": "Assistant",
+            "target": "Target"
         }
     },
     "actions": {
@@ -998,7 +1014,9 @@
             "actions": "Actions"
         },
         "actions": {
-            "handle": "Handle"
+            "handle": "Handle",
+            "createProvider": "Create provider",
+            "creatingProvider": "Creating..."
         },
         "handle": {
             "title": "Handle lead",
@@ -1012,12 +1030,32 @@
             "submit": "Confirm",
             "submitting": "Saving...",
             "successApproved": "Lead approved successfully.",
-            "successRejected": "Lead rejected."
+            "successRejected": "Lead rejected.",
+            "categoriesLabel": "Chosen categories",
+            "categoryState": {
+                "inactive": "Inactive",
+                "deleted": "Deleted",
+                "missing": "Does not exist"
+            },
+            "categoriesNote": "If no category is active, the provider is not created.",
+            "catalogUnavailable": "Could not load the catalog",
+            "warningNoActiveCategory": "Lead approved, but the provider was not created: none of its categories is active. Reactivate a category and press \"Create provider\".",
+            "warningLegacy": "Lead approved, but the provider was not created: the lead lacks the data to create it automatically."
         },
         "pagination": {
             "prev": "Previous",
             "next": "Next",
             "info": "Page {{page}} of {{totalPages}} · {{total}} leads"
+        },
+        "badge": {
+            "providerNotCreated": "Provider not created"
+        },
+        "provision": {
+            "success": "Provider created",
+            "alreadyExists": "The provider already exists",
+            "error": "Could not create the provider. Please try again.",
+            "stillNoCategory": "The provider is still not created: none of the chosen categories is active. Reactivate one and try again.",
+            "missingData": "The provider cannot be created automatically: the lead is missing data."
         }
     },
     "hostTrade": {
@@ -1075,6 +1113,76 @@
         "errorTitle": "The account could not be closed",
         "stateChanged": "The account changed since you opened this confirmation and was not closed. We checked again what it still has."
     },
+    "partnerBillingSetup": {
+        "title": "Partner plan and payment",
+        "state": "No manual subscription is configured.",
+        "configure": "Configure plan and payment",
+        "planLabel": "Plan",
+        "reasonLabel": "Reason",
+        "review": "Review",
+        "confirmationTitle": "This will create a manual payment subscription pending authorization and its first installment.",
+        "partner": "Partner",
+        "owner": "Owner",
+        "amount": "Amount",
+        "method": "Method",
+        "manual": "Manual",
+        "confirm": "Confirm",
+        "back": "Back",
+        "cancel": "Cancel",
+        "previewError": "Plan options could not be loaded.",
+        "loading": "Loading plan options…",
+        "readError": "The Partner's manual subscription could not be loaded.",
+        "registerError": "The payment could not be registered. Check the installment and try again.",
+        "configured": "Manual subscription",
+        "noOpenInstallments": "There are no open installments to register.",
+        "registerPayment": "Register payment",
+        "paymentNote": "Optional internal note",
+        "cycle": {
+            "monthly": "monthly",
+            "quarterly": "quarterly",
+            "semiannual": "semiannual",
+            "annual": "annual"
+        },
+        "errors": {
+            "forbidden": "You do not have permission to configure the plan and payment.",
+            "partnerWithoutOwner": "This Partner does not have an owner yet.",
+            "commitmentTaken": "The owner already has an incompatible subscription.",
+            "planNotForSale": "This plan is no longer available for sale.",
+            "generic": "The plan and payment could not be configured.",
+            "paymentMethodNotAccepted": "The plan does not accept that payment method.",
+            "providerRejected": "Mercado Pago rejected the authorization. Check the plan and try again.",
+            "providerUnavailable": "Mercado Pago is unavailable right now. Try again in a minute."
+        },
+        "methodChoice": "Payment method",
+        "card": "Card (Mercado Pago subscription)",
+        "confirmationTitleCard": "You are about to create a card subscription awaiting authorization. The Mercado Pago link is generated for the owner to authorize it.",
+        "linkTitle": "Mercado Pago authorization link",
+        "linkHelp": "Share it with the Partner owner. It is single use, tied to this subscription, and stops working when the signup window closes.",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "close": "Close"
+    },
+    "partnerPresenceModeration": {
+        "title": "Public presence",
+        "state": {
+            "visible": "Visible if the partner's plan includes it",
+            "moderated": "Moderated: the page and carousel do not show it"
+        },
+        "actions": {
+            "moderate": "Moderate presence",
+            "lift": "Lift moderation"
+        },
+        "dialog": {
+            "reasonLabel": "Reason",
+            "reasonHelp": "Recorded under your user. It does not affect the partner's billing.",
+            "confirm": "Confirm",
+            "cancel": "Cancel"
+        },
+        "errors": {
+            "title": "Could not apply moderation",
+            "alreadyApplied": "The presence was already in that state. Reload the page."
+        }
+    },
     "listingModeration": {
         "title": "Listing moderation",
         "statusLabel": "Status",
@@ -1109,7 +1217,8 @@
                 "title": "Take the listing down",
                 "description": "You are taking \"{name}\" down. The listing leaves the public site until you lift the moderation.",
                 "ownerNotice": "The owner gets a notice with the reason. They can view, edit and delete it, but not publish it.",
-                "featured": "If it has recurring featured placements, they keep being charged until the owner cancels them."
+                "recurringIntro": "Recurring featured placements on this listing:",
+                "recurringChargeNotice": "The owner keeps being charged until they cancel them. The notice to the owner offers cancellation."
             },
             "lift": {
                 "title": "Lift the moderation",
@@ -1143,5 +1252,174 @@
                 "closeFixRequest": "The listing has no open fix request."
             }
         }
+    },
+    "fixRequestList": {
+        "title": "Pending fixes",
+        "intro": "Open fix requests. The listing stays visible until you take it down. Oldest first.",
+        "filters": {
+            "vertical": "Vertical",
+            "verticalAll": "All",
+            "ownerReported": "Owner notice",
+            "ownerReportedAll": "All",
+            "ownerReportedYes": "Reported it fixed",
+            "ownerReportedNo": "No notice",
+            "overdue": "Only past the suggested date"
+        },
+        "columns": {
+            "listing": "Listing",
+            "vertical": "Vertical",
+            "status": "Status",
+            "reason": "Reason",
+            "openedAt": "Opened",
+            "suggestedDate": "Suggested date",
+            "ownerReported": "Owner notice",
+            "actions": "Actions"
+        },
+        "openedToday": "today",
+        "age_one": "{{count}} day ago",
+        "age_other": "{{count}} days ago",
+        "noSuggestedDate": "No date",
+        "overdue": "Overdue",
+        "ownerReportedAt": "Reported on {date}",
+        "ownerNotReported": "No notice",
+        "viewListing": "View listing",
+        "moderate": "Moderate",
+        "hideModerate": "Close",
+        "empty": "There are no open fix requests with these filters.",
+        "loading": "Loading requests…",
+        "error": "Could not load the fix requests. Reload the page.",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {totalPages}"
+    },
+    "partnerApplicationPanel": {
+        "title": "Partner applications",
+        "intro": "Review Partner applications. Pending applications do not expire; overdue ones are marked for visibility.",
+        "views": "Application views",
+        "pending": "Pending",
+        "approvedUnclaimed": "Approved unclaimed",
+        "rejectedWaiting": "Rejected with waiting period",
+        "columns": {
+            "email": "Email",
+            "received": "Received",
+            "status": "Status",
+            "actions": "Actions",
+            "partner": "Partner",
+            "approved": "Approved",
+            "claim": "Claim",
+            "rejected": "Rejected",
+            "waitEnds": "Waiting period ends"
+        },
+        "status": {
+            "pending": "Pending"
+        },
+        "overdue": "Overdue",
+        "unclaimed": "Unclaimed",
+        "actions": {
+            "approve": "Approve",
+            "reject": "Reject",
+            "cancelWait": "Cancel waiting period"
+        },
+        "dialogs": {
+            "approve": {
+                "title": "Approve application",
+                "confirm": "Approve"
+            },
+            "reject": {
+                "title": "Reject application",
+                "confirm": "Reject"
+            },
+            "cancelWait": {
+                "title": "Cancel waiting period",
+                "confirm": "Cancel waiting period"
+            },
+            "partnerName": "Partner name",
+            "partnerType": "Partner type",
+            "reason": "Reason",
+            "cancel": "Back"
+        },
+        "errors": {
+            "action": "The action could not be completed. Try again."
+        },
+        "empty": "There are no applications in this view.",
+        "loading": "Loading applications…",
+        "error": "Could not load applications. Reload the page.",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {totalPages}"
+    },
+    "partnerEmptyPresence": {
+        "title": "Empty the Partner presence",
+        "description": "At its owner's request, as part of the manual account closure. This is not moderation.",
+        "action": "Empty presence",
+        "dialog": {
+            "title": "Empty the presence of {name}",
+            "deletes": "The presence content of {name} is deleted: the logo, the description, the website, the social links and the contact details, and the logo files stored in our external storage. This content is deleted and does not come back.",
+            "pending": "Anything the Partner had submitted and was still awaiting review is deleted too.",
+            "untouched": "The Partner, its billing and its application are not touched.",
+            "reasonLabel": "Why",
+            "reasonHelp": "It is recorded, together with who emptied it and which Partner it was.",
+            "cancel": "Cancel",
+            "confirm": "Empty the presence",
+            "confirming": "Emptying…"
+        },
+        "successTitle": "Presence emptied",
+        "successMessage": "The content of {name} was deleted and does not come back.",
+        "errors": {
+            "title": "The presence could not be emptied",
+            "alreadyEmpty": "The presence no longer has content. Reload the page.",
+            "stateChanged": "The content changed since you opened this confirmation and nothing was emptied. Close it and open it again.",
+            "storage": "We could not delete the files from external storage. Nothing was emptied: try again in a few minutes.",
+            "forbidden": "You cannot empty the presence of a Partner that is yours: another team account with the permission does it."
+        }
+    },
+    "locationException": {
+        "title": "Location exception",
+        "none": "This listing has no location exception.",
+        "inForce": "Exception in force",
+        "by": "Granted by {name}",
+        "byUnknown": "Granted by an unidentified user",
+        "at": "on {date}",
+        "reasonLabel": "Reason",
+        "revoke": "Remove exception",
+        "grant": "Grant exception",
+        "historyTitle": "History",
+        "historyEmpty": "No events yet.",
+        "loading": "Loading...",
+        "loadError": "The exception could not be loaded.",
+        "actions": {
+            "REQUESTED": "Requested",
+            "APPROVED": "Approved",
+            "REJECTED": "Rejected",
+            "GRANTED": "Granted",
+            "REVOKED": "Removed",
+            "SUPERSEDED": "Superseded"
+        },
+        "supersededReasons": {
+            "ADDRESS_CHANGED": "The listing's address changed.",
+            "GRANTED_DIRECTLY": "The exception was granted directly.",
+            "NOT_NEEDED": "The listing no longer collides with another published listing of the owner."
+        },
+        "system": "System",
+        "revokeDialog": {
+            "title": "Remove the exception",
+            "description": "The listing can no longer share its address. If it is published and another listing of the same owner holds that address, it cannot be removed.",
+            "reasonLabel": "Reason (optional, 10 to 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Remove exception"
+        },
+        "grantDialog": {
+            "title": "Grant the exception",
+            "description": "The listing will be able to share its address with others. It is recorded under your user.",
+            "reasonLabel": "Reason (10 to 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Grant"
+        },
+        "reasonInvalid": "The reason must be between 10 and 500 characters.",
+        "revoked": "Exception removed.",
+        "granted": "Exception granted.",
+        "revokeConflict": "It cannot be removed: the listing is published and another published listing of the same owner holds the same address.",
+        "revokeConflictLink": "View the colliding listing",
+        "genericError": "The action could not be completed."
     }
 }

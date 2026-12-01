@@ -7,5 +7,8 @@ export default defineConfig({
     splitting: false,
     sourcemap: true,
     clean: true,
-    external: ['react']
+    external: ['react'],
+    // `@repo/analytics` and `@repo/config` ship ESM only; bundling them keeps the CJS output
+    // loadable (only the brand-contact constants survive tree-shaking from config).
+    noExternal: ['@repo/analytics', '@repo/config']
 });

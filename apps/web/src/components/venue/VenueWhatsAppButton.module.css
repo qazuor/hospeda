@@ -1,0 +1,24 @@
+/**
+ * VenueWhatsAppButton.module.css (HOS-2256, HOS-2533)
+ *
+ * Geometry comes from the shared `.btn-gradient` classes; this module only
+ * restores the WhatsApp brand colours: the brand green with DARK ink on top
+ * (HOS-314: white on that green is 1.98:1, below WCAG AA), theme-invariant.
+ */
+
+.whatsapp {
+    background-image: none;
+    background-color: var(--channel-whatsapp);
+    color: var(--channel-whatsapp-foreground);
+    box-shadow: none;
+}
+
+/* An explicit darker green, not `opacity`: fading dims ink and fill together
+   and cannot preserve the contrast ratio. */
+.whatsapp:hover {
+    background-color: var(--channel-whatsapp-hover);
+}
+
+.whatsapp[aria-disabled="true"] {
+    cursor: progress;
+}

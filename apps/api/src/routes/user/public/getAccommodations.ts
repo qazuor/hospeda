@@ -22,12 +22,9 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { createGuestActor } from '../../../utils/actor';
-import {
-    filterPublicPaidFieldsForOwner,
-    resolvePublicFieldGrants
-} from '../../../utils/entitlement-filter';
 import { apiLogger } from '../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
+import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
 import { createPublicListRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -55,7 +52,7 @@ export const publicGetUserAccommodationsRoute = createPublicListRoute({
         id: z.string().uuid()
     },
     responseSchema: AccommodationPublicSchema,
-    handler: async (_ctx: Context, params: Record<string, unknown>, _body, query) => {
+    handler: async (ctx: Context, params: Record<string, unknown>, _body, query) => {
         const ownerId = params.id as string;
         const { page, pageSize } = extractPaginationParams(query ?? {});
 
@@ -99,8 +96,10 @@ export const publicGetUserAccommodationsRoute = createPublicListRoute({
 
         // Apply the owner-effective paid-field grants to the returned page.
         const rawItems = result.data?.items ?? [];
-        const grants = await resolvePublicFieldGrants(rawItems.map((item) => item.ownerId));
-        const items = rawItems.map((item) => filterPublicPaidFieldsForOwner(item, grants));
+        const items = await projectPublicAccommodations({
+            listings: rawItems,
+            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        });
 
         return {
             items,

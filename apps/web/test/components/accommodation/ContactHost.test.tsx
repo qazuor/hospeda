@@ -16,6 +16,7 @@ import { buildAuthSnapshot } from '../../helpers/auth-session';
 vi.mock('../../../src/lib/i18n', () => ({
     createTranslations: (_locale: string) => ({
         t: (_key: string, fallback?: string, params?: Record<string, unknown>) => {
+            if (_key === 'conversations.form.charCount') return `${params?.current}/${params?.max}`;
             if (params && fallback) {
                 return Object.entries(params).reduce(
                     (acc, [k, v]) => acc.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v)),
@@ -46,7 +47,7 @@ vi.mock('../../../src/components/shared/feedback/LoadingButton.module.css', () =
 
 const trackEventSpy = vi.fn();
 
-vi.mock('../../../src/lib/analytics/posthog-client', () => ({
+vi.mock('../../../src/lib/analytics/umami-client', () => ({
     trackEvent: (...args: unknown[]) => trackEventSpy(...args)
 }));
 
@@ -216,7 +217,7 @@ describe('ContactHost', () => {
     // -------------------------------------------------------------------------
 
     describe('character counter', () => {
-        it('shows character counter on message field', () => {
+        it('describes the message length only from 90% of the limit', () => {
             render(
                 <ContactHost
                     accommodation={ACTIVE_ACCOMMODATION}
@@ -224,8 +225,13 @@ describe('ContactHost', () => {
                 />
             );
             // The char count span has aria-live="polite"
-            const counter = document.querySelector('[aria-live="polite"]');
-            expect(counter).toBeInTheDocument();
+            const message = screen.getByRole('textbox', { name: /message/i });
+            fireEvent.change(message, { target: { value: 'a'.repeat(4499) } });
+            expect(message).not.toHaveAccessibleDescription();
+            expect(screen.queryByText(/4499\/5000/)).not.toBeInTheDocument();
+
+            fireEvent.change(message, { target: { value: 'a'.repeat(4500) } });
+            expect(message).toHaveAccessibleDescription(/4500\/5000/);
         });
 
         it('disables submit button when message exceeds 5000 characters', () => {
@@ -586,7 +592,9 @@ describe('ContactHost', () => {
             });
 
             await waitFor(() => {
-                expect(document.getElementById('guestEmail-error')).toBeInTheDocument();
+                expect(screen.getByLabelText(/email/i)).toHaveAccessibleDescription(
+                    'zodError.conversation.guestEmail.invalid'
+                );
             });
             expect(fetchSpy).not.toHaveBeenCalled();
         });
@@ -613,11 +621,13 @@ describe('ContactHost', () => {
                 fireEvent.submit(document.querySelector('form')!);
             });
             await waitFor(() => {
-                expect(document.getElementById('guestEmail-error')).toBeInTheDocument();
+                expect(emailInput).toHaveAccessibleDescription(
+                    'zodError.conversation.guestEmail.invalid'
+                );
             });
 
             fireEvent.change(emailInput, { target: { value: 'ana@test.com' } });
-            expect(document.getElementById('guestEmail-error')).not.toBeInTheDocument();
+            expect(emailInput).not.toHaveAccessibleDescription();
         });
 
         // HOS-816 regression (HOS-837). This form carries its banner in a state
@@ -667,7 +677,9 @@ describe('ContactHost', () => {
             });
 
             await waitFor(() => {
-                expect(document.getElementById('guestEmail-error')).toBeInTheDocument();
+                expect(emailInput).toHaveAccessibleDescription(
+                    'zodError.conversation.guestEmail.invalid'
+                );
             });
             expect(screen.queryAllByRole('alert').map((el) => el.textContent)).not.toContain('bad');
         });
@@ -882,7 +894,7 @@ describe('ContactHost', () => {
     });
 
     // -------------------------------------------------------------------------
-    // PostHog analytics — booking_request_sent (fires only on success)
+    // Umami analytics — booking_request_sent (fires only on success)
     // -------------------------------------------------------------------------
 
     describe('booking_request_sent analytics event', () => {
@@ -894,6 +906,45 @@ describe('ContactHost', () => {
                 value: { href: '', hostname: 'localhost' },
                 writable: true,
                 configurable: true
+            });
+        });
+
+        it('Mode A: shows the verification notice after an anonymous send (HOS-2615)', async () => {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue({
+                    ok: true,
+                    status: 200,
+                    headers: { get: () => null },
+                    json: async () => ({ data: { status: 'PENDING_VERIFICATION' } })
+                })
+            );
+
+            render(
+                <ContactHost
+                    accommodation={ACTIVE_ACCOMMODATION}
+                    locale={LOCALE}
+                />
+            );
+
+            fireEvent.change(screen.getByLabelText(/name/i, { exact: false }), {
+                target: { value: 'Ana' }
+            });
+            fireEvent.change(screen.getByLabelText(/email/i, { exact: false }), {
+                target: { value: 'ana@test.com' }
+            });
+            fireEvent.change(screen.getByRole('textbox', { name: /message/i }), {
+                target: { value: 'Hola, quiero reservar' }
+            });
+
+            await act(async () => {
+                fireEvent.submit(document.querySelector('form')!);
+            });
+
+            await waitFor(() => {
+                expect(
+                    screen.getByText('conversations.notifications.verificationSent')
+                ).toBeTruthy();
             });
         });
 
@@ -937,17 +988,54 @@ describe('ContactHost', () => {
             const bookingRequestCall = trackEventSpy.mock.calls.find(
                 (call) => call[0] === 'contact_owner_completed'
             );
-            expect(bookingRequestCall?.[1]).toEqual(
-                expect.objectContaining({
-                    accommodation_id: ACTIVE_ACCOMMODATION.id,
-                    destination_id: 'dest-colon',
-                    owner_id: 'owner-9',
-                    contact_method: 'platform_message',
-                    conversation_flow: 'anonymous',
-                    is_authenticated: false,
-                    locale: LOCALE
+            expect(bookingRequestCall?.[1]).toEqual({
+                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                entity_id: ACTIVE_ACCOMMODATION.id,
+                entity_type: 'ACCOMMODATION',
+                destination_id: 'dest-colon',
+                owner_id: 'owner-9',
+                contact_method: 'platform_message',
+                conversation_flow: 'anonymous',
+                is_authenticated: false,
+                locale: LOCALE,
+                source_page: 'accommodation_detail'
+            });
+        });
+
+        it('attributes a panel inquiry to its source and opening surface', async () => {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue({
+                    ok: true,
+                    status: 200,
+                    json: async () => ({ data: { status: 'PENDING_VERIFICATION' } })
                 })
             );
+            render(
+                <ContactHost
+                    accommodation={ACTIVE_ACCOMMODATION}
+                    locale={LOCALE}
+                    sourcePage="accommodation_contact_panel"
+                    origin="bar"
+                    initialMessage="Is it available?"
+                />
+            );
+            fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Ana' } });
+            fireEvent.change(screen.getByLabelText(/email/i), {
+                target: { value: 'ana@test.com' }
+            });
+
+            await act(async () => fireEvent.submit(document.querySelector('form')!));
+
+            for (const event of ['contact_owner_started', 'contact_owner_completed']) {
+                expect(trackEventSpy).toHaveBeenCalledWith(
+                    event,
+                    expect.objectContaining({
+                        source_page: 'accommodation_contact_panel',
+                        origin: 'bar'
+                    })
+                );
+            }
         });
 
         it('Mode B: fires booking_request_sent when an authenticated conversation is created', async () => {
@@ -985,17 +1073,18 @@ describe('ContactHost', () => {
             const bookingRequestCall = trackEventSpy.mock.calls.find(
                 (call) => call[0] === 'contact_owner_completed'
             );
-            expect(bookingRequestCall?.[1]).toEqual(
-                expect.objectContaining({
-                    accommodation_id: ACTIVE_ACCOMMODATION.id,
-                    destination_id: 'dest-colon',
-                    owner_id: 'owner-9',
-                    contact_method: 'platform_message',
-                    conversation_flow: 'authenticated',
-                    is_authenticated: true,
-                    locale: LOCALE
-                })
-            );
+            expect(bookingRequestCall?.[1]).toEqual({
+                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                entity_id: ACTIVE_ACCOMMODATION.id,
+                entity_type: 'ACCOMMODATION',
+                destination_id: 'dest-colon',
+                owner_id: 'owner-9',
+                contact_method: 'platform_message',
+                conversation_flow: 'authenticated',
+                is_authenticated: true,
+                locale: LOCALE,
+                source_page: 'accommodation_detail'
+            });
         });
 
         it('does NOT fire booking_request_sent on a 409 duplicate response', async () => {
@@ -1042,17 +1131,18 @@ describe('ContactHost', () => {
             const duplicateCall = trackEventSpy.mock.calls.find(
                 (call) => call[0] === 'contact_owner_failed'
             );
-            expect(duplicateCall?.[1]).toEqual(
-                expect.objectContaining({
-                    accommodation_id: ACTIVE_ACCOMMODATION.id,
-                    destination_id: 'dest-colon',
-                    owner_id: 'owner-9',
-                    contact_method: 'platform_message',
-                    failure_reason: 'conversation_duplicate',
-                    is_authenticated: false,
-                    locale: LOCALE
-                })
-            );
+            expect(duplicateCall?.[1]).toEqual({
+                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                entity_id: ACTIVE_ACCOMMODATION.id,
+                entity_type: 'ACCOMMODATION',
+                destination_id: 'dest-colon',
+                owner_id: 'owner-9',
+                contact_method: 'platform_message',
+                failure_reason: 'conversation_duplicate',
+                is_authenticated: false,
+                locale: LOCALE,
+                source_page: 'accommodation_detail'
+            });
         });
 
         it('fires conversation_rate_limited on a 429 response with retry_after', async () => {
@@ -1095,20 +1185,80 @@ describe('ContactHost', () => {
             const rateLimitedCall = trackEventSpy.mock.calls.find(
                 (call) => call[0] === 'contact_owner_failed'
             );
-            expect(rateLimitedCall?.[1]).toEqual(
-                expect.objectContaining({
-                    accommodation_id: ACTIVE_ACCOMMODATION.id,
-                    destination_id: 'dest-colon',
-                    owner_id: 'owner-9',
-                    is_authenticated: false,
-                    contact_method: 'platform_message',
-                    failure_reason: 'rate_limited:90',
-                    locale: LOCALE
-                })
-            );
+            expect(rateLimitedCall?.[1]).toEqual({
+                accommodation_id: ACTIVE_ACCOMMODATION.id,
+                entity_id: ACTIVE_ACCOMMODATION.id,
+                entity_type: 'ACCOMMODATION',
+                destination_id: 'dest-colon',
+                owner_id: 'owner-9',
+                is_authenticated: false,
+                contact_method: 'platform_message',
+                failure_reason: 'rate_limited:90',
+                locale: LOCALE,
+                source_page: 'accommodation_detail'
+            });
             expect(
                 trackEventSpy.mock.calls.some((call) => call[0] === 'contact_owner_completed')
             ).toBe(false);
+        });
+    });
+
+    describe('inquiry booking fields (HOS-2534)', () => {
+        function submitAuthenticated(inquiry?: {
+            checkIn?: string;
+            checkOut?: string;
+            guests?: number;
+        }) {
+            arrangeSession(true);
+            arrangeConversation(null);
+            const fetchMock = vi
+                .fn()
+                .mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: {} }) });
+            vi.stubGlobal('fetch', fetchMock);
+            render(
+                <ContactHost
+                    accommodation={ACTIVE_ACCOMMODATION}
+                    locale={LOCALE}
+                    initialMessage="Hola, ¿está disponible?"
+                    inquiry={inquiry}
+                />
+            );
+            return fetchMock;
+        }
+
+        it('sends the fields to the protected initiate route', async () => {
+            const fetchMock = submitAuthenticated({
+                checkIn: '2027-01-09',
+                checkOut: '2027-01-11',
+                guests: 3
+            });
+
+            await act(async () => {
+                fireEvent.submit(document.querySelector('form')!);
+            });
+
+            const [endpoint, options] = fetchMock.mock.calls[0];
+            expect(endpoint).toMatch(/\/api\/v1\/protected\/conversations\/initiate$/);
+            expect(JSON.parse(options.body)).toEqual({
+                accommodationId: ACTIVE_ACCOMMODATION.id,
+                message: 'Hola, ¿está disponible?',
+                checkIn: '2027-01-09',
+                checkOut: '2027-01-11',
+                guests: 3
+            });
+        });
+
+        it('sends only the message when no fields were filled', async () => {
+            const fetchMock = submitAuthenticated(undefined);
+
+            await act(async () => {
+                fireEvent.submit(document.querySelector('form')!);
+            });
+
+            expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+                accommodationId: ACTIVE_ACCOMMODATION.id,
+                message: 'Hola, ¿está disponible?'
+            });
         });
     });
 });

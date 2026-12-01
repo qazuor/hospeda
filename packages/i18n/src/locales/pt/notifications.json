@@ -15,5 +15,53 @@
             "cta": "Ver alojamento",
             "manageAlerts": "Gerenciar meus alertas"
         }
+    },
+    "partnerApplication": {
+        "claimNotice": {
+            "subject": "Reivindique o Partner {{partnerName}} na Hospeda",
+            "preview": "Aprovamos a candidatura de {{partnerName}}",
+            "heading": "Aprovamos a candidatura de {{partnerName}}",
+            "body": "Para administrá-lo, abra o link abaixo e entre com a conta associada a este e-mail. Essa conta será a proprietária do Partner.",
+            "singleUse": "Este link pessoal pode ser usado uma única vez. Se enviamos outro antes, ele não funciona mais. Não o encaminhe.",
+            "ignore": "Se você não se candidatou a Partner da Hospeda, ignore este e-mail.",
+            "cta": "Reivindicar o Partner"
+        },
+        "claimNoticeDirect": {
+            "preview": "A equipe da Hospeda criou o Partner {{partnerName}}",
+            "heading": "A equipe da Hospeda criou o Partner {{partnerName}}",
+            "body": "Para administrá-lo, reivindique-o: abra o link abaixo e entre com a conta associada a este e-mail. Essa conta será a proprietária do Partner.",
+            "ignore": "Se você não esperava este e-mail, não precisa fazer nada."
+        },
+        "rejected": {
+            "subject": "Sua candidatura a Partner da Hospeda",
+            "preview": "Analisamos sua candidatura",
+            "heading": "Analisamos sua candidatura",
+            "body": "Desta vez, não foi possível aprová-la.",
+            "reapply": "Você poderá se candidatar novamente a partir de {{date}}."
+        }
+    },
+    "manualInstallmentOpened": {
+        "subject": "Você tem uma parcela para pagar na Hospeda",
+        "heading": "Sua parcela está pronta para pagar",
+        "introFirst": "Já configuramos sua assinatura de Partner. Este é o detalhe da sua primeira parcela.",
+        "introRenewal": "Foi aberta a parcela de um novo período da sua assinatura de Partner.",
+        "cta": "Ver minha parcela"
+    },
+    "latePaymentRefunded": {
+        "subject": "Devolvemos um pagamento que chegou atrasado",
+        "heading": "Devolvemos seu pagamento",
+        "intro": "Seu pagamento de {{product}} chegou depois que a compra já tinha sido encerrada, por isso o complemento não foi ativado.",
+        "refunded": "Devolvemos {{amount}}.",
+        "timing": "Dependendo do seu meio de pagamento, pode levar alguns dias para aparecer.",
+        "closing": "Se você ainda quiser o complemento, pode comprá-lo novamente na sua conta."
+    },
+    "oneTimeAddonActivated": {
+        "subject": "Seu destaque está ativo",
+        "heading": "Seu destaque está ativo",
+        "intro": "{{product}} já está ativo em {{listing}}.",
+        "introWithoutListing": "{{product}} já está ativo.",
+        "endsAt": "Vence em {{date}}.",
+        "closing": "Você pode ver seus complementos e o status deles na sua conta.",
+        "cta": "Ver meus complementos"
     }
 }

@@ -8,6 +8,24 @@ vi.mock('@/lib/api/endpoints-protected', () => ({ publishApi: { subscribeDestina
 beforeEach(() => vi.clearAllMocks());
 
 describe('SubscribeButton (TEST:V8a:3 / TEST:V8a:4)', () => {
+    it.each([
+        'accommodation',
+        'venue',
+        'experience'
+    ] as const)('uses the flat accent kit CTA for %s', async (vertical) => {
+        subscribeDestination.mockResolvedValue({
+            ok: true,
+            data: { destination: 'PUBLISH', trialDays: 14 }
+        });
+        render(
+            <SubscribeButton
+                locale="es"
+                vertical={vertical}
+            />
+        );
+        const container = await screen.findByTestId('subscribe-button');
+        expect(container.querySelector('a')).toHaveClass('accent');
+    });
     it('shows publish CTA and trial note with its destination', async () => {
         subscribeDestination.mockResolvedValue({
             ok: true,
@@ -21,7 +39,7 @@ describe('SubscribeButton (TEST:V8a:3 / TEST:V8a:4)', () => {
         );
         const container = await screen.findByTestId('subscribe-button');
         expect(container).toHaveAttribute('data-destination', 'publish');
-        expect(container.querySelector('a')).toHaveAttribute('href', '/es/publicar/');
+        expect(container.querySelector('a')).toHaveAttribute('href', '/es/publicar/?desde=planes');
         expect(container).toHaveTextContent('14 días');
         expect(container).toHaveTextContent(/empieza cuando publicás/i);
     });
@@ -40,7 +58,7 @@ describe('SubscribeButton (TEST:V8a:3 / TEST:V8a:4)', () => {
         expect(container).toHaveAttribute('data-destination', 'signed-out');
         expect(container.querySelector('a')).toHaveAttribute(
             'href',
-            '/es/auth/signup/?returnUrl=%2Fes%2Fpublicar%2F'
+            '/es/auth/signup/?returnUrl=%2Fes%2Fpublicar%2F%3Fdesde%3Dplanes'
         );
         expect(container).not.toHaveTextContent(/días/);
     });

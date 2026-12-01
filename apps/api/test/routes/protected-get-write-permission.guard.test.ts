@@ -4,11 +4,22 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '../../src/routes');
 // HOS-2101: +1 (ai/protected/listing-questions.ts, owner-scoped, no write permission).
-const EXPECTED_GET_PROTECTED_COUNT = 101;
-const PENDING_OWNER_DECISION = [
-    // HOS-1693 D-1: pending owner decision; remove when it moves to the inspection permission
-    'accommodation-external-reputation/protected/listListings.ts'
-];
+// HOS-1809: +1 (accommodation/protected/sectionStates.ts, owner-scoped READ_OWN, no permission).
+// HOS-2184: +1 (ai-connection/protected/list.ts, owner-scoped, no write permission).
+// HOS-2119: +1 (views/protected/traffic-stats.ts, owner-scoped via enforceUserGate, no write permission).
+// HOS-2270: +1 (venue/protected/listPromotions.ts, owner-scoped READ_OWN, OWNER_PROMOTION_VIEW_OWN).
+// HOS-2256: +1 (venue/protected/getWhatsapp.ts, per-visitor read of a number the owner chose to share, no write permission).
+// HOS-2348: +1 (ai-connection/protected/activity.ts, scope forced to the session user, no permission).
+// HOS-2261: +1 (venue/protected/stats.ts, owner-scoped READ_OWN advanced metrics).
+// HOS-2475/HOS-2476: +2 (venue|experience/protected/mineStats.ts, owner dashboard aggregate scoped to actor.id, VENUE_EDIT_OWN / EXPERIENCE_EDIT_OWN).
+// Mi cuenta decision 22: +1 (host-trade/protected/mine-tab-counts.ts, the caller's own listing counts, auth-only, no permission).
+// HOS-2184 phase B: +1 (ai-connection/protected/access.ts, scope forced to the session user, no permission).
+// HOS-2199: +1 (user/protected/received-reviews.ts, scoped in SQL to accommodations.owner_id = actor.id, no write permission).
+// HOS-2495: +3 (accommodation|venue|experience/protected/getPhotoAllowance.ts, owner-scoped READ_OWN via listingAccess, no permission).
+// HOS-2674: +1 (user/protected/ai-usage.ts, the caller's own AI quota balances, READ_OWN, no permission).
+const EXPECTED_GET_PROTECTED_COUNT = 117;
+// HOS-1703: empty on purpose; add a file only with a linked owner decision
+const PENDING_OWNER_DECISION: readonly string[] = [];
 
 function files(dir: string, prefix = ''): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -55,7 +66,8 @@ describe('TEST:1693:4 no protected GET route reads ACCOMMODATION_UPDATE_ANY as a
         const sheetFiles = [
             'accommodation/protected/getById.ts',
             'accommodation/protected/qrCode.ts',
-            'accommodation/protected/qrSheet.ts'
+            'accommodation/protected/qrSheet.ts',
+            'accommodation-external-reputation/protected/listListings.ts'
         ];
         for (const file of sheetFiles) {
             const row = protectedGets.find((candidate) => candidate.file === file);
@@ -73,5 +85,28 @@ describe('TEST:1693:4 no protected GET route reads ACCOMMODATION_UPDATE_ANY as a
         ).toBeDefined();
         expect(importerAccess?.text).not.toMatch(/PermissionEnum\.ACCOMMODATION_UPDATE_ANY\b/);
         expect(protectedGets).toHaveLength(EXPECTED_GET_PROTECTED_COUNT);
+    });
+});
+
+describe('TEST:1703:4 service read gates use inspection permission', () => {
+    it('the service read gates behind protected GET routes do not read ACCOMMODATION_UPDATE_ANY', () => {
+        const serviceRoot = join(
+            import.meta.dirname,
+            '../../../../packages/service-core/src/services/accommodation'
+        );
+        const occupancy = withoutComments(
+            readFileSync(join(serviceRoot, 'accommodation.occupancy.ts'), 'utf8')
+        );
+        const media = withoutComments(
+            readFileSync(join(serviceRoot, 'accommodation.media-reader.ts'), 'utf8')
+        );
+        const readGate = occupancy.match(/function isOwnerOrInspector\([\s\S]*?\n}/)?.[0];
+        const accessGate = occupancy.match(/function assertOwnerReadAccess\([\s\S]*?\n}/)?.[0];
+        expect(readGate, 'isOwnerOrInspector block must be instrumented').toBeDefined();
+        expect(accessGate, 'assertOwnerReadAccess block must be instrumented').toBeDefined();
+        expect(`${readGate}\n${accessGate}`).not.toMatch(/ACCOMMODATION_UPDATE_ANY\b/);
+        expect(`${readGate}\n${accessGate}`).toMatch(/ACCOMMODATION_VIEW_ALL\b/);
+        expect(media).not.toMatch(/UPDATE_ANY\b/);
+        expect(media).toMatch(/ACCOMMODATION_VIEW_ALL\b/);
     });
 });

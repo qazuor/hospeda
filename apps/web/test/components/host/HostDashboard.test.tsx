@@ -1,215 +1,302 @@
 /**
  * @file HostDashboard.test.tsx
- * @description Tests for the HostDashboard island — covers renders, widget/quick-action
- * display, loading skeleton, and error state.
+ * @description The host dashboard island on the kit (HOS-2474): per-card error
+ * states that never show `0` (HOS-2424), the plan lock with catalog names
+ * instead of «Entitlement required» (HOS-2214), the onboarding empty state and
+ * the owner-inbox link (HOS-2418).
  */
 
-import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mock before any imports — vitest hoists vi.mock to top of file
 const mockHostDashboardGet = vi.fn();
+const mockAiUsageGetMine = vi.fn();
+
+// The AI usage card (HOS-2674) reads its own endpoint; pending by default so the
+// older tests never see it settle. Its own suite covers every state.
+vi.mock('@/lib/api/endpoints-protected-ai-usage', () => ({
+    aiUsageApi: { getMine: (...args: unknown[]) => mockAiUsageGetMine(...args) }
+}));
 
 vi.mock('@/lib/api/endpoints-protected', () => ({
     get hostDashboardApi() {
         return { get: mockHostDashboardGet };
     },
-    // AnalyticsSection also imports from endpoints-protected — stub the parts it uses
+    // The «Plan» card (HOS-2664) reads the subscription itself; its own suite covers it.
+    get userApi() {
+        return { getStats: vi.fn(() => new Promise(() => {})) };
+    },
+    get publishApi() {
+        return { trialSummary: vi.fn(() => new Promise(() => {})) };
+    },
+    // AnalyticsSection also imports from endpoints-protected: stub what it uses.
     get hostAnalyticsApi() {
+        const pending = () => new Promise(() => {});
         return {
-            getViews: vi.fn().mockReturnValue(new Promise(() => {})),
-            getFavoritesBreakdown: vi.fn().mockReturnValue(new Promise(() => {})),
-            getResponseRate: vi.fn().mockReturnValue(new Promise(() => {})),
-            getInquiryTrend: vi.fn().mockReturnValue(new Promise(() => {})),
-            getMarketComparison: vi.fn().mockReturnValue(new Promise(() => {})),
-            listOwnAccommodations: vi.fn().mockReturnValue(new Promise(() => {})),
-            getViewsDailySeries: vi.fn().mockReturnValue(new Promise(() => {}))
+            getViews: vi.fn(pending),
+            getFavoritesBreakdown: vi.fn(pending),
+            getResponseRate: vi.fn(pending),
+            getInquiryTrend: vi.fn(pending),
+            getMarketComparison: vi.fn(pending),
+            listOwnAccommodations: vi.fn(pending),
+            getViewsDailySeries: vi.fn(pending)
         };
     }
 }));
 
-// Import AFTER mock setup
 import { HostDashboard } from '../../../src/components/host/HostDashboard.client';
+
+/** Fixture catalog: the page reads plan names from the catalog and passes them in. */
+const PLAN_NAMES = ['Plan Fixture Uno', 'Plan Fixture Dos'];
+
+const renderDashboard = () =>
+    render(
+        <HostDashboard
+            locale="es"
+            planNames={PLAN_NAMES}
+            plansHref="/es/propietarios/planes/"
+            canViewInbox={true}
+        />
+    );
+
+const card = (container: HTMLElement, id: string) =>
+    container.querySelector(`[data-widget="${id}"]`) as HTMLElement;
+
+const READY = {
+    properties: { total: 5, published: 3, draft: 2, archived: 0 },
+    unreadConversations: 2,
+    unavailable: []
+};
+
+beforeEach(() => {
+    mockAiUsageGetMine.mockReturnValue(new Promise(() => {}));
+});
 
 afterEach(() => {
     vi.clearAllMocks();
 });
 
-// Shared mock data for a fully-loaded dashboard
-const mockDashboardApiResponse = {
-    properties: { total: 5, published: 3, draft: 2, archived: 0 },
-    plan: { slug: 'owner-pro', name: 'Owner Pro', status: 'active' as const, isTrial: false },
-    unreadConversations: 2
-};
-
-describe('HostDashboard', () => {
-    it('renders loading skeleton on initial mount', () => {
-        mockHostDashboardGet.mockReturnValue(new Promise(() => {})); // never resolves
-
-        render(<HostDashboard locale="es" />);
-
-        // Skeleton widgets should be rendered (aria-hidden placeholders)
-        const skeletonWidgets = document.querySelectorAll('[aria-hidden="true"]');
-        expect(skeletonWidgets.length).toBeGreaterThan(0);
+describe('HostDashboard (HOS-2474)', () => {
+    it('keeps unread stats but offers no inbox link without effective inbox authority', async () => {
+        mockHostDashboardGet.mockResolvedValue({ ok: true, data: READY });
+        const { container } = render(
+            <HostDashboard
+                locale="en"
+                planNames={PLAN_NAMES}
+                plansHref="/en/planes/"
+                canViewInbox={false}
+            />
+        );
+        await screen.findByText('5');
+        expect(within(card(container, 'hostUnreadMessages')).getByText('2')).toBeInTheDocument();
+        expect(container.querySelector('a[href*="consultas-propietario"]')).toBeNull();
+    });
+    it('shows both cards loading first', () => {
+        mockHostDashboardGet.mockReturnValue(new Promise(() => {}));
+        const { container } = renderDashboard();
+        expect(card(container, 'hostProperties')).toHaveAttribute('data-state', 'loading');
+        expect(card(container, 'hostUnreadMessages')).toHaveAttribute('data-state', 'loading');
     });
 
-    it('renders error state with retry button when api fails', async () => {
-        mockHostDashboardGet.mockResolvedValue({
-            ok: false,
-            error: { message: 'Error de red' }
-        });
-
-        render(<HostDashboard locale="es" />);
-
-        const alert = await screen.findByRole('alert');
-        expect(alert).toBeInTheDocument();
-        expect(screen.getByText('Error de red')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument();
+    it('renders the counts when the read succeeds', async () => {
+        mockHostDashboardGet.mockResolvedValue({ ok: true, data: READY });
+        const { container } = renderDashboard();
+        await screen.findByText('5');
+        expect(within(card(container, 'hostUnreadMessages')).getByText('2')).toBeInTheDocument();
+        expect(
+            within(card(container, 'hostProperties')).getByText(
+                'Tenés 2 borradores para completar y publicar.'
+            )
+        ).toBeInTheDocument();
+        expect(
+            within(card(container, 'hostUnreadMessages')).getByText(
+                'Tenés 2 consultas sin responder.'
+            )
+        ).toBeInTheDocument();
+        for (const id of ['hostProperties', 'hostUnreadMessages']) {
+            // Label, value and exactly one next-step paragraph; no second visible hint.
+            expect(card(container, id).querySelectorAll('p')).toHaveLength(3);
+        }
     });
 
-    it('renders property summary widget with correct counts', async () => {
-        mockHostDashboardGet.mockResolvedValue({
-            ok: true,
-            data: mockDashboardApiResponse
-        });
-
-        render(<HostDashboard locale="es" />);
-
-        // total=5 is unique in the document
-        expect(await screen.findByText('5')).toBeInTheDocument();
-        // published=3 is unique in the document
-        expect(screen.getByText('3')).toBeInTheDocument();
-        // draft=2 appears also as unread badge — use getAllByText and verify at least one exists
-        const twos = screen.getAllByText('2');
-        expect(twos.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it('renders plan info widget with plan name', async () => {
-        mockHostDashboardGet.mockResolvedValue({
-            ok: true,
-            data: mockDashboardApiResponse
-        });
-
-        render(<HostDashboard locale="es" />);
-
-        expect(await screen.findByText('Owner Pro')).toBeInTheDocument();
-    });
-
-    it('renders unread messages count when messages exist', async () => {
-        mockHostDashboardGet.mockResolvedValue({
-            ok: true,
-            data: mockDashboardApiResponse
-        });
-
-        render(<HostDashboard locale="es" />);
-
-        // unreadConversations = 2 → badge shows "2"
-        const unreadBadges = await screen.findAllByText('2');
-        expect(unreadBadges.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it('renders all 4 quick-action links', async () => {
-        mockHostDashboardGet.mockResolvedValue({
-            ok: true,
-            data: mockDashboardApiResponse
-        });
-
-        render(<HostDashboard locale="es" />);
-
-        // Wait for data to be ready
-        await screen.findByText('Owner Pro');
-
-        const links = screen.getAllByRole('link');
-        // Quick actions: properties, promotions, messages, subscription + manage links in widgets
-        expect(links.length).toBeGreaterThanOrEqual(4);
-    });
-
-    it('shows the promotions quick-action link', async () => {
-        mockHostDashboardGet.mockResolvedValue({
-            ok: true,
-            data: mockDashboardApiResponse
-        });
-
-        render(<HostDashboard locale="es" />);
-
-        await screen.findByText('Owner Pro');
-
-        // The promotions quick action should exist (i18n key resolves to default text in test env)
-        const promoLinks = screen
-            .getAllByRole('link')
-            .filter((el) => el.getAttribute('href')?.includes('promociones'));
-        expect(promoLinks.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it('shows "no unread messages" text when unreadConversations is 0', async () => {
-        mockHostDashboardGet.mockResolvedValue({
-            ok: true,
-            data: { ...mockDashboardApiResponse, unreadConversations: 0 }
-        });
-
-        render(<HostDashboard locale="es" />);
-
-        const noMessages = await screen.findByText(/no tenés mensajes nuevos/i);
-        expect(noMessages).toBeInTheDocument();
-    });
-
-    it('shows trial badge when plan is on trial', async () => {
+    it('shows context for no drafts and no unread inquiries', async () => {
         mockHostDashboardGet.mockResolvedValue({
             ok: true,
             data: {
-                ...mockDashboardApiResponse,
-                plan: { ...mockDashboardApiResponse.plan, isTrial: true }
+                ...READY,
+                properties: { total: 1, published: 1, draft: 0 },
+                unreadConversations: 0
             }
         });
-
-        render(<HostDashboard locale="es" />);
-
-        const trialBadge = await screen.findByText(/prueba gratuita/i);
-        expect(trialBadge).toBeInTheDocument();
+        const { container } = renderDashboard();
+        expect(
+            await screen.findByText('Revisá y mantené tus propiedades al día.')
+        ).toBeInTheDocument();
+        expect(
+            within(card(container, 'hostUnreadMessages')).getByText(
+                'No tenés consultas sin responder.'
+            )
+        ).toBeInTheDocument();
     });
 
-    it('shows "no plan" text when plan is null', async () => {
+    it('the hint adds up to the total and takes singular and plural (HOS-2612)', async () => {
+        // Arrange: 5 = 1 published + 0 draft + 4 in another state.
         mockHostDashboardGet.mockResolvedValue({
             ok: true,
-            data: { ...mockDashboardApiResponse, plan: null }
+            data: { ...READY, properties: { total: 5, published: 1, draft: 0, archived: 3 } }
         });
-
-        render(<HostDashboard locale="es" />);
-
-        const noPlan = await screen.findByText(/sin suscripción activa/i);
-        expect(noPlan).toBeInTheDocument();
+        // Act
+        const { container } = renderDashboard();
+        await screen.findByText('5');
+        // Assert
+        const hint =
+            card(container, 'hostProperties')
+                .querySelector('[title*="publicada"]')
+                ?.getAttribute('title') ?? '';
+        expect(hint).toContain('1 publicada · 4 en otro estado');
+        expect(hint).not.toContain('publicadas');
+        expect(hint).not.toContain('0 borradores');
     });
-});
 
-describe('HostDashboard quick actions (HOS-726 → HOS-1637)', () => {
-    it('renders four quick-action links, with no add-ons shortcut', async () => {
-        // HOS-726 added a fifth shortcut to the old add-ons catalog
-        // (`mi-cuenta/addons`); that page was removed with the old billing
-        // (HOS-1637, AC:B13a:20), and a link to it would be a 404.
+    it('uses the singular for one draft and the plural for several (HOS-2612)', async () => {
         mockHostDashboardGet.mockResolvedValue({
             ok: true,
-            data: mockDashboardApiResponse
+            data: { ...READY, properties: { total: 4, published: 2, draft: 1, archived: 1 } }
         });
+        const { container } = renderDashboard();
+        await screen.findByText('4');
+        expect(
+            card(container, 'hostProperties')
+                .querySelector('[title*="publicadas"]')
+                ?.getAttribute('title')
+        ).toContain('2 publicadas · 1 borrador · 1 en otro estado');
+    });
 
-        render(<HostDashboard locale="es" />);
+    it('a failed read shows «—» and retry on each card, never 0', async () => {
+        // Arrange
+        mockHostDashboardGet.mockResolvedValueOnce({
+            ok: false,
+            error: { status: 500, message: 'boom', code: 'INTERNAL_ERROR' }
+        });
+        mockHostDashboardGet.mockResolvedValueOnce({ ok: true, data: READY });
+        const user = userEvent.setup();
+        // Act
+        const { container } = renderDashboard();
+        const alerts = await screen.findAllByRole('alert');
+        // Assert
+        expect(alerts).toHaveLength(2);
+        for (const id of ['hostProperties', 'hostUnreadMessages']) {
+            const el = card(container, id);
+            expect(el).toHaveAttribute('data-state', 'error');
+            expect(el.textContent).toContain('—');
+            expect(el.textContent).not.toMatch(/\b0\b/);
+        }
+        await user.click(screen.getAllByRole('button', { name: /reintentar/i })[0] as HTMLElement);
+        await screen.findByText('5');
+        expect(mockHostDashboardGet).toHaveBeenCalledTimes(2);
+    });
 
-        // Wait for the ready render before touching the DOM — the loading
-        // skeleton has no links at all, so asserting too early passes for the
-        // wrong reason.
-        const subscriptionLink = await screen.findByRole('link', { name: /suscripci/i });
+    it('a section the API flagged unavailable is an error, not its zero fallback (HOS-2424)', async () => {
+        mockHostDashboardGet.mockResolvedValue({
+            ok: true,
+            data: { ...READY, unreadConversations: 0, unavailable: ['unreadConversations'] }
+        });
+        const { container } = renderDashboard();
+        await screen.findByText('5');
+        const unread = card(container, 'hostUnreadMessages');
+        expect(unread).toHaveAttribute('data-state', 'error');
+        expect(unread.textContent).not.toMatch(/\b0\b/);
+    });
 
-        // Assert on the RENDERED list, not on the config.
-        const quickActionList = subscriptionLink.closest('ul');
-        expect(quickActionList).not.toBeNull();
-        const hrefs = Array.from(quickActionList?.querySelectorAll('a') ?? []).map((anchor) =>
-            anchor.getAttribute('href')
+    it('a host without plan sees a LockedState with catalog names and no enabled control (HOS-2214)', async () => {
+        mockHostDashboardGet.mockResolvedValue({
+            ok: false,
+            error: { status: 403, message: 'Entitlement required', code: 'ENTITLEMENT_REQUIRED' }
+        });
+        const { container } = renderDashboard();
+        const locked = await screen.findByText('Plan Fixture Uno');
+        const root = locked.closest('[data-reason="plan"]') as HTMLElement;
+        expect(root).not.toBeNull();
+        expect(within(root).getByText('Plan Fixture Dos')).toBeInTheDocument();
+        expect(container.textContent).not.toContain('Entitlement required');
+        expect(
+            root.querySelectorAll('input, select, textarea, button:not([disabled])')
+        ).toHaveLength(0);
+        expect(within(root).getByRole('link', { name: 'Ver planes' })).toHaveAttribute(
+            'href',
+            '/es/propietarios/planes/'
         );
-        expect(hrefs).toEqual([
-            '/es/mi-cuenta/propiedades/',
-            '/es/mi-cuenta/promociones/',
-            '/es/mi-cuenta/consultas/',
-            '/es/mi-cuenta/suscripcion/'
-        ]);
-        expect(document.body.innerHTML).not.toContain('mi-cuenta/addons');
+    });
+
+    it('a host with no property sees the onboarding empty state', async () => {
+        mockHostDashboardGet.mockResolvedValue({
+            ok: true,
+            data: { ...READY, properties: { total: 0, published: 0, draft: 0, archived: 0 } }
+        });
+        renderDashboard();
+        const link = await screen.findByRole('link', { name: /cargar/i });
+        expect(link.getAttribute('href')).toBe('/es/mi-cuenta/propiedades/');
+        expect(screen.getByText('Creá tu primera propiedad para empezar.')).toBeInTheDocument();
+    });
+
+    it('points the unread card at the owner inbox, never the guest inbox (HOS-2418)', async () => {
+        mockHostDashboardGet.mockResolvedValue({ ok: true, data: READY });
+        const { container } = renderDashboard();
+        await screen.findByText('5');
+        const hrefs = Array.from(container.querySelectorAll('a[href*="/mi-cuenta/consultas"]')).map(
+            (a) => a.getAttribute('href')
+        );
+        expect(hrefs.length).toBeGreaterThan(0);
+        for (const href of hrefs) expect(href).toContain('/mi-cuenta/consultas-propietario');
+    });
+
+    describe('AI chat usage card (HOS-2674 AC-7.1, AC-7.6)', () => {
+        const usage = {
+            ok: true,
+            data: {
+                period: {
+                    startsAt: '2026-11-01T03:00:00.000Z',
+                    resetsAt: '2026-12-01T03:00:00.000Z',
+                    timeZone: 'America/Argentina/Buenos_Aires'
+                },
+                owner: [
+                    {
+                        vertical: 'accommodation',
+                        limitKey: 'max_ai_chat_per_month',
+                        balance: { kind: 'metered', used: 12, limit: 50, remaining: 38 }
+                    }
+                ]
+            }
+        };
+
+        it('shows 12 of 50 and the renewal date next to the plan card', async () => {
+            mockHostDashboardGet.mockResolvedValue({ ok: true, data: READY });
+            mockAiUsageGetMine.mockResolvedValue(usage);
+            const { container } = renderDashboard();
+            expect(
+                await screen.findByText(
+                    'Los turistas hicieron 12 de 50 consultas de IA en tus fichas este mes'
+                )
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText('Se renueva el 1 de diciembre (mes calendario)')
+            ).toBeInTheDocument();
+            expect(card(container, 'aiChatUsage-accommodation')).not.toBeNull();
+            expect(mockAiUsageGetMine).toHaveBeenCalledWith({ scope: 'owner' });
+        });
+
+        it('leaves the rest of the dashboard intact when the usage endpoint fails', async () => {
+            mockHostDashboardGet.mockResolvedValue({ ok: true, data: READY });
+            mockAiUsageGetMine.mockResolvedValue({ ok: false, error: { code: 'INTERNAL_ERROR' } });
+            const { container } = renderDashboard();
+            await screen.findByText('5');
+            await waitFor(() => expect(mockAiUsageGetMine).toHaveBeenCalled());
+            await waitFor(() => expect(card(container, 'aiChatUsage-accommodation')).toBeNull());
+            expect(
+                within(card(container, 'hostUnreadMessages')).getByText('2')
+            ).toBeInTheDocument();
+            expect(card(container, 'hostProperties')).toHaveAttribute('data-state', 'ready');
+        });
     });
 });

@@ -1,6 +1,6 @@
-import { Section, Text } from '@react-email/components';
+import { Text } from '@react-email/components';
+import { Callout, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
-import { EmailLayout } from '../components/layout.js';
 
 /**
  * Props for the UsageRejected email template (HOS-376 §6.5).
@@ -34,10 +34,7 @@ export interface UsageRejectedProps {
  */
 export function UsageRejected({ recipientName, counterpartName, note }: UsageRejectedProps) {
     return (
-        <EmailLayout
-            previewText={`${counterpartName} no reconoció el uso del beneficio`}
-            showUnsubscribe={false}
-        >
+        <EmailLayout previewText={`${counterpartName} no reconoció el uso del beneficio`}>
             <Heading>No quedó registrado</Heading>
 
             <Text style={styles.greeting}>Hola {recipientName},</Text>
@@ -48,10 +45,10 @@ export function UsageRejected({ recipientName, counterpartName, note }: UsageRej
             </Text>
 
             {note ? (
-                <Section style={styles.noteBox}>
+                <Callout tone="info">
                     <Text style={styles.noteLabel}>Nos dejaron esta nota:</Text>
                     <Text style={styles.noteText}>{note}</Text>
-                </Section>
+                </Callout>
             ) : null}
 
             <Text style={styles.paragraph}>
@@ -75,15 +72,7 @@ const styles = {
         lineHeight: '24px',
         margin: '0 0 16px'
     },
-    noteBox: {
-        backgroundColor: '#f8fafc',
-        borderRadius: '8px',
-        borderLeft: '4px solid #94a3b8',
-        padding: '20px 24px',
-        margin: '0 0 24px'
-    },
     noteLabel: {
-        color: '#64748b',
         fontSize: '13px',
         lineHeight: '18px',
         margin: '0 0 8px',
@@ -91,7 +80,6 @@ const styles = {
         letterSpacing: '0.04em'
     },
     noteText: {
-        color: '#334155',
         fontSize: '15px',
         lineHeight: '22px',
         margin: '0'

@@ -22,10 +22,14 @@
  */
 
 import type {
+    AddonPurchasesFreezeValue,
     AnnouncementsValue,
     MaintenanceModeValue,
+    PaidSignupsFreezeValue,
     PlatformSettingsKey,
-    SeoDefaultsValue
+    ProviderWatchAuthorizationValue,
+    SeoDefaultsValue,
+    SessionRecordingValue
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
@@ -46,7 +50,15 @@ export type PlatformSettingValue<K extends PlatformSettingsKey> = K extends 'seo
       ? MaintenanceModeValue
       : K extends 'announcements.global'
         ? AnnouncementsValue
-        : never;
+        : K extends 'billing.paidSignupsFreeze'
+          ? PaidSignupsFreezeValue
+          : K extends 'billing.addonPurchasesFreeze'
+            ? AddonPurchasesFreezeValue
+            : K extends 'analytics.sessionRecording'
+              ? SessionRecordingValue
+              : K extends 'billing.providerWatchAuthorization'
+                ? ProviderWatchAuthorizationValue
+                : never;
 
 /**
  * Shape of a single row returned by `GET /api/v1/admin/platform-settings/{key}`.

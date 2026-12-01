@@ -22,13 +22,17 @@ import type {
     ConversationListingAvailability,
     DestinationReviewListItem,
     HostTradeBenefitTypeEnum,
-    HostTradeCategoryEnum,
+    HostTradeCategoryRef,
     HostTradeOwnerUpdate,
+    HostTradeProviderTabCounts,
     HostTradeReviewCreateBody,
     HostTradeReviewUpdateBody,
     ListingNoticesResponse,
+    ListingPhotoAllowance,
     ListingPurgePreviewResponse,
     ListingSupportEditsResponse,
+    ListingTrafficStatsEntityType,
+    ListingTrafficStatsWindow,
     OccupancySourceEnum,
     PendingAttemptCancellationResponseSchema,
     PriceAlertResponse,
@@ -46,14 +50,26 @@ import type {
     UserProtected,
     UserPublic,
     UserStatsResponse,
+    VenueListingStats,
+    VenuePromotionListOutput,
+    VenueStatsWindow,
     VerticalEnum
 } from '@repo/schemas';
 import {
+    type AccommodationListingSectionStatesSchema,
     type ExperienceListingSectionStatesSchema,
     MAX_BULK_CHECK_ENTITY_IDS,
+    type OwnManualInstallmentsResponse,
+    type OwnReceiptsResponseSchema,
     type OwnSubscriptionsResponseSchema,
+    type PartnerClaimCheckResponseSchema,
+    type PartnerClaimResponseSchema,
+    type SelfSubscriptionPausePreviewResponseSchema,
+    type SelfSubscriptionPauseResponseSchema,
+    type SelfSubscriptionResumeResponseSchema,
     type SubscriptionCancellationPreviewResponseSchema,
     type SubscriptionCancellationResponseSchema,
+    type SubscriptionPlanChangeResponseSchema,
     type VenueListingSectionStatesSchema
 } from '@repo/schemas';
 import type { z } from 'zod';
@@ -689,7 +705,12 @@ export interface ConversationInboxItem {
     readonly accommodationName: string;
     readonly lastMessageExcerpt: string | null;
     readonly unreadCount: number;
-    readonly lastActivityAt: string;
+    /**
+     * Last activity instant. `null` while the conversation has no message yet
+     * (an anonymous inquiry awaiting email verification, HOS-2568): the
+     * column is nullable and the API sends it as is (HOS-2600).
+     */
+    readonly lastActivityAt: string | null;
     readonly status: string;
     readonly archivedByGuest: boolean;
 }
@@ -728,7 +749,13 @@ export const protectedConversationsApi = {
      * @param params - Accommodation ID and initial message
      * @returns Conversation ID, new flag, and message ID
      */
-    initiate(params: { readonly accommodationId: string; readonly message: string }): Promise<
+    initiate(params: {
+        readonly accommodationId: string;
+        readonly message: string;
+        readonly checkIn?: string;
+        readonly checkOut?: string;
+        readonly guests?: number;
+    }): Promise<
         ApiResult<{
             readonly conversationId: string;
             readonly isNew: boolean;
@@ -857,7 +884,12 @@ export interface OwnerConversationInboxItem {
     readonly guestId: string | null;
     readonly lastMessageExcerpt: string | null;
     readonly unreadCount: number;
-    readonly lastActivityAt: string;
+    /**
+     * Last activity instant. `null` while the conversation has no message yet
+     * (an anonymous inquiry awaiting email verification, HOS-2568): the
+     * column is nullable and the API sends it as is (HOS-2600).
+     */
+    readonly lastActivityAt: string | null;
     readonly status: string;
 }
 
@@ -871,6 +903,12 @@ export interface OwnerConversationDetail {
     readonly status: string;
     readonly lastReadAtByOwner: string | null;
     readonly createdAt: string;
+    /** Inquiry check-in date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
+    readonly checkIn?: string | null;
+    /** Inquiry check-out date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
+    readonly checkOut?: string | null;
+    /** Inquiry guest count, when the visitor gave one (HOS-2534). */
+    readonly guests?: number | null;
 }
 
 /** Thread response for the owner conversation detail */
@@ -1094,7 +1132,8 @@ export interface MyHostTrade {
     readonly id: string;
     readonly slug: string;
     readonly name: string;
-    readonly category: HostTradeCategoryEnum;
+    /** Catalog categories, in catalog order (HOS-919). */
+    readonly categories: ReadonlyArray<HostTradeCategoryRef>;
     readonly contact: string;
     /** Fine print of the LIVE benefit (conditions, exclusions, validity). */
     readonly benefit: string;
@@ -1142,7 +1181,8 @@ export interface DirectoryProvider {
     readonly id: string;
     readonly slug: string;
     readonly name: string;
-    readonly category: HostTradeCategoryEnum;
+    /** Catalog categories, in catalog order (HOS-919). */
+    readonly categories: ReadonlyArray<HostTradeCategoryRef>;
     readonly contact: string;
     readonly benefit: string;
     readonly destinationId: string;
@@ -1210,7 +1250,8 @@ export interface BenefitUsage {
         readonly id: string;
         readonly slug: string;
         readonly name: string;
-        readonly category: HostTradeCategoryEnum;
+        /** Catalog categories, in catalog order (HOS-919). */
+        readonly categories: ReadonlyArray<HostTradeCategoryRef>;
     } | null;
     /**
      * Whether this host already reviewed this provider — what decides whether
@@ -1222,6 +1263,12 @@ export interface BenefitUsage {
      * is the recoverable direction.
      */
     readonly hasReview: boolean;
+    /**
+     * The host's display name, on the PROVIDER's own list only (HOS-2376,
+     * `GET /mine/usages`). Never an e-mail. Absent on the host's lists and
+     * `null` when the host did not resolve.
+     */
+    readonly hostDisplayName?: string | null;
 }
 
 /** Response envelope shared by the three usage transitions. */
@@ -1739,6 +1786,25 @@ export const hostTradesApi = {
     },
 
     /**
+     * The count pills of the provider's own tabs in ONE read (owner decision
+     * 22, Mi cuenta UI epic): PENDING usages a host declared, and reviews.
+     * Each is `null` when its own read failed on the server.
+     *
+     * @param params - `cookieHeader` when calling from SSR.
+     * @returns `{ pendingUsages, reviews }`.
+     */
+    tabCounts({
+        cookieHeader
+    }: {
+        cookieHeader?: string;
+    } = {}): Promise<ApiResult<HostTradeProviderTabCounts>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/host-trades/mine/tab-counts`,
+            cookieHeader
+        });
+    },
+
+    /**
      * Reads back the caller's own review of a provider (HOS-376 T-049).
      *
      * Answers `{ review: null }` rather than 404 when none exists — that is an
@@ -1959,7 +2025,15 @@ export interface MyPartner {
     readonly id: string;
     readonly slug: string;
     readonly name: string;
-    readonly type: string;
+    /** Catalog type id (HOS-2336). `null` until the release-N backfill reaches the row. */
+    readonly typeId?: string | null;
+    /** The hydrated catalog type row (HOS-2336), as `PartnerTypeRefSchema` serializes it. */
+    readonly partnerType?: {
+        readonly id: string;
+        readonly slug: string;
+        readonly nameI18n: Readonly<Record<string, string | undefined>>;
+        readonly lifecycleState: string;
+    } | null;
     readonly logoUrl: string | null;
     readonly description: string | null;
     readonly websiteUrl: string | null;
@@ -1983,6 +2057,16 @@ export interface MyPartner {
 export interface MyPartnerResponse {
     /** `null` when the caller owns no partner listing — never a 403/404. */
     readonly partner: MyPartner | null;
+    /** Owner-only explanation of the public presence surfaces (AC:V8b:1; V7 §1.6). */
+    readonly presence: MyPartnerPresence | null;
+}
+
+/** Presence visibility derived by the API's shared public key reader. */
+export interface MyPartnerPresence {
+    readonly publicPage: 'visible' | 'hidden';
+    readonly carousel: 'visible' | 'hidden';
+    readonly moderated: boolean;
+    readonly moderationReason: string | null;
 }
 
 /**
@@ -2063,6 +2147,7 @@ export interface MyPartnerStats {
         readonly name: string;
         readonly slug?: string;
         readonly websiteUrl?: string;
+        readonly hasPublicPage?: boolean;
     };
     readonly windowDays?: number;
     readonly views?: MyPartnerStatsCounts;
@@ -2087,6 +2172,49 @@ export interface MyPartnerUpdate {
  * caller owns none, mirroring {@link hostTradesApi.mine}.
  */
 export const partnersApi = {
+    /**
+     * Claim an approved Partner using the one-time secret from its email link.
+     *
+     * @param params - Partner UUID and the secret from the URL fragment.
+     * @returns The claim on success; errors distinguish an invalid link (404),
+     * an already claimed Partner (409), an account that owns another Partner
+     * (409), an account whose email differs from the application's (403
+     * `PARTNER_CLAIM_EMAIL_MISMATCH`), or an unauthenticated request (401).
+     */
+    claim({
+        partnerId,
+        secret
+    }: {
+        readonly partnerId: string;
+        readonly secret: string;
+    }): Promise<ApiResult<z.infer<typeof PartnerClaimResponseSchema>>> {
+        return apiClient.postProtected({
+            path: '/api/v1/protected/partner-claims',
+            body: { partnerId, secret }
+        });
+    },
+
+    /**
+     * Asks whether the signed-in account is the account of a claim link's mailbox
+     * (HOS-2353). Answers a boolean only; never the mailbox itself.
+     *
+     * @param params - Partner UUID and the secret from the URL fragment.
+     * @returns `{ emailMatches }`, or an error (404 invalid link, 409 already
+     * claimed, 401 unauthenticated).
+     */
+    checkClaim({
+        partnerId,
+        secret
+    }: {
+        readonly partnerId: string;
+        readonly secret: string;
+    }): Promise<ApiResult<z.infer<typeof PartnerClaimCheckResponseSchema>>> {
+        return apiClient.postProtected({
+            path: '/api/v1/protected/partner-claims/check',
+            body: { partnerId, secret }
+        });
+    },
+
     /**
      * Fetches the caller's own partner listing, or `null`.
      *
@@ -2470,6 +2598,24 @@ export const listingAnalyticsApi = {
         });
     },
 
+    /**
+     * Read the owner's resolved accommodation section and trait availability
+     * (HOS-1809). The editor hub shows a `locked` line for a withheld section.
+     */
+    getAccommodationSectionStates({
+        accommodationId,
+        cookieHeader
+    }: {
+        readonly accommodationId: string;
+        /** Forwarded when called from SSR. */
+        readonly cookieHeader?: string;
+    }): Promise<ApiResult<z.infer<typeof AccommodationListingSectionStatesSchema>>> {
+        return apiClient.getProtected<z.infer<typeof AccommodationListingSectionStatesSchema>>({
+            path: `${PROTECTED}/accommodations/${accommodationId}/sections`,
+            cookieHeader
+        });
+    },
+
     /** Read the owner's resolved venue section and trait availability. */
     getVenueSectionStates({
         venueId,
@@ -2482,6 +2628,31 @@ export const listingAnalyticsApi = {
             vertical: 'venue',
             listingId: venueId,
             cookieHeader
+        });
+    },
+
+    /**
+     * Get the Umami-backed traffic breakdown (referrers, countries, devices and,
+     * for accommodations, the contact funnel) of ONE owned listing (HOS-2119).
+     *
+     * The payload is typed `unknown` on purpose: the consumer validates it with
+     * `ListingTrafficStatsResponseSchema` and treats any mismatch as "unavailable".
+     *
+     * @param params - `{ entityType, entityId, window }`
+     * @returns The raw response body, to be validated by the caller.
+     */
+    getTrafficStats({
+        entityType,
+        entityId,
+        window: windowParam
+    }: {
+        readonly entityType: ListingTrafficStatsEntityType;
+        readonly entityId: string;
+        readonly window: ListingTrafficStatsWindow;
+    }): Promise<ApiResult<unknown>> {
+        return apiClient.getProtected<unknown>({
+            path: `${PROTECTED}/views/${entityType}/${entityId}/traffic-stats`,
+            params: { window: windowParam }
         });
     },
 
@@ -2600,6 +2771,25 @@ export const listingAnalyticsApi = {
             path: `${PROTECTED}/venues/${venueId}/menu-qr/scans`,
             params: { window: windowParam }
         });
+    },
+
+    /**
+     * Get advanced daily views and click metrics for one venue listing (HOS-2261).
+     *
+     * @param params - Venue id and requested rolling window.
+     * @returns The venue metrics response or the protected route error.
+     */
+    getVenueStats({
+        id,
+        window: windowParam
+    }: {
+        readonly id: string;
+        readonly window: VenueStatsWindow;
+    }): Promise<ApiResult<VenueListingStats>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/venues/${id}/stats`,
+            params: { window: windowParam }
+        });
     }
 };
 
@@ -2611,6 +2801,35 @@ interface AccommodationContactResponse {
     readonly phone?: string;
     readonly website?: string;
 }
+
+/**
+ * Protected venue reads for signed-in VISITORS (not the owner surfaces).
+ *
+ * @see GET /api/v1/protected/venues/:id/whatsapp (HOS-2256)
+ */
+export const protectedVenuesApi = {
+    /**
+     * Get the WhatsApp number of a published venue whose owner chose to share it
+     * with signed-in users. The public page is session-blind and edge-cached, so
+     * in that mode the number is never in the HTML and is fetched here instead.
+     *
+     * @param params - Venue ID + optional SSR cookie header.
+     * @returns `{ number }`, `number` being `null` when the venue shares none.
+     */
+    getWhatsApp({
+        id,
+        cookieHeader
+    }: {
+        readonly id: string;
+        /** SSR-only: raw `Cookie` header so the request carries the session. */
+        readonly cookieHeader?: string;
+    }): Promise<ApiResult<{ readonly number: string | null }>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/venues/${id}/whatsapp`,
+            cookieHeader
+        });
+    }
+};
 
 /** Accommodation lifecycle state values used as query filter */
 
@@ -3020,7 +3239,7 @@ export const publishApi = {
      *
      * @param params.vertical - Which vertical to read.
      * @param params.cookieHeader - Optional SSR cookie header.
-     * @returns `{ trialRunning, items: { listingId, publicationStatus, recurringListingAddons, notices }[] }`.
+     * @returns `{ trialRunning, items: { listingId, name, publicationStatus, recurringListingAddons, notices }[] }`.
      *
      * @example
      * ```ts
@@ -4064,7 +4283,9 @@ type CollectionBookmarkEntityType =
     | 'DESTINATION'
     | 'ATTRACTION'
     | 'EVENT'
-    | 'POST';
+    | 'POST'
+    | 'VENUE'
+    | 'EXPERIENCE';
 
 /** Single bookmark row returned inside a collection detail response */
 export interface CollectionBookmarkRow {
@@ -4406,6 +4627,21 @@ export const ownerPromotionApi = {
     },
 
     /**
+     * Pause an owner promotion: a PATCH whose body is ONLY a non-ACTIVE
+     * `lifecycleState`, which the API accepts without `create_promotions`
+     * (owner decision 18, Mi cuenta UI epic).
+     *
+     * @param params - Promotion ID to pause
+     * @returns The updated promotion record
+     */
+    pause({ id }: { readonly id: string }): Promise<ApiResult<Record<string, unknown>>> {
+        return apiClient.patch({
+            path: `${PROTECTED}/owner-promotions/${id}`,
+            body: { lifecycleState: 'INACTIVE' }
+        });
+    },
+
+    /**
      * Soft-delete an owner promotion.
      *
      * @param params - Promotion ID to delete
@@ -4419,6 +4655,61 @@ export const ownerPromotionApi = {
      */
     remove({ id }: { readonly id: string }): Promise<ApiResult<{ readonly success: boolean }>> {
         return apiClient.delete({ path: `${PROTECTED}/owner-promotions/${id}` });
+    }
+};
+
+/** Venue-scoped promotion endpoints (HOS-2271). */
+export const venuePromotionsApi = {
+    /** List every owner-managed promotion for a venue with quota metadata. */
+    list({ id }: { readonly id: string }): Promise<ApiResult<VenuePromotionListOutput>> {
+        return apiClient.getProtected({ path: `${PROTECTED}/venues/${id}/promotions` });
+    },
+    /** Create a venue promotion. */
+    create({
+        id,
+        body
+    }: {
+        readonly id: string;
+        readonly body: Record<string, unknown>;
+    }): Promise<ApiResult<unknown>> {
+        return apiClient.postProtected({ path: `${PROTECTED}/venues/${id}/promotions`, body });
+    },
+    /** Replace a venue promotion. */
+    update({
+        id,
+        promotionId,
+        body
+    }: {
+        readonly id: string;
+        readonly promotionId: string;
+        readonly body: Record<string, unknown>;
+    }): Promise<ApiResult<unknown>> {
+        return apiClient.put({ path: `${PROTECTED}/venues/${id}/promotions/${promotionId}`, body });
+    },
+    /** Change a venue promotion's lifecycle state. */
+    patch({
+        id,
+        promotionId,
+        body
+    }: {
+        readonly id: string;
+        readonly promotionId: string;
+        readonly body: Record<string, unknown>;
+    }): Promise<ApiResult<unknown>> {
+        return apiClient.patch({
+            path: `${PROTECTED}/venues/${id}/promotions/${promotionId}`,
+            body
+        });
+    },
+    /** Soft-delete a venue promotion. */
+    remove({
+        id,
+        promotionId
+    }: {
+        readonly id: string;
+        readonly promotionId: string;
+    }): Promise<ApiResult<{ readonly success: boolean }>> {
+        return apiClient.delete({ path: `${PROTECTED}/venues/${id}/promotions/${promotionId}` });
     }
 };
 
@@ -5365,6 +5656,47 @@ export const listingMediaApi = {
 };
 
 // ---------------------------------------------------------------------------
+// Listing photo allowance (HOS-2495)
+// ---------------------------------------------------------------------------
+
+/** A listing vertical whose photos the shared photo editor manages. */
+export type ListingPhotoVertical = 'accommodation' | 'venue' | 'experience';
+
+/** URL path segment of each listing vertical. */
+const LISTING_PHOTO_PATH_SEGMENT = {
+    accommodation: 'accommodations',
+    venue: 'venues',
+    experience: 'experiences'
+} as const satisfies Record<ListingPhotoVertical, string>;
+
+/**
+ * The owner's photo allowance for one listing (HOS-2495): the cap step 7
+ * enforces, how many gallery photos count against it, how many approved ones
+ * the public does not show, and the breakdown of where the cap comes from.
+ *
+ * Never browser-cached: it must reflect `used` right after an upload or delete.
+ */
+export const listingPhotoAllowanceApi = {
+    /**
+     * Read the allowance of a listing the caller owns.
+     *
+     * @param params - Vertical and listing ID
+     * @returns The `ListingPhotoAllowance` payload
+     */
+    getAllowance({
+        vertical,
+        id
+    }: {
+        readonly vertical: ListingPhotoVertical;
+        readonly id: string;
+    }): Promise<ApiResult<ListingPhotoAllowance>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/${LISTING_PHOTO_PATH_SEGMENT[vertical]}/${id}/photo-allowance`
+        });
+    }
+};
+
+// ---------------------------------------------------------------------------
 // Content media (posts / events) — HOS-390
 // ---------------------------------------------------------------------------
 
@@ -5632,6 +5964,61 @@ export const promoCodeApi = {
 };
 
 export const billingSubscriptionApi = {
+    /** Read the owner's pause eligibility and consequences. */
+    pausePreview({
+        subscriptionId
+    }: {
+        readonly subscriptionId: string;
+    }): Promise<ApiResult<z.infer<typeof SelfSubscriptionPausePreviewResponseSchema>>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/billing-subscription/${subscriptionId}/pause-preview`
+        });
+    },
+    /** Pause an owned subscription for whole months. */
+    pause({
+        subscriptionId,
+        months,
+        courtesyForfeitConfirmed
+    }: {
+        readonly subscriptionId: string;
+        readonly months: number;
+        readonly courtesyForfeitConfirmed?: true;
+    }): Promise<ApiResult<z.infer<typeof SelfSubscriptionPauseResponseSchema>>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/billing-subscription/${subscriptionId}/pause`,
+            body: { months, ...(courtesyForfeitConfirmed ? { courtesyForfeitConfirmed } : {}) }
+        });
+    },
+    /** Resume an owned customer-request pause. */
+    resume({
+        subscriptionId
+    }: {
+        readonly subscriptionId: string;
+    }): Promise<ApiResult<z.infer<typeof SelfSubscriptionResumeResponseSchema>>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/billing-subscription/${subscriptionId}/resume`,
+            body: {}
+        });
+    },
+    /**
+     * Request a change to one owned subscription through the protected route.
+     * `payerEmail` is what the payer declares for the provider checkout (HOS-2218);
+     * it is not a confirmed identity.
+     */
+    requestPlanChange({
+        subscriptionId,
+        billingOptionId,
+        payerEmail
+    }: {
+        readonly subscriptionId: string;
+        readonly billingOptionId: string;
+        readonly payerEmail: string;
+    }): Promise<ApiResult<z.infer<typeof SubscriptionPlanChangeResponseSchema>>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/billing-subscription/${subscriptionId}/plan-change`,
+            body: { billingOptionId, payerEmail }
+        });
+    },
     /** Read the backend-resolved pricing situation for one vertical. */
     pricingSituation({
         vertical,
@@ -5652,6 +6039,37 @@ export const billingSubscriptionApi = {
         readonly cookieHeader?: string;
     }): Promise<ApiResult<z.infer<typeof OwnSubscriptionsResponseSchema>>> {
         return apiClient.getProtected({ path: `${PROTECTED}/billing-subscription/`, cookieHeader });
+    },
+    /** Read the authenticated user's own payment receipts, newest first (HOS-2566). */
+    listReceipts({
+        cookieHeader
+    }: {
+        readonly cookieHeader?: string;
+    }): Promise<ApiResult<z.infer<typeof OwnReceiptsResponseSchema>>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/billing-subscription/receipts`,
+            cookieHeader
+        });
+    },
+    /** Read the authenticated user's currently open manual installments. */
+    listManualInstallments({
+        cookieHeader
+    }: {
+        readonly cookieHeader?: string;
+    }): Promise<ApiResult<OwnManualInstallmentsResponse>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/billing-subscription/manual-installments`,
+            cookieHeader
+        });
+    },
+    /**
+     * Read the payer email remembered from the account's last approved charge (HOS-2616).
+     * It only prefills a checkout; it is a declared value, never a confirmed identity.
+     */
+    readRememberedPayerEmail(): Promise<
+        ApiResult<{ readonly rememberedPayerEmail: string | null }>
+    > {
+        return apiClient.getProtected({ path: `${PROTECTED}/billing-subscription/payer-email` });
     },
     /** Read one owned subscription (status and anchored billing option); a foreign id answers 404. */
     read({

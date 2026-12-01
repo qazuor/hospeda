@@ -1,4 +1,21 @@
 {
+    "partnerApplication": {
+        "title": "Postulate como partner",
+        "emailLabel": "Correo electrónico",
+        "emailHelp": "Te vamos a escribir a esta dirección para responderte sobre la postulación.",
+        "submit": "Enviar postulación",
+        "sending": "Enviando postulación…",
+        "success": "Gracias. Recibimos tu correo y te escribiremos con una respuesta.",
+        "error": "No pudimos enviar la postulación. Intentá de nuevo más tarde.",
+        "errorPending": "Ya tenés una postulación pendiente con este correo.",
+        "errorWaitActive": "Podés volver a postularte desde el {{date}}.",
+        "unavailable": "El formulario no está disponible en este momento. Probá de nuevo más tarde.",
+        "verifyEmailFirst": "Para postular un Partner primero tenés que verificar el correo de tu cuenta. Todavía no registramos tu postulación.",
+        "resendVerification": "Reenviar verificación",
+        "resendingVerification": "Reenviando…",
+        "verificationResent": "Listo: te reenviamos el correo de verificación. Revisalo y, cuando lo hayas verificado, volvé a esta página para postular.",
+        "resendVerificationError": "No pudimos reenviar la verificación. Probá de nuevo en unos minutos."
+    },
     "form": {
         "fields": {
             "contactName": "Tu nombre",
@@ -16,17 +33,20 @@
             "portfolioLinks": "Enlaces a tu portfolio (opcional)",
             "topics": "Temas sobre los que te gustaría escribir",
             "experience": "Experiencia previa (opcional)",
-            "category": "Categoría del servicio",
+            "categorySlugs": "Rubros del servicio",
             "destinationId": "Localidad donde prestás el servicio",
             "benefitType": "Beneficio para los anfitriones",
             "benefitValue": "Valor del beneficio",
             "benefitText": "Condiciones del beneficio (opcional)"
         },
         "placeholders": {
-            "category": "Seleccioná una categoría",
             "destinationId": "Seleccioná una localidad",
             "benefitType": "Seleccioná un beneficio",
-            "partnerType": "Seleccioná un tipo de organización"
+            "partnerType": "Seleccioná un tipo de organización",
+            "sponsorshipInterest": "Ej.: presencia de marca, contenido patrocinado o campañas"
+        },
+        "hints": {
+            "sponsorshipInterest": "Indicá qué te gustaría patrocinar y los objetivos de tu marca."
         },
         "benefitTypeOptions": {
             "PERCENTAGE": "Descuento porcentual",
@@ -39,6 +59,7 @@
             "ngo": "ONG",
             "institution": "Institución"
         },
+        "categoriesLoadError": "No pudimos cargar los rubros. Recargá la página para intentarlo de nuevo.",
         "accountEmailNotice": "Vamos a usar el correo de tu cuenta:",
         "messageIntro": "Mensaje:",
         "submit": "Enviar solicitud",
@@ -68,7 +89,7 @@
     },
     "sponsor": {
         "title": "Sponsoreá Hospeda",
-        "subtitle": "Asociá tu marca a la plataforma líder de turismo del Litoral y llegá a miles de viajeros.",
+        "subtitle": "Asociá tu marca a Hospeda, la guía de turismo del Litoral, y llegá a miles de viajeros.",
         "benefits": {
             "item1": "Presencia de marca en la web y en contenido destacado.",
             "item2": "Acceso a audiencias segmentadas por destino e intereses.",

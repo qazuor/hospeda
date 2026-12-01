@@ -46,7 +46,7 @@ export type { CountAnchoredCustomersPort } from './plan-publication.types.js';
 export { zeroAnchoredCustomers } from './plan-publication.types.js';
 
 /** Rejects every caller without the super-admin write permission. */
-function requirePlanPublisher(actor: Actor): void {
+export function requirePlanPublisher(actor: Actor): void {
     if (!actor.permissions.includes(PermissionEnum.MAINTENANCE_MODE_WRITE)) {
         throw new ServiceError(
             ServiceErrorCode.FORBIDDEN,
@@ -136,7 +136,10 @@ export async function publishPlanVersion(input: {
                 graceDays: context.content.graceDays,
                 trialDays: context.content.trialDays,
                 allowsPause: context.content.allowsPause,
-                inheritsTouristVip: context.content.inheritsTouristVip
+                inheritsTouristVip: context.content.inheritsTouristVip,
+                // HOS-2196: omitted keeps what the current version accepts.
+                paymentMethods: context.content.paymentMethods ??
+                    context.previous?.paymentMethods ?? ['CARD']
             })
             .returning();
         if (!published) {

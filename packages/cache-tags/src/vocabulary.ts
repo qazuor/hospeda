@@ -111,6 +111,25 @@ export const CACHE_TAG_PRICING = 'pricing';
 export const CACHE_TAG_SITE_CONFIG = 'site-config';
 
 /**
+ * The provider trade category catalog (groups, categories, keywords) served by
+ * the public catalog endpoint and rendered at SSR on the providers
+ * presentation page. It is one document that changes as a whole whenever an
+ * admin edits any group or category, so a single tag purges it.
+ */
+export const CACHE_TAG_HOST_TRADE_CATEGORIES = 'host-trade-categories';
+
+/**
+ * The partner type catalog (HOS-2336) served by the public partner-types
+ * endpoint and rendered at SSR on every partner page (the type name comes from
+ * the catalog row). Every admin write to a type purges it, so a rename also
+ * refreshes the partner pages that carry it.
+ *
+ * Not `partner-types`: that would start with the `partner` entity prefix, so it
+ * would be the per-entity tag of a partner whose key is `types`.
+ */
+export const CACHE_TAG_PARTNER_TYPES = 'catalog-partner-types';
+
+/**
  * The catch-all every cacheable response carries IN ADDITION to its own tags.
  *
  * It exists because Cloudflare's `purge_everything` has no scoped form, and

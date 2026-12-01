@@ -3,52 +3,46 @@
  * @description React island that drives the newsletter preferences row on
  * the account page (SPEC-101 T-101-34).
  *
- * The island fetches `/api/v1/protected/newsletter/status` on mount and
- * renders ONE of the following layouts based on the lifecycle status:
+ * HOS-2479: the on/off (subscribe, cancel) and the per-content-type switches
+ * moved to Preferences (D11). This island now SHOWS the lifecycle status as a
+ * StatusPill and links to Preferences to change it. It keeps the read-only
+ * extras (subscribed-since, channels) and the resend-verification action,
+ * which is not an on/off. HOS-2501: the page is kit Sections (status and
+ * channels), `Skeleton` while loading and `ErrorState` with a retry.
  *
- *   active                → Status badge + subscribed-since + "Cancel"
- *                           button. Clicking "Cancel" reveals an inline
- *                           confirm dialog (Confirm + Stay) before the
- *                           DELETE /unsubscribe call fires.
- *   pending_verification  → Yellow badge + pending banner + "Resend"
- *                           button (POST /resend-verification).
- *   unsubscribed | null   → Grey badge + "Subscribe" button (POST
- *                           /subscribe with source='account_preferences').
- *   bounced               → Red badge with "Email inválido" message.
- *                           No actions exposed (terminal state).
- *   complained            → Red badge with "Cancelado" message.
- *                           No actions exposed (terminal state).
- *
- * Status badges use both colour AND a text label so the preference is
- * readable for users who can't perceive colour differences (AC-101-13.4).
+ * Status pills carry both colour AND a text label (AC-101-13.4).
  *
  * All copy comes from `account.newsletter.*` keys via `@repo/i18n`.
  */
 
-import { DEFAULT_NEWSLETTER_PREFERENCES, type NewsletterContentPreferences } from '@repo/schemas';
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Spinner } from '@/components/shared/feedback/Spinner';
 import { type ApiErrorShape, translateApiError } from '@/lib/api-errors';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { NewsletterContentTypeToggles } from './NewsletterContentTypeToggles.client';
+import { buildUrl } from '@/lib/urls';
+import {
+    Alert,
+    Button,
+    DataList,
+    ErrorState,
+    KeyValueList,
+    ListRow,
+    Section,
+    Skeleton,
+    StatusPill,
+    type StatusTone,
+    TextLink
+} from '../account/ui';
 import styles from './NewsletterPreferences.module.css';
-import { NewsletterStatusBadge } from './NewsletterStatusBadge';
 
 /** Subset of NewsletterSubscriberStatusEnum values returned by GET /status. */
 type Status = 'active' | 'pending_verification' | 'unsubscribed' | 'bounced' | 'complained' | null;
-
-type Preferences = NewsletterContentPreferences;
-
-/** Canonical all-true default used when the server returns null preferences. */
-const ALL_TRUE_PREFERENCES: Preferences = DEFAULT_NEWSLETTER_PREFERENCES;
 
 interface StatusResponse {
     readonly subscribed: boolean;
     readonly status: Status;
     readonly subscribedAt: string | null;
     readonly verifiedAt: string | null;
-    readonly preferences: Preferences | null;
 }
 
 /** Public props consumed from `mi-cuenta/newsletter.astro`. */
@@ -106,7 +100,6 @@ export function NewsletterPreferences({ locale, apiUrl }: NewsletterPreferencesP
 
     const [island, setIsland] = useState<IslandState>({ kind: 'loading' });
     const [actionInFlight, setActionInFlight] = useState<boolean>(false);
-    const [confirmCancel, setConfirmCancel] = useState<boolean>(false);
     const [statusText, setStatusText] = useState<string>('');
     const isMountedRef = useRef<boolean>(true);
 
@@ -180,7 +173,7 @@ export function NewsletterPreferences({ locale, apiUrl }: NewsletterPreferencesP
     }, []);
 
     const callAction = useCallback(
-        async (path: string, method: 'POST' | 'DELETE'): Promise<boolean> => {
+        async (path: string, method: 'POST'): Promise<boolean> => {
             setActionInFlight(true);
             const genericFallback = t(
                 'newsletter.errorMessage',
@@ -189,12 +182,7 @@ export function NewsletterPreferences({ locale, apiUrl }: NewsletterPreferencesP
             try {
                 const res = await fetch(joinApi(apiUrl, path), {
                     method,
-                    credentials: 'include',
-                    headers: method === 'POST' ? { 'Content-Type': 'application/json' } : {},
-                    body:
-                        method === 'POST' && path.endsWith('/subscribe')
-                            ? JSON.stringify({ locale, source: 'account_preferences' })
-                            : undefined
+                    credentials: 'include'
                 });
                 if (!res.ok) {
                     const apiError = await readApiError(res);
@@ -220,23 +208,6 @@ export function NewsletterPreferences({ locale, apiUrl }: NewsletterPreferencesP
         [apiUrl, locale, t, announce]
     );
 
-    const handleSubscribe = useCallback(
-        async (e: FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            const ok = await callAction('/api/v1/protected/newsletter/subscribe', 'POST');
-            if (ok) {
-                announce(
-                    t(
-                        'account.newsletter.pendingBanner',
-                        'Revisá tu email para confirmar tu suscripción.'
-                    )
-                );
-                await fetchStatus();
-            }
-        },
-        [callAction, fetchStatus, t, announce]
-    );
-
     const handleResend = useCallback(
         async (e: FormEvent<HTMLFormElement>) => {
             e.preventDefault();
@@ -253,227 +224,178 @@ export function NewsletterPreferences({ locale, apiUrl }: NewsletterPreferencesP
         [callAction, t, announce]
     );
 
-    const handleUnsubscribe = useCallback(
-        async (e: FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            const ok = await callAction('/api/v1/protected/newsletter/unsubscribe', 'DELETE');
-            if (ok) {
-                setConfirmCancel(false);
-                await fetchStatus();
-            }
-        },
-        [callAction, fetchStatus]
-    );
-
     // ------------------------------------------------------------------
     // Render
     // ------------------------------------------------------------------
 
     if (island.kind === 'loading') {
         return (
-            <section
-                className={styles.wrapper}
-                aria-busy="true"
+            <Section
+                title={t('account.newsletter.sectionStatus')}
+                helpId="section:account.newsletter-status"
             >
-                <p className={styles.loading}>
-                    {/* Decorative — the visible text + the section's aria-busy already announce. */}
-                    <Spinner size="sm" />
-                    {t('account.newsletter.loading', 'Cargando…')}
-                </p>
-            </section>
+                <Skeleton
+                    lines={2}
+                    locale={locale}
+                />
+            </Section>
         );
     }
 
     if (island.kind === 'error') {
         return (
-            <section className={styles.wrapper}>
-                <p
-                    className={styles.error}
-                    role="alert"
-                >
-                    {island.message}
-                </p>
-            </section>
+            <ErrorState
+                locale={locale}
+                description={island.message}
+                onRetry={() => {
+                    setIsland({ kind: 'loading' });
+                    return fetchStatus();
+                }}
+            />
         );
     }
 
     const data = island.data;
     const status = data.status;
+    const preferencesHref = buildUrl({ locale, path: 'mi-cuenta/preferencias' });
+    const presentation = STATUS_PRESENTATION[status ?? 'unsubscribed'];
 
     return (
-        <section className={styles.wrapper}>
-            <header className={styles.header}>
-                <span className={styles.statusLabel}>
-                    {t('account.newsletter.statusLabel', 'Estado')}
-                </span>
-                <NewsletterStatusBadge
-                    status={status}
-                    t={t}
-                />
-            </header>
-
-            {data.subscribedAt && status !== null && (
-                <p className={styles.metadata}>
-                    {t('account.newsletter.subscribedSince', 'Suscripto desde')}:{' '}
-                    <strong>{formatLongDate(data.subscribedAt, locale)}</strong>
-                </p>
-            )}
-
-            {/* aria-live region announces every action transition */}
-            <div
-                id={liveRegionId}
-                className={styles.srOnly}
-                aria-live="polite"
-                aria-atomic="true"
+        <div className={styles.page}>
+            <Section
+                title={t('account.newsletter.sectionStatus')}
+                helpId="section:account.newsletter-status"
             >
-                {statusText}
-            </div>
-
-            {/* === Active state — per-channel + per-content-type + cancel === */}
-            {status === 'active' && (
-                <>
-                    <ChannelList t={t} />
-                    <NewsletterContentTypeToggles
-                        locale={locale}
-                        apiUrl={apiUrl}
-                        initialPreferences={data.preferences ?? ALL_TRUE_PREFERENCES}
-                        disabled={actionInFlight || confirmCancel}
+                <div className={styles.stack}>
+                    <KeyValueList
+                        items={[
+                            {
+                                key: 'status',
+                                label: t('account.newsletter.statusLabel', 'Estado'),
+                                value: (
+                                    <StatusPill tone={presentation.tone}>
+                                        {t(presentation.key)}
+                                    </StatusPill>
+                                )
+                            },
+                            ...(data.subscribedAt && status !== null
+                                ? [
+                                      {
+                                          key: 'since',
+                                          label: t(
+                                              'account.newsletter.subscribedSince',
+                                              'Suscripto desde'
+                                          ),
+                                          value: formatLongDate(data.subscribedAt, locale)
+                                      }
+                                  ]
+                                : [])
+                        ]}
                     />
-                </>
-            )}
 
-            {status === 'active' && !confirmCancel && (
-                <button
-                    type="button"
-                    className={styles.dangerButton}
-                    onClick={() => setConfirmCancel(true)}
-                    disabled={actionInFlight}
-                >
-                    {t('account.newsletter.cancelButton', 'Cancelar suscripción')}
-                </button>
-            )}
-
-            {status === 'active' && confirmCancel && (
-                <form
-                    className={styles.confirmBox}
-                    onSubmit={handleUnsubscribe}
-                >
-                    <p className={styles.confirmTitle}>
-                        {t('account.newsletter.confirmCancelTitle', '¿Cancelar suscripción?')}
-                    </p>
-                    <div className={styles.confirmActions}>
-                        <button
-                            type="submit"
-                            className={styles.dangerButton}
-                            disabled={actionInFlight}
-                        >
-                            {t('account.newsletter.confirmCancelYes', 'Sí, cancelar')}
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.secondaryButton}
-                            onClick={() => setConfirmCancel(false)}
-                            disabled={actionInFlight}
-                        >
-                            {t('account.newsletter.confirmCancelNo', 'No, quedarme')}
-                        </button>
-                    </div>
-                </form>
-            )}
-
-            {/* === Pending verification — resend === */}
-            {status === 'pending_verification' && (
-                <>
-                    <p className={styles.pendingBanner}>
-                        {t(
-                            'account.newsletter.pendingBanner',
-                            'Revisá tu email para confirmar tu suscripción.'
-                        )}
-                    </p>
-                    <form onSubmit={handleResend}>
-                        <button
-                            type="submit"
-                            className={styles.primaryButton}
-                            disabled={actionInFlight}
-                        >
-                            {t(
-                                'account.newsletter.resendVerification',
-                                'Reenviar email de confirmación'
-                            )}
-                        </button>
-                    </form>
-                </>
-            )}
-
-            {/* === Unsubscribed | null — subscribe === */}
-            {(status === null || status === 'unsubscribed') && (
-                <form onSubmit={handleSubscribe}>
-                    <button
-                        type="submit"
-                        className={styles.primaryButton}
-                        disabled={actionInFlight}
+                    {/* aria-live region announces every action transition */}
+                    <div
+                        id={liveRegionId}
+                        className={styles.srOnly}
+                        aria-live="polite"
+                        aria-atomic="true"
                     >
-                        {t('account.newsletter.subscribeButton', 'Suscribirme')}
-                    </button>
-                </form>
-            )}
+                        {statusText}
+                    </div>
 
-            {/* === Bounced / complained — terminal, no actions === */}
-            {(status === 'bounced' || status === 'complained') && (
-                <p className={styles.terminalNote}>
-                    {status === 'bounced'
-                        ? t('account.newsletter.statusBounced', 'Email inválido')
-                        : t('account.newsletter.statusComplained', 'Cancelado')}
-                </p>
-            )}
-        </section>
+                    {/* === Pending verification: resend (not an on/off) === */}
+                    {status === 'pending_verification' && (
+                        <form onSubmit={handleResend}>
+                            <Alert
+                                tone="warning"
+                                locale={locale}
+                                action={
+                                    <Button
+                                        type="submit"
+                                        variant="secondary"
+                                        size="sm"
+                                        loading={actionInFlight}
+                                        disabled={actionInFlight}
+                                    >
+                                        {t(
+                                            'account.newsletter.resendVerification',
+                                            'Reenviar email de confirmación'
+                                        )}
+                                    </Button>
+                                }
+                            >
+                                {t(
+                                    'account.newsletter.pendingBanner',
+                                    'Revisá tu email para confirmar tu suscripción.'
+                                )}
+                            </Alert>
+                        </form>
+                    )}
+
+                    {/* HOS-2479: the on/off lives in Preferences (one source per setting). */}
+                    <p className={styles.change}>
+                        <TextLink href={preferencesHref}>
+                            {t('account.preferences.changeInPreferences')}
+                        </TextLink>
+                    </p>
+                </div>
+            </Section>
+
+            {status === 'active' && <ChannelList t={t} />}
+        </div>
     );
 }
+
+/** Lifecycle status to its pill tone and i18n key. */
+const STATUS_PRESENTATION: Record<
+    Exclude<Status, null>,
+    { readonly tone: StatusTone; readonly key: string }
+> = {
+    active: { tone: 'success', key: 'account.newsletter.statusActive' },
+    pending_verification: { tone: 'warning', key: 'account.newsletter.statusPending' },
+    unsubscribed: { tone: 'neutral', key: 'account.newsletter.statusUnsubscribed' },
+    bounced: { tone: 'danger', key: 'account.newsletter.statusBounced' },
+    complained: { tone: 'danger', key: 'account.newsletter.statusComplained' }
+};
 
 // ---------------------------------------------------------------------------
 // Sub-component: per-channel section (Email always enabled, WhatsApp soon)
 // ---------------------------------------------------------------------------
 
 interface ChannelListProps {
-    // biome-ignore lint/suspicious/noExplicitAny: t-function signature varies by overload
-    readonly t: (...args: any[]) => string;
+    readonly t: (key: string, fallback?: string) => string;
 }
 
 /**
  * Static channel summary for active subscribers. Email is the only MVP
- * delivery channel; WhatsApp ships disabled with a "próximamente" badge so
+ * delivery channel; WhatsApp ships disabled with a "próximamente" pill so
  * the user sees it's on the roadmap but can't toggle it yet.
  */
 function ChannelList({ t }: ChannelListProps) {
+    const title = t('account.newsletter.channels.title', 'Cómo te llegan');
     return (
-        <section
-            className={styles.channelSection}
-            aria-labelledby="newsletter-channels-heading"
+        <Section
+            title={title}
+            helpId="section:account.newsletter-channels"
         >
-            <h3
-                id="newsletter-channels-heading"
-                className={styles.channelHeading}
-            >
-                {t('account.newsletter.channels.title', 'Cómo te llegan')}
-            </h3>
-            <ul className={styles.channelList}>
-                <li className={styles.channelItem}>
-                    <span className={styles.channelLabel}>
-                        {t('account.newsletter.channels.email', 'Email')}
-                    </span>
-                    <span className={`${styles.channelBadge} ${styles.channelBadgeOn}`}>
-                        {t('account.newsletter.channels.enabled', 'Activado')}
-                    </span>
-                </li>
-                <li className={`${styles.channelItem} ${styles.channelItemDisabled}`}>
-                    <span className={styles.channelLabel}>
-                        {t('account.newsletter.channels.whatsapp', 'WhatsApp')}
-                    </span>
-                    <span className={`${styles.channelBadge} ${styles.channelBadgeSoon}`}>
-                        {t('account.newsletter.channels.comingSoon', 'Próximamente')}
-                    </span>
-                </li>
-            </ul>
-        </section>
+            <DataList label={title}>
+                <ListRow
+                    title={t('account.newsletter.channels.email', 'Email')}
+                    trailing={
+                        <StatusPill tone="success">
+                            {t('account.newsletter.channels.enabled', 'Activado')}
+                        </StatusPill>
+                    }
+                />
+                <ListRow
+                    title={t('account.newsletter.channels.whatsapp', 'WhatsApp')}
+                    trailing={
+                        <StatusPill tone="neutral">
+                            {t('account.newsletter.channels.comingSoon', 'Próximamente')}
+                        </StatusPill>
+                    }
+                />
+            </DataList>
+        </Section>
     );
 }

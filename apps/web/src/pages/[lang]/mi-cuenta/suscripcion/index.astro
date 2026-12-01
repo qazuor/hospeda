@@ -18,30 +18,61 @@
  * vertical whose read fails is left out, never invented. The block is
  * self-contained so B13a.4 can move it whole.
  *
+ * HOS-2698: the add-on purchase sections moved to the «Complementos» tab; this page links
+ * there. Subscriptions and the help block are kit `Section`s (gradient top bar).
+ *
+ * HOS-2713: the receipts left this page for the «Recibos» tab (`/mi-cuenta/recibos/`). An old
+ * `?recibo=<id>` link redirects there; the id is dropped on purpose, because the tab lists every
+ * receipt and the per-receipt URL is a PDF stream, not a page.
+ *
+ * HOS-2485: on the account kit — `PageHeader` with the «Plan / Complementos»
+ * `NavTabs` (which replace the bare add-ons link), each subscription a
+ * `PlanSummary`, the trial promo block a `Section`. Presentation only: the
+ * reads, the return flow and every Fase 1 notice are unchanged.
+ *
  * @route /{lang}/mi-cuenta/suscripcion/
  * @rendering SSR
  */
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import AccountPageHeader from '@/components/account/AccountPageHeader.astro';
+import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { LinkButton, PageHeader, Section } from '@/components/account/ui';
+import { WhatsappIcon } from '@repo/icons';
+import { getBrandPhoneWhatsAppUrl } from '@/lib/brand-phone';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
 import TrialSummary from '@/components/account/TrialSummary.astro';
 import MySubscriptions from '@/components/account/MySubscriptions.astro';
+import { ExpiredDeclinedSignupNotice } from '@/components/account/ExpiredDeclinedSignupNotice';
 import { PromoCodeRedeem } from '@/components/account/PromoCodeRedeem.client';
 import StripMercadoPagoReturnParams from '@/components/billing/StripMercadoPagoReturnParams.astro';
 import { SubscriptionReturn } from '@/components/billing/SubscriptionReturn.client';
 import { TrialStatusEnum } from '@repo/schemas';
 import { billingSubscriptionApi, publishApi, type PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
-import { parseReturnSubscriptionId } from '@/lib/billing/subscription-return';
+import { parseReturnSubscriptionId, selectDeclinedNoticesToShow } from '@/lib/billing/subscription-return';
+import { getPlanName } from '@/lib/billing-i18n';
+import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
+import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
+import { buildUrl } from '@/lib/urls';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
-import { buildUrl } from '@/lib/urls';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import { buildReceiptsTabUrl } from '@/lib/account/receipt-links';
+import { readHasReceipts, resolveSubscriptionTabVisibility } from '@/lib/account/subscription-tabs';
+import { isOwnerAudience, resolveEmptySubscriptionPlansPath } from '@/lib/account-roles';
 
 const locale = Astro.locals.locale as SupportedLocale;
 const user = Astro.locals.user;
 
 if (!user) {
-	return Astro.redirect(buildUrl({ locale, path: 'auth/signin' }));
+	return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+// HOS-2713: `?recibo=<id>` used to open a «Recibo» section on this page. Receipts now live on
+// the «Recibos» tab, so any old link (bookmark, earlier email) lands there.
+if (Astro.url.searchParams.has('recibo')) {
+	return Astro.redirect(buildReceiptsTabUrl({ locale }));
 }
 
 const { t } = createTranslations(locale);
@@ -72,6 +103,26 @@ try {
 	 ownSubscriptions = null;
 }
 
+// HOS-2694: help line at the bottom. `null` when the configured number is not dialable:
+// the whole block is then left out instead of rendering a dead link.
+const whatsappHref = getBrandPhoneWhatsAppUrl();
+
+const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
+// HOS-2713: «Recibos» also shows for an ex-subscriber with receipts. With billing presence the
+// tab shows anyway, so the extra read is skipped.
+const tabs = resolveSubscriptionTabVisibility({
+	billingPresence,
+	hasReceipts: billingPresence ? false : await readHasReceipts({ cookieHeader })
+});
+
+// HOS-2698: add-ons are bought on the «Complementos» tab. This page only links there,
+// and only when at least one subscription can take an add-on (same eligibility the tab uses).
+const hasAddonTargets = eligibleSubscriptionTargets({
+    subscriptions: ownSubscriptions?.subscriptions ?? [],
+    compatibleVerticals: ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []
+}).length > 0;
+const addonsHref = hasAddonTargets ? buildUrl({ locale, path: 'mi-cuenta/complementos' }) : undefined;
+
 // HOS-1979: the payer returns from Mercado Pago with `?subscription=<our id>`.
 // Read that attempt's real status here, server-side; the island polls from there.
 const returnSubscriptionId = parseReturnSubscriptionId({ search: Astro.url.search });
@@ -94,7 +145,10 @@ if (returnSubscriptionId) {
 
 <AccountLayout locale={locale} title={title} activeSection="suscripcion">
 	<StripMercadoPagoReturnParams slot="head-early" />
-	<AccountPageHeader title={title} />
+	<PageHeader locale={locale} title={title}>
+		<PageHelpLink slot="help" locale={locale} />
+		<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={tabs.showAddons} showReceipts={tabs.showReceipts} />
+	</PageHeader>
 	{returnSubscriptionId && <SubscriptionReturn
 		client:load
 		locale={locale}
@@ -104,14 +158,65 @@ if (returnSubscriptionId) {
 		accountEmail={user.email}
 		declaredPayerEmail={returnDeclaredPayerEmail}
 	/>}
-	<div data-subscription-sections>
-	<MySubscriptions locale={locale} result={ownSubscriptions} />
-	<TrialSummary locale={locale} entries={trialSummaries} liveSubscriptionVerticals={ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []} />
-	{trialSummaries.some(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE) && <section data-testid="trial-promo-redeem">
-		<h2>{t('account.subscription.promoRedeem.trialSectionTitle')}</h2>
+	{selectDeclinedNoticesToShow({ declinedSignups: ownSubscriptions?.declinedSignups ?? [], returnSubscriptionId }).map((notice) => (
+		<SubscriptionReturn
+			client:load
+			locale={locale}
+			subscriptionId={notice.subscriptionId}
+			initialStatus="CHARGE_DECLINED"
+			billingOptionId={notice.billingOptionId}
+			accountEmail={user.email}
+			declaredPayerEmail={notice.declaredPayerEmail}
+			attemptPlanName={getPlanName({ plan: { slug: notice.plan.slug, name: notice.plan.name, description: '' }, t })}
+		/>
+	))}
+	{(ownSubscriptions?.expiredDeclinedSignups ?? []).map((notice) => (
+		<ExpiredDeclinedSignupNotice
+			locale={locale}
+			vertical={notice.vertical}
+			title={t('account.subscription.mine.expiredDeclined.title')}
+			body={t('account.subscription.mine.expiredDeclined.body', undefined, {
+				plan: getPlanName({ plan: { slug: notice.plan.slug, name: notice.plan.name, description: '' }, t }),
+				vertical: t(resolveMySubscriptionVerticalLabelKey({ vertical: notice.vertical }))
+			})}
+			ctaLabel={t('account.subscription.mine.expiredDeclined.cta')}
+			href={buildUrl({ locale, path: plansPathForVertical({ vertical: notice.vertical }) })}
+		/>
+	))}
+	<div data-subscription-sections class="sub-page__sections">
+	<MySubscriptions locale={locale} result={ownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} />
+	<TrialSummary locale={locale} entries={trialSummaries} liveSubscriptionVerticals={ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []} audience={isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist'} />
+	{trialSummaries.some(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE) && <div data-testid="trial-promo-redeem">
+		<Section title={t('account.subscription.promoRedeem.trialSectionTitle')} helpId="section:suscripcion.promo">
 		{trialSummaries.filter(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE).map(({ vertical }) =>
 			<PromoCodeRedeem client:visible vertical={vertical} locale={locale} offer="TRIAL" />
 		)}
-	</section>}
+		</Section>
+	</div>}
+	{whatsappHref && (
+		<div data-testid="subscription-help">
+			<Section title={t('account.subscription.mine.help.title')} helpId="section:suscripcion.ayuda">
+				<p class="sub-page__help-text">{t('account.subscription.mine.help.body')}</p>
+				<LinkButton href={whatsappHref} external locale={locale} variant="secondary" data-testid="subscription-help-whatsapp">
+					<WhatsappIcon size="md" aria-hidden="true" />
+					{t('account.subscription.mine.help.whatsapp')}
+				</LinkButton>
+			</Section>
+		</div>
+	)}
 	</div>
 </AccountLayout>
+
+<style>
+	/* The account content slot has no flow gap: one stack owns the rhythm. */
+	.sub-page__sections {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
+	}
+
+	.sub-page__help-text {
+		margin: 0 0 var(--space-3);
+		color: var(--core-muted-foreground);
+	}
+</style>

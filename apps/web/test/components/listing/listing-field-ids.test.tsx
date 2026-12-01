@@ -48,7 +48,9 @@ import type { ListingDetail } from '@/lib/listing/owner-listings';
 
 vi.mock('@/store/toast-store', () => ({ addToast: vi.fn() }));
 
-vi.mock('@/lib/i18n', () => ({
+vi.mock('@/lib/i18n', async (importOriginal) => ({
+    // The kit save bar (HOS-2487) reads its copy through the real `createT`.
+    ...(await importOriginal<typeof import('@/lib/i18n')>()),
     createTranslations: (_locale: string) => ({
         t: (_key: string, fallback?: string) => fallback ?? _key,
         tPlural: (_key: string, _count: number, fallback?: string) => fallback ?? _key
@@ -68,6 +70,17 @@ vi.mock('@/lib/api/endpoints-protected', () => ({
         addMedia: vi.fn().mockResolvedValue({ ok: true, data: { media: {} } }),
         removeMedia: vi.fn().mockResolvedValue({ ok: true, data: {} }),
         setFeaturedMedia: vi.fn().mockResolvedValue({ ok: true, data: { media: {} } })
+    }
+}));
+
+// HOS-2658: the editor mounts the shared translations section, which reads its
+// pairs on mount. This suite checks field ids only, so the read never settles.
+vi.mock('@/lib/api/endpoints-protected-translations', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/endpoints-protected-translations')>()),
+    listingTranslationsApi: {
+        get: vi.fn(() => new Promise(() => undefined)),
+        saveManual: vi.fn(),
+        translateWithAi: vi.fn()
     }
 }));
 
@@ -157,6 +170,11 @@ const NO_SINGLE_CONTROL: Readonly<Record<string, string>> = {
     // (`ce-policies-minAge`, `ce-policies-smokingAllowed`, ...), several of
     // them checkbox groups with no single focus target.
     policies: 'JSONB block; leaf controls carry dotted ids',
+    // HOS-2189: the venue address is a JSONB block (street, number, floor,
+    // apartment, coordinates). Its leaves render under dotted ids
+    // (`ce-location-street`, `ce-location-coordinates-lat`, ...); the block
+    // itself has no single control to focus.
+    location: 'JSONB block; leaf controls carry dotted ids',
     // Not exposed in this owner surface.
     videos: 'not exposed by this editor',
     // Owned by the translation panel, which edits a parallel i18n structure.
@@ -235,7 +253,7 @@ function idFor(name: string): string {
  */
 function isFocusableControl(element: HTMLElement): boolean {
     return (
-        ['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName) ||
+        ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(element.tagName) ||
         element.getAttribute('contenteditable') === 'true' ||
         element.hasAttribute('tabindex')
     );
@@ -293,9 +311,12 @@ describe('listing editor — derived field ids (HOS-385 AC-5)', () => {
                     const element = document.getElementById(idFor(key));
 
                     if (GROUP_CONTAINER_KEYS.has(key) && vertical === 'venue') {
-                        expect(element?.tagName, `"${key}" should render a group container`).toBe(
-                            'FIELDSET'
-                        );
+                        // HOS-2488: the id sits on a wrapper around the kit's
+                        // `<fieldset>` group, which takes no id of its own.
+                        expect(
+                            element?.querySelector('fieldset'),
+                            `"${key}" should wrap a group container`
+                        ).not.toBeNull();
                         expect(
                             isFocusableControl(element as HTMLElement),
                             `"${key}" is exempt, so its container must not take focus.`
@@ -331,7 +352,7 @@ describe('listing editor — derived field ids (HOS-385 AC-5)', () => {
         fireEvent.change(document.getElementById(idFor('summary')) as HTMLElement, {
             target: { value: 'corto' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(document.activeElement?.id).toBe(idFor('summary'));
     });

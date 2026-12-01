@@ -19,28 +19,38 @@
  * not verified — do not read them as proven.
  */
 import { createRouter } from '../../../utils/create-app';
+import { ownerVenueLocationRoutes } from '../../listing-location/index';
+import { ownerVenueTranslationRoutes } from '../../listing-translations/index';
 import { protectedAddVenueFaqRoute } from './addFaq';
 import { protectedAddVenueFeaturedMediaRoute } from './addFeaturedMedia';
 import { protectedAddVenueMediaRoute } from './addMedia';
 import { protectedGetVenueBrochureRoute } from './brochure';
 import { protectedCreateVenueListingRoute } from './create';
+import { protectedCreateVenuePromotionRoute } from './createPromotion';
 import { protectedCreateVenueReviewRoute } from './createReview';
 import { protectedDeleteVenueMenuFileRoute } from './deleteMenuFile';
+import { protectedDeleteVenuePromotionRoute } from './deletePromotion';
 import { protectedGetVenueByIdRoute } from './getById';
 import { protectedGetVenueDailySpecialsRoute } from './getDailySpecials';
 import { protectedGetVenueEventsRoute } from './getEvents';
 import { protectedGetVenueMediaRoute } from './getMedia';
 import { protectedGetVenueMenuRoute } from './getMenu';
+import { protectedGetVenuePhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetVenueWhatsappRoute } from './getWhatsapp';
 import { protectedListMyVenueRoute } from './listMine';
+import { protectedListVenuePromotionsRoute } from './listPromotions';
 import { protectedGetVenueMenuQrRoute } from './menuQr';
 import { protectedGetVenueMenuQrScansRoute } from './menuQrScans';
+import { protectedVenueMineStatsRoute } from './mineStats';
 import { protectedPatchVenueRoute } from './patch';
+import { protectedPatchVenuePromotionRoute } from './patchPromotion';
 import { protectedPublishVenueRoute } from './publish';
 import { protectedPurgeVenueRoute } from './purge';
 import { protectedVenuePurgePreviewRoute } from './purgePreview';
 import { protectedPutVenueDailySpecialsRoute } from './putDailySpecials';
 import { protectedPutVenueEventsRoute } from './putEvents';
 import { protectedPutVenueMenuRoute } from './putMenu';
+import { protectedPutVenuePromotionRoute } from './putPromotion';
 import { protectedGetVenueQrCodeRoute } from './qrCode';
 import { protectedGetVenueQrSheetRoute } from './qrSheet';
 import { protectedReactivateVenueRoute } from './reactivate';
@@ -51,6 +61,7 @@ import { protectedReorderVenueMediaRoute } from './reorderMedia';
 import { protectedVenueReportFixedRoute } from './reportFixed';
 import { protectedGetVenueSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedVenueMediaRoute } from './setFeaturedMedia';
+import { protectedGetVenueStatsRoute } from './stats';
 import { protectedVenueSupportEditsRoute } from './supportEdits';
 import { protectedUnpublishVenueRoute } from './unpublish';
 import { protectedUpdateVenueFaqRoute } from './updateFaq';
@@ -78,7 +89,16 @@ app.route('/', protectedListMyVenueRoute);
 // is not load-bearing (Hono matches exact segment counts), but registered
 // alongside /mine for readability.
 app.route('/', protectedVenueViewStatsRoute);
+// GET /mine/stats — owner dashboard aggregate (HOS-2475). LOAD-BEARING order:
+// `/{id}/stats` (registered below) has the same segment count, so this literal
+// route MUST come first or `mine` would be captured as a venue id.
+app.route('/', protectedVenueMineStatsRoute);
 app.route('/', protectedVenueViewStatsDailySeriesRoute);
+app.route('/', protectedGetVenueStatsRoute);
+
+// GET /{id}/whatsapp — the number for a signed-in visitor, when the owner chose
+// "solo logueados" (HOS-2256). Registered before /{id} like its siblings.
+app.route('/', protectedGetVenueWhatsappRoute);
 
 // GET /{id}/brochure — Printable PDF sheet (HOS-1058). Registered before
 // /{id} for the same DEFENSIVE reason as the media entries: Hono resolves a
@@ -102,6 +122,7 @@ app.route('/', protectedGetVenueQrCodeRoute);
 // tier sees its own menu, and only writing the structured half is paid.
 app.route('/', protectedGetVenueMenuRoute);
 app.route('/', protectedGetVenueSectionStatesRoute);
+app.route('/', protectedGetVenuePhotoAllowanceRoute);
 
 // PUT /{id}/menu — replace the structured carta. Gated on
 // MANAGE_VENUE_MENU (venue-pro and above).
@@ -157,6 +178,19 @@ app.route('/', protectedGetVenueEventsRoute);
 // (venue-pro and above).
 app.route('/', protectedPutVenueEventsRoute);
 
+// Promotions (HOS-2270) — the owner's promotions of the venue. Registered before
+// /{id} for the same DEFENSIVE reason as every static-segment entry above.
+//
+// GET /{id}/promotions — list them. NOT entitlement-gated: reading what the owner
+// loaded is never paid. POST creates (create_promotions + max_active_promotions);
+// PUT and PATCH edit, and PATCH is also the pause; DELETE puts one away, which
+// stays allowed after a plan downgrade.
+app.route('/', protectedListVenuePromotionsRoute);
+app.route('/', protectedCreateVenuePromotionRoute);
+app.route('/', protectedPutVenuePromotionRoute);
+app.route('/', protectedPatchVenuePromotionRoute);
+app.route('/', protectedDeleteVenuePromotionRoute);
+
 // GET /{id} — Owner view (protected projection).
 app.route('/', protectedPublishVenueRoute);
 app.route('/', protectedUnpublishVenueRoute);
@@ -165,6 +199,13 @@ app.route('/', protectedPurgeVenueRoute);
 app.route('/', protectedVenuePurgePreviewRoute);
 app.route('/', protectedVenueSupportEditsRoute);
 app.route('/', protectedVenueReportFixedRoute);
+
+// POST /{id}/location-exception-request - owner asks for an address exception (HOS-2192)
+app.route('/', ownerVenueLocationRoutes.requestException);
+// GET/PUT /{id}/translations + POST /{id}/translations/ai - owner translations (HOS-2658)
+app.route('/', ownerVenueTranslationRoutes.get);
+app.route('/', ownerVenueTranslationRoutes.putManual);
+app.route('/', ownerVenueTranslationRoutes.postAi);
 app.route('/', protectedGetVenueByIdRoute);
 
 // PATCH /{id} — Owner operational update.

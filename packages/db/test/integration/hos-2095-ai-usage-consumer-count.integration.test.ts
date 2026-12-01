@@ -13,15 +13,15 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { countAiUsageForUserFeatureMonth } from '../../../ai-core/src/storage/usage.queries.ts';
 import { insertAiUsage } from '../../../ai-core/src/storage/usage.storage.ts';
+import { getQuotaMonthRange } from '../../../ai-core/src/usage/reporting/month-range.ts';
 import { users } from '../../src/schemas/user/user.dbschema.ts';
 import { closeTestPool, testData, withTestTransaction } from './helpers.ts';
 
 const DB_AVAILABLE = Boolean(process.env.HOSPEDA_TEST_DATABASE_URL);
 
-// Rows take `created_at = now()`, so the window is the current UTC month.
-const NOW = new Date();
-const MONTH_START = new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), 1));
-const MONTH_END = new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() + 1, 1));
+// Rows take `created_at = now()`, so the window is the current Argentina month
+// (HOS-2674 D-2), the same one the quota gate counts.
+const { monthStart: MONTH_START, monthEnd: MONTH_END } = getQuotaMonthRange({ now: new Date() });
 const QUOTA_STATUSES = ['success', 'fallback'] as const;
 
 describe.skipIf(!DB_AVAILABLE)('HOS-2095 · ai_usage consumer-keyed quota count', () => {
@@ -61,7 +61,7 @@ describe.skipIf(!DB_AVAILABLE)('HOS-2095 · ai_usage consumer-keyed quota count'
             const count = (userId: string, keyedBy?: 'user' | 'consumer') =>
                 countAiUsageForUserFeatureMonth({
                     userId,
-                    feature: 'chat',
+                    features: ['chat'],
                     monthStart: MONTH_START,
                     monthEnd: MONTH_END,
                     statuses: QUOTA_STATUSES,
@@ -116,7 +116,7 @@ describe.skipIf(!DB_AVAILABLE)('HOS-2095 · ai_usage consumer-keyed quota count'
             const count = (userId: string, keyedBy?: 'user' | 'consumer') =>
                 countAiUsageForUserFeatureMonth({
                     userId,
-                    feature: 'chat',
+                    features: ['chat'],
                     monthStart: MONTH_START,
                     monthEnd: MONTH_END,
                     statuses: QUOTA_STATUSES,
@@ -154,7 +154,7 @@ describe.skipIf(!DB_AVAILABLE)('HOS-2095 · ai_usage consumer-keyed quota count'
 
             const base = {
                 userId: owner.id,
-                feature: 'chat',
+                features: ['chat'],
                 monthStart: MONTH_START,
                 monthEnd: MONTH_END,
                 statuses: QUOTA_STATUSES,

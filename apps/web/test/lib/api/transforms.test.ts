@@ -579,7 +579,8 @@ describe('toPartnerData', () => {
         const item = {
             name: 'Autoservicio Litoral',
             logoUrl: 'https://cdn.hospeda.com.ar/partners/autoservicio-litoral.png',
-            websiteUrl: 'https://autoservicio-litoral.example.com'
+            websiteUrl: 'https://autoservicio-litoral.example.com',
+            hasPublicPage: true
         };
 
         const result = toPartnerData({ item });
@@ -588,6 +589,7 @@ describe('toPartnerData', () => {
             name: 'Autoservicio Litoral',
             logoPath: 'https://cdn.hospeda.com.ar/partners/autoservicio-litoral.png',
             url: 'https://autoservicio-litoral.example.com',
+            hasPublicPage: true,
             aspectRatio: 3.5
         });
     });
@@ -633,6 +635,7 @@ describe('toPartnerData', () => {
         expect(result.name).toBe('');
         expect(result.logoPath).toBe('');
         expect(result.url).toBeUndefined();
+        expect(result.hasPublicPage).toBe(false);
     });
 });
 
@@ -1051,11 +1054,17 @@ describe('toAccommodationDetailPageProps', () => {
             expect(result.seo).toBeNull();
         });
 
-        it('should default owner name to Unknown', () => {
+        it('should not invent an owner when the API sends none (AC-2.5)', () => {
             const result = toAccommodationDetailPageProps({ item: {} });
-            expect(result.owner.name).toBe('Unknown');
-            expect(result.owner.id).toBe('');
-            expect(result.owner.image).toBeNull();
+            expect(result.owner).toEqual({ id: '', name: '', image: null, createdAt: null });
+        });
+
+        it('should never fall back to the render date for a missing join date', () => {
+            const result = toAccommodationDetailPageProps({
+                item: { owner: { id: 'o1', name: 'Ana' } }
+            });
+            expect(result.owner.createdAt).toBeNull();
+            expect(result.owner.name).toBe('Ana');
         });
 
         it('should default amenities/features/faqs to empty arrays', () => {
@@ -1398,7 +1407,7 @@ describe('toAccommodationDetailPageProps — contactInfo + socialNetworks (H-118
 // `VenueSocialNetworks` (the web-side type) used to declare a `whatsapp`
 // key that has never existed in `SocialNetworkSchema` (the shape backing the
 // `socialNetworks` JSONB column). Nothing writes it today, but the render
-// path (`VenueContactBlock.astro`) rendered it with zero entitlement
+// path (the old `VenueContactBlock.astro`, now `buildVenueContactBlock`) rendered it with zero entitlement
 // gate — unlike accommodation's `CAN_CONTACT_WHATSAPP_DISPLAY` channel. This
 // regression test reproduces the leak at the transform layer: before the
 // fix, `normalizeSocialNetworks` copied `whatsapp` straight from the raw API

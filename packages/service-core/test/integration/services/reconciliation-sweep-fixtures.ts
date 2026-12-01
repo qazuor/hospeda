@@ -18,6 +18,7 @@ import {
     recordProviderCancellationDecided
 } from '../../../src/services/billing/reconciliation/provider-cancellation-decision.js';
 import { getServiceTestDb, getServiceTestPool } from './helpers.js';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
 const seededIds = new Set<string>();
 export function resetSeededReconciliationInventory(): void {
@@ -140,10 +141,11 @@ async function anchors(
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('No plan was seeded');
+    // The anchor stays out of the sellable catalog and its partial unique index.
     const versionId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, $3, $2, true, true, 0, false) RETURNING id',
-            [planId, Math.floor(Math.random() * 100000000) + 1, vertical]
+            'INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, $3, $2, false, true, 0, false) RETURNING id',
+            [planId, nextPlanVersionRank(), vertical]
         )
     ).rows[0]?.id;
     if (!versionId) throw new Error('No plan version was seeded');

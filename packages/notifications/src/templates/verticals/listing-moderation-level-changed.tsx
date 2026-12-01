@@ -1,7 +1,6 @@
 import { Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Button, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
-import { EmailLayout } from '../components/layout.js';
 import {
     type ListingReturnedTo,
     listingReturnedToCopy,
@@ -19,6 +18,8 @@ export interface ListingModerationLevelChangedProps {
     readonly fixRequestOpen: boolean;
     readonly accountUrl: string;
     readonly subscriptionUrl: string;
+    readonly recurringListingAddons?: readonly { readonly name: string }[];
+    readonly withdrawalUrl?: string;
 }
 
 /**
@@ -34,7 +35,9 @@ export function ListingModerationLevelChanged({
     quotaFull,
     fixRequestOpen,
     accountUrl,
-    subscriptionUrl
+    subscriptionUrl,
+    recurringListingAddons,
+    withdrawalUrl
 }: ListingModerationLevelChangedProps) {
     return (
         <EmailLayout previewText="Cambió la moderación de tu ficha">
@@ -44,6 +47,8 @@ export function ListingModerationLevelChanged({
                     listingName={listingName}
                     reason={reason}
                     subscriptionUrl={subscriptionUrl}
+                    recurringListingAddons={recurringListingAddons}
+                    withdrawalUrl={withdrawalUrl}
                 />
             ) : (
                 <>

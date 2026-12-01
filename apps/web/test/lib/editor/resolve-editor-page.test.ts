@@ -16,10 +16,6 @@ vi.mock('@/lib/middleware-helpers', () => ({
         `/${locale}/auth/signin?redirectTo=${encodeURIComponent(currentUrl)}`
 }));
 
-vi.mock('@/lib/urls', () => ({
-    buildUrl: ({ locale, path }: { locale: string; path: string }) => `/${locale}/${path}`
-}));
-
 const { resolveEditorPage } = await import('@/lib/editor/resolve-editor-page');
 
 const COOKIE = 'better-auth.session_token=abc123';
@@ -39,11 +35,11 @@ function okEditorData() {
 
 function createAstro({
     cookieHeader = COOKIE,
-    user = { id: 'user-1' },
+    user = { id: 'user-1', permissions: ['accommodation.update.own'] },
     accommodationId = 'acc-1'
 }: {
     readonly cookieHeader?: string | null;
-    readonly user?: Record<string, string> | null;
+    readonly user?: { readonly id: string; readonly permissions: readonly string[] } | null;
     readonly accommodationId?: string;
 } = {}) {
     const redirects: string[] = [];
@@ -97,6 +93,15 @@ describe('resolveEditorPage', () => {
         });
     });
 
+    it('denies create-only authority before any accommodation load', async () => {
+        const { astro } = createAstro({
+            user: { id: 'user-1', permissions: ['accommodation.create'] }
+        });
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+        expect(result.redirect?.headers.get('Location')).toBe('/es/mi-cuenta/');
+        expect(loadAccommodationEditorData).not.toHaveBeenCalled();
+    });
+
     it('passes undefined when the request carries no cookie header', async () => {
         const { astro } = createAstro({ cookieHeader: null });
 
@@ -111,5 +116,23 @@ describe('resolveEditorPage', () => {
             cookieHeader: undefined,
             need: ['faqs']
         });
+    });
+
+    it('keeps path AND query string in the login return URL (HOS-2433)', async () => {
+        const { astro, redirects } = createAstro({ user: null });
+        astro.url = new URL(
+            'https://example.com/es/mi-cuenta/propiedades/acc-1/editar/preguntas/?tab=2'
+        );
+
+        const result = await resolveEditorPage({
+            astro: astro as never,
+            sectionSlug: 'preguntas',
+            need: ['faqs']
+        });
+
+        expect(result.redirect).toBeDefined();
+        expect(redirects[0]).toBe(
+            `/es/auth/signin?redirectTo=${encodeURIComponent('/es/mi-cuenta/propiedades/acc-1/editar/preguntas/?tab=2')}`
+        );
     });
 });

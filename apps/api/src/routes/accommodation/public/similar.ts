@@ -10,10 +10,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
-import {
-    filterPublicPaidFieldsForOwner,
-    resolvePublicFieldGrants
-} from '../../../utils/entitlement-filter';
+import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
 import { createPublicRoute } from '../../../utils/route-factory';
 
 /**
@@ -34,7 +31,7 @@ export const publicGetSimilarRoute = createPublicRoute({
     },
     responseSchema: z.array(AccommodationPublicSchema),
     handler: async (
-        _ctx: Context,
+        ctx: Context,
         params: Record<string, unknown>,
         _body: unknown,
         query?: Record<string, unknown>
@@ -229,15 +226,21 @@ export const publicGetSimilarRoute = createPublicRoute({
         // (preferred) before falling back to legacy `destination`.
         //
         // Apply the owner-effective paid-field grants to each similar listing.
-        const grants = await resolvePublicFieldGrants(rows.map((row) => row.ownerId));
-        const mappedRows = rows.map((row) => {
-            const { destination, ...rest } = filterPublicPaidFieldsForOwner(
-                row as Record<string, unknown> & { destination?: unknown },
-                grants
-            );
+        const gatedRows = await projectPublicAccommodations({
+            listings: rows as readonly (Record<string, unknown> & { destination?: unknown })[],
+            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        });
+        const mappedRows = rows.map((row, index) => {
+            const { destination, ...rest } = gatedRows[index] as Record<string, unknown> & {
+                destination?: unknown;
+                videos?: typeof row.videos;
+            };
+            // HOS-2191: videos come from the PROJECTED row, never from the raw
+            // `row.videos`. The projection removes them for an owner without
+            // `can_embed_video`; reading the raw column here put them back.
             const media = composeAccommodationMedia({
                 rows: mediaByAccommodationId.get(row.id) ?? [],
-                videos: row.videos
+                videos: rest.videos
             });
             // HOS-929: the public `isFeatured` is derived from `featuredByEntitlement`
             // (the only featuring source since HOS-1419); the raw column itself is

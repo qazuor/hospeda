@@ -29,6 +29,11 @@ vi.mock('../../src/utils/env', () => ({
 
 const { sendAppEmail } = await import('../../src/utils/email-sender');
 
+const TEST_ATTRIBUTION = {
+    medium: 'transactional',
+    templateKey: 'auth.reset-password'
+} as const;
+
 describe('sendAppEmail', () => {
     beforeEach(() => {
         mockSendEmail.mockReset();
@@ -46,15 +51,18 @@ describe('sendAppEmail', () => {
         await sendAppEmail({
             client: {} as never,
             to: 'user@example.com',
-            subject: 'Restablece tu contraseña de Hospeda',
-            react: {} as never
+            subject: 'Restablecé tu contraseña de Hospeda',
+            react: {} as never,
+            attribution: TEST_ATTRIBUTION
         });
 
         // Assert
         expect(mockSendEmail).toHaveBeenCalledTimes(1);
         const [input] = mockSendEmail.mock.calls[0] as [Record<string, unknown>];
-        expect(input.subject).toBe('[STAGING] Restablece tu contraseña de Hospeda');
+        expect(input.subject).toBe('[STAGING] Restablecé tu contraseña de Hospeda');
         expect(input.fromName).toBe('Hospeda [STAGING]');
+        // HOS-2359: the attribution reaches @repo/email untouched
+        expect(input.attribution).toEqual(TEST_ATTRIBUTION);
     });
 
     it('sends production email unmarked', async () => {
@@ -65,13 +73,14 @@ describe('sendAppEmail', () => {
         await sendAppEmail({
             client: {} as never,
             to: 'user@example.com',
-            subject: 'Restablece tu contraseña de Hospeda',
-            react: {} as never
+            subject: 'Restablecé tu contraseña de Hospeda',
+            react: {} as never,
+            attribution: TEST_ATTRIBUTION
         });
 
         // Assert
         const [input] = mockSendEmail.mock.calls[0] as [Record<string, unknown>];
-        expect(input.subject).toBe('Restablece tu contraseña de Hospeda');
+        expect(input.subject).toBe('Restablecé tu contraseña de Hospeda');
         expect(input.fromName).toBe('Hospeda');
     });
 
@@ -86,7 +95,8 @@ describe('sendAppEmail', () => {
             client: {} as never,
             to: 'user@example.com',
             subject: 'Aviso',
-            react: {} as never
+            react: {} as never,
+            attribution: TEST_ATTRIBUTION
         });
 
         // Assert
@@ -105,7 +115,8 @@ describe('sendAppEmail', () => {
             client: {} as never,
             to: 'user@example.com',
             subject: 'Aviso',
-            react: {} as never
+            react: {} as never,
+            attribution: TEST_ATTRIBUTION
         });
 
         // Assert

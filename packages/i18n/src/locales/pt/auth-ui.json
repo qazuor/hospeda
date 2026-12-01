@@ -35,6 +35,12 @@
                 "oauth_state_mismatch": "Sua sessão expirou durante o login. Tente novamente.",
                 "unknown": "Não foi possível completar o login com {{provider}}. Tente novamente mais tarde."
             }
+        },
+        "activeSession": {
+            "message": "Você já iniciou sessão como {{email}}",
+            "continue": "Prosseguir",
+            "useOtherAccount": "Usar outra conta",
+            "signOutError": "Não foi possível encerrar a sessão. Tente novamente."
         }
     },
     "signUp": {
@@ -139,11 +145,11 @@
     "pages": {
         "signin": {
             "title": "Entrar",
-            "description": "Entre na sua conta do Hospeda para acessar suas reservas e favoritos"
+            "description": "Entre na sua conta do Hospeda para ver seus favoritos e suas consultas"
         },
         "signup": {
             "title": "Registrar",
-            "description": "Crie sua conta no Hospeda para gerenciar suas reservas e descobrir novas acomodações"
+            "description": "Crie sua conta no Hospeda para salvar favoritos, fazer consultas e descobrir o Litoral"
         },
         "forgotPassword": {
             "title": "Esqueci a senha",

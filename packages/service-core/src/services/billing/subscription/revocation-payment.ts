@@ -9,7 +9,7 @@ import {
     payments,
     subscriptions
 } from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
+import { type RevokeSubscriptionRejection, ServiceErrorCode } from '@repo/schemas';
 import { startOfMarketDay } from '@repo/utils';
 import { ServiceError } from '../../../types';
 import {
@@ -48,24 +48,14 @@ const CREDITED_PAYMENT_STATUSES = [
  * What already claims a payment is summed by `claimedRefundAmount` of the same module.
  */
 
-/** Every `reason` a rejection of S36 carries, for an exhaustive HTTP mapping (I-10). */
-export const REVOKE_SUBSCRIPTION_REJECTIONS = [
-    'SUBSCRIPTION_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'REVOCATION_NOT_PRINCIPAL',
-    'REVOCATION_STATE_NOT_ALLOWED',
-    'REVOCATION_NO_CREDITED_PAYMENT',
-    'REVOCATION_WINDOW_CLOSED',
-    'REVOCATION_AMOUNT_UNAVAILABLE',
-    'REVOCATION_PAYMENT_CHANGED',
-    'REVOCATION_STATE_CHANGED',
-    'PAYMENT_NOT_REFUNDABLE',
-    'REFUND_EXCEEDS_BALANCE',
-    'REFUND_AMOUNT_INVALID'
-] as const;
-
-/** A rejection reason of S36. The last three are thrown by `requestRefund` as they are. */
-export type RevokeSubscriptionRejection = (typeof REVOKE_SUBSCRIPTION_REJECTIONS)[number];
+export type { RevokeSubscriptionRejection } from '@repo/schemas';
+/**
+ * Every `reason` a rejection of S36 carries, for an exhaustive HTTP mapping (I-10).
+ * The tuple and its type live in `@repo/schemas` (single source of truth) and are
+ * re-exported here so existing consumers keep importing them from `@repo/service-core`.
+ * The last three are thrown by `requestRefund` as they are.
+ */
+export { REVOKE_SUBSCRIPTION_REJECTIONS } from '@repo/schemas';
 
 const REJECTION_CODES: Readonly<Record<RevokeSubscriptionRejection, ServiceErrorCode>> = {
     SUBSCRIPTION_NOT_FOUND: ServiceErrorCode.NOT_FOUND,
@@ -206,7 +196,21 @@ async function latestCreditedOfRow(input: {
     return fromProvider ?? fromManual;
 }
 
-/** The row whose `sucedida_por` points at this one (I-5); never `sucede_a`. */
+/**
+ * The row whose `sucedida_por` points at this one (I-5); never `sucede_a`.
+ *
+ * Why never `sucede_a` (HOS-2374): R17 returns the predecessor's payment because "the credit
+ * came from that payment", which only holds once the succession is CLOSED and the predecessor
+ * is dead. `sucede_a` is written only while the succession is IN PROGRESS: S2 commits the
+ * successor as ACTIVE, and S17+S18 (which write `sucedida_por`) run afterwards, outside that
+ * transaction, through `settleSuccessionAfterActivation`. When S17 defers (notice pending,
+ * provider call failed or unconfirmed) the hourly `subscription-succession-reevaluation` cron
+ * (:33) retries it. In that window the predecessor is still a live row whose payment pays its
+ * own service, and revoking the successor leaves it alive (the "dead, unclosed" succession
+ * state), so following `sucede_a` would refund a payment whose service keeps running. The walk
+ * finds nothing and S36 rejects with `REVOCATION_NO_CREDITED_PAYMENT`: a safe refusal the
+ * operator retries once S18 has closed the succession.
+ */
 async function predecessorOf(input: {
     readonly tx: DrizzleClient;
     readonly subscriptionId: string;

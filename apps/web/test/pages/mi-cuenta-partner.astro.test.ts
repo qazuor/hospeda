@@ -5,22 +5,16 @@
  * lean on string-level assertions on the .astro source — same pattern used
  * by `mi-cuenta-proveedor.astro.test.ts`.
  *
- * HOS-862 regression: an approved partner has no in-app payment CTA. Partner
- * payment is admin-mediated by design — an admin assigns the partner's plan
- * and sends a MercadoPago payment link out of band
- * (`POST /admin/partners/{id}/send-link`); there is no self-service checkout
- * endpoint a link on this page could ever reach. The approved banner must
- * therefore state the fact (the team will send the payment link) instead of
- * offering a link/CTA to `mi-cuenta/suscripcion`, a subscription dashboard
- * that never lists a partner plan (`SUBSCRIPTION_DASHBOARD_DOMAINS` has no
- * `'partner'` entry, and even it did, an approved partner has no
- * subscription yet, so the dashboard would only offer the owner/tourist
- * plans anyway).
+ * HOS-862 regression: Partner payment follows the manual subscription path
+ * created by administrative action 6 and paid by bank transfer.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import en from '../../../../packages/i18n/src/locales/en/account.json';
+import es from '../../../../packages/i18n/src/locales/es/account.json';
+import pt from '../../../../packages/i18n/src/locales/pt/account.json';
 
 const source = readFileSync(
     resolve(__dirname, '../../src/pages/[lang]/mi-cuenta/partner/index.astro'),
@@ -43,6 +37,72 @@ function getApprovedBranch(): string {
 }
 
 describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () => {
+    describe('HOS-1782', () => {
+        it('no locale promises a payment link to an approved partner', () => {
+            // Arrange
+            const approved = [
+                es.partner.status.approved,
+                en.partner.status.approved,
+                pt.partner.status.approved
+            ];
+            // Act
+            const positions = approved.map((copy) =>
+                Math.max(
+                    copy.indexOf('link de pago'),
+                    copy.indexOf('payment link'),
+                    copy.indexOf('link de pagamento')
+                )
+            );
+            // Assert
+            expect(positions).toEqual([-1, -1, -1]);
+        });
+
+        it('renders the open installment card outside the revoked state', () => {
+            // Arrange
+            // Act
+            const hasFetch = source.includes('billingSubscriptionApi.listManualInstallments');
+            // Assert
+            expect(hasFetch).toBe(true);
+            expect(source).toContain('data-testid="partner-installment"');
+            expect(source).toContain('!isRevoked && installmentView');
+        });
+
+        it('the installment card has no link', () => {
+            // Arrange
+            const start = source.indexOf('data-testid="partner-installment"');
+            const end = source.indexOf('</Section>', start);
+            // Act
+            const card = source.slice(start, end);
+            // Assert
+            expect(card.search(/<a\s/)).toBe(-1);
+        });
+    });
+    it('renders row 22 outside the revoked status branch and guards moderation reason', () => {
+        const card = source.indexOf('data-testid="partner-presence-notice"');
+        const revoked = source.indexOf('isRevoked ? (');
+        expect(card).toBeGreaterThan(-1);
+        expect(revoked).toBeGreaterThan(card);
+        expect(source).toContain('presence.moderated ||');
+        expect(source).toContain(
+            "presence.moderated || (isContentApproved && presence.publicPage === 'hidden' && presence.carousel === 'hidden')"
+        );
+        const moderation = source.slice(
+            source.indexOf('data-testid="partner-presence-moderated"'),
+            source.indexOf('</div>', source.indexOf('data-testid="partner-presence-moderated"'))
+        );
+        expect(moderation).toContain('presence.moderationReason !== null');
+        expect(moderation).toContain('data-testid="partner-presence-moderation-reason"');
+        expect(moderation).not.toContain('set:html');
+    });
+
+    it('ships every row 22 translation key in all supported locales', () => {
+        const keys = ['hidden', 'notDeleted', 'returnsAlone', 'moderated'];
+        for (const key of keys) {
+            expect(es.partner.presence[key as keyof typeof es.partner.presence]).toBeTruthy();
+            expect(en.partner.presence[key as keyof typeof en.partner.presence]).toBeTruthy();
+            expect(pt.partner.presence[key as keyof typeof pt.partner.presence]).toBeTruthy();
+        }
+    });
     it('is SSR (prerender = false — authenticated, owner-scoped data)', () => {
         expect(source).toContain('prerender = false');
     });
@@ -50,11 +110,13 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
     it('redirects unauthenticated visitors to signin (safety-net guard)', () => {
         expect(source).toContain('Astro.locals.user');
         expect(source).toMatch(/if\s*\(\s*!user\s*\)/);
-        expect(source).toContain("path: 'auth/signin'");
+        expect(source).toContain('buildLoginRedirect');
     });
 
     it('fetches the caller own partner listing, forwarding the session cookie', () => {
-        expect(source).toContain("import { partnersApi } from '@/lib/api/endpoints-protected';");
+        expect(source).toContain(
+            "import { billingSubscriptionApi, partnersApi } from '@/lib/api/endpoints-protected';"
+        );
         expect(source).toContain('partnersApi.mine({');
         expect(source).toContain("Astro.request.headers.get('cookie')");
     });
@@ -83,11 +145,34 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
         expect(approvedBranch).toContain("'account.partner.status.approved'");
     });
 
+    it('does not tell an active Partner that Hospeda still needs to create the subscription (HOS-2235)', () => {
+        const approvedBranch = getApprovedBranch();
+
+        expect(source).toContain('hasActivePartnerSubscription');
+        expect(approvedBranch).toContain('hasActivePartnerSubscription');
+        expect(approvedBranch).toContain("'account.partner.status.activeSubscription'");
+        expect(es.partner.status.activeSubscription).toBeTruthy();
+        expect(en.partner.status.activeSubscription).toBeTruthy();
+        expect(pt.partner.status.activeSubscription).toBeTruthy();
+    });
+
     it('renders an empty state (not an error, not a 404) when the caller has no ficha', () => {
         expect(source).toContain('partner === null');
         expect(source).toContain('account.partner.empty.text');
         expect(source).toContain('account.partner.empty.cta');
-        expect(source).toContain("path: 'mi-cuenta/aliados'");
+    });
+
+    it('empty-state CTA points at the public /sumate/partner landing, not at its own section (HOS-2450)', () => {
+        const emptyState = source.slice(source.indexOf('partner === null'));
+        const ctaHref = emptyState.match(
+            /<LinkButton href=\{buildUrl\(\{ locale, path: '([^']+)' \}\)\}>/
+        );
+        expect(ctaHref?.[1]).toBe('sumate/partner');
+        expect(ctaHref?.[1]).not.toBe('mi-cuenta/aliados');
+        // The target page really exists.
+        expect(
+            existsSync(resolve(__dirname, '../../src/pages/[lang]/sumate/partner/index.astro'))
+        ).toBe(true);
     });
 
     it('renders a revoked state (no edit form) when the listing was taken down', () => {
@@ -110,12 +195,55 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
         expect(source).toContain(
             '<PartnerEditForm locale={locale} partner={partner} client:load />'
         );
-        expect(source).toContain('{!isRevoked && (');
+        expect(source).toContain('{!isRevoked && <PartnerEditForm');
     });
 
     it('wraps content in AccountLayout with the partner active section', () => {
         expect(source).toContain('<AccountLayout');
         expect(source).toContain('activeSection="partner"');
+    });
+
+    describe('partner dashboard on the kit (HOS-2477)', () => {
+        it('has one PageHeader with a StatusPill and none of the legacy primitives', () => {
+            expect(source.match(/<PageHeader\b/g)).toHaveLength(1);
+            expect(source).toContain('<StatusPill slot="status"');
+            expect(source).not.toContain('AccountPageHeader');
+            expect(source).not.toContain('AccountSectionCard');
+        });
+
+        it('shows the state banner as a «próxima acción» Alert', () => {
+            expect(source).toContain("title={t('account.partner.nextAction.title')}");
+        });
+
+        it('reads the numbers from mineStats through the stats island, only for live content', () => {
+            expect(source).toContain(
+                '{!isRevoked && isContentApproved && <PartnerStatsGrid client:visible locale={locale} />}'
+            );
+        });
+
+        it('mounts the edit form without wrapping it in another Section', () => {
+            const form = source.indexOf('<PartnerEditForm');
+            const preceding = source.slice(source.lastIndexOf('{!isRevoked', form), form);
+            expect(preceding).not.toContain('<Section');
+        });
+
+        it('every pill state has a label in every locale', () => {
+            for (const dict of [es, en, pt]) {
+                for (const state of [
+                    'revoked',
+                    'active',
+                    'approved',
+                    'underReview',
+                    'rejected',
+                    'draft'
+                ]) {
+                    expect(
+                        (dict.partner as unknown as { statusPill: Record<string, string> })
+                            .statusPill[state]
+                    ).toBeTruthy();
+                }
+            }
+        });
     });
 
     it('resolves locale from Astro.locals, not Astro.params.lang', () => {

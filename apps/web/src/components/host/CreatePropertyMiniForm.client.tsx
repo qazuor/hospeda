@@ -36,6 +36,7 @@
 import type { AccommodationImportResponse, DestinationPublic, FieldSource } from '@repo/schemas';
 import { AccommodationCreateDraftHttpSchema, AccommodationTypeEnum } from '@repo/schemas';
 import { useCallback, useId, useMemo, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
 import type { SelectableItem } from '@/components/form/SearchableSelect.client';
 import { SearchableSelect } from '@/components/form/SearchableSelect.client';
 import { ImportFromUrl } from '@/components/host/ImportFromUrl.client';
@@ -43,9 +44,10 @@ import { CharacterCounter } from '@/components/ui/CharacterCounter';
 import { FieldError, fieldErrorId } from '@/components/ui/FieldError';
 import { getAccommodationTypeIcon } from '@/lib/accommodation-type-icons';
 import { WebEvents } from '@/lib/analytics/events';
-import { trackEvent } from '@/lib/analytics/posthog-client';
+import { trackEvent } from '@/lib/analytics/umami-client';
 import { destinationsApi } from '@/lib/api/endpoints';
 import { translateApiError } from '@/lib/api-errors';
+import { withLimitAddonOffer } from '@/lib/billing/limit-addon-offer';
 import { buildLimitReachedPayloadFromDetails } from '@/lib/billing-limit-error';
 import { formatPrice } from '@/lib/format-utils';
 import { useZodForm } from '@/lib/forms/use-zod-form';
@@ -274,7 +276,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     // 4 of ~15 payload fields were checked client-side (name/summary/type/
     // destinationId); the rest (description, maxGuests, bathrooms, street,
     // number, website, ...) reached the API unvalidated.
-    const { fieldErrors, validate } = useZodForm({
+    const { fieldErrors, validate, clearError } = useZodForm({
         schema: AccommodationCreateDraftHttpSchema,
         t
     });
@@ -736,14 +738,21 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                 // 403 LIMIT_REACHED: host has hit their accommodation publish limit.
                 // Show a localized toast with an upgrade CTA instead of an inline form error.
                 if (response.status === 403 && parsedErrorBody?.error?.code === 'LIMIT_REACHED') {
-                    const limitPayload = buildLimitReachedPayloadFromDetails({
-                        details: parsedErrorBody.error?.details,
+                    const limitDetails = parsedErrorBody.error?.details;
+                    // HOS-2677: the add-on leads when the catalog sells one for this cap.
+                    const limitPayload = await withLimitAddonOffer({
+                        payload: buildLimitReachedPayloadFromDetails({
+                            details: limitDetails,
+                            locale
+                        }),
+                        details: limitDetails,
                         locale
                     });
                     addToast({
                         type: 'error',
                         message: limitPayload.message,
-                        action: limitPayload.action
+                        action: limitPayload.action,
+                        secondaryAction: limitPayload.secondaryAction
                     });
                     return;
                 }
@@ -972,7 +981,12 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     inputId={typeId}
                     label={t('host.miniForm.fields.type', 'Tipo de alojamiento')}
                     value={typeItem}
-                    onChange={(item) => setTypeItem(item)}
+                    onChange={(item) => {
+                        setTypeItem(item);
+                        // HOS-2447: the stale "pick a valid type" error stayed on
+                        // screen after a valid pick and blocked the flow.
+                        clearError('type');
+                    }}
                     items={typeItems}
                     placeholder={t('host.miniForm.fields.typePlaceholder', 'Elegí una opción')}
                     emptyLabel={t('host.miniForm.fields.typeEmpty', 'No hay tipos que coincidan')}
@@ -988,7 +1002,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     locale={locale}
                     label={t('host.form.sections.ubicacion.cityPicker.label')}
                     value={city}
-                    onChange={(item) => setCity(item)}
+                    onChange={(item) => {
+                        setCity(item);
+                        clearError('destinationId');
+                    }}
                     loadItems={loadCityItems}
                     minQueryLength={2}
                     placeholder={t('host.form.sections.ubicacion.cityPicker.placeholder')}
@@ -1723,20 +1740,15 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             )}
 
             <div className="form-actions">
-                <button
+                <Button
                     type="submit"
-                    className="btn-gradient btn-gradient--accent btn-gradient--shape-rounded"
-                    disabled={isSubmitting}
+                    variant="accent"
+                    loading={isSubmitting}
                 >
-                    <span className="gradient-btn__label">
-                        {isSubmitting
-                            ? t('host.miniForm.actions.submitting', 'Creando...')
-                            : t(
-                                  'host.miniForm.actions.submit',
-                                  'Crear borrador y seguir al paso 2'
-                              )}
-                    </span>
-                </button>
+                    {isSubmitting
+                        ? t('host.miniForm.actions.submitting', 'Creando...')
+                        : t('host.miniForm.actions.submit', 'Crear borrador y seguir al paso 2')}
+                </Button>
             </div>
 
             <p className="form-disclaimer">

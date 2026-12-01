@@ -9,6 +9,9 @@ import {
     ClientTypeEnum,
     ConversationStatusEnum,
     DestinationTypeEnum,
+    DirectEmailRecipientStatusEnum,
+    DirectEmailSuppressionReasonEnum,
+    EntityInteractionKindEnum,
     EntityPermissionReasonEnum,
     EntityTypeEnum,
     EventCategoryEnum,
@@ -37,6 +40,7 @@ import {
     NotificationRecipientSideEnum,
     OccupancySourceEnum,
     OwnerPromotionDiscountTypeEnum,
+    OwnerPromotionEntityTypeEnum,
     PartnerContentReviewStateEnum,
     PartnerLogoClickDestinationEnum,
     PartnerMentionChannelEnum,
@@ -75,6 +79,7 @@ import {
     TouristAudienceEnum,
     VenueEntryKindEnum,
     VenueTypeEnum,
+    VenueWhatsappVisibilityEnum,
     VisibilityEnum
 } from '@repo/schemas';
 import { pgEnum } from 'drizzle-orm/pg-core';
@@ -231,6 +236,16 @@ export const ModerationStatusPgEnum = pgEnum(
     enumToTuple(ModerationStatusEnum)
 );
 
+export const DirectEmailRecipientStatusPgEnum = pgEnum(
+    'direct_email_recipient_status_enum',
+    enumToTuple(DirectEmailRecipientStatusEnum)
+);
+
+export const DirectEmailSuppressionReasonPgEnum = pgEnum(
+    'direct_email_suppression_reason_enum',
+    enumToTuple(DirectEmailSuppressionReasonEnum)
+);
+
 export const NewsletterCampaignLocaleFilterPgEnum = pgEnum(
     'newsletter_campaign_locale_filter_enum',
     enumToTuple(NewsletterCampaignLocaleFilterEnum)
@@ -299,6 +314,12 @@ export const OwnerPromotionDiscountTypePgEnum = pgEnum(
     enumToTuple(OwnerPromotionDiscountTypeEnum)
 );
 
+/** Kind of listing an owner promotion hangs from (HOS-2270). */
+export const OwnerPromotionEntityTypePgEnum = pgEnum(
+    'owner_promotion_entity_type_enum',
+    enumToTuple(OwnerPromotionEntityTypeEnum)
+);
+
 export const TouristAudiencePgEnum = pgEnum(
     'tourist_audience_enum',
     enumToTuple(TouristAudienceEnum)
@@ -332,6 +353,12 @@ export const PriceRangePgEnum = pgEnum('price_range_enum', enumToTuple(PriceRang
 export const VenueEntryKindPgEnum = pgEnum(
     'venue_entry_kind_enum',
     enumToTuple(VenueEntryKindEnum)
+);
+
+/** Who may see a venue's WhatsApp button (HOS-2256). */
+export const VenueWhatsappVisibilityPgEnum = pgEnum(
+    'venue_whatsapp_visibility_enum',
+    enumToTuple(VenueWhatsappVisibilityEnum)
 );
 
 export const ExternalPlatformPgEnum = pgEnum(
@@ -448,6 +475,15 @@ export const PartnerMentionChannelPgEnum = pgEnum(
 export const PartnerLogoClickDestinationPgEnum = pgEnum(
     'partner_logo_click_destination_enum',
     enumToTuple(PartnerLogoClickDestinationEnum)
+);
+
+/**
+ * What a visitor did on a listing page (HOS-2256). Values mirror
+ * `EntityInteractionKindEnum`; `EVENT_IMPRESSION` is reserved for HOS-2265.
+ */
+export const EntityInteractionKindPgEnum = pgEnum(
+    'entity_interaction_kind_enum',
+    enumToTuple(EntityInteractionKindEnum)
 );
 
 /**

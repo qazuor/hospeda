@@ -1,7 +1,7 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import type { LiveCommitment } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { ServiceErrorCode } from '@repo/schemas';
+import { type CommitmentTakenBy, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import type { StartSubscriptionResult } from './start-subscription.service';
@@ -23,6 +23,11 @@ const NotAppliedAuthorizationResultSchema = z.object({
     authorizationId: z.string().min(1),
     applied: z.literal(false)
 });
+
+/** Whether a completed provider creation explicitly did not apply. */
+export function isNotAppliedCreationResult(result: unknown): boolean {
+    return NotAppliedAuthorizationResultSchema.safeParse(result).success;
+}
 
 const RejectedCreationResultSchema = z.object({
     outcome: z.literal('REJECTED_BY_PROVIDER'),
@@ -51,6 +56,31 @@ export type ThrottledCreationResult = z.infer<typeof ThrottledCreationResultSche
  */
 export function throttledCreationResult(): ThrottledCreationResult {
     return { outcome: 'THROTTLED_BY_PROVIDER', code: 'RATE_LIMITED' };
+}
+
+/**
+ * Whether a stored creation result was refused by the provider before anything existed
+ * there (a rejection or a throttle), so a retry may mint a new key on the same row.
+ */
+export function isRecreatableCreationResult(result: unknown): boolean {
+    return (
+        RejectedCreationResultSchema.safeParse(result).success ||
+        ThrottledCreationResultSchema.safeParse(result).success
+    );
+}
+
+/**
+ * Whether a stored creation result is a provider REJECTION only (HOS-2726), never a throttle.
+ *
+ * Narrower than `isRecreatableCreationResult` on purpose: S1 recreates after either one because
+ * a person is retrying, possibly with another email, while the creations sweep must not
+ * resend a deterministic 4xx unattended. An unparsable or unknown result answers `false`.
+ *
+ * @param result - The `result` JSON of a `PREAPPROVAL_CREATE` idempotency key
+ * @returns `true` only for the stored `REJECTED_BY_PROVIDER` result
+ */
+export function isRejectedCreationResult(result: unknown): boolean {
+    return RejectedCreationResultSchema.safeParse(result).success;
 }
 
 /** Builds the stored result for a rejected preapproval creation. */
@@ -91,12 +121,47 @@ export function readResumableCheckoutUrl(input: {
     return parsed.success ? parsed.data.checkoutUrl : null;
 }
 
+/** Why S40 cannot cancel a pending attempt, as the 409 `reason` it answers. */
+export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_ATTEMPT_IN_PROGRESS';
+
+/**
+ * The preconditions S40 (`cancelPendingAttempt`) checks on the row itself, before it reads the
+ * provider: a `PENDING_AUTHORIZATION` PRINCIPAL row (otherwise `COMMITMENT_TAKEN`) that has a
+ * provider link and a COMPLETED creation key (otherwise `PREVIOUS_ATTEMPT_IN_PROGRESS`).
+ *
+ * One predicate for S40 and for the own-subscriptions read (HOS-2714), so the page never offers
+ * a cancellation S40 would refuse on these grounds. It cannot see the one refusal that needs the
+ * provider (an authorization that is no longer `pending`/`cancelled`, e.g. a payment already
+ * being processed); that stays a 409 the client must handle.
+ *
+ * @param input.commitment - The row with its newest creation key and provider link.
+ * @returns The provider link when cancellable, else the refusal S40 answers.
+ */
+export function resolvePendingAttemptCancellability(input: { readonly commitment: LiveCommitment }):
+    | {
+          readonly cancellable: true;
+          readonly providerLink: NonNullable<LiveCommitment['providerLink']>;
+      }
+    | { readonly cancellable: false; readonly refusal: PendingAttemptCancellationRefusal } {
+    const { subscription, providerLink, idempotencyKey } = input.commitment;
+    if (subscription.status !== 'PENDING_AUTHORIZATION' || subscription.class !== 'PRINCIPAL')
+        return { cancellable: false, refusal: 'COMMITMENT_TAKEN' };
+    if (!providerLink || !idempotencyKey || idempotencyKey.completedAt === null)
+        return { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
+    return { cancellable: true, providerLink };
+}
+
 /** The today's 409 for an occupied commitment slot (H11). */
-export function commitmentTaken(): ServiceError {
+export function commitmentTaken(commitment?: LiveCommitment): ServiceError {
+    const takenBy: CommitmentTakenBy | undefined = commitment
+        ? commitment.subscription.succeedsId === null
+            ? 'LIVE_PRINCIPAL'
+            : 'SUCCESSOR_PENDING'
+        : undefined;
     return new ServiceError(
         ServiceErrorCode.ALREADY_EXISTS,
         'A subscription commitment already exists',
-        undefined,
+        takenBy === undefined ? undefined : { takenBy },
         'COMMITMENT_TAKEN'
     );
 }
@@ -155,13 +220,17 @@ export async function resolveLiveCommitmentReuse(input: {
     | { readonly kind: 'RECREATE'; readonly rejectedKey: string }
 > {
     const { subscription } = input.commitment;
-    if (subscription.status !== 'PENDING_AUTHORIZATION') throw commitmentTaken();
-    if (subscription.billingOptionId !== input.billingOptionId) throw commitmentTaken();
+    if (subscription.status !== 'PENDING_AUTHORIZATION') throw commitmentTaken(input.commitment);
+    if (subscription.billingOptionId !== input.billingOptionId)
+        throw commitmentTaken(input.commitment);
+    // A live manual commitment occupies the slot; it is not a card creation in progress.
+    if (subscription.paymentMethod === 'MANUAL') throw commitmentTaken(input.commitment);
     const key = input.commitment.idempotencyKey;
     if (!key || key.completedAt === null) throw previousAttemptInProgress();
     const windowEndsAt = subscription.authorizationWindowEndsAt;
-    if (!windowEndsAt) throw commitmentTaken();
-    if (input.clock.now().getTime() >= windowEndsAt.getTime()) throw commitmentTaken();
+    if (!windowEndsAt) throw commitmentTaken(input.commitment);
+    if (input.clock.now().getTime() >= windowEndsAt.getTime())
+        throw commitmentTaken(input.commitment);
     const parsed = AppliedAuthorizationResultSchema.safeParse(key.result);
     if (parsed.success) {
         const declared = subscription.declaredPayerEmail?.trim().toLowerCase();
@@ -181,18 +250,15 @@ export async function resolveLiveCommitmentReuse(input: {
     const notApplied = NotAppliedAuthorizationResultSchema.safeParse(key.result);
     if (notApplied.success && input.commitment.providerLink)
         return { kind: 'REPLACE', cause: 'CREATION_NOT_APPLIED' };
-    const rejected =
-        RejectedCreationResultSchema.safeParse(key.result).success ||
-        ThrottledCreationResultSchema.safeParse(key.result).success;
-    if (rejected) {
+    if (isRecreatableCreationResult(key.result)) {
         if (input.commitment.providerLink) {
             logger.error(
                 { subscriptionId: subscription.id, idempotencyKey: key.key },
                 'Rejected creation unexpectedly has a provider link'
             );
-            throw commitmentTaken();
+            throw commitmentTaken(input.commitment);
         }
         return { kind: 'RECREATE', rejectedKey: key.key };
     }
-    throw commitmentTaken();
+    throw commitmentTaken(input.commitment);
 }

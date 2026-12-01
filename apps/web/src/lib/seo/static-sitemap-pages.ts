@@ -63,6 +63,8 @@ export const STATIC_SITEMAP_PAGES: readonly StaticSitemapPage[] = [
     // the URL moved. They are classified below in the exclusion map instead,
     // which is what keeps the guard from flagging them as unclassified pages.
     { path: '/suscriptores/planes/', changefreq: 'weekly', priority: 0.8 },
+    // Public four-audience hub; the legacy index remains available for purchase fallbacks.
+    { path: '/planes/', changefreq: 'weekly', priority: 0.8 },
     { path: '/publicar/', changefreq: 'monthly', priority: 0.8 },
     // HOS-1156: one publish page per vertical. All three are public, indexable
     // and carry their own copy, so all three belong here — they are the pages a
@@ -103,6 +105,11 @@ export const STATIC_SITEMAP_PAGES: readonly StaticSitemapPage[] = [
     { path: '/planes/turistas/precios/', changefreq: 'monthly', priority: 0.8 },
     { path: '/planes/comer-y-salir/precios/', changefreq: 'monthly', priority: 0.7 },
     { path: '/planes/experiencias/precios/', changefreq: 'monthly', priority: 0.7 },
+
+    // HOS-2589: the public promotions listing. Listed as a shell only: the
+    // promotions are filled per visitor by a client island, so the indexed HTML
+    // carries the heading and description and no promotion content.
+    { path: '/promociones/', changefreq: 'daily', priority: 0.6 },
 
     // Partner / collaborator acquisition.
     { path: '/sumate/partner/', changefreq: 'monthly', priority: 0.6 },
@@ -183,6 +190,12 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
     '/newsletter/confirmado/': 'noindex',
     '/newsletter/desuscripto/': 'noindex',
     '/newsletter/error/': 'noindex',
+    '/newsletter/unsubscribe/': 'noindex',
+    // HOS-2685: opt-out of direct emails, reached only from the mail footer link.
+    '/correos/baja/': 'noindex',
+
+    // HOS-1486: this page is reachable only through a one-time emailed token.
+    '/partners/reclamar/': 'token-gated',
 
     // Redirect-only since HOS-1156: the draft-creation form was absorbed into
     // `/publicar/`, which now carries it directly, so this URL 301s there. It

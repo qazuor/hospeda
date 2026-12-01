@@ -6,7 +6,164 @@ import {
     SubscriptionCancellationRequestSchema
 } from '../../../src/api/billing/subscription-self-cancel.schema.js';
 
+describe('HOS-2714 pendingAuthorization on an own subscription', () => {
+    const row = {
+        id: '00000000-0000-4000-8000-000000000010',
+        vertical: 'partner',
+        status: 'PENDING_AUTHORIZATION',
+        paymentMethod: 'CARD',
+        serviceEndsAt: null,
+        graceEndsAt: null,
+        createdAt: '2026-11-10T12:00:00.000Z',
+        paidAfterCancellation: null,
+        pause: null,
+        promo: null,
+        succession: null,
+        plan: { slug: 'silver', name: 'Silver', amount: 1000, currency: 'ARS', cycle: 'monthly' },
+        nextCharge: null
+    };
+    const parse = (extra: Record<string, unknown>) =>
+        OwnSubscriptionsResponseSchema.safeParse({
+            subscriptions: [{ ...row, ...extra }],
+            deferredCourtesies: []
+        });
+
+    it('accepts a row without the block, as every row did before', () => {
+        expect(parse({}).success).toBe(true);
+    });
+    it('accepts every state with the stored link and the closing instant', () => {
+        for (const state of ['open', 'expired', 'preparing', 'unavailable']) {
+            const result = parse({
+                pendingAuthorization: {
+                    state,
+                    cancellable: true,
+                    checkoutUrl:
+                        'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=a',
+                    windowEndsAt: '2026-11-17T12:00:00.000Z'
+                }
+            });
+            expect(result.success).toBe(true);
+        }
+    });
+    it('accepts a withheld link', () => {
+        expect(
+            parse({
+                pendingAuthorization: {
+                    state: 'preparing',
+                    cancellable: false,
+                    checkoutUrl: null,
+                    windowEndsAt: null
+                }
+            }).success
+        ).toBe(true);
+    });
+    it('rejects a link that is not a URL', () => {
+        expect(
+            parse({
+                pendingAuthorization: {
+                    state: 'open',
+                    cancellable: true,
+                    checkoutUrl: 'not a url',
+                    windowEndsAt: null
+                }
+            }).success
+        ).toBe(false);
+    });
+    it('rejects an unknown state and a block without cancellable', () => {
+        const base = { checkoutUrl: null, windowEndsAt: null };
+        expect(
+            parse({ pendingAuthorization: { ...base, state: 'weird', cancellable: true } }).success
+        ).toBe(false);
+        expect(parse({ pendingAuthorization: { ...base, state: 'open' } }).success).toBe(false);
+    });
+});
+
 describe('self cancellation schemas', () => {
+    describe('HOS-2064 declined signups', () => {
+        const entry = {
+            subscriptionId: '00000000-0000-4000-8000-000000000002',
+            vertical: 'accommodation',
+            billingOptionId: '00000000-0000-4000-8000-000000000003',
+            declaredPayerEmail: 'payer@example.test',
+            declinedAt: '2026-11-10T12:00:00.000Z',
+            plan: { slug: 'basic', name: 'Basic' }
+        };
+        it('S1 defaults declinedSignups to an empty list when absent', () => {
+            // Arrange
+            const response = { subscriptions: [], deferredCourtesies: [] };
+            // Act
+            const result = OwnSubscriptionsResponseSchema.parse(response);
+            // Assert
+            expect(result.declinedSignups).toEqual([]);
+        });
+        it('S2 parses a declined signup entry', () => {
+            // Arrange
+            const response = {
+                subscriptions: [],
+                deferredCourtesies: [],
+                declinedSignups: [entry]
+            };
+            // Act
+            const result = OwnSubscriptionsResponseSchema.safeParse(response);
+            // Assert
+            expect(result.success).toBe(true);
+            if (result.success) expect(result.data.declinedSignups).toEqual([entry]);
+        });
+        it('HOS-2193 defaults expiredDeclinedSignups to an empty list when absent', () => {
+            // Arrange
+            const response = { subscriptions: [], deferredCourtesies: [] };
+            // Act
+            const result = OwnSubscriptionsResponseSchema.parse(response);
+            // Assert
+            expect(result.expiredDeclinedSignups).toEqual([]);
+        });
+        it('HOS-2193 parses an expired declined signup entry', () => {
+            // Arrange
+            const expired = {
+                subscriptionId: entry.subscriptionId,
+                vertical: 'venue',
+                declinedAt: '2026-11-01T12:00:00.000Z',
+                plan: { slug: 'basic', name: 'Basic' }
+            };
+            // Act
+            const result = OwnSubscriptionsResponseSchema.safeParse({
+                subscriptions: [],
+                deferredCourtesies: [],
+                expiredDeclinedSignups: [expired]
+            });
+            // Assert
+            expect(result.success).toBe(true);
+            if (result.success) expect(result.data.expiredDeclinedSignups).toEqual([expired]);
+        });
+        it('HOS-2193 rejects an expired declined signup without a plan', () => {
+            // Act
+            const result = OwnSubscriptionsResponseSchema.safeParse({
+                subscriptions: [],
+                deferredCourtesies: [],
+                expiredDeclinedSignups: [
+                    {
+                        subscriptionId: entry.subscriptionId,
+                        vertical: 'venue',
+                        declinedAt: '2026-11-01T12:00:00.000Z'
+                    }
+                ]
+            });
+            // Assert
+            expect(result.success).toBe(false);
+        });
+        it('S3 rejects a declined signup without billingOptionId', () => {
+            // Arrange
+            const { billingOptionId: _billingOptionId, ...invalidEntry } = entry;
+            // Act
+            const result = OwnSubscriptionsResponseSchema.safeParse({
+                subscriptions: [],
+                deferredCourtesies: [],
+                declinedSignups: [invalidEntry]
+            });
+            // Assert
+            expect(result.success).toBe(false);
+        });
+    });
     it('TEST:1878:21 accepts an empty body or a valid closed cancellation reason only', () => {
         expect(SubscriptionCancellationRequestSchema.safeParse({}).success).toBe(true);
         expect(SubscriptionCancellationRequestSchema.safeParse({ reason: 'OTHER' }).success).toBe(
@@ -35,7 +192,10 @@ describe('self cancellation schemas', () => {
             currency: 'ARS',
             cycle: 'monthly'
         },
-        nextCharge: null
+        nextCharge: null,
+        pause: null,
+        promo: null,
+        succession: null
     };
     it('requires paidAfterCancellation and accepts null or the addon outcome', () => {
         expect(
@@ -55,6 +215,70 @@ describe('self cancellation schemas', () => {
                 ...ownSubscriptions,
                 subscriptions: [ownRow]
             }).success
+        ).toBe(false);
+    });
+    it('accepts a paused owner row with pause, promo and open checkout fields', () => {
+        expect(
+            OwnSubscriptionsResponseSchema.safeParse({
+                ...ownSubscriptions,
+                subscriptions: [
+                    {
+                        ...ownRow,
+                        status: 'PAUSED',
+                        paidAfterCancellation: null,
+                        pause: {
+                            reason: 'CUSTOMER_REQUEST',
+                            expectedEndAt: '2026-11-05T12:00:00.000Z'
+                        },
+                        promo: { endsAt: null },
+                        succession: { checkoutOpen: true }
+                    }
+                ]
+            }).success
+        ).toBe(true);
+    });
+    it('accepts additive current courtesy and individual checkout deadline, including absence', () => {
+        const base = { ...ownRow, paidAfterCancellation: null };
+        const parse = (row: Record<string, unknown>) =>
+            OwnSubscriptionsResponseSchema.safeParse({
+                ...ownSubscriptions,
+                subscriptions: [row]
+            }).success;
+        expect(parse(base)).toBe(true);
+        expect(
+            parse({
+                ...base,
+                liveCourtesyMonths: 3,
+                succession: {
+                    checkoutOpen: true,
+                    checkoutDeadline: '2026-11-10T12:00:00.000Z'
+                }
+            })
+        ).toBe(true);
+        expect(parse({ ...base, liveCourtesyMonths: -1 })).toBe(false);
+        expect(
+            parse({ ...base, succession: { checkoutOpen: true, checkoutDeadline: 'invalid' } })
+        ).toBe(false);
+        // HOS-2344: the successor to cancel and its resumable checkout.
+        const successorId = '00000000-0000-4000-8000-000000002344';
+        expect(
+            parse({
+                ...base,
+                succession: {
+                    checkoutOpen: true,
+                    successorId,
+                    checkoutUrl: 'https://www.mercadopago.com.ar/subscriptions/checkout?x=1'
+                }
+            })
+        ).toBe(true);
+        expect(
+            parse({ ...base, succession: { checkoutOpen: true, successorId, checkoutUrl: null } })
+        ).toBe(true);
+        expect(parse({ ...base, succession: { checkoutOpen: true, successorId: 'nope' } })).toBe(
+            false
+        );
+        expect(
+            parse({ ...base, succession: { checkoutOpen: true, checkoutUrl: 'not a url' } })
         ).toBe(false);
     });
     it('accepts an empty or populated deferred courtesy list', () => {
@@ -155,13 +379,20 @@ describe('self cancellation schemas', () => {
             { ...base, origin: 'ACTIVE', serviceEndsAt: new Date().toISOString() },
             { ...base, origin: 'GRACE_PERIOD', graceEndsAt: new Date().toISOString() },
             { ...base, origin: 'SUSPENDED' },
-            { ...base, origin: 'CANCEL_SCHEDULED', serviceEndsAt: new Date().toISOString() }
+            { ...base, origin: 'CANCEL_SCHEDULED', serviceEndsAt: new Date().toISOString() },
+            {
+                ...base,
+                origin: 'PAUSED',
+                serviceEndsAt: new Date().toISOString(),
+                basis: 'NOW',
+                courtesyMonthsLost: 2
+            }
         ])
             expect(SubscriptionCancellationPreviewResponseSchema.safeParse(value).success).toBe(
                 true
             );
     });
-    it('rejects unknown origins, addon effects and malformed ids', () => {
+    it('rejects incomplete paused previews, unknown addon effects and malformed ids (AC:B8b:25)', () => {
         expect(
             SubscriptionCancellationPreviewResponseSchema.safeParse({ origin: 'PAUSED' }).success
         ).toBe(false);

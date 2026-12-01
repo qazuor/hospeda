@@ -6,11 +6,13 @@
 export * from './api.schema.js'; // Query parameters (pagination, sort, search, date/price/location ranges)
 export * from './auth.schema.js'; // Authentication schemas (actor, auth status, cache stats)
 export * from './billing/index.js'; // Billing schemas (plan change request/response)
+export * from './email-preview/email-preview.schema.js'; // Admin email previewer (HOS-2519)
 export * from './examples/task.schema.js';
 export * from './health/health.schema.js';
 export * from './health.schema.js'; // Health check schemas (health, database, liveness, readiness)
 export * from './http/base-http.schema.js';
 export * from './info.schema.js'; // API information schemas (metadata, version info)
+export * from './listing/listing-photo-allowance.schema.js';
 export * from './params.schema.js'; // Path parameters (IDs, slugs, entity-specific parameters)
 export {
     createOperationResultSchema,

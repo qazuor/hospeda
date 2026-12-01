@@ -4,13 +4,20 @@
  */
 
 import { DbError } from '@repo/db/utils';
-import { BUSINESS_LINES_INVALID_REASON, ServiceErrorCode } from '@repo/schemas';
+import {
+    BUSINESS_LINES_INVALID_REASON,
+    DUPLICATE_LOCATION_REASON,
+    LOCATION_EXCEPTION_REASONS,
+    ServiceErrorCode
+} from '@repo/schemas';
 import type { ErrorLogLevel } from '@repo/service-core';
 import { resolveErrorLogLevel } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ZodIssue, ZodTypeAny } from 'zod';
+import { PARTNER_APPLICATION_WAIT_ACTIVE } from '../services/partner-application/partner-application-errors';
+import { NO_SOURCE_TEXT_REASON } from '../services/translation/listing-translation-errors';
 import {
     buildConstraintViolationResponse,
     buildUniqueViolationErrorPayload
@@ -21,6 +28,7 @@ import { resolveErrorCodeForStatus } from './http-error-codes';
 import { resolveHttpStatusLogLevel } from './http-status-log-level';
 import { apiLogger } from './logger';
 import { RefinedBodyValidationError } from './refined-body';
+import { maskServerErrorPayload } from './server-error-masking';
 
 /**
  * Interface for pagination metadata
@@ -320,6 +328,84 @@ export const createErrorResponse = (
 };
 
 /**
+ * Options for {@link createPaginatedResponse}.
+ */
+export interface PaginatedResponseOptions {
+    /**
+     * What to do with an item that fails the response schema.
+     * - `'throw'` (default): the whole response is a 500 (strict, SPEC-087).
+     * - `'drop'`: the item is omitted and logged (HOS-2177); if every row fails it still throws. Used by
+     *   PUBLIC listings, where one legacy/hand-loaded row must not blank the page
+     *   for everybody. The dropped row is never serialized, so nothing leaks.
+     */
+    readonly invalidItems?: 'throw' | 'drop';
+}
+
+/** Maximum number of dropped item ids included in the aggregated log entry. */
+const DROPPED_IDS_LOG_CAP = 10;
+
+/**
+ * Validates each item against `responseSchema`, omitting the ones that fail and
+ * logging them in ONE aggregated `error` entry per request (count, first ids,
+ * issue summary, path, requestId). Never emits an unstripped payload.
+ *
+ * When EVERY row of a non-empty page fails, the drift is systemic rather than a
+ * stray bad row: this throws like {@link stripWithSchema} so the answer is a 500
+ * and not an empty 200 that an edge cache would keep serving.
+ */
+const dropInvalidItems = (items: unknown[], responseSchema: ZodTypeAny, c?: Context): unknown[] => {
+    const kept: unknown[] = [];
+    const droppedIds: string[] = [];
+    let droppedCount = 0;
+    let firstIssues: readonly ZodIssue[] = [];
+
+    for (const item of items) {
+        const parsed = responseSchema.safeParse(item);
+        if (parsed.success) {
+            kept.push(parsed.data);
+            continue;
+        }
+        if (droppedCount === 0) firstIssues = parsed.error.issues;
+        droppedCount += 1;
+        const id = (item as { id?: unknown } | null)?.id;
+        if (typeof id === 'string' && droppedIds.length < DROPPED_IDS_LOG_CAP) {
+            droppedIds.push(id);
+        }
+    }
+
+    if (droppedCount === 0) return kept;
+
+    const summary = firstIssues
+        .slice(0, 5)
+        .map((issue) => `${issue.path.map(String).join('.') || '<root>'}: ${issue.message}`)
+        .join('; ');
+    apiLogger.error(
+        {
+            droppedCount,
+            totalCount: items.length,
+            droppedIds,
+            summary,
+            issuesJson: JSON.stringify(firstIssues).slice(0, STRIP_FAIL_ISSUES_MAX_BYTES),
+            method: c?.req.method,
+            path: c?.req.path,
+            requestId: (c?.get('requestId') as string | undefined) ?? 'unknown'
+        },
+        kept.length === 0
+            ? 'Response schema stripping failed: every list item is invalid'
+            : 'Dropped list items that do not match the declared response schema',
+        { expandObjectLevels: -1, truncateLongText: false }
+    );
+
+    if (kept.length === 0) {
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            'Response payload does not match declared schema'
+        );
+    }
+    return kept;
+};
+
+/**
  * Helper function to create paginated responses for list/search endpoints
  * Handles the specific structure required by paginatedListResponseSchema
  *
@@ -331,13 +417,19 @@ export const createErrorResponse = (
  *   {@link stripWithSchema} to enforce tier-appropriate field exposure at
  *   runtime (SPEC-062). Pagination metadata is never stripped.
  *   Throws ServiceError(INTERNAL_ERROR) when no responseSchema is provided (SPEC-210 PR5 fail-closed).
+ * @param options - See {@link PaginatedResponseOptions}. With `invalidItems: 'drop'`
+ *   a row that fails the schema is left out and logged (one aggregated `error` entry) instead of answering 500 (HOS-2177),
+ *   unless EVERY row of a non-empty page fails, which still throws (systemic drift).
+ *   `pagination.total` is NOT adjusted: it counts rows in the database, and the
+ *   count of dropped rows is unknown to the caller.
  */
 export const createPaginatedResponse = (
     items: unknown[],
     pagination: PaginationMetadata,
     c: Context,
     statusCode = 200,
-    responseSchema?: ZodTypeAny
+    responseSchema?: ZodTypeAny,
+    options: PaginatedResponseOptions = {}
 ) => {
     if (!responseSchema) {
         throw new ServiceError(
@@ -345,7 +437,10 @@ export const createPaginatedResponse = (
             'createPaginatedResponse called without a responseSchema — every public list route must declare a concrete schema (SPEC-210 PR5)'
         );
     }
-    const strippedItems = items.map((item) => stripWithSchema(item, responseSchema, c));
+    const strippedItems =
+        options.invalidItems === 'drop'
+            ? dropInvalidItems(items, responseSchema, c)
+            : items.map((item) => stripWithSchema(item, responseSchema, c));
 
     const response: ApiResponse<{ items: unknown[]; pagination: PaginationMetadata }> = {
         success: true,
@@ -385,7 +480,11 @@ export const createPaginatedResponse = (
  */
 const PUBLIC_DETAILS_ERROR_CODES: ReadonlySet<ServiceErrorCode> = new Set([
     ServiceErrorCode.LIMIT_REACHED,
-    ServiceErrorCode.ENTITLEMENT_REQUIRED
+    ServiceErrorCode.ENTITLEMENT_REQUIRED,
+    // HOS-2336 AC-3.4: the admin catalog names how many partners still use the
+    // type (`details.count`) so the confirm dialog can say it. Only the count
+    // and the type id travel; no partner data.
+    ServiceErrorCode.PARTNER_TYPE_IN_USE
 ]);
 
 /**
@@ -429,7 +528,9 @@ const logRouteError = (
  *
  * Provides consistent error handling across all endpoints. `error.details` is
  * debug-only except for the narrow public contract cases: the codes in
- * {@link PUBLIC_DETAILS_ERROR_CODES}, the `SECTION_ABSENT` reason, and the
+ * {@link PUBLIC_DETAILS_ERROR_CODES}, the `SECTION_ABSENT`, `DUPLICATE_LOCATION` and
+ * `PARTNER_APPLICATION_WAIT_ACTIVE` (the public form shows its `reapplyAfter` date) reasons, the
+ * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
  * form needs to render the cause of the rejection in production. The
  * business-line case is gated on the propagated top-level `reason` alone; the
@@ -554,8 +655,13 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 break;
             case ServiceErrorCode.USAGE_PENDING_EXISTS:
             case ServiceErrorCode.REVIEW_ALREADY_EXISTS:
-            // Admin-paused self-service signups (newPaidSignupsFrozen)
+            // Admin-paused self-service signups (platform_settings['billing.paidSignupsFreeze'], HOS-1749)
             case ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN:
+            case ServiceErrorCode.ADDON_PURCHASES_FROZEN:
+            // Provider trade catalog: deleting a group/category still in use (HOS-919)
+            case ServiceErrorCode.CATEGORY_IN_USE:
+            // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
+            case ServiceErrorCode.PARTNER_TYPE_IN_USE:
                 statusCode = 409;
                 break;
             case ServiceErrorCode.DECLARATION_BLOCKED:
@@ -566,6 +672,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 statusCode = 403;
                 break;
             case ServiceErrorCode.PROVIDER_REVOKED:
+            case ServiceErrorCode.PRICE_ALERT_NO_PRICE:
                 statusCode = 422;
                 break;
             default:
@@ -600,19 +707,33 @@ export const handleRouteError = (error: unknown, c: Context) => {
             }
         }
 
-        return createErrorResponse(
-            {
-                code: error.code,
+        // HOS-2296: whatever ends up >= 500 never echoes the service's own
+        // message, details or reason (the real error was logged above).
+        const safe = maskServerErrorPayload({
+            statusCode,
+            debugErrors: env.HOSPEDA_API_DEBUG_ERRORS,
+            payload: {
                 message: error.message,
                 details:
                     env.HOSPEDA_API_DEBUG_ERRORS ||
                     PUBLIC_DETAILS_ERROR_CODES.has(error.code) ||
                     error.reason === 'SECTION_ABSENT' ||
-                    error.reason === BUSINESS_LINES_INVALID_REASON
+                    error.reason === DUPLICATE_LOCATION_REASON ||
+                    error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||
+                    error.reason === BUSINESS_LINES_INVALID_REASON ||
+                    error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
+                    (error.code === ServiceErrorCode.VALIDATION_ERROR &&
+                        error.reason === NO_SOURCE_TEXT_REASON)
                         ? error.details
-                        : undefined,
-                reason: error.reason
-            },
+                        : undefined
+            }
+        });
+
+        // `reason` is a machine identifier the web app branches on even for a
+        // 5xx (HOS-1968 transient provider reasons, CREATION_NOT_APPLIED), and
+        // `createErrorResponse` documents it as unconditional: it is not masked.
+        return createErrorResponse(
+            { code: error.code, ...safe, reason: error.reason },
             c,
             statusCode,
             retryAfterHeaders
@@ -648,11 +769,16 @@ export const handleRouteError = (error: unknown, c: Context) => {
         // customer is the wrong remedy, i.e. the very bug being fixed.
         const entitlementCause = readEntitlementCause(error);
 
+        const safe = maskServerErrorPayload({
+            statusCode,
+            debugErrors: env.HOSPEDA_API_DEBUG_ERRORS,
+            payload: { message, details: entitlementCause.details }
+        });
+
         return createErrorResponse(
             {
                 code,
-                message,
-                details: entitlementCause.details,
+                ...safe,
                 ...(entitlementCause.reason ? { reason: entitlementCause.reason } : {})
             },
             c,
@@ -787,21 +913,27 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 [ServiceErrorCode.SELF_USAGE_FORBIDDEN]: 403,
                 [ServiceErrorCode.REVIEW_ALREADY_EXISTS]: 409,
                 [ServiceErrorCode.PROVIDER_REVOKED]: 422,
+                [ServiceErrorCode.PRICE_ALERT_NO_PRICE]: 422,
                 [ServiceErrorCode.FAQ_DRAFT_NOT_ELIGIBLE]: 409,
-                // Admin-paused self-service signups (newPaidSignupsFrozen)
-                [ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN]: 409
+                // Admin-paused self-service signups (platform_settings['billing.paidSignupsFreeze'], HOS-1749)
+                [ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN]: 409,
+                [ServiceErrorCode.ADDON_PURCHASES_FROZEN]: 409,
+                // Provider trade catalog: deleting a group/category still in use (HOS-919)
+                [ServiceErrorCode.CATEGORY_IN_USE]: 409,
+                // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
+                [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409
             };
 
             const statusCode = statusCodeMap[code] ?? 500;
-            return createErrorResponse(
-                {
-                    code,
+            const safe = maskServerErrorPayload({
+                statusCode,
+                debugErrors: env.HOSPEDA_API_DEBUG_ERRORS,
+                payload: {
                     message,
                     details: env.HOSPEDA_API_DEBUG_ERRORS ? error.message : undefined
-                },
-                c,
-                statusCode
-            );
+                }
+            });
+            return createErrorResponse({ code, ...safe }, c, statusCode);
         }
 
         // Check for foreign key constraint violations (client errors, not server errors)

@@ -1,5 +1,6 @@
 export * from './action-reason';
 export * from './administrative-authorization';
+export * from './catalog-sort';
 export * from './correlation';
 export * from './foreign-row';
 export * from './identifier';
@@ -13,6 +14,7 @@ export * from './permission';
 export * from './postgres-error-cause';
 export * from './relations';
 export * from './service-logger';
+export * from './service-transaction';
 export * from './system-actor';
 export * from './transaction';
 export * from './validation';

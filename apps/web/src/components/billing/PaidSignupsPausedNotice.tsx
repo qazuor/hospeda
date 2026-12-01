@@ -1,11 +1,11 @@
 /**
  * @file PaidSignupsPausedNotice.tsx
- * @description The notice rendered INSTEAD of a checkout CTA while an admin has
- * paused new self-service paid signups (`billing_settings.newPaidSignupsFrozen`).
+ * @description The notice rendered while an admin has paused new self-service paid signups
+ * (`platform_settings['billing.paidSignupsFreeze']`, HOS-1749). Rendered reactively on the 409
+ * `NEW_PAID_SIGNUPS_FROZEN` by the signup checkout and the owner's first publish.
  *
- * One component and one pair of i18n keys for every surface the freeze covers
- * — the pricing plan cards, the owner listing publish CTA and the add-on
- * purchase cards — so the three never drift into three different promises.
+ * One component and one pair of i18n keys for the signup checkout and the
+ * owner's first publish so both surfaces share the same promise.
  * Rendered with `role="status"`: it is information, not an error.
  */
 
@@ -21,8 +21,8 @@ export interface PaidSignupsPausedNoticeProps {
     /** Optional test id, so each surface can be targeted independently. */
     readonly testId?: string;
     /**
-     * Which promise the notice makes. `signup` (default) is for checkouts and
-     * purchases; `firstPublish` is for a host's FIRST publish, which starts a
+     * Which promise the notice makes. `signup` (default) is for the paid signup
+     * checkout; `firstPublish` is for a host's FIRST publish, which starts a
      * trial and is paused too — its copy says the listing stays a draft.
      */
     readonly variant?: PaidSignupsPausedVariant;
@@ -48,7 +48,7 @@ const COPY_BY_VARIANT: Readonly<
         titleFallback: 'Contrataciones nuevas en pausa',
         bodyKey: 'billing.checkout.signupsPaused.body',
         bodyFallback:
-            'Por el momento pausamos las suscripciones y compras nuevas. Si ya tenés una suscripción, sigue funcionando con normalidad.'
+            'Por el momento pausamos las suscripciones nuevas. Si ya tenés una suscripción, sigue funcionando con normalidad.'
     },
     firstPublish: {
         titleKey: 'billing.checkout.firstPublishPaused.title',

@@ -9,13 +9,18 @@ import {
     AccommodationReviewPublicSchema,
     AccommodationReviewsByAccommodationHttpSchema
 } from '@repo/schemas';
-import { AccommodationReviewService, ServiceError } from '@repo/service-core';
+import {
+    AccommodationReviewReplyService,
+    AccommodationReviewService,
+    ServiceError
+} from '@repo/service-core';
 import { inArray } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../../utils/pagination';
+import { resolveReviewerDisplayName } from '../../../../utils/reviewer-display-name';
 import { createPublicListRoute } from '../../../../utils/route-factory';
 
 /** Safe user fields exposed in public review responses. */
@@ -102,11 +107,7 @@ export const publicListAccommodationReviewsRoute = createPublicListRoute({
                 .where(inArray(users.id, userIds));
 
             for (const u of userRows) {
-                const name =
-                    u.displayName ??
-                    (u.firstName && u.lastName
-                        ? `${u.firstName} ${u.lastName.charAt(0)}.`
-                        : (u.firstName ?? null));
+                const name = resolveReviewerDisplayName({ reviewer: u });
                 // The dedicated `users.image` column is currently unpopulated
                 // for seeded users; the canonical avatar lives in
                 // `profile.avatar` (see `routes/user/public/getBySlug.ts`).
@@ -130,12 +131,19 @@ export const publicListAccommodationReviewsRoute = createPublicListRoute({
             accommodation: true
         });
 
+        // HOS-2199: the host's live reply, only when publicly visible (APPROVED).
+        const replyService = new AccommodationReviewReplyService({ logger: apiLogger });
+        const repliesByReviewId = await replyService.getPublicRepliesByReviewIds({
+            reviewIds: reviews.map((r) => (r as { id: string }).id)
+        });
+
         const itemsWithUser = reviews.map((review) => {
             const userId = (review as Record<string, unknown>).userId as string | undefined;
             const userInfo = userId ? userMap.get(userId) : undefined;
             const stripped = ReviewWithoutRelations.parse(review);
             return {
                 ...stripped,
+                reply: repliesByReviewId.get(stripped.id) ?? null,
                 user: userInfo ?? { name: null, image: null }
             };
         });

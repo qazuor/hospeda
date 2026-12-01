@@ -96,6 +96,16 @@ pnpm env:check
 | Variable | Type | Required | Secret | Default | Description |
 |----------|------|----------|--------|---------|-------------|
 | `HOSPEDA_MAX_COLLECTIONS_PER_USER` | number | no | no | `10` | Maximum active collections per user. Soft-deleted excluded. Range 1–10000. |
+| `HOSPEDA_MCP_ENABLED` | boolean | no | no | `false` | Master switch for the MCP server and its OAuth surface (HOS-2184). Endpoints are not mounted when false |
+| `HOSPEDA_MCP_RESOURCE_URL` | url | no | no | - | Canonical public MCP URL (OAuth token audience). Optional while the server is disabled; **required** when `HOSPEDA_MCP_ENABLED=true` |
+| `HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS` | number | no | no | `60000` | MCP rate-limit window in milliseconds |
+| `HOSPEDA_MCP_RATE_LIMIT_MAX` | number | no | no | `60` | Maximum MCP requests per rate-limit window |
+| `HOSPEDA_MCP_IP_RATE_LIMIT_WINDOW_MS` | number | no | no | `900000` | Per-IP safety-ceiling window for `/mcp` and `/.well-known/*` (HOS-2184) |
+| `HOSPEDA_MCP_IP_RATE_LIMIT_MAX` | number | no | no | `10000` | Per-IP safety ceiling for `/mcp` and `/.well-known/*` per window. The governor is the per-(client, user) limiter above |
+| `HOSPEDA_MCP_OAUTH_RATE_LIMIT_WINDOW_MS` | number | no | no | `300000` | Per-IP window of the OAuth `token`, `revoke` and `introspect` tier |
+| `HOSPEDA_MCP_OAUTH_RATE_LIMIT_MAX` | number | no | no | `1000` | Per-IP ceiling of the OAuth `token`, `revoke` and `introspect` tier per window (login keeps 50 per 5 min) |
+| `HOSPEDA_MCP_OAUTH_REGISTER_RATE_LIMIT_WINDOW_MS` | number | no | no | `3600000` | Per-IP window of the OAuth dynamic client registration tier |
+| `HOSPEDA_MCP_OAUTH_REGISTER_RATE_LIMIT_MAX` | number | no | no | `100` | Per-IP ceiling of dynamic client registration per window (open endpoint, one row per call) |
 
 ### Cron, Integrations, Monitoring (HOSPEDA_)
 
@@ -113,8 +123,14 @@ pnpm env:check
 | `HOSPEDA_SENTRY_DSN` | url | no | yes | - | Sentry DSN for API error tracking |
 | `HOSPEDA_SENTRY_RELEASE` | string | no | no | - | Sentry release identifier |
 | `HOSPEDA_SENTRY_PROJECT` | string | no | no | - | Sentry project name |
+| `HOSPEDA_UMAMI_URL` | url | no | no | - | Base URL of the self-hosted Umami instance (server events via `POST /api/batch`, read API). Unset or empty disables server-side Umami (HOS-2119) |
+| `HOSPEDA_UMAMI_WEBSITE_ID_WEB` | string | no | no | - | Umami website id (UUID) of `hospeda-web`; server events describing the web surface go here (HOS-2119) |
+| `HOSPEDA_UMAMI_WEBSITE_ID_ADMIN` | string | no | no | - | Umami website id (UUID) of `hospeda-admin`; server events describing the admin surface go here (HOS-2119) |
+| `HOSPEDA_UMAMI_API_KEY` | string | no | yes | - | API key (`umami_...`) of a view-only Umami user, sent as `Authorization: Bearer`; only used to read stats (HOS-2119) |
+| `HOSPEDA_UMAMI_DATABASE_URL` | string | no | yes | - | Postgres URL of the Umami database for the restricted retention role (SELECT and DELETE on `session_replay`, `heatmap_event` and `session_replay_saved` only). Used by the recording retention purge; unset: the manual purge answers 503 and the cron skips (a failed run in production) (HOS-2347). It is the api's only Umami database write path; the api holds no Umami API write credential (HOS-2583) |
 | `HOSPEDA_HEALTHCHECKS_PING_KEY` | string | no | yes | - | Healthchecks.io project ping key for the free cron monitors (HOS-1742) |
 | `HOSPEDA_HEALTHCHECKS_SLUG_PREFIX` | enum | no | no | - | `staging` or `prod`; prefixes each check slug (HOS-1742) |
+| `HOSPEDA_PROVIDER_WATCH_PAYER_EMAIL` | email | no | no | - | Payer email of the pending preapprovals the provider watch battery creates and cancels in the same run; sandbox test buyer on staging (HOS-1512) |
 | `HOSPEDA_MERCADOLIBRE_CLIENT_ID` | string | no | no | - | MercadoLibre OAuth app client ID (HOS-45) |
 | `HOSPEDA_MERCADOLIBRE_CLIENT_SECRET` | string | no | yes | - | MercadoLibre OAuth app client secret (HOS-45) |
 | `HOSPEDA_MERCADOLIBRE_REDIRECT_URI` | url | no | no | - | MercadoLibre OAuth callback URL, e.g. `https://api.hospeda.com.ar/api/v1/admin/mercadolibre-oauth/callback` (HOS-45) |
@@ -142,6 +158,7 @@ pnpm env:check
 | `HOSPEDA_DEBUG_TESTS` | boolean | no | no | `false` | Verbose test logging |
 | `HOSPEDA_API_DEBUG_ERRORS` | boolean | no | no | `false` | Show error details in responses |
 | `HOSPEDA_COMMIT_SHA` | string | no | no | - | Build commit SHA |
+| `HOSPEDA_ACCOUNT_KIT_GALLERY` | boolean | no | no | `false` | Web only. Gates the Mi Cuenta kit gallery page `/mi-cuenta/kit/` (HOS-2413): `false` answers 404. Off everywhere except local development and the E2E environment; nothing to set in Coolify |
 
 ### API Server Config (API_)
 
@@ -348,7 +365,7 @@ via `TEST_DB_URL` and `TEST_DB_NAME` before the test suite runs.
 | Variable | Development | Staging | Production |
 |----------|-------------|---------|------------|
 | `NODE_ENV` | `development` | `production` | `production` |
-| `HOSPEDA_API_URL` | `http://localhost:3001` | `https://api.staging.hospeda.com.ar` | `https://api.hospeda.com.ar` |
+| `HOSPEDA_API_URL` | `http://localhost:3001` | `https://staging-api.hospeda.com.ar` | `https://api.hospeda.com.ar` |
 | `HOSPEDA_SITE_URL` | `http://localhost:4321` | `https://staging.hospeda.com.ar` | `https://hospeda.com.ar` |
 | `HOSPEDA_DATABASE_URL` | local Docker Postgres | staging Postgres | production Postgres |
 | `HOSPEDA_MERCADO_PAGO_ACCESS_TOKEN` | `TEST-xxxx` token | `TEST-xxxx` token | live token |

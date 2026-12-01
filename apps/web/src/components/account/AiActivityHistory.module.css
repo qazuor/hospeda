@@ -1,0 +1,25 @@
+/* AiActivityHistory.module.css — layout of the assistant history (HOS-2502).
+   Rows, pills, filters, pagination and states all come from the kit. */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+/* Compact filter bar: the checkbox and the select share one line when they fit. */
+.filters {
+    min-inline-size: 0;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.outcome {
+    flex: 0 1 16rem;
+}

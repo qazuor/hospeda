@@ -73,6 +73,7 @@ vi.mock('@ai-sdk/openai', () => ({
 // ---------------------------------------------------------------------------
 
 import { NotImplementedError, OpenAiAdapter } from '../src/providers/index.js';
+import { FEATURES_WITHOUT_STRICT_JSON_SCHEMA } from '../src/providers/vercel-openai.adapter.js';
 
 // ---------------------------------------------------------------------------
 // Shared test fixtures
@@ -707,32 +708,79 @@ describe('OpenAiAdapter', () => {
         // Regression (AI search broken in prod): OpenAI structured-outputs strict
         // mode (the AI SDK default) rejects an output schema that has optional
         // properties with "Invalid schema for response_format ... 'required' is
-        // required ... Missing '<field>'". The `search` and `accommodation_import`
-        // features extract partial slots (all-optional schemas), so the adapter
-        // must opt them out via providerOptions.openai.strictJsonSchema:false.
+        // required ... Missing '<field>'". Such features opt out via
+        // providerOptions.openai.strictJsonSchema:false (FEATURES_WITHOUT_STRICT_JSON_SCHEMA).
+        // The set is empty since HOS-2294: `accommodation_import` and `search` both
+        // send a required + nullable schema and run strict.
 
-        it.each([
-            'search',
-            'accommodation_import'
-        ] as const)('disables strict JSON schema for the "%s" feature (all-optional output)', async (feature) => {
-            // Arrange
+        it('HOS-2294: extractIntent opts out of strict per call while search stays strict', async () => {
+            // Arrange: AiIntentSchema (open entities record) is not expressible in strict mode.
             const adapter = new OpenAiAdapter({ apiKey: TEST_API_KEY });
-            const schema = z.object({ slot: z.string().optional() });
-            mockGenerateObject.mockResolvedValueOnce({
-                object: {},
+            mockGenerateObject.mockResolvedValue({
+                object: { kind: 'search', confidence: 0.9, entities: {}, rawQuery: 'q' },
                 usage: FAKE_SDK_USAGE,
                 finishReason: 'stop'
             });
 
             // Act
-            await adapter.generateObject({ feature, locale: 'es', prompt: 'q' }, schema);
+            await adapter.extractIntent({ query: 'q', locale: 'es' });
 
             // Assert
-            expect(mockGenerateObject).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    providerOptions: { openai: { strictJsonSchema: false } }
-                })
+            const call = mockGenerateObject.mock.calls.at(-1)?.[0] as { providerOptions?: unknown };
+            expect(call?.providerOptions).toEqual({ openai: { strictJsonSchema: false } });
+            expect(FEATURES_WITHOUT_STRICT_JSON_SCHEMA.has('search')).toBe(false);
+        });
+
+        it('HOS-2294: search runs strict (required + nullable schema, no opt-out)', async () => {
+            // Arrange: the lenient mode let the model rename filter keys, silently dropped.
+            const adapter = new OpenAiAdapter({ apiKey: TEST_API_KEY });
+            const schema = z.object({ minGuests: z.number().nullable() });
+            mockGenerateObject.mockResolvedValue({
+                object: { minGuests: null },
+                usage: FAKE_SDK_USAGE,
+                finishReason: 'stop'
+            });
+
+            // Act
+            await adapter.generateObject({ feature: 'search', locale: 'es', prompt: 'q' }, schema);
+
+            // Assert
+            expect(FEATURES_WITHOUT_STRICT_JSON_SCHEMA.has('search')).toBe(false);
+            const call = mockGenerateObject.mock.calls.at(-1)?.[0] as { providerOptions?: unknown };
+            expect(call?.providerOptions).toBeUndefined();
+        });
+
+        it('HOS-2250: accommodation_import runs strict (required + nullable schema, no opt-out)', async () => {
+            // Arrange: the measured failure (renamed keys silently dropped) needs strict mode.
+            const adapter = new OpenAiAdapter({ apiKey: TEST_API_KEY });
+            const schema = z.object({ capacity: z.number().nullable() });
+            mockGenerateObject.mockResolvedValue({
+                object: { capacity: null },
+                usage: FAKE_SDK_USAGE,
+                finishReason: 'stop'
+            });
+
+            // Act: with and without a configured reasoning effort (production runs `low`).
+            await adapter.generateObject(
+                { feature: 'accommodation_import', locale: 'es', prompt: 'q' },
+                schema
             );
+            await adapter.generateObject(
+                {
+                    feature: 'accommodation_import',
+                    locale: 'es',
+                    prompt: 'q',
+                    params: { reasoningEffort: 'low' }
+                },
+                schema
+            );
+
+            // Assert
+            expect(FEATURES_WITHOUT_STRICT_JSON_SCHEMA.has('accommodation_import')).toBe(false);
+            const first = mockGenerateObject.mock.calls[0]?.[0] as { providerOptions?: unknown };
+            const second = mockGenerateObject.mock.calls[1]?.[0] as { providerOptions?: unknown };
+            expect(first?.providerOptions).toBeUndefined();
+            expect(second?.providerOptions).toEqual({ openai: { reasoningEffort: 'low' } });
         });
 
         it('keeps strict JSON schema (no opt-out) for features not in the list, e.g. "chat"', async () => {

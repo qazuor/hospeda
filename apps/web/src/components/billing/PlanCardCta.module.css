@@ -4,6 +4,22 @@
     gap: var(--space-2);
     align-items: stretch;
 }
+
+.currentPlan {
+    align-self: flex-start;
+}
+
+.root[data-has-both-cycles="true"] [data-cycle="annual"] {
+    display: none;
+}
+
+:global([data-billing="annual"]) .root[data-has-both-cycles="true"] [data-cycle="monthly"] {
+    display: none;
+}
+
+:global([data-billing="annual"]) .root[data-has-both-cycles="true"] [data-cycle="annual"] {
+    display: inline-flex;
+}
 .primary,
 .secondary {
     display: inline-flex;
@@ -30,4 +46,19 @@
 .secondary:focus-visible {
     outline: 2px solid var(--brand-primary);
     outline-offset: 3px;
+}
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+.field input {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+}
+.field input:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
 }

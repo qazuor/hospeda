@@ -16,13 +16,13 @@
  * parses the session on routes that explicitly require it; SSG pages would
  * otherwise see every visitor as a guest.
  *
- * Nav items (identity "Mi cuenta" link + shortcuts: Favoritos, ONE
- * business-panel shortcut, Suscripción) are the curated set from
- * `ACCOUNT_NAV_GROUPS` / `getCuratedAccountNav` (HOS-131 §6.4) — this
- * component is NOT the source of truth for those items, it only resolves
- * `dashboardItem`/`shortcutItems` and renders them. The admin-panel session
+ * Nav items (owner decision D2): four quick links from the sidebar registry, then an
+ * «Administración» block with one «Administrar …» shortcut per business
+ * vertical the user has. They come from `getCuratedAccountNav`
+ * (`@/lib/nav-avatar`) — this component only renders those registry entries.
+ * The mobile avatar instead renders the complete account sidebar. The admin-panel session
  * link is built by the shared `buildAdminPanelItem` (`@/lib/admin-panel-link`,
- * also used by `MobileMenu.client.tsx`'s session zone).
+ * also used by `AccountSheet.client.tsx`).
  *
  * Composes `LanguageSwitcher` and `ThemeControl` inside the dropdown so users
  * can change locale / theme without leaving the navbar. The same primitives
@@ -32,22 +32,28 @@
 
 import { ChevronDownIcon, LogoutIcon } from '@repo/icons';
 import type { JSX } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LanguageSwitcher } from '@/components/shared/preferences/LanguageSwitcher.client';
 import { ThemeControl } from '@/components/shared/preferences/ThemeControl.client';
+import { PlanBadge } from '@/components/shared/ui/PlanBadge';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { buildAdminPanelItem, STAFF_DISCRIMINATOR_PERMISSION } from '@/lib/admin-panel-link';
-import { identifyUser, resetUser, setPersonProperties } from '@/lib/analytics/posthog-client';
-import { AUTH_ME_CACHE_KEY, type AuthMeUser, clearCachedAuthMe } from '@/lib/auth-cache';
-import { signOut } from '@/lib/auth-client';
+import {
+    identifyUser,
+    markVisitorAnonymous,
+    setPersonProperties
+} from '@/lib/analytics/umami-client';
+import { AUTH_ME_CACHE_KEY, type AuthMeUser } from '@/lib/auth-cache';
 import { getInitials } from '@/lib/avatar-utils';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { getCuratedAccountNav } from '@/lib/nav-avatar';
-import { clearThemeSyncMarker } from '@/lib/theme';
+import { signOutFromNavigation } from '@/lib/navigation/sign-out';
 import { buildUrl } from '@/lib/urls';
 import styles from './UserMenu.module.css';
+import { UserMenuAdminLinks, UserMenuQuickLinks } from './UserMenuQuickLinks';
+import { useTouristMenuPlan } from './use-tourist-menu-plan';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -108,21 +114,20 @@ const TEXTS = {
 } as const;
 
 /**
- * Permission that marks a user as a host (owner of accommodations). Fed to
- * PostHog as the `is_host` person property so funnels can segment hosts vs
+ * Permission that marks a user as a host (owner of accommodations). Fed to Umami as the `is_host` person property so funnels can segment hosts vs
  * pure tourists.
  */
 const HOST_PERMISSION = 'accommodation.create' as const;
 
 /**
  * Permission that marks a user as a venue listing owner (self-service,
- * SPEC-253). Fed to PostHog as `is_venue_owner`.
+ * SPEC-253). Fed to Umami as `is_venue_owner`.
  */
 const VENUE_OWNER_PERMISSION = 'venue.editOwn' as const;
 
 /**
  * Permission that marks a user as an experience listing owner (self-service,
- * SPEC-253). Fed to PostHog as `is_experience_owner`.
+ * SPEC-253). Fed to Umami as `is_experience_owner`.
  */
 const EXPERIENCE_OWNER_PERMISSION = 'experience.editOwn' as const;
 
@@ -178,51 +183,66 @@ export function UserMenu({
 }: UserMenuProps): JSX.Element {
     const [isOpen, setIsOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
+    const adminHeadingId = useId();
     const menuRef = useRef<HTMLDivElement>(null);
     const texts = TEXTS[locale] ?? TEXTS.es;
     const { t } = createTranslations(locale);
 
     // SSR-reconciling mode (see the hook's JSDoc) — this is the component
     // responsible for the `data-user-authenticated` attribute.
-    const { user, permissions, roles } = useAccountPermissions({ initialUser });
+    const { user, permissions, roles, ownsHostTradeListing, ownsPartner } = useAccountPermissions({
+        initialUser
+    });
+    const plan = useTouristMenuPlan({ account: user?.id, open: isOpen });
 
-    // ── PostHog identify ─────────────────────────────────────────────────
+    // ── Umami identify ──────────────────────────────────────────────────
     // Fires whenever `user` resolves to a known, authenticated id (from the
     // SSR-provided `initialUser`, the sessionStorage cache, or the /auth/me
     // fetch above). UserMenu is mounted on every page (`client:load`), so
     // this is the single place that reliably knows the current visitor's id
-    // client-side. Idempotent — safe to call again with the same id on every
-    // remount (soft nav). The counterpart `resetUser()` call lives in
-    // `handleSignOut` below, not here, so a guest page load never resets an
-    // anonymous visitor's distinct id.
+    // client-side. Safe to call again with the same id on every remount (soft
+    // nav): `identifyUser` only re-sends to Umami when the person properties
+    // changed since the last identify of the session. The counterpart
+    // `resetUser()` call lives in `handleSignOut` below, not here, so a guest
+    // page load never resets an anonymous visitor's distinct id.
     //
     // Person properties (roles + segment flags) are attached once `permissions`
     // resolve. On first mount `permissions` is null (SSR gave us the user id
     // but not the permission set), so the initial identify carries the id
-    // alone; a second identify with the enriched props fires when /auth/me (or
-    // the cache) lands. PostHog merges person properties across identify calls,
-    // so segmenting funnels by is_host / is_venue_owner / is_experience_owner / is_staff works
-    // without re-sending the id-only call.
+    // alone; when /auth/me (or the cache) lands, the second call carries new
+    // properties, so `identifyUser` sends a second identify with the full set
+    // and segmenting by is_host / is_venue_owner / is_experience_owner /
+    // is_staff works. Both are consent-gated and wait for the deferred tracker
+    // (see `identifyUser`).
+    //
+    // The document's first Umami pageview waits for this effect (HOS-2119,
+    // `umami-identity-gate.ts`): `identifyUser` releases it once the identify
+    // went out, and a guest releases it through `markVisitorAnonymous`. A guest
+    // counts only once the session is actually resolved (`permissions` is no
+    // longer `null`): the SSR `initialUser` is `null` for EVERY visitor on SSG
+    // pages, so releasing on it would send a logged-in visitor's first pageview
+    // before their identify.
     //
     // HOS-296 — the `role` scalar person-property became the `roles` ARRAY.
     // Deliberately NOT a derived "primary role" and NOT a joined string:
     //   - the spec forbids inventing a primary role (an account genuinely
     //     wears several hats, and picking one would silently mis-segment the
     //     exact users this change exists for);
-    //   - PostHog supports array person properties natively and filters them
-    //     with `contains`, so `roles contains 'HOST'` replaces the old
-    //     `role = 'HOST'` breakdown one-for-one;
+    //   - an array keeps every hat of a multi-role account in one property
+    //     instead of collapsing them into a single scalar;
     //   - the real segmentation levers here are already the permission-derived
     //     `is_host` / `is_venue_owner` / `is_experience_owner` / `is_staff` booleans below, which
     //     are unchanged and keep working for a multi-hat user (a HOST +
     //     a vertical owner correctly reports BOTH as true instead of
     //     whichever single role happened to win).
-    // Sorted so the property value is stable across identify calls and PostHog
-    // does not record a person-property change on every page load.
+    // Sorted so the property value is stable across identify calls and
+    // does not look like a property change on every page load.
     const rolesKey = [...roles].sort().join(',');
-    // biome-ignore lint/correctness/useExhaustiveDependencies: `rolesKey` is the stable, order-independent projection of `roles`; depending on the array itself would re-fire on every render since it is a new reference each time.
     useEffect(() => {
-        if (!user) return;
+        if (!user) {
+            if (permissions !== null) markVisitorAnonymous();
+            return;
+        }
         const props =
             permissions === null
                 ? undefined
@@ -237,7 +257,7 @@ export function UserMenu({
         identifyUser(user.id, props);
     }, [user, permissions, rolesKey]);
 
-    // ── PostHog locale person property ───────────────────────────────────
+    // ── Umami locale person property ───────────────────────────────────
     // The active locale is already known client-side, so this is free (no
     // server hit) and updates if the user switches language mid-session.
     useEffect(() => {
@@ -283,26 +303,20 @@ export function UserMenu({
     // ── Sign out handler ────────────────────────────────────────────────
     const handleSignOut = useCallback(async () => {
         setIsOpen(false);
-        try {
-            // HOS-1206: shared helper — it also swallows a throwing storage,
-            // which the bare `removeItem` let skip `signOut()` entirely.
-            clearCachedAuthMe();
-            resetUser();
-            clearThemeSyncMarker();
-            await signOut();
-        } finally {
-            window.location.href = buildUrl({ locale, path: '/' });
-        }
+        await signOutFromNavigation({ locale });
     }, [locale]);
 
-    // ── Curated nav (identity + shortcuts, HOS-131 §6.4) ─────────────────
+    // ── Account nav (identity + «Administración», HOS-2551) ──────────────
     // Fail-closed while permissions are loading: `permissions ?? []` hides
-    // the gated business shortcut until the real list resolves. `dashboard`,
-    // `favorites`, and `subscription` have no `requiredPermission`, so they
-    // stay visible for any authenticated user regardless of loading state.
+    // every gated shortcut until the real list resolves.
     const avatarNav = useMemo(
-        () => getCuratedAccountNav({ permissions: permissions ?? [] }),
-        [permissions]
+        () =>
+            getCuratedAccountNav({
+                permissions: permissions ?? [],
+                ownsHostTradeListing,
+                ownsPartner
+            }),
+        [permissions, ownsHostTradeListing, ownsPartner]
     );
 
     // ── Admin panel session item ──────────────────────────────────────────
@@ -317,10 +331,7 @@ export function UserMenu({
         return (
             <a
                 href={buildUrl({ locale, path: 'auth/signin' })}
-                className={cn(
-                    styles.signInLink,
-                    variant === 'hero' ? styles.signInLinkHero : styles.signInLinkScrolled
-                )}
+                className={styles.signInLink}
             >
                 {texts.signIn}
             </a>
@@ -380,61 +391,46 @@ export function UserMenu({
                     aria-label={texts.openMenu}
                     className={cn(styles.menu, 'overlay-surface')}
                 >
-                    {/* Identity zone: name/email + "Mi cuenta" link */}
+                    {/* Identity header; quick links follow without a duplicate account link. */}
                     <div className={styles.menuHeader}>
-                        <p className={styles.menuHeaderName}>{displayName}</p>
+                        <p className={styles.menuHeaderName}>
+                            {displayName} <PlanBadge name={plan?.paid ? plan.name : null} />
+                        </p>
                         {showEmailLine && <p className={styles.menuHeaderEmail}>{user.email}</p>}
-                        {avatarNav.dashboardItem && (
-                            <a
-                                href={buildUrl({ locale, path: avatarNav.dashboardItem.href })}
-                                role="menuitem"
-                                onClick={() => setIsOpen(false)}
-                                className={styles.menuHeaderAccountLink}
-                            >
-                                {t(avatarNav.dashboardItem.i18nKey)}
-                            </a>
-                        )}
                     </div>
 
-                    {/* Shortcuts zone: Favoritos, business shortcut, Suscripción */}
-                    <ul className={styles.menuList}>
-                        {avatarNav.shortcutItems.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <li key={item.id}>
-                                    <a
-                                        href={buildUrl({ locale, path: item.href })}
-                                        role="menuitem"
-                                        onClick={() => setIsOpen(false)}
-                                        className={styles.menuLink}
-                                    >
-                                        <Icon
-                                            size={18}
-                                            weight="regular"
-                                            aria-hidden="true"
-                                        />
-                                        <span>{t(item.i18nKey)}</span>
-                                    </a>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <UserMenuQuickLinks
+                        items={avatarNav.quickItems}
+                        locale={locale}
+                        plan={plan}
+                        t={t}
+                        onNavigate={() => setIsOpen(false)}
+                    />
+
+                    {/* «Administración» (HOS-2551): one shortcut per business vertical */}
+                    <UserMenuAdminLinks
+                        items={avatarNav.adminItems}
+                        headingId={adminHeadingId}
+                        locale={locale}
+                        t={t}
+                        onNavigate={() => setIsOpen(false)}
+                    />
 
                     <hr className={styles.divider} />
 
                     {/* Inline preferences */}
                     <div className={styles.prefsSection}>
                         <div className={styles.prefsRow}>
-                            <span className={styles.prefsLabel}>{texts.language}</span>
+                            <span className={styles.prefsLabel}>
+                                {t('nav.userMenu.preferences')}
+                            </span>
                             <LanguageSwitcher
                                 locale={locale}
                                 currentPath={currentPath}
                                 variant="menu"
                             />
-                        </div>
-                        <div className={styles.prefsRow}>
-                            <span className={styles.prefsLabel}>{texts.theme}</span>
                             <ThemeControl
+                                locale={locale}
                                 variant="menu"
                                 showLabels={false}
                             />

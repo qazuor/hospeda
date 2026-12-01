@@ -8,7 +8,7 @@
  * - Toggle: clicking adds the accommodation and flips the label to
  *   "En comparación"; clicking again removes it and restores the original
  *   label.
- * - Blocked / upsell (free / anonymous plan): info toast with a plans CTA.
+ * - Blocked / upsell (free / anonymous plan): catalog badge and plans popover.
  * - Blocked / limit (at per-plan cap): warning toast.
  *
  * Unlike CompareButton.test.tsx (which mocks `useCompareGuard` wholesale),
@@ -46,9 +46,16 @@ vi.mock('../../../src/lib/i18n', () => {
         );
     };
     const t = (key: string, fallback?: string, params?: Record<string, unknown>): string =>
-        interpolate(fallback ?? key, params);
+        interpolate(
+            key === 'common.card.compareUsage'
+                ? 'Comparás {{count}} de {{max}}'
+                : key === 'accommodations.comparison.gate.benefit'
+                  ? 'Compare up to {{count}} with {{plan}}'
+                  : (fallback ?? key),
+            params
+        );
     const tPlural = (key: string, count: number, params?: Record<string, unknown>): string =>
-        interpolate(key, { ...params, count });
+        t(key, undefined, { ...params, count });
     return {
         createT: (_locale: string) => t,
         createTranslations: (_locale: string) => ({ t, tPlural })
@@ -66,6 +73,7 @@ vi.mock('../../../src/components/accommodation/DetailCompareButton.module.css', 
 }));
 
 vi.mock('@repo/icons', () => ({
+    CrownIcon: () => null,
     ColumnIcon: ({ weight, size }: { weight?: string; size?: number }) => (
         <svg
             data-testid="compare-icon"
@@ -157,6 +165,19 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+it('shows the effective compare cap and updates visible usage after toggling', () => {
+    asPlan(8);
+    render(<DetailCompareButton {...buildProps()} />);
+    const button = screen.getByRole('button');
+    expect(button).toHaveAttribute('aria-description', 'Comparás 0 de 8');
+    expect(screen.getByText('0/8')).toBeVisible();
+
+    fireEvent.click(button);
+
+    expect(screen.getByText('1/8')).toBeVisible();
+    expect(button).toHaveAttribute('aria-description', 'Comparás 1 de 8');
+});
+
 // ---------------------------------------------------------------------------
 // 1. Render
 // ---------------------------------------------------------------------------
@@ -172,20 +193,18 @@ describe('DetailCompareButton — render', () => {
         expect(screen.getByTestId('compare-icon')).toBeInTheDocument();
     });
 
-    it('sets a full-sentence aria-label independent of the visible .label text', () => {
-        // Arrange / Act — the accessible name must not rely on the `.label`
-        // span, since that span is visually hidden on mobile (HOS-85
-        // post-review fix) via CSS `display: none`.
+    it('starts the accessible name with the visible label and appends the accommodation name', () => {
+        // Arrange / Act — an aria-label would replace the visible text and trip
+        // axe's label-content-name-mismatch rule (WCAG 2.5.3).
         render(<DetailCompareButton {...buildProps()} />);
 
         // Assert
-        expect(screen.getByRole('button')).toHaveAttribute(
-            'aria-label',
-            'Agregar Cabaña del Río a la comparación'
-        );
+        const button = screen.getByRole('button');
+        expect(button).not.toHaveAttribute('aria-label');
+        expect(button).toHaveAccessibleName(/^Agregar a comparación\s*,\s*Cabaña del Río$/);
     });
 
-    it('switches the aria-label to the "remove" phrasing once selected', () => {
+    it('switches the accessible name to the "added" label once selected', () => {
         // Arrange
         render(<DetailCompareButton {...buildProps()} />);
 
@@ -193,9 +212,8 @@ describe('DetailCompareButton — render', () => {
         fireEvent.click(screen.getByRole('button'));
 
         // Assert
-        expect(screen.getByRole('button')).toHaveAttribute(
-            'aria-label',
-            'Quitar Cabaña del Río de la comparación'
+        expect(screen.getByRole('button')).toHaveAccessibleName(
+            /^En comparación\s*,\s*Cabaña del Río$/
         );
     });
 });
@@ -242,20 +260,49 @@ describe('DetailCompareButton — toggle reactivity', () => {
 // ---------------------------------------------------------------------------
 
 describe('DetailCompareButton — guard outcomes', () => {
-    it('shows an upsell toast with a plans CTA when the plan lacks the entitlement', () => {
+    it.each([
+        false,
+        true
+    ])('removes an existing selection without entitlement (loading: %s)', (loading) => {
+        const props = buildProps();
+        const { rerender } = render(<DetailCompareButton {...props} />);
+        fireEvent.click(screen.getByRole('button'));
+        asFree();
+        mockEntitlements.value = { ...mockEntitlements.value, isLoading: loading };
+        rerender(<DetailCompareButton {...props} />);
+
+        const remove = screen.getByRole('button', { name: /En comparación/, pressed: true });
+        fireEvent.click(remove);
+
+        expect(
+            screen.getByRole('button', { name: /Agregar a comparación/, pressed: false })
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows the catalog badge before opening a capacity-aware plans popover', () => {
         // Arrange
         asFree();
-        render(<DetailCompareButton {...buildProps()} />);
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                planCapacity={7}
+            />
+        );
 
         // Act
+        expect(screen.getByText('Explorer Plus')).toBeVisible();
         fireEvent.click(screen.getByRole('button'));
 
         // Assert
         expect(screen.getByText('Agregar a comparación')).toBeInTheDocument();
-        expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
-        const arg = mockAddToast.mock.calls[0]?.[0];
-        expect(arg.type).toBe('info');
-        expect(arg.action?.href).toBe(`/es/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`);
+        expect(screen.getByRole('dialog')).toHaveTextContent('Compare up to 7 with Explorer Plus');
+        expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute(
+            'href',
+            `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`
+        );
+        expect(mockAddToast).not.toHaveBeenCalled();
     });
 
     it('shows a warning toast when the plan is at its per-plan cap', () => {
@@ -271,6 +318,27 @@ describe('DetailCompareButton — guard outcomes', () => {
         const arg = mockAddToast.mock.calls[0]?.[0];
         expect(arg.type).toBe('warning');
         expect(arg.action).toBeUndefined();
+    });
+
+    it.each([
+        undefined,
+        0,
+        -1,
+        1.5,
+        Infinity
+    ])('does not advertise a numeric cap of %s', (planCapacity) => {
+        asFree();
+        render(
+            <DetailCompareButton
+                {...buildProps()}
+                planName="Explorer Plus"
+                planCapacity={planCapacity}
+            />
+        );
+        fireEvent.click(screen.getByRole('button'));
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            'accommodations.comparison.gate.upsellMessage'
+        );
     });
 });
 
@@ -293,9 +361,11 @@ describe('DetailCompareButton.module.css — mobile collapse', () => {
         expect(mobileBlock).toContain('width: 2.5rem');
     });
 
-    it('hides the .label text within the mobile breakpoint', () => {
+    it('visually hides (never display:none) the .label text within the mobile breakpoint', () => {
+        // display:none would empty the accessible name now that there is no aria-label.
         const mobileBlock = cssSrc.split('@media (max-width: 767px)')[1];
-        expect(mobileBlock).toMatch(/\.label\s*\{[^}]*display:\s*none/);
+        expect(mobileBlock).toMatch(/\.label\s*\{[^}]*clip:\s*rect\(0,\s*0,\s*0,\s*0\)/);
+        expect(mobileBlock).not.toMatch(/\.label\s*\{[^}]*display:\s*none/);
     });
 
     it('keeps the circular shape when combined with the sticky-scroll compact header', () => {

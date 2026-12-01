@@ -46,7 +46,7 @@
         "@repo/service-core": "workspace:*",
         "@repo/utils": "workspace:*",
         "bcryptjs": "^3.0.3",
-        "dotenv": "^17.4.2",
+        "dotenv": "^18.0.9",
         "drizzle-orm": "^0.45.2",
         "pg": "^8.22.0",
         "zod": "^4.0.8"
@@ -54,13 +54,13 @@
     "devDependencies": {
         "@repo/typescript-config": "workspace:*",
         "@types/bcryptjs": "^3.0.0",
-        "@types/node": "^26.6.1",
+        "@types/node": "^26.6.6",
         "@types/pg": "^8.21.0",
-        "@vitest/coverage-v8": "^5.0.5",
+        "@vitest/coverage-v8": "^5.1.0",
         "tsup": "^8.5.1",
         "tsx": "^4.23.13",
         "typescript": "6.0.3",
         "vite-tsconfig-paths": "^6.1.1",
-        "vitest": "^5.0.5"
+        "vitest": "^5.1.0"
     }
 }

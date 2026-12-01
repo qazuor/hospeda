@@ -17,7 +17,24 @@ verificación, reset de password o previews de correo.
 
 ## Reglas
 
-- Reutilizá `BaseLayout` y las plantillas existentes.
+- Toda plantilla va dentro de `EmailLayout` de `@repo/email` (el único layout;
+  `BaseLayout` y el layout de `@repo/notifications` ya no existen). Props:
+  `previewText?`, `children`, `variant?: 'user' | 'staff'` (default `'user'`,
+  HOS-2565) y `footerLink?: 'preferences' | 'none'` (default `'preferences'` en
+  user, `'none'` en staff).
+- Los correos internos pasan `variant="staff"`. Los lectores que pueden no tener
+  cuenta (auth, conversación anónima, newsletter, alianza/aliado sin cuenta)
+  pasan `footerLink="none"`; el set está congelado en
+  `email-catalog-layout.test.ts`. Nunca un href `{{placeholder}}`.
+- La ilustración y los artículos de ayuda del pie se declaran en
+  `packages/notifications/src/catalog/layout-declarations.ts`, nunca en la
+  plantilla. El link de cuenta (D16) sale de `VERTICAL_OWNS_PUBLICATIONS`: nunca
+  compares un `VerticalEnum` en el layout.
+- Estilos inline y colores de `emailPalette` (`@repo/design-tokens`); nada de
+  flexbox, grid, variables CSS, `oklch()`, fuentes web ni SVG.
+- Renderizá con `renderEmailBodies` (HTML + texto); el envío es Brevo.
+- Cada plantilla nueva lleva entrada y escenarios en el catálogo
+  (`packages/notifications/src/catalog/`).
 - Mantené URLs, locale, branding y fallback de texto coherentes.
 - No pongas API keys, tokens ni datos reales en previews o fixtures.
 - Los enlaces de autenticación deben conservar expiración y propósito.

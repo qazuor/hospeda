@@ -88,11 +88,14 @@ env:
   PUBLIC_ADMIN_URL: ${{ secrets.HOSPEDA_ADMIN_URL || 'https://example.invalid' }}
   HOSPEDA_ADMIN_URL: ${{ secrets.HOSPEDA_ADMIN_URL || 'https://example.invalid' }}
   HOSPEDA_REVALIDATION_SECRET: ${{ secrets.HOSPEDA_REVALIDATION_SECRET || 'ci-placeholder-revalidation-secret-min-32-characters' }}
-  # PUBLIC_SENTRY_DSN / PUBLIC_POSTHOG_KEY are required by the web app in
-  # production. The web build runs in production mode, so they must be present
+  # PUBLIC_SENTRY_DSN is required by the web app in
+  # production. The web build runs in production mode, so it must be present
   # at build time. Placeholders are fine for CI (the bundle is never deployed).
   PUBLIC_SENTRY_DSN: ${{ secrets.PUBLIC_SENTRY_DSN || 'https://ci-placeholder.invalid' }}
-  PUBLIC_POSTHOG_KEY: ${{ secrets.PUBLIC_POSTHOG_KEY || 'phc_ci_placeholder' }}
+  # The Umami tracker URL and website id are public build-time values, not
+  # secrets; CI never deploys the bundle, so fixed placeholders are enough.
+  PUBLIC_UMAMI_SCRIPT_URL: 'https://umami-ci-placeholder.invalid/ci.js'
+  PUBLIC_UMAMI_WEBSITE_ID: '00000000-0000-4000-8000-000000000000'
   # Tells the admin env guard (vite.config.ts + src/env.ts) to ACCEPT the
   # placeholder `.invalid` URLs above. It MUST be workflow-level (not just the
   # Build step): admin#build also runs in any job whose Turbo graph reaches it
@@ -241,7 +244,7 @@ jobs:
   guards:
     name: Guards
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -335,10 +338,6 @@ jobs:
       # GUARD:G-FAC-03 (HOS-1844). Business lines are decided only by the resolver and read only by inventoried modules.
       - name: Check business line decisions and readers (GUARD:G-FAC-03)
         run: pnpm check:business-line-decisions
-      # GUARD:G-FAC-08 (HOS-1853, leaf 5.1). The accommodation editor's manual
-      # section list is frozen and equal to the catalog until child 8 migrates it.
-      - name: Check the accommodation editor section list is frozen (GUARD:G-FAC-08)
-        run: pnpm check:accommodation-editor-frozen
       # GUARD:G-FAC-05 (HOS-1860, leaf 5.8). The closed list of files the
       # catalog-derived editor replaces carries no dispatch by vertical, section
       # id, listing type or review dimension.
@@ -349,6 +348,11 @@ jobs:
       # addon_product.version_id: re-pointing it is an act of billing.
       - name: Check verticals never writes addon_product.version_id (TEST:V2:8)
         run: pnpm check:verticals-no-addon-product-write
+      # HOS-2352. Its own step, like every guard here. A writer that zeroes
+      # promo_redemption.remaining_charges goes through endPromoRedemptions(), so
+      # ended_at and ended_reason keep the promo on the charges it already priced.
+      - name: Check a zeroed promo counter records its end (HOS-2352)
+        run: pnpm check:promo-redemption-end
       # GUARD:G9, G10, G11 (HOS-1508, AC:B1:5/6/7). One step each, like every
       # guard here. G9: the reason sent to the provider is copy, not an id.
       # G10: the approval link is read only through sanitizeApprovalUrl (EX-37).
@@ -359,6 +363,9 @@ jobs:
         run: pnpm check:approval-url-sanitized
       - name: Check no trial is asked of the provider (GUARD:G11)
         run: pnpm check:no-provider-trial
+      # HOS-2179 §6.2: a one-time addon is paid on the provider page and never touches card data.
+      - name: Check a one-time addon never touches card data (HOS-2179)
+        run: pnpm check:one-time-addon-no-card-data
       # GUARD:G20 ensures catalog declarations retain a production mention.
       - name: Check analytics catalog emitters (GUARD:G20)
         run: pnpm check:analytics-catalog-emitters
@@ -408,6 +415,49 @@ jobs:
       # why (b). Its message names which predicate failed.
       - name: Check the fake provider lies only from its closed list (GUARD:G15)
         run: pnpm check:fake-lies
+      # HOS-2326 (spec HOS-2335 AC-C5, owner decision D-1). Its own step, like every guard here.
+      # The API keeps its own copy of the owner portal's paths for the links on assistant
+      # refusals; this fails when a page the copy points at is renamed or deleted in
+      # apps/web, or an editor section slug stops having its page. Fix: update
+      # packages/portal-routes/src/portal-routes.ts in the same PR.
+      - name: Check the assistant's portal links still resolve to web pages (HOS-2326)
+        run: pnpm check:portal-routes
+      # HOS-2410 guard (a). The help center (web) and the assistant's `get_help` answer from
+      # the Markdown articles in packages/help/content, compiled to a committed index. This
+      # fails when an article does not parse or breaks a layout or interlinking rule, links
+      # to a page that no longer exists in apps/web, extends a FAQ item that is gone, anchors
+      # to a key, tool, enum or file that does not exist, or when the committed index is
+      # stale. It lists (without failing) articles not re-checked in 180 days.
+      # Fix: edit the article, run `pnpm help:build`, commit the index in the same PR.
+      - name: Check the help catalog matches the portal and its index (HOS-2410)
+        run: pnpm check:help-catalog
+      # HOS-2410 guard (b), reverse coverage. Its own step, like every guard here. Every
+      # owner-facing unit the code has (account pages and editor sections, entitlement and
+      # limit keys, registered MCP tools) is enumerated at run time and must be covered by an
+      # article (entryFor for pages and sections, covers for keys and tools) or exempted with
+      # a reason in packages/help/coverage-exemptions.json. Fails on an uncovered unit, a stale
+      # or malformed exemption, a unit both covered and exempt, or an empty universe set.
+      # Fix: cover the unit in an article, or add the exemption with its reason.
+      - name: Check every owner-facing surface has help or an exemption (HOS-2410)
+        run: pnpm check:help-coverage
+      # HOS-2410 guard (c), change coupling. Its own step, like every guard here.
+      # packages/help/help.lock.json records, per article, the hash of every anchor it covers
+      # (a page file, a section page + its catalog entry, a key definition row, an enum value
+      # set, a tool source file...) as of its last review. Fails when anchored code changed
+      # and the article was not re-reviewed, when the lock and the articles disagree on the
+      # article set or the review date, or when the lock is empty.
+      # Fix: re-read the article against the portal, edit it if needed, then run
+      # `pnpm help:review <id>` and commit the article, the lock and the index.
+      - name: Check help articles were re-reviewed after the code they explain changed (HOS-2410)
+        run: pnpm check:help-lock
+      # HOS-2410 guard (d), values. Its own step, like every guard here. check:commercial-values
+      # only scans billing TS sources; this scans the help content (title, summary, keywords and
+      # every section, every locale, tokens removed, accents folded). Fails on a number next to a
+      # currency marker, a plan-tier word (basico, premium, gold, ...), or a number near a limit
+      # noun or after hasta/maximo/minimo/tope de (a number followed by MB, KB, GB, px or
+      # caracteres is allowed). Fix: write {{limit:<key>}} and {{link:plans:<vertical>}}.
+      - name: Check help content states no price, plan name or plan limit (HOS-2410)
+        run: pnpm check:help-values
       # Drizzle skips, without an error, any migration whose `when` is not above the
       # last applied one. Rule 1 (monotonic journal) always runs; rule 2 (new entries
       # above origin/<base>) only on a PR to staging or main. On `push` base_ref is
@@ -455,6 +505,10 @@ jobs:
       # Opening, lifting, payment attachment and courtesy close keep their catalog rules.
       - name: Check reconciliation mark discipline (GUARD:G-R1-F)
         run: pnpm check:reconciliation-mark-discipline
+      # GUARD:HELD-ROWS (HOS-2179 D1). Every reader of payments.addonInstanceId tells a
+      # mark-held page-charge row from the purchase's payment, or is allowlisted with a reason.
+      - name: Check held payment readers (GUARD:HELD-ROWS)
+        run: pnpm check:held-payment-readers
       # GUARD:G-R1-A (HOS-1527, AC:B3:23). Its own step, like every guard here. The
       # successor writer must pass through the predecessor admission gate.
       - name: Check succession predecessor admission (GUARD:G-R1-A)
@@ -471,6 +525,10 @@ jobs:
       # live term must be queried completely and with the correct subject's status set.
       - name: Check live succession terms and subject sets (GUARD:G-R1-E)
         run: pnpm check:live-term-inventories
+      # GUARD:G-R1-C (HOS-1579, AC:B8b:21). Its own step, like every guard here.
+      # The two close links and the three retained effects must stay together.
+      - name: Check succession close completeness (GUARD:G-R1-C)
+        run: pnpm check:succession-close
       # GUARD:G-R2 (HOS-1439, AC:V3:2). Its own step, like every guard here. The
       # effective set's fold must discard complements when no live non-TRIAL title
       # exists; its message names which half of the condition is missing.
@@ -588,6 +646,22 @@ jobs:
       # app depends on too, which is the blind spot HOS-958's guard had.
       - name: Check apps/web raises no native browser dialog (HOS-957)
         run: pnpm check:no-native-dialogs
+      # GUARD: account breakpoints (HOS-2469, HOS-2413 T-008). Its own step,
+      # like every guard here: being listed in `pnpm check:guards` is NOT what
+      # makes a guard run in this job (see the note above). D6 «breakpoints
+      # cerrados» on the Mi Cuenta surface: only min-width 30/48/64/80rem in
+      # @media, rem in @container. Zero tolerance in the kit
+      # (components/account/ui/) and a frozen, shrink-only exceptions list for
+      # the legacy account files (OD-9).
+      - name: Check account breakpoints are the closed list (HOS-2469)
+        run: pnpm check:account-breakpoints
+      # GUARD: account CSS literals (HOS-2470, HOS-2413 T-009). Its own step,
+      # like every guard here (see the note above). No literal font size,
+      # radius, shadow or color in Mi Cuenta CSS, literal var() fallbacks
+      # included. Same zones and frozen, shrink-only exceptions list as the
+      # breakpoint guard.
+      - name: Check account CSS uses tokens, not literals (HOS-2470)
+        run: pnpm check:account-css-literals
       # Its own step, like every guard here: being listed in `pnpm check:guards`
       # is NOT what makes a guard run in this job (see the note above, F-6).
       # Fails naming the id on a duplicate live id, a live id that reuses a
@@ -632,6 +706,10 @@ jobs:
         run: pnpm check:i18n-keys
       - name: Check schema drift (SPEC-178)
         run: bash scripts/check-schema-drift.sh
+      # Its own step, like every guard here: being listed in `pnpm check:guards` is NOT what makes a guard run in this job.
+      # This is the additive-only migrations half of GATE:FP.3; the drift guard above is the separate other condition.
+      - name: Check a phase branch adds only additive migrations (GATE:FP.3, TEST:V8b:8)
+        run: pnpm check:additive-migrations
       - name: Check DROP COLUMN ships with a release-gap marker (HOS-601)
         # PR_BODY is passed via env (never inlined into `run:`) — same reason
         # as the seed dual-write step below: it is untrusted, attacker-
@@ -892,6 +970,14 @@ jobs:
   # Each leg gets its own Postgres service, so the shards never share a DB.
   # CI Pass reads `needs.test-integration.result`, which is `success` only
   # when every leg succeeds.
+  #
+  # 2026-11-29: the `packages` leg ran 28.6 min against its 30 min ceiling and
+  # was cut on #4874/#4876 and several staging pushes with every suite green.
+  # Measured split of that leg: db + seed + verticals + the rest 10.4 min,
+  # @repo/service-core 15.9 min, cutover DB tests 0.9 min. service-core now has
+  # its own two legs (`vitest --shard`, like the API), which leaves the
+  # `packages` leg at about 13 min. Each leg has its own Postgres service and
+  # its own ephemeral test databases, so shards never share a DB.
   test-integration:
     name: Integration Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
@@ -900,6 +986,10 @@ jobs:
       matrix:
         include:
           - suite: packages
+          - suite: service-core 1/2
+            shard: 1/2
+          - suite: service-core 2/2
+            shard: 2/2
           - suite: api 1/4
             shard: 1/4
           - suite: api 2/4
@@ -974,9 +1064,9 @@ jobs:
         run: pnpm test:integration --filter=!hospeda-api --filter=!@repo/service-core
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
-      - name: Run integration tests (SPEC-080 service-core)
-        if: matrix.suite == 'packages' && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration --filter=@repo/service-core
+      - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})
+        if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }}
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-1960: the real-DB suite is what exercises most of
@@ -984,9 +1074,9 @@ jobs:
       # the runs that feed the coverage gate it also records coverage. The
       # artifact is named `coverage-shard-*` on purpose: coverage-check merges
       # every such artifact per package, summing hit counts with the unit shards.
-      - name: Run integration tests with coverage (SPEC-080 service-core)
-        if: matrix.suite == 'packages' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core
+      - name: Run integration tests with coverage (SPEC-080 service-core, shard ${{ matrix.shard }})
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }}
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # upload-artifact roots the artifact at the least common ancestor of the
@@ -1000,15 +1090,17 @@ jobs:
       # `include-hidden-files: false` and silently skips it, which failed the
       # step with "no files found" on #3991.
       - name: Stage service-core integration coverage under its package path
-        if: matrix.suite == 'packages' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
         run: |
           mkdir -p coverage-integration-artifact/packages/service-core/coverage
           cp packages/service-core/coverage/coverage-final.json coverage-integration-artifact/packages/service-core/coverage/coverage-final.json
       - name: Upload service-core integration coverage
-        if: matrix.suite == 'packages' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-shard-integration-service-core
+          # One artifact per shard: merge-coverage sums hit counts across every
+          # `coverage-shard-*` directory, so the two halves recombine there.
+          name: coverage-shard-integration-service-core-${{ strategy.job-index }}
           path: coverage-integration-artifact/
           if-no-files-found: error
           retention-days: 7
@@ -1216,6 +1308,12 @@ jobs:
           name: build-outputs
       - name: Verify CSP header on former-prerender routes
         run: pnpm --filter=hospeda-web verify:csp
+      # HOS-2558: no built client chunk may reach `new Function` (Zod's eval
+      # probe, a CSP violation without `unsafe-eval`). Imports every chunk that
+      # statically reaches Zod (~250 of ~520) in its own process, 8 at a time;
+      # ~5-10 s locally.
+      - name: Verify no client chunk reaches the Function constructor
+        run: pnpm --filter=hospeda-web verify:zod-jitless
 
   # ------------------------------------------------------------------
   # Aggregator job. Reports a single PASS/FAIL after every CI leaf job

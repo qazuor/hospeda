@@ -7,6 +7,34 @@
         },
         {
             "method": "GET",
+            "path": "/.well-known/oauth-authorization-server"
+        },
+        {
+            "method": "GET",
+            "path": "/.well-known/oauth-authorization-server/api/auth"
+        },
+        {
+            "method": "GET",
+            "path": "/.well-known/oauth-protected-resource"
+        },
+        {
+            "method": "GET",
+            "path": "/.well-known/oauth-protected-resource/mcp"
+        },
+        {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration"
+        },
+        {
+            "method": "GET",
+            "path": "/.well-known/openid-configuration/api/auth"
+        },
+        {
+            "method": "GET",
+            "path": "/api/auth/.well-known/openid-configuration"
+        },
+        {
+            "method": "GET",
             "path": "/api/auth/*"
         },
         {
@@ -74,6 +102,18 @@
             "path": "/api/v1/admin/accommodations/:id/faqs/reorder"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/admin/accommodations/:id/location-exception"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/:id/location-exception"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/:id/location-exception"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/accommodations/:id/media"
         },
@@ -135,6 +175,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/accommodations/location-duplicates"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/location-exception-requests"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/location-exception-requests/:requestId/approve"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/location-exception-requests/:requestId/reject"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/accommodations/options"
         },
         {
@@ -164,6 +220,34 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/accommodations/reviews/:id/restore"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/accommodations/reviews/replies"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/accommodations/reviews/replies/:id/moderate"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/addon-catalog"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/addon-catalog/addons"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/addon-catalog/addons/:addonId/versions"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/ai/conversations"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/ai/conversations/:id"
         },
         {
             "method": "GET",
@@ -270,6 +354,10 @@
             "path": "/api/v1/admin/alliance/leads/:id/mark-handled"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/alliance/leads/:id/provision"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/amenities"
         },
@@ -354,6 +442,30 @@
             "path": "/api/v1/admin/auth/signup-as-host"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-addon-products"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/billing-addon-products/:productId/retirement"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-addon-products/:productId/retirement"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-addon-products/:productId/retirement"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-addon-products/:productId/version-publication"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-addon-products/:productId/version-publication/preview"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/billing-deadlines"
         },
@@ -376,6 +488,34 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/billing-permanent-grants/:permanentGrantId/anchors"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-permanent-grants/:permanentGrantId/anchors/preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-permanent-grants/:permanentGrantId/revocation"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-permanent-grants/:permanentGrantId/revocation"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-permanent-grants/by-beneficiary/:userId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-permanent-grants/preview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-prices"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-prices/preview"
         },
         {
             "method": "GET",
@@ -403,11 +543,39 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/billing-refunds/:refundId/confirm"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-refunds/:refundId/decline"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-refunds/:refundId/retry-provider-calls"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-refunds/:refundId/settle-remainder"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/billing-refunds/external"
         },
         {
             "method": "POST",
             "path": "/api/v1/admin/billing-refunds/external-charge"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-refunds/proposed"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-refunds/stuck"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription"
         },
         {
             "method": "GET",
@@ -422,8 +590,84 @@
             "path": "/api/v1/admin/billing-subscription/:subscriptionId/cancellation"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/courtesy/grant"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/courtesy/grant-preview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/courtesy/revoke"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/courtesy/revoke-preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/:manualPaymentId/declare-unpaid"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/:manualPaymentId/declare-unpaid"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/:manualPaymentId/register"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/:manualPaymentId/register"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/:manualPaymentId/register-late"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/:manualPaymentId/register-late"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/unallocated"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/manual-payments/unallocated"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/billing-subscription/:subscriptionId/open-refunds"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/overview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/pause"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/pause-preview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/plan-change"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/plan-change-options"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/resume"
         },
         {
             "method": "GET",
@@ -664,6 +908,70 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/destinations/reviews/:id/restore"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-email-suppressions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-email-suppressions"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/direct-email-suppressions/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-email-templates"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-email-templates"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/direct-email-templates/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-email-templates/:id"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/direct-email-templates/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-emails"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/direct-emails/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-emails/check-recipients"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-emails/preview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/direct-emails/test-send"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/email-previews"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/email-previews/render"
         },
         {
             "method": "GET",
@@ -1043,6 +1351,54 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/host-trade-categories"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/host-trade-categories"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/host-trade-categories/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/host-trade-categories/:id"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/host-trade-categories/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/host-trade-categories/:id/restore"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/host-trade-category-groups"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/host-trade-category-groups"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/host-trade-category-groups/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/host-trade-category-groups/:id"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/host-trade-category-groups/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/host-trade-category-groups/:id/restore"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/host-trades"
         },
         {
@@ -1107,7 +1463,15 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/listing-fix-requests"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/logs"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/mcp-activity"
         },
         {
             "method": "DELETE",
@@ -1186,6 +1550,10 @@
             "path": "/api/v1/admin/newsletter/campaigns/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/campaigns/:id/audience-count"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/newsletter/campaigns/:id/cancel"
         },
@@ -1199,11 +1567,19 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/newsletter/campaigns/:id/resolve-preview"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/newsletter/campaigns/:id/send"
         },
         {
             "method": "POST",
             "path": "/api/v1/admin/newsletter/campaigns/:id/test-send"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/newsletter/dynamic-sources"
         },
         {
             "method": "GET",
@@ -1251,11 +1627,51 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/partner-applications"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/partner-applications/:id/approve"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/partner-applications/:id/cancel-wait"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/partner-applications/:id/reject"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/partner-applications/:id/replace-email"
         },
         {
             "method": "POST",
             "path": "/api/v1/admin/partner-applications/:id/replace-email"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/partner-types"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/partner-types"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/partner-types/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/partner-types/:id"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/partner-types/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/partner-types/:id/restore"
         },
         {
             "method": "GET",
@@ -1278,16 +1694,24 @@
             "path": "/api/v1/admin/partners/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/partners/:id/billing-setup"
+        },
+        {
             "method": "POST",
-            "path": "/api/v1/admin/partners/:id/manual-payment"
+            "path": "/api/v1/admin/partners/:id/billing-setup"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/partners/:id/empty-presence"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/partners/:id/presence-moderation"
         },
         {
             "method": "POST",
             "path": "/api/v1/admin/partners/:id/review-content"
-        },
-        {
-            "method": "POST",
-            "path": "/api/v1/admin/partners/:id/revoke"
         },
         {
             "method": "GET",
@@ -1306,6 +1730,10 @@
             "path": "/api/v1/admin/partners/:partnerId/mentions/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/plan-catalog/plans"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/plan-catalog/plans"
         },
@@ -1316,6 +1744,34 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/plan-catalog/plans/:planId/versions/preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/plan-migrations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/plan-migrations"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/plan-migrations/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/plan-migrations/:id/cancel"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/plan-migrations/options"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/plan-migrations/preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/plan-migrations/retired-versions"
         },
         {
             "method": "GET",
@@ -1539,6 +1995,42 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/provider-watch/account"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/provider-watch/authorization"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/provider-watch/authorization-preview"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/provider-watch/shapes"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/provider-watch/shapes/:measurementId/accept"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/qr-code-tags"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/qr-code-tags"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/admin/qr-code-tags/:id"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/qr-code-tags/:id"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/qr-codes"
         },
         {
@@ -1560,6 +2052,22 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/qr-codes/:id/download"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/qr-codes/:id/tags"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/admin/qr-codes/:id/tags"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/qr-codes/campaigns"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/qr-codes/campaigns/umami"
         },
         {
             "method": "GET",
@@ -1596,6 +2104,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/security-logs"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/session-recording/purge"
         },
         {
             "method": "GET",
@@ -2098,6 +2610,18 @@
             "path": "/api/v1/admin/venues/:id/faqs/reorder"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/admin/venues/:id/location-exception"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/venues/:id/location-exception"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/:id/location-exception"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/venues/:id/media"
         },
@@ -2140,6 +2664,22 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/venues/batch"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/venues/location-duplicates"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/venues/location-exception-requests"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/location-exception-requests/:requestId/approve"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/venues/location-exception-requests/:requestId/reject"
         },
         {
             "method": "GET",
@@ -2220,6 +2760,18 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:accommodationId/reviews"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:accommodationId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:accommodationId/reviews/:reviewId/reply"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:accommodationId/reviews/:reviewId/reply"
         },
         {
             "method": "GET",
@@ -2310,6 +2862,10 @@
             "path": "/api/v1/protected/accommodations/:id/fix-request/report-fixed"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/location-exception-request"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/media"
         },
@@ -2358,6 +2914,10 @@
             "path": "/api/v1/protected/accommodations/:id/occupancy/event"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/photo-allowance"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/publish"
         },
@@ -2383,7 +2943,23 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/sections"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/support-edits"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/translations"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/translations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/translations/ai"
         },
         {
             "method": "POST",
@@ -2424,6 +3000,26 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/my/market-comparison"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/ai-connections"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/ai-connections"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/ai-connections/access"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/ai-connections/activity"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/ai-connections/reset-review"
         },
         {
             "method": "POST",
@@ -2518,8 +3114,64 @@
             "path": "/api/v1/protected/billing-subscription/:subscriptionId/cancellation-preview"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/billing-subscription/:subscriptionId/pause"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/:subscriptionId/pause-preview"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing-subscription/:subscriptionId/plan-change"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing-subscription/:subscriptionId/resume"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/manual-installments"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/payer-email"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/billing-subscription/pricing-situation/:vertical"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/receipts"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing-subscription/receipts/:receiptId/pdf"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/addons/free-choices"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/addons/instances"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/addons/instances/:instanceId/withdrawal"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/addons/offers"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/billing/addons/purchases"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/addons/purchases/:orderRequestId"
         },
         {
             "method": "POST",
@@ -2782,6 +3434,10 @@
             "path": "/api/v1/protected/experiences/:id/media/reorder"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/photo-allowance"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/publish"
         },
@@ -2814,12 +3470,28 @@
             "path": "/api/v1/protected/experiences/:id/support-edits"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/translations"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/experiences/:id/translations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/translations/ai"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/unpublish"
         },
         {
             "method": "GET",
             "path": "/api/v1/protected/experiences/mine"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/mine/stats"
         },
         {
             "method": "GET",
@@ -2908,6 +3580,10 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/host-trades/mine/reviews"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/host-trades/mine/tab-counts"
         },
         {
             "method": "GET",
@@ -3018,12 +3694,24 @@
             "path": "/api/v1/protected/owner-promotions/exclusive-deals"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/partner-claims"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/partner-claims/check"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/partners/mine"
         },
         {
             "method": "PATCH",
             "path": "/api/v1/protected/partners/mine"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/partners/mine/logo"
         },
         {
             "method": "GET",
@@ -3263,11 +3951,19 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/users/me/ai-usage"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/users/me/effective-set"
         },
         {
             "method": "POST",
             "path": "/api/v1/protected/users/me/newsletter/toggle"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/users/me/received-reviews"
         },
         {
             "method": "GET",
@@ -3342,6 +4038,10 @@
             "path": "/api/v1/protected/venues/:id/fix-request/report-fixed"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/location-exception-request"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/venues/:id/media"
         },
@@ -3398,6 +4098,30 @@
             "path": "/api/v1/protected/venues/:id/menu-qr/scans"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/photo-allowance"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/promotions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/promotions"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/venues/:id/promotions/:promotionId"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/promotions/:promotionId"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/publish"
         },
@@ -3427,11 +4151,31 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/venues/:id/stats"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/venues/:id/support-edits"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/translations"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/venues/:id/translations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/translations/ai"
         },
         {
             "method": "POST",
             "path": "/api/v1/protected/venues/:id/unpublish"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/whatsapp"
         },
         {
             "method": "POST",
@@ -3443,11 +4187,19 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/venues/mine/stats"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/venues/mine/views"
         },
         {
             "method": "GET",
             "path": "/api/v1/protected/venues/mine/views/daily-series"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/views/:entityType/:entityId/traffic-stats"
         },
         {
             "method": "GET",
@@ -3651,6 +4403,14 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/direct-emails/opt-out"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/direct-emails/opt-out"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/event-locations"
         },
         {
@@ -3778,6 +4538,14 @@
             "path": "/api/v1/public/health/media"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/public/host-trade-categories"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/interactions"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/public/newsletter/resend"
         },
@@ -3787,6 +4555,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/newsletter/unsubscribe"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/public/newsletter/unsubscribe"
         },
         {
@@ -3802,8 +4574,32 @@
             "path": "/api/v1/public/owner-promotions/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/public/owner-promotions/listing"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/owner-promotions/visible"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/partner-applications"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/partner-claims/lookup"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/partner-claims/signup"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/public/partner-logo-clicks"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/partner-types"
         },
         {
             "method": "GET",
@@ -3899,6 +4695,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/public/session-recording"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/public/stats"
         },
         {
@@ -3936,6 +4736,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/venues/:venueId/faqs"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/venues/:venueId/promotions"
         },
         {
             "method": "GET",
@@ -4000,6 +4804,18 @@
         {
             "method": "GET",
             "path": "/health/ready"
+        },
+        {
+            "method": "DELETE",
+            "path": "/mcp"
+        },
+        {
+            "method": "GET",
+            "path": "/mcp"
+        },
+        {
+            "method": "POST",
+            "path": "/mcp"
         },
         {
             "method": "GET",

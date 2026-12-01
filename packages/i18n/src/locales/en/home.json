@@ -22,7 +22,7 @@
             "count": "500+",
             "rating": "4.8/5",
             "ratingOf": "of 500+",
-            "subtext": "travelers who already found their place"
+            "subtext": "average review rating"
         }
     },
     "search": {
@@ -30,7 +30,7 @@
     },
     "featuredAccommodations": {
         "title": "Featured accommodations",
-        "description": "The best places to stay along the Uruguay River, selected by our users. ",
+        "description": "Places to stay, chosen for you along the Uruguay River.",
         "accentSubtitle": "The best of the Litoral",
         "emptyState": "No accommodations available at this time",
         "emptyAction": "View all accommodations",
@@ -43,7 +43,10 @@
             "new": "New",
             "featured": "Featured",
             "aiChat": "AI Chat",
-            "verified": "Verified"
+            "verified": "Verified",
+            "verifiedHint": "Hospeda has verified this accommodation's details.",
+            "aiChatHint": "Ask the AI about this accommodation and get instant answers.",
+            "photosHint": "Open the listing to see the full gallery."
         },
         "price": {
             "from": "From",
@@ -95,13 +98,12 @@
     "statistics": {
         "title": "Numbers that speak for themselves",
         "accentSubtitle": "Our platform",
-        "accommodations": "Accommodations",
+        "accommodations": "Published accommodations",
         "destinations": "Destinations",
         "reviews": "Reviews",
-        "experience": "Years of experience",
-        "posts": "Publicaciones",
+        "posts": "Travel notes",
         "events": "Events & activities",
-        "subtitle": "The largest tourism community in the Litoral"
+        "subtitle": "What you can find on Hospeda today"
     },
     "categoryTiles": {
         "sectionTitle": "Explore by category",
@@ -158,17 +160,9 @@
         "alreadySubscribed": "You are already subscribed to our newsletter."
     },
     "about": {
-        "feature1": {
-            "title": "Verified and safe accommodations",
-            "description": "All accommodations on the platform are verified to ensure a quality experience."
-        },
-        "feature2": {
-            "title": "Real-time availability",
-            "description": "Check availability and book instantly, without intermediaries or phone calls."
-        },
         "accentSubtitle": "About us",
         "title": "The best accommodations and information for your vacation",
-        "description": "Since 2022, we connect travelers with the best accommodations in Concepción del Uruguay and the Entre Ríos coast. Our team works to help you discover the most authentic corners of the region, with up-to-date information and experiences verified by our community.",
+        "description": "Since 2026, we connect travelers with the best accommodations on the Entre Ríos coast. Our team works to help you discover the most authentic corners of the region, with up-to-date information and moderated reviews.",
         "experienceBadge": "Discover the Litoral",
         "primaryPhotoAlt": "Accommodations and landscapes of the Argentine Litoral",
         "travelerPhotoAlt": "Travelers enjoying the Entre Ríos coast",
@@ -189,7 +183,7 @@
         },
         "feature3": {
             "title": "Simple and fast planning",
-            "description": "Book your accommodation in just a few steps"
+            "description": "You pay your plan (monthly or annual) and that's it. No commission per inquiry and no billing surprises"
         },
         "feature4": {
             "title": "Google Calendar sync",
@@ -203,13 +197,11 @@
         "tagline": "Our partners"
     },
     "page": {
-        "title": "Home",
-        "description": "Discover unique accommodations in Concepcion del Uruguay and the Argentine Litoral. Hotels, cabins, apartments and more."
+        "title": "Home"
     },
     "heroCarousel": {
         "accentSubtitle": "Discover the Litoral",
         "headline": "Your adventure starts on the Uruguay coast",
-        "subheadline": "Find unique accommodations in Concepcion del Uruguay and the Argentine Litoral region",
         "statsDestinations": "destinations",
         "statsAccommodations": "accommodations",
         "phrases": {
@@ -281,6 +273,7 @@
         "destinationSearchLabel": "Buscar entre los destinos",
         "destinationSearchPlaceholder": "Buscá un destino",
         "featuredDestinationLabel": "Destino destacado",
+        "popularDestinations": "Popular destinations",
         "noDestinationsMatch": "No hay destinos que coincidan con tu búsqueda",
         "noTypesMatch": "No hay tipos que coincidan con tu búsqueda",
         "typeSearchLabel": "Buscar entre los tipos de alojamiento",

@@ -38,7 +38,12 @@ const VERTICAL_SPECIFIC_KEYS = new Set([
     'panelLabel',
     'headerDisclaimer',
     'priceDisclaimer',
-    'unavailable'
+    'unavailable',
+    'readNotice',
+    'guestIntro',
+    'guestExample1',
+    'guestExample2',
+    'guestExample3'
 ]);
 
 /**
@@ -101,10 +106,35 @@ function verticalFallback(entityType: AiChatEntityType, suffix: string): string 
             return `Los precios y horarios pueden haber cambiado. Contactá ${entityType === 'experience' ? 'a la' : 'al'} ${noun} para confirmar.`;
         case 'unavailable':
             return `El chat de IA no está disponible para ${subject}.`;
+        case 'readNotice':
+            return entityType === 'accommodation'
+                ? 'El anfitrión puede leer las preguntas que hagas en este chat. No compartas datos personales.'
+                : 'El comercio puede leer las preguntas que hagas en este chat. No compartas datos personales.';
+        case 'guestIntro':
+            return `Preguntale a la IA lo que quieras saber de ${subject}.`;
+        case 'guestExample1':
+        case 'guestExample2':
+        case 'guestExample3':
+            return GUEST_EXAMPLE_FALLBACKS[entityType][Number(suffix.slice(-1)) - 1];
         default:
             return undefined;
     }
 }
+
+/** Spanish example questions shown to a guest, per vertical. */
+const GUEST_EXAMPLE_FALLBACKS: Readonly<Record<AiChatEntityType, readonly string[]>> = {
+    accommodation: [
+        '¿Aceptan mascotas?',
+        '¿Tiene pileta y estacionamiento?',
+        '¿Cómo es el check-in?'
+    ],
+    venue: [
+        '¿Tienen opciones sin gluten?',
+        '¿Hay mesas al aire libre?',
+        '¿Hasta qué hora atienden?'
+    ],
+    experience: ['¿Qué tengo que llevar?', '¿Es apta para chicos?', '¿Cuánto dura?']
+};
 
 /** Human Spanish copy for the vertical-agnostic strings. */
 const SHARED_FALLBACKS: Readonly<Record<string, string>> = Object.freeze({
@@ -115,9 +145,17 @@ const SHARED_FALLBACKS: Readonly<Record<string, string>> = Object.freeze({
     errorDefault: 'No se pudo mostrar la respuesta. Por favor intentá de nuevo.',
     atCapMessage: 'Alcanzaste el límite de esta conversación.',
     newConversation: 'Nueva conversación',
+    ownerLimitReached:
+        'Esta ficha alcanzó su límite de consultas de IA de este mes. Podés escribirle directamente desde Consultar.',
+    ownerLimitReachedNoConsult: 'Esta ficha alcanzó su límite de consultas de IA de este mes.',
+    ownerLimitConsultCta: 'Consultar',
     close: 'Cerrar chat',
     expand: 'Expandir panel',
-    collapse: 'Reducir panel'
+    collapse: 'Reducir panel',
+    guestExamplesLead: 'Por ejemplo:',
+    guestFree: 'Es gratis con tu cuenta.',
+    guestSignUp: 'Crear cuenta gratis',
+    guestSignIn: 'Ingresar'
 });
 
 /**

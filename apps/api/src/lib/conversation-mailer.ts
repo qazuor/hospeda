@@ -14,6 +14,7 @@
  *   {
  *     authSecret: env.HOSPEDA_BETTER_AUTH_SECRET,
  *     siteUrl:    env.HOSPEDA_SITE_URL,
+ *     apiUrl:     env.HOSPEDA_API_URL,
  *     mailer:     createConversationMailer(),
  *   }
  * );
@@ -27,12 +28,20 @@
  */
 
 import { createEmailClient } from '@repo/email';
-import { ConversationVerify } from '@repo/notifications';
+import {
+    CONVERSATION_ACCESS_LINK_SUBJECT,
+    CONVERSATION_VERIFY_SUBJECT,
+    ConversationVerify
+} from '@repo/notifications';
 import type {
     AccessLinkEmailPayload,
     ConversationMailer,
     VerificationEmailPayload
 } from '@repo/service-core';
+import {
+    buildTransactionalAttribution,
+    CONVERSATION_EMAIL_KEYS
+} from '../utils/email-attribution.js';
 import { sendAppEmail } from '../utils/email-sender.js';
 import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
@@ -78,12 +87,20 @@ export function createConversationMailer(): ConversationMailer | undefined {
             const result = await sendAppEmail({
                 client,
                 to: payload.recipientEmail,
-                subject: 'Verificá tu email para continuar la conversación — Hospeda',
+                subject: CONVERSATION_VERIFY_SUBJECT,
                 react: ConversationVerify({
                     accommodationName: payload.accommodationName,
                     verificationUrl: payload.verificationUrl,
                     guestName: payload.guestName,
-                    locale: payload.locale
+                    locale: payload.locale,
+                    message: payload.message,
+                    guestPhone: payload.guestPhone,
+                    checkIn: payload.checkIn,
+                    checkOut: payload.checkOut,
+                    guests: payload.guests
+                }),
+                attribution: buildTransactionalAttribution({
+                    templateKey: CONVERSATION_EMAIL_KEYS.verify
                 })
             });
 
@@ -111,12 +128,15 @@ export function createConversationMailer(): ConversationMailer | undefined {
             const result = await sendAppEmail({
                 client,
                 to: payload.recipientEmail,
-                subject: 'Tu enlace de acceso a la conversación — Hospeda',
+                subject: CONVERSATION_ACCESS_LINK_SUBJECT,
                 react: ConversationVerify({
                     accommodationName: payload.accommodationName,
                     verificationUrl: payload.accessUrl,
                     guestName: payload.guestName,
                     locale: payload.locale
+                }),
+                attribution: buildTransactionalAttribution({
+                    templateKey: CONVERSATION_EMAIL_KEYS.accessLink
                 })
             });
 

@@ -1,0 +1,261 @@
+/**
+ * HOS-2328 — the shared own plan-state reader. The queries moved unchanged from
+ * the route folder (the route's frozen-body test covers what it answers); this
+ * suite pins the pure predicate it carries and the export the assistant reuses.
+ */
+
+import type { LiveCommitment } from '@repo/db';
+import { describe, expect, it } from 'vitest';
+import * as serviceCore from '../../../../src';
+import {
+    buildPendingAuthorization,
+    isNextChargeShown,
+    readOwnPlanState,
+    readOwnSubscriptions
+} from '../../../../src/services/billing/subscription/read-own-plan-state';
+import { resolvePendingAttemptCancellability } from '../../../../src/services/billing/subscription/resolve-live-commitment';
+
+const NOW = new Date('2026-11-19T12:00:00.000Z');
+const LATER = new Date('2026-12-19T12:00:00.000Z');
+
+describe('isNextChargeShown', () => {
+    it('shows the next charge only for an ACTIVE card subscription with a future date', () => {
+        // Act + Assert
+        expect(
+            isNextChargeShown({
+                status: 'ACTIVE',
+                paymentMethod: 'CARD',
+                nextChargeAt: LATER,
+                now: NOW
+            })
+        ).toBe(true);
+        expect(
+            isNextChargeShown({
+                status: 'GRACE_PERIOD',
+                paymentMethod: 'CARD',
+                nextChargeAt: LATER,
+                now: NOW
+            })
+        ).toBe(false);
+        expect(
+            isNextChargeShown({
+                status: 'ACTIVE',
+                paymentMethod: 'MANUAL',
+                nextChargeAt: LATER,
+                now: NOW
+            })
+        ).toBe(false);
+        expect(
+            isNextChargeShown({
+                status: 'ACTIVE',
+                paymentMethod: 'CARD',
+                nextChargeAt: NOW,
+                now: NOW
+            })
+        ).toBe(false);
+        expect(
+            isNextChargeShown({
+                status: 'ACTIVE',
+                paymentMethod: 'CARD',
+                nextChargeAt: null,
+                now: NOW
+            })
+        ).toBe(false);
+    });
+});
+
+describe('package exports', () => {
+    it('exposes the one shared reader from the package root', () => {
+        // Assert
+        expect(serviceCore.readOwnPlanState).toBe(readOwnPlanState);
+        expect(serviceCore.readOwnSubscriptions).toBe(readOwnSubscriptions);
+    });
+});
+
+const CHECKOUT_URL = 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=abc';
+const WINDOW_OPEN = new Date('2026-11-19T18:00:00.000Z');
+const WINDOW_CLOSED = new Date('2026-11-19T11:00:00.000Z');
+const APPLIED = { authorizationId: 'pre-1', applied: true, checkoutUrl: CHECKOUT_URL };
+
+/** A live commitment as the pending-attempt read returns it; every part can be overridden. */
+function commitmentWith(
+    overrides: {
+        readonly status?: string;
+        readonly paymentMethod?: string;
+        readonly key?: { readonly completedAt: Date | null; readonly result: unknown } | null;
+        readonly providerLink?: { readonly providerId: string } | null;
+    } = {}
+): LiveCommitment {
+    const key = overrides.key === undefined ? { completedAt: NOW, result: APPLIED } : overrides.key;
+    return {
+        subscription: {
+            id: 'sub-1',
+            class: 'PRINCIPAL',
+            status: overrides.status ?? 'PENDING_AUTHORIZATION',
+            paymentMethod: overrides.paymentMethod ?? 'CARD'
+        },
+        idempotencyKey: key ? { key: 'k', ...key } : null,
+        providerLink:
+            overrides.providerLink === undefined ? { providerId: 'pre-1' } : overrides.providerLink
+    } as unknown as LiveCommitment;
+}
+
+describe('buildPendingAuthorization (HOS-2714)', () => {
+    it('is open with the stored link while the window is open, using the injected now', () => {
+        // Act
+        const block = buildPendingAuthorization({
+            commitment: commitmentWith(),
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+
+        // Assert
+        expect(block).toEqual({
+            state: 'open',
+            cancellable: true,
+            checkoutUrl: CHECKOUT_URL,
+            windowEndsAt: WINDOW_OPEN.toISOString()
+        });
+    });
+
+    it('decides open or expired from the clock it is given, not from the wall clock', () => {
+        // Arrange: the same row, read at two injected instants
+        const input = { commitment: commitmentWith(), windowEndsAt: WINDOW_OPEN };
+
+        // Act + Assert
+        expect(buildPendingAuthorization({ ...input, now: NOW }).state).toBe('open');
+        expect(buildPendingAuthorization({ ...input, now: WINDOW_OPEN }).state).toBe('expired');
+    });
+
+    it('is expired with no link once the window has closed, and stays cancellable', () => {
+        // Act
+        const block = buildPendingAuthorization({
+            commitment: commitmentWith(),
+            windowEndsAt: WINDOW_CLOSED,
+            now: NOW
+        });
+
+        // Assert
+        expect(block).toEqual({
+            state: 'expired',
+            cancellable: true,
+            checkoutUrl: null,
+            windowEndsAt: WINDOW_CLOSED.toISOString()
+        });
+    });
+
+    it('is preparing and not cancellable while the creation key has not completed', () => {
+        // Act
+        const unfinished = buildPendingAuthorization({
+            commitment: commitmentWith({ key: { completedAt: null, result: null } }),
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+        const noKey = buildPendingAuthorization({
+            commitment: commitmentWith({ key: null, providerLink: null }),
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+
+        // Assert
+        for (const block of [unfinished, noKey]) {
+            expect(block.state).toBe('preparing');
+            expect(block.cancellable).toBe(false);
+            expect(block.checkoutUrl).toBeNull();
+        }
+    });
+
+    it('is unavailable and not cancellable after a rejected creation with no provider link', () => {
+        // Act
+        const block = buildPendingAuthorization({
+            commitment: commitmentWith({
+                key: {
+                    completedAt: NOW,
+                    result: { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' }
+                },
+                providerLink: null
+            }),
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+
+        // Assert
+        expect(block).toMatchObject({
+            state: 'unavailable',
+            cancellable: false,
+            checkoutUrl: null
+        });
+    });
+
+    it('is unavailable (cancellable) for an unapplied creation, a manual row or a missing window', () => {
+        // Act
+        const unapplied = buildPendingAuthorization({
+            commitment: commitmentWith({
+                key: { completedAt: NOW, result: { authorizationId: 'pre-1', applied: false } }
+            }),
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+        const manual = buildPendingAuthorization({
+            commitment: commitmentWith({ paymentMethod: 'MANUAL' }),
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+        const noWindow = buildPendingAuthorization({
+            commitment: commitmentWith(),
+            windowEndsAt: null,
+            now: NOW
+        });
+
+        // Assert
+        for (const block of [unapplied, manual, noWindow]) {
+            expect(block).toMatchObject({
+                state: 'unavailable',
+                cancellable: true,
+                checkoutUrl: null
+            });
+        }
+    });
+
+    it('is never cancellable when the row is no longer pending', () => {
+        // Act
+        const block = buildPendingAuthorization({
+            commitment: commitmentWith({ status: 'ACTIVE' }),
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+
+        // Assert
+        expect(block.cancellable).toBe(false);
+    });
+});
+
+describe('resolvePendingAttemptCancellability (the predicate S40 runs)', () => {
+    it('answers COMMITMENT_TAKEN for a row that is not a pending principal', () => {
+        expect(
+            resolvePendingAttemptCancellability({
+                commitment: commitmentWith({ status: 'ACTIVE' })
+            })
+        ).toEqual({ cancellable: false, refusal: 'COMMITMENT_TAKEN' });
+    });
+
+    it('answers PREVIOUS_ATTEMPT_IN_PROGRESS without a link or a completed key', () => {
+        for (const commitment of [
+            commitmentWith({ providerLink: null }),
+            commitmentWith({ key: { completedAt: null, result: null } }),
+            commitmentWith({ key: null })
+        ]) {
+            expect(resolvePendingAttemptCancellability({ commitment })).toEqual({
+                cancellable: false,
+                refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS'
+            });
+        }
+    });
+
+    it('returns the provider link when it is cancellable', () => {
+        expect(resolvePendingAttemptCancellability({ commitment: commitmentWith() })).toEqual({
+            cancellable: true,
+            providerLink: { providerId: 'pre-1' }
+        });
+    });
+});

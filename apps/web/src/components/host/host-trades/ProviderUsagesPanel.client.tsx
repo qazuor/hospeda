@@ -34,6 +34,16 @@
  */
 
 import { useCallback, useEffect, useId, useState } from 'react';
+import {
+    Button,
+    Field,
+    Radio,
+    RadioGroup,
+    Section,
+    Select,
+    Textarea,
+    TextInput
+} from '@/components/account/ui';
 import type { BenefitUsage, BenefitUsageStatus, LinkedHost } from '@/lib/api/endpoints-protected';
 import { hostTradesApi } from '@/lib/api/endpoints-protected';
 import { translateApiError } from '@/lib/api-errors';
@@ -292,8 +302,10 @@ export function ProviderUsagesPanel({
         setDeclared(true);
     }
 
-    /** The counterpart's label for the dialog. The payload carries no host name. */
-    const hostLabel = t('host-trades.provider.usages.counterpart', 'el anfitrión');
+    /** The counterpart's label for the dialog: the host's name, else a generic one. */
+    const hostLabel =
+        rejectTarget?.hostDisplayName ??
+        t('host-trades.provider.usages.counterpart', 'el anfitrión');
 
     return (
         <div className={styles.panel}>
@@ -311,10 +323,10 @@ export function ProviderUsagesPanel({
                 what a host declared about him. Hiding this would leave rows he
                 is the only person able to resolve stuck until they expire. */}
             <section className={styles.section}>
-                <h3 className={styles.sectionTitle}>
+                <h2 className={styles.sectionTitle}>
                     {t('host-trades.provider.usages.pending.title', 'Esperan tu confirmación')}
                     {pending.length > 0 ? ` (${pending.length})` : ''}
-                </h3>
+                </h2>
 
                 {pending.length === 0 ? (
                     <p className={styles.empty}>
@@ -339,34 +351,37 @@ export function ProviderUsagesPanel({
                                                 : usage.servicedAt}
                                         </p>
                                         <p className={styles.rowMeta}>
-                                            {t(
-                                                'host-trades.provider.usages.pending.declaredByHost',
-                                                'Lo registró el anfitrión. Confirmalo para que cuente en tus números.'
-                                            )}
+                                            {usage.hostDisplayName
+                                                ? t(
+                                                      'host-trades.provider.usages.pending.declaredByHostNamed',
+                                                      '{{name}} lo registró. Confirmalo para que cuente en tus números.',
+                                                      { name: usage.hostDisplayName }
+                                                  )
+                                                : t(
+                                                      'host-trades.provider.usages.pending.declaredByHost',
+                                                      'Lo registró el anfitrión. Confirmalo para que cuente en tus números.'
+                                                  )}
                                         </p>
                                         {usage.note ? (
                                             <p className={styles.rowMeta}>“{usage.note}”</p>
                                         ) : null}
                                         <div className={styles.actions}>
-                                            <button
-                                                className={styles.primaryAction}
+                                            <Button
                                                 disabled={busyId === usage.id}
                                                 onClick={() => handleConfirm(usage)}
-                                                type="button"
                                             >
                                                 {t(
                                                     'host-trades.usages.actions.confirm',
                                                     'Confirmar'
                                                 )}
-                                            </button>
-                                            <button
-                                                className={styles.secondaryAction}
+                                            </Button>
+                                            <Button
+                                                variant="secondary"
                                                 disabled={busyId === usage.id}
                                                 onClick={() => setRejectTarget(usage)}
-                                                type="button"
                                             >
                                                 {t('host-trades.usages.actions.reject', 'Rechazar')}
-                                            </button>
+                                            </Button>
                                         </div>
                                     </div>
                                 </li>
@@ -396,182 +411,167 @@ export function ProviderUsagesPanel({
                     </p>
                 </div>
             ) : (
-                <form
-                    className={styles.form}
-                    onSubmit={handleSubmit}
-                    noValidate
+                <Section
+                    title={t(
+                        'host-trades.provider.usages.form.title',
+                        'Registrar un uso del beneficio'
+                    )}
+                    helpId="section:hosttrade.panel"
                 >
-                    <h3 className={styles.formTitle}>
-                        {t(
-                            'host-trades.provider.usages.form.title',
-                            'Registrar un uso del beneficio'
-                        )}
-                    </h3>
-
-                    <fieldset className={styles.channelGroup}>
-                        <legend
-                            className={styles.label}
-                            id={channelId}
+                    <form
+                        className={styles.declarationForm}
+                        onSubmit={handleSubmit}
+                        noValidate
+                    >
+                        <RadioGroup
+                            locale={locale}
+                            name={`${channelId}-channel`}
+                            value={channel}
+                            onValueChange={(value) =>
+                                setChannel(value === 'selector' ? 'selector' : 'email')
+                            }
+                            legend={t(
+                                'host-trades.provider.usages.form.channel',
+                                '¿A quién atendiste?'
+                            )}
                         >
-                            {t('host-trades.provider.usages.form.channel', '¿A quién atendiste?')}
-                        </legend>
-                        <label className={styles.choice}>
-                            <input
-                                checked={channel === 'selector'}
+                            <Radio
+                                value="selector"
                                 disabled={initialLinkedHosts.length === 0}
-                                name={`${channelId}-channel`}
-                                onChange={() => setChannel('selector')}
-                                type="radio"
+                                label={t(
+                                    'host-trades.provider.usages.form.channelSelector',
+                                    'Un cliente que ya me confirmó un uso'
+                                )}
                             />
-                            {t(
-                                'host-trades.provider.usages.form.channelSelector',
-                                'Un cliente que ya me confirmó un uso'
-                            )}
-                        </label>
-                        <label className={styles.choice}>
-                            <input
-                                checked={channel === 'email'}
-                                name={`${channelId}-channel`}
-                                onChange={() => setChannel('email')}
-                                type="radio"
+                            <Radio
+                                value="email"
+                                label={t(
+                                    'host-trades.provider.usages.form.channelEmail',
+                                    'Alguien nuevo, por su email'
+                                )}
                             />
-                            {t(
-                                'host-trades.provider.usages.form.channelEmail',
-                                'Alguien nuevo, por su email'
-                            )}
-                        </label>
-                    </fieldset>
+                        </RadioGroup>
 
-                    {channel === 'selector' ? (
-                        <div className={styles.field}>
-                            <label
-                                className={styles.label}
-                                htmlFor={hostFieldId}
-                            >
-                                {t('host-trades.provider.usages.form.host', 'Anfitrión')}
-                            </label>
-                            <select
-                                className={styles.input}
+                        {channel === 'selector' ? (
+                            <Field
+                                locale={locale}
                                 id={hostFieldId}
-                                onChange={(event) => setHostUserId(event.target.value)}
-                                value={hostUserId}
+                                label={t('host-trades.provider.usages.form.host', 'Anfitrión')}
                             >
-                                <option value="">
-                                    {t(
-                                        'host-trades.provider.usages.form.hostPlaceholder',
-                                        'Elegí uno…'
-                                    )}
-                                </option>
-                                {initialLinkedHosts.map((host) => (
-                                    <option
-                                        key={host.id}
-                                        value={host.id}
-                                    >
-                                        {host.displayName}
+                                <Select
+                                    id={hostFieldId}
+                                    onChange={(event) => setHostUserId(event.target.value)}
+                                    value={hostUserId}
+                                >
+                                    <option value="">
+                                        {t(
+                                            'host-trades.provider.usages.form.hostPlaceholder',
+                                            'Elegí uno…'
+                                        )}
                                     </option>
-                                ))}
-                            </select>
-                        </div>
-                    ) : (
-                        <div className={styles.field}>
-                            <label
-                                className={styles.label}
-                                htmlFor={hostFieldId}
-                            >
-                                {t('host-trades.provider.usages.form.email', 'Email del anfitrión')}
-                            </label>
-                            <input
-                                autoComplete="off"
-                                className={styles.input}
+                                    {initialLinkedHosts.map((host) => (
+                                        <option
+                                            key={host.id}
+                                            value={host.id}
+                                        >
+                                            {host.displayName}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </Field>
+                        ) : (
+                            <Field
+                                locale={locale}
                                 id={hostFieldId}
-                                onChange={(event) => setHostEmail(event.target.value)}
-                                type="email"
-                                value={hostEmail}
-                            />
-                            <p className={styles.hint}>
-                                {t(
+                                label={t(
+                                    'host-trades.provider.usages.form.email',
+                                    'Email del anfitrión'
+                                )}
+                                hint={t(
                                     'host-trades.provider.usages.form.emailHint',
                                     'Tiene que ser el email con el que se registró en Hospeda. Si no coincide, te lo avisamos en el momento.'
                                 )}
-                            </p>
-                        </div>
-                    )}
+                            >
+                                <TextInput
+                                    autoComplete="off"
+                                    id={hostFieldId}
+                                    onChange={(event) => setHostEmail(event.target.value)}
+                                    type="email"
+                                    value={hostEmail}
+                                />
+                            </Field>
+                        )}
 
-                    <div className={styles.field}>
-                        <label
-                            className={styles.label}
-                            htmlFor={dateFieldId}
-                        >
-                            {t(
+                        <Field
+                            locale={locale}
+                            id={dateFieldId}
+                            label={t(
                                 'host-trades.provider.usages.form.date',
                                 '¿Qué día fue el servicio?'
                             )}
-                        </label>
-                        <input
-                            className={styles.input}
-                            id={dateFieldId}
-                            max={today}
-                            onChange={(event) => setServicedAt(event.target.value)}
-                            type="date"
-                            value={servicedAt}
-                        />
-                    </div>
-
-                    <div className={styles.field}>
-                        <label
-                            className={styles.label}
-                            htmlFor={noteFieldId}
                         >
-                            {t('host-trades.provider.usages.form.note', 'Nota (opcional)')}
-                        </label>
-                        <textarea
-                            className={styles.textarea}
+                            <TextInput
+                                id={dateFieldId}
+                                max={today}
+                                onChange={(event) => setServicedAt(event.target.value)}
+                                type="date"
+                                value={servicedAt}
+                            />
+                        </Field>
+
+                        <Field
+                            locale={locale}
                             id={noteFieldId}
-                            maxLength={NOTE_MAX}
-                            onChange={(event) => setNote(event.target.value)}
-                            rows={2}
-                            value={note}
-                        />
-                    </div>
-
-                    {errorMessage ? (
-                        <p
-                            className={styles.error}
-                            role="alert"
+                            label={t('host-trades.provider.usages.form.note', 'Nota (opcional)')}
                         >
-                            {errorMessage}
-                        </p>
-                    ) : null}
+                            <Textarea
+                                id={noteFieldId}
+                                limit={NOTE_MAX}
+                                locale={locale}
+                                onChange={(event) => setNote(event.target.value)}
+                                rows={2}
+                                value={note}
+                            />
+                        </Field>
 
-                    {declared ? (
-                        <p
-                            className={styles.success}
-                            role="status"
+                        {errorMessage ? (
+                            <p
+                                className={styles.error}
+                                role="alert"
+                            >
+                                {errorMessage}
+                            </p>
+                        ) : null}
+
+                        {declared ? (
+                            <p
+                                className={styles.success}
+                                role="status"
+                            >
+                                {t(
+                                    'host-trades.provider.usages.form.success',
+                                    'Listo. Le pedimos al anfitrión que lo confirme; hasta entonces queda pendiente y no suma a tus números.'
+                                )}
+                            </p>
+                        ) : null}
+
+                        <Button
+                            type="submit"
+                            loading={submitting}
                         >
-                            {t(
-                                'host-trades.provider.usages.form.success',
-                                'Listo. Le pedimos al anfitrión que lo confirme; hasta entonces queda pendiente y no suma a tus números.'
-                            )}
-                        </p>
-                    ) : null}
-
-                    <button
-                        className={styles.primaryAction}
-                        disabled={submitting}
-                        type="submit"
-                    >
-                        {submitting
-                            ? t('host-trades.provider.usages.form.submitting', 'Registrando…')
-                            : t('host-trades.provider.usages.form.submit', 'Registrar el uso')}
-                    </button>
-                </form>
+                            {submitting
+                                ? t('host-trades.provider.usages.form.submitting', 'Registrando…')
+                                : t('host-trades.provider.usages.form.submit', 'Registrar el uso')}
+                        </Button>
+                    </form>
+                </Section>
             )}
 
             <section className={styles.section}>
-                <h3 className={styles.sectionTitle}>
+                <h2 className={styles.sectionTitle}>
                     {t('host-trades.provider.usages.list.title', 'Usos registrados')}
                     {total > 0 ? ` (${total})` : ''}
-                </h3>
+                </h2>
 
                 {usages.length === 0 ? (
                     <p className={styles.empty}>
@@ -601,10 +601,16 @@ export function ProviderUsagesPanel({
                                                       'host-trades.provider.usages.list.declaredByYou',
                                                       'Lo registraste vos'
                                                   )
-                                                : t(
-                                                      'host-trades.provider.usages.list.declaredByHost',
-                                                      'Lo registró el anfitrión'
-                                                  )}
+                                                : usage.hostDisplayName
+                                                  ? t(
+                                                        'host-trades.provider.usages.list.declaredByHostNamed',
+                                                        'Lo registró {{name}}',
+                                                        { name: usage.hostDisplayName }
+                                                    )
+                                                  : t(
+                                                        'host-trades.provider.usages.list.declaredByHost',
+                                                        'Lo registró el anfitrión'
+                                                    )}
                                         </p>
                                         {usage.note ? (
                                             <p className={styles.rowMeta}>“{usage.note}”</p>
@@ -617,17 +623,16 @@ export function ProviderUsagesPanel({
                                             its request would 404. */}
                                         {canUndoRejectionFrom(usage, SIDE) ? (
                                             <div className={styles.actions}>
-                                                <button
-                                                    className={styles.secondaryAction}
+                                                <Button
+                                                    variant="secondary"
                                                     disabled={busyId === usage.id}
                                                     onClick={() => handleUndo(usage)}
-                                                    type="button"
                                                 >
                                                     {t(
                                                         'host-trades.usages.actions.undoRejection',
                                                         'Deshacer el rechazo'
                                                     )}
-                                                </button>
+                                                </Button>
                                             </div>
                                         ) : null}
                                     </div>

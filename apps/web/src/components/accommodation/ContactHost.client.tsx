@@ -12,21 +12,28 @@
  */
 
 import type { CreateConversationAnon } from '@repo/schemas';
-import { CreateConversationAnonSchema } from '@repo/schemas';
-import { useEffect, useRef, useState } from 'react';
+import { CreateConversationAnonObjectSchema } from '@repo/schemas';
+import { useContext, useId, useState } from 'react';
 import { Spinner } from '@/components/shared/feedback/Spinner';
 import { FieldError, fieldErrorId } from '@/components/ui/FieldError';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { WebEvents } from '@/lib/analytics/events';
-import { trackEvent } from '@/lib/analytics/posthog-client';
+import { UMAMI_BLOCK_PROPS } from '@/lib/analytics/recording-block';
+import { trackEvent } from '@/lib/analytics/umami-client';
 import type { ApiErrorShape } from '@/lib/api-errors';
 import { translateApiError } from '@/lib/api-errors';
 import { useZodForm } from '@/lib/forms/use-zod-form';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import type { ContactOrigin } from '@/lib/listing-contact/listing-contact-events';
 import { buildUrl } from '@/lib/urls';
 import { useAccommodationConversation } from '@/store/accommodation-conversation-store';
 import styles from './ContactHost.module.css';
+import {
+    ContactPanelDraftContext,
+    emptyContactDraft,
+    useContactSubmission
+} from './contact-panel-draft';
 
 /**
  * Resolve the API base URL for client-side fetches. Astro injects
@@ -61,6 +68,13 @@ interface ContactHostUser {
     readonly email?: string | null;
 }
 
+/** Optional booking fields a visitor attached to the inquiry (HOS-2534). */
+export interface ContactHostInquiry {
+    readonly checkIn?: string;
+    readonly checkOut?: string;
+    readonly guests?: number;
+}
+
 interface ContactHostProps {
     readonly accommodation: ContactHostAccommodation;
     readonly locale: SupportedLocale;
@@ -71,16 +85,20 @@ interface ContactHostProps {
      * Ignored in Mode C (existing conversation), since no form is rendered.
      */
     readonly initialMessage?: string;
+    /** Panel coordination: block the generated draft while its booking fields are invalid.
+     * Defaults to no extra submission block. */
+    readonly initialMessageInvalid?: boolean;
+    /**
+     * Panel coordination (HOS-2534): the booking fields the visitor filled in,
+     * sent to the API as columns alongside the message. The caller passes it
+     * only while those fields are valid; omitted fields are not sent.
+     */
+    readonly inquiry?: ContactHostInquiry;
+    /** Panel coordination: notify on the visitor's first message edit. Defaults to no notification. */
+    readonly onMessageEdited?: () => void;
+    readonly sourcePage?: string;
+    readonly origin?: ContactOrigin;
 }
-
-type SubmitState =
-    | { readonly phase: 'idle' }
-    | { readonly phase: 'submitting' }
-    | { readonly phase: 'success'; readonly message: string }
-    | { readonly phase: 'duplicate' }
-    | { readonly phase: 'error'; readonly message: string }
-    | { readonly phase: 'fieldError'; readonly field: 'message'; readonly message: string }
-    | { readonly phase: 'rateLimit'; readonly retryAfter: number };
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -93,9 +111,12 @@ const MAX_MESSAGE_LENGTH = 5000;
  * tests. `locale` is also excluded (never surfaced as a field). The full
  * `accommodationId` is added back onto the payload after validation succeeds.
  */
-const ContactHostAnonFieldsSchema = CreateConversationAnonSchema.omit({
+const ContactHostAnonFieldsSchema = CreateConversationAnonObjectSchema.omit({
     accommodationId: true,
-    locale: true
+    locale: true,
+    checkIn: true,
+    checkOut: true,
+    guests: true
 });
 
 /**
@@ -153,7 +174,16 @@ function resolveInitiateFailureMessage({
 /**
  * ContactHost island — renders a contact form or link depending on auth state.
  */
-export function ContactHost({ accommodation, locale, initialMessage }: ContactHostProps) {
+export function ContactHost({
+    accommodation,
+    locale,
+    initialMessage,
+    initialMessageInvalid,
+    inquiry,
+    onMessageEdited,
+    sourcePage = 'accommodation_detail',
+    origin
+}: ContactHostProps) {
     const { t } = createTranslations(locale);
 
     // Session resolved client-side (HOS-369 WB0-4). Until it resolves the form
@@ -184,7 +214,10 @@ export function ContactHost({ accommodation, locale, initialMessage }: ContactHo
             path: `mi-cuenta/consultas/${existingConversationId}`
         });
         return (
-            <div className={styles.root}>
+            <div
+                className={styles.root}
+                {...UMAMI_BLOCK_PROPS}
+            >
                 <a
                     href={threadUrl}
                     className={styles.viewExistingLink}
@@ -203,6 +236,11 @@ export function ContactHost({ accommodation, locale, initialMessage }: ContactHo
             locale={locale}
             t={t}
             initialMessage={initialMessage}
+            initialMessageInvalid={initialMessageInvalid}
+            inquiry={inquiry}
+            onMessageEdited={onMessageEdited}
+            sourcePage={sourcePage}
+            origin={origin}
         />
     );
 }
@@ -211,27 +249,42 @@ export function ContactHost({ accommodation, locale, initialMessage }: ContactHo
 // Internal form component
 // ---------------------------------------------------------------------------
 
-interface ContactFormProps {
-    readonly accommodation: ContactHostAccommodation;
+interface ContactFormProps extends ContactHostProps {
     readonly currentUser: ContactHostUser | null;
-    readonly locale: SupportedLocale;
     readonly t: (key: string, fallback?: string, params?: Record<string, unknown>) => string;
-    readonly initialMessage?: string;
+    readonly sourcePage: string;
 }
 
-function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: ContactFormProps) {
+function ContactForm({
+    accommodation,
+    currentUser,
+    locale,
+    t,
+    initialMessage,
+    initialMessageInvalid,
+    inquiry,
+    onMessageEdited,
+    sourcePage,
+    origin
+}: ContactFormProps) {
     const isAuthenticated = Boolean(currentUser);
 
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [phone, setPhone] = useState('');
-    const [message, setMessage] = useState(initialMessage ?? '');
-    const [submitState, setSubmitState] = useState<SubmitState>({ phase: 'idle' });
+    const panelDraft = useContext(ContactPanelDraftContext);
+    const [localDraft, setLocalDraft] = useState(emptyContactDraft);
+    const { name, email, phone, editedMessage } = panelDraft?.draft ?? localDraft;
+    const setDraft = panelDraft?.setDraft ?? setLocalDraft;
+    const message = editedMessage ?? initialMessage ?? '';
+    const formId = useId();
+    const nameId = `${formId}-name`;
+    const emailId = `${formId}-email`;
+    const phoneId = `${formId}-phone`;
+    const messageId = `${formId}-message`;
+    const scopedErrorId = (field: string) => `${formId}-${fieldErrorId(field)}`;
+    const localSubmission = useContactSubmission();
+    const { submitState, setSubmitState, retryCountdown } =
+        panelDraft?.submission ?? localSubmission;
     const [requestAccessSent, setRequestAccessSent] = useState(false);
     const [requestAccessLoading, setRequestAccessLoading] = useState(false);
-
-    const retryTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-    const [retryCountdown, setRetryCountdown] = useState(0);
 
     // Client-side validation for the anonymous (Mode A) fields — guestName,
     // guestEmail (format, not just non-empty), guestPhone, message — against
@@ -241,34 +294,18 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
         t
     });
 
-    // Countdown tick for rate-limit state
-    useEffect(() => {
-        if (submitState.phase === 'rateLimit') {
-            setRetryCountdown(submitState.retryAfter);
-            retryTimerRef.current = setInterval(() => {
-                setRetryCountdown((prev) => {
-                    if (prev <= 1) {
-                        if (retryTimerRef.current) clearInterval(retryTimerRef.current);
-                        setSubmitState({ phase: 'idle' });
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-        }
-        return () => {
-            if (retryTimerRef.current) clearInterval(retryTimerRef.current);
-        };
-    }, [submitState]);
-
-    const _remaining = MAX_MESSAGE_LENGTH - message.length;
+    const showCounter = message.length >= MAX_MESSAGE_LENGTH * 0.9;
     const isOverLimit = message.length > MAX_MESSAGE_LENGTH;
-    const isRequiredEmpty = isAuthenticated
-        ? message.trim().length === 0
-        : name.trim().length === 0 || email.trim().length === 0 || message.trim().length === 0;
+    const missingFields = [
+        !isAuthenticated && !name.trim() ? t('conversations.form.name') : null,
+        !isAuthenticated && !email.trim() ? t('conversations.form.email') : null,
+        message.trim() ? null : t('conversations.form.message')
+    ].filter((field): field is string => field !== null);
+    const missingFieldsId = `${formId}-missing`;
     const isSubmitDisabled =
+        (initialMessageInvalid && editedMessage === undefined) ||
         isOverLimit ||
-        isRequiredEmpty ||
+        missingFields.length > 0 ||
         submitState.phase === 'submitting' ||
         submitState.phase === 'rateLimit';
 
@@ -287,9 +324,17 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
         //
         // Safe to run unconditionally here: `isSubmitDisabled` already returned
         // above for `submitting` and `rateLimit` (so the countdown this would
-        // otherwise cancel is unreachable), and the form is not rendered at all
-        // once the phase is `success`.
+        // otherwise cancel is unreachable). After success, only a newer panel draft
+        // can be submitted without dismissing the confirmation first.
         setSubmitState({ phase: 'idle' });
+
+        // Only the fields the visitor actually filled; the message text still carries
+        // them too, so the inquiry reads complete even without the columns.
+        const inquiryFields: ContactHostInquiry = {
+            ...(inquiry?.checkIn ? { checkIn: inquiry.checkIn } : {}),
+            ...(inquiry?.checkOut ? { checkOut: inquiry.checkOut } : {}),
+            ...(inquiry?.guests === undefined ? {} : { guests: inquiry.guests })
+        };
 
         // Mode A (anonymous): validate against the same schema the API
         // validates the request body with — catches an invalid email format,
@@ -304,20 +349,24 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                 message: message.trim()
             });
             if (!parsed.success) return;
-            anonPayload = { accommodationId: accommodation.id, ...parsed.data };
+            anonPayload = { accommodationId: accommodation.id, ...parsed.data, ...inquiryFields };
         }
 
+        const resetSubmittedDraft = panelDraft?.captureDraftReset();
         setSubmitState({ phase: 'submitting' });
         // Shared analytics props for the booking funnel — enriched with type,
         // destination and price so funnels can segment inquiries by them.
         const bookingProps = {
             accommodation_id: accommodation.id,
+            entity_id: accommodation.id,
+            entity_type: 'ACCOMMODATION' as const,
             destination_id: accommodation.destinationId,
             owner_id: accommodation.ownerId,
             contact_method: 'platform_message' as const,
             is_authenticated: isAuthenticated,
             locale,
-            source_page: 'accommodation_detail'
+            source_page: sourcePage,
+            ...(origin ? { origin } : {})
         };
         trackEvent(WebEvents.BookingInitiated, bookingProps);
 
@@ -330,7 +379,8 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                     credentials: 'include',
                     body: JSON.stringify({
                         accommodationId: accommodation.id,
-                        message: message.trim()
+                        message: message.trim(),
+                        ...inquiryFields
                     })
                 });
 
@@ -367,9 +417,15 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                         ...bookingProps,
                         conversation_flow: 'authenticated'
                     });
+                    resetSubmittedDraft?.();
                     window.location.href = buildUrl({
                         locale,
                         path: `mi-cuenta/consultas/${conversationId}`
+                    });
+                } else {
+                    setSubmitState({
+                        phase: 'error',
+                        message: t('conversations.errors.messageSendFailed')
                     });
                 }
             } else {
@@ -433,7 +489,8 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                 });
                 setSubmitState({
                     phase: 'success',
-                    message: t('conversations.notifications.verificationSent')
+                    message: t('conversations.notifications.verificationSent'),
+                    keepForm: resetSubmittedDraft?.() === false
                 });
             }
         } catch {
@@ -464,11 +521,14 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
         }
     }
 
-    const messageDescId = 'contact-host-message-desc';
-    const messageErrorId = 'contact-host-message-error';
+    const messageDescId = `${formId}-message-desc`;
+    const messageErrorId = `${formId}-message-error`;
 
     return (
-        <div className={styles.root}>
+        <div
+            className={styles.root}
+            {...UMAMI_BLOCK_PROPS}
+        >
             {/* --- Success state --- */}
             {submitState.phase === 'success' && (
                 <p
@@ -540,7 +600,7 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
             )}
 
             {/* --- Form (hidden on terminal success) --- */}
-            {submitState.phase !== 'success' && (
+            {(submitState.phase !== 'success' || submitState.keepForm) && (
                 <form
                     onSubmit={handleSubmit}
                     noValidate
@@ -551,7 +611,7 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                         <>
                             <div className={styles.field}>
                                 <label
-                                    htmlFor="contact-name"
+                                    htmlFor={nameId}
                                     className={styles.label}
                                 >
                                     {t('conversations.form.name')}
@@ -564,12 +624,13 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                                     </span>
                                 </label>
                                 <input
-                                    id="contact-name"
+                                    id={nameId}
                                     type="text"
                                     required
                                     value={name}
                                     onChange={(e) => {
-                                        setName(e.target.value);
+                                        const name = e.currentTarget.value;
+                                        setDraft((draft) => ({ ...draft, name }));
                                         clearError('guestName');
                                     }}
                                     placeholder={t('conversations.form.namePlaceholder')}
@@ -578,19 +639,19 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                                     aria-invalid={!!fieldErrors.guestName}
                                     aria-describedby={
                                         fieldErrors.guestName
-                                            ? fieldErrorId('guestName')
+                                            ? scopedErrorId('guestName')
                                             : undefined
                                     }
                                 />
                                 <FieldError
-                                    id={fieldErrorId('guestName')}
+                                    id={scopedErrorId('guestName')}
                                     message={fieldErrors.guestName}
                                 />
                             </div>
 
                             <div className={styles.field}>
                                 <label
-                                    htmlFor="contact-email"
+                                    htmlFor={emailId}
                                     className={styles.label}
                                 >
                                     {t('conversations.form.email')}
@@ -603,12 +664,13 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                                     </span>
                                 </label>
                                 <input
-                                    id="contact-email"
+                                    id={emailId}
                                     type="email"
                                     required
                                     value={email}
                                     onChange={(e) => {
-                                        setEmail(e.target.value);
+                                        const email = e.currentTarget.value;
+                                        setDraft((draft) => ({ ...draft, email }));
                                         clearError('guestEmail');
                                     }}
                                     placeholder={t('conversations.form.emailPlaceholder')}
@@ -617,29 +679,30 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                                     aria-invalid={!!fieldErrors.guestEmail}
                                     aria-describedby={
                                         fieldErrors.guestEmail
-                                            ? fieldErrorId('guestEmail')
+                                            ? scopedErrorId('guestEmail')
                                             : undefined
                                     }
                                 />
                                 <FieldError
-                                    id={fieldErrorId('guestEmail')}
+                                    id={scopedErrorId('guestEmail')}
                                     message={fieldErrors.guestEmail}
                                 />
                             </div>
 
                             <div className={styles.field}>
                                 <label
-                                    htmlFor="contact-phone"
+                                    htmlFor={phoneId}
                                     className={styles.label}
                                 >
                                     {t('conversations.form.phone')}
                                 </label>
                                 <input
-                                    id="contact-phone"
+                                    id={phoneId}
                                     type="tel"
                                     value={phone}
                                     onChange={(e) => {
-                                        setPhone(e.target.value);
+                                        const phone = e.currentTarget.value;
+                                        setDraft((draft) => ({ ...draft, phone }));
                                         clearError('guestPhone');
                                     }}
                                     placeholder={t('conversations.form.phonePlaceholder')}
@@ -648,12 +711,12 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                                     aria-invalid={!!fieldErrors.guestPhone}
                                     aria-describedby={
                                         fieldErrors.guestPhone
-                                            ? fieldErrorId('guestPhone')
+                                            ? scopedErrorId('guestPhone')
                                             : undefined
                                     }
                                 />
                                 <FieldError
-                                    id={fieldErrorId('guestPhone')}
+                                    id={scopedErrorId('guestPhone')}
                                     message={fieldErrors.guestPhone}
                                 />
                             </div>
@@ -663,7 +726,7 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                     {/* Message field — always visible */}
                     <div className={styles.field}>
                         <label
-                            htmlFor="contact-message"
+                            htmlFor={messageId}
                             className={styles.label}
                         >
                             {t('conversations.form.message')}
@@ -676,11 +739,17 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                             </span>
                         </label>
                         <textarea
-                            id="contact-message"
+                            id={messageId}
                             required
                             value={message}
+                            onFocus={(event) => {
+                                if (editedMessage === undefined && initialMessage)
+                                    event.currentTarget.select();
+                            }}
                             onChange={(e) => {
-                                setMessage(e.target.value);
+                                if (editedMessage === undefined) onMessageEdited?.();
+                                const value = e.currentTarget.value;
+                                setDraft((draft) => ({ ...draft, editedMessage: value }));
                                 clearError('message');
                             }}
                             placeholder={t('conversations.form.messagePlaceholder')}
@@ -693,24 +762,31 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                             aria-invalid={
                                 submitState.phase === 'fieldError' || !!fieldErrors.message
                             }
-                            aria-describedby={`${messageDescId} ${
-                                submitState.phase === 'fieldError'
-                                    ? messageErrorId
-                                    : fieldErrors.message
-                                      ? fieldErrorId('message')
-                                      : ''
-                            }`}
+                            aria-describedby={
+                                [
+                                    showCounter ? messageDescId : null,
+                                    submitState.phase === 'fieldError'
+                                        ? messageErrorId
+                                        : fieldErrors.message
+                                          ? scopedErrorId('message')
+                                          : null
+                                ]
+                                    .filter(Boolean)
+                                    .join(' ') || undefined
+                            }
                         />
-                        <span
-                            id={messageDescId}
-                            className={`${styles.charCount} ${isOverLimit ? styles.charCountOver : ''}`}
-                            aria-live="polite"
-                        >
-                            {t('conversations.form.charCount', undefined, {
-                                current: message.length,
-                                max: MAX_MESSAGE_LENGTH
-                            })}
-                        </span>
+                        {showCounter && (
+                            <span
+                                id={messageDescId}
+                                className={`${styles.charCount} ${isOverLimit ? styles.charCountOver : ''}`}
+                                aria-live="polite"
+                            >
+                                {t('conversations.form.charCount', undefined, {
+                                    current: message.length,
+                                    max: MAX_MESSAGE_LENGTH
+                                })}
+                            </span>
+                        )}
                         {submitState.phase === 'fieldError' && submitState.field === 'message' && (
                             <p
                                 id={messageErrorId}
@@ -721,14 +797,25 @@ function ContactForm({ accommodation, currentUser, locale, t, initialMessage }: 
                             </p>
                         )}
                         <FieldError
-                            id={fieldErrorId('message')}
+                            id={scopedErrorId('message')}
                             message={fieldErrors.message}
                         />
                     </div>
 
+                    {missingFields.length > 0 && (
+                        <p
+                            id={missingFieldsId}
+                            className={styles.missingFields}
+                        >
+                            {t('conversations.form.missingFields', undefined, {
+                                fields: new Intl.ListFormat(locale).format(missingFields)
+                            })}
+                        </p>
+                    )}
                     <button
                         type="submit"
                         disabled={isSubmitDisabled}
+                        aria-describedby={missingFields.length ? missingFieldsId : undefined}
                         aria-busy={submitState.phase === 'submitting'}
                         className={styles.submitButton}
                     >

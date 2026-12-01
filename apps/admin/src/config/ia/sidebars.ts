@@ -258,6 +258,19 @@ const catalogoSidebar: SidebarInput = {
             route: '/platform/alliance-leads',
             permissions: ['ALLIANCE_LEAD_VIEW_ALL']
         },
+        {
+            type: 'link',
+            id: 'partner-applications',
+            label: {
+                es: 'Postulaciones de aliados',
+                en: 'Partner applications',
+                pt: 'Candidaturas de parceiros'
+            },
+            icon: 'MailIcon',
+            route: '/platform/partner-applications',
+            permissions: ['PARTNER_RESOLVE_APPLICATION'],
+            onMissing: 'hide'
+        },
         { type: 'separator', id: 'sep-content-moderation' },
         // ── Content Moderation (SPEC-195) ─────────────────────────────────
         {
@@ -290,6 +303,15 @@ const catalogoSidebar: SidebarInput = {
                     permissions: ['MODERATION_THRESHOLD_VIEW']
                 }
             ]
+        },
+        {
+            type: 'link',
+            id: 'fix-requests',
+            label: { es: 'Arreglos pendientes', en: 'Pending fixes', pt: 'Correções pendentes' },
+            icon: 'ListIcon',
+            route: '/content/fix-requests',
+            permissions: ['LISTING_MODERATE'],
+            onMissing: 'hide'
         }
     ]
 };
@@ -596,6 +618,15 @@ const comercialSidebar: SidebarInput = {
         },
         {
             type: 'link',
+            id: 'subscriptions',
+            label: { es: 'Suscripciones', en: 'Subscriptions', pt: 'Assinaturas' },
+            icon: 'ListIcon',
+            route: '/billing/subscriptions',
+            permissions: ['BILLING_SUBSCRIPTION_INSPECT'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
             id: 'reconciliation-marks',
             label: { es: 'Conciliación', en: 'Reconciliation', pt: 'Conciliação' },
             icon: 'DollarSignIcon',
@@ -605,11 +636,82 @@ const comercialSidebar: SidebarInput = {
         },
         {
             type: 'link',
+            id: 'proposed-refunds',
+            label: {
+                es: 'Devoluciones propuestas',
+                en: 'Proposed refunds',
+                pt: 'Reembolsos propostos'
+            },
+            icon: 'DollarSignIcon',
+            route: '/billing/reconciliation/refunds',
+            permissions: ['BILLING_REFUND'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
             id: 'promo-codes',
             label: { es: 'Códigos promocionales', en: 'Promo codes', pt: 'Códigos promocionais' },
             icon: 'CouponsIcon',
             route: '/billing/promo-codes',
             permissions: ['BILLING_MANAGE_PROMO_CODES'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'deadlines',
+            label: { es: 'Plazos', en: 'Deadlines', pt: 'Prazos' },
+            icon: 'ClockIcon',
+            route: '/billing/deadlines',
+            permissions: ['MAINTENANCE_MODE_WRITE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'billing-settings',
+            label: { es: 'Configuración', en: 'Settings', pt: 'Configuração' },
+            icon: 'SettingsIcon',
+            route: '/billing/settings',
+            permissions: ['BILLING_SETTINGS_VIEW'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'plan-catalog',
+            label: { es: 'Planes y claves', en: 'Plans and keys', pt: 'Planos e chaves' },
+            icon: 'SettingsIcon',
+            route: '/billing/plan-catalog',
+            permissions: ['MAINTENANCE_MODE_WRITE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'plan-migration',
+            label: {
+                es: 'Migrar plan retirado',
+                en: 'Migrate retired plan',
+                pt: 'Migrar plano retirado'
+            },
+            icon: 'SettingsIcon',
+            route: '/billing/plan-migration',
+            permissions: ['BILLING_MIGRATE_PLAN'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'addon-catalog',
+            label: { es: 'Complementos', en: 'Add-ons', pt: 'Complementos' },
+            icon: 'SettingsIcon',
+            route: '/billing/addon-catalog',
+            permissions: ['BILLING_PUBLISH_ADDON_VERSION'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'permanent-grants',
+            label: { es: 'Grants permanentes', en: 'Permanent grants', pt: 'Grants permanentes' },
+            icon: 'DollarSignIcon',
+            route: '/billing/permanent-grants',
+            permissions: ['BILLING_GRANT_COMPLIMENTARY'],
             onMissing: 'hide'
         }
     ]
@@ -644,7 +746,7 @@ const plataformaSidebar: SidebarInput = {
             },
             icon: 'SettingsIcon',
             defaultOpen: true,
-            permissions: ['SETTINGS_MANAGE', 'SEO_MANAGE'],
+            permissions: ['SETTINGS_MANAGE', 'SEO_MANAGE', 'NOTIFICATION_TEMPLATE_PREVIEW'],
             items: [
                 {
                     type: 'link',
@@ -665,6 +767,18 @@ const plataformaSidebar: SidebarInput = {
                     // permission than its route enforces is an entry shown to
                     // somebody who then eats a 403.
                     permissions: ['QR_CODE_VIEW']
+                },
+                {
+                    type: 'link',
+                    id: 'email-previews',
+                    label: { es: 'Emails', en: 'Emails', pt: 'E-mails' },
+                    icon: 'MailIcon',
+                    route: '/platform/emails',
+                    // Same gate as the route's RoutePermissionGuard (HOS-2519,
+                    // the HOS-981 rule: menu gate === route gate).
+                    permissions: ['NOTIFICATION_TEMPLATE_PREVIEW'],
+                    // AC-7.1: hidden, not disabled, without the permission.
+                    onMissing: 'hide'
                 },
                 {
                     type: 'link',
@@ -712,6 +826,35 @@ const plataformaSidebar: SidebarInput = {
                     ]
                 }
             ]
+        },
+        { type: 'separator', id: 'sep-location-duplicates' },
+        // ── Direcciones repetidas (HOS-1810) ──────────────────────────────
+        {
+            type: 'link',
+            id: 'location-duplicates',
+            label: {
+                es: 'Direcciones repetidas',
+                en: 'Repeated addresses',
+                pt: 'Endereços repetidos'
+            },
+            icon: 'ShieldAlertIcon',
+            route: '/platform/location-duplicates',
+            permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
+            onMissing: 'hide'
+        },
+        // ── Pedidos de excepción (HOS-2192) ───────────────────────────────
+        {
+            type: 'link',
+            id: 'location-exception-requests',
+            label: {
+                es: 'Pedidos de excepción',
+                en: 'Exception requests',
+                pt: 'Pedidos de exceção'
+            },
+            icon: 'ShieldAlertIcon',
+            route: '/platform/location-exception-requests',
+            permissions: ['LISTING_LOCATION_EXCEPTION_MANAGE'],
+            onMissing: 'hide'
         },
         { type: 'separator', id: 'sep-tags-sistema' },
         // ── Tags del sistema ──────────────────────────────────────────────
@@ -826,6 +969,30 @@ const plataformaSidebar: SidebarInput = {
             route: '/platform/host-trades/usages',
             permissions: ['HOST_TRADE_USAGE_VIEW_ALL']
         },
+        {
+            type: 'link',
+            id: 'host-trade-categories',
+            label: {
+                es: 'Categorías de proveedores',
+                en: 'Provider categories',
+                pt: 'Categorias de fornecedores'
+            },
+            icon: 'OffersIcon',
+            route: '/content/host-trade-categories',
+            permissions: ['HOST_TRADE_CATEGORY_VIEW']
+        },
+        {
+            type: 'link',
+            id: 'partner-types',
+            label: {
+                es: 'Tipos de partner',
+                en: 'Partner types',
+                pt: 'Tipos de parceiro'
+            },
+            icon: 'OffersIcon',
+            route: '/content/partner-types',
+            permissions: ['PARTNER_TYPE_VIEW']
+        },
         { type: 'separator', id: 'sep-ai' },
         // ── Inteligencia Artificial ────────────────────────────────────────
         {
@@ -880,6 +1047,19 @@ const plataformaSidebar: SidebarInput = {
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide'
         },
+        {
+            type: 'link',
+            id: 'ai-conversations',
+            label: {
+                es: 'Conversaciones IA',
+                en: 'AI Conversations',
+                pt: 'Conversas IA'
+            },
+            icon: 'ChatIcon',
+            route: '/ai/conversations',
+            permissions: ['AI_CONVERSATION_VIEW_ANY'],
+            onMissing: 'hide'
+        },
         { type: 'separator', id: 'sep-audit' },
         // ── Auditoría — SUPER_ADMIN only (onMissing: 'hide') ─────────────
         {
@@ -898,6 +1078,20 @@ const plataformaSidebar: SidebarInput = {
             icon: 'ShieldIcon',
             route: '/platform/ops/security-logs',
             permissions: ['SECURITY_LOG_VIEW'],
+            onMissing: 'hide'
+        },
+        // HOS-2349 (D-15): SUPER_ADMIN only; ADMIN lacks MCP_ACTIVITY_VIEW, so hidden.
+        {
+            type: 'link',
+            id: 'mcp-activity',
+            label: {
+                es: 'Uso de asistentes IA',
+                en: 'AI assistant activity',
+                pt: 'Uso de assistentes IA'
+            },
+            icon: 'LogsIcon',
+            route: '/platform/ops/mcp-activity',
+            permissions: ['MCP_ACTIVITY_VIEW'],
             onMissing: 'hide'
         }
     ]
@@ -1275,6 +1469,51 @@ const marketingSidebar: SidebarInput = {
                     icon: 'UsersIcon',
                     route: '/newsletter/subscribers',
                     permissions: ['NEWSLETTER_SUBSCRIBER_VIEW']
+                }
+            ]
+        },
+        { type: 'separator', id: 'sep-direct-emails-mk' },
+        // ── Direct emails (HOS-2685) ───────────────────────────────────────
+        {
+            type: 'group',
+            id: 'direct-emails',
+            label: { es: 'Correos directos', en: 'Direct emails', pt: 'E-mails diretos' },
+            icon: 'MailIcon',
+            defaultOpen: false,
+            permissions: ['DIRECT_EMAIL_VIEW'],
+            items: [
+                {
+                    type: 'link',
+                    id: 'direct-emails-history',
+                    label: { es: 'Historial', en: 'History', pt: 'Histórico' },
+                    icon: 'ListIcon',
+                    route: '/direct-emails',
+                    exact: true,
+                    permissions: ['DIRECT_EMAIL_VIEW']
+                },
+                {
+                    type: 'link',
+                    id: 'direct-emails-new',
+                    label: { es: 'Nuevo correo', en: 'New email', pt: 'Novo e-mail' },
+                    icon: 'AddIcon',
+                    route: '/direct-emails/new',
+                    permissions: ['DIRECT_EMAIL_SEND']
+                },
+                {
+                    type: 'link',
+                    id: 'direct-emails-templates',
+                    label: { es: 'Plantillas', en: 'Templates', pt: 'Modelos' },
+                    icon: 'FileTextIcon',
+                    route: '/direct-emails/templates',
+                    permissions: ['DIRECT_EMAIL_VIEW']
+                },
+                {
+                    type: 'link',
+                    id: 'direct-emails-suppressions',
+                    label: { es: 'Bajas', en: 'Suppressions', pt: 'Descadastros' },
+                    icon: 'ShieldIcon',
+                    route: '/direct-emails/suppressions',
+                    permissions: ['DIRECT_EMAIL_VIEW']
                 }
             ]
         }

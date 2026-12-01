@@ -462,7 +462,7 @@
             "guard": {},
             "reads": ["subscription.status", "subscription.payment_method"],
             "inputs": ["provider:read_by_id", "contract:subscription_period"],
-            "writes": ["subscription.status", "domain_event.changes"]
+            "writes": ["subscription.status", "domain_event.changes", "subscription.next_charge_at"]
         },
         {
             "id": "TRANS:B:S3",
@@ -1023,7 +1023,8 @@
                 "subscription.status",
                 "subscription.billing_option_id",
                 "subscription.authorization_window_ends_at",
-                "subscription.declared_payer_email"
+                "subscription.declared_payer_email",
+                "subscription.succeeds_id"
             ],
             "inputs": ["provider:read_by_id"],
             "writes": ["subscription.status", "domain_event.changes"]
@@ -1035,9 +1036,20 @@
             "events": ["signup_attempt_cancelled_by_person"],
             "to": ["ABANDONED"],
             "guard": {},
-            "reads": ["subscription.status"],
+            "reads": ["subscription.status", "subscription.succeeds_id"],
             "inputs": ["provider:read_by_id"],
             "writes": ["subscription.status", "domain_event.changes"]
+        },
+        {
+            "id": "TRANS:B:P0",
+            "machine": "payment",
+            "from": ["*NO_ROW"],
+            "events": ["payment_fact_recorded"],
+            "to": ["PENDING"],
+            "guard": {},
+            "reads": [],
+            "inputs": ["provider:payment_fact"],
+            "writes": ["payment.status", "payment.amount", "payment.subscription_id"]
         },
         {
             "id": "TRANS:B:P1",
@@ -1046,7 +1058,13 @@
             "events": ["provider_payment_credited"],
             "to": ["SUCCEEDED"],
             "guard": {},
-            "reads": ["payment.status", "payment.refunded_amount"],
+            "reads": [
+                "payment.status",
+                "payment.refunded_amount",
+                "payment.amount",
+                "payment.subscription_id",
+                "payment.addon_instance_id"
+            ],
             "inputs": ["provider:payment_fact"],
             "writes": [
                 "payment.status",
@@ -1054,7 +1072,8 @@
                 "covered_period.period_start",
                 "covered_period.payment_id",
                 "covered_period.credited_at",
-                "domain_event.changes"
+                "domain_event.changes",
+                "subscription.next_charge_at"
             ]
         },
         {
@@ -1075,7 +1094,7 @@
             "events": ["full_refund"],
             "to": ["REFUNDED"],
             "guard": {},
-            "reads": ["payment.status", "payment.refunded_amount"],
+            "reads": ["payment.status", "payment.refunded_amount", "payment.amount"],
             "inputs": ["provider:refund_fact"],
             "writes": ["payment.status", "domain_event.changes"]
         },
@@ -1086,7 +1105,7 @@
             "events": ["partial_refund"],
             "to": ["PARTIALLY_REFUNDED"],
             "guard": {},
-            "reads": ["payment.status", "payment.refunded_amount"],
+            "reads": ["payment.status", "payment.refunded_amount", "payment.amount"],
             "inputs": ["provider:refund_fact"],
             "writes": ["payment.status", "domain_event.changes"]
         },
@@ -1097,7 +1116,7 @@
             "events": ["additional_partial_refund"],
             "to": ["PARTIALLY_REFUNDED", "REFUNDED"],
             "guard": {},
-            "reads": ["payment.status", "payment.refunded_amount"],
+            "reads": ["payment.status", "payment.refunded_amount", "payment.amount"],
             "inputs": ["provider:refund_fact"],
             "writes": ["payment.status", "domain_event.changes", "payment.refunded_amount"]
         },
@@ -1347,7 +1366,8 @@
                 "addon_instance.addon_version_id",
                 "addon_instance.owner_id",
                 "addon_instance.target_id",
-                "addon_instance.order_request_id"
+                "addon_instance.order_request_id",
+                "addon_instance.complement_subscription_id"
             ]
         },
         {
@@ -1380,9 +1400,15 @@
             "events": ["addon_authorized"],
             "to": ["ACTIVE"],
             "guard": {},
-            "reads": ["addon_instance.status", "addon_instance.provider_order_id"],
-            "inputs": ["provider:read_by_id", "contract:order_idempotency"],
-            "writes": ["addon_instance.status", "domain_event.changes"]
+            "reads": ["addon_instance.status"],
+            "inputs": ["provider:read_by_id", "contract:payment_page_idempotency"],
+            "writes": [
+                "addon_instance.status",
+                "domain_event.changes",
+                "addon_instance.ends_at",
+                "payment.addon_instance_id",
+                "payment.amount"
+            ]
         },
         {
             "id": "TRANS:B:A3",
@@ -1391,11 +1417,7 @@
             "events": ["addon_authorization_window_expired"],
             "to": ["ABANDONED"],
             "guard": {},
-            "reads": [
-                "addon_instance.status",
-                "addon_instance.provider_order_id",
-                "addon_instance.order_request_id"
-            ],
+            "reads": ["addon_instance.status", "addon_instance.order_request_id"],
             "inputs": ["provider:read_by_id", "catalog:authorization_window"],
             "writes": ["addon_instance.status", "domain_event.changes"]
         },
@@ -1406,7 +1428,7 @@
             "events": ["addon_end_date_reached"],
             "to": ["EXPIRED"],
             "guard": {},
-            "reads": ["addon_instance.status"],
+            "reads": ["addon_instance.status", "addon_instance.ends_at"],
             "inputs": ["clock:now"],
             "writes": ["addon_instance.status", "domain_event.changes"]
         },
@@ -1421,7 +1443,8 @@
                 "addon_instance.status",
                 "addon_instance.target_id",
                 "addon_instance.owner_id",
-                "addon_instance.product_id"
+                "addon_instance.product_id",
+                "addon_instance.complement_subscription_id"
             ],
             "inputs": ["provider:read_by_id", "catalog:addon_orphan_rule"],
             "writes": ["addon_instance.status", "domain_event.changes"]
@@ -1438,19 +1461,42 @@
             "writes": ["addon_instance.status", "domain_event.changes"]
         },
         {
-            "id": "TRANS:B:A7",
+            "id": "TRANS:B:A8",
             "machine": "addon_instance",
             "from": ["PENDING_AUTHORIZATION"],
-            "events": ["one_time_order_rejected"],
+            "events": ["addon_purchase_replaced_by_owner"],
             "to": ["ABANDONED"],
             "guard": {},
-            "reads": ["addon_instance.status", "addon_instance.provider_order_id"],
-            "inputs": ["provider:order_by_id"],
-            "writes": [
+            "reads": [
                 "addon_instance.status",
-                "domain_event.changes",
-                "addon_instance.provider_order_id"
-            ]
+                "addon_instance.complement_subscription_id",
+                "subscription.status",
+                "subscription.class",
+                "subscription.declared_payer_email",
+                "subscription.authorization_window_ends_at",
+                "payment.status",
+                "payment.subscription_id"
+            ],
+            "inputs": ["provider:read_by_id", "clock:now"],
+            "writes": ["addon_instance.status", "domain_event.changes"]
+        },
+        {
+            "id": "TRANS:B:A9",
+            "machine": "addon_instance",
+            "from": ["PENDING_AUTHORIZATION"],
+            "events": ["addon_first_charge_declined_authorization_cancelled"],
+            "to": ["ABANDONED"],
+            "guard": {},
+            "reads": [
+                "addon_instance.status",
+                "addon_instance.complement_subscription_id",
+                "subscription.status",
+                "subscription.class",
+                "payment.status",
+                "payment.subscription_id"
+            ],
+            "inputs": ["provider:payment_fact", "provider:read_by_id"],
+            "writes": ["addon_instance.status", "domain_event.changes"]
         }
     ]
 }

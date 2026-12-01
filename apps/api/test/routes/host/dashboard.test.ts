@@ -21,11 +21,13 @@ import type { AppBindings } from '../../../src/types';
 
 const getByOwnerMock = vi.fn();
 const getUnreadCountMock = vi.fn();
+const readOwnPlanStateMock = vi.fn();
 
 vi.mock('@repo/service-core', async (importActual) => {
     const actual = await importActual<typeof import('@repo/service-core')>();
     return {
         ...actual,
+        readOwnPlanState: (...args: unknown[]) => readOwnPlanStateMock(...args),
         AccommodationService: class {
             getByOwner = getByOwnerMock;
         },
@@ -35,17 +37,31 @@ vi.mock('@repo/service-core', async (importActual) => {
     };
 });
 
+vi.mock('../../../src/utils/clock', () => ({
+    getClock: () => ({ clock: { now: () => new Date('2026-11-22T12:00:00Z') } })
+}));
+
+/** Entitlement keys the mocked effective set grants; `[]` is a host with no plan. */
+const grantedKeys = vi.hoisted(() => ({ current: ['view_basic_stats'] as string[] }));
+const effectiveSetMock = vi.hoisted(() => vi.fn());
+
 vi.mock('../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
-        effectiveSet: async ({ userId, vertical }: { userId: string; vertical: VerticalEnum }) =>
-            rehydrateEffectiveSet({
+        effectiveSet: async ({ userId, vertical }: { userId: string; vertical: VerticalEnum }) => {
+            effectiveSetMock({ userId, vertical });
+            return rehydrateEffectiveSet({
                 version: 1,
                 userId,
                 vertical,
                 hasLiveNonTrialTitle: false,
                 inheritsTouristVip: false,
-                entries: [{ key: 'view_basic_stats', value: 1, strategy: 'MAX' }]
-            })
+                entries: grantedKeys.current.map((key) => ({
+                    key,
+                    value: 1,
+                    strategy: 'MAX' as const
+                }))
+            });
+        }
     })
 }));
 
@@ -62,8 +78,12 @@ function ok(accommodations: Array<{ id: string; publicationStatus: PublicationSt
 }
 
 beforeEach(() => {
+    grantedKeys.current = ['view_basic_stats'];
+    effectiveSetMock.mockReset();
     getByOwnerMock.mockReset();
     getUnreadCountMock.mockReset();
+    readOwnPlanStateMock.mockReset();
+    readOwnPlanStateMock.mockResolvedValue({ subscriptions: [], deferredCourtesies: [] });
 
     // Default: no accommodations and no unread conversations.
     getByOwnerMock.mockResolvedValue(ok([]));
@@ -285,6 +305,29 @@ describe('GET /api/v1/protected/host/dashboard (SPEC-205)', () => {
                 archived: 0
             });
             expect(body.data.unreadConversations).toBe(0);
+            // HOS-2424: the zeros are a fallback and must be flagged as such.
+            expect(body.data.unavailable).toEqual(['properties', 'unreadConversations']);
+        });
+
+        it('flags unreadConversations as unavailable when getUnreadCount fails (HOS-2424)', async () => {
+            getByOwnerMock.mockResolvedValue(
+                ok([{ id: 'a1', publicationStatus: PublicationStatusEnum.PUBLISHED }])
+            );
+            getUnreadCountMock.mockRejectedValue(new Error('boom'));
+            const res = await buildApp().request('/dashboard');
+            const body = await res.json();
+            expect(res.status).toBe(200);
+            expect(body.data.properties.published).toBe(1);
+            expect(body.data.unavailable).toEqual(['unreadConversations']);
+        });
+
+        it('reports nothing unavailable when both reads succeed (HOS-2424)', async () => {
+            getByOwnerMock.mockResolvedValue(
+                ok([{ id: 'a1', publicationStatus: PublicationStatusEnum.PUBLISHED }])
+            );
+            const res = await buildApp().request('/dashboard');
+            const body = await res.json();
+            expect(body.data.unavailable).toEqual([]);
         });
 
         it('returns 200 with zeroed properties when getByOwner returns an error result', async () => {
@@ -307,6 +350,182 @@ describe('GET /api/v1/protected/host/dashboard (SPEC-205)', () => {
                 draft: 0,
                 archived: 0
             });
+        });
+    });
+
+    describe('host without the stats entitlement (HOS-2214)', () => {
+        it('still answers 200 with counts and unread conversations (pre-trial / floor host)', async () => {
+            // Arrange: the effective set grants nothing, as for a pre-trial or floor plan version
+            grantedKeys.current = [];
+            getByOwnerMock.mockResolvedValue(
+                ok([
+                    { id: 'a1', publicationStatus: PublicationStatusEnum.PUBLISHED },
+                    { id: 'd1', publicationStatus: PublicationStatusEnum.DRAFT }
+                ])
+            );
+            getUnreadCountMock.mockResolvedValue({ data: { count: 3 }, error: undefined });
+
+            // Act
+            const res = await buildApp().request('/dashboard');
+            const body = await res.json();
+
+            // Assert
+            expect(res.status).toBe(200);
+            expect(body.data.properties).toEqual({ total: 2, published: 1, draft: 1, archived: 0 });
+            expect(body.data.unreadConversations).toBe(3);
+            expect(body.data.unavailable).toEqual([]);
+        });
+
+        it('does not consult the effective set at all: counts are not statistics', async () => {
+            grantedKeys.current = [];
+            await buildApp().request('/dashboard');
+            expect(effectiveSetMock).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('plan (HOS-2543)', () => {
+        const principal = (over: Record<string, unknown>) => ({
+            id: 's1',
+            vertical: 'accommodation',
+            status: 'ACTIVE',
+            plan: { slug: 'basic', name: 'Basic' },
+            ...over
+        });
+
+        it('returns the catalog plan of the live PRINCIPAL subscription', async () => {
+            // Arrange
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [principal({})],
+                deferredCourtesies: []
+            });
+
+            // Act
+            const res = await buildApp().request('/dashboard');
+            const body = await res.json();
+
+            // Assert
+            expect(body.data.plan).toEqual({
+                slug: 'basic',
+                name: 'Basic',
+                status: 'active',
+                subscriptionStatus: 'ACTIVE',
+                serviceEndsAt: null,
+                isTrial: false
+            });
+        });
+
+        it.each([
+            ['ACTIVE', 'ACTIVE', 'active'],
+            ['GRACE_PERIOD', 'GRACE_PERIOD', 'past_due'],
+            ['SUSPENDED', 'SUSPENDED', 'past_due'],
+            ['CANCEL_SCHEDULED', 'CANCEL_SCHEDULED', 'cancelled'],
+            ['PAUSED', 'PAUSED', 'cancelled'],
+            ['CHARGE_DECLINED', 'CHARGE_DECLINED', 'past_due'],
+            ['PENDING_AUTHORIZATION', 'PENDING_AUTHORIZATION', 'past_due']
+        ])('returns the exact status %s without collapsing it', async (status, expected, coarse) => {
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [principal({ status })],
+                deferredCourtesies: []
+            });
+            const body = await (await buildApp().request('/dashboard')).json();
+            expect(body.data.plan.subscriptionStatus).toBe(expected);
+            expect(body.data.plan.status).toBe(coarse);
+        });
+
+        it('never lets an older declined row shadow a live subscription in the same vertical (HOS-2553)', async () => {
+            // Arrange: oldest first, as the reader returns them
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [
+                    principal({ id: 'old-decline', status: 'CHARGE_DECLINED' }),
+                    principal({ id: 'paying', status: 'ACTIVE' })
+                ],
+                deferredCourtesies: []
+            });
+
+            // Act
+            const body = await (await buildApp().request('/dashboard')).json();
+
+            // Assert
+            expect(body.data.plan.subscriptionStatus).toBe('ACTIVE');
+            expect(body.data.plan.status).toBe('active');
+        });
+
+        it('asks the reader for the unsettled statuses so they never read as no subscription (HOS-2553)', async () => {
+            await buildApp().request('/dashboard');
+            expect(readOwnPlanStateMock).toHaveBeenCalledWith(
+                expect.objectContaining({ includeUnsettled: true })
+            );
+        });
+
+        it('returns the end of service for a scheduled cancellation', async () => {
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [
+                    principal({
+                        status: 'CANCEL_SCHEDULED',
+                        serviceEndsAt: new Date('2026-12-31T00:00:00.000Z')
+                    })
+                ],
+                deferredCourtesies: []
+            });
+            const body = await (await buildApp().request('/dashboard')).json();
+            expect(body.data.plan.serviceEndsAt).toBe('2026-12-31T00:00:00.000Z');
+        });
+
+        it('degrades to plan null when the status is not one the card can show', async () => {
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [principal({ status: 'ABANDONED' })],
+                deferredCourtesies: []
+            });
+            const body = await (await buildApp().request('/dashboard')).json();
+            expect(body.data.plan).toBeNull();
+        });
+
+        it('prefers the accommodation principal over another vertical', async () => {
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [
+                    principal({ id: 'v', vertical: 'venue', plan: { slug: 'v', name: 'Venue' } }),
+                    principal({})
+                ],
+                deferredCourtesies: []
+            });
+            const body = await (await buildApp().request('/dashboard')).json();
+            expect(body.data.plan.slug).toBe('basic');
+        });
+
+        it('maps GRACE_PERIOD to past_due', async () => {
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [principal({ status: 'GRACE_PERIOD' })],
+                deferredCourtesies: []
+            });
+            const body = await (await buildApp().request('/dashboard')).json();
+            expect(body.data.plan.status).toBe('past_due');
+        });
+
+        it('returns plan null when there is no live principal', async () => {
+            const body = await (await buildApp().request('/dashboard')).json();
+            expect(body.data.plan).toBeNull();
+        });
+
+        it('degrades to plan null (not 500) when the plan read throws', async () => {
+            readOwnPlanStateMock.mockRejectedValue(new Error('db down'));
+            const res = await buildApp().request('/dashboard');
+            const body = await res.json();
+            expect(res.status).toBe(200);
+            expect(body.data.plan).toBeNull();
+            expect(body.data.planUnavailable).toBe(true);
+        });
+
+        it('keeps planUnavailable false when the read succeeds, with or without a plan', async () => {
+            const none = await (await buildApp().request('/dashboard')).json();
+            expect(none.data.plan).toBeNull();
+            expect(none.data.planUnavailable).toBe(false);
+
+            readOwnPlanStateMock.mockResolvedValue({
+                subscriptions: [principal({})],
+                deferredCourtesies: []
+            });
+            const some = await (await buildApp().request('/dashboard')).json();
+            expect(some.data.planUnavailable).toBe(false);
         });
     });
 

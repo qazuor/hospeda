@@ -1,18 +1,20 @@
 ---
 /**
  * @file nosotros/index.astro
- * @description About us page with hero, mission, values, and regional section.
+ * @description About us page with hero, founding story, mission, vision, values, regional block and CTA.
  * @route /{lang}/nosotros/
  * @rendering SSR + Cloudflare cache (HOS-74 — see [lang]/index.astro)
  */
 
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import GradientButton from '@/components/shared/ui/GradientButton.astro';
 import AboutPageJsonLd from '@/components/seo/AboutPageJsonLd.astro';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
-import { LocationIcon, TreeIcon, UsersIcon } from '@repo/icons';
+import { CheckIcon, EyeIcon, LocationIcon, TreeIcon, UsersIcon } from '@repo/icons';
 
 import { CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
@@ -46,6 +48,32 @@ const heroHeading = splitLastWord(t('about.hero.title'));
 const regionHeading = splitLastWord(t('about.region.title'));
 const ctaHeading = splitLastWord(t('about.cta.title'));
 
+/** Public site of the founder, linked from the story. External, opens normally. */
+const FOUNDER_URL = 'https://qazuor.com';
+
+/**
+ * Story keys are listed literally so the i18n key guard can resolve them.
+ * The third-level list under «Hoy» is nested inside its parent item.
+ */
+const storyItems = [
+	t('about.story.list.item1'),
+	t('about.story.list.item2'),
+	t('about.story.list.item3')
+];
+const storyTodayItems = [
+	t('about.story.list.today.item1'),
+	t('about.story.list.today.item2'),
+	t('about.story.list.today.item3')
+];
+
+const regionItems = [
+	{ key: 'termas', label: t('about.region.items.termas.label'), text: t('about.region.items.termas.text') },
+	{ key: 'riverBeaches', label: t('about.region.items.riverBeaches.label'), text: t('about.region.items.riverBeaches.text') },
+	{ key: 'carnivals', label: t('about.region.items.carnivals.label'), text: t('about.region.items.carnivals.text') },
+	{ key: 'nature', label: t('about.region.items.nature.label'), text: t('about.region.items.nature.text') },
+	{ key: 'history', label: t('about.region.items.history.label'), text: t('about.region.items.history.text') }
+] as const;
+
 const aboutTitle = t('about.title');
 const aboutDescription = t('about.description');
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://hospeda.com.ar').href;
@@ -70,6 +98,7 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 	/>
 	<!-- Hero -->
 	<section class="about-hero section section--warm">
+        <Breadcrumbs locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'about' }) }]} />
 		<div class="about-hero__decoratives" aria-hidden="true">
 			<div class="about-hero__blob"></div>
 			<svg
@@ -118,8 +147,35 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 		</div>
 	</section>
 
+	<!-- Story -->
+	<section class="about-story section" data-testid="about-story">
+		<div class="about-story__container">
+			<h2 class="about-story__title" data-reveal="up">{t('about.story.title')}</h2>
+			<div class="about-story__body" data-reveal="up">
+				<p>{t('about.story.paragraph1')}</p>
+				<p>
+					<a class="about-story__link" href={FOUNDER_URL} rel="noopener">{t('about.story.founder.name')}</a>{t('about.story.founder.rest')}
+				</p>
+				<p>{t('about.story.paragraph3')}</p>
+				<h3 class="about-story__list-title">{t('about.story.list.title')}</h3>
+				<ul class="about-story__list">
+					<li>{storyItems[0]}</li>
+					<li>{storyItems[1]}</li>
+					<li>{storyItems[2]}</li>
+					<li>
+						{t('about.story.list.today.title')}
+						<ul class="about-story__sublist">
+							{storyTodayItems.map((item) => <li>{item}</li>)}
+						</ul>
+					</li>
+				</ul>
+				<p class="about-story__closing">{t('about.story.closing')}</p>
+			</div>
+		</div>
+	</section>
+
 	<!-- Mission -->
-	<section class="about-mission section">
+	<section class="about-mission section section--warm">
 		<svg
 			class="about-mission__wave"
 			viewBox="0 0 800 60"
@@ -141,6 +197,15 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 			<p class="about-mission__text" data-reveal="up">
 				{t('about.mission.text')}
 			</p>
+		</div>
+	</section>
+
+	<!-- Vision -->
+	<section class="about-vision section" data-testid="about-vision">
+		<div class="about-vision__container">
+			<p class="about-vision__tagline" data-reveal="up">{t('about.vision.tagline')}</p>
+			<h2 class="about-vision__title" data-reveal="up">{t('about.vision.title')}</h2>
+			<p class="about-vision__text" data-reveal="up">{t('about.vision.text')}</p>
 		</div>
 	</section>
 
@@ -174,11 +239,12 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 					/>
 				</svg>
 				{[
-					{ titleKey: 'about.values.transparency.title', descKey: 'about.values.transparency.desc' },
-					{ titleKey: 'about.values.simplicity.title', descKey: 'about.values.simplicity.desc' },
-					{ titleKey: 'about.values.community.title', descKey: 'about.values.community.desc' },
+					{ Icon: EyeIcon, titleKey: 'about.values.transparency.title', descKey: 'about.values.transparency.desc' },
+					{ Icon: CheckIcon, titleKey: 'about.values.simplicity.title', descKey: 'about.values.simplicity.desc' },
+					{ Icon: UsersIcon, titleKey: 'about.values.community.title', descKey: 'about.values.community.desc' },
 				].map((value, i) => (
 					<div class="about-values__card" data-reveal="up" data-stagger-index={Math.min(i, 6)} data-stagger-step="100">
+						<value.Icon size="md" aria-hidden="true" />
 						<h3 class="about-values__card-title">{t(value.titleKey)}</h3>
 						<p class="about-values__card-desc">{t(value.descKey)}</p>
 					</div>
@@ -234,9 +300,20 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 					</svg>
 				</span>
 			</h2>
-			<p class="about-region__text">
-				{t('about.region.text')}
-			</p>
+			<p class="about-region__text">{t('about.region.intro')}</p>
+			<ul class="about-region__list">
+				{regionItems.map((item) => (
+					<li class="about-region__item" data-region-item={item.key}>
+						<strong>{item.label}:</strong> {item.text}
+					</li>
+				))}
+			</ul>
+			<GradientButton
+				href={buildUrl({ locale, path: 'destinos' })}
+				label={t('about.region.cta')}
+				variant="outline-primary"
+				icon="true"
+			/>
 		</div>
 	</section>
 
@@ -286,7 +363,7 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 				</span>
 			</h2>
 			<GradientButton
-				href={buildUrl({ locale, path: 'alojamientos' })}
+				href={buildUrl({ locale, path: '' })}
 				label={t('about.cta.button')}
 				variant="accent"
 				icon="true"
@@ -297,7 +374,9 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 
 <style>
 	.about-hero__container,
+	.about-story__container,
 	.about-mission__container,
+	.about-vision__container,
 	.about-values__container,
 	.about-region__container,
 	.about-cta__container {
@@ -309,6 +388,7 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 
 	.about-hero__tagline,
 	.about-mission__tagline,
+	.about-vision__tagline,
 	.about-values__tagline,
 	.about-region__tagline,
 	.about-cta__tagline {
@@ -320,7 +400,9 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 	}
 
 	.about-hero__title,
+	.about-story__title,
 	.about-mission__title,
+	.about-vision__title,
 	.about-values__title,
 	.about-region__title,
 	.about-cta__title {
@@ -333,6 +415,7 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 
 	.about-hero__subtitle,
 	.about-mission__text,
+	.about-vision__text,
 	.about-region__text {
 		font-family: var(--font-sans);
 		font-size: var(--text-body-lg);
@@ -379,10 +462,84 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 		}
 	}
 
+	/* Story: left-aligned long-form column */
+	.about-story__container {
+		max-width: 70ch;
+		text-align: left;
+	}
+
+	.about-story__title {
+		text-align: center;
+	}
+
+	.about-story__body {
+		font-family: var(--font-sans);
+		font-size: var(--text-body-lg);
+		color: var(--core-muted-foreground);
+		line-height: 1.7;
+	}
+
+	.about-story__body p {
+		margin: 0 0 var(--space-4);
+	}
+
+	.about-story__link {
+		color: var(--brand-primary);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.about-story__list-title {
+		font-family: var(--font-heading);
+		font-weight: 600;
+		font-size: var(--text-lg);
+		color: var(--core-foreground);
+		margin: var(--space-6) 0 var(--space-3);
+	}
+
+	.about-story__list,
+	.about-story__sublist,
+	.about-region__list {
+		margin: 0 0 var(--space-4);
+		padding-left: var(--space-6);
+	}
+
+	.about-story__list li,
+	.about-story__sublist li {
+		margin-bottom: var(--space-2);
+	}
+
+	.about-story__closing {
+		font-weight: 600;
+		color: var(--core-foreground);
+	}
+
+	/* Region: bullet list + destinations button */
+	.about-region__list {
+		max-width: 65ch;
+		margin: var(--space-6) auto;
+		text-align: left;
+		font-family: var(--font-sans);
+		font-size: var(--text-body-lg);
+		color: var(--core-muted-foreground);
+		line-height: 1.7;
+	}
+
+	.about-region__item {
+		margin-bottom: var(--space-3);
+	}
+
+	.about-region__item strong {
+		color: var(--core-foreground);
+	}
+
 	/* ─── Decoratives ───────────────────────────────────────────────────── */
 
 	.about-hero,
+	.about-story,
 	.about-mission,
+	.about-vision,
 	.about-values,
 	.about-region,
 	.about-cta {
@@ -401,7 +558,9 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 	}
 
 	.about-hero__container,
+	.about-story__container,
 	.about-mission__container,
+	.about-vision__container,
 	.about-values__container,
 	.about-region__container,
 	.about-cta__container {
@@ -566,12 +725,12 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 
 	.about-region__river {
 		position: absolute;
-		bottom: 18%;
+		bottom: 0;
 		left: -3%;
 		width: 106%;
 		height: 80px;
 		color: var(--brand-primary);
-		opacity: 0.4;
+		opacity: 0.15;
 		pointer-events: none;
 	}
 
@@ -581,8 +740,8 @@ const inLanguageMap: Record<SupportedLocale, string> = {
 		background-color: var(--brand-primary-a25);
 	}
 	.about-region__bubble--1 {
-		top: 25%;
-		right: 12%;
+		top: 12%;
+		right: 5%;
 		width: 14px;
 		height: 14px;
 	}

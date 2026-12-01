@@ -14,7 +14,10 @@ import {
 import { resetFavoritesStore } from '../../../../src/store/favorites-store';
 
 vi.mock('../../../../src/lib/i18n', () => ({
-    createT: (_locale: string) => (key: string, fallback?: string) => fallback ?? key
+    createTranslations: () => ({
+        t: (key: string, fallback?: string) => fallback ?? key,
+        tPlural: (key: string) => key
+    })
 }));
 vi.mock('../../../../src/lib/cn', () => ({
     cn: (...c: (string | undefined | false | null)[]) => c.filter(Boolean).join(' ')
@@ -26,7 +29,7 @@ vi.mock('../../../../src/components/auth/AuthRequiredPopover.client', () => ({
     AuthRequiredPopover: () => <div data-testid="auth-required-popover" />
 }));
 vi.mock('@repo/icons', () => ({ FavoriteIcon: () => <svg aria-hidden="true" /> }));
-vi.mock('../../../../src/lib/analytics/posthog-client', () => ({ trackEvent: vi.fn() }));
+vi.mock('../../../../src/lib/analytics/umami-client', () => ({ trackEvent: vi.fn() }));
 vi.mock('../../../../src/components/shared/favorite/user-collections-cache', () => ({
     getUserCollections: () => Promise.resolve([])
 }));

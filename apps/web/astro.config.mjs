@@ -6,6 +6,7 @@ import sentry from '@sentry/astro';
 import { defineConfig } from 'astro/config';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { cspSoftNavHashes } from './integrations/csp-soft-nav-hashes/index.ts';
+import { zodJitlessClientPlugin } from './integrations/zod-jitless/index.ts';
 import { validateWebEnv } from './src/env.ts';
 import { ALLOWED_REMOTE_HOSTS } from './src/lib/media.ts';
 import {
@@ -98,16 +99,18 @@ export default defineConfig({
         host: process.env.HOST || undefined
     },
     build: {
-        // GAP-30-01 root cause: Astro's default 'auto' inlines small
-        // component stylesheets as <style nonce="..."> in the HTML. The
-        // nonce is generated per-request, but `<ClientRouter />` soft
-        // navigation swaps the DOM without a real top-level navigation, so
-        // the browser's already-active CSP (pinned to the nonce from the
-        // ORIGINAL page load) rejects every inlined <style> the swap-in
-        // page carries. Forcing all stylesheets to external hashed files
-        // routes them through `style-src 'self'` instead of the nonce
-        // source, which is unaffected by the frozen-nonce/soft-nav gap.
-        inlineStylesheets: 'never'
+        // GAP-30-01 history: Astro's 'auto' used to inline small stylesheets as
+        // <style nonce="...">, and `<ClientRouter />` soft navigation then hit
+        // a frozen nonce (the CSP stays pinned to the ORIGIN page). That
+        // problem no longer applies: the CSP has been hash-based since
+        // HOS-369 (no nonce anywhere), and `style-src` is `'unsafe-inline'`
+        // in every environment since HOS-2576, so inlined <style> blocks
+        // from a swapped-in page are always allowed.
+        // 'auto' (small sheets only) rather than 'always': measured under
+        // HOS-2576, 'always' made FCP about 100 ms worse and added 29 KB
+        // gzip to every page, while 'auto' cut render-blocking sheets on the
+        // home page from 13 to 6 (LCP -227 ms, FCP -102 ms, HTML +2 KB gzip).
+        inlineStylesheets: 'auto'
     },
     image: {
         // Decorator around the built-in sharp service. It changes NO encoding
@@ -188,6 +191,11 @@ export default defineConfig({
                     });
                 }
             },
+            // HOS-2558: Zod `jitless` in every browser bundle, set inside Zod's
+            // core module so no import order can beat it. Client-only; also
+            // registered in `optimizeDeps.rolldownOptions` below for dev. See
+            // integrations/zod-jitless/index.ts.
+            zodJitlessClientPlugin(),
             // Force `@repo/icons` to resolve to its package SOURCE (per-file
             // icon wrappers under packages/icons/src), NOT the prebuilt
             // `dist/index.js` tsup barrel.
@@ -241,6 +249,10 @@ export default defineConfig({
                 '@repo/logger': resolve(rootDir, 'packages/logger/src'),
                 '@repo/i18n': resolve(rootDir, 'packages/i18n/src'),
                 '@repo/schemas': resolve(rootDir, 'packages/schemas/src'),
+                // HOS-2410: the help center reads the help index and the portal
+                // route map from source, like the packages above.
+                '@repo/help': resolve(rootDir, 'packages/help/src'),
+                '@repo/portal-routes': resolve(rootDir, 'packages/portal-routes/src'),
                 '@repo/service-core': resolve(rootDir, 'packages/service-core/src')
             }
         },
@@ -270,7 +282,12 @@ export default defineConfig({
             // matches the specifier as written, so the bare package name leaves
             // every `/web` import unbundled (measured: it stayed at ~485
             // requests until the subpath was listed here).
-            include: ['@repo/schemas', '@repo/icons', '@repo/i18n/web']
+            include: ['@repo/schemas', '@repo/icons', '@repo/i18n/web'],
+            // The dev server serves Zod from this pre-bundle, which never runs
+            // `vite.plugins`; the jitless patch has to be applied here too (HOS-2558).
+            rolldownOptions: {
+                plugins: [zodJitlessClientPlugin()]
+            }
         },
         ssr: {
             // `sanitize-html` is CommonJS but depends on `htmlparser2@12`, which is

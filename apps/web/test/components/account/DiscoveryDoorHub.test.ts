@@ -9,11 +9,11 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { ACCOUNT_DISCOVERY_DOORS } from '../../../src/config/discovery-doors';
-import { isVisibleByRoles, resolveDoorOptionState } from '../../../src/lib/nav-gating';
+import { isVisibleByPermissions, resolveDoorOptionState } from '../../../src/lib/nav-gating';
 
 const source = readFileSync(
     resolve(__dirname, '../../../src/components/account/DiscoveryDoorHub.astro'),
@@ -21,9 +21,9 @@ const source = readFileSync(
 );
 
 describe('DiscoveryDoorHub.astro — wiring', () => {
-    it('resolves per-option state via resolveDoorOptionState + isVisibleByRoles (HOS-131 D-4, server-side role approximation)', () => {
+    it('resolves per-option state using effective permissions', () => {
         expect(source).toContain(
-            "import { isVisibleByRoles, resolveDoorOptionState } from '@/lib/nav-gating';"
+            "import { isVisibleByPermissions, resolveDoorOptionState } from '@/lib/nav-gating';"
         );
         expect(source).toContain(
             'resolveDoorOptionState({ option, visibility, acquiredOptionIds })'
@@ -57,13 +57,30 @@ describe('DiscoveryDoorHub.astro — wiring', () => {
         expect(source).toContain("t('account.doors.common.comingSoonBadge')");
     });
 
-    it('renders the acquired badge with a legible foreground token, not the brand-tertiary SURFACE token (WCAG AA — HOS-134)', () => {
-        const badgeBlock = source.slice(
-            source.indexOf('.door-hub__acquired-badge'),
-            source.indexOf('.door-hub__coming-soon-badge')
+    it('renders the badges as kit StatusPills and the buttons as kit LinkButtons (HOS-2501)', () => {
+        expect(source).toContain(
+            "import { LinkButton, StatusPill } from '@/components/account/ui';"
         );
-        expect(badgeBlock).toContain('color: var(--core-muted-foreground)');
-        expect(badgeBlock).not.toContain('color: var(--brand-tertiary');
+        expect(source).toContain('<StatusPill tone="success">');
+        expect(source).toContain('<StatusPill tone="neutral">');
+        expect(source).not.toContain('GradientButton');
+    });
+
+    it('uses the accent button variant only for the acquire CTA (upsell), secondary otherwise', () => {
+        const unacquiredBranch = source.slice(source.indexOf("state === 'unacquired'"));
+        expect(unacquiredBranch).toContain('variant="accent"');
+        const acquiredBranch = source.slice(
+            source.indexOf("state === 'acquired'"),
+            source.indexOf("state === 'comingSoon'")
+        );
+        expect(acquiredBranch).not.toContain('variant="accent"');
+    });
+
+    it('carries no color literal, font size or legacy breakpoint in its styles (AC-8)', () => {
+        const styles = source.slice(source.indexOf('<style>'));
+        expect(styles).not.toMatch(/oklch|#[0-9a-fA-F]{3,8}\b/);
+        expect(styles).not.toMatch(/font-size|max-width:|min-width: 768px/);
+        expect(styles).toContain('@media (min-width: 48rem)');
     });
 
     it('reads the comingSoon CTA label from option.ctaI18nKey, not a hardcoded key (avoids drift with the config)', () => {
@@ -98,13 +115,14 @@ describe('DiscoveryDoorHub — per-option state resolution (engine integration)'
         expect(
             resolveDoorOptionState({
                 option: accommodation,
-                visibility: (node) => isVisibleByRoles(node, [RoleEnum.HOST])
+                visibility: (node) =>
+                    isVisibleByPermissions(node, [PermissionEnum.ACCOMMODATION_CREATE])
             })
         ).toBe('acquired');
         expect(
             resolveDoorOptionState({
                 option: accommodation,
-                visibility: (node) => isVisibleByRoles(node, [RoleEnum.USER])
+                visibility: (node) => isVisibleByPermissions(node, [])
             })
         ).toBe('unacquired');
     });
@@ -118,25 +136,27 @@ describe('DiscoveryDoorHub — per-option state resolution (engine integration)'
         expect(
             resolveDoorOptionState({
                 option: venue,
-                visibility: (node) => isVisibleByRoles(node, [RoleEnum.VENUE_OWNER])
+                visibility: (node) => isVisibleByPermissions(node, [PermissionEnum.VENUE_EDIT_OWN])
             })
         ).toBe('acquired');
         expect(
             resolveDoorOptionState({
                 option: experience,
-                visibility: (node) => isVisibleByRoles(node, [RoleEnum.VENUE_OWNER])
+                visibility: (node) => isVisibleByPermissions(node, [PermissionEnum.VENUE_EDIT_OWN])
             })
         ).toBe('unacquired');
         expect(
             resolveDoorOptionState({
                 option: experience,
-                visibility: (node) => isVisibleByRoles(node, [RoleEnum.EXPERIENCE_OWNER])
+                visibility: (node) =>
+                    isVisibleByPermissions(node, [PermissionEnum.EXPERIENCE_EDIT_OWN])
             })
         ).toBe('acquired');
         expect(
             resolveDoorOptionState({
                 option: venue,
-                visibility: (node) => isVisibleByRoles(node, [RoleEnum.EXPERIENCE_OWNER])
+                visibility: (node) =>
+                    isVisibleByPermissions(node, [PermissionEnum.EXPERIENCE_EDIT_OWN])
             })
         ).toBe('unacquired');
     });
@@ -148,7 +168,8 @@ describe('DiscoveryDoorHub — per-option state resolution (engine integration)'
             expect(
                 resolveDoorOptionState({
                     option,
-                    visibility: (node) => isVisibleByRoles(node, [RoleEnum.ADMIN])
+                    visibility: (node) =>
+                        isVisibleByPermissions(node, Object.values(PermissionEnum))
                 })
             ).toBe('unacquired');
         }
@@ -165,13 +186,17 @@ describe('DiscoveryDoorHub — per-option state resolution (engine integration)'
             expect(
                 resolveDoorOptionState({
                     option: editorOption,
-                    visibility: (node) => isVisibleByRoles(node, [RoleEnum.EDITOR])
+                    visibility: (node) =>
+                        isVisibleByPermissions(node, [
+                            PermissionEnum.POST_CREATE,
+                            PermissionEnum.EVENT_CREATE
+                        ])
                 })
             ).toBe('acquired');
             expect(
                 resolveDoorOptionState({
                     option: editorOption,
-                    visibility: (node) => isVisibleByRoles(node, [RoleEnum.USER])
+                    visibility: (node) => isVisibleByPermissions(node, [])
                 })
             ).toBe('unacquired');
         });
@@ -182,7 +207,8 @@ describe('DiscoveryDoorHub — per-option state resolution (engine integration)'
             expect(
                 resolveDoorOptionState({
                     option,
-                    visibility: (node) => isVisibleByRoles(node, [RoleEnum.ADMIN])
+                    visibility: (node) =>
+                        isVisibleByPermissions(node, Object.values(PermissionEnum))
                 })
             ).toBe('acquired');
         }
@@ -209,7 +235,7 @@ describe('DiscoveryDoorHub — acquiredOptionIds override (engine integration)',
         expect(
             resolveDoorOptionState({
                 option: serviceProvider,
-                visibility: (node) => isVisibleByRoles(node, null),
+                visibility: (node) => isVisibleByPermissions(node, []),
                 acquiredOptionIds: ['serviceProvider']
             })
         ).toBe('acquired');
@@ -223,7 +249,7 @@ describe('DiscoveryDoorHub — acquiredOptionIds override (engine integration)',
         expect(
             resolveDoorOptionState({
                 option: serviceProvider,
-                visibility: (node) => isVisibleByRoles(node, [RoleEnum.ADMIN])
+                visibility: (node) => isVisibleByPermissions(node, Object.values(PermissionEnum))
             })
         ).toBe('unacquired');
     });

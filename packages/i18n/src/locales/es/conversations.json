@@ -69,6 +69,7 @@
     },
     "form": {
         "charCount": "{current}/{max} caracteres",
+        "missingFields": "Completá estos campos: {fields}.",
         "email": "Email",
         "emailPlaceholder": "tu@email.com",
         "message": "Mensaje",
@@ -104,6 +105,8 @@
         }
     },
     "inbox": {
+        "guestSubtitle": "Seguí tus conversaciones con los anfitriones y consultá sus respuestas.",
+        "ownerSubtitle": "Revisá las consultas de tus huéspedes y respondé sobre tus alojamientos.",
         "accommodation": "Alojamiento",
         "guest": "Huésped",
         "guestInboxTitle": "Mis consultas",
@@ -113,7 +116,16 @@
         "ownerInboxTitle": "Mensajes de huéspedes",
         "status": "Estado",
         "title": "Bandeja de entrada",
-        "unreadCount": "{count} sin leer"
+        "unreadCount": "{count} sin leer",
+        "loadError": {
+            "title": "No pudimos cargar tus consultas",
+            "body": "Hubo un problema al leer tu bandeja. Tus consultas siguen ahí: probá de nuevo en un momento.",
+            "retry": "Reintentar"
+        },
+        "sectionTitle": "Conversaciones",
+        "guestListLabel": "Tus consultas",
+        "ownerListLabel": "Conversaciones con huéspedes",
+        "noActivity": "Sin mensajes todavía"
     },
     "senderLabels": {
         "guest": "Huésped",
@@ -124,7 +136,7 @@
         "conversationBlocked": "Conversación bloqueada.",
         "conversationClosed": "Conversación cerrada.",
         "messageSent": "Tu mensaje fue enviado correctamente.",
-        "verificationSent": "Te enviamos un email de verificación. Revisá tu casilla."
+        "verificationSent": "Te enviamos un email de verificación. Revisá tu casilla. Tu mensaje le llega al anfitrión recién cuando confirmes tu email."
     },
     "status": {
         "blocked": "Bloqueada",
@@ -145,9 +157,30 @@
         "sending": "Enviando…",
         "systemMessage": "Mensaje del sistema",
         "title": "Conversación con {senderName}",
+        "inquiry": {
+            "label": "Datos de la consulta",
+            "from": "Desde el {{date}}",
+            "until": "Hasta el {{date}}",
+            "guests_one": "{{count}} huésped",
+            "guests_other": "{{count}} huéspedes"
+        },
         "listingAvailability": {
             "gone": "Esta ficha ya no existe.",
             "notPublished": "Por ahora no podés mandar mensajes sobre esta ficha."
+        },
+        "sectionTitle": "Mensajes",
+        "backToOwnerInbox": "Volver a mensajes de huéspedes",
+        "loadError": {
+            "title": "No pudimos cargar la conversación",
+            "body": "Hubo un problema al leer los mensajes. Probá de nuevo en un momento."
+        },
+        "empty": {
+            "title": "Todavía no hay mensajes",
+            "body": "Cuando haya mensajes en esta conversación, los vas a ver acá."
         }
+    },
+    "ownerLocked": {
+        "feature": "Mensajes de huéspedes",
+        "description": "Esta bandeja recibe las consultas sobre los alojamientos que publicás. Se habilita cuando tu cuenta es de anfitrión."
     }
 }

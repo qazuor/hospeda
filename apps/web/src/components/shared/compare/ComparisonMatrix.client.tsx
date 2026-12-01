@@ -40,18 +40,18 @@ import type { AccommodationCardData } from '@/data/types';
 import { useCompareGuard } from '@/hooks/useCompareGuard';
 import { protectedAccommodationsApi } from '@/lib/api/endpoints-protected';
 import { toAccommodationCardProps } from '@/lib/api/transforms';
+import { resolvePlanGateMessage } from '@/lib/billing/plan-name-list';
 import { cn } from '@/lib/cn';
 import { getAccommodationTypeLabel } from '@/lib/colors';
 import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { MIN_TO_COMPARE } from '@/store/compare-limits';
 import { useCompareStore } from '@/store/compare-store';
+import { ComparisonEmpty, type ComparisonSuggestion } from './ComparisonEmpty';
 import styles from './ComparisonMatrix.module.css';
 import { computeBestValue } from './computeBestValue';
-
-/** Minimum number of accommodations required to render a comparison. */
-const MIN_TO_COMPARE = 2;
 
 /** Why a comparison request failed, mapped to user-facing messaging. */
 type CompareErrorReason = 'upsell' | 'limit' | 'generic';
@@ -67,6 +67,14 @@ type MatrixStatus =
 export interface ComparisonMatrixProps {
     /** Locale for labels, formatting and links. Defaults to `es`. */
     readonly locale?: SupportedLocale;
+    /**
+     * HOS-2554: catalog names of the plans that carry this feature, read server-side and
+     * handed down (the catalog reader is server-only). Empty when it could not be read.
+     */
+    readonly gatePlanNames?: readonly string[];
+    readonly planName?: string | null;
+    readonly planCapacity?: number;
+    readonly suggestions?: readonly ComparisonSuggestion[];
 }
 
 /** A single comparable attribute row rendered by the matrix. */
@@ -139,12 +147,18 @@ function classifyError(error: {
  * @param props - {@link ComparisonMatrixProps}
  * @returns The matrix, or an empty / loading / error panel.
  */
-export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({ locale = 'es' }) => {
+export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({
+    locale = 'es',
+    gatePlanNames = [],
+    planName,
+    planCapacity,
+    suggestions = []
+}) => {
     const { t, tPlural } = createTranslations(locale);
     const { ids } = useCompareStore();
     // Needed only to interpolate the per-plan cap into the limit-reached
     // message below — the matrix itself still renders from `useCompareStore`.
-    const { maxItems } = useCompareGuard();
+    const { maxItems, canCompare, isLoading } = useCompareGuard();
 
     const [status, setStatus] = useState<MatrixStatus>(
         ids.length >= MIN_TO_COMPARE ? { kind: 'loading' } : { kind: 'empty' }
@@ -197,32 +211,19 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({ locale = 'es' }) =
         };
     }, [ids, locale, retry]);
 
-    const listingHref = `/${locale}/alojamientos/`;
     // Compare is a tourist feature → tourist plans page, not owner plans (BETA-200).
     const pricingHref = `/${locale}/${PRICING_PAGE_PATH_BY_AUDIENCE.tourist}/`;
 
     if (status.kind === 'empty') {
         return (
-            <div className={styles.panel}>
-                <h2 className={styles.panelTitle}>
-                    {t(
-                        'accommodations.comparison.empty.title',
-                        'No hay alojamientos para comparar'
-                    )}
-                </h2>
-                <p className={styles.panelMessage}>
-                    {t(
-                        'accommodations.comparison.empty.message',
-                        'Agregá alojamientos desde el listado para verlos lado a lado.'
-                    )}
-                </p>
-                <a
-                    href={listingHref}
-                    className={styles.panelCta}
-                >
-                    {t('accommodations.comparison.empty.cta', 'Explorar alojamientos')}
-                </a>
-            </div>
+            <ComparisonEmpty
+                locale={locale}
+                planName={planName}
+                planCapacity={planCapacity}
+                canCompare={canCompare}
+                isLoading={isLoading}
+                suggestions={suggestions.filter(({ id }) => !ids.includes(id))}
+            />
         );
     }
 
@@ -246,10 +247,13 @@ export const ComparisonMatrix: FC<ComparisonMatrixProps> = ({ locale = 'es' }) =
               ? t('accommodations.comparison.limit.title', 'Llegaste al máximo')
               : t('accommodations.comparison.error.title', 'No pudimos cargar la comparación');
         const message = isUpsell
-            ? t(
-                  'accommodations.comparison.upsell.message',
-                  'Comparar alojamientos está disponible en los planes Plus y VIP.'
-              )
+            ? resolvePlanGateMessage({
+                  keyBase: 'accommodations.comparison.upsell.message',
+                  locale,
+                  noPlansFallback: 'Comparar alojamientos no está incluido en tu plan actual.',
+                  planNames: gatePlanNames,
+                  t
+              })
             : isLimit
               ? tPlural('accommodations.comparison.limit.message', maxItems, { max: maxItems })
               : t(

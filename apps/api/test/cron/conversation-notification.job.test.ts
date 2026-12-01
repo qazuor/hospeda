@@ -106,7 +106,8 @@ vi.mock('@repo/email', () => ({
     sendEmail: mockSendEmail
 }));
 
-vi.mock('@repo/notifications', () => ({
+vi.mock('@repo/notifications', async () => ({
+    ...(await import('../../../../packages/notifications/src/templates/conversation/subjects.ts')),
     ConversationNewMessage: vi.fn().mockReturnValue({ type: 'mock-email-template' }),
     ConversationNewMessageAnon: vi.fn().mockReturnValue({ type: 'mock-email-anon-template' })
 }));
@@ -605,7 +606,12 @@ describe('Conversation Notification Cron Job', () => {
 
             expect(mockSendEmail).toHaveBeenCalledTimes(1);
             expect(mockSendEmail.mock.calls[0]?.[0]).toMatchObject({
-                to: 'owner-b@example.com'
+                to: 'owner-b@example.com',
+                // HOS-2359: a registered recipient gets the `new-message` key
+                attribution: {
+                    medium: 'transactional',
+                    templateKey: 'conversation.new-message'
+                }
             });
             expect(result.processed).toBe(1);
             expect(result.errors).toBe(0);

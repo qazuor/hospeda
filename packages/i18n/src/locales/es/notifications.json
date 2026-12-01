@@ -15,5 +15,53 @@
             "cta": "Ver alojamiento",
             "manageAlerts": "Administrar mis alertas"
         }
+    },
+    "partnerApplication": {
+        "claimNotice": {
+            "subject": "Reclamá el Partner {{partnerName}} en Hospeda",
+            "preview": "Aprobamos la postulación de {{partnerName}}",
+            "heading": "Aprobamos la postulación de {{partnerName}}",
+            "body": "Para administrarlo, abrí el link de abajo e iniciá sesión con la cuenta de este correo. Esa cuenta queda como dueña del Partner.",
+            "singleUse": "El link es personal y sirve una sola vez. Si te mandamos otro antes, ese ya no funciona. No lo reenvíes.",
+            "ignore": "Si no te postulaste como Partner de Hospeda, ignorá este correo.",
+            "cta": "Reclamar el Partner"
+        },
+        "claimNoticeDirect": {
+            "preview": "El equipo de Hospeda creó el Partner {{partnerName}}",
+            "heading": "El equipo de Hospeda creó el Partner {{partnerName}}",
+            "body": "Para administrarlo, reclamalo: abrí el link de abajo e iniciá sesión con la cuenta de este correo. Esa cuenta queda como dueña del Partner.",
+            "ignore": "Si no esperabas este correo, no hace falta que hagas nada."
+        },
+        "rejected": {
+            "subject": "Tu postulación como Partner de Hospeda",
+            "preview": "Revisamos tu postulación",
+            "heading": "Revisamos tu postulación",
+            "body": "Esta vez no la aprobamos.",
+            "reapply": "Podés volver a postularte a partir del {{date}}."
+        }
+    },
+    "manualInstallmentOpened": {
+        "subject": "Tenés una cuota para pagar en Hospeda",
+        "heading": "Tu cuota está lista para pagar",
+        "introFirst": "Ya configuramos tu suscripción de Partner. Este es el detalle de tu primera cuota.",
+        "introRenewal": "Se abrió la cuota de un nuevo período de tu suscripción de Partner.",
+        "cta": "Ver mi cuota"
+    },
+    "latePaymentRefunded": {
+        "subject": "Te devolvimos un pago que llegó tarde",
+        "heading": "Devolvimos tu pago",
+        "intro": "Recibimos tu pago de {{product}} cuando la compra ya se había cerrado, así que no activamos el complemento.",
+        "refunded": "Te devolvimos {{amount}}.",
+        "timing": "Según tu medio de pago, puede tardar unos días en verse reflejado.",
+        "closing": "Si todavía querés el complemento, podés volver a comprarlo desde tu cuenta."
+    },
+    "oneTimeAddonActivated": {
+        "subject": "Tu destaque está activo",
+        "heading": "Tu destaque está activo",
+        "intro": "Ya está activo {{product}} en {{listing}}.",
+        "introWithoutListing": "Ya está activo {{product}}.",
+        "endsAt": "Vence el {{date}}.",
+        "closing": "Podés ver tus complementos y su estado desde tu cuenta.",
+        "cta": "Ver mis complementos"
     }
 }

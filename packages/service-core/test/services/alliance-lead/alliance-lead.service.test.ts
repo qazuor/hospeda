@@ -7,7 +7,6 @@
 import { createHash } from 'node:crypto';
 import {
     HostTradeBenefitTypeEnum,
-    HostTradeCategoryEnum,
     PartnerTypeEnum,
     PermissionEnum,
     RoleEnum,
@@ -64,21 +63,18 @@ const authenticatedActor: Actor = {
 };
 
 const createInput = {
-    kind: 'partner' as const,
+    kind: 'sponsor' as const,
     contactName: 'Juan Pérez',
     email: 'juan@example.com',
     phone: '+5491112345678',
-    message:
-        'Nombre del negocio: Acme SA\nSitio web: https://acme.com\n\nMensaje:\nQuiero sumarme.',
-    // partnerType is required for kind='partner' since HOS-278 provisioning
-    // slice D (refineAllianceLeadKindFields) — without it, createLead's
-    // AllianceLeadSubmissionSchema.parse rejects every fixture below.
-    partnerType: PartnerTypeEnum.BUSINESS
+    message: 'Nombre del negocio: Acme SA\nSitio web: https://acme.com\n\nMensaje:\nQuiero sumarme.'
 };
 
 const mockLead = {
     id: LEAD_ID,
     ...createInput,
+    kind: 'partner' as const,
+    partnerType: PartnerTypeEnum.BUSINESS,
     status: 'pending' as string,
     adminNote: null,
     applicantUserId: null as string | null,
@@ -102,6 +98,7 @@ function makeLeadModel(lead: Record<string, unknown> = mockLead) {
         create: vi.fn().mockResolvedValue(lead),
         findAll: vi.fn().mockResolvedValue({ items: [lead], total: 1 }),
         findById: vi.fn().mockResolvedValue(lead),
+        findByIdForUpdate: vi.fn().mockResolvedValue(lead),
         update: vi.fn().mockResolvedValue({ ...lead, status: 'approved' })
     };
 }
@@ -162,7 +159,8 @@ function providerLead(overrides: Record<string, unknown> = {}) {
         kind: 'service_provider' as const,
         status: 'pending' as string,
         businessName: 'Plomería Acme',
-        category: HostTradeCategoryEnum.PLOMERIA,
+        category: null,
+        categorySlugs: ['plomeria'],
         destinationId: '00000000-0000-4000-a000-000000000030',
         benefitType: HostTradeBenefitTypeEnum.PERCENTAGE,
         benefitValue: 15,
@@ -180,7 +178,25 @@ function providerLead(overrides: Record<string, unknown> = {}) {
 function makeProvisioningHostTradeModel() {
     return {
         findOne: vi.fn().mockResolvedValue(null),
-        create: vi.fn().mockResolvedValue({ id: HOST_TRADE_ID })
+        create: vi.fn().mockResolvedValue({ id: HOST_TRADE_ID }),
+        replaceCategories: vi.fn().mockResolvedValue({ added: [], removed: [] })
+    };
+}
+
+/** Catalog model for provisioning: every requested slug resolves to an active category. */
+function makeActiveCategoryModel() {
+    return {
+        findActiveBySlugs: vi
+            .fn()
+            .mockResolvedValue([{ id: '00000000-0000-4000-a000-0000000000c1', slug: 'plomeria' }]),
+        findByIdsForShare: vi.fn().mockResolvedValue([
+            {
+                id: '00000000-0000-4000-a000-0000000000c1',
+                lifecycleState: 'ACTIVE',
+                deletedAt: null
+            }
+        ]),
+        findIdsInDeletedGroups: vi.fn().mockResolvedValue([])
     };
 }
 
@@ -197,16 +213,30 @@ beforeEach(() => {
 
 describe('AllianceLeadService', () => {
     describe('createLead', () => {
-        it('should create a lead and return it (no createdById set)', async () => {
+        it('should create a sponsor lead and return it (AC:V7:15)', async () => {
             const service = makeService();
-            (service as any)._model = makeLeadModel();
+            (service as any)._model = makeLeadModel({ ...mockLead, ...createInput });
 
             const result = await service.createLead({ actor: guestActor, input: createInput });
 
             expect(result.error).toBeUndefined();
             expect(result.data).toBeDefined();
-            expect(result.data?.kind).toBe('partner');
+            expect(result.data?.kind).toBe('sponsor');
             expect(result.data?.email).toBe('juan@example.com');
+        });
+
+        it('rejects Partner submissions at the service boundary (AC:V7:15)', async () => {
+            const service = makeService();
+            const model = makeLeadModel();
+            (service as any)._model = model;
+
+            const result = await service.createLead({
+                actor: guestActor,
+                input: { ...createInput, kind: 'partner', partnerType: PartnerTypeEnum.BUSINESS }
+            });
+
+            expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+            expect(model.create).not.toHaveBeenCalled();
         });
 
         it('should not require any permission (public endpoint)', async () => {
@@ -1278,6 +1308,7 @@ describe('AllianceLeadService', () => {
             });
             (service as any)._model = model;
             (service as any)._hostTradeModel = makeProvisioningHostTradeModel();
+            (service as any)._categoryModel = makeActiveCategoryModel();
 
             const result = await service.markHandled({
                 actor: adminActor,
@@ -1310,6 +1341,7 @@ describe('AllianceLeadService', () => {
             });
             (service as any)._model = model;
             (service as any)._hostTradeModel = makeProvisioningHostTradeModel();
+            (service as any)._categoryModel = makeActiveCategoryModel();
 
             await service.markHandled({
                 actor: adminActor,

@@ -139,3 +139,12 @@
         animation: none;
     }
 }
+
+/* ── Traffic block (HOS-2119) ── */
+
+.trafficBlock {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 0.75rem);
+    margin-top: var(--space-5, 1.25rem);
+}

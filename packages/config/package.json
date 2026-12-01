@@ -20,15 +20,15 @@
         "test:watch": "vitest --passWithNoTests"
     },
     "dependencies": {
-        "dotenv": "^17.4.2",
+        "dotenv": "^18.0.9",
         "zod": "^4.0.8"
     },
     "devDependencies": {
         "@repo/typescript-config": "workspace:*",
-        "@vitest/coverage-v8": "^5.0.5",
+        "@vitest/coverage-v8": "^5.1.0",
         "tsup": "^8.5.1",
         "typescript": "6.0.3",
-        "vite": "^8.3.0",
-        "vitest": "^5.0.5"
+        "vite": "^8.3.7",
+        "vitest": "^5.1.0"
     }
 }

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type PublishVerticalSlug, promoCodeApi } from '@/lib/api/endpoints-protected';
 import {
     parseRedeemResult,
@@ -7,6 +7,7 @@ import {
 } from '@/lib/billing/promo-redeem';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PromoCodeRedeem.module.css';
+import { Button, Disclosure, Field, TextInput } from './ui';
 
 export interface PromoCodeRedeemProps {
     readonly vertical: PublishVerticalSlug;
@@ -18,6 +19,14 @@ type State = 'idle' | 'pending' | 'done' | 'rejected' | 'error';
 /** Inline promo redemption for subscriptions and active trials. */
 export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProps) {
     const { t, tPlural } = createTranslations(locale);
+    // Announces hydration with `data-hydrated` (same ref-based pattern as
+    // SignupCheckout, HOS-1890): the input is server-rendered, so a code typed
+    // before React attaches stays in the DOM while `code` state is still '' and
+    // the submit sends an empty code (HOS-2401).
+    const rootRef = useRef<HTMLElement>(null);
+    useEffect(() => {
+        rootRef.current?.setAttribute('data-hydrated', 'true');
+    }, []);
     const [code, setCode] = useState('');
     const [state, setState] = useState<State>('idle');
     const [lines, setLines] = useState<
@@ -61,60 +70,73 @@ export function PromoCodeRedeem({ vertical, locale, offer }: PromoCodeRedeemProp
             : 'account.subscription.promoRedeem.subscriptionTitle';
     return (
         <section
+            ref={rootRef}
             className={styles.root}
             data-testid="promo-redeem"
             data-vertical={vertical}
         >
-            <h3>{t(titleKey)}</h3>
-            <form onSubmit={(event) => void submit(event)}>
-                <label htmlFor={`promo-code-${vertical}-${offer}`}>
-                    {t('account.subscription.promoRedeem.label')}
-                </label>
-                <input
-                    id={`promo-code-${vertical}-${offer}`}
-                    name="code"
-                    autoComplete="off"
-                    value={code}
-                    onChange={(event) => setCode(event.currentTarget.value)}
-                    required
-                    maxLength={64}
-                />
-                <button
-                    className={styles.submit}
-                    type="submit"
-                    disabled={state === 'pending'}
+            {/* Closed by default (HOS-2694): the summary is visible, so the island hydrates
+                (`client:visible`) as soon as it scrolls into view, before anyone opens it. */}
+            <Disclosure summary={t(titleKey)}>
+                <form
+                    className={styles.form}
+                    onSubmit={(event) => void submit(event)}
                 >
-                    {t(
-                        state === 'pending'
-                            ? 'account.subscription.promoRedeem.pending'
-                            : 'account.subscription.promoRedeem.submit'
+                    <Field
+                        label={t('account.subscription.promoRedeem.label')}
+                        locale={locale}
+                        id={`promo-code-${vertical}-${offer}`}
+                        className={styles.field}
+                    >
+                        <TextInput
+                            name="code"
+                            autoComplete="off"
+                            value={code}
+                            onChange={(event) => setCode(event.currentTarget.value)}
+                            required
+                            maxLength={64}
+                        />
+                    </Field>
+                    <Button
+                        type="submit"
+                        disabled={state === 'pending'}
+                    >
+                        {t(
+                            state === 'pending'
+                                ? 'account.subscription.promoRedeem.pending'
+                                : 'account.subscription.promoRedeem.submit'
+                        )}
+                    </Button>
+                </form>
+                <div
+                    className={styles.result}
+                    aria-live="polite"
+                >
+                    {state === 'done' && (
+                        <div data-testid="promo-redeem-notice">
+                            {lines.map((line) => (
+                                <p key={line.key}>
+                                    {line.params?.count === undefined
+                                        ? t(line.key, undefined, line.params)
+                                        : tPlural(
+                                              line.key,
+                                              line.params.count as number,
+                                              line.params
+                                          )}
+                                </p>
+                            ))}
+                        </div>
                     )}
-                </button>
-            </form>
-            <div
-                className={styles.result}
-                aria-live="polite"
-            >
-                {state === 'done' && (
-                    <div data-testid="promo-redeem-notice">
-                        {lines.map((line) => (
-                            <p key={line.key}>
-                                {line.params?.count === undefined
-                                    ? t(line.key, undefined, line.params)
-                                    : tPlural(line.key, line.params.count as number, line.params)}
-                            </p>
-                        ))}
-                    </div>
-                )}
-                {state === 'rejected' && reason && (
-                    <p data-testid="promo-redeem-error">{t(`common.apiError.${reason}`)}</p>
-                )}
-                {state === 'error' && (
-                    <p data-testid="promo-redeem-error">
-                        {t('account.subscription.promoRedeem.error')}
-                    </p>
-                )}
-            </div>
+                    {state === 'rejected' && reason && (
+                        <p data-testid="promo-redeem-error">{t(`common.apiError.${reason}`)}</p>
+                    )}
+                    {state === 'error' && (
+                        <p data-testid="promo-redeem-error">
+                            {t('account.subscription.promoRedeem.error')}
+                        </p>
+                    )}
+                </div>
+            </Disclosure>
         </section>
     );
 }

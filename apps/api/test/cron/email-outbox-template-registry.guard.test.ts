@@ -85,9 +85,20 @@ const ENQUEUE_SITES: Readonly<
     'apps/api/src/routes/billing-subscription/before-cancel-notice.ts':
         'BEFORE_CANCEL_TEMPLATE_BY_KIND',
     'apps/api/src/utils/trial/trial-campaign-outbox.ts': 'TRIAL_CAMPAIGN_TEMPLATES',
+    'apps/api/src/utils/provider-watch/provider-watch-alert-outbox.ts': [
+        'billing.provider-watch-alert'
+    ],
     'apps/api/src/utils/listing-publication/ports.ts': ['verticals.listing-restitution'],
+    // HOS-2674: owner AI quota threshold mail (80% and 100%), a NotificationType template.
+    'apps/api/src/services/ai-quota-threshold/ai-quota-threshold-notice.ts': [
+        'ai_chat_quota_threshold'
+    ],
     'apps/api/src/services/listing-notices/fix-reported-notice.ts': [
         'verticals.listing-fix-reported'
+    ],
+    'apps/api/src/services/partner-application/partner-application-notices.ts': [
+        'verticals.partner-application-rejected',
+        'verticals.partner-claim-notice'
     ],
     'packages/verticals/src/publication/archive-inactive-listing.ts': [
         'verticals.listing-archived'
@@ -126,6 +137,12 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/reconciliation/escalation-notice.ts': [
         'billing.mark-escalated'
     ],
+    'packages/service-core/src/services/billing/subscription/manual-installment-unpaid-notice.ts': [
+        'billing.manual-installment-unpaid'
+    ],
+    'packages/service-core/src/services/billing/subscription/manual-installment-opened-notice.ts': [
+        'billing.manual-installment-opened'
+    ],
     'packages/service-core/src/services/billing/reconciliation/revocation-refund-failed-notice.ts':
         ['billing.revocation-refund-failed'],
     'packages/service-core/src/services/billing/subscription/signup-confirmed-notice.ts': [
@@ -137,11 +154,22 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/subscription/renewal-notice.ts': [
         'billing.renewal-upcoming'
     ],
+    'packages/service-core/src/services/billing/subscription/access-ending-notice.ts': [
+        'billing.access-ending'
+    ],
     'packages/service-core/src/services/billing/subscription/grace-reminder-notice.ts': [
         'billing.grace-reminder'
     ],
     'packages/service-core/src/services/billing/promo/promo-ending-notice.ts': [
         'billing.promo-ending'
+    ],
+    'packages/service-core/src/services/billing/plan-migration/plan-migration-notice.ts': [
+        'billing.plan-migration-announced',
+        'billing.plan-migration-upcoming',
+        'billing.plan-migration-cancelled'
+    ],
+    'packages/service-core/src/services/billing/subscription/courtesy-revoked-notice.ts': [
+        'billing.courtesy-revoked'
     ],
     'packages/service-core/src/services/billing/subscription/signup-declined-notice.ts': [
         'billing.signup-declined'
@@ -152,8 +180,17 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/subscription/paid-after-cancellation-notice.ts': [
         'billing.paid-after-cancellation'
     ],
+    'packages/service-core/src/services/billing/subscription/service-end-s12-chargeback.ts': [
+        'billing.chargeback-suspension'
+    ],
     'packages/service-core/src/services/billing/payment/credit-payment.service.ts': [
         'billing.payment-credited'
+    ],
+    'packages/service-core/src/services/billing/refund/late-payment-refund-notice.ts': [
+        'billing.late-payment-refunded'
+    ],
+    'packages/service-core/src/services/billing/addon/one-time-addon-activated-notice.ts': [
+        'billing.one-time-addon-activated'
     ],
     'packages/service-core/src/services/listing/listing-support-edit.ts': [
         'verticals.listing-content-edited-by-support'
@@ -361,7 +398,16 @@ describe('TEST:1675:2 AC:1675:1 the four pending templates render through the pr
         const html = renderToStaticMarkup(result.react);
         expect(result.subject.trim()).not.toBe('');
         expect(html).toContain(phrase);
-        for (const value of Object.values(payload)) {
+        for (const [key, value] of Object.entries(payload)) {
+            // HOS-2566: the receipt id travels, by design, only inside the authenticated
+            // «Ver recibo» link (HOS-2682: `/mi-cuenta/recibos/<id>/`); every other
+            // identifier stays out of the body.
+            if (template === 'billing.payment-credited' && key === 'receiptId') {
+                const link = `/mi-cuenta/recibos/${encodeURIComponent(String(value))}/`;
+                expect(html.replaceAll(link, '')).not.toContain(String(value));
+                expect(html).toContain(link);
+                continue;
+            }
             if (typeof value === 'string' && value.startsWith('private-'))
                 expect(html).not.toContain(value);
         }

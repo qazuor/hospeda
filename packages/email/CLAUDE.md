@@ -1,550 +1,183 @@
 # CLAUDE.md - Email Package
 
-> **📚 Main Documentation**: For project-wide guidelines, workflows, and standards, see [CLAUDE.md](../../CLAUDE.md) in the project root.
+> **Main documentation**: for project-wide guidelines see [CLAUDE.md](../../CLAUDE.md) in the project root.
 
 This file provides guidance for working with the Email package (`@repo/email`).
 
 ## Overview
 
-Centralized email service for the Hospeda platform using Resend and React Email. Provides type-safe email sending and pre-built templates for authentication, notifications, and billing emails.
+`@repo/email` is Hospeda's email presentation and send package (HOS-2519 D1):
+
+- **`EmailLayout`**: the ONE layout every Hospeda email renders inside, including the 114 templates in `@repo/notifications`.
+- **`renderEmailBodies`**: the single place that turns a React Email element into the HTML body and the text/plain alternative (HOS-2107, HOS-2519 D4). It takes a **required** `attribution` and applies it (HOS-2359).
+- **`applyEmailAttribution`**: the single implementation of email attribution (HOS-2359): UTMs on every link to our web domain (no open pixel since HOS-2583). See [Attribution](#attribution-hos-2359).
+- **`sendEmail`**: a provider call over the **Brevo** REST API (`POST /smtp/email`). There is no Resend anymore; "resend" in some file and class names elsewhere is legacy.
+- The two auth templates (`VerifyEmailTemplate`, `ResetPasswordTemplate`) and their subject constants.
+
+It depends only on `@repo/logger`, `@repo/design-tokens` (for `emailPalette` and `emailDarkPalette`), `@repo/analytics` and `@repo/config` (the UTM vocabulary, and the brand social profiles and contact data; both bundled into the CJS output because they are ESM-only), `@repo/help` (footer FAQ titles), `@repo/schemas` (the D16 account-link rule) and `@react-email/*`. It must never depend on `@repo/notifications` or `@repo/db` (`@repo/notifications` depends on it).
 
 ## Key Commands
 
 ```bash
-# Development
-pnpm dev               # No build needed (uses tsconfig paths)
-pnpm build             # Build for production with tsup
-
-# Testing
-pnpm test              # Run all tests
-pnpm test:watch        # Watch mode
-
-# Code Quality
-pnpm typecheck         # TypeScript validation
-pnpm lint              # Biome linting
-pnpm format            # Format code
-pnpm check             # Biome check + fix
+pnpm build             # tsup (dist is what consumers resolve; rebuild after pulling)
+pnpm test              # Vitest
+pnpm typecheck         # tsc --noEmit
+pnpm lint              # Biome
 ```
+
+`@repo/notifications` resolves this package through `dist`, so a stale build makes a new export arrive `undefined` in its tests. Run `pnpm --filter @repo/email build` after changing anything here (and `pnpm --filter @repo/design-tokens build` if the palette changed).
 
 ## Architecture
 
 ```
 packages/email/
 ├── src/
-│   ├── client.ts              # Resend client singleton
-│   ├── send.ts                # Email sending function
+│   ├── client.ts               # createEmailClient({ apiKey, baseUrl? }) → opaque EmailClient (Brevo)
+│   ├── attribution.ts          # applyEmailAttribution, EmailAttribution (HOS-2359)
+│   ├── render.ts               # renderEmailBodies({ react, attribution }) → { html, text }
+│   ├── send.ts                 # sendEmail(input) → { success, messageId?, error? } (never throws)
+│   ├── subjects.ts             # RESET_PASSWORD_EMAIL_SUBJECT, VERIFY_EMAIL_SUBJECT
 │   ├── templates/
-│   │   ├── base-layout.tsx    # Base email layout with branding
-│   │   ├── verify-email.tsx   # Email verification template
-│   │   └── reset-password.tsx # Password reset template
-│   └── index.ts               # Public API exports
-├── test/
-│   └── send.test.ts           # Unit tests for email sending
-├── package.json
-├── tsconfig.json
-├── tsup.config.ts
-├── README.md
-└── CLAUDE.md
+│   │   ├── email-layout.tsx    # EmailLayout: dispatches on `variant` + EMAIL_* URL constants
+│   │   ├── staff-layout.tsx    # the HOS-2519 layout, frozen for the 13 staff mails
+│   │   ├── email-layout-context.ts # per-send layout data (illustration, help ids, verticals)
+│   │   ├── user-layout/        # the user variant: header, footer, styles, assets, help + account links
+│   │   ├── greeting.ts         # resolveGreeting (auth templates)
+│   │   ├── verify-email.tsx    # VerifyEmailTemplate
+│   │   └── reset-password.tsx  # ResetPasswordTemplate
+│   └── index.ts                # Public API
+└── test/                       # Vitest, mirrors src/
 ```
 
-## Usage Examples
+## Attribution (HOS-2359)
 
-### Basic Email Sending
+Every send path passes an `EmailAttribution`:
 
-```typescript
-import { sendEmail, VerifyEmailTemplate } from '@repo/email';
+```ts
+type EmailAttribution =
+    | { medium: 'transactional'; templateKey: string } // catalog key, e.g. 'auth.reset-password'
+    | { medium: 'campaign'; campaignSlug: string }; // newsletter
+```
 
-const result = await sendEmail({
-  to: 'user@example.com',
-  subject: 'Verifica tu correo electrónico',
-  react: VerifyEmailTemplate({
-    name: 'Juan Pérez',
-    verificationUrl: 'https://hospeda.com.ar/verify?token=abc123'
-  })
-});
+- **Links**: every `<a href>` on our web domain (`buildOwnWebOrigins` from `@repo/analytics`: the configured site origin plus `hospeda.com.ar`, `www.`, `staging.`) gets `utm_source=email`, `utm_medium`, `utm_campaign` (the key as a token, or the campaign slug) and `utm_content` = the anchor's `data-utm-content`, else its `data-layout-link`, else `body-link`. API/admin hosts, `mailto:`, `tel:`, anchors and links that already carry UTMs stay byte-identical. The text part gets the same replacements.
+- **No open pixel (HOS-2583)**: opens are NOT measured by an image. Brevo proxies every image through its cache and hides the open from Umami, so opens come from Brevo's `opened` webhook (`apps/api/src/routes/webhooks/brevo.ts`), keyed by the `template:<catalog key>` tag the Brevo transport adds to every transactional send.
+- `applyEmailAttribution` never throws: a link the vocabulary rejects is left as is and logged once.
 
-if (result.success) {
-  console.log('Email sent:', result.messageId);
-} else {
-  console.error('Failed to send:', result.error);
+```tsx
+import { EmailLayout } from '@repo/email';
+
+export function MyEmail() {
+    return (
+        <EmailLayout previewText="Tu reserva fue confirmada">
+            <Text>Contenido</Text>
+        </EmailLayout>
+    );
 }
 ```
 
-### In Authentication Flow
+| Prop | Type | Default | Purpose |
+|---|---|---|---|
+| `previewText` | `string?` | none | Inbox preheader. Omitted: no `<Preview>` is rendered |
+| `children` | `ReactNode` | required | Email body |
+| `variant` | `'user' \| 'staff'` | `'user'` | Who reads it (HOS-2565 D10). Staff templates pass `'staff'` |
+| `footerLink` | `'preferences' \| 'none'` | `'preferences'` (user), `'none'` (staff) | User: `'none'` hides the account sentence, "Elegí qué correos recibís" and the account link (readers without an account). Staff: `'preferences'` adds the old preferences link |
 
-```typescript
-import { sendEmail, VerifyEmailTemplate } from '@repo/email';
-import { generateVerificationToken } from '@repo/auth';
+### The user variant (HOS-2565 PR-4, owner-approved 2026-11-23)
 
-async function sendVerificationEmail(userId: string, email: string, name: string) {
-  const token = await generateVerificationToken(userId);
-  const verificationUrl = `${process.env.HOSPEDA_SITE_URL}/verify?token=${token}`;
+- Header: the blue-to-teal wave PNG, the isotipo next to the live wordmark "hospeda" (bold, `brandStrong`), and the tagline "Descubrí el Litoral" as a teal PNG. All `data-skip-in-text`.
+- First title row (`EmailTitle`): a teal section bar above the mail's first title and, to its right on the same row, the illustration the mail declares (`payments`, `listings`, `account`, `plan`, `messages`, `alerts`; absent = none; 84px under 480px). The layout opens a slot and the first `EmailTitle` claims it; later ones, and any outside the user layout, are plain headings. Templates draw more bars through `SectionBar` or the notifications `Heading accent`.
+- Footer on a light blue band with a wave: "¿Necesitás ayuda?", "Preguntas frecuentes" (the declared help articles, titles from `@repo/help`, default set otherwise; hidden with `footerLink="none"` because the articles need a login, and "Centro de ayuda" then links the public `EMAIL_PUBLIC_FAQ_URL`), "Nuestros canales", the trust strip, the logo with Instagram/Facebook/X (`BRAND_SOCIAL_PROFILES`), and the small print with "Elegí qué correos recibís" and the D16 account link ("Gestioná tus publicaciones" or "Gestioná tu cuenta", from `resolveEmailAccountLink` in `@repo/schemas`; never a branch on `VerticalEnum`, a test enforces it).
+- Per-send data (illustration, help ids, recipient verticals) does NOT come through props: the host passes `renderEmailBodies({ layout })`, which fills `EmailLayoutContext`. `@repo/notifications` builds it from the catalog declarations (`catalog/layout-declarations.ts`).
+- Dark mode: `color-scheme: light dark` metas and ONE `@media (prefers-color-scheme: dark)` block in its own second `<style>` (`EMAIL_USER_DARK_STYLE_BLOCK`; classes only, no attribute selectors or `*`, so Gmail dropping it never takes the button rule in `EMAIL_USER_STYLE_BLOCK` along; light tinted boxes carry `EMAIL_TINTED_BOX_CLASS`), with the mockup's own dark palette (`emailDarkPalette`, the Apple Mail look the owner picked, not Gmail's inversion). The wordmark turns white. No `u + .body` trick. Clients that strip `<style>` get the correct light mail.
+- Images: every PNG lives in `apps/web/public/email/user/` and is resolved with `resolveEmailAssetUrl({ path })`, so it follows the deployment origin like the isotipo.
 
-  const result = await sendEmail({
-    to: email,
-    subject: 'Verifica tu cuenta de Hospeda',
-    react: VerifyEmailTemplate({ name, verificationUrl })
-  });
+### The staff variant
 
-  return result.success;
+What it renders (HOS-2519 §5.1, frozen byte for byte by `email-layout-staff-snapshot.test.tsx` apart from `data-layout-variant="staff"`):
+
+- `<html lang="es" dir="ltr">` with `color-scheme: light` metas (limits dark-mode inversion).
+- A centered card, `width="100%"`, `max-width: 600px`, fluid down to 320px with no media query.
+- Outlook desktop (Word) ignores `max-width` and padding on `<table>` styles, so the card sits in an MSO-only 600px "ghost table" (`<!--[if mso]>` comments, each emitted from an empty wrapper `<div>` because React cannot render a bare comment), and every section's padding, background and the accent border live on the `<td>` (`Row`/`Column`), not on the table.
+- The footer links carry `data-layout-link="home"` / `"preferences"` so tests can tell layout chrome from body links.
+- A white header with the hosted transparent isotipo PNG (`resolveEmailIsotipoUrl()`, `EMAIL_ISOTIPO_WIDTH` x `EMAIL_ISOTIPO_HEIGHT`, `alt=""`) next to the live-text wordmark "hospeda" (bold, `emailPalette.brandStrong`), laid out with a nested two-cell table (`vertical-align: middle`, no flex/grid) that carries `role="img" aria-label="Hospeda"` so the mark has one accessible name. The tagline "Turismo en el Litoral" and a 4px brand accent bar. The header carries `data-skip-in-text="true"`, which React Email's plain-text conversion honours: the text part starts at the body copy.
+- Body padding `32px 24px`; templates keep their own typography.
+- Footer: divider, "Hospeda - Turismo en el Litoral", the platform description line, a `hospeda.com.ar` link to the home, and the optional preferences link.
+
+Rules that keep it email-client-safe:
+
+- Inline styles only. No flexbox, grid, CSS variables, `oklch()`, web fonts, `<style>`-dependent layout or SVG.
+- Colors come from `emailPalette` in `@repo/design-tokens`: hex literals derived from the brand tokens, with a test there that fails on drift. Never hard-code a new brand hex in the layout.
+- Absolute URLs come from module constants (`EMAIL_PUBLIC_SITE_URL = 'https://hospeda.com.ar'`, `EMAIL_PREFERENCES_URL`), never from `siteUrl`: emails always point at production. The ONE exception is the logo, whose origin follows the deployment (see below).
+- Keep it lean: Gmail clips messages over 102 KB. `apps/api/test/services/email-preview/email-catalog-layout.test.ts` asserts every catalog email stays under 90 KB, plus the AC-1.2/2.1/3.2 checks on every scenario.
+
+### The isotipo asset
+
+Only the drawing is an image: `apps/web/public/email/hospeda-isotipo@2x.png` (89x96 RGBA, transparent background, rendered at 44x48). The word "hospeda" is live HTML text. Gmail darkens the email but never touches images, so the old flattened `hospeda-logo@2x.png` (black wordmark on a baked-in white background) showed as a white rectangle in dark mode; a transparent PNG with the black wordmark would have vanished instead. Dark-mode clients that recolor text (Gmail iOS/Android) now keep the wordmark legible. That old PNG stays in the repo only because emails already sent reference it; the layout never renders it.
+
+The layout renders `resolveEmailIsotipoUrl()`, which follows the origin set by `configureEmailAssets({ siteUrl })` (HOS-2540). The host app calls it once at startup with its validated site URL (`apps/api/src/index.ts`, `HOSPEDA_SITE_URL`); the default is production, so an app that never configures it gets `EMAIL_ISOTIPO_URL` (`https://hospeda.com.ar/email/hospeda-isotipo@2x.png`, kept as the production default constant). `siteUrl` must be an absolute http(s) URL (`TypeError` otherwise); a trailing slash is stripped. Tests call `resetEmailAssets()` to restore the default. Only the isotipo follows it: the footer link and `EMAIL_PREFERENCES_URL` stay on production. If the asset changes, keep `EMAIL_ISOTIPO_WIDTH`/`EMAIL_ISOTIPO_HEIGHT` at the asset's aspect ratio (Outlook desktop honours the `height` attribute).
+
+The staff variant keeps `color-scheme: light` and no dark block.
+
+### `footerLink="none"`: who passes it
+
+HOS-2565 §8.3 made the preferences link the user default (owner decision, 2026-11-22; it replaces HOS-2519 OQ-2). Readers who may have no account pass `footerLink="none"`: the 2 auth mails, the 5 anonymous conversation mails, the 3 newsletter mails, `alliance_claim_invite`, `partner-claim-notice` and `partner-application-rejected`. `apps/api/test/services/email-preview/email-catalog-layout.test.ts` freezes that set.
+
+## Rendering and sending
+
+```ts
+import {
+    createEmailClient,
+    renderEmailBodies,
+    sendEmail,
+    VERIFY_EMAIL_SUBJECT,
+    VerifyEmailTemplate
+} from '@repo/email';
+
+const react = VerifyEmailTemplate({ name, verificationUrl });
+
+// Preview or tests: exactly the bodies an inbox receives.
+const { html, text } = await renderEmailBodies({ react });
+
+// Send (never throws; branch on the result).
+const client = createEmailClient({ apiKey: env.HOSPEDA_EMAIL_API_KEY });
+const result = await sendEmail({ client, to: email, subject: VERIFY_EMAIL_SUBJECT, react });
+if (!result.success) {
+    logger.warn('Verification email failed', { error: result.error });
 }
 ```
 
-### In Password Reset Flow
+- `sendEmail` posts `htmlContent` and `textContent` (both from `renderEmailBodies`) to Brevo with a 10s timeout. Default sender `Hospeda <noreply@hospeda.com.ar>` (`fromEmail` / `fromName` / `replyTo` override it).
+- In `apps/api`, do not call `sendEmail` directly: use `sendAppEmail` (`apps/api/src/utils/email-sender.ts`), which adds the `[STAGING]` subject prefix outside production. A guard test enforces it.
+- The notifications transport (`packages/notifications/src/transports/email/`) also renders through `renderEmailBodies`.
 
-```typescript
-import { sendEmail, ResetPasswordTemplate } from '@repo/email';
-import { generatePasswordResetToken } from '@repo/auth';
+## Auth templates
 
-async function sendPasswordResetEmail(userId: string, email: string, name: string) {
-  const token = await generatePasswordResetToken(userId);
-  const resetUrl = `${process.env.HOSPEDA_SITE_URL}/reset-password?token=${token}`;
+| Template | Subject constant | Props | Expiry copy |
+|---|---|---|---|
+| `VerifyEmailTemplate` | `VERIFY_EMAIL_SUBJECT` | `name?`, `verificationUrl` | 24 hours |
+| `ResetPasswordTemplate` | `RESET_PASSWORD_EMAIL_SUBJECT` | `name?`, `resetUrl` | 1 hour |
 
-  const result = await sendEmail({
-    to: email,
-    subject: 'Restablece tu contraseña de Hospeda',
-    react: ResetPasswordTemplate({ name, resetUrl })
-  });
+Both render inside the user `EmailLayout` with no preheader and `footerLink="none"` (the reader has no account yet). Their copy is owner-approved: do not change it without sign-off. Used by `apps/api/src/lib/auth.ts`.
 
-  return result.success;
-}
-```
+## Adding a template
 
-## Available Templates
+Most templates belong in `@repo/notifications` (`src/templates/<domain>/`), not here. Wherever it lives:
 
-### VerifyEmailTemplate
-
-Email verification for new signups or email changes.
-
-**Props:**
-
-- `name` (string): User's display name
-- `verificationUrl` (string): Verification link with unique token
-
-**Expiry:** 24 hours
-
-**Use cases:**
-
-- New user registration
-- Email address changes
-- Re-verification requests
-
-### ResetPasswordTemplate
-
-Password reset request emails.
-
-**Props:**
-
-- `name` (string): User's display name
-- `resetUrl` (string): Password reset link with unique token
-
-**Expiry:** 1 hour
-
-**Use cases:**
-
-- Forgotten password
-- Security-triggered password reset
-- Account recovery
-
-### BaseLayout
-
-Base email layout with Hospeda branding.
-
-**Props:**
-
-- `children` (ReactNode): Email body content
-- `showUnsubscribe` (boolean, optional): Show unsubscribe text (default: true)
-
-**Features:**
-
-- Consistent header with Hospeda logo
-- Centered container (600px max-width)
-- Branded footer with unsubscribe option
-- Mobile-responsive styles
-
-## Creating Custom Templates
-
-All new templates should extend `BaseLayout`:
-
-```typescript
-import { BaseLayout } from './base-layout.js';
-import { Button, Heading, Text } from '@react-email/components';
-
-export interface WelcomeTemplateProps {
-  readonly name: string;
-  readonly ctaUrl: string;
-}
-
-/**
- * Welcome email template for new users.
- *
- * @param props - Template configuration
- * @returns Rendered email template
- *
- * @example
- * ```tsx
- * import { sendEmail, WelcomeTemplate } from '@repo/email';
- *
- * await sendEmail({
- *   to: 'user@example.com',
- *   subject: 'Bienvenido a Hospeda',
- *   react: WelcomeTemplate({
- *     name: 'Juan Pérez',
- *     ctaUrl: 'https://hospeda.com.ar/dashboard'
- *   })
- * });
- * ```
- */
-export function WelcomeTemplate({ name, ctaUrl }: WelcomeTemplateProps) {
-  return (
-    <BaseLayout>
-      <Heading style={h1}>¡Bienvenido a Hospeda!</Heading>
-      <Text style={text}>Hola {name},</Text>
-      <Text style={text}>
-        Gracias por unirte a Hospeda. Estamos emocionados de tenerte con nosotros.
-      </Text>
-      <Button href={ctaUrl} style={button}>
-        Ir al Dashboard
-      </Button>
-    </BaseLayout>
-  );
-}
-
-// Styles
-const h1 = {
-  color: '#1a202c',
-  fontSize: '24px',
-  fontWeight: 'bold',
-  lineHeight: '32px',
-  margin: '0 0 24px',
-};
-
-const text = {
-  color: '#2d3748',
-  fontSize: '16px',
-  lineHeight: '24px',
-  margin: '0 0 16px',
-};
-
-const button = {
-  backgroundColor: '#3182ce',
-  borderRadius: '6px',
-  color: '#ffffff',
-  display: 'block',
-  fontSize: '16px',
-  fontWeight: 'bold',
-  textAlign: 'center' as const,
-  textDecoration: 'none',
-  padding: '12px 24px',
-  margin: '24px 0',
-};
-```
-
-## Configuration
-
-### Environment Variables
-
-```env
-# Required: Resend API key
-HOSPEDA_RESEND_API_KEY=re_your_api_key_here
-```
-
-Get your API key from [Resend Dashboard](https://resend.com/api-keys).
-
-### Default Sender
-
-The default sender address is `Hospeda <noreply@hospeda.com.ar>`. Override with the `from` parameter:
-
-```typescript
-await sendEmail({
-  from: 'Support <support@hospeda.com.ar>',
-  to: 'user@example.com',
-  subject: 'Support Request',
-  react: SupportTemplate({ ... })
-});
-```
+1. Wrap the body in `EmailLayout` from `@repo/email`.
+2. Inline styles only, Spanish copy, no `{{placeholder}}` strings (nothing substitutes them).
+3. Add a catalog entry with scenarios (`packages/notifications/src/catalog/`) so the admin previewer and the catalog-wide tests cover it.
 
 ## Testing
 
-### Unit Tests
-
-Test email sending with mocked Resend client:
-
-```typescript
-import { vi } from 'vitest';
-import { resetResendClient, sendEmail } from '@repo/email';
-
-vi.mock('resend', () => ({
-  Resend: vi.fn().mockImplementation(() => ({
-    emails: {
-      send: vi.fn().mockResolvedValue({
-        data: { id: 'msg_123456' },
-        error: null
-      })
-    }
-  }))
-}));
-
-describe('sendEmail', () => {
-  beforeEach(() => {
-    process.env.HOSPEDA_RESEND_API_KEY = 'test-key';
-  });
-
-  afterEach(() => {
-    resetResendClient();
-    vi.clearAllMocks();
-  });
-
-  it('should send email successfully', async () => {
-    const result = await sendEmail({
-      to: 'test@example.com',
-      subject: 'Test',
-      react: TestTemplate({ ... })
-    });
-
-    expect(result.success).toBe(true);
-    expect(result.messageId).toBe('msg_123456');
-  });
-});
-```
-
-### Template Preview
-
-Use React Email CLI to preview templates locally:
-
-```bash
-# Install React Email CLI (optional)
-npm install -g react-email
-
-# Preview templates
-react-email dev packages/email/src/templates
-```
-
-## Best Practices
-
-### 1. Always Use BaseLayout
-
-All templates should use `BaseLayout` for consistent branding:
-
-```typescript
-// GOOD
-export function MyTemplate() {
-  return (
-    <BaseLayout>
-      <Text>Content</Text>
-    </BaseLayout>
-  );
-}
-
-// BAD - No consistent branding
-export function MyTemplate() {
-  return (
-    <Html>
-      <Body>
-        <Text>Content</Text>
-      </Body>
-    </Html>
-  );
-}
-```
-
-### 2. Use Spanish for User-Facing Text
-
-All email content should be in Spanish (Argentina market):
-
-```typescript
-// GOOD
-<Text>Hola {name}, gracias por registrarte.</Text>
-
-// BAD
-<Text>Hello {name}, thanks for signing up.</Text>
-```
-
-### 3. Handle Errors Gracefully
-
-Email sending is non-blocking and logs errors:
-
-```typescript
-// GOOD - Check result but don't throw
-const result = await sendEmail({ ... });
-if (!result.success) {
-  logger.warn('Failed to send welcome email', { error: result.error });
-  // Continue with flow, email is not critical
-}
-
-// BAD - Don't throw on email failure
-const result = await sendEmail({ ... });
-if (!result.success) {
-  throw new Error('Email failed'); // Blocks user flow
-}
-```
-
-### 4. Include Security Notes
-
-For sensitive operations (password reset, email verification), include expiry and security notes:
-
-```typescript
-<Text style={notice}>
-  Este enlace expira en 1 hora por motivos de seguridad.
-</Text>
-
-<Text style={securityNotice}>
-  Si no solicitaste esto, ignora este correo de forma segura.
-</Text>
-```
-
-### 5. Mobile-Responsive Design
-
-Use inline styles and limit container width:
-
-```typescript
-const container = {
-  maxWidth: '600px',
-  margin: '0 auto',
-  padding: '20px',
-};
-
-const text = {
-  fontSize: '16px',
-  lineHeight: '24px',
-};
-```
-
-## Common Use Cases
-
-### Authentication Emails
-
-```typescript
-// Email verification
-sendEmail({
-  to: user.email,
-  subject: 'Verifica tu cuenta',
-  react: VerifyEmailTemplate({ name: user.name, verificationUrl })
-});
-
-// Password reset
-sendEmail({
-  to: user.email,
-  subject: 'Restablece tu contraseña',
-  react: ResetPasswordTemplate({ name: user.name, resetUrl })
-});
-```
-
-### Notification Emails
-
-```typescript
-// Booking confirmation
-sendEmail({
-  to: user.email,
-  subject: 'Reserva confirmada',
-  react: BookingConfirmationTemplate({ booking, accommodation })
-});
-
-// Payment receipt
-sendEmail({
-  to: user.email,
-  subject: 'Recibo de pago',
-  react: PaymentReceiptTemplate({ payment, invoice })
-});
-```
-
-### Transactional Emails
-
-```typescript
-// Account updates
-sendEmail({
-  to: user.email,
-  subject: 'Tu cuenta ha sido actualizada',
-  react: AccountUpdateTemplate({ changes })
-});
-
-// Plan upgrade
-sendEmail({
-  to: user.email,
-  subject: 'Plan mejorado exitosamente',
-  react: PlanUpgradeTemplate({ oldPlan, newPlan })
-});
-```
-
-## API Reference
-
-### `sendEmail(input: SendEmailInput): Promise<SendEmailResult>`
-
-Send an email using Resend.
-
-**Parameters:**
-
-- `input.to` - Recipient email(s)
-- `input.subject` - Email subject
-- `input.react` - React Email component
-- `input.from` - Sender address (optional)
-- `input.replyTo` - Reply-to address (optional)
-
-**Returns:**
-
-- `success` - Whether email was sent
-- `messageId` - Unique message ID (on success)
-- `error` - Error message (on failure)
-
-### `getResendClient(): Resend`
-
-Get the singleton Resend client instance.
-
-**Throws:** Error if `HOSPEDA_RESEND_API_KEY` is not set
-
-### `resetResendClient(): void`
-
-Reset the Resend client (useful for testing).
-
-## Troubleshooting
-
-### Email Not Sending
-
-1. Check API key is set: `echo $HOSPEDA_RESEND_API_KEY`
-2. Verify domain is configured in Resend dashboard
-3. Check Resend dashboard for delivery status
-4. Review console logs for error messages
-
-### Template Not Rendering
-
-1. Ensure all React Email components are imported
-2. Check for TypeScript errors in template
-3. Preview template with React Email CLI
-4. Verify props are passed correctly
-
-### Styling Issues
-
-1. Use inline styles (email clients don't support external CSS)
-2. Limit container width to 600px for mobile
-3. Test in multiple email clients (Gmail, Outlook, etc.)
-4. Use React Email preview for quick iteration
-
-## Dependencies
-
-- **resend**: Email delivery service (^4.0.0)
-- **@react-email/components**: React components for emails (^0.0.30)
-- **react**: Peer dependency for React Email (>=18.2.0 || ^19)
+- `test/templates/email-layout-user.test.tsx`: the user variant (header, illustration, dark mode, footer, account links, text part).
+- `test/templates/email-layout.test.tsx` + `email-layout-staff-snapshot.test.tsx`: the staff variant.
+- `test/templates/user-layout-parts.test.tsx`: assets on disk, help links, D16 link, `SectionBar`, `OptionCard`, the no-vertical-branch guard.
+- `test/templates/{verify-email,reset-password}.test.tsx`: copy and transactional signals.
+- `test/send.test.ts`, `test/render.test.tsx`: Brevo request shape and the HTML/text pairing (fetch is mocked).
+- Catalog-wide layout assertions live in `apps/api/test/services/email-preview/`.
 
 ## Notes
 
-- All templates use Spanish text (Argentina market)
-- Default sender: `Hospeda <noreply@hospeda.com.ar>`
-- Email sending is non-blocking (logs errors, doesn't throw)
-- Maximum email width: 600px (mobile-responsive)
-- Templates include Hospeda branding and footer
-- Sensitive operations include expiry and security notes
-
-## Future Enhancements
-
-Potential additions:
-
-- Booking confirmation template
-- Payment receipt template
-- Review request template
-- Promotional email template
-- Newsletter template
-- Account deletion confirmation
-- Email preference management
-- A/B testing support
-- Analytics integration
-- Multi-language support (English)
+- All copy is Spanish (Argentina market).
+- `sendEmail` never throws; email failures must not block user flows.
+- The env var is `HOSPEDA_EMAIL_API_KEY` (Brevo), read by the host app, not by this package.

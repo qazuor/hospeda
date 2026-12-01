@@ -71,6 +71,17 @@ flag on any migration you write whose content no fixture reproduces; it is decla
 migration precisely so no external list of names has to be kept in sync. Full explanation in
 the [author guide](../../docs/guides/seed-data-migrations.md#the-contentonly-flag-migrations-with-no-fixture-baseline).
 
+**HOS-2658 examples of `contentOnly`.** `0197-hos-2658-venue-experience-translation-meta`
+backfills `translation_meta` of venues and experiences (every non-empty `en`/`pt` pair over a
+non-empty Spanish becomes AUTOMATIC with `computeTranslationSourceHash` from
+`@repo/service-core`; an existing entry is never changed; `requiresColumns` names both
+`translation_meta` columns). `0195-hos-2658-ai-translate-venue-experience-grant` grants
+`ai_translate` and `max_ai_translate_per_month` to every version of the six venue and
+experience plans through the bounded additive-grant lane (extras 041, like 0191); its values
+live in `PRODUCTION_PLAN_AI_TRANSLATE_GRANTS` (`src/catalog/next-version-entitlements.ts`,
+re-exported by `scripts/production-catalog/catalog.ts`), never in `PRODUCTION_PLAN_CATALOG`
+(G18). Neither has a fixture under `src/data/**`, so neither is subject to the dual-write rule.
+
 ### The dual-write rule (MANDATORY)
 
 Editing baseline seed data that already lives on a deployed environment (a `required`
@@ -102,6 +113,27 @@ applies the whole pending batch first — so it moves zero rows and the ledger r
 applied, permanently. Split the release (backfill in N, `DROP COLUMN` in N+1, the same
 expand/contract rule the structural carril already follows) and declare
 `meta.requiresColumns` so the runner refuses instead of succeeding emptily.
+
+## Provider trade category catalog (HOS-919)
+
+The provider category catalog is seed data in a live environment, so it follows the
+dual-write rule:
+
+- **Baseline** (fresh DBs): `src/data/hostTradeCategoryGroup/` (5 groups) and
+  `src/data/hostTradeCategory/` (29 categories), loaded by
+  `src/required/hostTradeCategories.seed.ts`. Ids are deterministic UUIDv5 derived from
+  the immutable slug (`hostTradeCategoryGroup:<slug>` / `hostTradeCategory:<slug>`), so
+  baseline and data-migration produce the same id.
+- **Data-migration** (live DBs): `src/data-migrations/0180-hos919-host-trade-category-catalog.ts`
+  upserts the catalog by slug (`ON CONFLICT (slug) DO NOTHING`, so an admin-renamed,
+  deactivated or deleted row is never touched), backfills the legacy single-category
+  columns into `r_host_trade_category` / `alliance_leads.category_slugs`, and grants the
+  five `hostTradeCategory.*` permissions to `SUPER_ADMIN` and `ADMIN`. It declares
+  `meta.requiresColumns` for the legacy columns, which the contract release drops
+  (backfill in N, `DROP COLUMN` in N+1).
+- **Fixtures** (`src/data/hostTrade/*.json`) reference categories with
+  `categorySlugs: ["plomeria", ...]`, never with a single `category` value. The
+  `hostTradeCategory.*` grants are also in the role-permission baseline.
 
 ## Re-running `--required` (HOS-735)
 

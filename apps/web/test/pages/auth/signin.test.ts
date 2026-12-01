@@ -25,6 +25,14 @@ import { describe, expect, it } from 'vitest';
 const src = readFileSync(resolve(__dirname, '../../../src/pages/[lang]/auth/signin.astro'), 'utf8');
 
 describe('signin.astro', () => {
+    it('shows the account explanation only for an explicit account return and preserves the redirect wiring', () => {
+        expect(src).toContain("searchParams.get('returnUrl')");
+        expect(src).toMatch(/const showAccountContext[\s\S]+?\.test\(returnPath\)/);
+        expect(src).toContain('showAccountContext && !activeSession');
+        expect(src).toContain("t('auth.signIn.accountContext')");
+        expect(src).toContain('signInConfig={signInConfig}');
+    });
+
     describe('renders the unified AuthTabs island (HOS-959)', () => {
         it('imports AuthTabs, not SignIn directly', () => {
             expect(src).toContain("import { AuthTabs } from '@/components/auth/AuthTabs.client'");
@@ -73,10 +81,31 @@ describe('signin.astro', () => {
             );
         });
 
-        it('lets a valid callbackUrl take precedence over returnPath on the auth redirect', () => {
+        it('lets a valid callbackUrl take precedence over returnPath as the continue destination', () => {
             expect(src).toMatch(
-                /Astro\.redirect\(\s*validatedCallbackUrl\s*\?\?\s*returnPath\s*\)/
+                /const\s+continueUrl\s*=\s*validatedCallbackUrl\s*\?\?\s*returnPath/
             );
+        });
+    });
+
+    // BETA-216 — an authenticated visitor gets an interstitial, not a silent bounce.
+    describe('already-authenticated visitor (BETA-216)', () => {
+        it('only redirects silently when the session gate says so', () => {
+            expect(src).toMatch(
+                /resolveAuthenticatedSigninAction\(\{\s*search:\s*Astro\.url\.search\s*\}\)\s*===\s*'redirect'/
+            );
+            expect(src.match(/Astro\.redirect\(/g)).toHaveLength(1);
+        });
+
+        it('only evaluates the redirect inside the authenticated branch, so a guest never redirects', () => {
+            expect(src).toMatch(
+                /if\s*\(Astro\.locals\.user\)\s*\{\s*if\s*\(\s*resolveAuthenticatedSigninAction/
+            );
+        });
+
+        it('hands the open session and the validated destination to the island', () => {
+            expect(src).toMatch(/email:\s*Astro\.locals\.user\.email,\s*continueUrl/);
+            expect(src).toContain('activeSession={activeSession}');
         });
     });
 

@@ -17,7 +17,14 @@
         {
             "file": "apps/api/src/middlewares/listing-access.ts",
             "symbol": "enforceListingAccess",
-            "count": 3,
+            "count": 1,
+            "category": "editor",
+            "spec": ".hoja/contexto.md:28-39"
+        },
+        {
+            "file": "apps/api/src/middlewares/listing-access.ts",
+            "symbol": "decideListingAccess",
+            "count": 2,
             "category": "editor",
             "spec": ".hoja/contexto.md:28-39"
         },
@@ -72,7 +79,7 @@
         },
         {
             "file": "apps/api/src/routes/venue/protected/create.ts",
-            "symbol": "protectedCreateVenueListingRoute",
+            "symbol": "venueCreateBusinessLines",
             "count": 2,
             "category": "create-writer",
             "spec": ".hoja/notas.md:2"
@@ -204,20 +211,6 @@
             "spec": ".hoja/notas.md:5"
         },
         {
-            "file": "apps/web/src/components/listing/ListingCreateForm.client.tsx",
-            "symbol": "ListingCreateForm",
-            "count": 1,
-            "category": "create-form",
-            "spec": ".hoja/notas.md:5"
-        },
-        {
-            "file": "apps/web/src/components/listing/ListingCreateForm.client.tsx",
-            "symbol": "handleSubmit",
-            "count": 1,
-            "category": "create-form",
-            "spec": ".hoja/notas.md:5"
-        },
-        {
             "file": "apps/web/src/components/listing/editor/BasicInfoSection.client.tsx",
             "symbol": "BasicInfoSection",
             "count": 1,
@@ -225,7 +218,7 @@
             "spec": ".hoja/notas.md:5"
         },
         {
-            "file": "apps/web/src/components/listing/ListingEditor.client.tsx",
+            "file": "apps/web/src/components/listing/editor/listing-patch-payload.ts",
             "symbol": "buildPatchPayload",
             "count": 4,
             "category": "editor",
@@ -339,6 +332,11 @@
             "file": "packages/service-core/src/services/listing/base-listing.service.ts",
             "category": "create-preselection",
             "spec": ".hoja/contexto.md:47-56"
+        },
+        {
+            "file": "apps/api/src/mcp/tools/listing/listing-creation-catalog.ts",
+            "category": "create-preselection",
+            "spec": ".specs/HOS-2335-mcp-phase-c/spec.md:648"
         },
         {
             "file": "apps/api/src/routes/venue/protected/create.ts",

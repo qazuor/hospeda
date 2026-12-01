@@ -1,9 +1,27 @@
 {
+    "vipGate": {
+        "title": "Travel with Hospeda VIP",
+        "body": "VIP is the plan for travelers who want to get more out of every trip.",
+        "priceAlert": "Set alerts for your favorite accommodations and get notified when the price drops.",
+        "benefit": "You also get access to exclusive offers for VIP travelers.",
+        "monthlyPrice": "{{price}} per month",
+        "upgrade": "Become VIP",
+        "notNow": "Not now",
+        "loading": "Loading the VIP plan…",
+        "unavailable": "We couldn't load the VIP plan price. Please try again.",
+        "retry": "Try again"
+    },
     "accommodations": "Accommodations",
+    "redactedContact": {
+        "email": "[email hidden]",
+        "phone": "[phone hidden]",
+        "card": "[card hidden]"
+    },
     "apply": "Apply",
     "window": {
         "7d": "7 days",
         "30d": "30 days",
+        "90d": "90 days",
         "ariaLabel": "Time period"
     },
     "backHome": "Back to home",
@@ -12,7 +30,8 @@
     "destinations": "Destinations",
     "legal": {
         "lastUpdated": "Last updated",
-        "toc": "Contents"
+        "toc": "Contents",
+        "backToContents": "Back to contents"
     },
     "enums": {
         "accommodationType": {
@@ -58,6 +77,7 @@
         "general": "Sorry, something went wrong."
     },
     "apiError": {
+        "ADDON_LISTING_SOFT_DELETED": "We can't withdraw this add-on because its listing was deleted. Contact us and we will sort it out.",
         "GENERIC": "Something went wrong. Please try again in a moment.",
         "RATE_LIMIT_EXCEEDED": "Too many requests. Please wait a few seconds and try again.",
         "VALIDATION_ERROR": "The data you sent is invalid.",
@@ -74,6 +94,7 @@
         "SELF_USAGE_FORBIDDEN": "You can't record a benefit usage on your own listing.",
         "REVIEW_ALREADY_EXISTS": "You already reviewed this provider. You can edit your review.",
         "PROVIDER_REVOKED": "This provider is no longer part of the directory.",
+        "PRICE_ALERT_NO_PRICE": "This listing has no published price, so you can't create a price alert.",
         "ALREADY_EXISTS": "That resource already exists.",
         "ALREADY_SUBSCRIBED": "You already have an active subscription. In My account → Subscription you can switch tiers within it, or cancel it to take out a different one.",
         "TRIAL_REQUIRES_CHECKOUT": "You're on your free trial, so there is no subscription to change yet. Pick the plan you want and activate your subscription: your trial closes on its own once the payment is confirmed.",
@@ -83,6 +104,8 @@
         "LIMIT_REACHED": "You've reached your plan's limit. Upgrade to continue.",
         "BAD_REQUEST": "That request isn't valid.",
         "CONFLICT": "The resource conflicts with the current state.",
+        "CATEGORY_IN_USE": "This category is used by providers. Deactivate it instead of deleting it.",
+        "PARTNER_TYPE_IN_USE": "This type is used by partners. Assign them another type before deactivating or deleting it.",
         "SERVICE_UNAVAILABLE": "This service is temporarily unavailable. Please try again in a few minutes.",
         "NEWSLETTER_NOT_CONFIGURED": "The newsletter isn't available right now. We're working on bringing it back.",
         "ACCOUNT_DELETED": "This account has been deleted and is no longer available.",
@@ -119,7 +142,14 @@
         "GALLERY_LIMIT_EXCEEDED_other": "You have reached the gallery limit of {{count}} photos.",
         "MISSING_FILE": "No image was received. Choose a file and try again.",
         "EMPTY_FILE": "The file is empty. Choose another image.",
-        "NEW_PAID_SIGNUPS_FROZEN": "We've temporarily paused new subscriptions and purchases. If you already have a subscription, it keeps working as usual.",
+        "NEW_PAID_SIGNUPS_FROZEN": "We've temporarily paused new subscriptions. If you already have a subscription, it keeps working as usual.",
+        "ADDON_PURCHASES_FROZEN": "We've temporarily paused add-on purchases. Anything you already bought keeps working as usual.",
+        "ADDON_ALREADY_ACTIVE": "You already have this add-on active. There is no need to buy it again.",
+        "ADDON_PRODUCT_NOT_FOUND": "This add-on is no longer available. Reload the page to see the ones on offer.",
+        "ADDON_TARGET_NOT_FOUND": "We could not find the subscription or listing you picked. Reload the page and choose it again.",
+        "ADDON_NO_VALID_TITLE": "To buy this add-on you need an active plan that allows it.",
+        "ADDON_VERSION_NOT_CURRENT": "The price or terms of this add-on have changed. Reload the page to see the current version.",
+        "ADDON_ORDER_REQUEST_REUSED": "This purchase was already submitted. Reload the page to check its status before trying again.",
         "FIRST_PUBLISH_PAUSED": "We've temporarily paused publishing new listings. Your listing is saved as a draft and you'll be able to publish it once we resume.",
         "PROMO_CODE_NOT_FOUND": "We couldn’t find that code.",
         "PROMO_CODE_NOT_A_TRIAL_EXTENSION": "This code does not extend a trial.",
@@ -135,7 +165,8 @@
         "NO_TRIAL": "We couldn't find an active trial to extend.",
         "TRIAL_ENDED": "Your trial has ended.",
         "CEILING_REACHED": "This code exceeds your trial's extension limit.",
-        "REDEMPTION_KEY_CONFLICT": "This extension conflicts with an earlier redemption."
+        "REDEMPTION_KEY_CONFLICT": "This extension conflicts with an earlier redemption.",
+        "PURCHASE_IDENTITY_BUSY": "Another purchase of this add-on was being updated just now. Please try again in a few seconds."
     },
     "filters": "Filters",
     "filterChips": {
@@ -170,9 +201,6 @@
     "cancel": "Cancel",
     "next": "Next",
     "prev": "Previous",
-    "nextPage": "Next page",
-    "prevPage": "Previous page",
-    "pagination": "Pagination",
     "noImage": "No image",
     "removing": "Removing...",
     "richText": {
@@ -182,6 +210,18 @@
             "hint": "Leave the field empty to remove the link.",
             "placeholder": "https://example.com",
             "submit": "Apply"
+        },
+        "toolbar": {
+            "label": "Formatting",
+            "bold": "Bold",
+            "italic": "Italic",
+            "underline": "Underline",
+            "heading2": "Heading 2",
+            "heading3": "Heading 3",
+            "bulletList": "Bulleted list",
+            "orderedList": "Numbered list",
+            "quote": "Quote",
+            "link": "Link"
         }
     },
     "retry": "Retry",
@@ -251,6 +291,11 @@
             "message_other": "You have unsaved changes on this page: leaving now discards them. On top of that, {{count}} photos still have no alt text, the text screen readers read out loud and search engines use to understand your images. Leave anyway?",
             "confirm": "Leave and discard the changes",
             "cancel": "Keep editing"
+        },
+        "removePhoto": {
+            "title": "Delete photo",
+            "message": "Delete this photo? This cannot be undone.",
+            "confirm": "Delete"
         }
     },
     "modal": {
@@ -261,10 +306,8 @@
     "deleting": "Deleting...",
     "anonymous": "User",
     "qrSheet": {
-        "headline": "Scan the code",
-        "invite": "Point your phone camera at the code to see the full listing: photos, contact details and directions.",
-        "brandTagline": "Places to stay, eat and explore across the Litoral",
-        "help": "An A4 sheet carrying your listing's code, ready to print and tape to the door or leave on the counter.",
+        "pillHeadline": "Scan to discover",
+        "help": "An A4 sheet with your listing’s sticker (19 cm, with cut marks) to print, cut out and put on your door or counter.",
         "download": "Download the QR sheet (PDF)",
         "working": "Generating the sheet…",
         "ready": "Done, your QR sheet was downloaded.",
@@ -277,5 +320,72 @@
         "codeLoading": "Loading the code…",
         "codeError": "We couldn't show the code here, but you can still download the sheet.",
         "encodes": "The code leads to: {{url}}"
+    },
+    "card": {
+        "priceRange": "Price: {{range}}",
+        "viewVenue": "View venue",
+        "viewExperience": "View experience",
+        "eventCoverRequired": "Add a cover photo before publishing the event.",
+        "currentPlan": "{{plan}} plan",
+        "compareUsage": "Comparing {{count}} of {{max}}",
+        "favoriteUsage": "Favorites: {{count}} of {{max}}",
+        "favoritesUnlimited": "Unlimited favorites",
+        "planUntil": "{{plan}} until {{date}}",
+        "upgradePlan": "Upgrade to {{plan}}"
+    },
+    "promotions": {
+        "sectionTitle": "Promotions",
+        "badges": {
+            "promo": "Promo",
+            "plan": "{{plan}} promo",
+            "publicHint": "Promotion available to everyone",
+            "planHint": "Promotion available with the {{plan}} plan"
+        },
+        "lockedPlanName": "Promotion exclusive to the {{plan}} plan",
+        "lockedHiddenName": "Hidden promotion",
+        "quotaReached": "Free plan allowance reached",
+        "explorePlan": "Explore the {{plan}} plan",
+        "viewPlans": "View plans",
+        "viewVenue": "View venue",
+        "viewAccommodation": "View accommodation",
+        "guestPrompt": "Create a free account or sign in to see promotions",
+        "visibleStatus_one": "You can see {{visible}} of {{total}} promotion",
+        "visibleStatus_other": "You can see {{visible}} of {{total}} promotions",
+        "allAccess_one": "You have access to {{total}} promotion",
+        "allAccess_other": "You have access to all {{total}} promotions",
+        "onlyExclusive": "Only {{plan}} exclusives",
+        "discountTypes": {
+            "percentage": "Discount",
+            "fixed": "Fixed discount",
+            "free_night": "Free night",
+            "special_offer": "Special benefit"
+        },
+        "percentOff": "{{value}}% off",
+        "amountOff": "{{value}} off",
+        "validUntil": "Until {{date}}",
+        "minNights_one": "Minimum {{count}} night",
+        "minNights_other": "Minimum {{count}} nights",
+        "viewPlace": "View {{name}}",
+        "dialog": {
+            "title": "Promotions for VIP tourists",
+            "body_one": "These promotions are for VIP tourists. With the free plan you see up to {{count}} non-VIP promotion per page.",
+            "body_other": "These promotions are for VIP tourists. With the free plan you see up to {{count}} non-VIP promotions per page.",
+            "bodyNoQuota": "These promotions are for VIP tourists. With the free plan you see only some non-VIP promotions per page.",
+            "plan": "With the {{plan}} plan you see every promotion and we email you the new ones.",
+            "cta": "Go VIP",
+            "close": "Close"
+        },
+        "loadError": "We couldn't load the promotions.",
+        "page": {
+            "title": "Promotions",
+            "heading": "Promotions in the Litoral",
+            "description": "Discounts and benefits from places to stay, eat and go out in the Entre Ríos Litoral.",
+            "empty": "There are no active promotions right now. Check back soon.",
+            "pageStatus": "Page {{page}} of {{total}}",
+            "previous": "Previous",
+            "next": "Next",
+            "paginationLabel": "Promotion pages",
+            "tagline": "Worth it"
+        }
     }
 }

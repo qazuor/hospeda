@@ -26,11 +26,22 @@ export const LISTING_SECTIONS = {
             group: 'property'
         },
         {
+            // HOS-2189: the venue's structured postal address (the same
+            // `location` JSONB an accommodation has). Common to every business
+            // line: a food or nightlife venue is a physical place either way.
+            id: 'location',
+            vertical: 'venue',
+            common: true,
+            fields: ['location'],
+            order: 2,
+            group: 'property'
+        },
+        {
             id: 'openingHours',
             vertical: 'venue',
             common: true,
             fields: ['openingHours'],
-            order: 2,
+            order: 3,
             group: 'property'
         },
         {
@@ -38,7 +49,7 @@ export const LISTING_SECTIONS = {
             vertical: 'venue',
             common: true,
             fields: ['priceRange'],
-            order: 3,
+            order: 4,
             group: 'property'
         },
         {
@@ -48,7 +59,7 @@ export const LISTING_SECTIONS = {
             // HOS-2060: the structured `policies` live with the catalog rows
             // they replaced; a section may claim keys inside it (`policyKeys`).
             fields: ['amenityIds', 'featureIds', 'amenityAttributes', 'policies'],
-            order: 4,
+            order: 5,
             group: 'property'
         },
         {
@@ -56,15 +67,24 @@ export const LISTING_SECTIONS = {
             vertical: 'venue',
             common: true,
             fields: ['videos'],
-            order: 5,
+            // HOS-2258: photos stay free; only the linked videos are gated.
+            // The key exists in the catalog but no venue plan grants it yet
+            // (HOS-2280), so the trait ships OFF: writes answer 403 and the
+            // public payload carries no videos.
+            traits: [{ id: 'videos', entitlementKey: K.CAN_EMBED_VIDEO, fields: ['videos'] }],
+            order: 6,
             group: 'content'
         },
         {
             id: 'contact',
             vertical: 'venue',
             common: true,
-            fields: ['contactInfo', 'socialNetworks'],
-            order: 6,
+            // HOS-2256: `whatsappVisibility` is the owner's choice (writable);
+            // `whatsapp` is the derived public block (read-only, number only
+            // for PUBLIC). Both travel with the contact section.
+            fields: ['contactInfo', 'socialNetworks', 'whatsappVisibility'],
+            readOnlyFields: ['whatsapp'],
+            order: 7,
             group: 'content'
         },
         {
@@ -80,7 +100,7 @@ export const LISTING_SECTIONS = {
                 { id: 'qr', entitlementKey: K.MENU_QR_SCAN_METRICS },
                 { id: 'qrMetrics', entitlementKey: K.MENU_QR_SCAN_METRICS }
             ],
-            order: 7,
+            order: 8,
             group: 'content'
         },
         {
@@ -90,7 +110,7 @@ export const LISTING_SECTIONS = {
             entitlementKey: K.MANAGE_VENUE_DAILY_SPECIAL,
             fields: [],
             readOnlyFields: ['dailySpecials'],
-            order: 8,
+            order: 9,
             group: 'content'
         },
         {
@@ -100,7 +120,23 @@ export const LISTING_SECTIONS = {
             entitlementKey: K.MANAGE_VENUE_EVENTS,
             fields: [],
             readOnlyFields: ['venueEvents'],
-            order: 9,
+            order: 10,
+            group: 'content'
+        },
+        {
+            // HOS-2270: the venue's promotions. They are NOT part of the venue payload:
+            // they have their own routes (`/venues/{id}/promotions`) and their own public
+            // read (HOS-2271), so no field is listed. That is deliberate: the public
+            // projector therefore never hides them when the section is locked, and they
+            // stay in force after a plan downgrade (the owner keeps what they loaded; only
+            // creating, editing and re-activating are gated, by `create_promotions`).
+            id: 'promotions',
+            vertical: 'venue',
+            common: true,
+            entitlementKey: K.CREATE_PROMOTIONS,
+            fields: [],
+            readOnlyFields: [],
+            order: 11,
             group: 'content'
         },
         {
@@ -108,7 +144,7 @@ export const LISTING_SECTIONS = {
             vertical: 'venue',
             common: true,
             fields: ['faqs'],
-            order: 10,
+            order: 12,
             group: 'content'
         },
         {
@@ -127,21 +163,15 @@ export const LISTING_SECTIONS = {
             // DEC-FAC-050 / DEC-FAC-068: an i18n key, never the Spanish text.
             // The component resolves it through `t()`.
             headingWhenMultiLineKey: 'venue.detail.nightInfo.headingMultiLine',
-            order: 11,
+            order: 13,
             group: 'property'
         },
         {
             id: 'translations',
             vertical: 'venue',
             common: true,
-            fields: [
-                'nameI18n',
-                'summaryI18n',
-                'descriptionI18n',
-                'richDescriptionI18n',
-                'translationMeta'
-            ],
-            order: 12,
+            fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
+            order: 14,
             group: 'management'
         }
     ] as const satisfies readonly ListingSectionDefinitionBase<'venue'>[],
@@ -249,13 +279,7 @@ export const LISTING_SECTIONS = {
             id: 'translations',
             vertical: 'experience',
             common: true,
-            fields: [
-                'nameI18n',
-                'summaryI18n',
-                'descriptionI18n',
-                'richDescriptionI18n',
-                'translationMeta'
-            ],
+            fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
             order: 10,
             group: 'management'
         }
@@ -283,6 +307,21 @@ export const LISTING_SECTIONS = {
                 'lastWarnedAt',
                 'reviewsCount',
                 'averageRating'
+            ],
+            // Field traits (HOS-1809): `richDescription` and its i18n sibling are one
+            // gate, never two. `isVerified` is read-only for the owner (an admin sets
+            // it) but its public exposure is still gated by the owner's key (Q-1).
+            traits: [
+                {
+                    id: 'richDescription',
+                    entitlementKey: K.CAN_USE_RICH_DESCRIPTION,
+                    fields: ['richDescription', 'richDescriptionI18n']
+                },
+                {
+                    id: 'verification',
+                    entitlementKey: K.HAS_VERIFICATION_BADGE,
+                    fields: ['isVerified']
+                }
             ],
             order: 1,
             group: 'property'
@@ -320,6 +359,9 @@ export const LISTING_SECTIONS = {
             vertical: 'accommodation',
             common: true,
             fields: ['videos'],
+            // `media.videos` and the video URLs inside `description` travel with this
+            // trait; they are nested, so the public projection handles them apart.
+            traits: [{ id: 'videos', entitlementKey: K.CAN_EMBED_VIDEO, fields: ['videos'] }],
             order: 5,
             group: 'content'
         },
@@ -361,13 +403,7 @@ export const LISTING_SECTIONS = {
             id: 'translations',
             vertical: 'accommodation',
             common: true,
-            fields: [
-                'nameI18n',
-                'summaryI18n',
-                'descriptionI18n',
-                'richDescriptionI18n',
-                'translationMeta'
-            ],
+            fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
             order: 10,
             group: 'management'
         },

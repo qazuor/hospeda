@@ -19,12 +19,14 @@ import ptAccommodations from '../../src/locales/pt/accommodations.json';
  * Keys `consumerLimitReached` and `consumerLimitUpgradeCta` were added by
  * SPEC-283 (consumer-side AI chat quota — distinct from the owner-side
  * `unavailable` copy). `error.EMPTY_ANSWER` was added by HOS-2095 (a stream
- * that ends with no visible text).
+ * that ends with no visible text). The `guest*` keys are the HOS-2561 sign-up
+ * invitation shown to visitors without a session.
  */
 const AI_CHAT_KEYS = [
     'fabLabel',
     'panelLabel',
     'headerDisclaimer',
+    'readNotice',
     'priceDisclaimer',
     'placeholder',
     'send',
@@ -39,7 +41,34 @@ const AI_CHAT_KEYS = [
     'thinking',
     'consumerLimitReached',
     'consumerLimitUpgradeCta',
-    'error.EMPTY_ANSWER'
+    'error.EMPTY_ANSWER',
+    'guestIntro',
+    'guestExample1',
+    'guestExample2',
+    'guestExample3',
+    'guestExamplesLead',
+    'guestFree',
+    'dockLabel',
+    'guestMonthlyQuota_one',
+    'guestMonthlyQuota_other',
+    'monthlyAllowance_one',
+    'monthlyAllowance_other',
+    'noticeLabel',
+    'greeting',
+    'guestSignUp',
+    'guestSignIn',
+    // HOS-2674: owner-limit refusal and the monthly balance.
+    'ownerLimitReached',
+    'ownerLimitReachedNoConsult',
+    'ownerLimitConsultCta',
+    'balance_one',
+    'balance_other',
+    'balanceResets',
+    'balanceAtLimit_one',
+    'balanceAtLimit_other',
+    'balanceNone',
+    'balanceUpsell',
+    'balanceUpsellCta'
 ] as const;
 
 /** Top-level keys of the aiChat object (a dotted path contributes its first segment). */
@@ -56,7 +85,17 @@ function resolveKey(obj: Record<string, unknown>, key: string): unknown {
 }
 
 describe('accommodations aiChat keys (SPEC-200 REQ-200-7 AC-7.1)', () => {
-    it('has all 18 aiChat keys in es locale with non-empty values', () => {
+    it.each([
+        esAccommodations,
+        enAccommodations,
+        ptAccommodations
+    ])('keeps the catalog quota placeholder in both quota messages', ({ aiChat }) => {
+        expect(aiChat.guestMonthlyQuota_one).toContain('{{count}}');
+        expect(aiChat.guestMonthlyQuota_other).toContain('{{count}}');
+        expect(aiChat.monthlyAllowance_one).toContain('{{count}}');
+        expect(aiChat.monthlyAllowance_other).toContain('{{count}}');
+    });
+    it('has all aiChat keys in es locale with non-empty values', () => {
         const aiChat = (esAccommodations as Record<string, unknown>).aiChat;
         expect(aiChat).toBeDefined();
         expect(typeof aiChat).toBe('object');
@@ -69,7 +108,7 @@ describe('accommodations aiChat keys (SPEC-200 REQ-200-7 AC-7.1)', () => {
         expect(missing, 'aiChat keys missing or empty in es/accommodations.json').toEqual([]);
     });
 
-    it('has all 18 aiChat keys in en locale with non-empty values', () => {
+    it('has all aiChat keys in en locale with non-empty values', () => {
         const aiChat = (enAccommodations as Record<string, unknown>).aiChat;
         expect(aiChat).toBeDefined();
         expect(typeof aiChat).toBe('object');
@@ -82,7 +121,7 @@ describe('accommodations aiChat keys (SPEC-200 REQ-200-7 AC-7.1)', () => {
         expect(missing, 'aiChat keys missing or empty in en/accommodations.json').toEqual([]);
     });
 
-    it('has all 18 aiChat keys in pt locale with non-empty values', () => {
+    it('has all aiChat keys in pt locale with non-empty values', () => {
         const aiChat = (ptAccommodations as Record<string, unknown>).aiChat;
         expect(aiChat).toBeDefined();
         expect(typeof aiChat).toBe('object');

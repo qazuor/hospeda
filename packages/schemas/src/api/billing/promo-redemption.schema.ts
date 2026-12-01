@@ -11,6 +11,8 @@ export const RedeemPromoCodeResponseSchema = z.discriminatedUnion('kind', [
         kind: z.literal('DISCOUNT'),
         redemptionId: z.uuid(),
         previousAmountMinor: z.number().int().nonnegative(),
+        /** Amount once this redemption is exhausted: the list price with the prior promos that outlive it. */
+        afterAmountMinor: z.number().int().nonnegative(),
         amountMinor: z.number().int().nonnegative(),
         currency: z.string().min(1),
         durationKind: z.enum(['FIRST_CHARGE', 'N_CHARGES', 'FOREVER']),

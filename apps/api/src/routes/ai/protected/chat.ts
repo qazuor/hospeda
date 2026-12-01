@@ -34,7 +34,7 @@
  *
  * ## Analytics
  *
- * Server-side PostHog events (no PII / no message content):
+ * Server-side analytics events (no PII / no message content):
  * - `ai_chat_opened`
  * - `ai_chat_message_sent`
  * - `ai_chat_response_completed`
@@ -66,15 +66,22 @@ import {
     CHAT_CONTEXT_ASSEMBLERS,
     CHAT_FEATURE_BY_ENTITY_TYPE
 } from '../../../services/ai-context/index.js';
+import { enqueueOwnerAiQuotaThresholdNotice } from '../../../services/ai-quota-threshold/ai-quota-threshold-notice.js';
 import { createConfiguredAiService } from '../../../services/ai-service.factory.js';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { mapAiEngineErrorToHttpStatus } from '../../../utils/ai-error-mapper.js';
+import {
+    OWNER_CHAT_LIMIT_BY_ENTITY_TYPE,
+    TOURIST_CHAT_QUOTA_FEATURES
+} from '../../../utils/listing-access/ai-quota-catalog.js';
 import { enforceAiQuota } from '../../../utils/listing-access/ai-quota-gate.js';
 import { getListingAccessPorts } from '../../../utils/listing-access/ports.js';
+import { apiLogger } from '../../../utils/logger.js';
 import {
     createProtectedStreamingRoute,
     type StreamTextChunk
 } from '../../../utils/streaming-route-factory.js';
+import { getVisitorContext } from '../../../utils/visitor-context.js';
 import { finalizeChatTurn } from './chat.finalize.js';
 import {
     captureChatEvent,
@@ -110,12 +117,6 @@ const VERTICAL_BY_ENTITY_TYPE = {
     experience: VerticalEnum.EXPERIENCE
 } as const;
 
-const OWNER_CHAT_LIMIT_BY_ENTITY_TYPE = {
-    accommodation: 'max_ai_chat_per_month',
-    venue: 'max_ai_chat_venue_per_month',
-    experience: 'max_ai_chat_experience_per_month'
-} as const;
-
 export const protectedAiChatRoute = createProtectedStreamingRoute({
     path: '/',
     summary: 'AI accommodation chat (streaming SSE)',
@@ -132,6 +133,10 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
         const actor = getActorFromContext(c);
         const locale = body.locale ?? DEFAULT_LOCALE;
         const handlerStartMs = Date.now();
+        // Captured at request time: finalization runs after the response, when the
+        // Hono context must no longer be read.
+        const visitor = getVisitorContext(c);
+        const captureOptions = { visitor };
 
         // -----------------------------------------------------------------------
         // Step 0 (HOS-400): resolve the target through the shared helper.
@@ -190,20 +195,68 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
             vertical: ownerVertical
         });
 
+        // HOS-2674 D-4b: the owner's chat limit, handed to the finalizer for the
+        // threshold email so it does not re-read the effective set.
+        const ownerChatLimit =
+            ownerEffectiveSet.limits.get({
+                key: OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType],
+                userId: ownerId,
+                vertical: ownerVertical
+            }) ?? 0;
+
         // HOS-2100: a rejected attempt is recorded with the same owner/visitor
         // pair as a served one, whichever gate rejects it.
         const usageAttribution = { userId: ownerId, consumerUserId: actor.id } as const;
-        await enforceAiQuota({
-            userId: ownerId,
-            vertical: ownerVertical,
-            feature: ownerFeature,
-            entitlementKey: 'ai_chat',
-            limitKey: OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType],
-            entitlementMessage: OWNER_CHAT_COPY_BY_ENTITY_TYPE[entityType],
-            effectiveSetSnapshot: ownerEffectiveSet,
-            limitMessage: 'El propietario ha alcanzado el límite mensual de chats de IA.',
-            usageAttribution
-        });
+        // GATE ORDER (HOS-2674 AC-5.3): the OWNER gate MUST run before the
+        // tourist gate. When the owner's quota is exhausted it throws here, so
+        // the tourist gate is never evaluated and the tourist's balance is not
+        // touched (the `quota_exceeded` row it writes is excluded from every
+        // count by status). Do not reorder; a test pins it.
+        try {
+            await enforceAiQuota({
+                userId: ownerId,
+                vertical: ownerVertical,
+                feature: ownerFeature,
+                entitlementKey: 'ai_chat',
+                limitKey: OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType],
+                entitlementMessage: OWNER_CHAT_COPY_BY_ENTITY_TYPE[entityType],
+                effectiveSetSnapshot: ownerEffectiveSet,
+                limitMessage: 'accommodations.aiChat.ownerLimitReached',
+                usageAttribution
+            });
+        } catch (gateError) {
+            // HOS-2674 I-3: an owner whose limit dropped below their usage is
+            // refused on every turn, so `finalizeChatTurn` never runs for them
+            // and the 100% email would never be sent. Evaluate it here, on the
+            // quota refusal only (an entitlement refusal is not a quota event).
+            // Detached and never awaited: the refusal below is unchanged and
+            // not delayed. The dedup key makes every repeat free.
+            if (
+                gateError instanceof ServiceError &&
+                gateError.code === ServiceErrorCode.LIMIT_REACHED
+            ) {
+                void enqueueOwnerAiQuotaThresholdNotice({
+                    ownerId,
+                    vertical: entityType,
+                    feature: ownerFeature,
+                    limit: ownerChatLimit,
+                    now: new Date()
+                }).catch((thresholdError: unknown) => {
+                    apiLogger.warn(
+                        {
+                            ownerId,
+                            entityId,
+                            error:
+                                thresholdError instanceof Error
+                                    ? thresholdError.message
+                                    : String(thresholdError)
+                        },
+                        'ai-quota-threshold: unexpected failure on gate refusal (non-fatal)'
+                    );
+                });
+            }
+            throw gateError;
+        }
         await enforceAiQuota({
             userId: actor.id,
             vertical: VerticalEnum.TOURIST,
@@ -215,6 +268,10 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
             // billed to this user AS AN OWNER (other tourists' questions on
             // their listings) instead of the questions they asked.
             countKeyedBy: 'consumer',
+            // HOS-2674 D-1: ONE tourist chat balance across the three chat
+            // features, while `feature` stays the vertical's own (it is what
+            // the `quota_exceeded` row records).
+            countFeatures: TOURIST_CHAT_QUOTA_FEATURES,
             usageAttribution
         });
 
@@ -238,17 +295,27 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
         })();
 
         if (body.messages.length === 1) {
-            captureChatEvent(actor.id, 'ai_chat_opened', {
-                entityId,
-                locale
-            });
+            captureChatEvent(
+                actor.id,
+                'ai_chat_opened',
+                {
+                    entityId,
+                    locale
+                },
+                captureOptions
+            );
         }
 
         if (body.messages.length === AI_CHAT_MAX_MESSAGES) {
-            captureChatEvent(actor.id, 'ai_chat_cap_reached', {
-                entityId,
-                locale
-            });
+            captureChatEvent(
+                actor.id,
+                'ai_chat_cap_reached',
+                {
+                    entityId,
+                    locale
+                },
+                captureOptions
+            );
         }
 
         const { content, rules } = await resolveSystemPrompt({ feature: FEATURE });
@@ -271,12 +338,17 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
         );
         const maxTokens = await resolveChatMaxOutputTokens(FEATURE);
 
-        captureChatEvent(actor.id, 'ai_chat_message_sent', {
-            entityId,
-            messageCount: body.messages.length,
-            locale,
-            ...(body.conversationId ? { conversationId: body.conversationId } : {})
-        });
+        captureChatEvent(
+            actor.id,
+            'ai_chat_message_sent',
+            {
+                entityId,
+                messageCount: body.messages.length,
+                locale,
+                ...(body.conversationId ? { conversationId: body.conversationId } : {})
+            },
+            captureOptions
+        );
 
         const { stream: rawStream, meta } = await aiService.streamText({
             feature: FEATURE,
@@ -312,10 +384,15 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
             } catch (error) {
                 const aiMapping = mapAiEngineErrorToHttpStatus(error);
                 if (aiMapping?.code === 'MODERATION_BLOCKED') {
-                    captureChatEvent(actor.id, 'ai_chat_moderation_blocked', {
-                        entityId,
-                        locale
-                    });
+                    captureChatEvent(
+                        actor.id,
+                        'ai_chat_moderation_blocked',
+                        {
+                            entityId,
+                            locale
+                        },
+                        captureOptions
+                    );
                 }
                 throw error;
             }
@@ -330,10 +407,12 @@ export const protectedAiChatRoute = createProtectedStreamingRoute({
                 entityId,
                 ownerId,
                 actorId: actor.id,
+                ownerChatLimit,
                 locale,
                 conversationId: body.conversationId ?? null,
                 userMessage: getLastUserTurn(body.messages),
-                handlerStartMs
+                handlerStartMs,
+                visitor
             });
             return {
                 ...resolvedMeta,

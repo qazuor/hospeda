@@ -95,7 +95,6 @@ import {
     type CountResponse,
     DestinationTypeEnum,
     type EntityFilters,
-    getGalleryCap,
     httpToDomainAccommodationCreateDraft,
     type IdOrSlugParams,
     IdOrSlugParamsSchema,
@@ -141,6 +140,11 @@ import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
 import { resolveBusinessLinesOnCreate } from '../listing/base-listing.service';
 import {
+    applyLocationRuleOnUpdate,
+    type LocationRuleCurrent,
+    resolveLocationKeyPatch
+} from '../listing/listing-location-key';
+import {
     buildListingOwnerActChanges,
     recordListingOwnerAct,
     recordListingSubEntityEdit
@@ -165,7 +169,6 @@ import {
     generateSlug
 } from './accommodation.helpers';
 import { syncAmenityJunction, syncFeatureJunction } from './accommodation.junction-sync';
-import { composeAccommodationMedia } from './accommodation.media-compose';
 import { attachComposedMedia, attachComposedMediaList } from './accommodation.media-read';
 import { syncAccommodationMedia } from './accommodation.media-sync';
 import {
@@ -199,6 +202,7 @@ import {
     projectAccommodationOwnerAvatar,
     projectAccommodationOwnerAvatarList
 } from './accommodation.projections';
+import { buildAccommodationPublishReadinessInput } from './accommodation.publish-readiness';
 import type { AccommodationHookState, HostOnboardingResult } from './accommodation.types';
 
 /** Entity-specific filter fields for accommodation admin search. */
@@ -885,15 +889,26 @@ export class AccommodationService extends BaseCrudService<
             payload: data as Record<string, unknown>
         }) as Partial<Accommodation>;
 
+        // HOS-1810: the place key follows `location` + `destinationId`.
+        const locationKey = resolveLocationKeyPatch({
+            payload: data as Record<string, unknown>,
+            current: null
+        });
+
         // Only generate a slug if one is not already provided
         if (!data.slug) {
             const slug = await generateSlug(data.type as string, data.name as string);
-            return { slug, businessLines, ...createPolicies } as Partial<Accommodation>;
+            return {
+                slug,
+                businessLines,
+                ...createPolicies,
+                ...locationKey
+            } as Partial<Accommodation>;
         }
         // If slug is provided, return only the catalog default when needed.
         return businessLines
-            ? ({ businessLines, ...createPolicies } as Partial<Accommodation>)
-            : createPolicies;
+            ? ({ businessLines, ...createPolicies, ...locationKey } as Partial<Accommodation>)
+            : ({ ...createPolicies, ...locationKey } as Partial<Accommodation>);
     }
 
     /**
@@ -1098,7 +1113,9 @@ export class AccommodationService extends BaseCrudService<
                     .translate({
                         entityType: 'accommodation',
                         entityId: entity.id,
-                        fields
+                        fields,
+                        // HOS-2658: gated + metered against the owner's plan.
+                        billing: { vertical: 'accommodation', ownerId: entity.ownerId }
                     })
                     .catch(() => {});
             }
@@ -1278,6 +1295,19 @@ export class AccommodationService extends BaseCrudService<
             resolveUpdatePolicies({ vertical: 'accommodation', payload, current: storedPolicies })
         );
 
+        // HOS-1810: keep the place key in step and block moving a PUBLISHED
+        // listing onto a place its owner already occupies (409 DUPLICATE_LOCATION).
+        Object.assign(
+            cleanData,
+            await applyLocationRuleOnUpdate({
+                vertical: VerticalEnum.ACCOMMODATION,
+                payload,
+                // TYPE-WORKAROUND: the model row type omits the location-rule columns the hook reads.
+                current: current as unknown as LocationRuleCurrent | null,
+                tx: ctx.tx
+            })
+        );
+
         return cleanData as Partial<Accommodation>;
     }
 
@@ -1435,7 +1465,9 @@ export class AccommodationService extends BaseCrudService<
                     .translate({
                         entityType: 'accommodation',
                         entityId: entity.id,
-                        fields
+                        fields,
+                        // HOS-2658: gated + metered against the owner's plan.
+                        billing: { vertical: 'accommodation', ownerId: entity.ownerId }
                     })
                     .catch(() => {});
             }
@@ -1457,9 +1489,11 @@ export class AccommodationService extends BaseCrudService<
      * up or auto-resumes an existing active DRAFT for the owner. The web now calls
      * `GET /host-onboarding/precheck` before showing the form and decides whether to
      * create, resume, delete, or upgrade; by the time this endpoint is hit, the
-     * caller has already committed to creating. Consequently, drafts count against
-     * `max_accommodations` like any other create (enforced by
-     * `enforceAccommodationLimit()` on the route, with no bypass).
+     * caller has already committed to creating. Creating a DRAFT is not capped:
+     * an owner may hold any number of drafts. The plan's listing limit applies at
+     * publish, where the publication machine refuses a DRAFT -> ACTIVE over the cap
+     * with `LIMIT_REACHED` (`publishListing` in `@repo/verticals`, answered to the
+     * owner as `LISTING_LIMIT_REACHED`).
      *
      * A fresh DRAFT is inserted with `ownerId = actor.id`, `publicationStatus = DRAFT` (the model's birth state),
      * `lastWarnedAt = null`, and the owner is atomically promoted USER -> HOST in the
@@ -1769,21 +1803,11 @@ export class AccommodationService extends BaseCrudService<
             accommodationIds: [accommodation.id],
             ...(ctx?.tx === undefined ? {} : { tx: ctx.tx })
         });
-        const composedMedia = composeAccommodationMedia({
-            rows: mediaRowsById.get(accommodation.id) ?? [],
-            videos: accommodation.videos
-        });
-        const extraInfo = accommodation.extraInfo ?? {};
         const missingRequirements = resolveMissingPublishRequirements({
-            input: {
-                description: accommodation.description,
-                capacity: extraInfo.capacity,
-                // HOS-2060: the minimum stay is a house rule now.
-                minNights: accommodation.policies?.minNights ?? undefined,
-                bedrooms: extraInfo.bedrooms,
-                bathrooms: extraInfo.bathrooms,
-                hasMainImage: Boolean(composedMedia.featuredImage?.url)
-            }
+            input: buildAccommodationPublishReadinessInput({
+                accommodation,
+                mediaRows: mediaRowsById.get(accommodation.id) ?? []
+            })
         });
         return { complete: missingRequirements.length === 0, missing: missingRequirements };
     }
@@ -3629,42 +3653,11 @@ export class AccommodationService extends BaseCrudService<
                     const nextSortOrder =
                         typeof topOrder === 'number' && topOrder >= 0 ? topOrder + 1 : 0;
 
-                    // HOS-389 §2: the per-entity gallery cap WAS already enforced
-                    // server-side — but only at the UPLOAD routes
-                    // (`media/protected/upload-entity.ts`, `media/admin/upload.ts`),
-                    // which is the step that costs a Cloudinary asset. Registering
-                    // the row was never capped, so anything reaching `addMedia`
-                    // directly with an already-uploaded URL walked straight past it.
-                    //
-                    // Same `getGalleryCap` constant those routes read, and the same
-                    // filter `resolveVisibleGalleryCount` applies for accommodations:
-                    // `state: 'visible'` (an archived photo does not occupy a slot)
-                    // AND `isFeatured: false` (HOS-791 — the featured image is not a
-                    // gallery item, so charging it a slot closed the gallery one
-                    // photo early).
-                    //
-                    // This is a SECOND query rather than a reuse of `existing.total`.
-                    // `existing` is deliberately left unfiltered because it also
-                    // computes the next `sortOrder`, and skipping the featured row
-                    // there would hand out a `sortOrder` already in use whenever the
-                    // featured row holds the current maximum.
-                    const galleryCount = await mediaModel.count(
-                        {
-                            accommodationId: validated.accommodationId,
-                            state: 'visible',
-                            isFeatured: false,
-                            deletedAt: null
-                        },
-                        { tx }
-                    );
-                    const galleryCap = getGalleryCap('accommodation');
-                    if (galleryCount >= galleryCap) {
-                        throw new ServiceError(
-                            ServiceErrorCode.QUOTA_EXCEEDED,
-                            `Gallery limit of ${galleryCap} photos reached for this accommodation`,
-                            { currentCount: galleryCount, maxAllowed: galleryCap }
-                        );
-                    }
+                    // HOS-2495: no literal gallery cap here. The accommodation
+                    // gallery is capped by step 7 of the listing-access chain on
+                    // every route that reaches this method, against the owner's
+                    // EFFECTIVE `max_photos_per_accommodation` (plan + packs +
+                    // grants); a literal 50 here cut a paid 70 at 50.
 
                     const rowToCreate = {
                         ...validated.media,

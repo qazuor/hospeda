@@ -23,7 +23,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreatePropertyMiniForm } from '../../../src/components/host/CreatePropertyMiniForm.client';
-import { trackEvent } from '../../../src/lib/analytics/posthog-client';
+import { trackEvent } from '../../../src/lib/analytics/umami-client';
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -303,12 +303,14 @@ vi.mock('../../../src/components/form/SearchableSelect.client', () => ({
         onChange,
         testId,
         label,
-        value
+        value,
+        error
     }: {
         onChange: (item: { id: string; label: string }) => void;
         testId?: string;
         label: string;
         value?: { id: string; label: string } | null;
+        error?: string | null;
         [key: string]: unknown;
     }) => {
         const mockItem =
@@ -318,20 +320,27 @@ vi.mock('../../../src/components/form/SearchableSelect.client', () => ({
                   ? { id: '11111111-1111-4111-8111-111111111111', label: 'Mock City' }
                   : { id: 'mock-id', label: 'Mock Option' };
         return (
-            <button
-                type="button"
-                data-testid={testId ? `${testId}-mock-select` : 'mock-select'}
-                aria-label={`select-${label}`}
-                // Expose the CURRENT selection, not just the field label. Without
-                // this the mock can never reflect a programmatic `setCity`, which
-                // is how the auto-select assertions below stayed green for months
-                // while the opposite behaviour shipped (HOS-286).
-                data-selected-id={value?.id ?? ''}
-                data-selected-label={value?.label ?? ''}
-                onClick={() => onChange(mockItem)}
-            >
-                {value?.label ?? label}
-            </button>
+            <>
+                {error ? (
+                    <span data-testid={testId ? `${testId}-error` : 'mock-select-error'}>
+                        {error}
+                    </span>
+                ) : null}
+                <button
+                    type="button"
+                    data-testid={testId ? `${testId}-mock-select` : 'mock-select'}
+                    aria-label={`select-${label}`}
+                    // Expose the CURRENT selection, not just the field label. Without
+                    // this the mock can never reflect a programmatic `setCity`, which
+                    // is how the auto-select assertions below stayed green for months
+                    // while the opposite behaviour shipped (HOS-286).
+                    data-selected-id={value?.id ?? ''}
+                    data-selected-label={value?.label ?? ''}
+                    onClick={() => onChange(mockItem)}
+                >
+                    {value?.label ?? label}
+                </button>
+            </>
         );
     }
 }));
@@ -411,8 +420,8 @@ vi.mock('../../../src/lib/accommodation-type-icons', () => ({
     getAccommodationTypeIcon: vi.fn(() => '🏠')
 }));
 
-/** Mock PostHog analytics — capture calls for SPEC-258 A7 verification. */
-vi.mock('../../../src/lib/analytics/posthog-client', () => ({
+/** Mock Umami analytics — capture calls for SPEC-258 A7 verification. */
+vi.mock('../../../src/lib/analytics/umami-client', () => ({
     trackEvent: vi.fn()
 }));
 
@@ -566,23 +575,52 @@ describe('CreatePropertyMiniForm — step indicator (HOS-456)', () => {
     });
 });
 
+describe('CreatePropertyMiniForm — select errors clear on pick (HOS-2447)', () => {
+    it('clears the type error once a valid type is chosen', async () => {
+        const user = userEvent.setup();
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        await user.click(getSubmitButton());
+        expect(await screen.findByTestId('property-type-error')).toBeInTheDocument();
+
+        await user.click(screen.getByTestId('property-type-mock-select'));
+
+        expect(screen.queryByTestId('property-type-error')).not.toBeInTheDocument();
+        // The city was not picked, so its own error must stay.
+        expect(screen.getByTestId('property-city-error')).toBeInTheDocument();
+    });
+
+    it('clears the city error once a city is chosen', async () => {
+        const user = userEvent.setup();
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        await user.click(getSubmitButton());
+        expect(await screen.findByTestId('property-city-error')).toBeInTheDocument();
+
+        await user.click(screen.getByTestId('property-city-mock-select'));
+
+        expect(screen.queryByTestId('property-city-error')).not.toBeInTheDocument();
+    });
+});
+
 describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
     it('should show a live counter for the name field', async () => {
         const user = userEvent.setup();
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
-        expect(screen.getByTestId('name-char-counter')).toHaveTextContent('0/100 · mín. 3');
-        expect(screen.getByTestId('name-char-counter')).toHaveAttribute(
-            'data-state',
-            'under-minimum'
+        expect(screen.getByTestId('name-char-counter')).toHaveTextContent(
+            '0 de 100 caracteres · mín. 3'
         );
+        expect(screen.getByTestId('name-char-counter')).toHaveAttribute('data-state', 'normal');
 
         await user.type(
             screen.getByRole('textbox', { name: /Nombre del alojamiento/i }),
             'A'.repeat(85)
         );
 
-        expect(screen.getByTestId('name-char-counter')).toHaveTextContent('85/100 · mín. 3');
+        expect(screen.getByTestId('name-char-counter')).toHaveTextContent(
+            '85 de 100 caracteres · mín. 3'
+        );
         expect(screen.getByTestId('name-char-counter')).toHaveAttribute('data-state', 'warning');
     });
 
@@ -595,7 +633,9 @@ describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
             'B'.repeat(300)
         );
 
-        expect(screen.getByTestId('summary-char-counter')).toHaveTextContent('300/300 · mín. 10');
+        expect(screen.getByTestId('summary-char-counter')).toHaveTextContent(
+            '300 de 300 caracteres · mín. 10'
+        );
         expect(screen.getByTestId('summary-char-counter')).toHaveAttribute('data-state', 'danger');
     });
 
@@ -606,7 +646,7 @@ describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
         await triggerFullImport(user);
 
         expect(screen.getByTestId('extras-description-char-counter')).toHaveTextContent(
-            `${FIXTURE_IMPORT_RESPONSE_FULL.draft.description?.value.length ?? 0}/2000 · mín. 30`
+            `${FIXTURE_IMPORT_RESPONSE_FULL.draft.description?.value.length ?? 0} de 2000 caracteres · mín. 30`
         );
         expect(screen.getByTestId('extras-description-char-counter')).toHaveAttribute(
             'data-state',
@@ -1381,7 +1421,7 @@ describe('CreatePropertyMiniForm — submit payload with extras (SPEC-258)', () 
 });
 
 // ---------------------------------------------------------------------------
-// SPEC-258 A7: PostHog import analytics
+// SPEC-258 A7: Umami import analytics
 // ---------------------------------------------------------------------------
 
 describe('CreatePropertyMiniForm — import analytics (SPEC-258 A7)', () => {
@@ -1392,13 +1432,10 @@ describe('CreatePropertyMiniForm — import analytics (SPEC-258 A7)', () => {
         await triggerFullImport(user);
 
         // trackEvent should have been called with the success event
-        expect(trackEvent).toHaveBeenCalledWith(
-            'accommodation_import_completed',
-            expect.objectContaining({
-                import_source: 'booking',
-                prefilled_field_count: expect.any(Number)
-            })
-        );
+        expect(trackEvent).toHaveBeenCalledWith('accommodation_import_completed', {
+            import_source: 'booking',
+            prefilled_field_count: expect.any(Number)
+        });
     });
 
     it('fires PropertyImportSucceeded with source from the response', async () => {
@@ -1408,10 +1445,10 @@ describe('CreatePropertyMiniForm — import analytics (SPEC-258 A7)', () => {
         // Base fixture has source: 'generic'
         await triggerImport(user);
 
-        expect(trackEvent).toHaveBeenCalledWith(
-            'accommodation_import_completed',
-            expect.objectContaining({ import_source: 'generic' })
-        );
+        expect(trackEvent).toHaveBeenCalledWith('accommodation_import_completed', {
+            import_source: 'generic',
+            prefilled_field_count: expect.any(Number)
+        });
     });
 });
 

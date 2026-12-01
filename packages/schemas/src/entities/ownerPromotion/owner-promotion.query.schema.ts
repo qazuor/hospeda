@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { BaseSearchSchema, PaginationResultSchema } from '../../common/pagination.schema.js';
 import { LifecycleStatusEnumSchema } from '../../enums/lifecycle-state.schema.js';
 import { OwnerPromotionDiscountTypeEnumSchema } from '../../enums/owner-promotion-discount-type.schema.js';
-import { OwnerPromotionSchema } from './owner-promotion.schema.js';
+import { OwnerPromotionObjectSchema } from './owner-promotion.schema.js';
 
 /**
  * Owner Promotion Query Schemas
@@ -121,7 +121,7 @@ export const OwnerPromotionQuerySchema = BaseSearchSchema.extend({
 /**
  * Owner promotion list item schema - contains essential fields for list display
  */
-export const OwnerPromotionListItemSchema = OwnerPromotionSchema.pick({
+export const OwnerPromotionListItemSchema = OwnerPromotionObjectSchema.pick({
     id: true,
     slug: true,
     ownerId: true,
@@ -139,6 +139,17 @@ export const OwnerPromotionListItemSchema = OwnerPromotionSchema.pick({
     touristAudience: true,
     createdAt: true,
     updatedAt: true
+});
+
+/**
+ * One row of the tourist's exclusive-deals list (`GET
+ * /protected/owner-promotions/exclusive-deals`). Owner decision 17 (Mi cuenta
+ * UI epic): it carries the public slug of the accommodation the deal targets,
+ * so the list renders a real link instead of resolving the slug per click.
+ * `null` for an owner-wide deal or an accommodation that is no longer public.
+ */
+export const ExclusiveDealListItemSchema = OwnerPromotionListItemSchema.extend({
+    accommodationSlug: z.string().min(1).nullable()
 });
 
 /**
@@ -173,7 +184,7 @@ export const OwnerPromotionSearchResponseSchema = PaginationResultSchema(
 /**
  * Owner promotion summary schema for quick display
  */
-export const OwnerPromotionSummarySchema = OwnerPromotionSchema.pick({
+export const OwnerPromotionSummarySchema = OwnerPromotionObjectSchema.pick({
     id: true,
     slug: true,
     title: true,
@@ -219,6 +230,7 @@ export const OwnerPromotionStatsSchema = z.object({
 export type OwnerPromotionFilters = z.infer<typeof OwnerPromotionFiltersSchema>;
 export type OwnerPromotionQuerySearchInput = z.infer<typeof OwnerPromotionQuerySchema>;
 export type OwnerPromotionListItem = z.infer<typeof OwnerPromotionListItemSchema>;
+export type ExclusiveDealListItem = z.infer<typeof ExclusiveDealListItemSchema>;
 export type OwnerPromotionSearchResultItem = z.infer<typeof OwnerPromotionSearchResultItemSchema>;
 export type OwnerPromotionListResponse = z.infer<typeof OwnerPromotionListResponseSchema>;
 export type OwnerPromotionSearchResponse = z.infer<typeof OwnerPromotionSearchResponseSchema>;

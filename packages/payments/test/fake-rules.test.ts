@@ -3,7 +3,7 @@
  * test turns a rule off: they are not lies).
  *
  * SCOPE (B1.4a, HOS-1510): rules with a surface in the interface: RP1, RP2,
- * RP3, RP4, RP5, RP6, RP7, RP8, RP9 and RP11. RP10 and RP12 keep their rows
+ * RP3, RP4, RP5, RP6, RP7, RP8, RP9, RP10 and RP11. RP12 keeps its row
  * until their surfaces arrive. The measured behaviours are exercised below and
  * in `fake-charge-cycle.test.ts`.
  */
@@ -73,10 +73,15 @@ async function approvedCharge(): Promise<string> {
 }
 
 describe('TEST:B1:14 the list of rules and measured behaviour', () => {
-    it('holds thirteen rows, RP1 to RP13: seven rules and six measured behaviours', () => {
-        expect(FAKE_RULES.map((row) => row.id)).toEqual(
-            Array.from({ length: 13 }, (_, i) => `RP${i + 1}`)
-        );
+    it('holds sixteen rows, RP1 to RP12 and RP17 to RP20: ten rules and six measured behaviours', () => {
+        // RP13..RP16 were retired with the order path (HOS-2179 T-7); their ids are not reused.
+        expect(FAKE_RULES.map((row) => row.id)).toEqual([
+            ...Array.from({ length: 12 }, (_, i) => `RP${i + 1}`),
+            'RP17',
+            'RP18',
+            'RP19',
+            'RP20'
+        ]);
         expect(FAKE_RULES.filter((row) => row.kind === 'rule').map((row) => row.id)).toEqual([
             'RP1',
             'RP2',
@@ -84,11 +89,32 @@ describe('TEST:B1:14 the list of rules and measured behaviour', () => {
             'RP4',
             'RP5',
             'RP6',
-            'RP13'
+            'RP17',
+            'RP18',
+            'RP19',
+            'RP20'
         ]);
         expect(
             FAKE_RULES.filter((row) => row.kind === 'measuredBehaviour').map((row) => row.id)
         ).toEqual(['RP7', 'RP8', 'RP9', 'RP10', 'RP11', 'RP12']);
+    });
+
+    it('stores firstChargeAt truncated to a whole second (RP17, EX-60)', async () => {
+        const honestFake = new FakePaymentProvider({
+            clock: createAdjustableClock({ start: new Date('2026-10-01T03:00:00.000Z') }),
+            honestAbout: [
+                { lie: 'M1', why: 'isolate RP17 first-charge truncation' },
+                { lie: 'M9', why: 'isolate RP17 first-charge truncation' }
+            ]
+        });
+        const { authorizationId } = await honestFake.authorize({
+            ...AUTHORIZE,
+            firstChargeAt: '2026-11-20T21:05:59.318Z'
+        });
+
+        const read = await honestFake.readAuthorization({ authorizationId });
+
+        expect(read.snapshot.firstChargeAt).toBe('2026-11-20T21:05:59.000Z');
     });
 });
 

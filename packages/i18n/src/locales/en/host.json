@@ -195,18 +195,20 @@
     },
     "properties": {
         "list": {
-            "title": "My properties",
+            "title": "My accommodations",
             "subtitle": "Manage your listings",
-            "publishAnother": "Publish another",
+            "add": "Add accommodation",
             "needsPlanBanner": {
                 "title": "You're a host in preparation",
                 "description": "Your properties are saved as drafts and are not yet visible on the site. To publish them you need an active host plan.",
+                "trialDescription_one": "Your properties are saved as drafts. Publishing the first one starts your {{trialDays}}-day free trial, no card needed.",
+                "trialDescription_other": "Your properties are saved as drafts. Publishing the first one starts your {{trialDays}}-day free trial, no card needed.",
                 "cta": "Choose a host plan"
             }
         },
         "usage": {
-            "label_one": "{{current}} of {{max}} property",
-            "label_other": "{{current}} of {{max}} properties",
+            "label_one": "Publishing capacity: {{current}} of {{max}} accommodation",
+            "label_other": "Publishing capacity: {{current}} of {{max}} accommodations",
             "unlimited": "Unlimited properties",
             "upgrade": "Upgrade plan"
         },
@@ -262,9 +264,15 @@
             },
             "unpublishTrialNote": "The free trial keeps running: unpublishing does not stop the trial clock.",
             "unpublishRecurringNote_one": "You have {{count}} recurring featured placement on this listing: it keeps being charged while unpublished, until you cancel it.",
-            "unpublishRecurringNote_other": "You have {{count}} recurring featured placements on this listing: they keep being charged while unpublished, until you cancel them."
+            "unpublishRecurringNote_other": "You have {{count}} recurring featured placements on this listing: they keep being charged while unpublished, until you cancel them.",
+            "recurringWithdrawLink": "Withdraw these featured add-ons",
+            "moreActions": "More actions for {{name}}"
         },
         "editor": {
+            "groups": {
+                "basicInfo": "How your accommodation is presented",
+                "amenities": "What your accommodation offers"
+            },
             "section": {
                 "basicInfo": "Basic information",
                 "location": "Location",
@@ -279,6 +287,9 @@
                 "photosDescription_one": "Upload up to {{cap}} photo of your property to attract more guests",
                 "photosDescription_other": "Upload up to {{cap}} photos of your property to attract more guests",
                 "photosDescriptionLoading": "Loading your photo limit…",
+                "photosDescriptionNoPlan": "Your current plan does not include uploading photos. Choose a plan to add them.",
+                "photosDescriptionError": "We could not load your photo limit. Try reloading the page.",
+                "photosPlansCta": "See plans",
                 "externalReputation": "External reputation",
                 "calendar": "Calendar",
                 "capacityPricing": "Capacity and price",
@@ -317,6 +328,8 @@
                 "amenityDetailsHint": "Say whether it is private or shared and whether it is available all year.",
                 "features": "Features",
                 "phone": "Phone",
+                "landlinePhone": "Landline",
+                "contactPublicHint": "These contact details are shown publicly on your listing.",
                 "phoneCountry": "Country",
                 "phoneCountrySearchPlaceholder": "Search country...",
                 "phoneCountryNoResults": "No countries found",
@@ -415,7 +428,9 @@
                 "altWarningMessage_other": "People browsing with a screen reader need that text to know what each photo shows, and search engines use it to understand and index your images. You have {{count}} photos without that text filled in.",
                 "altWarningGoBack": "Complete now",
                 "altWarningContinue": "Continue anyway",
-                "metadataSavedConfirmation": "Saved"
+                "metadataSavedConfirmation": "Saved",
+                "uploading": "Uploading photo…",
+                "altMissing": "Description missing"
             },
             "video": {
                 "sectionTitle": "Videos",
@@ -464,13 +479,14 @@
                     "body2": "Uncheck \"Visible on the listing page\" for information that's useful to know but that you don't want published: something temporary (\"the pool is under repair until November\"), a margin you'd rather not promise in writing (\"there's flexibility on late check-out if there's no next booking\"), or a tip that reads better in a conversation than on the storefront (\"at night it's best to call a taxi\").",
                     "body3": "Uncheck \"Usable by AI\" for content you want shown exactly as written, without the assistant rephrasing it — legal text or exact cancellation terms, for example.",
                     "body4": "Important: a question that isn't visible on the listing but is usable by AI is not private. The assistant can still say it to anyone who asks in chat; it just won't be published on the page."
-                }
+                },
+                "rowFallback": "Question {{n}}",
+                "emptyDescription": "Answering the most common questions helps your guests and the listing assistant."
             },
             "action": {
                 "save": "Save",
                 "saving": "Saving...",
-                "cancel": "Cancel",
-                "back": "Back"
+                "cancel": "Cancel"
             },
             "validation": {
                 "nameRequired": "Name is required",
@@ -499,7 +515,8 @@
             "entitlement": {
                 "premiumFeature": "Premium feature",
                 "richDescriptionNudge": "Upgrade your plan to use rich formatted descriptions.",
-                "richDescriptionHint": "Formatted text: bold, lists and more. Available on higher plans.",
+                "calendarNudge": "Upgrade your plan to use the availability calendar.",
+                "richDescriptionHint": "Formatted text in the description: bold, lists and more. Available on higher plans.",
                 "videoNudge": "Upgrade your plan to embed videos in your property.",
                 "genericNudge": "This feature is available on a higher plan.",
                 "upgradeLink": "Upgrade plan"
@@ -517,7 +534,7 @@
                     "VALIDATION_ERROR": "Invalid request. Please refresh the page and try again.",
                     "UNAUTHORIZED": "You need to sign in to use this feature.",
                     "ENTITLEMENT_REQUIRED": "Your plan does not include AI text improvement. Upgrade your plan to access.",
-                    "LIMIT_REACHED": "Monthly AI improvement limit reached. Upgrade your plan or wait for next month.",
+                    "LIMIT_REACHED": "Monthly AI improvement limit reached. Upgrade your plan or wait until the 1st of next month (calendar month).",
                     "MODERATION_BLOCKED": "Content policy violation — your original text is unchanged.",
                     "RATE_LIMIT_EXCEEDED": "Too many requests. Please wait a moment and try again.",
                     "ENGINE_EXHAUSTED": "AI providers are temporarily unavailable. Try again later.",
@@ -554,35 +571,12 @@
                 "geolocationDenied": "Permission denied. You can type the address manually.",
                 "geolocationError": "Could not get location. Try typing the address.",
                 "searching": "Searching…",
-                "addressHint": "Exact address. Tourists only ever see an approximate location on the public map."
+                "addressHint": "Exact address. Tourists only ever see an approximate location on the public map.",
+                "mapAriaLabel": "Location map",
+                "mapLoading": "Loading map..."
             },
             "translation": {
-                "sectionTitle": "Translations",
-                "sectionDescription": "Translation status for the main fields of your property. Missing translations are generated automatically by AI from the Spanish content.",
-                "fieldRichDescription": "Rich description",
-                "generateButton": "Generate missing translations",
-                "generating": "Generating translations...",
-                "successMessage": "Translations generated.",
-                "errorGeneric": "Could not generate translations. Please try again.",
-                "errorNetwork": "Connection error while trying to generate translations.",
-                "fieldPending": "Generating...",
-                "fieldTranslated": "Translated",
-                "fieldFailed": "Could not translate into {{locales}}",
-                "fieldFailedUnknown": "This field could not be translated",
-                "fieldUntouched": "No changes",
-                "fieldNoSource": "No content to translate",
-                "nothingGenerated": "There were no pending translations to generate.",
-                "allFailed": "No translation could be generated. Check the per-field detail and try again.",
-                "partialFailure": "Some translations were not generated. Check the per-field detail.",
-                "refresh": "Refresh the page",
-                "roleSource": "Original",
-                "roleTranslated": "AI-generated",
-                "roleMissing": "Not translated",
-                "sourceEmpty": "You have not written this content yet.",
-                "translationEmpty": "This translation has not been generated yet.",
-                "textUnavailable": "Just generated. Refresh the page to read it.",
-                "expandText": "Show full text",
-                "collapseText": "Show less"
+                "sectionTitle": "Translations"
             },
             "calendar": {
                 "title": "Occupancy calendar",
@@ -636,6 +630,8 @@
                 "legend": {
                     "title": "Legend",
                     "free": "Free",
+                    "past": "Past days",
+                    "outside": "Outside this month",
                     "manual": "Manually blocked",
                     "google": "Synced — Google Calendar",
                     "airbnb": "Synced — Airbnb",
@@ -694,26 +690,26 @@
                 "management": "Management"
             },
             "breadcrumb": {
-                "properties": "My properties"
+                "properties": "My accommodations"
             },
             "hub": {
                 "title": "Edit property",
                 "subtitle": "Choose what you want to edit",
                 "status": {
-                    "missingDescription": "⚠ Description missing",
-                    "missingPrice": "⚠ No price set",
+                    "missingDescription": "Description missing",
+                    "missingPrice": "No price set",
                     "guests_one": "Up to {{count}} guest",
                     "guests_other": "Up to {{count}} guests",
-                    "missingCoordinates": "⚠ Not placed on the map",
+                    "missingCoordinates": "Not placed on the map",
                     "selected_one": "{{count}} selected",
                     "selected_other": "{{count}} selected",
                     "photos_one": "{{count}} photo",
                     "photos_other": "{{count}} photos",
-                    "missingPhotos": "⚠ No photos",
+                    "missingPhotos": "No photos",
                     "faqs_one": "{{count}} question",
                     "faqs_other": "{{count}} questions",
-                    "missingContact": "⚠ No contact details",
-                    "blockedFromPublishing": "⛔ Needed to publish: {{fields}}"
+                    "missingContact": "No contact details",
+                    "blockedFromPublishing": "Needed to publish: {{fields}}"
                 }
             },
             "publishRequirement": {
@@ -726,6 +722,14 @@
             },
             "pageDescription": "Editar información de tu propiedad",
             "aiQuestions": {
+                "redactionNote": "Contact details (emails and phone numbers) are hidden in the questions shown here.",
+                "emptyFiltered": "There are no questions in that date range.",
+                "filter": {
+                    "from": "From",
+                    "to": "To",
+                    "clear": "Clear dates",
+                    "invalidRange": "The date range is not valid. You can look back up to 12 months and \"From\" cannot be after \"To\"."
+                },
                 "intro": "What visitors asked your listing's assistant. Questions are anonymous and kept for 12 months.",
                 "loading": "Loading questions…",
                 "error": "We could not load the questions. Please try again later.",
@@ -749,7 +753,11 @@
                 "aiDraftLoading": "Generating a suggestion…",
                 "aiDraftDisclaimer": "This is an editable draft. Check it against your listing before saving.",
                 "aiDraftError": "We could not generate a suggestion. Please try again.",
-                "aiDraftNotEligible": "The assistant has already answered this question."
+                "aiDraftNotEligible": "The assistant has already answered this question.",
+                "unansweredCountLabel": "{{count}} unanswered",
+                "dismissedCountLabel": "{{count}} dismissed",
+                "dismissedToggle": "Show dismissed questions",
+                "emptyDescription": "When a visitor uses your listing assistant, their questions will show up here."
             },
             "catalog": {
                 "searchLabel": "Search the whole catalog",
@@ -774,11 +782,11 @@
         },
         "empty": {
             "title": "You haven't published any property yet",
-            "cta": "Publish now",
             "fetchError": "No se pudo cargar la lista. Intentá recargar la página."
         },
         "error": {
-            "retry": "Reintentar"
+            "retry": "Reintentar",
+            "body": "Your properties are still there: try again in a moment."
         }
     },
     "landing": {
@@ -856,6 +864,7 @@
         "pageDescription": "Create and manage discounts and special offers for your properties",
         "empty": "You don't have any promotions yet. Create your first offer!",
         "createButton": "New promotion",
+        "addButton": "Add promotion",
         "loading": "Loading promotion...",
         "fields": {
             "title": "Title",
@@ -871,19 +880,19 @@
             "accommodationId": "Property",
             "accommodationIdAll": "All my properties",
             "accommodationIdLoading": "Loading properties...",
-            "accommodationIdHint": "Select a property or leave 'All my properties' to apply the promotion to all.",
-            "vipOnly": "VIP plan exclusive",
-            "vipOnlyHint": "If enabled, only VIP-plan tourists will see this deal. If left off, both Plus and VIP tourists see it."
+            "accommodationIdHint": "Select a property or leave 'All my properties' to apply the promotion to all."
         },
         "discountTypes": {
             "percentage": "Percentage",
             "fixed": "Fixed amount",
-            "free_night": "Free night"
+            "free_night": "Free night",
+            "special_offer": "Special offer"
         },
         "lifecycleStates": {
             "active": "Active",
             "draft": "Draft",
-            "archived": "Archived"
+            "archived": "Archived",
+            "inactive": "Paused"
         },
         "errors": {
             "loadFailed": "Could not load promotions. Please try again.",
@@ -898,7 +907,15 @@
             "entitlementRequired": "Your plan does not include promotions.",
             "entitlementRequiredHint": "Upgrade your plan to create promotions.",
             "notFound": "Promotion not found.",
-            "forbidden": "You do not have permission to access this promotion."
+            "forbidden": "You do not have permission to access this promotion.",
+            "pauseFailed": "We could not pause the promotion. Please try again.",
+            "lockedListHint": "With your current plan you can view and pause your promotions, but not create or edit them. Upgrade your plan to do so.",
+            "editLocked": "Your plan does not include editing promotions.",
+            "editLockedHint": "You can view and pause this promotion from the list. Upgrade your plan to edit it."
+        },
+        "success": {
+            "created": "Promotion created",
+            "updated": "Promotion updated"
         },
         "actions": {
             "edit": "Edit",
@@ -906,8 +923,45 @@
             "save": "Save",
             "saving": "Saving...",
             "cancel": "Cancel",
-            "confirmDelete": "Delete this promotion? This action cannot be undone.",
-            "upgradePlan": "View plans"
+            "confirmDelete": "The promotion will no longer be available to tourists. This action cannot be undone.",
+            "upgradePlan": "View plans",
+            "pause": "Pause"
+        },
+        "specialOffer": {
+            "label": "Describe the benefit",
+            "help": "Describe the benefit briefly, for example, two drinks for the price of one."
+        },
+        "kit": {
+            "sectionTitle": "Your promotions",
+            "statusLabel": "Status",
+            "validityLabel": "Valid",
+            "validRange": "From {{from}} to {{until}}",
+            "validOpen": "From {{from}}, no end date",
+            "editNamed": "Edit “{{title}}”",
+            "deleteNamed": "Delete “{{title}}”",
+            "deleteTitle": "Delete “{{title}}”?",
+            "benefitSection": "The promotion",
+            "conditionsSection": "Conditions",
+            "loadFailedHint": "Go back to the list and try again.",
+            "backToList": "Back to my promotions",
+            "pauseNamed": "Pause “{{title}}”"
+        },
+        "audience": {
+            "legend": "Who sees this promotion?",
+            "plusLabel": "Everyone",
+            "plusDescription_one": "Choose Everyone to make the promotion available to all tourists. VIP tourists always see it; free tourists see up to {{count}} randomly selected promotion per page, so it may not appear on every visit.",
+            "plusDescription_other": "Choose Everyone to make the promotion available to all tourists. VIP tourists always see it; free tourists see up to {{count}} randomly selected promotions per page, so it may not appear on every visit.",
+            "plusDescriptionNoQuota": "Choose Everyone to make the promotion available to all tourists. VIP tourists always see it; free tourists see a random selection of promotions per page, so it may not appear on every visit.",
+            "vipLabel": "VIP only",
+            "vipDescription": "Only VIP tourists see it, and we email them about it. Free tourists see it blurred, with an invitation to go VIP.",
+            "vipDescriptionPlan": "Only tourists on the {{plan}} plan see it, and we email them about it. Free tourists see it blurred, with an invitation to go VIP.",
+            "vipLocked": "Available on higher plans",
+            "vipLockedLink": "See plans"
+        },
+        "vipPaused": {
+            "title": "We paused your «VIP only» promotions",
+            "body": "Your plan no longer includes «VIP only», so these promotions are paused: {{titles}}. You can resume them as «Everyone» or change your plan.",
+            "badge": "Paused: your plan does not include «VIP only»"
         }
     },
     "dashboard": {
@@ -967,20 +1021,26 @@
         "pageDescription": "Overview of your properties and subscription",
         "error": "Error loading the dashboard",
         "retry": "Retry",
-        "plan": {
-            "trial": "Free trial",
-            "active": "Active",
-            "inactive": "Inactive",
-            "noPlan": "No plan"
-        },
         "widgets": {
+            "draftsNext_one": "You have {{count}} draft to complete and publish.",
+            "draftsNext_other": "You have {{count}} drafts to complete and publish.",
+            "propertiesEmpty": "Create your first property to get started.",
+            "propertiesContext": "Review and keep your properties up to date.",
+            "messagesNext_one": "You have {{count}} unanswered inquiry.",
+            "messagesNext_other": "You have {{count}} unanswered inquiries.",
+            "messagesContext": "You have no unanswered inquiries.",
+            "plan": "Plan",
+            "planEnds_one": "Your subscription ends in {{count}} day.",
+            "planEnds_other": "Your subscription ends in {{count}} days.",
+            "planEndsToday": "Your subscription ends today.",
+            "planCharge_one": "Your next charge is in {{count}} day.",
+            "planCharge_other": "Your next charge is in {{count}} days.",
+            "planChargeToday": "Your next charge is today.",
             "properties": "Your properties",
             "total": "Total",
             "published": "Published",
             "draft": "Drafts",
             "manage": "Manage",
-            "plan": "Your subscription",
-            "noPlan": "No active subscription",
             "messages": "Messages",
             "unread": {
                 "singular": "unread message",
@@ -988,13 +1048,30 @@
                 "none": "You have no new messages"
             },
             "viewAll": "View all",
-            "quickActions": "Quick actions"
+            "quickActions": "Quick actions",
+            "propertiesPublished_one": "{{count}} published",
+            "propertiesPublished_other": "{{count}} published",
+            "propertiesDraft_one": "{{count}} draft",
+            "propertiesDraft_other": "{{count}} drafts",
+            "propertiesOther_one": "{{count}} in another state",
+            "propertiesOther_other": "{{count}} in another state"
         },
         "quickActions": {
             "properties": "Properties",
             "promotions": "Promotions",
             "messages": "Messages",
             "subscription": "Subscription"
+        },
+        "summaryTitle": "Your properties at a glance",
+        "locked": {
+            "feature": "Host dashboard",
+            "description": "Your properties' numbers come with these plans."
+        },
+        "onboarding": {
+            "sectionTitle": "Getting started",
+            "title": "You haven't added a property yet",
+            "description": "Add your first property to start receiving inquiries.",
+            "action": "Add a property"
         }
     },
     "pages": {
@@ -1006,8 +1083,8 @@
             "subtitle": "We'll create the draft with this information. Photos, pricing and the rest go in step 2, from the panel.",
             "precheck": {
                 "pickDraftDeleteOrUpgrade": {
-                    "body_one": "You're using {{currentCount}} property and your plan allows {{maxAllowed}}. Edit one of your existing drafts or upgrade your plan to create a new one.",
-                    "body_other": "You're using {{currentCount}} properties and your plan allows {{maxAllowed}}. Edit one of your existing drafts or upgrade your plan to create a new one.",
+                    "body_one": "You have {{currentCount}} published property and your plan allows {{maxAllowed}}. Drafts do not count towards this limit. You can keep editing them; upgrade your plan to publish another property.",
+                    "body_other": "You have {{currentCount}} published properties and your plan allows {{maxAllowed}}. Drafts do not count towards this limit. You can keep editing them; upgrade your plan to publish another property.",
                     "pickCta": "Edit an existing draft",
                     "title": "You have several drafts, but you've reached your plan's limit",
                     "upgradeCta": "Upgrade plan"
@@ -1019,10 +1096,10 @@
                     "title": "You have several unpublished drafts"
                 },
                 "resumeDeleteOrUpgrade": {
-                    "body_one": "You're using {{currentCount}} property and your plan allows {{maxAllowed}}. You can resume your draft, delete it to free up space, or upgrade your plan.",
-                    "body_other": "You're using {{currentCount}} properties and your plan allows {{maxAllowed}}. You can resume your draft, delete it to free up space, or upgrade your plan.",
-                    "deleteConfirm": "¿Borrar este borrador? Vas a poder crear una propiedad nueva.",
-                    "deleteCta": "Borrar borrador",
+                    "body_one": "You have {{currentCount}} published property and your plan allows {{maxAllowed}}. Drafts do not count towards this limit. You can resume or delete your draft; upgrade your plan to publish another property.",
+                    "body_other": "You have {{currentCount}} published properties and your plan allows {{maxAllowed}}. Drafts do not count towards this limit. You can resume or delete your draft; upgrade your plan to publish another property.",
+                    "deleteConfirm": "Delete this draft? This does not free up a publication slot.",
+                    "deleteCta": "Delete draft",
                     "resumeCta": "Resume draft",
                     "title": "You have a draft, but you've reached your plan's limit",
                     "upgradeCta": "Upgrade plan"

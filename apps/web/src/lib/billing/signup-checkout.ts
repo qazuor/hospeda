@@ -1,7 +1,7 @@
 /** Pure URL, rejection, vertical, and date helpers for the signup checkout. */
 import {
     type BillingCycle,
-    isManualPaymentOnlyVertical,
+    isSelfServiceCardCheckout,
     PROVIDER_TRANSIENT_REJECTION_REASONS,
     SignupNoticeResponseSchema,
     type StartSubscriptionRejectionReason,
@@ -64,6 +64,17 @@ export type SignupPlanSummary = {
     readonly currency: 'ARS';
     /** Billing cycle of the option (monthly or annual). */
     readonly cycle: BillingCycle;
+    /**
+     * Live promo on the pending subscription of this option (HOS-2382). Its
+     * `amount` is what the provider will charge, computed by the API.
+     */
+    readonly promo?: {
+        readonly codes: readonly string[];
+        /** Amount that will be charged, in minor units. */
+        readonly amount: number;
+        /** Charges the discount still covers; `null` when it lasts forever. */
+        readonly chargesLeft: number | null;
+    };
 };
 
 /** Pending attempt returned by the signup notice for another billing option. */
@@ -72,6 +83,7 @@ export type SignupPendingAttempt = {
     readonly plan: SignupPlanSummary;
     readonly checkoutUrl: string | null;
     readonly authorizationWindowEndsAt: string;
+    readonly takenBy?: 'SUCCESSOR_PENDING' | 'LIVE_PRINCIPAL';
 };
 
 /** Resolve only the optional pending attempt, tolerating legacy and unreadable notices. */
@@ -163,14 +175,17 @@ export function resolveSignupTouristVipNotice({
     return { kind: 'CANCELLED_ON_RETURN' };
 }
 
-/** Whether a readable signup notice identifies a vertical that uses manual payment. */
+/** Whether a readable signup notice identifies a plan the public checkout does not sell (the team's). */
 export function resolveSignupManualPaymentOnly({ result }: { readonly result: unknown }): boolean {
     if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
         return false;
     }
     if (!('data' in result)) return false;
     const parsed = SignupNoticeResponseSchema.safeParse(result.data);
-    return parsed.success && isManualPaymentOnlyVertical({ vertical: parsed.data.vertical });
+    return (
+        parsed.success &&
+        !isSelfServiceCardCheckout({ paymentMethods: parsed.data.paymentMethods ?? ['CARD'] })
+    );
 }
 
 /** Query parameter that identifies the billing option selected for signup. */
@@ -237,6 +252,11 @@ const REJECTION_BY_REASON: Record<
         retryable: false,
         showPlansLink: false
     },
+    PLAN_ALREADY_GRANTED: {
+        messageKey: 'billing.checkout.signup.rejection.planAlreadyGranted',
+        retryable: false,
+        showPlansLink: false
+    },
     CREATION_NOT_APPLIED: {
         messageKey: 'billing.checkout.signup.rejection.generic',
         retryable: true,
@@ -247,8 +267,8 @@ const REJECTION_BY_REASON: Record<
         retryable: true,
         showPlansLink: false
     },
-    PARTNER_MANUAL_ONLY: {
-        messageKey: 'billing.checkout.signup.rejection.partnerManualOnly',
+    PLAN_NOT_SELF_SERVICE: {
+        messageKey: 'billing.checkout.signup.rejection.planNotSelfService',
         retryable: false,
         showPlansLink: false
     },

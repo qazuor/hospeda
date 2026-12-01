@@ -26,12 +26,14 @@ import { ServiceError } from '../../../types';
 import type { CancelledAddon } from '../addon/addon-instance-a5.js';
 import { runOrphanhood } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
+import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import {
     type CancelOurAuthorizationOutcome,
     cancelOurAuthorization
 } from '../reconciliation/cancel-our-authorization.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision.js';
+import { closeAwaitingManualInstallmentsInTx } from '../subscription/manual-installment-close.js';
 import type { BeforeCancelNotice } from '../subscription/start-subscription.service.js';
 import {
     type CancellationSeenAnnotator,
@@ -145,6 +147,7 @@ async function writeS13Cancellation(input: {
             undefined,
             'PERMANENT_GRANT_ROW_CHANGED'
         );
+    await closeAwaitingManualInstallmentsInTx({ tx, subscriptionId: row.subscriptionId, now });
     if (CLOSES_OPEN_PAUSE[row.origin])
         await tx
             .update(subscriptionPauses)
@@ -346,6 +349,53 @@ export async function cancelS13AtProvider(
         }
     }
     return { results };
+}
+
+/**
+ * Emits one `SUBSCRIPTION_CANCELLED` fact per principal the committed S13 act cancelled.
+ * A permanent grant takes over the paid vertical, so the path is `INHERITED_BY_PLAN`, and an
+ * admin signed the act, so the actor is `ADMIN`. Runs after commit; the sink never interrupts
+ * the transition.
+ *
+ * A `PENDING_AUTHORIZATION` row is skipped: a subscription that was never activated is not a
+ * cancellation for analytics, mirroring `CANCELLED_WHILE_PENDING` (`provider-notice-delegates.ts`),
+ * which stays unregistered and emits nothing.
+ *
+ * @param input.rows - The `S13Result.cancelled` rows of the committed act
+ * @param input.now - The instant of the act
+ * @param input.billingFacts - The sink that receives one fact per cancelled principal
+ */
+export function emitS13CancelledFacts(input: {
+    readonly rows: readonly S13Row[];
+    readonly now: Date;
+    readonly billingFacts: BillingFactSink;
+}): void {
+    for (const row of input.rows) {
+        if (row.origin === 'PENDING_AUTHORIZATION') continue;
+        const vertical = VerticalEnumSchema.safeParse(row.vertical);
+        if (!vertical.success) {
+            logger.error(
+                { subscriptionId: row.subscriptionId, vertical: row.vertical },
+                'S13 cancelled row has an invalid vertical'
+            );
+            continue;
+        }
+        emitBillingFact({
+            sink: input.billingFacts,
+            fact: {
+                kind: 'SUBSCRIPTION_CANCELLED',
+                userId: row.userId,
+                vertical: vertical.data,
+                subscriptionId: row.subscriptionId,
+                subscriptionClass: 'PRINCIPAL',
+                actorKind: 'ADMIN',
+                cancelledBy: 'ADMIN',
+                path: 'INHERITED_BY_PLAN',
+                wasScheduled: row.origin === 'CANCEL_SCHEDULED',
+                occurredAt: input.now
+            }
+        });
+    }
 }
 
 /** Best-effort GRANT additions and moved subscription removals, after commit. */

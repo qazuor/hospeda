@@ -59,6 +59,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.ACCOMMODATION_VISIBILITY_CHANGE,
         PermissionEnum.ACCOMMODATION_LIFECYCLE_CHANGE,
         PermissionEnum.ACCOMMODATION_MODERATION_CHANGE,
+        PermissionEnum.LISTING_LOCATION_EXCEPTION_MANAGE,
         PermissionEnum.LISTING_MODERATE,
         PermissionEnum.LISTING_PURGE_ON_REQUEST,
         PermissionEnum.USER_CLOSE_ON_REQUEST,
@@ -228,12 +229,19 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.STATS_VIEW,
         PermissionEnum.NOTIFICATION_SEND,
         PermissionEnum.NOTIFICATION_CONFIGURE,
+        // EMAIL PREVIEWER (HOS-2519 OQ-3): read-only, fictional sample data.
+        PermissionEnum.NOTIFICATION_TEMPLATE_PREVIEW,
 
         // NEWSLETTER: All permissions (SPEC-101)
         PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
         PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
+
+        // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
+        PermissionEnum.DIRECT_EMAIL_VIEW,
+        PermissionEnum.DIRECT_EMAIL_SEND,
+        PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
 
         PermissionEnum.SEO_MANAGE,
 
@@ -256,6 +264,8 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.LOGS_VIEW_ALL,
         PermissionEnum.ERRORS_VIEW,
         PermissionEnum.ANALYTICS_VIEW,
+        // HOS-2347: the web session recording switch (Umami replays + heatmaps) — SUPER_ADMIN-only.
+        PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE,
 
         // DEBUG & DEPLOY: All permissions
         PermissionEnum.DEBUG_TOOLS_ACCESS,
@@ -359,19 +369,38 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
         // HOS-1540: action 14 (settle a charge or refund that happened outside our flow) — SUPER_ADMIN-only.
         PermissionEnum.BILLING_SETTLE_EXTERNAL,
+        // HOS-1551: action 13 (confirm a refund, RF2) — SUPER_ADMIN-only.
+        PermissionEnum.BILLING_REFUND,
+        // HOS-1512: authorize the provider watch battery's monthly run and accept a changed shape — SUPER_ADMIN-only.
+        PermissionEnum.BILLING_PROVIDER_WATCH_MANAGE,
+        // HOS-1541: actions 3 and 4 (register a manual payment / confirm it was not paid) — SUPER_ADMIN-only.
+        PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT,
+        PermissionEnum.BILLING_DECLARE_MANUAL_UNPAID,
         // HOS-1543: action 8 (cancel a subscription; with the revocation motive it runs S36) — SUPER_ADMIN-only.
         PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
         // HOS-1697: action 7 (lift a reconciliation mark, S15) — SUPER_ADMIN-only.
         PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK,
+        // AC:V7:17 ACC:6 configures a Partner's manual billing; SUPER_ADMIN-only.
+        PermissionEnum.PARTNER_CONFIGURE_BILLING,
         // SUPER_ADMIN-only (V5.6).
         PermissionEnum.USER_MANAGE_SUPER_ADMIN_ROLE,
         PermissionEnum.BILLING_GRANT_COMPLIMENTARY,
         PermissionEnum.BILLING_MANAGE_PROMO_CODES,
+        PermissionEnum.BILLING_SET_CYCLE_PRICE,
+        PermissionEnum.BILLING_PUBLISH_ADDON_VERSION,
+        PermissionEnum.BILLING_MIGRATE_PLAN,
+        PermissionEnum.BILLING_PAUSE_SUBSCRIPTION,
+        PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN,
         PermissionEnum.BILLING_VIEW_OWN,
         PermissionEnum.USER_UPDATE_SELF,
 
         // AI (SPEC-173): credential vault + settings management — SUPER_ADMIN-only.
         PermissionEnum.AI_SETTINGS_MANAGE,
+        // HOS-2075: read the listing AI chat conversations (anonymised, redacted) — SUPER_ADMIN-only.
+        PermissionEnum.AI_CONVERSATION_VIEW_ANY,
+        // HOS-2349 (D-15): the admin log of every assistant (MCP) tool call — SUPER_ADMIN-only,
+        // NOT granted to ADMIN. Live envs get it from data-migration 0183.
+        PermissionEnum.MCP_ACTIVITY_VIEW,
 
         // MODERATION: Content auto-moderation management (SPEC-195)
         PermissionEnum.MODERATION_TERM_VIEW,
@@ -402,6 +431,16 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         // PARTNER: Partner directory billing + admin management (SPEC-271).
         PermissionEnum.PARTNER_VIEW_ALL,
         PermissionEnum.PARTNER_MANAGE,
+        PermissionEnum.PARTNER_RESOLVE_APPLICATION,
+        PermissionEnum.PARTNER_EMPTY_PRESENCE,
+
+        // PARTNER_TYPE (HOS-2336): admin-managed partner type catalog.
+        // Staff-only; the public catalog read needs no permission.
+        PermissionEnum.PARTNER_TYPE_VIEW,
+        PermissionEnum.PARTNER_TYPE_CREATE,
+        PermissionEnum.PARTNER_TYPE_UPDATE,
+        PermissionEnum.PARTNER_TYPE_DELETE,
+        PermissionEnum.PARTNER_TYPE_RESTORE,
 
         // ALLIANCE_LEAD: Alliance leads admin inbox — partner/sponsor/editor/service_provider (HOS-277).
         PermissionEnum.ALLIANCE_LEAD_VIEW_ALL,
@@ -424,6 +463,15 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.HOST_TRADE_REVIEW_MODERATE,
         PermissionEnum.HOST_TRADE_USAGE_VIEW_ALL,
         PermissionEnum.HOST_TRADE_USAGE_MANAGE,
+
+        // HOST_TRADE_CATEGORY (HOS-919): admin-managed provider trade category
+        // catalog. Staff-only, mirroring who writes HOST_TRADE today; the
+        // public catalog read needs no permission.
+        PermissionEnum.HOST_TRADE_CATEGORY_VIEW,
+        PermissionEnum.HOST_TRADE_CATEGORY_CREATE,
+        PermissionEnum.HOST_TRADE_CATEGORY_UPDATE,
+        PermissionEnum.HOST_TRADE_CATEGORY_DELETE,
+        PermissionEnum.HOST_TRADE_CATEGORY_RESTORE,
 
         // SOCIAL: Social media publish pipeline (SPEC-254) — full access.
         PermissionEnum.SOCIAL_POST_VIEW,
@@ -498,6 +546,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.ACCOMMODATION_VISIBILITY_CHANGE,
         PermissionEnum.ACCOMMODATION_LIFECYCLE_CHANGE,
         PermissionEnum.ACCOMMODATION_MODERATION_CHANGE,
+        PermissionEnum.LISTING_LOCATION_EXCEPTION_MANAGE,
         PermissionEnum.LISTING_MODERATE,
         PermissionEnum.LISTING_PURGE_ON_REQUEST,
         PermissionEnum.USER_CLOSE_ON_REQUEST,
@@ -656,12 +705,19 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.STATS_VIEW,
         PermissionEnum.NOTIFICATION_SEND,
         PermissionEnum.NOTIFICATION_CONFIGURE,
+        // EMAIL PREVIEWER (HOS-2519 OQ-3): read-only, fictional sample data.
+        PermissionEnum.NOTIFICATION_TEMPLATE_PREVIEW,
 
         // NEWSLETTER: All permissions (SPEC-101)
         PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
         PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
+
+        // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
+        PermissionEnum.DIRECT_EMAIL_VIEW,
+        PermissionEnum.DIRECT_EMAIL_SEND,
+        PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
 
         PermissionEnum.SEO_MANAGE,
 
@@ -773,6 +829,16 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         // PARTNER: Partner directory billing + admin management (SPEC-271).
         PermissionEnum.PARTNER_VIEW_ALL,
         PermissionEnum.PARTNER_MANAGE,
+        PermissionEnum.PARTNER_RESOLVE_APPLICATION,
+        PermissionEnum.PARTNER_EMPTY_PRESENCE,
+
+        // PARTNER_TYPE (HOS-2336): admin-managed partner type catalog.
+        // Staff-only; the public catalog read needs no permission.
+        PermissionEnum.PARTNER_TYPE_VIEW,
+        PermissionEnum.PARTNER_TYPE_CREATE,
+        PermissionEnum.PARTNER_TYPE_UPDATE,
+        PermissionEnum.PARTNER_TYPE_DELETE,
+        PermissionEnum.PARTNER_TYPE_RESTORE,
 
         // ALLIANCE_LEAD: Alliance leads admin inbox — partner/sponsor/editor/service_provider (HOS-277).
         PermissionEnum.ALLIANCE_LEAD_VIEW_ALL,
@@ -795,6 +861,15 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.HOST_TRADE_REVIEW_MODERATE,
         PermissionEnum.HOST_TRADE_USAGE_VIEW_ALL,
         PermissionEnum.HOST_TRADE_USAGE_MANAGE,
+
+        // HOST_TRADE_CATEGORY (HOS-919): admin-managed provider trade category
+        // catalog. Staff-only, mirroring who writes HOST_TRADE today; the
+        // public catalog read needs no permission.
+        PermissionEnum.HOST_TRADE_CATEGORY_VIEW,
+        PermissionEnum.HOST_TRADE_CATEGORY_CREATE,
+        PermissionEnum.HOST_TRADE_CATEGORY_UPDATE,
+        PermissionEnum.HOST_TRADE_CATEGORY_DELETE,
+        PermissionEnum.HOST_TRADE_CATEGORY_RESTORE,
 
         // SOCIAL: Social media publish pipeline (SPEC-254) — full access.
         PermissionEnum.SOCIAL_POST_VIEW,
@@ -1192,7 +1267,18 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
 
         // Mi cuenta self-edit (mirrors HOST)
         PermissionEnum.BILLING_VIEW_OWN,
-        PermissionEnum.USER_UPDATE_SELF
+        PermissionEnum.USER_UPDATE_SELF,
+
+        // OWNER_PROMOTION: the same six own-scoped permissions HOST holds, so a
+        // venue owner can manage the promotions of their venues (HOS-2270). They
+        // only gate the route; whether the plan includes promotions is the
+        // `create_promotions` entitlement, checked by the listing-access pipeline.
+        PermissionEnum.OWNER_PROMOTION_CREATE,
+        PermissionEnum.OWNER_PROMOTION_VIEW_OWN,
+        PermissionEnum.OWNER_PROMOTION_UPDATE_OWN,
+        PermissionEnum.OWNER_PROMOTION_SOFT_DELETE_OWN,
+        PermissionEnum.OWNER_PROMOTION_RESTORE_OWN,
+        PermissionEnum.OWNER_PROMOTION_UPDATE_VISIBILITY_OWN
     ],
 
     [RoleEnum.EXPERIENCE_OWNER]: [
@@ -1248,8 +1334,43 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.USER_UPDATE_SELF
     ],
 
-    /** sin permisos hasta V7 */
-    [RoleEnum.PARTNER_OWNER]: [],
+    /**
+     * DEC-ENT-006📌1: the claim grants this role to the account that owns the partner listing.
+     * Losing listing access never revokes the role; step 3 checks this owner family on writes.
+     */
+    [RoleEnum.PARTNER_OWNER]: [
+        // PARTNER: One owner write permission for the partner's own listing (V7 step 3).
+        PermissionEnum.PARTNER_EDIT_OWN,
+
+        // USER: Basic profile permissions
+        PermissionEnum.USER_VIEW_PROFILE,
+        PermissionEnum.USER_UPDATE_PROFILE,
+        PermissionEnum.USER_SETTINGS_UPDATE,
+
+        // RECOMMENDATION: Personalized recommendations feed (SPEC-284, always own-scoped)
+        PermissionEnum.RECOMMENDATION_VIEW,
+
+        // USER_BOOKMARK: Own bookmarks
+        PermissionEnum.USER_BOOKMARK_CREATE,
+        PermissionEnum.USER_BOOKMARK_UPDATE,
+        PermissionEnum.USER_BOOKMARK_DELETE,
+        PermissionEnum.USER_BOOKMARK_VIEW,
+        PermissionEnum.USER_BOOKMARK_RESTORE,
+
+        // USER_BOOKMARK_COLLECTION: Own collections
+        PermissionEnum.USER_BOOKMARK_COLLECTION_CREATE,
+        PermissionEnum.USER_BOOKMARK_COLLECTION_UPDATE,
+        PermissionEnum.USER_BOOKMARK_COLLECTION_DELETE,
+        PermissionEnum.USER_BOOKMARK_COLLECTION_VIEW,
+
+        // ACCESS: Basic dashboard access
+        PermissionEnum.DASHBOARD_BASE_VIEW,
+        PermissionEnum.ACCESS_API_PUBLIC,
+
+        // Mi cuenta self-edit
+        PermissionEnum.BILLING_VIEW_OWN,
+        PermissionEnum.USER_UPDATE_SELF
+    ],
 
     [RoleEnum.USER]: [
         // SPEC-165: registered users (tourist role) may comment on posts and events.

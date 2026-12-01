@@ -185,15 +185,17 @@ describe('the nine trial-series email templates (HOS-1012)', () => {
         expect(report).toContain('No se borró nada');
     });
 
-    it('the expiry mail carries no unsubscribe link, being transactional', () => {
-        // Its eight siblings are REMINDER and opt-out-able; this one is not.
+    it('every mail of the series links to the preferences page (HOS-2565 §8.3)', () => {
+        // HOS-2565 §8.3 makes "Elegí qué correos recibís" the default footer of
+        // every account holder's mail (owner decision, 2026-11-22). It replaces
+        // HOS-2519 OQ-2, which kept the link off until the page drove opt-outs.
         const report = renderToStaticMarkup(TrialExpired(props));
-        expect(report).not.toContain('Administrar preferencias de notificaciones');
+        expect(report).toContain('data-layout-link="preferences"');
 
-        for (const send of SERIES.filter((s) => s.name !== 'day 0')) {
-            expect(send.render(), send.name).toContain(
-                'Administrar preferencias de notificaciones'
-            );
+        for (const send of SERIES) {
+            const html = send.render();
+            expect(html, send.name).toContain('data-layout-link="preferences"');
+            expect(html, send.name).not.toContain('{{');
         }
     });
 

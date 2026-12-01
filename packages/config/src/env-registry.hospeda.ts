@@ -681,6 +681,23 @@ export const HOSPEDA_ENV_VARS = [
             'Nombre amigable que aparece al lado del email (ej: "Hospeda", "Hospeda Notificaciones"). Texto libre; elegí lo que quieras que vean los destinatarios.'
     },
     {
+        name: 'HOSPEDA_DIRECT_EMAIL_FROM_EMAIL',
+        description:
+            'Sender email address for admin direct emails (HOS-2685). Intended to live on a dedicated subdomain so cold mail does not hurt the reputation of transactional and newsletter mail. Unset falls back to HOSPEDA_EMAIL_FROM_EMAIL.',
+        descriptionEs:
+            'Dirección de email del remitente de los correos directos del admin (HOS-2685). Pensada para un subdominio propio, así un correo en frío marcado como spam no daña la reputación del transaccional y el newsletter. Sin setear usa HOSPEDA_EMAIL_FROM_EMAIL.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: 'contacto@comercial.hospeda.com.ar',
+        apps: ['api'],
+        category: 'email',
+        howToObtain:
+            'An address on a dedicated sending subdomain (e.g. contacto@comercial.hospeda.com.ar). Register the subdomain in Brevo (Senders, Domains & Dedicated IPs) and add its SPF/DKIM records in Cloudflare BEFORE setting this var: Brevo rejects a From on an unverified domain. Leave unset until then.',
+        howToObtainEs:
+            'Una dirección en un subdominio de envío propio (ej: contacto@comercial.hospeda.com.ar). Registrá el subdominio en Brevo (Senders, Domains & Dedicated IPs) y agregá sus registros SPF/DKIM en Cloudflare ANTES de setear esta var: Brevo rechaza un From en un dominio sin verificar. Dejala sin setear hasta entonces.'
+    },
+    {
         name: 'HOSPEDA_ADMIN_NOTIFICATION_EMAILS',
         description:
             'Comma-separated admin emails for operational alerts: MercadoPago disputes/webhooks, newsletter campaigns that close with failed deliveries (SPEC-108), AND new acquisition leads from the venue, experience and alliance funnels (H-62 / H-148).',
@@ -1481,6 +1498,23 @@ export const HOSPEDA_ENV_VARS = [
             'Poné `staging` en el contenedor de staging y `prod` en el de prod. El slug del check es `<prefijo>-<job>` (por ejemplo `staging-billing-reconciliation-sweep`), que separa los dos entornos dentro del único proyecto gratuito. Opcional (HOS-1742): sin prefijo el ping es un no-op, así staging nunca alimenta los checks de prod.'
     },
     {
+        name: 'HOSPEDA_PROVIDER_WATCH_PAYER_EMAIL',
+        description:
+            'Payer email of the pending preapprovals the provider watch battery creates and cancels (HOS-1512)',
+        descriptionEs:
+            'Email del pagador de las preaprobaciones pendientes que la batería de vigilancia del proveedor crea y cancela (HOS-1512)',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: 'provider-watch@hospeda.com.ar',
+        apps: ['api'],
+        category: 'billing',
+        howToObtain:
+            'Mercado Pago refuses a preapproval without `payer_email`. The battery creates one pending preapproval per measurement, with no card token, and cancels it in the same run, so nobody is ever charged. On staging use the email of the sandbox TEST buyer; on prod use an inbox Hospeda owns. Optional: without it the creating measurements fail (and the run alerts) while the read-only measurements still run.',
+        howToObtainEs:
+            'Mercado Pago rechaza una preaprobación sin `payer_email`. La batería crea una preaprobación pendiente por medición, sin token de tarjeta, y la cancela en la misma corrida, así que nunca se le cobra a nadie. En staging usá el email del comprador de PRUEBA del sandbox; en prod, una casilla de Hospeda. Opcional: sin ella fallan las mediciones que crean (y la corrida alerta), mientras las de solo lectura siguen corriendo.'
+    },
+    {
         name: 'HOSPEDA_SENTRY_ENVIRONMENT',
         description: 'Sentry environment tag (production | staging)',
         descriptionEs:
@@ -1498,37 +1532,93 @@ export const HOSPEDA_ENV_VARS = [
             'Etiqueta libre que se aplica a todos los eventos de Sentry. Poné `production` en el contenedor prod y `staging` en el de staging. Tiene precedencia sobre NODE_ENV en el init de Sentry — permite que ambos deploys corran con NODE_ENV=production (preservando el sampling de traces/profiles tipo prod) pero queden separables en el dashboard de Sentry.'
     },
     {
-        name: 'HOSPEDA_POSTHOG_KEY',
-        description: 'PostHog project API key for server-side AI event analytics',
-        descriptionEs: 'API key del proyecto PostHog para analíticas server-side de eventos de IA',
+        name: 'HOSPEDA_UMAMI_URL',
+        description:
+            'Base URL of the self-hosted Umami instance (server-side event ingestion via POST /api/batch and the read API). Required in production, optional elsewhere',
+        descriptionEs:
+            'URL base de la instancia self-hosted de Umami (ingesta server-side de eventos vía POST /api/batch y API de lectura). Requerida en producción, opcional en el resto',
+        type: 'url',
+        required: false,
+        requiredScope: 'production',
+        secret: false,
+        exampleValue: 'https://umami.example.com',
+        apps: ['api'],
+        category: 'monitoring',
+        helpUrl: 'https://umami.is/docs',
+        howToObtain:
+            'Base URL where the self-hosted Umami is deployed, without a trailing slash. Required in production (the API refuses to boot without it); in other environments leave unset or empty to disable server-side Umami events and stats reads.',
+        howToObtainEs:
+            'URL base donde está deployado el Umami self-hosted, sin barra final. Requerida en producción (la API no arranca sin ella); en el resto de los entornos dejala sin setear o vacía para deshabilitar los eventos server-side y las lecturas de stats de Umami.'
+    },
+    {
+        name: 'HOSPEDA_UMAMI_WEBSITE_ID_WEB',
+        description:
+            'Umami website id (UUID) of the hospeda-web website; server events that describe the public web surface are sent to it. Required in production, optional elsewhere',
+        descriptionEs:
+            'Id de website de Umami (UUID) de hospeda-web; los eventos server-side que describen la superficie web pública se envían ahí. Requerido en producción, opcional en el resto',
         type: 'string',
         required: false,
         requiredScope: 'production',
-        secret: true,
-        exampleValue: 'phc_xxx',
+        secret: false,
+        exampleValue: '00000000-0000-0000-0000-000000000000',
         apps: ['api'],
         category: 'monitoring',
-        helpUrl: 'https://posthog.com/docs/libraries/node',
-        howToObtain:
-            'PostHog → your project → Settings → Project API Keys → copy the project API key (starts with phc_). Leave blank to disable AI event analytics without breaking anything.',
-        howToObtainEs:
-            'PostHog → tu proyecto → Settings → Project API Keys → copiá el project API key (empieza con phc_). Dejala vacía para deshabilitar las analíticas de eventos de IA sin romper nada.'
+        helpUrl: 'https://umami.is/docs',
+        howToObtain: 'Umami → Settings → Websites → hospeda-web → copy the Website ID (a UUID).',
+        howToObtainEs: 'Umami → Settings → Websites → hospeda-web → copiá el Website ID (un UUID).'
     },
     {
-        name: 'HOSPEDA_POSTHOG_HOST',
-        description: 'PostHog API host (defaults to https://us.i.posthog.com)',
-        descriptionEs: 'Host de la API de PostHog (por defecto https://us.i.posthog.com)',
-        type: 'url',
+        name: 'HOSPEDA_UMAMI_WEBSITE_ID_ADMIN',
+        description:
+            'Umami website id (UUID) of the hospeda-admin website; server events that describe the admin surface are sent to it',
+        descriptionEs:
+            'Id de website de Umami (UUID) de hospeda-admin; los eventos server-side que describen la superficie admin se envían ahí',
+        type: 'string',
         required: false,
         secret: false,
-        exampleValue: 'https://us.i.posthog.com',
+        exampleValue: '00000000-0000-0000-0000-000000000000',
         apps: ['api'],
         category: 'monitoring',
-        helpUrl: 'https://posthog.com/docs/libraries/node',
-        howToObtain:
-            'Only needed when using a self-hosted PostHog instance or the EU cloud (https://eu.i.posthog.com). Leave unset to use the default US cloud endpoint.',
+        helpUrl: 'https://umami.is/docs',
+        howToObtain: 'Umami → Settings → Websites → hospeda-admin → copy the Website ID (a UUID).',
         howToObtainEs:
-            'Solo necesitás configurarlo si usás una instancia self-hosted de PostHog o el cloud EU (https://eu.i.posthog.com). Si no lo configurás, se usa el endpoint por defecto del cloud US.'
+            'Umami → Settings → Websites → hospeda-admin → copiá el Website ID (un UUID).'
+    },
+    {
+        name: 'HOSPEDA_UMAMI_API_KEY',
+        description:
+            'Umami API key of a view-only user, sent as `Authorization: Bearer`; used only for reading stats',
+        descriptionEs:
+            'API key de Umami de un usuario view-only, enviada como `Authorization: Bearer`; se usa solo para leer stats',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'umami_xxx',
+        apps: ['api'],
+        category: 'monitoring',
+        helpUrl: 'https://umami.is/docs',
+        howToObtain:
+            'Create a view-only Umami user, then mint an API key for it (format `umami_...`). Never use an admin user key: this key only reads stats. It must NOT be widened to write: the api holds no Umami write credential.',
+        howToObtainEs:
+            'Creá un usuario view-only en Umami y generá una API key para él (formato `umami_...`). Nunca uses la key de un admin: esta key solo lee stats. NO se amplía para escribir: la api no tiene ninguna credencial de escritura de Umami.'
+    },
+    {
+        name: 'HOSPEDA_UMAMI_DATABASE_URL',
+        description:
+            'Postgres connection string of the Umami database, for a dedicated role that can only SELECT and DELETE on session_replay, heatmap_event and session_replay_saved. Used only by the recording retention purge (HOS-2347). Unset: the manual purge answers 503, and the daily purge skips with a warning (a failed run in production)',
+        descriptionEs:
+            'Connection string de Postgres de la base de Umami, para un rol dedicado que solo puede hacer SELECT y DELETE sobre session_replay, heatmap_event y session_replay_saved. Lo usa solo la purga de retencion de grabaciones (HOS-2347). Sin setear: la purga manual responde 503 y el cron diario se saltea con un aviso (falla la corrida en produccion)',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'postgresql://umami_retention:CHANGE_ME@umami-db:5432/umami',
+        apps: ['api'],
+        category: 'monitoring',
+        helpUrl: 'https://umami.is/docs',
+        howToObtain:
+            'Create the restricted role on the Umami Postgres with the SQL in docs/analytics/session-replay-privacy.md (CONNECT, USAGE on public, SELECT and DELETE on session_replay, heatmap_event and session_replay_saved only), then build the URL with that role. This is the only Umami DATABASE write path the api holds.',
+        howToObtainEs:
+            'Crea el rol restringido en el Postgres de Umami con el SQL de docs/analytics/session-replay-privacy.md (CONNECT, USAGE sobre public, SELECT y DELETE solo sobre session_replay, heatmap_event y session_replay_saved) y arma la URL con ese rol. Es el unico camino de escritura a la BASE de Umami que tiene la api.'
     },
     {
         name: 'SENTRY_AUTH_TOKEN',
@@ -2259,6 +2349,192 @@ export const HOSPEDA_ENV_VARS = [
             'Número entero de milisegundos. Por defecto 600000 (10 min). Subilo si tus actores de Apify tardan más; bajalo si querés que los runs trabados fallen rápido. Debe ser un entero positivo.'
     },
 
+    {
+        name: 'HOSPEDA_MCP_ENABLED',
+        description:
+            'Master switch for the Model Context Protocol (MCP) server and its OAuth surface. When false (default) the MCP endpoints are not mounted.',
+        descriptionEs:
+            'Interruptor general del servidor Model Context Protocol (MCP) y su superficie OAuth. En false (por defecto) los endpoints MCP no se montan.',
+        type: 'boolean',
+        required: false,
+        secret: false,
+        defaultValue: 'false',
+        exampleValue: 'false',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Set "true" to expose the MCP server. Requires HOSPEDA_MCP_RESOURCE_URL. Leave unset or "false" to keep the feature off.',
+        howToObtainEs:
+            'Poné "true" para exponer el servidor MCP. Requiere HOSPEDA_MCP_RESOURCE_URL. Dejalo sin setear o en "false" para mantener la feature apagada.'
+    },
+    {
+        name: 'HOSPEDA_MCP_RESOURCE_URL',
+        description:
+            'Canonical public URL of the MCP server (the OAuth protected-resource identifier / token audience). Optional while HOSPEDA_MCP_ENABLED is false; required when it is true.',
+        descriptionEs:
+            'URL pública canónica del servidor MCP (el identificador del recurso protegido OAuth / audience del token). Opcional mientras HOSPEDA_MCP_ENABLED sea false; obligatoria cuando es true.',
+        type: 'url',
+        required: false,
+        secret: false,
+        exampleValue: 'https://api.hospeda.com.ar/mcp',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'The externally reachable URL of the MCP endpoint, e.g. https://api.hospeda.com.ar/mcp. Must be a valid absolute URL.',
+        howToObtainEs:
+            'La URL accesible desde afuera del endpoint MCP, ej: https://api.hospeda.com.ar/mcp. Debe ser una URL absoluta válida.'
+    },
+    {
+        name: 'HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS',
+        description: 'MCP endpoint rate-limit window duration in milliseconds',
+        descriptionEs: 'Duración de la ventana del rate-limit del endpoint MCP, en milisegundos',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '60000',
+        exampleValue: '60000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Window in ms over which MCP requests are counted. Default 60000 (1 min).',
+        howToObtainEs:
+            'Ventana en ms sobre la que se cuentan los requests MCP. Por defecto 60000 (1 min).'
+    },
+    {
+        name: 'HOSPEDA_MCP_RATE_LIMIT_MAX',
+        description: 'Maximum MCP requests allowed per rate-limit window',
+        descriptionEs: 'Máximo de requests MCP permitidos por ventana de rate-limit',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '60',
+        exampleValue: '60',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Requests allowed per window for the MCP endpoint. Default 60.',
+        howToObtainEs: 'Requests permitidos por ventana para el endpoint MCP. Por defecto 60.'
+    },
+    {
+        name: 'HOSPEDA_MCP_IP_RATE_LIMIT_WINDOW_MS',
+        description:
+            'Per-IP safety-ceiling window for the MCP endpoint (and the /.well-known discovery documents), in milliseconds. Claude and ChatGPT call from a few shared server IPs, so this is a ceiling, not the governor: the per-client, per-user limiter is HOSPEDA_MCP_RATE_LIMIT_*.',
+        descriptionEs:
+            'Ventana, en milisegundos, del techo de seguridad por IP del endpoint MCP (y de los documentos de discovery /.well-known). Claude y ChatGPT llaman desde pocas IPs de servidor compartidas, así que es un techo y no el regulador: el limiter por cliente y por usuario es HOSPEDA_MCP_RATE_LIMIT_*.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '900000',
+        exampleValue: '900000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Window in ms over which requests per IP are counted. Default 900000 (15 min). Must be a positive integer.',
+        howToObtainEs:
+            'Ventana en ms sobre la que se cuentan los requests por IP. Por defecto 900000 (15 min). Debe ser un entero positivo.'
+    },
+    {
+        name: 'HOSPEDA_MCP_IP_RATE_LIMIT_MAX',
+        description:
+            'Maximum requests per IP and window to the MCP endpoint (and the /.well-known discovery documents). A high safety ceiling shared by every user of an AI assistant behind the same egress IP.',
+        descriptionEs:
+            'Máximo de requests por IP y ventana al endpoint MCP (y a los documentos de discovery /.well-known). Un techo de seguridad alto compartido por todos los usuarios de un asistente de IA detrás de la misma IP de salida.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '10000',
+        exampleValue: '10000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Requests allowed per IP per window. Default 10000. Raise it only if a legitimate assistant fleet hits 429 on /mcp. Must be a positive integer.',
+        howToObtainEs:
+            'Requests permitidos por IP por ventana. Por defecto 10000. Subilo solo si una flota legítima de asistentes recibe 429 en /mcp. Debe ser un entero positivo.'
+    },
+    {
+        name: 'HOSPEDA_MCP_OAUTH_RATE_LIMIT_WINDOW_MS',
+        description:
+            'Per-IP window of the OAuth token, revoke and introspect endpoints, in milliseconds. These are machine calls from the AI assistants, kept out of the stricter login (auth) tier.',
+        descriptionEs:
+            'Ventana por IP, en milisegundos, de los endpoints OAuth token, revoke e introspect. Son llamadas de máquina de los asistentes de IA, separadas del tier más estricto de login (auth).',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '300000',
+        exampleValue: '300000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Window in ms. Default 300000 (5 min). Must be a positive integer.',
+        howToObtainEs: 'Ventana en ms. Por defecto 300000 (5 min). Debe ser un entero positivo.'
+    },
+    {
+        name: 'HOSPEDA_MCP_OAUTH_RATE_LIMIT_MAX',
+        description:
+            'Maximum requests per IP and window to the OAuth token, revoke and introspect endpoints. Deliberately far above the login tier (50 per 5 minutes) because assistants share a few server IPs.',
+        descriptionEs:
+            'Máximo de requests por IP y ventana a los endpoints OAuth token, revoke e introspect. Deliberadamente muy por encima del tier de login (50 cada 5 minutos) porque los asistentes comparten pocas IPs de servidor.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '1000',
+        exampleValue: '1000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Requests allowed per IP per window. Default 1000. Must be a positive integer.',
+        howToObtainEs:
+            'Requests permitidos por IP por ventana. Por defecto 1000. Debe ser un entero positivo.'
+    },
+    {
+        name: 'HOSPEDA_MCP_OAUTH_REGISTER_RATE_LIMIT_WINDOW_MS',
+        description:
+            'Per-IP window of the OAuth dynamic client registration endpoint, in milliseconds. Registration is open (no login) and writes a row per call, so it has its own strict tier.',
+        descriptionEs:
+            'Ventana por IP, en milisegundos, del endpoint OAuth de registro dinámico de clientes. El registro es abierto (sin login) y escribe una fila por llamada, por eso tiene su propio tier estricto.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '3600000',
+        exampleValue: '3600000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Window in ms. Default 3600000 (60 min). Must be a positive integer.',
+        howToObtainEs: 'Ventana en ms. Por defecto 3600000 (60 min). Debe ser un entero positivo.'
+    },
+    {
+        name: 'HOSPEDA_MCP_OAUTH_REGISTER_RATE_LIMIT_MAX',
+        description:
+            'Maximum dynamic client registrations per IP and window. Open registration is an abuse vector (one database row per call), so it stays strict.',
+        descriptionEs:
+            'Máximo de registros dinámicos de clientes por IP y ventana. El registro abierto es un vector de abuso (una fila de base de datos por llamada), por eso se mantiene estricto.',
+        type: 'number',
+        required: false,
+        secret: false,
+        defaultValue: '100',
+        exampleValue: '100',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Registrations allowed per IP per window. Default 100. Must be a positive integer.',
+        howToObtainEs:
+            'Registros permitidos por IP por ventana. Por defecto 100. Debe ser un entero positivo.'
+    },
+    {
+        name: 'HOSPEDA_ACCOUNT_KIT_GALLERY',
+        description:
+            'Gate for the Mi Cuenta component kit gallery page (/mi-cuenta/kit/). When false (default) the page answers 404. Turn it on only for local development and the E2E visual-regression suite.',
+        descriptionEs:
+            'Compuerta de la página galería del kit de componentes de Mi Cuenta (/mi-cuenta/kit/). En false (por defecto) la página responde 404. Activala sólo en desarrollo local y en la suite E2E de regresión visual.',
+        type: 'boolean',
+        required: false,
+        secret: false,
+        defaultValue: 'false',
+        exampleValue: 'false',
+        apps: ['web'],
+        category: 'features',
+        howToObtain:
+            'Leave unset (or "false") everywhere except local development and the E2E environment, which set it to "true". Nothing to set in Coolify: the default keeps staging and production answering 404 (HOS-2413, owner decision OD-6).',
+        howToObtainEs:
+            'Dejala sin setear (o en "false") en todos lados salvo en desarrollo local y en el entorno E2E, que la ponen en "true". No hay nada que setear en Coolify: el default mantiene staging y producción respondiendo 404 (HOS-2413, decisión del dueño OD-6).'
+    },
     {
         name: 'HOSPEDA_NOINDEX_HOSTS',
         description:

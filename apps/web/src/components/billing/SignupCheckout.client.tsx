@@ -1,24 +1,28 @@
+import { SignupNoticeResponseSchema } from '@repo/schemas';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { LinkButton } from '@/components/account/ui/LinkButton';
+import { PageHeader } from '@/components/account/ui/PageHeader';
 import type { StartSubscriptionResponse } from '@/lib/api/endpoints-protected';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import {
     formatSignupWindowEnd,
     resolveDeclaredPayerEmail,
     resolveSignupPendingAttempt,
-    resolveSignupPlanName,
     resolveSignupRejection,
-    SIGNUP_CYCLE_LABEL_KEY,
     SIGNUP_VERTICAL_LABEL_KEY,
     type SignupPendingAttempt,
     type SignupPlanSummary,
     type SignupTouristVipNotice,
     type SignupTrialNotice
 } from '@/lib/billing/signup-checkout';
-import { formatPrice } from '@/lib/format-utils';
+import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-email';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
+import { PaidSignupsPausedNotice } from './PaidSignupsPausedNotice';
 import { PendingAttemptPanel } from './PendingAttemptPanel';
+import { RememberedPayerEmailNote } from './RememberedPayerEmailNote';
 import styles from './SignupCheckout.module.css';
+import { SignupCheckoutSummary } from './SignupCheckoutSummary';
 
 /** Props for the minimum protected signup checkout island. */
 export interface SignupCheckoutProps {
@@ -26,6 +30,7 @@ export interface SignupCheckoutProps {
     readonly billingOptionId: string;
     readonly accountEmail: string;
     readonly plansHref: string;
+    readonly vertical?: keyof typeof SIGNUP_VERTICAL_LABEL_KEY | null;
     readonly trialNotice: SignupTrialNotice | null;
     readonly touristVipNotice: SignupTouristVipNotice | null;
     readonly planSummary: SignupPlanSummary | null;
@@ -42,7 +47,8 @@ const TOURIST_VIP_NOTICE_KEY: Record<SignupTouristVipNotice['kind'], string> = {
 type CheckoutView =
     | { readonly state: 'idle' | 'submitting' }
     | { readonly state: 'pending'; readonly data: StartSubscriptionResponse }
-    | { readonly state: 'rejected'; readonly rejection: ReturnType<typeof resolveSignupRejection> };
+    | { readonly state: 'rejected'; readonly rejection: ReturnType<typeof resolveSignupRejection> }
+    | { readonly state: 'paused' };
 
 /** Render and start a signup only after an explicit confirmation click. */
 export function SignupCheckout({
@@ -50,6 +56,7 @@ export function SignupCheckout({
     billingOptionId,
     accountEmail,
     plansHref,
+    vertical = null,
     trialNotice,
     touristVipNotice,
     planSummary,
@@ -68,7 +75,7 @@ export function SignupCheckout({
             ? {
                   state: 'rejected',
                   rejection: resolveSignupRejection({
-                      error: { status: 422, reason: 'PARTNER_MANUAL_ONLY' }
+                      error: { status: 422, reason: 'PLAN_NOT_SELF_SERVICE' }
                   })
               }
             : { state: 'idle' }
@@ -76,10 +83,30 @@ export function SignupCheckout({
     const [activePendingAttempt, setActivePendingAttempt] = useState(
         manualPaymentOnly ? null : pendingAttempt
     );
+    const [successorDeadline, setSuccessorDeadline] = useState<string | null | undefined>();
     const [pendingAttemptCancelled, setPendingAttemptCancelled] = useState(false);
     const [cancelling, setCancelling] = useState(false);
     const [payerEmail, setPayerEmail] = useState(accountEmail);
     const [payerEmailError, setPayerEmailError] = useState(false);
+    // HOS-2616: the email declared on the last approved charge prefills the checkout until the
+    // payer types another one or asks to change it. It is declared, never confirmed.
+    const { rememberedEmail } = useRememberedPayerEmail();
+    const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
+    const payerEmailEdited = useRef(false);
+    const payerEmailInputRef = useRef<HTMLInputElement>(null);
+    const focusPayerEmail = useRef(false);
+    useEffect(() => {
+        // The note's button disappears when the field opens: keep keyboard focus on the field.
+        if (!usingRememberedEmail && focusPayerEmail.current) {
+            focusPayerEmail.current = false;
+            payerEmailInputRef.current?.focus();
+        }
+    }, [usingRememberedEmail]);
+    useEffect(() => {
+        if (!rememberedEmail || payerEmailEdited.current) return;
+        setPayerEmail(rememberedEmail);
+        setUsingRememberedEmail(true);
+    }, [rememberedEmail]);
     const payerEmailInputId = useId();
     const payerEmailHelpId = useId();
     const payerEmailErrorId = useId();
@@ -99,11 +126,33 @@ export function SignupCheckout({
                 payerEmail: resolvedEmail.email
             });
             if (!result.ok) {
+                // HOS-1749: new paid signups are paused by an admin; retrying cannot help.
+                if (
+                    result.error.status === 409 &&
+                    result.error.code === 'NEW_PAID_SIGNUPS_FROZEN'
+                ) {
+                    setView({ state: 'paused' });
+                    return;
+                }
                 if (result.error.status === 409 && result.error.reason === 'COMMITMENT_TAKEN') {
                     try {
                         const notice = await billingSubscriptionApi.signupNotice({
                             billingOptionId
                         });
+                        const parsed = notice.ok
+                            ? SignupNoticeResponseSchema.safeParse(notice.data)
+                            : null;
+                        if (
+                            parsed?.success &&
+                            parsed.data.blockingCommitment?.takenBy === 'SUCCESSOR_PENDING'
+                        ) {
+                            setSuccessorDeadline(parsed.data.blockingCommitment.checkoutDeadline);
+                            setView({
+                                state: 'rejected',
+                                rejection: resolveSignupRejection({ error: result.error })
+                            });
+                            return;
+                        }
                         const found = resolveSignupPendingAttempt({ result: notice });
                         if (found) {
                             setActivePendingAttempt(found);
@@ -175,10 +224,12 @@ export function SignupCheckout({
             data-tourist-vip={touristVipNotice?.kind ?? 'NOT_AFFECTED'}
         >
             {view.state !== 'pending' && !activePendingAttempt && (
-                <>
-                    <h1>{t('billing.checkout.signup.title')}</h1>
-                    <p>{t('billing.checkout.signup.intro')}</p>
-                </>
+                <PageHeader
+                    className={styles.pageHeader}
+                    locale={locale}
+                    title={t('billing.checkout.signup.title')}
+                    description={t('billing.checkout.signup.intro')}
+                />
             )}
             {activePendingAttempt && view.state === 'idle' && (
                 <PendingAttemptPanel
@@ -196,66 +247,73 @@ export function SignupCheckout({
             {(view.state === 'idle' || view.state === 'submitting') && !activePendingAttempt ? (
                 <>
                     {planSummary && (
-                        <div
-                            className={styles.planSummary}
-                            data-testid="signup-checkout-plan-summary"
-                        >
-                            {t('billing.checkout.signup.planSummary', undefined, {
-                                plan: resolveSignupPlanName({ plan: planSummary, t }),
-                                amount: formatPrice({
-                                    amount: planSummary.amount / 100,
-                                    currency: planSummary.currency,
-                                    locale,
-                                    showDecimals: planSummary.amount % 100 !== 0
-                                }),
-                                cycle: t(SIGNUP_CYCLE_LABEL_KEY[planSummary.cycle])
-                            })}
+                        <SignupCheckoutSummary
+                            plan={planSummary}
+                            locale={locale}
+                            vertical={vertical}
+                        />
+                    )}
+                    {usingRememberedEmail ? (
+                        <div className={styles.payerEmailField}>
+                            <RememberedPayerEmailNote
+                                locale={locale}
+                                email={payerEmail}
+                                onChange={() => {
+                                    payerEmailEdited.current = true;
+                                    focusPayerEmail.current = true;
+                                    setUsingRememberedEmail(false);
+                                }}
+                            />
+                        </div>
+                    ) : (
+                        <div className={styles.payerEmailField}>
+                            <label
+                                className={styles.payerEmailLabel}
+                                htmlFor={payerEmailInputId}
+                            >
+                                {t('billing.checkout.signup.payerEmail.label')}
+                            </label>
+                            <p
+                                className={styles.payerEmailHint}
+                                id={payerEmailHelpId}
+                            >
+                                {t('billing.checkout.signup.payerEmail.hint')}
+                            </p>
+                            <input
+                                id={payerEmailInputId}
+                                ref={payerEmailInputRef}
+                                className={styles.payerEmailInput}
+                                type="email"
+                                inputMode="email"
+                                autoComplete="email"
+                                data-testid="signup-checkout-payer-email"
+                                value={payerEmail}
+                                aria-invalid={payerEmailError}
+                                aria-describedby={`${payerEmailHelpId}${payerEmailError ? ` ${payerEmailErrorId}` : ''}`}
+                                onChange={(event) => {
+                                    payerEmailEdited.current = true;
+                                    setPayerEmail(event.currentTarget.value);
+                                    setPayerEmailError(false);
+                                }}
+                                onBlur={(event) => {
+                                    setPayerEmailError(
+                                        !resolveDeclaredPayerEmail({
+                                            value: event.currentTarget.value
+                                        }).ok
+                                    );
+                                }}
+                            />
+                            {payerEmailError && (
+                                <p
+                                    className={styles.payerEmailError}
+                                    id={payerEmailErrorId}
+                                    role="alert"
+                                >
+                                    {t('billing.checkout.signup.payerEmail.invalid')}
+                                </p>
+                            )}
                         </div>
                     )}
-                    <div className={styles.payerEmailField}>
-                        <label
-                            className={styles.payerEmailLabel}
-                            htmlFor={payerEmailInputId}
-                        >
-                            {t('billing.checkout.signup.payerEmail.label')}
-                        </label>
-                        <p
-                            className={styles.payerEmailHint}
-                            id={payerEmailHelpId}
-                        >
-                            {t('billing.checkout.signup.payerEmail.hint')}
-                        </p>
-                        <input
-                            id={payerEmailInputId}
-                            className={styles.payerEmailInput}
-                            type="email"
-                            inputMode="email"
-                            autoComplete="email"
-                            data-testid="signup-checkout-payer-email"
-                            value={payerEmail}
-                            aria-invalid={payerEmailError}
-                            aria-describedby={`${payerEmailHelpId}${payerEmailError ? ` ${payerEmailErrorId}` : ''}`}
-                            onChange={(event) => {
-                                setPayerEmail(event.currentTarget.value);
-                                setPayerEmailError(false);
-                            }}
-                            onBlur={(event) => {
-                                setPayerEmailError(
-                                    !resolveDeclaredPayerEmail({ value: event.currentTarget.value })
-                                        .ok
-                                );
-                            }}
-                        />
-                        {payerEmailError && (
-                            <p
-                                className={styles.payerEmailError}
-                                id={payerEmailErrorId}
-                                role="alert"
-                            >
-                                {t('billing.checkout.signup.payerEmail.invalid')}
-                            </p>
-                        )}
-                    </div>
                     {trialNotice && (
                         <div
                             className={styles.trialNotice}
@@ -321,17 +379,26 @@ export function SignupCheckout({
                             )}
                         </div>
                     )}
-                    <button
-                        className={styles.primary}
-                        type="button"
-                        data-testid="signup-checkout-confirm"
-                        disabled={busy}
-                        onClick={() => void start()}
-                    >
-                        {busy
-                            ? t('billing.checkout.signup.submitting')
-                            : t('billing.checkout.signup.confirm')}
-                    </button>
+                    <div className={styles.actions}>
+                        <LinkButton
+                            variant="secondary"
+                            href={plansHref}
+                            data-testid="signup-checkout-back"
+                        >
+                            {t('billing.checkout.signup.back')}
+                        </LinkButton>
+                        <button
+                            className={styles.primary}
+                            type="button"
+                            data-testid="signup-checkout-confirm"
+                            disabled={busy}
+                            onClick={() => void start()}
+                        >
+                            {busy
+                                ? t('billing.checkout.signup.submitting')
+                                : t('billing.checkout.signup.confirm')}
+                        </button>
+                    </div>
                 </>
             ) : null}
             {pending && (
@@ -381,7 +448,22 @@ export function SignupCheckout({
                     data-reason={rejected.reason}
                     role="alert"
                 >
-                    <p>{t(rejected.messageKey)}</p>
+                    <p>
+                        {successorDeadline !== undefined && rejected.reason === 'COMMITMENT_TAKEN'
+                            ? successorDeadline
+                                ? t(
+                                      'account.subscription.signupTakenBy.successorDeadline',
+                                      undefined,
+                                      {
+                                          date: formatSignupWindowEnd({
+                                              iso: successorDeadline,
+                                              locale
+                                          })
+                                      }
+                                  )
+                                : t('account.subscription.signupTakenBy.successor')
+                            : t(rejected.messageKey)}
+                    </p>
                     {rejected.showPlansLink && (
                         <a
                             data-testid="signup-checkout-plans-link"
@@ -400,6 +482,13 @@ export function SignupCheckout({
                         </button>
                     )}
                 </div>
+            )}
+            {view.state === 'paused' && (
+                <PaidSignupsPausedNotice
+                    locale={locale}
+                    variant="signup"
+                    testId="signup-checkout-paused-notice"
+                />
             )}
         </section>
     );

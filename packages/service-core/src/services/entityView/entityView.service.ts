@@ -34,11 +34,17 @@
  * @see SPEC-197 §4.2
  */
 
-import type { AccommodationModel, ExperienceModel, VenueModel } from '@repo/db';
+import type {
+    AccommodationModel,
+    EntityInteractionModel,
+    ExperienceModel,
+    VenueModel
+} from '@repo/db';
 import {
     AccommodationModel as AccommodationModelClass,
     type AdminSummaryTotalsRow,
     type DailySeriesRow,
+    EntityInteractionModel as EntityInteractionModelClass,
     type EntityViewModel,
     ExperienceModel as ExperienceModelClass,
     entityViewModel,
@@ -54,13 +60,16 @@ import {
     EntityViewWindowSchema,
     PermissionEnum,
     ServiceErrorCode,
-    type TrackableEntityType
+    type TrackableEntityType,
+    type VenueListingStats,
+    VenueStatsWindowSchema
 } from '@repo/schemas';
 import { getLocalDayWindow } from '@repo/utils';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
+import { entityNotFoundError } from '../../utils/not-found.js';
 import { hasPermission } from '../../utils/permission.js';
 
 // ---------------------------------------------------------------------------
@@ -105,6 +114,33 @@ const EntityViewServiceCaptureSchema = EntityViewCaptureInputSchema.extend({
  * Maps '7d' → 7 days, '30d' → 30 days.
  */
 const WINDOW_DAYS: Record<'7d' | '30d', number> = { '7d': 7, '30d': 30 };
+
+/**
+ * Days `entity_views` rows are kept before the purge cron hard-deletes them
+ * (`apps/api/src/cron/jobs/entity-views-purge.job.ts`, 95 days). Reads must not
+ * ask for data older than this.
+ */
+const ENTITY_VIEWS_RETENTION_DAYS = 95;
+
+/** Window lengths of the per-listing comparison read, in days. */
+const LISTING_COMPARISON_WINDOW_DAYS: Record<'7d' | '30d' | '90d', number> = {
+    '7d': 7,
+    '30d': 30,
+    '90d': 90
+};
+
+/** Rolling days for the advanced venue metrics endpoint only. */
+const VENUE_STATS_WINDOW_DAYS: Record<'7d' | '30d' | '90d', number> = {
+    '7d': 7,
+    '30d': 30,
+    '90d': 90
+};
+
+/** Validated input for {@link EntityViewService.getStatsForVenue}. */
+const GetStatsForVenueSchema = z.object({
+    venueId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
+    window: VenueStatsWindowSchema
+});
 
 /**
  * Input schema for {@link EntityViewService.getStatsForHostAccommodations}.
@@ -241,6 +277,27 @@ const GetStatsForOwnListingsSchema = z.object({
     }),
     /** Rolling window. Defaults to '30d' when omitted from query params. */
     window: EntityViewWindowSchema
+});
+
+/**
+ * Input schema for {@link EntityViewService.getDailySeriesComparisonForOwnListing}
+ * (HOS-2184): one listing of any owner vertical, identified by id, over a
+ * rolling window plus the equally long period right before it.
+ */
+const GetDailySeriesComparisonForOwnListingSchema = z.object({
+    /** Listing vertical. Accommodation, venue or experience. */
+    entityType: z.enum(
+        [EntityTypeEnum.ACCOMMODATION, EntityTypeEnum.VENUE, EntityTypeEnum.EXPERIENCE] as const,
+        { message: 'zodError.entityView.listingStats.entityType.invalid' }
+    ),
+    /** The listing to read. Must belong to the actor, otherwise NOT_FOUND. */
+    listingId: z.string({ message: 'zodError.entityView.entityId.required' }).uuid({
+        message: 'zodError.entityView.entityId.invalidUuid'
+    }),
+    /** Length of the period: '7d', '30d' or '90d'. */
+    window: z.enum(['7d', '30d', '90d'], {
+        message: 'zodError.entityView.listingStats.window.invalid'
+    })
 });
 
 // ---------------------------------------------------------------------------
@@ -398,6 +455,16 @@ export interface GetStatsForOwnListingsInput {
     readonly window: EntityViewWindow;
 }
 
+/** Input for advanced statistics on one venue owned by the actor. */
+export interface GetStatsForVenueInput {
+    /** Authenticated listing owner. */
+    readonly actor: Actor;
+    /** Venue UUID. */
+    readonly venueId: string;
+    /** Supported advanced metrics window. */
+    readonly window: '7d' | '30d' | '90d';
+}
+
 /**
  * The daily-series output item produced by
  * {@link EntityViewService.getDailySeriesForHostAccommodations}.
@@ -411,6 +478,45 @@ export interface HostViewDailySeriesOutputItem {
     readonly date: string;
     /** Deduplicated total visits across all owned accommodations for the day. */
     readonly total: number;
+}
+
+/**
+ * Service-layer input for
+ * {@link EntityViewService.getDailySeriesComparisonForOwnListing} (HOS-2184).
+ *
+ * The actor's ownership of `listingId` is the gate (resolved through the
+ * vertical model's `findIdsByOwnerId`, which skips soft-deleted rows); there is
+ * no `PermissionEnum` check, like {@link GetStatsForOwnListingsInput}.
+ */
+export interface GetDailySeriesComparisonForOwnListingInput {
+    /** Authenticated actor performing the request. */
+    readonly actor: Actor;
+    /** Listing vertical. */
+    readonly entityType:
+        | EntityTypeEnum.ACCOMMODATION
+        | EntityTypeEnum.VENUE
+        | EntityTypeEnum.EXPERIENCE;
+    /** The listing to read. */
+    readonly listingId: string;
+    /** Length of the period: '7d', '30d' or '90d'. */
+    readonly window: EntityViewWindow | '90d';
+}
+
+/**
+ * Output of {@link EntityViewService.getDailySeriesComparisonForOwnListing}.
+ * Both series are gap-filled, ordered by date ASC, and have exactly the same
+ * length (the window's days).
+ */
+export interface ListingViewsComparison {
+    /** The most recent `window` local days, today included. */
+    readonly current: readonly HostViewDailySeriesOutputItem[];
+    /**
+     * The `window` local days right before `current`, or `null` when that
+     * period would reach back beyond the `entity_views` retention (see
+     * {@link ENTITY_VIEWS_RETENTION_DAYS}): the data no longer exists, so there
+     * is nothing honest to compare against.
+     */
+    readonly previous: readonly HostViewDailySeriesOutputItem[] | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -442,13 +548,16 @@ export class EntityViewService extends BaseService {
     private venueModelLazy: VenueModel | undefined;
     private readonly experienceModelOverride: ExperienceModel | undefined;
     private experienceModelLazy: ExperienceModel | undefined;
+    private readonly interactionModelOverride: EntityInteractionModel | undefined;
+    private interactionModelLazy: EntityInteractionModel | undefined;
 
     constructor(
         ctx: ServiceConfig,
         model?: EntityViewModel,
         accommodationModel?: AccommodationModel,
         venueModel?: VenueModel,
-        experienceModel?: ExperienceModel
+        experienceModel?: ExperienceModel,
+        interactionModel?: EntityInteractionModel
     ) {
         super(ctx, EntityViewService.ENTITY_NAME);
         // IMPORTANT: do NOT dereference @repo/db exports here. The singleton
@@ -460,6 +569,7 @@ export class EntityViewService extends BaseService {
         this.accommodationModelOverride = accommodationModel;
         this.venueModelOverride = venueModel;
         this.experienceModelOverride = experienceModel;
+        this.interactionModelOverride = interactionModel;
     }
 
     /**
@@ -469,6 +579,13 @@ export class EntityViewService extends BaseService {
      */
     protected get model(): EntityViewModel {
         return this.modelOverride ?? entityViewModel;
+    }
+
+    /** Resolves the click telemetry model only when venue metrics are requested. */
+    private get interactionModel(): EntityInteractionModel {
+        this.interactionModelLazy ??=
+            this.interactionModelOverride ?? new EntityInteractionModelClass();
+        return this.interactionModelLazy;
     }
 
     /**
@@ -1037,6 +1154,80 @@ export class EntityViewService extends BaseService {
     // -------------------------------------------------------------------------
 
     /**
+     * Returns advanced views and click metrics for one owned venue.
+     *
+     * @param input - Actor, owned venue id and rolling window.
+     * @returns Gap-filled venue metrics with all click channels represented.
+     */
+    public async getStatsForVenue(
+        input: GetStatsForVenueInput
+    ): Promise<ServiceOutput<VenueListingStats>> {
+        const { actor, ...params } = input;
+        return this.runWithLoggingAndValidation({
+            methodName: 'getStatsForVenue',
+            input: { actor, ...params },
+            schema: GetStatsForVenueSchema,
+            execute: async (validated, validatedActor) => {
+                const ownedIds = await this.venueModel.findIdsByOwnerId(validatedActor.id);
+                if (!ownedIds.includes(validated.venueId)) {
+                    throw entityNotFoundError({ entityName: 'venue' });
+                }
+
+                const windowDays = VENUE_STATS_WINDOW_DAYS[validated.window];
+                const [viewStats, dailyRows, clickStats] = await Promise.all([
+                    this.model.getStatsForEntities({
+                        entityType: EntityTypeEnum.VENUE,
+                        entityIds: [validated.venueId],
+                        windowDays
+                    }),
+                    this.model.getDailySeriesForEntityIds({
+                        entityType: EntityTypeEnum.VENUE,
+                        entityIds: [validated.venueId],
+                        windowDays
+                    }),
+                    this.interactionModel.getClickStatsForEntity({
+                        entityType: EntityTypeEnum.VENUE,
+                        entityId: validated.venueId,
+                        windowDays
+                    })
+                ]);
+
+                const views = viewStats[0] ?? { unique: 0, total: 0 };
+                const dailyViews = gapFillHostDailySeries(dailyRows, windowDays);
+                const empty = { unique: 0, total: 0 };
+                const byKind = {
+                    PHONE_CLICK: { ...empty },
+                    MAP_CLICK: { ...empty },
+                    WEBSITE_CLICK: { ...empty },
+                    INSTAGRAM_CLICK: { ...empty },
+                    TICKET_CLICK: { ...empty },
+                    WHATSAPP_CLICK: { ...empty }
+                };
+                for (const row of clickStats.byKind) {
+                    const key = row.kind as keyof typeof byKind;
+                    if (key in byKind) {
+                        byKind[key].unique += row.unique;
+                        byKind[key].total += row.total;
+                    }
+                }
+                const total = Object.values(byKind).reduce((sum, count) => sum + count.total, 0);
+                const clickRate =
+                    views.total === 0
+                        ? null
+                        : Math.min(1, clickStats.visitsWithClick / views.total);
+
+                return {
+                    window: validated.window,
+                    views: { unique: views.unique, total: views.total },
+                    dailyViews,
+                    clicks: { total, byKind },
+                    clickRate
+                } satisfies VenueListingStats;
+            }
+        });
+    }
+
+    /**
      * Returns view-count statistics for every venue or experience listing
      * owned by the actor (SPEC-159's "basic stats" extended to listing —
      * HOS-734).
@@ -1122,6 +1313,68 @@ export class EntityViewService extends BaseService {
                 });
 
                 return gapFillHostDailySeries(modelRows, windowDays);
+            }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // HOS-2184: per-listing series with previous-period comparison
+    // -------------------------------------------------------------------------
+
+    /**
+     * Returns the daily view series of ONE listing the actor owns, for the
+     * rolling window and for the equally long period right before it, so a
+     * caller can compare them (HOS-2184 `get_listing_stats`).
+     *
+     * One model query covers both periods (`2 * window` days, within the
+     * 95-day retention of `entity_views`); the gap-filled result is then split
+     * in two. For the 90-day window the previous period would reach back 180
+     * days, past the retention, so only the current window is queried and
+     * `previous` is `null`. Both periods use the same local-calendar-day bucketing as
+     * {@link getDailySeriesForOwnListings}, so their totals are comparable.
+     *
+     * **Ownership:** the listing must be among the actor's own, non-deleted
+     * listings of that vertical. Anything else (missing, foreign, soft-deleted)
+     * answers the same NOT_FOUND, so the reply never tells whether an id
+     * exists. No `PermissionEnum` is checked, as for the other owner-listing
+     * view reads.
+     *
+     * @param input - Actor, vertical, listing id and window.
+     * @returns The `current` and `previous` daily series.
+     */
+    public async getDailySeriesComparisonForOwnListing(
+        input: GetDailySeriesComparisonForOwnListingInput
+    ): Promise<ServiceOutput<ListingViewsComparison>> {
+        const { actor, ...params } = input;
+        return this.runWithLoggingAndValidation({
+            methodName: 'getDailySeriesComparisonForOwnListing',
+            input: { actor, ...params },
+            schema: GetDailySeriesComparisonForOwnListingSchema,
+            execute: async (validated, validatedActor) => {
+                const ownerModel =
+                    validated.entityType === EntityTypeEnum.ACCOMMODATION
+                        ? this.accommodationModel
+                        : this.listingModelFor(validated.entityType);
+                const ownedIds = await ownerModel.findIdsByOwnerId(validatedActor.id);
+                if (!ownedIds.includes(validated.listingId)) {
+                    throw entityNotFoundError({ entityName: 'listing' });
+                }
+
+                const windowDays = LISTING_COMPARISON_WINDOW_DAYS[validated.window];
+                // The previous period is read only while it still exists.
+                const withPrevious = windowDays * 2 <= ENTITY_VIEWS_RETENTION_DAYS;
+                const queriedDays = withPrevious ? windowDays * 2 : windowDays;
+                const modelRows = await this.model.getDailySeriesForEntityIds({
+                    entityType: validated.entityType,
+                    windowDays: queriedDays,
+                    entityIds: [validated.listingId]
+                });
+                const series = gapFillHostDailySeries(modelRows, queriedDays);
+
+                return {
+                    previous: withPrevious ? series.slice(0, windowDays) : null,
+                    current: series.slice(withPrevious ? windowDays : 0)
+                };
             }
         });
     }

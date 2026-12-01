@@ -5,10 +5,47 @@
         "institution": "Institution"
     },
     "detail": {
+        "newTab": "(opens in a new tab)",
         "metaTitle": "{name} — Hospeda partner",
         "metaDescription": "Meet {name}, a Hospeda partner in the Entre Ríos Litoral.",
         "contactHeading": "Contact",
         "socialHeading": "Social",
         "websiteLabel": "Website"
+    },
+    "claim": {
+        "instructionsTitle": "How to claim a Partner",
+        "instructions": "Open the invitation link we emailed you and use the same address to sign in or create your account. If you don't have the link, contact us.",
+        "invalidLinkTitle": "This link is invalid",
+        "contactCta": "Contact us",
+        "homeCta": "Back to home",
+        "seo": {
+            "title": "Claim your Partner",
+            "description": "Link your approved Partner to your Hospeda account."
+        },
+        "heading": "Claim your Partner",
+        "signInPrompt": "Sign in to claim this Partner.",
+        "signInCta": "Sign in",
+        "signUpPrompt": "Create your account to claim this Partner",
+        "signUpCta": "Create account and claim",
+        "signInWithPasswordCta": "Sign in",
+        "otherSignInMethods": "Sign in another way",
+        "signOutAndContinue": "Sign out and continue",
+        "emailLabel": "Email address",
+        "passwordLabel": "Password",
+        "confirmPasswordLabel": "Confirm password",
+        "signInError": "We couldn't sign you in. Check your details.",
+        "confirmPrompt": "You are about to link this Partner to the account you signed in with.",
+        "confirmCta": "Claim the Partner",
+        "claiming": "Claiming…",
+        "success": "Done: the Partner is now linked to your account.",
+        "successCta": "Go to My Partner Account",
+        "notFound": "We couldn't validate the invitation. Open the full link from your email or contact us for help.",
+        "alreadyClaimed": "This Partner already has an owner; if it wasn't you, contact support",
+        "accountAlreadyOwns": "Your account already owns a Partner. Each account can manage one Partner: claim a second business with another account. If you need help, contact support.",
+        "emailMismatch": "This Partner can only be claimed with the account for the email address the claim link was sent to. Sign out and sign in with that account. If the Partner is yours but you want to manage it with a different email address, contact Hospeda.",
+        "wrongAccount": "This Partner can only be claimed with the account for the email address the link was sent to. You are currently signed in with a different account.",
+        "emailMismatchSignedInAs": "You are signed in as {{email}}.",
+        "supportCta": "Contact support",
+        "genericError": "We couldn't complete the claim. Please try again in a few minutes."
     }
 }

@@ -96,6 +96,10 @@ class GenericMockModel {
     async count(_filters?: unknown) {
         return 0;
     }
+    /** HOS-2271: batch lookup for public venue promotion badges. */
+    async findVenueIdsWithActivePromo(_args: { readonly venueIds: readonly string[] }) {
+        return new Map();
+    }
     getTable() {
         return {};
     }
@@ -298,6 +302,26 @@ const qrCodeScansTableStub = {
     scannedAt: 'scanned_at'
 };
 
+/** HOS-2679 — `qr_code_tags` table stub, same shape-only style as `qrCodes`. */
+const qrCodeTagsTableStub = {
+    id: 'id',
+    name: 'name',
+    slug: 'slug',
+    color: 'color',
+    createdAt: 'created_at',
+    updatedAt: 'updated_at',
+    createdById: 'created_by_id',
+    updatedById: 'updated_by_id',
+    deletedAt: 'deleted_at',
+    deletedById: 'deleted_by_id'
+};
+
+/** HOS-2679 — `r_qr_code_qr_code_tag` join stub. */
+const rQrCodeQrCodeTagTableStub = {
+    qrCodeId: 'qr_code_id',
+    qrCodeTagId: 'qr_code_tag_id'
+};
+
 export function createDbMock() {
     return {
         // Database client
@@ -391,6 +415,22 @@ export function createDbMock() {
          */
         qrCodes: qrCodesTableStub,
         qrCodeScans: qrCodeScansTableStub,
+        /** HOS-2679 — tag catalog and join stubs. */
+        qrCodeTags: qrCodeTagsTableStub,
+        rQrCodeQrCodeTag: rQrCodeQrCodeTagTableStub,
+        /**
+         * HOS-2679 — the two non-column filters of the admin QR list. Imported by
+         * `QrCodeService` (through `qr-code.organize`); the stubs answer marker
+         * objects so a route test can assert WHICH filter reached the query.
+         */
+        buildQrCodeUtmCampaignCondition: vi.fn((input: { rawValues: readonly string[] }) => ({
+            __qrFilter: 'utmCampaign',
+            rawValues: [...input.rawValues]
+        })),
+        buildQrCodeTagFilterCondition: vi.fn((input: { tagIds: readonly string[] }) => ({
+            __qrFilter: 'tagIds',
+            tagIds: [...input.tagIds]
+        })),
 
         /**
          * Venue catalog-membership clause builders (HOS-1054).
@@ -845,6 +885,10 @@ export function createDbMock() {
             async count(_filters: unknown) {
                 return 0;
             }
+            /** HOS-2679 — the campaign dropdown's read. */
+            async findDistinctRawUtmCampaigns() {
+                return [];
+            }
             /**
              * Echoes the written row back (HOS-981 PR 4).
              *
@@ -875,6 +919,43 @@ export function createDbMock() {
          * constructor. Append-only, so it carries no soft-delete or audit
          * methods.
          */
+        /**
+         * HOS-2679 — Mock QrCodeTagModel / RQrCodeQrCodeTagModel. Same
+         * construction path as `QrCodeModel`: `QrCodeService` and
+         * `QrCodeTagService` build them in their constructors at import time.
+         */
+        QrCodeTagModel: class MockQrCodeTagModel {
+            getTable() {
+                return qrCodeTagsTableStub;
+            }
+            async findById(_id: string) {
+                return null;
+            }
+            async findOne(_where: unknown) {
+                return null;
+            }
+            async findLiveBySlug(_slug: string) {
+                return null;
+            }
+            async countLiveByIds(_ids: readonly string[]) {
+                return 0;
+            }
+            async findAll(_filters: unknown) {
+                return { items: [], total: 0 };
+            }
+            async count(_filters: unknown) {
+                return 0;
+            }
+        },
+        RQrCodeQrCodeTagModel: class MockRQrCodeQrCodeTagModel {
+            async setTagsForQrCode(_qrCodeId: string, _tagIds: readonly string[]) {
+                return undefined;
+            }
+            async findTagRefsByQrCodeIds(_ids: readonly string[]) {
+                return new Map();
+            }
+        },
+
         QrCodeScanModel: class MockQrCodeScanModel {
             async create(_data: unknown) {
                 return { id: 'qr_code_scan_mock_id', scannedAt: new Date() };
@@ -1066,6 +1147,31 @@ export function createDbMock() {
             hardDelete: vi.fn().mockResolvedValue(0),
             count: vi.fn().mockResolvedValue(0),
             raw: vi.fn().mockResolvedValue(undefined)
+        },
+
+        // HOS-2184 T-026: OauthConnectionModel — read as the default model of
+        // AiConnectionService, which routes/ai-connection instantiates at module
+        // scope. Present so initApp() loads; tests that need data inject their own.
+        OauthConnectionModel: class MockOauthConnectionModel {
+            async listForUser(_input: unknown) {
+                return [];
+            }
+            async revokeForUser(_input: unknown) {
+                return { consents: 0, refreshTokens: 0, accessTokens: 0 };
+            }
+        },
+        oauthConnectionModel: {
+            listForUser: vi.fn().mockResolvedValue([]),
+            revokeForUser: vi
+                .fn()
+                .mockResolvedValue({ consents: 0, refreshTokens: 0, accessTokens: 0 })
+        },
+        // HOS-2184: the shared `userModel` — read as the default user model of
+        // AiConnectionService (post-password-reset review), instantiated at
+        // module scope by routes/ai-connection, and by lib/auth-password-reset-ai-review.
+        userModel: {
+            findById: vi.fn().mockResolvedValue(null),
+            update: vi.fn().mockResolvedValue(null)
         },
 
         // Mock UserIdentityModel
@@ -1449,12 +1555,12 @@ export function createDbMock() {
         AccommodationFaqModel: GenericMockModel,
         AccommodationIaDataModel: GenericMockModel,
         AccommodationReviewModel: GenericMockModel,
+        AccommodationReviewReplyModel: GenericMockModel,
         AmenityModel: GenericMockModel,
         AttractionModel: GenericMockModel,
         BillingAddonPurchaseModel: GenericMockModel,
         BillingDunningAttemptModel: GenericMockModel,
         NotificationLogModel: GenericMockModel,
-        BillingSettingsModel: GenericMockModel,
         BillingSubscriptionEventModel: GenericMockModel,
         DestinationFaqModel: GenericMockModel,
         DestinationReviewModel: GenericMockModel,
@@ -1465,6 +1571,11 @@ export function createDbMock() {
         ExchangeRateConfigModel: GenericMockModel,
         FeatureFlagModel: GenericMockModel,
         FeatureModel: GenericMockModel,
+        // HOS-919: the provider trade catalog services (and HostTradeService, which
+        // now takes the category model) are instantiated at module scope by the
+        // catalog and host-trade route trees.
+        HostTradeCategoryGroupModel: GenericMockModel,
+        HostTradeCategoryModel: GenericMockModel,
         HostTradeModel: GenericMockModel,
         NotificationScheduleModel: GenericMockModel,
         // HOS-278 §6.5: AllianceLeadService's constructor now also instantiates
@@ -1478,6 +1589,9 @@ export function createDbMock() {
         // assertions, which is what that failure mode looks like from the
         // summary line.
         PartnerMentionModel: GenericMockModel,
+        // HOS-2336: PartnerTypeService (catalog routes) and PartnerService (which
+        // now validates and hydrates the type) instantiate it at module scope.
+        PartnerTypeModel: GenericMockModel,
         OwnerPromotionModel: GenericMockModel,
         // HOS-113 T-021: PointOfInterestService (+ its default related model)
         // is instantiated at module scope by the new public POI routes, same
@@ -1563,6 +1677,24 @@ export function createDbMock() {
             getStatsForPartner = vi.fn().mockResolvedValue({ total: 0, uniqueVisitors: 0 });
             purgeOlderThan = vi.fn().mockResolvedValue(0);
             rollUpMonth = vi.fn().mockResolvedValue(0);
+        },
+
+        /*
+         * HOS-2256 — listing interactions. EntityInteractionService defaults its
+         * three models at construction time and `routes/index.ts` imports the
+         * capture route, so every suite that mounts the router needs these
+         * exports (same failure mode as the partner trio above).
+         */
+        EntityInteractionModel: class MockEntityInteractionModel {
+            insertInteraction = vi.fn().mockResolvedValue({ id: 'ei_mock_id' });
+            purgeOlderThan = vi.fn().mockResolvedValue(0);
+            rollUpMonth = vi.fn().mockResolvedValue(0);
+        },
+
+        entityInteractionModel: {
+            insertInteraction: vi.fn().mockResolvedValue({ id: 'ei_mock_id' }),
+            purgeOlderThan: vi.fn().mockResolvedValue(0),
+            rollUpMonth: vi.fn().mockResolvedValue(0)
         },
 
         EntityViewModel: class MockEntityViewModel {
@@ -1669,6 +1801,12 @@ export function createDbMock() {
         // protected listing tests can initialize the real app.
         PlanCatalogModel: GenericMockModel,
         planCatalogModel: new GenericMockModel(),
+        // HOS-2336: partner presence reads and partner-application approval use
+        // the shared instance to resolve/hydrate the catalog type.
+        partnerTypeModel: Object.assign(new GenericMockModel(), {
+            findRefsByIds: async () => new Map(),
+            findByIdForShare: async () => null
+        }),
 
         // SPEC-239: Venue singleton model instances. VenueService,
         // VenueReviewService, and the standalone FAQ helpers access these at module
@@ -1676,6 +1814,24 @@ export function createDbMock() {
         // instances (not classes) in @repo/db — mirror that here with GenericMockModel
         // instances so initApp() can construct all venue routes without a real DB.
         venueModel: new VenueMockModel(),
+        // HOS-2270: `OwnerPromotionService` (real in route tests that do not mock it)
+        // and `VenuePromotionService` construct a `VenueModel` to validate the target
+        // of a venue promotion; the CLASS has to be here or the route tree throws
+        // "not a constructor" while it loads.
+        VenueModel: GenericMockModel,
+        ownerPromotionModel: new GenericMockModel(),
+        // HOS-2589: the tourist-facing promotion reads (per-actor `visible` and
+        // `listing`, search-badge presence, the weekly digest and the VIP pause).
+        OwnerPromotionTouristModel: GenericMockModel,
+        ownerPromotionTouristModel: Object.assign(new GenericMockModel(), {
+            findActiveForVenueAllAudiences: async () => [],
+            findActiveListingPage: async () => ({ items: [], total: 0 }),
+            findFirstActivatedBetween: async () => ({ items: [], total: 0 }),
+            findPublicPlaces: async () => ({ accommodations: new Map(), venues: new Map() }),
+            findAccommodationPromotionPresence: async () => new Map(),
+            findActiveVipPromotions: async () => [],
+            pauseVipPromotions: async () => []
+        }),
         venues: VENUE_TABLE_COLUMNS,
         venueReviewModel: new GenericMockModel(),
         rVenueAmenityModel: new GenericMockModel(),
@@ -1727,6 +1883,11 @@ export function createDbMock() {
         // construct all experience routes without a real DB.
         experienceModel: new ExperienceMockModel(),
         experienceReviewModel: new ExperienceReviewMockModel(),
+        // HOS-2476: `OwnerListingDashboardService` is constructed at module scope
+        // by the `/mine/stats` routes and builds an `ExperienceModel` (the venue
+        // half uses `VenueModel`, declared above); the CLASS has to be here or
+        // the whole route tree throws while it loads.
+        ExperienceModel: GenericMockModel,
 
         // HOS-1985: content-moderation term/threshold models (constructed by the
         // services' constructors, so the CLASSES must be in this inventory).

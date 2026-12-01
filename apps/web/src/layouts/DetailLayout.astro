@@ -1,4 +1,5 @@
 ---
+import SmartSticky from '@/components/shared/layout/SmartSticky.astro';
 /**
  * @file DetailLayout.astro
  * @description Two-column layout for entity detail pages with optional
@@ -46,6 +47,8 @@ interface Props {
 	readonly articlePublishedTime?: string;
 	/** ISO modified date — forwarded as article:modified_time for articles. */
 	readonly articleModifiedTime?: string;
+	/** Entity id rendered as the Umami page tag (`<meta name="umami-tag">`, public detail pages). */
+	readonly analyticsTag?: string;
 }
 
 const {
@@ -63,6 +66,7 @@ const {
 	noindex = false,
 	articlePublishedTime,
 	articleModifiedTime,
+	analyticsTag,
 } = Astro.props;
 
 const siteBase = getSiteUrl();
@@ -72,7 +76,12 @@ const resolvedTitle = title ?? 'Hospeda';
 const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral Entrerriano';
 ---
 
-<BaseLayout locale={locale} title={resolvedTitle} description={resolvedDescription}>
+<BaseLayout
+	locale={locale}
+	title={resolvedTitle}
+	description={resolvedDescription}
+	analyticsTag={analyticsTag}
+>
 	<SEOHead
 		slot="head"
 		title={resolvedTitle}
@@ -109,15 +118,17 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 					</article>
 
 					{showSidebar && (
-						<aside class="detail-page__sidebar">
+						<aside class="detail-page__sidebar" data-smart-sticky>
 							<slot name="sidebar" />
 						</aside>
 					)}
 				</div>
+				<slot name="after-content" />
 			</div>
 		</div>
 	</WaveHeader>
 </BaseLayout>
+<SmartSticky />
 
 <style>
 	.detail-page {
@@ -145,23 +156,8 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 		min-width: 0; /* Prevent grid blowout */
 	}
 
-	/* Sidebar offset = real navbar height (--navbar-height, published by Header.astro)
-	   + the compact wave header band. HOS-84: the band is now a flat "band puro"
-	   (no wave overhang), so the old hardcoded ~105px is replaced by the
-	   --wave-bar-compact var. The map view measures + publishes it; on detail
-	   pages it is undefined, so the 72px fallback (compact content padding + a
-	   one-line title) applies. Tune the fallback against the real band in T-017.
-	   max-height + overflow-y: auto make the sidebar independently scrollable when
-	   its content is taller than the visible viewport area below the sticky top
-	   offset. Without this, the bottom portion of a tall sidebar was unreachable
-	   because position:sticky + align-self:start sizes the sticky container to
-	   exactly the sidebar's intrinsic height, leaving no scroll anchor. */
 	.detail-page__sidebar {
-		position: sticky;
-		top: calc(var(--navbar-height, 80px) + var(--wave-bar-compact, 72px));
-		align-self: start;
-		max-height: calc(100vh - var(--navbar-height, 80px) - var(--wave-bar-compact, 72px));
-		overflow-y: auto;
+		--sticky-sidebar-base: calc(var(--navbar-height, 80px) + var(--wave-bar-compact, 72px));
 	}
 
 	@media (max-width: 1024px) {
@@ -172,10 +168,6 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 		.detail-page__sidebar {
 			position: static;
 			order: 2;
-			/* Stacked full-width on mobile: drop the desktop sticky-scroll cap so
-			   the sidebar grows to its natural height instead of scrolling internally. */
-			max-height: none;
-			overflow-y: visible;
 		}
 
 		.detail-page__main {

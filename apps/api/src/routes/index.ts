@@ -9,6 +9,7 @@
 import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
+import { mountPartnerCacheInvalidation } from '../middlewares/partner-cache-invalidation';
 import { createSlidingWindowPerUserRateLimit } from '../middlewares/rate-limit';
 import { socialFeatureTagMiddleware } from '../middlewares/social-feature-tag';
 import type { AppOpenAPI } from '../types';
@@ -24,7 +25,9 @@ import {
 import { adminExternalReputationRoutes } from './accommodation-external-reputation/admin/index.js';
 import { protectedExternalReputationRoutes } from './accommodation-external-reputation/protected/index.js';
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
+import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
 import {
+    adminAiConversationsRoutes,
     adminAiCredentialsRoutes,
     adminAiPostGenerateRoute,
     adminAiPromptsRoutes,
@@ -38,6 +41,7 @@ import {
     aiSocialDraftsRoute,
     aiSocialPublicDataRoute
 } from './ai/social/index.js';
+import { protectedAiConnectionRoutes } from './ai-connection';
 import {
     adminAllianceRoutes,
     protectedAllianceRoutes,
@@ -55,8 +59,12 @@ import { adminAuditLogRoutes, adminSecurityLogRoutes } from './audit-logs';
 import { adminAuthRoutes, authRoutes, protectedAuthRoutes } from './auth';
 import { betterAuthHandler } from './auth/handler';
 import { publicAuthorRoutes } from './author/public/index.js';
+import { protectedAddonPurchaseRoutes } from './billing-addon/index.js';
+import { adminBillingAddonProductRoutes } from './billing-addon-product/admin/index.js';
 import { adminBillingDeadlineRoutes } from './billing-deadlines/admin/index.js';
 import { adminBillingPermanentGrantRoutes } from './billing-permanent-grant/admin/index.js';
+import { adminPlanMigrationRoutes } from './billing-plan-migration/admin/index.js';
+import { adminBillingPriceRoutes } from './billing-price/admin/index.js';
 import { adminBillingPromoCodeRoutes } from './billing-promo/admin/index.js';
 import { protectedBillingPromoRoutes } from './billing-promo/index.js';
 import { adminBillingReconciliationRoutes } from './billing-reconciliation/admin/index.js';
@@ -80,7 +88,14 @@ import {
     protectedDestinationRoutes,
     publicDestinationRoutes
 } from './destination';
+import {
+    directEmailAdminRoutes,
+    directEmailPublicRoutes,
+    directEmailSuppressionAdminRoutes,
+    directEmailTemplateAdminRoutes
+} from './direct-email';
 import { docsIndexRoutes, scalarRoutes, swaggerRoutes } from './docs';
+import { adminEmailPreviewRoutes } from './email-preview/admin/index.js';
 import { adminEventRoutes, protectedEventRoutes, publicEventRoutes } from './event';
 import {
     adminEventLocationRoutes,
@@ -112,10 +127,16 @@ import { mediaHealthRoutes } from './health/media';
 import { protectedHostRoutes } from './host';
 import { protectedHostOnboardingRoutes } from './host-onboarding';
 import { adminHostTradeRoutes, protectedHostTradeRoutes } from './host-trade';
+import { adminHostTradeCategoryRoutes, publicHostTradeCategoryRoutes } from './host-trade-category';
+import { adminHostTradeCategoryGroupRoutes } from './host-trade-category-group';
 import {
     mercadoLibreAuthorizeRoute,
     mercadoLibreCallbackRoute
 } from './integrations/mercadolibre-oauth/index.js';
+import { interactionRoutes } from './interactions';
+import { adminListingFixRequestRoutes } from './listing-fix-requests/admin/index.js';
+import { mcpRoutes } from './mcp';
+import { adminMcpActivityRoutes } from './mcp-activity';
 import { adminMediaRoutes } from './media/admin';
 import { protectedMediaRoutes } from './media/protected';
 import { metricsRoutes } from './metrics';
@@ -131,8 +152,15 @@ import {
     publicOwnerPromotionRoutes
 } from './owner-promotion';
 import { adminPartnerApplicationRoutes } from './partner-application';
-import { partnerLogoClickRoutes } from './partner-logo-clicks';
 import {
+    protectedPartnerClaimRoutes,
+    publicPartnerApplicationRoutes,
+    publicPartnerClaimRoutes
+} from './partner-application/index.js';
+import { partnerLogoClickRoutes } from './partner-logo-clicks';
+import { adminPartnerTypeRoutes, publicPartnerTypeRoutes } from './partner-type';
+import {
+    adminConfigurePartnerBillingRoute,
     adminCreatePartnerMentionsRoute,
     adminCreatePartnerRoute,
     adminDeletePartnerMentionRoute,
@@ -140,18 +168,20 @@ import {
     adminGetPartnerRoute,
     adminListPartnerMentionsRoute,
     adminListPartnersRoute,
-    adminManualPaymentRoute,
+    adminPreviewPartnerBillingSetupRoute,
     adminReviewPartnerContentRoute,
-    adminRevokePartnerRoute,
     adminUpdatePartnerMentionRoute,
     adminUpdatePartnerRoute,
     protectedPartnerRoutes,
     publicPartnersRoutes
 } from './partners';
+import { adminEmptyPartnerPresenceRoute } from './partners/admin/empty-presence';
+import { adminModeratePartnerPresenceRoute } from './partners/admin/presence-moderation';
 import { adminPlanCatalogRoutes } from './plan-catalog/admin/index.js';
 import { publicPlanCatalogRoutes } from './plan-catalog/public/index.js';
 import { adminPlatformSettingsRoutes } from './platform-settings/admin/index.js';
 import { publicPlatformSettingsRoutes } from './platform-settings/public/index.js';
+import { publicSessionRecordingRoutes } from './platform-settings/public/session-recording.js';
 // POI category catalog: admin list/search (HOS-144 NG-1) + public catalog (HOS-147)
 import { adminPoiCategoryRoutes, publicPoiCategoryRoutes } from './poi-category';
 // Points of interest: seed-originated editorial catalog; admin CRUD added HOS-143
@@ -161,13 +191,15 @@ import { adminPostRoutes, protectedPostRoutes, publicPostRoutes } from './post';
 import { adminPostSponsorRoutes } from './postSponsor';
 import { protectedPriceAlertRoutes } from './price-alert';
 import { protectedProfileRoutes } from './profile';
+import { adminProviderWatchRoutes } from './provider-watch/admin/index.js';
 import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
-import { adminQrCodeRoutes, publicQrCodeRoutes } from './qr-code';
+import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
 import { protectedRecommendationsRoutes } from './recommendations';
 import { revalidationRouter } from './revalidation';
 import { robotsRoute } from './robots';
 import { protectedSearchHistoryRoutes } from './search-history';
+import { adminSessionRecordingRoutes } from './session-recording/admin/index.js';
 import {
     adminGetGptActionSchemaRoute,
     adminGetMakeWebhookSchemaRoute,
@@ -212,6 +244,7 @@ import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
 import { brevoWebhookRoutes, mercadoPagoWebhookRoutes, webhookHealthRoutes } from './webhooks';
 import { adminWebhookRouter } from './webhooks/admin';
+import { wellKnownRoutes } from './well-known';
 import { protectedWhatsNewRoutes } from './whats-new';
 
 const rootRoute = createSimpleRoute({
@@ -239,6 +272,14 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
     // robots.txt — Disallow-all for the API domain (HOS-109 T-011).
     app.route('/', robotsRoute);
+
+    // OAuth discovery for the MCP server (HOS-2184 T-006). Root-level; 404 unless
+    // HOSPEDA_MCP_ENABLED is true.
+    app.route('/', wellKnownRoutes);
+
+    // MCP Streamable HTTP endpoint (HOS-2184 T-010). Root-level, bearer-token
+    // auth; 404 unless HOSPEDA_MCP_ENABLED is true.
+    app.route('/', mcpRoutes);
 
     // ─── System routes ────────────────────────────────────────────────────────
     app.route('/health', healthRoutes);
@@ -332,6 +373,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/partners', publicPartnersRoutes);
         // Alliance lead intake — public "aliados" acquisition forms (HOS-277)
         app.route('/api/v1/public/alliance', publicAllianceRoutes);
+        app.route('/api/v1/public/partner-applications', publicPartnerApplicationRoutes);
+        app.route('/api/v1/public/partner-claims', publicPartnerClaimRoutes);
         app.route('/api/v1/public/destinations', publicDestinationRoutes);
         app.route('/api/v1/public/events', publicEventRoutes);
 
@@ -351,6 +394,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/points-of-interest', publicPointOfInterestRoutes);
         // POI category catalog: public read tier for the thematic filter UI (HOS-147)
         app.route('/api/v1/public/poi-categories', publicPoiCategoryRoutes);
+        // Provider trade catalog: public read tier for the selectors (HOS-919)
+        app.route('/api/v1/public/host-trade-categories', publicHostTradeCategoryRoutes);
+        app.route('/api/v1/public/partner-types', publicPartnerTypeRoutes);
         app.route('/api/v1/public/event-locations', publicEventLocationRoutes);
         app.route('/api/v1/public/event-organizers', publicEventOrganizerRoutes);
 
@@ -368,11 +414,15 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public', contactRoutes);
         // SPEC-101 public newsletter — token-gated verify + unsubscribe redirects.
         app.route('/api/v1/public/newsletter', newsletterPublicRoutes);
+        // Direct emails (HOS-2685): token-gated opt-out. GET never writes, POST suppresses.
+        app.route('/api/v1/public/direct-emails', directEmailPublicRoutes);
         app.route('/api/v1/public/feedback', publicFeedbackRoutes);
 
         // Global platform announcements (SPEC-156 T-010): cross-device cache
         // for the web layout banner. Reads from platform_settings.announcements.global.
         app.route('/api/v1/public/announcements', publicPlatformSettingsRoutes);
+        // Web session recording switch (HOS-2347): `{ enabled }` only, 30 s cache.
+        app.route('/api/v1/public/session-recording', publicSessionRecordingRoutes);
 
         // Conversations (guest-owner messaging — SPEC-085)
         // Public:    /api/v1/public/conversations/*
@@ -411,6 +461,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // `entity_views` would be indistinguishable from a page view of the same
         // partner and would inflate the views card (OQ-2).
         app.route('/api/v1/public', partnerLogoClickRoutes);
+
+        // Listing interaction capture (HOS-2256): taps on phone, map, web,
+        // ticket and WhatsApp of a venue page. Fire-and-forget, always 202, no auth.
+        app.route('/api/v1/public', interactionRoutes);
 
         apiLogger.debug('✅ Public routes registered successfully');
 
@@ -455,6 +509,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
             '/api/v1/protected/user-bookmark-collections',
             protectedUserBookmarkCollectionRoutes
         );
+        // Connected AI assistants: list and revoke (HOS-2184 T-026). Not behind the
+        // MCP flag: a user can still disconnect while the feature is off.
+        app.route('/api/v1/protected/ai-connections', protectedAiConnectionRoutes);
         // Search history (SPEC-289 — entitlement-gated, plan-limited)
         app.route('/api/v1/protected/search-history', protectedSearchHistoryRoutes);
         // Price alerts (SPEC-286 — entitlement-gated, plan-limited)
@@ -482,8 +539,13 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/protected/alliance', protectedAllianceRoutes);
         app.route('/api/v1/protected/host', protectedHostRoutes);
         app.route('/api/v1/protected/host-trades', protectedHostTradeRoutes);
+        // Evict the public partner cache after any successful partner or partner-type
+        // write (HOS-2368). Covers the admin and protected tiers, so it is registered
+        // here, ahead of the first partner router.
+        mountPartnerCacheInvalidation({ app });
         // Partner self-service: the caller's OWN listing (HOS-278 D3).
         app.route('/api/v1/protected/partners', protectedPartnerRoutes);
+        app.route('/api/v1/protected/partner-claims', protectedPartnerClaimRoutes);
         app.route('/api/v1/protected/host-onboarding', protectedHostOnboardingRoutes);
         // HOS-1156: the vertical-parameterised publish precheck, which
         // generalises /host-onboarding/precheck to venue and experiences.
@@ -519,6 +581,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // sibling spec handlers land; see ai/protected/index.ts for slots).
         app.route('/api/v1/protected/ai', protectedAiRoutes);
         app.route('/api/v1/protected/billing/subscriptions', protectedBillingSubscriptionRoutes);
+        app.route('/api/v1/protected/billing/addons', protectedAddonPurchaseRoutes);
         app.route('/api/v1/protected/billing/promo-codes', protectedBillingPromoRoutes);
         app.route('/api/v1/protected/billing-subscription', protectedBillingSubscriptionReadRoutes);
 
@@ -533,6 +596,12 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Note: more-specific action paths (/:id/send, /:id/cancel, etc.) are
         // registered BEFORE /:id in the sub-router, so Hono resolves them correctly.
         app.route('/api/v1/admin/newsletter', newsletterAdminRoutes);
+
+        // Direct emails (HOS-2685): one-to-one admin emails, their templates and the
+        // suppression list. Each route declares its own DIRECT_EMAIL_* permission.
+        app.route('/api/v1/admin/direct-emails', directEmailAdminRoutes);
+        app.route('/api/v1/admin/direct-email-templates', directEmailTemplateAdminRoutes);
+        app.route('/api/v1/admin/direct-email-suppressions', directEmailSuppressionAdminRoutes);
 
         apiLogger.debug('✅ Protected routes registered successfully');
 
@@ -564,9 +633,11 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/partners', adminCreatePartnerRoute);
         app.route('/api/v1/admin/partners', adminUpdatePartnerRoute);
         app.route('/api/v1/admin/partners', adminDeletePartnerRoute);
-        app.route('/api/v1/admin/partners', adminManualPaymentRoute);
         app.route('/api/v1/admin/partners', adminReviewPartnerContentRoute);
-        app.route('/api/v1/admin/partners', adminRevokePartnerRoute);
+        app.route('/api/v1/admin/partners', adminModeratePartnerPresenceRoute);
+        app.route('/api/v1/admin/partners', adminEmptyPartnerPresenceRoute);
+        app.route('/api/v1/admin/partners', adminPreviewPartnerBillingSetupRoute);
+        app.route('/api/v1/admin/partners', adminConfigurePartnerBillingRoute);
         // Partner mentions log (HOS-377) — sub-resource of a partner, so it mounts
         // on the same prefix and takes the partner from its own path segment.
         app.route('/api/v1/admin/partners', adminListPartnerMentionsRoute);
@@ -604,6 +675,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // Host-trade directory (SPEC-241) — admin-curated; host read perk
         app.route('/api/v1/admin/host-trades', adminHostTradeRoutes);
+        // Provider trade catalog: one set of permissions gates groups and categories (HOS-919)
+        app.route('/api/v1/admin/host-trade-category-groups', adminHostTradeCategoryGroupRoutes);
+        app.route('/api/v1/admin/host-trade-categories', adminHostTradeCategoryRoutes);
+        app.route('/api/v1/admin/partner-types', adminPartnerTypeRoutes);
 
         // User-tag admin routes (SPEC-086 T-025..T-028)
         // IMPORTANT mounting order: more-specific prefixes MUST be registered BEFORE
@@ -642,6 +717,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/audit-logs', adminAuditLogRoutes);
         app.route('/api/v1/admin/security-logs', adminSecurityLogRoutes);
 
+        // Admin log of every assistant (MCP) tool call (HOS-2349, MCP_ACTIVITY_VIEW)
+        app.route('/api/v1/admin/mcp-activity', adminMcpActivityRoutes);
+
         // Admin view stats (SPEC-197 T-008–T-011)
         app.route('/api/v1/admin/views', adminViewsRoutes);
 
@@ -667,6 +745,12 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // Platform settings admin (SPEC-156 PR-1: SEO defaults, maintenance mode, announcements)
         app.route('/api/v1/admin/platform-settings', adminPlatformSettingsRoutes);
+        // HOS-1512: provider watch battery (account confirmation, authorization, shape acceptance)
+        app.route('/api/v1/admin/provider-watch', adminProviderWatchRoutes);
+        // HOS-2347: manual purge of expired Umami recordings
+        app.route('/api/v1/admin/session-recording', adminSessionRecordingRoutes);
+        // HOS-2519: admin email previewer (catalog list + single-scenario render, read-only)
+        app.route('/api/v1/admin/email-previews', adminEmailPreviewRoutes);
         app.route('/api/v1/admin/billing-deadlines', adminBillingDeadlineRoutes);
         app.route('/api/v1/admin/vertical-deadlines', adminVerticalDeadlineRoutes);
         app.route('/api/v1/admin/billing-subscription', adminBillingSubscriptionRoutes);
@@ -674,11 +758,18 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/billing-reconciliation', adminBillingReconciliationRoutes);
         app.route('/api/v1/admin/billing-permanent-grants', adminBillingPermanentGrantRoutes);
         app.route('/api/v1/admin/billing-promo-codes', adminBillingPromoCodeRoutes);
+        app.route('/api/v1/admin/billing-prices', adminBillingPriceRoutes);
+        app.route('/api/v1/admin/plan-migrations', adminPlanMigrationRoutes);
+        app.route('/api/v1/admin/billing-addon-products', adminBillingAddonProductRoutes);
+        app.route('/api/v1/admin/addon-catalog', adminAddonCatalogRoutes);
         app.route('/api/v1/admin/trials', adminTrialRoutes);
         app.route('/api/v1/admin/plan-catalog', adminPlanCatalogRoutes);
+        app.route('/api/v1/admin/listing-fix-requests', adminListingFixRequestRoutes);
 
         // AI admin (SPEC-173: credential vault, settings, prompt versions, usage reporting — AI_SETTINGS_MANAGE)
         app.route('/api/v1/admin/ai/credentials', adminAiCredentialsRoutes);
+        // HOS-2075: staff read of listing chat conversations (AI_CONVERSATION_VIEW_ANY, SUPER_ADMIN-only)
+        app.route('/api/v1/admin/ai/conversations', adminAiConversationsRoutes);
         app.route('/api/v1/admin/ai/settings', adminAiSettingsRoutes);
         app.route('/api/v1/admin/ai/prompts', adminAiPromptsRoutes);
         app.route('/api/v1/admin/ai/usage', adminAiUsageRoutes);
@@ -708,9 +799,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/feature-flags', adminFeatureFlagRoutes);
 
         // Redirectable QR codes admin (HOS-981): CRUD plus the rendered
-        // download. Gated on SETTINGS_MANAGE — a borrowed gate, kept until a
-        // dedicated QR_CODE_* family is worth the role_permission migration.
+        // download, gated on the QR_CODE_* permission family. The tag catalog
+        // (HOS-2679) reuses those same QR_CODE_* verbs; it has no family of its own.
         app.route('/api/v1/admin/qr-codes', adminQrCodeRoutes);
+        app.route('/api/v1/admin/qr-code-tags', adminQrCodeTagRoutes);
 
         // Media (entity image uploads + asset deletion)
         app.route('/api/v1/admin/media', adminMediaRoutes);

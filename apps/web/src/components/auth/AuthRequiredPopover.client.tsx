@@ -51,10 +51,16 @@ export interface AuthRequiredPopoverProps {
     readonly dialogLabel?: string;
     /** Accessible label for the close button. Defaults to 'Cerrar'. */
     readonly closeLabel?: string;
+    /** Optional feature-specific benefit shown beneath the main message. */
+    readonly benefit?: string;
     /** Sign-in button text. Defaults to 'Iniciar sesión'. */
     readonly signInLabel?: string;
     /** Register button text. Defaults to 'Crear cuenta'. */
     readonly registerLabel?: string;
+    /** Dialog ID for the trigger's aria-controls; when set, focus enters the dialog on open and returns to the anchor on dismissal. */
+    readonly keyboardEntryId?: string;
+    /** Opt into resize dismissal and provide a focus target if the anchor becomes hidden. */
+    readonly hiddenAnchorFallbackRef?: RefObject<HTMLElement | null>;
 }
 
 // ---------------------------------------------------------------------------
@@ -141,6 +147,7 @@ function computePosition(
  * ```
  */
 export function AuthRequiredPopover({
+    benefit,
     anchorRef,
     message,
     onClose,
@@ -150,9 +157,12 @@ export function AuthRequiredPopover({
     dialogLabel = 'Autenticacion requerida',
     closeLabel = 'Cerrar',
     signInLabel = 'Iniciar sesión',
-    registerLabel = 'Crear cuenta'
+    registerLabel = 'Crear cuenta',
+    keyboardEntryId,
+    hiddenAnchorFallbackRef
 }: AuthRequiredPopoverProps): JSX.Element | null {
     const popoverRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     const [isVisible, setIsVisible] = useState(false);
     const [position, setPosition] = useState<PopoverPosition | null>(null);
     // Render only after mount to support SSR (document is undefined on the server).
@@ -175,6 +185,7 @@ export function AuthRequiredPopover({
     // Repositions on resize. Scroll dismisses the popover (capture: true catches
     // ancestor scrolls too) so it does not visually detach from the trigger as
     // the page scrolls underneath.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the benefit can change the measured popover height after the catalog loads
     useLayoutEffect(() => {
         if (!mounted) return;
         const anchor = anchorRef.current;
@@ -199,25 +210,41 @@ export function AuthRequiredPopover({
         const frame = requestAnimationFrame(() => setIsVisible(true));
 
         const handleScroll = (): void => onClose();
+        const handleResize = (): void => {
+            if (hiddenAnchorFallbackRef && anchor.getClientRects().length === 0) {
+                if (popover.contains(document.activeElement)) {
+                    hiddenAnchorFallbackRef.current?.focus({ preventScroll: true });
+                }
+                onClose();
+                return;
+            }
+            update();
+        };
 
         window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
-        window.addEventListener('resize', update, { passive: true });
+        window.addEventListener('resize', handleResize, { passive: true });
 
         return () => {
             cancelAnimationFrame(frame);
             window.removeEventListener('scroll', handleScroll, { capture: true });
-            window.removeEventListener('resize', update);
+            window.removeEventListener('resize', handleResize);
         };
-    }, [mounted, anchorRef, onClose]);
+    }, [mounted, anchorRef, onClose, hiddenAnchorFallbackRef, benefit]);
+
+    useLayoutEffect(() => {
+        if (mounted && keyboardEntryId) closeRef.current?.focus({ preventScroll: true });
+    }, [mounted, keyboardEntryId]);
 
     // Close on Escape key.
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent): void => {
-            if (event.key === 'Escape') onClose();
+            if (event.key !== 'Escape') return;
+            if (keyboardEntryId) anchorRef.current?.focus({ preventScroll: true });
+            onClose();
         };
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [onClose]);
+    }, [onClose, anchorRef, keyboardEntryId]);
 
     // Close on click outside the popover (also ignore clicks on the anchor itself
     // so toggling via the trigger does not immediately re-close).
@@ -237,8 +264,8 @@ export function AuthRequiredPopover({
     const popoverNode = (
         <div
             ref={popoverRef}
-            // biome-ignore lint/a11y/useSemanticElements: Using div with role="dialog" for a non-modal popover
             role="dialog"
+            id={keyboardEntryId}
             aria-label={dialogLabel}
             className={cn(
                 styles.popover,
@@ -261,14 +288,18 @@ export function AuthRequiredPopover({
 
             {/* Close button */}
             <button
+                ref={closeRef}
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                    if (keyboardEntryId) anchorRef.current?.focus({ preventScroll: true });
+                    onClose();
+                }}
                 aria-label={closeLabel}
                 className={styles.closeButton}
             >
                 <svg
-                    width="12"
-                    height="12"
+                    width="16"
+                    height="16"
                     viewBox="0 0 12 12"
                     fill="none"
                     aria-hidden="true"
@@ -292,6 +323,7 @@ export function AuthRequiredPopover({
                     />
                 </div>
                 <p className={styles.message}>{message}</p>
+                {benefit && <p className={styles.benefit}>{benefit}</p>}
             </div>
 
             {/* Action buttons */}

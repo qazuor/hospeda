@@ -42,6 +42,7 @@ export enum EntitlementKeyEnum {
     VIP_SUPPORT = 'vip_support',
     VIP_VISIBILITY_ACCESS = 'vip_visibility_access',
     VIP_PROMOTIONS_ACCESS = 'vip_promotions_access',
+    VIP_ONLY_PROMOTIONS = 'vip_only_promotions',
     CAN_COMPARE_ACCOMMODATIONS = 'can_compare_accommodations',
     CAN_ATTACH_REVIEW_PHOTOS = 'can_attach_review_photos',
     CAN_VIEW_SEARCH_HISTORY = 'can_view_search_history',
@@ -54,6 +55,7 @@ export enum EntitlementKeyEnum {
     AI_TRANSLATE = 'ai_translate',
     AI_ACCOMMODATION_IMPORT = 'ai_accommodation_import',
     AI_FAQ_DRAFT = 'ai_faq_draft',
+    AI_ASSISTANT_ACCESS = 'ai_assistant_access',
     PARTNER_PUBLIC_PAGE = 'partner_public_page',
     PARTNER_CAROUSEL_PRESENCE = 'partner_carousel_presence',
     RECOVER_OWN_LISTING = 'recover_own_listing',
@@ -68,6 +70,8 @@ export enum LimitKeyEnum {
     MAX_EXPERIENCES = 'max_experiences',
     MAX_PROPERTIES = 'max_properties',
     MAX_PHOTOS_PER_ACCOMMODATION = 'max_photos_per_accommodation',
+    MAX_PHOTOS_PER_VENUE = 'max_photos_per_venue',
+    MAX_PHOTOS_PER_EXPERIENCE = 'max_photos_per_experience',
     MAX_ACTIVE_PROMOTIONS = 'max_active_promotions',
     MAX_ACTIVE_PRIVATE_GALLERIES = 'max_active_private_galleries',
     MAX_FAVORITES = 'max_favorites',
@@ -85,5 +89,6 @@ export enum LimitKeyEnum {
     MAX_AI_SUPPORT_PER_MONTH = 'max_ai_support_per_month',
     MAX_AI_TRANSLATE_PER_MONTH = 'max_ai_translate_per_month',
     MAX_AI_ACCOMMODATION_IMPORT_PER_MONTH = 'max_ai_accommodation_import_per_month',
-    MAX_AI_FAQ_DRAFT_PER_MONTH = 'max_ai_faq_draft_per_month'
+    MAX_AI_FAQ_DRAFT_PER_MONTH = 'max_ai_faq_draft_per_month',
+    MAX_FREE_VISIBLE_PROMOTIONS = 'max_free_visible_promotions'
 }

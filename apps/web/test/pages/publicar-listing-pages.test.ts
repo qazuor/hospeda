@@ -83,7 +83,9 @@ for (const page of PAGES) {
 
         it('never redirects a signed-out visitor to login (D-1, AC-5)', () => {
             expect(src).not.toContain('buildLoginRedirect');
-            expect(src).not.toContain('Astro.redirect');
+            // D10 permits only the shared flow's authenticated draft resume.
+            expect(src.match(/Astro\.redirect\([^)]*\)/g)).toEqual(['Astro.redirect(redirectUrl)']);
+            expect(src).toContain('if (redirectUrl) return Astro.redirect(redirectUrl)');
         });
 
         it('resolves its form slot through the shared resolver', () => {
@@ -115,8 +117,8 @@ for (const page of PAGES) {
             expect(src).toContain('<PublishPlanLinks');
         });
 
-        it('links to its own sales page and price grid, from the shared path map', () => {
-            expect(src).toContain('PLANS_PAGE_PATH_BY_VERTICAL[VERTICAL]');
+        it('links once to its price grid, from the shared path map', () => {
+            expect(src).not.toContain('plansUrl=');
             expect(src).toContain('PRICING_PAGE_PATH_BY_VERTICAL[VERTICAL]');
             // Never a literal: five separate copies of a path is how HOS-1032
             // left a menu pointing at a sales page.

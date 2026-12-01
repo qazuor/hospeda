@@ -68,6 +68,8 @@ import type { TranslationFn } from '@/lib/i18n';
  * endpoint returns — not `LimitDefinition[]`.
  */
 export interface PricingPlan {
+    /** Catalog plan id, matched against a permanent grant (HOS-2665). */
+    readonly id?: string;
     readonly planVersionId?: string;
     readonly billingOptions?: { readonly monthly: string; readonly annual: string | null };
     readonly slug: string;
@@ -219,7 +221,7 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
     const annualHintTemplate = t('pricing.annualHint', 'Pagando por año ahorrás {percent}%');
     const seeAllTemplate = t('pricing.seeAll', 'Ver todo lo que incluye ({count} más)');
     const selectAriaTemplate = t('pricing.select.aria', 'Seleccionar el plan {plan}');
-    const freeLabel = t('pricing.free', 'Gratis');
+    const freeLabel = t('pricing.noCost');
 
     const deltas = computePlanDeltas({ plans });
 
@@ -247,8 +249,15 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
             tourist: false,
             partner: false
         };
-        const inheritsBenefits =
-            collapseTouristVip[audience] && plan.inheritsTouristVip && touristVipBenefits != null;
+        /**
+         * HOS-2398: the inherited offer is announced from the plan's own flag,
+         * even when the tourist catalog read failed (`touristVipBenefits` null).
+         * Once the owner plans stop carrying the tourist rows, a card that
+         * waited for the key set would say nothing at all about Tourist VIP.
+         * Without the key set there is simply nothing to filter.
+         */
+        const inheritsOffer = collapseTouristVip[audience] && plan.inheritsTouristVip;
+        const inheritsBenefits = inheritsOffer && touristVipBenefits != null;
         const touristVipEntitlements = new Set(touristVipBenefits?.entitlements ?? []);
         const touristVipLimits = new Set(touristVipBenefits?.limits ?? []);
         /**
@@ -258,7 +267,7 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
          * not already inherit the VIP offer.
          */
         const hasTouristVipDelta =
-            inheritsBenefits && (!showsDelta || previousPlan?.inheritsTouristVip !== true);
+            inheritsOffer && (!showsDelta || previousPlan?.inheritsTouristVip !== true);
         /**
          * VIP catalog keys are covered by the group line wherever that line is
          * shown: on a full-offer card, or on a delta against a tier that did not
@@ -299,7 +308,11 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
                   {
                       kind: 'feature' as const,
                       id: 'group-tourist-vip',
-                      label: t('pricing.group.touristVip')
+                      label: touristVipBenefits?.badgeName
+                          ? t('pricing.group.touristPlan', undefined, {
+                                plan: touristVipBenefits.badgeName
+                            })
+                          : t('pricing.group.touristVip')
                   }
               ]
             : [];

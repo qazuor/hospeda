@@ -13,13 +13,16 @@ export type RedeemNoticeLine = {
 };
 
 export const PROMO_REDEEM_OFFERED: Record<
-    OwnSubscriptionStatus,
+    OwnSubscriptionStatus | 'PAUSED',
     Record<PromoPaymentMethod, boolean>
 > = {
     ACTIVE: { CARD: true, MANUAL: false },
     GRACE_PERIOD: { CARD: false, MANUAL: false },
     SUSPENDED: { CARD: false, MANUAL: false },
-    CANCEL_SCHEDULED: { CARD: false, MANUAL: false }
+    CANCEL_SCHEDULED: { CARD: false, MANUAL: false },
+    PAUSED: { CARD: false, MANUAL: false },
+    PENDING_AUTHORIZATION: { CARD: false, MANUAL: false },
+    CHARGE_DECLINED: { CARD: false, MANUAL: false }
 };
 
 const PROMO_REDEMPTION_REASONS = [
@@ -103,7 +106,7 @@ export function resolveRedeemNotice({
             ];
         case 'DISCOUNT': {
             const discountedAmount = money(result.amountMinor, result.currency, locale);
-            const laterAmount = money(result.previousAmountMinor, result.currency, locale);
+            const laterAmount = money(result.afterAmountMinor, result.currency, locale);
             switch (result.durationKind) {
                 case 'FIRST_CHARGE':
                     return [

@@ -9,6 +9,7 @@ import {
     type PaymentProvider
 } from '@repo/payments';
 import { z } from 'zod';
+import { liftOpenMarkOnConfirmation } from '../reconciliation/lift-open-mark-on-confirmation.js';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service.js';
 import type { ComplementPolicyPorts } from './complement-ports.js';
 import { selectComplementTargets } from './complement-selection.js';
@@ -37,6 +38,21 @@ export interface ResumeComplementsSummary {
         readonly outcome: ComplementResumeOutcome;
         readonly markOutcome?: 'OPENED' | 'ACCUMULATED';
     }[];
+}
+
+/**
+ * Whether S33 can resume a selected paused complement at the provider: only a card
+ * complement with a provider link is resumed; any other is skipped (`SKIPPED_NO_LINK`).
+ * Shared with the read-only MP4 preview (HOS-1640).
+ *
+ * @param target - The selected complement's provider link and payment method
+ * @returns True when S33 calls the provider for it
+ */
+export function isResumableAtProvider(target: {
+    readonly authorizationId: string | null;
+    readonly paymentMethod: string | null;
+}): boolean {
+    return target.authorizationId !== null && target.paymentMethod === 'CARD';
 }
 
 /** Resumes paused complements after their principal has committed its return to ACTIVE. */
@@ -93,7 +109,7 @@ export async function resumeComplementsS33(
 
     const results: ResumeComplementsSummary['results'][number][] = [];
     for (const target of selection.targets) {
-        if (!target.authorizationId || target.paymentMethod !== 'CARD') {
+        if (!target.authorizationId || !isResumableAtProvider(target)) {
             logger.warn(
                 {
                     complementSubscriptionId: target.complementSubscriptionId,
@@ -264,12 +280,24 @@ async function writeComplementResume(input: {
                 { complementSubscriptionId: input.complementSubscriptionId },
                 'S33 resumed a PAUSED complement without an open pause'
             );
+            await liftOpenMarkOnConfirmation({
+                tx,
+                subscriptionId: input.complementSubscriptionId,
+                reason: 'REANUDACION_NO_APLICADA',
+                now: input.now
+            });
             return 'REACTIVATED';
         }
         await tx
             .update(subscriptionPauses)
             .set({ actualEndAt: input.now })
             .where(eq(subscriptionPauses.id, pause.id));
+        await liftOpenMarkOnConfirmation({
+            tx,
+            subscriptionId: input.complementSubscriptionId,
+            reason: 'REANUDACION_NO_APLICADA',
+            now: input.now
+        });
         return 'REACTIVATED';
     });
 }

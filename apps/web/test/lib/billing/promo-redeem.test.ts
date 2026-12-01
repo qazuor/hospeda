@@ -13,7 +13,10 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption display'
             ACTIVE: { CARD: true, MANUAL: false },
             GRACE_PERIOD: { CARD: false, MANUAL: false },
             SUSPENDED: { CARD: false, MANUAL: false },
-            CANCEL_SCHEDULED: { CARD: false, MANUAL: false }
+            CANCEL_SCHEDULED: { CARD: false, MANUAL: false },
+            PAUSED: { CARD: false, MANUAL: false },
+            PENDING_AUTHORIZATION: { CARD: false, MANUAL: false },
+            CHARGE_DECLINED: { CARD: false, MANUAL: false }
         });
     });
 
@@ -22,7 +25,8 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption display'
             result: {
                 kind: 'DISCOUNT',
                 redemptionId: '123e4567-e89b-42d3-a456-426614174000',
-                previousAmountMinor: 10000,
+                previousAmountMinor: 5000,
+                afterAmountMinor: 10000,
                 amountMinor: 7000,
                 currency: 'ARS',
                 durationKind: 'N_CHARGES',
@@ -64,7 +68,8 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption display'
                 result: {
                     kind: 'DISCOUNT',
                     redemptionId: '123e4567-e89b-42d3-a456-426614174000',
-                    previousAmountMinor: 10000,
+                    previousAmountMinor: 5000,
+                    afterAmountMinor: 10000,
                     amountMinor: 7000,
                     currency: 'ARS',
                     durationKind: 'FIRST_CHARGE',
@@ -85,7 +90,8 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption display'
             result: {
                 kind: 'DISCOUNT',
                 redemptionId: '123e4567-e89b-42d3-a456-426614174000',
-                previousAmountMinor: 10000,
+                previousAmountMinor: 5000,
+                afterAmountMinor: 10000,
                 amountMinor: 7000,
                 currency: 'ARS',
                 durationKind: 'FOREVER',

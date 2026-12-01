@@ -80,11 +80,17 @@ import {
 } from '@repo/db';
 import { createEmailClient } from '@repo/email';
 import {
+    buildConversationTokenDay15Subject,
+    buildConversationTokenDay25Subject,
     ConversationTokenExpiringDay15,
     ConversationTokenExpiringDay25
 } from '@repo/notifications';
 import { PermissionEnum } from '@repo/schemas';
 import { AccessTokenService, createSystemActor } from '@repo/service-core';
+import {
+    buildTransactionalAttribution,
+    TOKEN_REMINDER_TEMPLATE_KEYS
+} from '../../utils/email-attribution';
 import { sendAppEmail } from '../../utils/email-sender.js';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
@@ -178,7 +184,10 @@ async function dispatchTokenReminder(input: DispatchTokenReminderInput): Promise
         client: emailClient,
         to: recipientEmail,
         subject,
-        react: emailTemplate
+        react: emailTemplate,
+        attribution: buildTransactionalAttribution({
+            templateKey: TOKEN_REMINDER_TEMPLATE_KEYS[reminderType]
+        })
     });
 
     if (!emailResult.success) {
@@ -415,8 +424,7 @@ export const conversationTokenReminderJob: CronJobDefinition = {
             day15Sent = await processWindow(
                 day15Tokens,
                 'day15',
-                (accommodationName) =>
-                    `Tu enlace de acceso vence en 15 días — ${accommodationName}`,
+                (accommodationName) => buildConversationTokenDay15Subject({ accommodationName }),
                 ({ accommodationName, renewUrl, expiryDate, locale }) =>
                     ConversationTokenExpiringDay15({
                         accommodationName,
@@ -429,8 +437,7 @@ export const conversationTokenReminderJob: CronJobDefinition = {
             day25Sent = await processWindow(
                 day25Tokens,
                 'day25',
-                (accommodationName) =>
-                    `¡Último aviso! Tu enlace vence en 5 días — ${accommodationName}`,
+                (accommodationName) => buildConversationTokenDay25Subject({ accommodationName }),
                 ({ accommodationName, renewUrl, expiryDate, locale }) =>
                     ConversationTokenExpiringDay25({
                         accommodationName,

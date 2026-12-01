@@ -44,12 +44,49 @@ const read = (file: string): string => readFileSync(file, 'utf-8');
  * red on a correct file and green on a broken one whose author deleted the
  * comment.
  */
-const readCode = (file: string): string =>
-    read(file)
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^\s*\/\/.*$/gm, '')
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+/**
+ * Removes HTML comments by scanning, not by regex: a single regex replace of
+ * `<!--…-->` can leave a new `<!--` behind (CodeQL js/incomplete-multi-character-sanitization).
+ * An unterminated comment swallows the rest of the text, as a browser would.
+ */
+const stripHtmlComments = (source: string): string => {
+    let output = '';
+    let cursor = 0;
+    while (cursor < source.length) {
+        const start = source.indexOf('<!--', cursor);
+        if (start === -1) {
+            output += source.slice(cursor);
+            break;
+        }
+        output += source.slice(cursor, start);
+        const end = source.indexOf('-->', start + 4);
+        if (end === -1) break;
+        cursor = end + 3;
+    }
+    return output;
+};
+
+const stripCommentsOnce = (source: string): string =>
+    stripHtmlComments(
+        source
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/^\s*\/\/.*$/gm, '')
+            .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    );
+
+/**
+ * Repeats the strip until the text stops changing, so a comment that only
+ * appears once another one is removed (e.g. `<!<!---->--`) is stripped too.
+ */
+const readCode = (file: string): string => {
+    let previous: string;
+    let current = read(file);
+    do {
+        previous = current;
+        current = stripCommentsOnce(previous);
+    } while (current !== previous);
+    return current;
+};
 
 describe('HOS-1063 AC-16 — the home carousel gains no island', () => {
     it('contains no client: directive', () => {
@@ -138,10 +175,10 @@ describe('HOS-1063 AC-8 — stats and mentions are SIBLINGS, never merged', () =
         expect(read(MENTIONS_SECTION).length).toBeGreaterThan(0);
     });
 
-    it('the stats section renders its own <section> with its own heading', () => {
+    it('the stats section renders its own kit Section with its own title and help anchor', () => {
         const code = readCode(STATS_SECTION);
-        expect(code).toMatch(/<section class="partner-stats">/);
-        expect(code).toMatch(/<h2/);
+        expect(code).toMatch(/<Section\s+title=\{t\('account\.partnerStats\.title'\)\}/);
+        expect(code).toContain('helpId="section:partner.stats"');
     });
 
     it('the stats section uses ONLY account.partnerStats.* keys', () => {
@@ -173,19 +210,10 @@ describe('HOS-1063 AC-9 — no numeral where the metric does not apply', () => {
      */
     it('the not-applicable branch formats no number, for either window', () => {
         const code = readCode(STATS_SECTION);
-        const naStart = code.indexOf('partner-stats__card--na');
-        expect(naStart).toBeGreaterThan(-1);
-
-        const naBlock = code.slice(naStart, code.indexOf('</article>', naStart));
-        expect(naBlock).toMatch(/account\.partnerStats\.views\.notApplicable/);
-        expect(naBlock).not.toMatch(/numberFormatter/);
-        // §7.4 doubled the exposure: with TWO windows per card there are two
-        // numbers that could leak in here, so both value paths are named. A
-        // branch that printed only the 7-day figure would otherwise slip past a
-        // check that looked for the 30-day one.
-        expect(naBlock).not.toMatch(/last30/);
-        expect(naBlock).not.toMatch(/last7/);
-        expect(naBlock).not.toMatch(/\d/);
+        expect(code).toContain("context={t('account.partnerStats.views.notApplicable')}");
+        expect(code).toMatch(/state=\{showViews\s*\?/);
+        expect(code).toMatch(/:\s*\{\s*status:\s*'empty'\s*\}\}/);
+        expect(code).not.toMatch(/border-style:\s*dashed|text-transform:\s*uppercase/);
     });
 
     /**
@@ -207,13 +235,13 @@ describe('HOS-1063 AC-9 — no numeral where the metric does not apply', () => {
         ['clicks', /clicks\.last7/]
     ])('the %s card declares its 7-day line behind a real null check', (metric, valueRef) => {
         const code = readCode(STATS_SECTION);
-        const start = code.indexOf(`data-card="${metric}"`);
+        const start = code.indexOf(`id="partner${metric === 'views' ? 'Views' : 'Clicks'}"`);
         expect(start).toBeGreaterThan(-1);
 
-        const block = code.slice(start, code.indexOf('</article>', start));
+        const block = code.slice(start, code.indexOf('/>', code.indexOf('state=', start)));
         expect(block).toMatch(valueRef);
         // The gate — not a constant, not absent.
-        expect(block).toMatch(new RegExp(`${metric}\\.last7\\s*!==\\s*null\\s*&&`));
+        expect(block).toMatch(new RegExp(`${metric}\\.last7\\s*!==\\s*null\\s*\\?`));
         expect(block).not.toMatch(/\{\s*(true|false)\s*&&/);
     });
 
@@ -222,12 +250,12 @@ describe('HOS-1063 AC-9 — no numeral where the metric does not apply', () => {
         ['clicks', /clicks\.last30/]
     ])('the %s card declares its 30-day headline unconditionally', (metric, valueRef) => {
         const code = readCode(STATS_SECTION);
-        const start = code.indexOf(`data-card="${metric}"`);
-        const block = code.slice(start, code.indexOf('</article>', start));
+        const start = code.indexOf(`id="partner${metric === 'views' ? 'Views' : 'Clicks'}"`);
+        const block = code.slice(start, code.indexOf('/>', code.indexOf('state=', start)));
 
         expect(block).toMatch(valueRef);
-        expect(block).toMatch(/account\.partnerStats\.windows\.last30/);
-        expect(block).toMatch(/account\.partnerStats\.windows\.last7/);
+        expect(block).toContain('window30');
+        expect(block).toContain('window7');
     });
 
     /**
@@ -249,16 +277,18 @@ describe('HOS-1063 AC-9 — no numeral where the metric does not apply', () => {
      */
     it('pairs each formatted figure with exactly one window label', () => {
         const code = readCode(STATS_SECTION);
-        const figures = (code.match(/numberFormatter\.format/g) ?? []).length;
-        const windowLabels = (code.match(/account\.partnerStats\.windows\.last(7|30)/g) ?? [])
-            .length;
-
-        expect(figures).toBeGreaterThan(0);
-        expect(windowLabels).toBe(figures);
+        expect(code).toContain("const window30 = t('account.partnerStats.windows.last30')");
+        expect(code).toContain("const window7 = t('account.partnerStats.windows.last7')");
+        for (const metric of ['views', 'clicks']) {
+            expect(code).toContain(`value: numberFormatter.format(${metric}.last30)`);
+            expect(code).toContain(
+                `\`\${window30} · \${numberFormatter.format(${metric}.last7)} \${window7}\``
+            );
+        }
     });
 });
 
-describe('partner statistics and carousel keep the internal page dark', () => {
+describe('partner statistics and carousel use the partner page when it is public', () => {
     it('stats section delegates visibility to the shared resolver', () => {
         expect(readCode(STATS_SECTION)).toContain('resolvePartnerStatsView');
         expect(readCode('src/lib/partner-stats-cards.ts')).toContain('resolvePartnerLogoLink');
@@ -268,9 +298,10 @@ describe('partner statistics and carousel keep the internal page dark', () => {
         expect(readCode(PARTNERS_SECTION)).toContain('resolvePartnerLogoLink');
     });
 
-    it('the resolver emits only outbound destinations', () => {
+    it('the resolver records the internal page destination for public pages', () => {
         const code = readCode('src/lib/partner-logo-link.ts');
         expect(code).toContain("destination: 'EXTERNAL'");
-        expect(code).not.toContain("destination: 'OWN_PAGE'");
+        // HOS-1488 Q-2, decisión del owner 2026-11-04
+        expect(code).toContain("destination: 'OWN_PAGE'");
     });
 });

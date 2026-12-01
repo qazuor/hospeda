@@ -28,14 +28,16 @@ import PublishHero from '@/components/publish/PublishHero.astro';
 import PublishHowItWorks from '@/components/publish/PublishHowItWorks.astro';
 import PublishPlanLinks from '@/components/publish/PublishPlanLinks.astro';
 import MarketingLayout from '@/layouts/MarketingLayout.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { destinationsApi } from '@/lib/api/endpoints';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
-    PLANS_PAGE_PATH_BY_VERTICAL,
     PRICING_PAGE_PATH_BY_VERTICAL
 } from '@/lib/publish/publish-page-paths';
 import { resolvePublishPageSlot } from '@/lib/publish/publish-page-slot';
+import { resolvePublishPageFlow } from '@/lib/publish/publish-page-variant';
 import { buildUrl } from '@/lib/urls';
 
 export const prerender = false;
@@ -56,6 +58,15 @@ const slot = await resolvePublishPageSlot({
     pathname: Astro.url.pathname,
     wantsCreate: Astro.url.searchParams.get('create') === '1'
 });
+
+const { variant, redirectUrl } = resolvePublishPageFlow({
+    isAuthenticated,
+    permissions: Astro.locals.user?.permissions ?? [],
+    vertical: VERTICAL,
+    searchParams: Astro.url.searchParams,
+    slot
+});
+if (redirectUrl) return Astro.redirect(redirectUrl);
 
 // The expired-trial banner this page used to render read the visitor's trial
 // from the old billing (`GET /protected/billing/trial/status`), a route the API
@@ -107,7 +118,7 @@ const benefits = [
         title: t('publish.venue.benefits.item1.title', 'Te ven los que ya están acá'),
         desc: t(
             'publish.venue.benefits.item1.desc',
-            'Miles de viajeros buscan cada mes dónde comer en Concepción del Uruguay y el litoral entrerriano.'
+            'Miles de viajeros buscan cada mes dónde comer en el litoral entrerriano.'
         )
     },
     {
@@ -137,7 +148,9 @@ const benefits = [
         'Cargá la ficha de tu restaurante, bar, parrilla o food truck en Hospeda y llegá a los viajeros que buscan dónde comer en el litoral.'
     )}
 >
+    <Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'publish' }) }]} />
     <PublishHero
+        variant={variant}
         tagline={t('publish.venue.hero.tagline', 'Para locales en Comer y salir')}
         title={t('publish.venue.hero.title', 'Publicá tu local y que te encuentren')}
         body={t(
@@ -159,6 +172,7 @@ const benefits = [
     </PublishFormSlot>
 
     <PublishHowItWorks
+        variant={variant}
         stepsTagline={t('publish.steps.tagline', 'Es así de fácil')}
         stepsTitle={t('publish.steps.title', '¿Cómo funciona?')}
         steps={steps}
@@ -168,8 +182,8 @@ const benefits = [
     />
 
     <PublishPlanLinks
+        variant={variant}
         locale={locale}
-        plansUrl={buildUrl({ locale, path: PLANS_PAGE_PATH_BY_VERTICAL[VERTICAL] })}
         pricingUrl={buildUrl({ locale, path: PRICING_PAGE_PATH_BY_VERTICAL[VERTICAL] })}
     />
 </MarketingLayout>

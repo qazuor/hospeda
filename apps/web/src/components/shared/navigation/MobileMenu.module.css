@@ -12,6 +12,7 @@
     transition: transform var(--duration-normal) ease-in-out;
     transform: translateX(100%);
     contain: layout style paint;
+    overflow-y: auto;
 }
 
 .overlayOpen {
@@ -19,6 +20,7 @@
 }
 
 .header {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -39,25 +41,8 @@
     border-radius: 4px;
 }
 
-.logoIcon {
-    width: 32px;
-    height: 35px;
-    object-fit: contain;
-    flex-shrink: 0;
-}
-
-.logoText {
-    font-family: var(--font-decorative);
-    font-weight: 700;
-    font-size: 1.375rem;
-    line-height: 1.2;
-    color: var(--brand-secondary-foreground);
-    white-space: nowrap;
-}
-
 .nav {
-    flex: 1;
-    overflow-y: auto;
+    flex-shrink: 0;
     padding-inline: 1.25rem;
     padding-top: 1rem;
 }
@@ -121,8 +106,28 @@
 
 /* Auth section */
 .authSection {
+    flex-shrink: 0;
     padding: 1rem 1.25rem;
     border-top: 1px solid var(--border-a60);
+}
+
+.authActions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.authActions > a {
+    width: 100%;
+    min-block-size: 2.75rem;
+}
+
+/* HOS-2666 (CARD-001 H-8): «Iniciar sesión» is the SECONDARY action here too,
+   so the accent «Publicar» stays the only filled button. It reuses the desktop
+   outline rule instead of restating its values. */
+.authSignIn {
+    composes: signInLink from "./UserMenu.module.css";
+    justify-content: center;
 }
 
 .authButton {
@@ -209,6 +214,20 @@
     white-space: nowrap;
 }
 
+.userSecondary {
+    display: block;
+    color: var(--core-muted-foreground);
+    font: var(--app-ui);
+}
+
+/* The account header keeps its site hamburger at narrow desktop widths,
+   where the desktop avatar already owns account navigation. */
+@media (min-width: 1025px) {
+    .userRow {
+        display: none;
+    }
+}
+
 .userChevron {
     color: var(--core-muted-foreground);
     transition: transform 0.2s ease;
@@ -231,6 +250,7 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
+    min-block-size: 2.75rem;
     padding: 0.625rem 1rem;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
@@ -257,6 +277,7 @@
     align-items: center;
     gap: 0.625rem;
     width: 100%;
+    min-block-size: 2.75rem;
     padding: 0.625rem 1rem;
     margin-top: 0.25rem;
     font-family: var(--font-sans);
@@ -346,6 +367,29 @@
     opacity: 0.9;
 }
 
+/* Disclosure caret of the «Publicar» button: inherits the button's text colour. */
+.ctaChevron {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.ctaChevronOpen {
+    transform: rotate(180deg);
+}
+
 .ctaLink:focus-visible {
     box-shadow: 0 0 0 2px var(--brand-primary);
+}
+.navDisclosure > summary {
+    display: flex;
+    justify-content: space-between;
+    list-style: none;
+}
+
+.navDisclosure > summary::-webkit-details-marker {
+    display: none;
+}
+
+.navDisclosure[open] > summary svg {
+    rotate: 180deg;
 }

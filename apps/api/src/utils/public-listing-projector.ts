@@ -1,4 +1,10 @@
-import { LISTING_SECTIONS, REVIEW_RULES, VerticalEnum } from '@repo/schemas';
+import {
+    LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
+    LISTING_SECTIONS,
+    partitionGalleryByCap,
+    REVIEW_RULES,
+    VerticalEnum
+} from '@repo/schemas';
 import {
     type RehydratedEffectiveSet,
     rehydrateEffectiveSet,
@@ -16,8 +22,13 @@ type ListingRecord = Record<string, unknown> & {
     readonly type?: string;
 };
 
-const VERTICALS = { venue: VerticalEnum.VENUE, experience: VerticalEnum.EXPERIENCE } as const;
-type PublicVertical = keyof typeof VERTICALS;
+const VERTICALS = {
+    venue: VerticalEnum.VENUE,
+    experience: VerticalEnum.EXPERIENCE,
+    accommodation: VerticalEnum.ACCOMMODATION
+} as const;
+/** Verticals whose public payload the catalog projects. */
+export type PublicVertical = keyof typeof VERTICALS;
 
 /**
  * Projects nested menu-section and item shapes using the menu traits. These
@@ -82,6 +93,25 @@ function stripPolicyKeys(value: unknown, keys: ReadonlySet<string>): unknown {
     );
 }
 
+/**
+ * Empties, inside a nested `media` object, the keys a catalog field removal also
+ * covers (HOS-2258). A trait declares `fields: ['videos']` at the top level, but
+ * the read model repeats the value as `media.videos`; without this the video
+ * would leave through the nested copy. The key stays and becomes `[]`, the same
+ * shape the accommodation projection has always published, so a consumer that
+ * reads `media.videos` keeps getting an array. Anything that is not a plain
+ * object passes through.
+ */
+function emptyNestedMediaFields(value: unknown, removed: ReadonlySet<string>): unknown {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+            key,
+            removed.has(key) && Array.isArray(entry) ? [] : entry
+        ])
+    );
+}
+
 /** Removes every catalog field whose section or trait is not available. */
 export function projectPublicListing<T extends Record<string, unknown>>(args: {
     readonly vertical: PublicVertical;
@@ -117,9 +147,11 @@ export function projectPublicListing<T extends Record<string, unknown>>(args: {
     }
     const projected = Object.fromEntries(
         Object.entries(args.listing)
-            .map(([key, value]): [string, unknown] =>
-                key === 'policies' ? [key, stripPolicyKeys(value, removedPolicyKeys)] : [key, value]
-            )
+            .map(([key, value]): [string, unknown] => {
+                if (key === 'policies') return [key, stripPolicyKeys(value, removedPolicyKeys)];
+                if (key === 'media') return [key, emptyNestedMediaFields(value, removed)];
+                return [key, value];
+            })
             .filter(([key, value]) => {
                 if (removed.has(key)) return false;
                 return !(
@@ -134,7 +166,43 @@ export function projectPublicListing<T extends Record<string, unknown>>(args: {
     return projected as T;
 }
 
-function deniedSet(userId: string, vertical: PublicVertical): RehydratedEffectiveSet {
+/**
+ * Trims the public gallery of one projected listing to its owner's effective
+ * photo cap (HOS-2495, D-13/D-14). `media.gallery` is the composed public
+ * gallery (approved, visible, non-featured, `sort_order`): its first N items are
+ * shown and the rest hidden, without touching any row. `featuredImage` is never
+ * touched. A key absent from the set reads as 0 (cover only), which is also what
+ * a failed lookup yields through {@link deniedSet} (AC-22).
+ *
+ * @param args.vertical - The listing vertical.
+ * @param args.listing - The projected public listing.
+ * @param args.effective - The owner's effective set, already read for the page.
+ * @returns The listing with `media.gallery` trimmed, or unchanged when it has none.
+ */
+export function trimPublicGallery<T extends Record<string, unknown>>(args: {
+    readonly vertical: PublicVertical;
+    readonly listing: T;
+    readonly ownerId: string;
+    readonly effective: RehydratedEffectiveSet;
+}): T {
+    const media = args.listing.media;
+    if (media === null || typeof media !== 'object' || Array.isArray(media)) return args.listing;
+    const gallery = (media as Record<string, unknown>).gallery;
+    if (!Array.isArray(gallery)) return args.listing;
+    const cap =
+        args.effective.limits.get({
+            key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical],
+            userId: args.ownerId,
+            vertical: VERTICALS[args.vertical]
+        }) ?? 0;
+    return {
+        ...args.listing,
+        media: { ...media, gallery: partitionGalleryByCap({ items: gallery, cap }).shown }
+    };
+}
+
+/** The effective set of an owner that holds nothing: every section keyed by an entitlement is `locked`. */
+export function deniedSet(userId: string, vertical: PublicVertical): RehydratedEffectiveSet {
     return rehydrateEffectiveSet({
         version: 1,
         userId,
@@ -145,13 +213,17 @@ function deniedSet(userId: string, vertical: PublicVertical): RehydratedEffectiv
     });
 }
 
-/** Resolve and project one public page, reading one effective set per distinct owner. */
-export async function projectPublicListings<T extends ListingRecord>(args: {
+/**
+ * Reads one effective set per distinct owner (the N+1 guard of every public page).
+ * A lookup that fails is logged and answered with {@link deniedSet}, so a failure
+ * hides paid content instead of leaking it.
+ */
+export async function readOwnerEffectiveSets(args: {
     readonly vertical: PublicVertical;
-    readonly listings: readonly T[];
+    readonly ownerIds: readonly string[];
     readonly onEffectiveSetFailure?: () => void;
-}): Promise<T[]> {
-    const owners = [...new Set(args.listings.map((listing) => listing.ownerId))];
+}): Promise<Map<string, RehydratedEffectiveSet>> {
+    const owners = [...new Set(args.ownerIds)];
     const effectiveByOwner = new Map<string, RehydratedEffectiveSet>();
     await Promise.all(
         owners.map(async (userId) => {
@@ -173,6 +245,20 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
             }
         })
     );
+    return effectiveByOwner;
+}
+
+/** Resolve and project one public page, reading one effective set per distinct owner. */
+export async function projectPublicListings<T extends ListingRecord>(args: {
+    readonly vertical: Exclude<PublicVertical, 'accommodation'>;
+    readonly listings: readonly T[];
+    readonly onEffectiveSetFailure?: () => void;
+}): Promise<T[]> {
+    const effectiveByOwner = await readOwnerEffectiveSets({
+        vertical: args.vertical,
+        ownerIds: args.listings.map((listing) => listing.ownerId),
+        onEffectiveSetFailure: args.onEffectiveSetFailure
+    });
     return args.listings.map((listing) => {
         const businessLines = resolvePublicBusinessLines({
             vertical: args.vertical,
@@ -186,17 +272,23 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
             );
             incrementDomainCounter('listing_empty_business_lines_total', 'failure');
         }
+        const effective =
+            effectiveByOwner.get(listing.ownerId) ?? deniedSet(listing.ownerId, args.vertical);
         const resolved = resolveListingSections({
             vertical: args.vertical,
             businessLines,
-            effective:
-                effectiveByOwner.get(listing.ownerId) ?? deniedSet(listing.ownerId, args.vertical),
+            effective,
             userId: listing.ownerId
         });
-        const projected = projectPublicListing({
+        const projected = trimPublicGallery({
             vertical: args.vertical,
-            listing,
-            states: resolved.sections
+            listing: projectPublicListing({
+                vertical: args.vertical,
+                listing,
+                states: resolved.sections
+            }),
+            ownerId: listing.ownerId,
+            effective
         });
         if (args.vertical === 'experience') {
             const meetingPoint = resolved.sections.get('meetingPoint');

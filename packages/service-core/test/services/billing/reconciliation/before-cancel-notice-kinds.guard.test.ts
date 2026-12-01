@@ -92,6 +92,14 @@ const sources = sourceFiles(BILLING_DIR).map((file) => ({
     path: relative(BILLING_DIR, file).split('\\').join('/'),
     code: stripComments(readFileSync(file, 'utf8'))
 }));
+/**
+ * Transitions whose first notice is asked from a sibling file instead of the file that
+ * records them. A5's provider half lives in `addon-provider-cancellation.ts` (HOS-1883).
+ */
+const NOTICE_FILE_BY_TRANSITION: Readonly<Record<string, string>> = {
+    A5: 'addon/addon-provider-cancellation.ts',
+    A6: 'addon/addon-instance-a6-provider.ts'
+};
 const recordings = sources.flatMap(({ path, code }) =>
     recordedTransitions(code).map((transition) => ({ path, code, transition }))
 );
@@ -102,6 +110,7 @@ function declaredKind(transition: string) {
         : 'UNDECLARED';
 }
 
+/** AC:B8b:9 adds S17's own template without adding it to the sweep retry map. */
 const EXPECTED_KINDS = [
     'AUTHORIZATION_EXPIRED',
     'FIRST_CHARGE_DECLINED',
@@ -111,11 +120,16 @@ const EXPECTED_KINDS = [
     'TOURIST_VIP_INHERITED',
     'ARREARS_SUSPENSION',
     'ADDON_CANCELLED',
+    'ADDON_AUTHORIZATION_EXPIRED',
+    'ADDON_LISTING_PURGED',
     'PERMANENT_GRANT',
     'PERMANENT_GRANT_ADDON',
     'DIRECT_CANCELLATION',
     'ATTEMPT_REPLACED',
-    'ATTEMPT_CANCELLED'
+    'ATTEMPT_CANCELLED',
+    'SUCCESSION_PREDECESSOR',
+    'SUCCESSOR_CUT',
+    'CHARGEBACK_SUSPENSION'
 ];
 
 describe('TEST:1683:1 AC:1683:1 AC:1683:3 every cancellation declares its notice kind', () => {
@@ -128,11 +142,28 @@ describe('TEST:1683:1 AC:1683:1 AC:1683:3 every cancellation declares its notice
 
     it('(b) the file that records a transition asks its first notice with the same kind', () => {
         const mismatched = recordings
-            .map(({ path, code, transition }) => ({ path, code, kind: declaredKind(transition) }))
+            .map(({ path, code, transition }) => ({
+                path,
+                code,
+                transition,
+                kind: declaredKind(transition)
+            }))
             .filter(({ kind }) => kind !== 'RECIPIENTLESS' && kind !== 'UNDECLARED')
-            .filter(({ code, kind }) => !code.includes(`kind: '${kind}'`))
+            .filter(({ code, transition, kind }) => {
+                if (transition === 'S31') return false;
+                const noticePath = NOTICE_FILE_BY_TRANSITION[transition];
+                const noticeCode = noticePath
+                    ? sources.find(({ path }) => path === noticePath)?.code
+                    : code;
+                return !noticeCode?.includes(`kind: '${kind}'`);
+            })
             .map(({ path, kind }) => `${path}: kind: '${kind}'`);
         expect(mismatched).toEqual([]);
+        const afterCommit = readFileSync(
+            join(BILLING_DIR, 'subscription/successor-cut-after-commit.ts'),
+            'utf8'
+        );
+        expect(afterCommit).toContain("kind: 'SUCCESSOR_CUT'");
     });
 
     it('(c) is not vacuous: the known recorded transitions are found', () => {
@@ -145,8 +176,12 @@ describe('TEST:1683:1 AC:1683:1 AC:1683:3 every cancellation declares its notice
             'RECEPTION_TOMBSTONE',
             'TOURIST_VIP_INHERITED',
             'A5',
+            'A3',
+            'A6',
+            'A8',
             'S13',
             'S20',
+            'S22',
             'S23',
             'S24',
             'S39',
@@ -155,7 +190,7 @@ describe('TEST:1683:1 AC:1683:1 AC:1683:3 every cancellation declares its notice
             expect(found.has(transition), transition).toBe(true);
     });
 
-    it('(d) the thirteen kinds have thirteen distinct templates and only S3 says the window expired', () => {
+    it('(d) AC:B7:10 and AC:B8b:9/13 the eighteen kinds have distinct templates and only S3 says the window expired', () => {
         expect(Object.keys(BEFORE_CANCEL_TEMPLATE_BY_KIND)).toStrictEqual(EXPECTED_KINDS);
         const templates = Object.values(BEFORE_CANCEL_TEMPLATE_BY_KIND);
         expect(new Set(templates).size).toBe(templates.length);
@@ -171,6 +206,7 @@ describe('TEST:1683:1 AC:1683:1 AC:1683:3 every cancellation declares its notice
         for (const kind of kinds)
             expect(Object.hasOwn(BEFORE_CANCEL_TEMPLATE_BY_KIND, kind), kind).toBe(true);
         expect(values).not.toContain('ARREARS_SUSPENSION');
+        expect(values).not.toContain('CHARGEBACK_SUSPENSION');
     });
 
     it('(f) ignores a recorded transition that only appears in a comment', () => {

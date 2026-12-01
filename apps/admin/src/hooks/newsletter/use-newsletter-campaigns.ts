@@ -12,6 +12,7 @@
  *   useTestSendCampaign(id)          POST /campaigns/:id/test-send
  *   useSendCampaign(id)              POST /campaigns/:id/send  → 202 / 200 / 409
  *   useCancelCampaign(id)            POST /campaigns/:id/cancel → 200 / 409
+ *   useCampaignAudienceCount(id)     GET  /campaigns/:id/audience-count (send estimate)
  *
  * The metrics + errors queries live in their own files (use-campaign-metrics
  * and use-campaign-errors) because they have specialised polling /
@@ -23,10 +24,12 @@ import type {
     NewsletterCampaign,
     NewsletterCampaignLocaleFilterEnum,
     NewsletterCampaignStatusEnum,
+    NewsletterPreviewSelection,
     UpdateNewsletterCampaign
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
+import type { CampaignResolutionReport } from './use-campaign-resolution';
 
 // ---------------------------------------------------------------------------
 // Query key factory
@@ -70,6 +73,8 @@ interface SendResponse {
         readonly enqueued?: number;
         readonly softcapped?: number;
         readonly reason?: string;
+        /** Dynamic resolution diagnostics, present when the campaign has dynamic blocks. */
+        readonly report?: CampaignResolutionReport;
     };
 }
 
@@ -87,6 +92,21 @@ interface TestSendResponse {
         readonly sent: true;
         readonly sentTo: string;
     };
+}
+
+/** Estimated audience of a campaign, computed with the same filter the send uses. */
+export interface CampaignAudienceCount {
+    /** Subscribers a send would enqueue now. */
+    readonly eligible: number;
+    /** Matching subscribers skipped by the frequency limit. */
+    readonly softCapped: number;
+    /** All active subscribers matching the language and content filters. */
+    readonly totalCandidates: number;
+}
+
+interface AudienceCountResponse {
+    readonly success: boolean;
+    readonly data: CampaignAudienceCount;
 }
 
 /** Filters accepted by the admin campaign list endpoint. */
@@ -167,11 +187,28 @@ async function testSendCampaignRequest(id: string, toEmail?: string) {
     return result.data.data;
 }
 
-async function sendCampaignRequest(id: string, ignoreSoftCap = false) {
+async function fetchCampaignAudienceCount(id: string, ignoreSoftCap: boolean) {
+    const query = ignoreSoftCap ? '?ignoreSoftCap=true' : '';
+    const result = await fetchApi<AudienceCountResponse>({
+        path: `/api/v1/admin/newsletter/campaigns/${id}/audience-count${query}`
+    });
+    return result.data.data;
+}
+
+/** Options of a send: the soft-cap override and the selection the admin previewed. */
+export interface SendCampaignInput {
+    readonly ignoreSoftCap?: boolean;
+    readonly previewSelection?: NewsletterPreviewSelection;
+}
+
+async function sendCampaignRequest(id: string, input: SendCampaignInput = {}) {
     const result = await fetchApi<SendResponse>({
         path: `/api/v1/admin/newsletter/campaigns/${id}/send`,
         method: 'POST',
-        body: { ignoreSoftCap }
+        body: {
+            ignoreSoftCap: input.ignoreSoftCap ?? false,
+            ...(input.previewSelection ? { previewSelection: input.previewSelection } : {})
+        }
     });
     return result.data.data;
 }
@@ -202,6 +239,34 @@ export function useNewsletterCampaign(id: string) {
         queryFn: () => fetchNewsletterCampaign(id),
         enabled: !!id,
         staleTime: 30_000
+    });
+}
+
+/**
+ * Audience estimate for a campaign (what a send would enqueue now).
+ *
+ * Always refetched (`staleTime: 0`) so reopening the confirmation dialog after
+ * an edit shows the current number. Pass `enabled: false` until the dialog is open.
+ */
+export function useCampaignAudienceCount({
+    id,
+    ignoreSoftCap = false,
+    enabled = true
+}: {
+    readonly id: string;
+    readonly ignoreSoftCap?: boolean;
+    readonly enabled?: boolean;
+}) {
+    return useQuery({
+        queryKey: [
+            ...newsletterCampaignQueryKeys.detail(id),
+            'audience-count',
+            { ignoreSoftCap }
+        ] as const,
+        queryFn: () => fetchCampaignAudienceCount(id, ignoreSoftCap),
+        enabled: enabled && !!id,
+        staleTime: 0,
+        gcTime: 0
     });
 }
 
@@ -259,7 +324,7 @@ export function useTestSendCampaign(id: string) {
 export function useSendCampaign(id: string) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (ignoreSoftCap?: boolean) => sendCampaignRequest(id, ignoreSoftCap ?? false),
+        mutationFn: (input?: SendCampaignInput) => sendCampaignRequest(id, input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: newsletterCampaignQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: newsletterCampaignQueryKeys.lists() });

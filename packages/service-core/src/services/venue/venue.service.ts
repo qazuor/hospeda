@@ -50,12 +50,15 @@ import {
     type VenueAdminCreateInput,
     VenueAdminCreateInputSchema,
     VenueAdminSearchSchema,
+    VenueDraftCreateInputSchema,
     type VenueOwnerUpdateInput,
     VenueOwnerUpdateInputSchema,
     type VenueSearch,
     VenueSearchSchema,
     type VenueUpdateInput,
-    VenueUpdateInputSchema
+    VenueUpdateInputSchema,
+    type VenueWhatsappVisibilityEnum,
+    VerticalEnum
 } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
 import type { CrudNormalizersFromSchemas } from '../../base/base.crud.types';
@@ -68,14 +71,21 @@ import type {
     ServiceOutput
 } from '../../types';
 import { ServiceError } from '../../types';
-import { assertListingReadable, entityNotFoundError, normalizeContactInfo } from '../../utils';
+import { normalizeContactInfo } from '../../utils';
 import { hasPermission } from '../../utils/permission';
-import { VENUE_ENTITY_NAME } from '../entity-names';
+import { filterSoftDeletedRelations } from '../../utils/relations';
 import { resolveSiteUrlFromTargetUrl } from '../hostTrade/host-trade-qr';
 import type { ListingCatalogModel, ListingJunctionModel } from '../listing/base-listing.service';
 import { BaseListingService } from '../listing/base-listing.service';
+import {
+    applyLocationRuleOnUpdate,
+    type LocationRuleCurrent,
+    resolveLocationKeyPatch
+} from '../listing/listing-location-key';
+import { DEFAULT_LISTING_TRANSLATION_SOURCE_FIELDS } from '../listing/listing-translation-on-save';
 import { QrCodeService } from '../qr-code/qr-code.service';
 import { assertVenueCreateSectionsPresent } from './venue.create-sections';
+import { resolveVenueEntryNoteSource } from './venue.entry-note-source';
 import { attachComposedVenueMedia, attachComposedVenueMediaList } from './venue.media-read';
 import { resolveVenueNightInfoPatch, type VenueNightInfoCurrent } from './venue.night-info';
 import {
@@ -87,10 +97,12 @@ import {
     checkVenueCanEditOwnOrAll,
     checkVenueCanHardDelete,
     checkVenueCanRestore,
-    checkVenueCanView
+    checkVenueCanView,
+    checkVenueCanViewEntity
 } from './venue.permissions';
 import { projectVenueOwnerAvatar, projectVenuePublic } from './venue.projections';
 import type { VenueHookState } from './venue.types';
+import { resolveDefaultWhatsappVisibility } from './venue.whatsapp';
 import {
     buildVenueMenuQrTargetUrl,
     resolveVenueMenuQrLangFromTargetUrl,
@@ -138,6 +150,10 @@ export class VenueService extends BaseListingService<
 
     protected readonly model: VenueModel;
     protected readonly createSchema = VenueAdminCreateInputSchema;
+
+    protected override get ownerCreateSchema() {
+        return VenueDraftCreateInputSchema;
+    }
     protected readonly updateSchema = VenueUpdateInputSchema;
     protected readonly searchSchema = VenueSearchSchema;
     protected readonly normalizers: CrudNormalizersFromSchemas<
@@ -232,6 +248,14 @@ export class VenueService extends BaseListingService<
         return 'venue';
     }
 
+    /**
+     * Venue translation sources: the listing defaults plus `entryNote`, whose
+     * Spanish lives in `entryNoteI18n.es` (HOS-2658).
+     */
+    protected override get _translationSourceFields(): readonly string[] {
+        return [...DEFAULT_LISTING_TRANSLATION_SOURCE_FIELDS, 'entryNote'];
+    }
+
     /** Venue-amenity junction model (satisfies {@link ListingJunctionModel}). */
     protected override get _amenityJunctionModel(): ListingJunctionModel<Record<string, unknown>> {
         return this._amenityJunctionModelInstance;
@@ -297,11 +321,14 @@ export class VenueService extends BaseListingService<
         _actor: Actor,
         ctx: ServiceContext
     ): Promise<Venue | null> {
-        return attachComposedVenueMedia({
+        // HOS-2663: `findOneWithRelations` loads `faqs` regardless of `deletedAt`
+        // (ADR-023), so a deleted FAQ kept coming back on every reload.
+        const composed = await attachComposedVenueMedia({
             entity,
             mediaModel: this._venueMediaModel,
             tx: ctx?.tx
         });
+        return filterSoftDeletedRelations(composed, ['faqs']);
     }
 
     protected override async _afterList(
@@ -357,27 +384,9 @@ export class VenueService extends BaseListingService<
     }
 
     protected _canView(actor: Actor, entity: Venue): void {
-        checkVenueCanView(actor);
-
-        // Soft-deleted listings existed but are permanently gone. Only those that
-        // were PUBLISHED (indexable) surface as GONE (410) so crawlers/LLM fetchers
-        // deindex the URL fast; deleted content that was never public
-        // returns NOT_FOUND (404, uniform) to preserve the anti-enumeration
-        // contract (SPEC-092 T-087). Staff with VENUE_VIEW_ALL still see it
-        // for management (HOS-117 T-022).
-        if (
-            entity.deletedAt !== null &&
-            entity.deletedAt !== undefined &&
-            !hasPermission(actor, PermissionEnum.VENUE_VIEW_ALL)
-        ) {
-            if (entity.publicationStatus === PublicationStatusEnum.PUBLISHED) {
-                throw new ServiceError(ServiceErrorCode.GONE, 'venue is gone');
-            }
-            throw entityNotFoundError({ entityName: VENUE_ENTITY_NAME });
-        }
-
-        if (hasPermission(actor, PermissionEnum.VENUE_VIEW_ALL)) return;
-        assertListingReadable({ actor, entity, entityName: VENUE_ENTITY_NAME });
+        // HOS-2670: the predicate lives in `checkVenueCanViewEntity` so the public FAQ
+        // read gates its parent listing with exactly this rule.
+        checkVenueCanViewEntity(actor, entity);
     }
 
     protected _canList(actor: Actor): void {
@@ -475,6 +484,7 @@ export class VenueService extends BaseListingService<
             pageSize: _pageSize,
             sortBy: _sortBy,
             sortOrder: _sortOrder,
+            featuredFirst,
             amenities,
             features,
             businessLine,
@@ -516,7 +526,8 @@ export class VenueService extends BaseListingService<
                 page: ctx?.pagination?.page,
                 pageSize: ctx?.pagination?.pageSize,
                 sortBy: ctx?.pagination?.sortBy,
-                sortOrder: ctx?.pagination?.sortOrder
+                sortOrder: ctx?.pagination?.sortOrder,
+                featuredFirst
             },
             // `undefined` rather than an empty array when no catalog filter is
             // active: the base query builder branches on presence, and handing it
@@ -545,6 +556,7 @@ export class VenueService extends BaseListingService<
             pageSize: _ps,
             sortBy: _sortBy,
             sortOrder: _sortOrder,
+            featuredFirst: _featuredFirst,
             amenities,
             features,
             businessLine,
@@ -680,7 +692,18 @@ export class VenueService extends BaseListingService<
             body: data as Record<string, unknown>,
             now: new Date()
         });
-        return { ...base, ...nightInfo };
+        // HOS-1810: the place key follows `location` + `destinationId`.
+        const locationKey = resolveLocationKeyPatch({
+            payload: data as Record<string, unknown>,
+            current: null
+        });
+        // HOS-2557: a number written without a visibility is PUBLIC by default.
+        const whatsapp = resolveDefaultWhatsappVisibility({
+            contactInfo: data.contactInfo,
+            requested: data.whatsappVisibility,
+            stored: null
+        });
+        return { ...base, ...nightInfo, ...locationKey, ...whatsapp } as Partial<Venue>;
     }
 
     /**
@@ -717,7 +740,39 @@ export class VenueService extends BaseListingService<
             current,
             now: new Date()
         });
-        return { ...base, ...nightInfo };
+        // HOS-1810: keep the place key in step and block moving a PUBLISHED
+        // listing onto a place its owner already occupies (409 DUPLICATE_LOCATION).
+        const locationKey = await applyLocationRuleOnUpdate({
+            vertical: VerticalEnum.VENUE,
+            payload: data as Record<string, unknown>,
+            // TYPE-WORKAROUND: the model row type omits the location-rule columns the hook reads.
+            current: current as unknown as LocationRuleCurrent | null,
+            tx: ctx.tx
+        });
+        // HOS-2557: a number written without a visibility is PUBLIC unless a choice is stored.
+        const whatsapp = resolveDefaultWhatsappVisibility({
+            contactInfo: data.contactInfo,
+            requested: data.whatsappVisibility,
+            stored: (current as { whatsappVisibility?: VenueWhatsappVisibilityEnum | null } | null)
+                ?.whatsappVisibility
+        });
+        // HOS-2658 (AC-25, DL-9): `entryNoteI18n.es` is the source; the en/pt
+        // pairs belong to the translation writer and are read by the UPDATE
+        // from the locked row, never from the `current` snapshot above.
+        const { es: entryNoteSource } = resolveVenueEntryNoteSource({
+            body: (data as { entryNoteI18n?: unknown }).entryNoteI18n
+        });
+        const entryNote =
+            entryNoteSource === undefined
+                ? {}
+                : this.model.buildEntryNoteSourceUpdate({ es: entryNoteSource });
+        return {
+            ...base,
+            ...nightInfo,
+            ...locationKey,
+            ...whatsapp,
+            ...entryNote
+        } as Partial<Venue>;
     }
 
     // -----------------------------------------------------------------------

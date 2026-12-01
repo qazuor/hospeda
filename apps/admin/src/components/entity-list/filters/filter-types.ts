@@ -3,9 +3,16 @@
  * - 'select' and 'boolean' were implemented in SPEC-054.
  * - 'number-range' and 'date-range' were added in SPEC-185 Phase 1.
  * - 'text' (debounced free-input) was added alongside SPEC-185 (PR #1431).
+ * - 'multi-select' (any-of, options loaded at runtime) was added for HOS-919.
  * - 'relation' remains deferred to a future spec.
  */
-export type FilterControlType = 'select' | 'boolean' | 'number-range' | 'date-range' | 'text';
+export type FilterControlType =
+    | 'select'
+    | 'boolean'
+    | 'number-range'
+    | 'date-range'
+    | 'text'
+    | 'multi-select';
 
 /**
  * Base configuration shared by all filter control types.
@@ -36,6 +43,13 @@ export type SelectFilterConfig = BaseFilterConfig & {
     }>;
     /** i18n key for the "all" option. Defaults to "admin-filters.allOption" */
     readonly allLabelKey?: string;
+    /**
+     * Loads catalog-driven options at runtime (HOS-2336), appended after
+     * `options`. Their labels are display text (catalog data), not i18n keys.
+     */
+    readonly loadOptions?: () => Promise<
+        ReadonlyArray<{ readonly value: string; readonly label: string }>
+    >;
 };
 
 /**
@@ -141,6 +155,31 @@ export type TextFilterConfig = BaseFilterConfig & {
     readonly debounceMs?: number;
     /** Maximum number of characters accepted by the input. */
     readonly maxLength?: number;
+    /**
+     * Only a value matching this pattern reaches the URL (HOS-2349). While the
+     * typed value does not match, the param is omitted (so a half-typed id
+     * never fires a 400 on every debounce) and `invalidHintKey` is shown.
+     * Omit to keep the plain free-text behaviour.
+     */
+    readonly validPattern?: RegExp;
+    /** i18n key of the hint shown while the typed value misses `validPattern`. */
+    readonly invalidHintKey?: string;
+};
+
+/**
+ * Configuration for an any-of multi-select filter whose options are loaded at
+ * runtime (HOS-919). The active value is a comma-separated string in the URL
+ * param, which is the shape the API's list filters accept.
+ */
+export type MultiSelectFilterConfig = BaseFilterConfig & {
+    /** Discriminant: multi-select filter type */
+    readonly type: 'multi-select';
+    /** Loads the options. Values are what is sent to the API; labels are display text. */
+    readonly loadOptions: () => Promise<
+        ReadonlyArray<{ readonly value: string; readonly label: string }>
+    >;
+    /** Query key under which the loaded options are cached. */
+    readonly optionsQueryKey: readonly string[];
 };
 
 /**
@@ -152,7 +191,8 @@ export type FilterControlConfig =
     | BooleanFilterConfig
     | NumberRangeFilterConfig
     | DateRangeFilterConfig
-    | TextFilterConfig;
+    | TextFilterConfig
+    | MultiSelectFilterConfig;
 
 /** Sentinel value used for the "All" option in Radix Select, which does not support empty strings. */
 export const FILTER_ALL_VALUE = '__all__' as const;

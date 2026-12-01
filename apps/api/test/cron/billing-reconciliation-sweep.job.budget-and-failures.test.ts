@@ -334,7 +334,19 @@ describe('billing reconciliation sweep cron', () => {
         // Assert
         expect(mockSweep).toHaveBeenCalledWith(
             expect.objectContaining({ correlationId: expect.any(String), lastSlot: true }),
-            expect.objectContaining({ creditedPayments: {}, paidOrders: {} })
+            expect.objectContaining({
+                creditedPayments: expect.objectContaining({
+                    chargebacks: expect.objectContaining({ detect: expect.any(Function) })
+                }),
+                // HOS-2179 §5.10: the page-payments pass runs A2 with the real policy readers.
+                pagePayments: expect.objectContaining({
+                    complements: expect.objectContaining({
+                        addonPolicy: expect.any(Function),
+                        listing: expect.any(Function)
+                    }),
+                    coverageNotices: expect.anything()
+                })
+            })
         );
         expect(result).toMatchObject({ success: false, processed: 4, errors: 1 });
         expect(result.details).toHaveProperty('failedSubscriptionIds', ['paid-row']);

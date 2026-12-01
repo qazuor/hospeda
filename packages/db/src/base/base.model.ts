@@ -1,6 +1,6 @@
 import type { PaginatedListOptions } from '@repo/schemas';
 import type { SQL, Table } from 'drizzle-orm';
-import { and, count, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, getTableColumns, inArray, sql } from 'drizzle-orm';
 import { getDb, withTransaction } from '../client.ts';
 import type { BaseModel, DrizzleClient } from '../types.ts';
 import { buildOrderByClause, buildWhereClause } from '../utils/drizzle-helpers.ts';
@@ -150,6 +150,38 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
     protected readonly nullsLastSortColumns: readonly string[] = [];
 
     /**
+     * Column a `featuredFirst` list pins first, descending (HOS-1718 c4). `null`
+     * (the default) ignores `featuredFirst`: only listing models opt in.
+     */
+    protected readonly featuredFirstColumn: string | null = null;
+
+    /**
+     * Whether {@link restore} keeps the row's `lifecycleState` instead of
+     * resetting it to `ACTIVE`. Only meaningful on tables with that column.
+     *
+     * - `false` (the default) keeps SPEC-063-gaps T-001 / GAP-063-022: content
+     *   (sponsorships, owner promotions, reviews, listings, ...) that was
+     *   archived and then soft-deleted must come back ACTIVE. Otherwise the
+     *   admin sees "restored" while the row stays hidden from every
+     *   ACTIVE-only public read.
+     * - `true` is for catalogs and tags (HOS-2366, AC-3.5 of HOS-2336). There an
+     *   INACTIVE row was deactivated on purpose, so it is no longer assignable.
+     *   A delete + restore must not quietly make it assignable again. Tags opt
+     *   in for every tag type (SYSTEM, INTERNAL and personal USER tags with an
+     *   `ownerId`), not only for the ones an admin manages.
+     *
+     * The set of models that opt in is frozen by
+     * `test/models/restore-keeps-lifecycle.guard.test.ts` (owner decision
+     * 2026-11-19).
+     *
+     * @example
+     * ```ts
+     * protected override readonly restoreKeepsLifecycleState = true;
+     * ```
+     */
+    protected readonly restoreKeepsLifecycleState: boolean = false;
+
+    /**
      * Returns the provided tx if available, otherwise returns the default db connection from getDb().
      * Safe to call with undefined.
      */
@@ -189,6 +221,12 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
             pageSize?: number;
             sortBy?: string;
             sortOrder?: 'asc' | 'desc';
+            /**
+             * Deterministic tie-break column, always ascending. Applied after `sortBy`
+             * so rows with equal sort values keep a stable order across pages (HOS-2068).
+             * Ignored when `sortBy` is absent.
+             */
+            thenSortBy?: string;
             includeDeleted?: boolean;
         },
         additionalConditions?: SQL[],
@@ -230,10 +268,18 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
                       this.nullsLastSortColumns.includes(options.sortBy)
                   )
                 : undefined;
+            const tieBreakClause =
+                orderClause && options?.thenSortBy
+                    ? buildOrderByClause(options.thenSortBy, this.table, 'asc')
+                    : undefined;
 
             // Build query - use $dynamic() to allow conditional chaining
             const baseQuery = db.select().from(this.table).where(finalWhereClause).$dynamic();
-            const sortedQuery = orderClause ? baseQuery.orderBy(orderClause) : baseQuery;
+            const sortedQuery = orderClause
+                ? baseQuery.orderBy(
+                      ...(tieBreakClause ? [orderClause, tieBreakClause] : [orderClause])
+                  )
+                : baseQuery;
 
             // Forward `includeDeleted` verbatim so subclasses whose `count()` override
             // applies a default soft-delete filter (HOS-274) make the SAME
@@ -706,6 +752,9 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
     /**
      * Restores a soft-deleted record by clearing deletedAt.
      *
+     * On tables with a `lifecycleState` column it also resets that column to
+     * `ACTIVE`, unless the model sets {@link restoreKeepsLifecycleState}.
+     *
      * WARNING: For billing_addon_purchases, restoring does NOT re-provision
      * entitlements. You must manually call AddonEntitlementService.applyAddonEntitlements()
      * after restoring an addon purchase to re-grant customer access.
@@ -735,19 +784,20 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
         const safeWhere = where ?? {};
         try {
             const whereClause = buildWhereClause(safeWhere, this.table);
-            // SPEC-063-gaps T-001 (GAP-022, CRITICAL): when restoring a soft-deleted
-            // row that lives in a table with a `lifecycleState` column, also reset
-            // the lifecycle back to ACTIVE. Without this, a record that was archived
-            // (lifecycleState=ARCHIVED) and then soft-deleted would silently return
-            // to ARCHIVED on restore, breaking the public-tier ACTIVE-only filter
-            // and re-leaking previously-hidden content. The Drizzle column-metadata
-            // probe (`'lifecycleState' in this.table`) keeps the change a no-op for
-            // tables that don't track lifecycle state.
+            // SPEC-063-gaps T-001 (GAP-063-022, CRITICAL): when restoring a
+            // soft-deleted row whose table has a `lifecycleState` column, reset the
+            // lifecycle to ACTIVE. Without this, a record that was archived and then
+            // soft-deleted would come back ARCHIVED and stay HIDDEN from every
+            // ACTIVE-only public read, while the admin was told it was restored.
+            // Models that set `restoreKeepsLifecycleState` (catalogs and tags,
+            // HOS-2366) opt out and keep the state the row had when deleted. The
+            // Drizzle column-metadata probe (`'lifecycleState' in this.table`)
+            // keeps this a no-op for tables that don't track lifecycle state.
             const setPayload: Record<string, unknown> = {
                 deletedAt: null,
                 updatedAt: new Date()
             };
-            if ('lifecycleState' in this.table) {
+            if ('lifecycleState' in this.table && !this.restoreKeepsLifecycleState) {
                 setPayload.lifecycleState = 'ACTIVE';
             }
             const result = await db
@@ -1019,7 +1069,10 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
     async findAllWithRelations(
         relations: Record<string, boolean | Record<string, unknown>>,
         where: Record<string, unknown> = {},
-        options: Omit<PaginatedListOptions, 'relations'> & { includeDeleted?: boolean } = {},
+        options: Omit<PaginatedListOptions, 'relations'> & {
+            includeDeleted?: boolean;
+            featuredFirst?: boolean;
+        } = {},
         additionalConditions?: SQL[],
         tx?: DrizzleClient
     ): Promise<{ items: T[]; total: number }> {
@@ -1117,10 +1170,18 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
                   )
                 : undefined;
 
+            const featuredColumn = this.featuredFirstColumn
+                ? getTableColumns(this.table)[this.featuredFirstColumn]
+                : undefined;
+            const orderBy =
+                options.featuredFirst && featuredColumn
+                    ? [desc(featuredColumn), ...(orderByClause ? [orderByClause] : [])]
+                    : orderByClause;
+
             const queryOptions = {
                 where: whereClause,
                 with: transformedRelations,
-                ...(orderByClause ? { orderBy: orderByClause } : {}),
+                ...(orderBy ? { orderBy } : {}),
                 limit: pageSize,
                 offset: offset
             };

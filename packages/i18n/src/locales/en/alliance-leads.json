@@ -1,4 +1,21 @@
 {
+    "partnerApplication": {
+        "title": "Apply to become a partner",
+        "emailLabel": "Email address",
+        "emailHelp": "We will contact you at this address with an answer about your application.",
+        "submit": "Submit application",
+        "sending": "Submitting application…",
+        "success": "Thank you. We received your email and will contact you with an answer.",
+        "error": "We could not submit your application. Please try again later.",
+        "errorPending": "You already have a pending application with this email.",
+        "errorWaitActive": "You can apply again from {{date}}.",
+        "unavailable": "The form is unavailable right now. Please try again later.",
+        "verifyEmailFirst": "To apply as a Partner you first need to verify your account email. We have not registered your application yet.",
+        "resendVerification": "Resend verification",
+        "resendingVerification": "Resending…",
+        "verificationResent": "Done: we resent the verification email. Check your inbox and, once verified, come back to this page to apply.",
+        "resendVerificationError": "We could not resend the verification. Please try again in a few minutes."
+    },
     "form": {
         "fields": {
             "contactName": "Your name",
@@ -16,17 +33,20 @@
             "portfolioLinks": "Portfolio links (optional)",
             "topics": "Topics you'd like to write about",
             "experience": "Previous experience (optional)",
-            "category": "Service category",
+            "categorySlugs": "Service categories",
             "destinationId": "Destination you cover",
             "benefitType": "Benefit for hosts",
             "benefitValue": "Benefit value",
             "benefitText": "Benefit conditions (optional)"
         },
         "placeholders": {
-            "category": "Select a category",
             "destinationId": "Select a destination",
             "benefitType": "Select a benefit",
-            "partnerType": "Select an organization type"
+            "partnerType": "Select an organization type",
+            "sponsorshipInterest": "E.g. brand placement, sponsored content or campaigns"
+        },
+        "hints": {
+            "sponsorshipInterest": "Tell us what you would like to sponsor and your brand's goals."
         },
         "benefitTypeOptions": {
             "PERCENTAGE": "Percentage discount",
@@ -39,6 +59,7 @@
             "ngo": "NGO",
             "institution": "Institution"
         },
+        "categoriesLoadError": "We could not load the categories. Reload the page to try again.",
         "accountEmailNotice": "We'll use your account email:",
         "messageIntro": "Message:",
         "submit": "Submit request",
@@ -68,7 +89,7 @@
     },
     "sponsor": {
         "title": "Sponsor Hospeda",
-        "subtitle": "Associate your brand with the leading tourism platform of the Litoral region and reach thousands of travelers.",
+        "subtitle": "Associate your brand with Hospeda, the tourism guide of the Litoral region, and reach thousands of travelers.",
         "benefits": {
             "item1": "Brand presence on the website and in featured content.",
             "item2": "Access to audiences segmented by destination and interests.",

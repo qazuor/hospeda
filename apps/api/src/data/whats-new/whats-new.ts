@@ -152,10 +152,330 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4360, #4431, #4797, #4800, #4802, #4809, #4816
+    {
+        id: '2026-11-14-connect-your-ai-assistant-to-hospeda',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Manejá tus publicaciones desde Claude, ChatGPT o Gemini',
+            en: 'Manage your listings from Claude, ChatGPT or Gemini',
+            pt: 'Gerencie seus anúncios pelo Claude, ChatGPT ou Gemini'
+        },
+        body: {
+            es: 'Conectá tu asistente de IA con tu cuenta de Hospeda y pedile en el chat que te muestre tus alojamientos, comercios y experiencias, que cambie la descripción, los horarios o los datos de contacto, que pause o reactive una ficha, que te lea las consultas de los huéspedes y que te dé las estadísticas. Para responder una consulta, el asistente te muestra el texto y lo manda recién cuando confirmás. Viene incluido sin costo extra en todos los planes. Los pasos para conectarlo y la lista de asistentes conectados están en Mi cuenta → Asistentes de IA, y desde ahí podés desconectar uno cuando quieras.',
+            en: "Connect your AI assistant to your Hospeda account and ask it in the chat to show your accommodations, venues and experiences, change the description, hours or contact details, pause or resume a listing, read your guests' inquiries and give you your stats. To answer an inquiry, the assistant shows you the text and sends it only once you confirm. It is included at no extra cost in every plan. The steps to connect it and the list of connected assistants are in My account → AI assistants, where you can disconnect one at any time.",
+            pt: 'Conecte seu assistente de IA à sua conta da Hospeda e peça no chat que mostre suas hospedagens, estabelecimentos e experiências, mude a descrição, os horários ou os dados de contato, pause ou reative um anúncio, leia as consultas dos hóspedes e mostre suas estatísticas. Para responder uma consulta, o assistente mostra o texto e só envia quando você confirma. Está incluído sem custo extra em todos os planos. Os passos para conectá-lo e a lista de assistentes conectados ficam em Minha conta → Assistentes de IA, onde você pode desconectar um quando quiser.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4865, #4875
+    {
+        id: '2026-11-28-receipt-direct-link-and-branded-pdf',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tu recibo de pago se abre directo desde el mail',
+            en: 'Your payment receipt opens straight from the email',
+            pt: 'O seu recibo de pagamento abre direto pelo e-mail'
+        },
+        body: {
+            es: 'El botón «Ver recibo» del mail «Recibimos tu pago» ahora abre el PDF del recibo directamente (te pide iniciar sesión si hace falta). Además, el recibo estrena un diseño con la identidad de Hospeda y todos los datos del pago.',
+            en: 'The "View receipt" button in the "We received your payment" email now opens the receipt PDF directly (it asks you to sign in first if needed). The receipt also has a new Hospeda-branded design with all the payment details.',
+            pt: 'O botão «Ver recibo» do e-mail «Recebemos o seu pagamento» agora abre o PDF do recibo diretamente (pede para você entrar na conta, se for preciso). Além disso, o recibo ganhou um novo design com a identidade da Hospeda e todos os dados do pagamento.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4867
+    {
+        id: '2026-11-28-listing-qr-own-page-sticker',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'El código QR de tu ficha tiene su propia página y un calco listo para imprimir',
+            en: 'Your listing QR code has its own page and a print-ready sticker',
+            pt: 'O código QR do seu anúncio tem página própria e um adesivo pronto para imprimir'
+        },
+        body: {
+            es: 'Abrí el menú «⋯» de tu ficha publicada y elegí «Código QR». Ahí ves el código y descargás una hoja A4 con un calco de Hospeda, con el nombre de tu lugar, para recortar y pegar en la puerta o el mostrador. Cuando publicás una ficha por primera vez, te avisamos que ya lo tenés.',
+            en: "Open the «⋯» menu on your published listing and choose «QR code». There you see the code and download an A4 sheet with a Hospeda sticker showing your place's name, ready to cut out and stick on the door or counter. When you publish a listing for the first time, we let you know it is ready.",
+            pt: 'Abra o menu «⋯» do seu anúncio publicado e escolha «Código QR». Lá você vê o código e baixa uma folha A4 com um adesivo da Hospeda com o nome do seu lugar, para recortar e colar na porta ou no balcão. Quando você publica um anúncio pela primeira vez, avisamos que ele já está pronto.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4817
+    {
+        id: '2026-11-26-reply-to-reviews',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Ahora podés responder las reseñas de tu alojamiento',
+            en: "You can now reply to your accommodation's reviews",
+            pt: 'Agora você pode responder às avaliações do seu alojamento'
+        },
+        body: {
+            es: 'En **Mi cuenta > Reseñas recibidas** ves las reseñas de tus alojamientos y respondés a cada huésped. Podés editar o eliminar tu respuesta, volver a responder y filtrar las reseñas **Sin responder**. Tu respuesta se muestra en la ficha pública. Responder está incluido en los planes de alojamiento que lo ofrecen.',
+            en: "In **My account > Received reviews** you see your accommodations' reviews and reply to each guest. You can edit or delete your reply, reply again, and filter the reviews **Unanswered**. Your reply is shown on the public listing. Replying is included in the accommodation plans that offer it.",
+            pt: 'Em **Minha conta > Avaliações recebidas** você vê as avaliações dos seus alojamentos e responde a cada hóspede. Você pode editar ou excluir sua resposta, responder de novo e filtrar as avaliações **Sem resposta**. Sua resposta aparece na página pública. Responder está incluído nos planos de alojamento que o oferecem.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4845, #4843, #4837
+    {
+        id: '2026-11-27-price-alert-target-price',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        title: {
+            es: 'Elegí cuándo te avisamos si baja un precio',
+            en: 'Choose when we tell you a price drops',
+            pt: 'Escolha quando avisamos que um preço baixou'
+        },
+        body: {
+            es: 'Al crear una alerta de precio podés poner un porcentaje de baja o directamente el precio que querés pagar, y ves al instante a qué precio te vamos a avisar. La alerta activa muestra ese umbral. Además, el aviso para guardar favoritos sin cuenta ahora se lee mejor en el celular.',
+            en: 'When you create a price alert you can set a percentage drop or simply the price you want to pay, and you instantly see the price at which we will notify you. The active alert shows that threshold. Also, the notice about saving favorites without an account is now easier to read on your phone.',
+            pt: 'Ao criar um alerta de preço, você pode definir uma porcentagem de queda ou diretamente o preço que quer pagar, e vê na hora a que preço vamos avisar. O alerta ativo mostra esse limite. Além disso, o aviso para salvar favoritos sem conta agora se lê melhor no celular.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4834
+    {
+        id: '2026-11-27-host-dashboard-plan-card',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Tu tablero muestra tu plan y cuándo es tu próximo cobro',
+            en: 'Your dashboard now shows your plan and your next charge',
+            pt: 'Seu painel agora mostra seu plano e sua próxima cobrança'
+        },
+        body: {
+            es: 'En el tablero de **Mi cuenta** hay una tarjeta **Plan** junto a tus propiedades y mensajes. Te muestra el plan que tenés y el próximo paso, como «Tu próximo cobro es en 4 días», con un link a **Mi suscripción**.',
+            en: 'The **My account** dashboard has a **Plan** card next to your properties and messages. It shows your current plan and the next step, such as «Your next charge is in 4 days», with a link to **My subscription**.',
+            pt: 'O painel de **Minha conta** tem um cartão **Plano** ao lado das suas propriedades e mensagens. Ele mostra o seu plano atual e o próximo passo, como «Sua próxima cobrança é em 4 dias», com um link para **Minha assinatura**.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4830
+    {
+        id: '2026-11-27-listing-translations-one-model',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Las traducciones de tu ficha se hacen solas y podés corregirlas',
+            en: 'Your listing translations are now automatic, and you can correct them',
+            pt: 'As traduções do seu anúncio agora são automáticas, e você pode corrigi-las'
+        },
+        body: {
+            es: 'Cuando guardás un texto en español, lo traducimos al inglés y al portugués. Si corregís una traducción en la sección **Traducciones**, queda como tuya y no se pisa; si después cambiás el español, te avisamos que puede estar desactualizada y podés volver a generarla con **Traducir con IA**. Funciona igual en alojamientos, comercios y experiencias.',
+            en: 'When you save a text in Spanish, we translate it into English and Portuguese. If you correct a translation in the **Translations** section, it stays yours and is never overwritten; if you later change the Spanish, we warn you it may be outdated and you can regenerate it with **Translate with AI**. It works the same for accommodations, venues and experiences.',
+            pt: 'Quando você salva um texto em espanhol, nós o traduzimos para o inglês e o português. Se você corrigir uma tradução na seção **Traduções**, ela fica sua e nunca é sobrescrita; se depois você mudar o espanhol, avisamos que pode estar desatualizada e você pode gerá-la de novo com **Traduzir com IA**. Funciona igual para hospedagens, estabelecimentos e experiências.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4826
+    {
+        id: '2026-11-26-listing-detail-actions-and-compare',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La ficha tiene acciones más claras y modo comparar',
+            en: 'Listings have clearer actions and a compare mode',
+            pt: 'A ficha tem ações mais claras e modo comparar'
+        },
+        body: {
+            es: 'En el celular, la barra de acciones muestra el nombre bajo cada ícono, y la tarjeta de precio tiene un botón según el canal (Llamar, Escribir un email o Pedir precio). Las funciones VIP se marcan antes de tocarlas, podés comparar con casillas y el chat de IA muestra tu cupo mensual.',
+            en: 'On mobile, the action bar shows a label under each icon, and the price card has a button that matches the channel (Call, Write an email or Ask for price). VIP features are marked before you tap them, you can compare using checkboxes and the AI chat shows your monthly quota.',
+            pt: 'No celular, a barra de ações mostra o nome sob cada ícone, e o cartão de preço tem um botão conforme o canal (Ligar, Escrever um e-mail ou Pedir preço). Os recursos VIP são marcados antes de você tocar neles, você pode comparar com caixas de seleção e o chat de IA mostra sua cota mensal.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4799
+    {
+        id: '2026-11-26-venue-experience-minimal-create-step',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Creá tu comercio o experiencia con solo cuatro datos',
+            en: 'Create your venue or experience with just four details',
+            pt: 'Crie seu comércio ou experiência com apenas quatro dados'
+        },
+        body: {
+            es: 'El alta de un comercio o una experiencia ahora pide solo nombre, categoría, resumen y destino. Se crea un borrador y se abre el editor, que te avisa qué falta para publicar, por ejemplo la descripción.',
+            en: 'Creating a venue or an experience now asks only for a name, category, summary and destination. A draft is created and the editor opens, telling you what is still missing to publish, such as the description.',
+            pt: 'O cadastro de um comércio ou de uma experiência agora pede apenas nome, categoria, resumo e destino. Um rascunho é criado e o editor abre, avisando o que falta para publicar, como a descrição.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4714, #4715, #4718, #4720, #4735, #4737, #4739, #4747, #4754, #4755, #4758, #4759, #4766, #4781, #4784
+    {
+        id: '2026-11-23-listing-pages-easier-to-browse',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Las fichas de alojamientos, experiencias y comer y salir son más fáciles de recorrer',
+            en: 'Accommodation, experience and food and nightlife pages are easier to browse',
+            pt: 'As páginas de hospedagens, experiências e gastronomia e saídas ficaram mais fáceis de explorar'
+        },
+        body: {
+            es: 'Las pestañas de sección quedan fijas al bajar, las comodidades y la descripción larga se resumen con «Ver todas» y «Leer más», y cada alojamiento muestra a su anfitrión y sus reseñas destacadas. Las fotos se abren al instante en pantalla completa, sobre un fondo más oscuro. Además, las tres fichas siguen ahora el mismo orden y el mismo encabezado: el contacto aparece en un solo bloque con los logos de cada red, los locales muestran su mapa y su agenda junto a la carta en «Lo que ofrece», y las experiencias muestran el punto de encuentro en el mapa. En el celular, una barra fija abajo junta Consultar, WhatsApp, Llamar, Favorito, Compartir y Comparar.',
+            en: 'Section tabs stay fixed as you scroll, amenities and long descriptions are summarized with «See all» and «Read more», and each accommodation shows its host and featured reviews. Photos open instantly in full screen, over a darker background. The three pages now also follow the same order and the same header: contact details sit in a single block with the logo of each network, venues show their map and their schedule next to the menu under «What they offer», and experiences show the meeting point on the map. On mobile, a bar fixed at the bottom gathers Ask, WhatsApp, Call, Favorite, Share and Compare.',
+            pt: 'As abas de seção ficam fixas ao rolar, as comodidades e a descrição longa são resumidas com «Ver todas» e «Ler mais», e cada hospedagem mostra seu anfitrião e suas avaliações em destaque. As fotos abrem na hora em tela cheia, sobre um fundo mais escuro. Além disso, as três páginas agora seguem a mesma ordem e o mesmo cabeçalho: o contato fica em um único bloco com o logo de cada rede, os estabelecimentos mostram seu mapa e sua agenda junto ao cardápio em «O que oferece», e as experiências mostram o ponto de encontro no mapa. No celular, uma barra fixa embaixo reúne Consultar, WhatsApp, Ligar, Favorito, Compartilhar e Comparar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4732
+    {
+        id: '2026-11-23-unpublish-without-plan',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Podés despublicar o pausar tu ficha aunque no tengas un plan activo',
+            en: 'You can unpublish or pause your listing even without an active plan',
+            pt: 'Você pode despublicar ou pausar seu anúncio mesmo sem um plano ativo'
+        },
+        body: {
+            es: 'Si no tenés un plan activo, ahora podés despublicar o pausar una ficha. En alojamientos, desde «Más acciones → Despublicar»; en comercios y experiencias, a través del asistente de IA. Para volver a publicarla sigue haciendo falta un plan.',
+            en: 'If you have no active plan, you can now unpublish or pause a listing. For accommodations, use "More actions → Unpublish"; for venues and experiences, use the AI assistant. Publishing it again still requires a plan.',
+            pt: 'Se você não tem um plano ativo, agora pode despublicar ou pausar um anúncio. Em acomodações, use «Mais ações → Despublicar»; em estabelecimentos e experiências, use o assistente de IA. Para publicá-lo novamente ainda é necessário um plano.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4713
+    {
+        id: '2026-11-23-faster-mobile-home',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La página de inicio carga más rápido en el celular',
+            en: 'The home page loads faster on mobile',
+            pt: 'A página inicial carrega mais rápido no celular'
+        },
+        body: {
+            es: 'La portada muestra su contenido antes y la imagen principal aparece en menos de la mitad del tiempo. Además, mejoramos el contraste y las etiquetas de varios botones para que el sitio sea más fácil de usar con lectores de pantalla.',
+            en: 'The home page shows its content sooner and the main image appears in less than half the time. We also improved the contrast and labels of several buttons so the site is easier to use with screen readers.',
+            pt: 'A página inicial mostra seu conteúdo antes e a imagem principal aparece em menos da metade do tempo. Também melhoramos o contraste e os rótulos de vários botões para que o site seja mais fácil de usar com leitores de tela.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4414
+    {
+        id: '2026-11-16-owners-can-downgrade-their-plan',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Ya podés bajar de plan sin que te lo rechacen',
+            en: 'You can now move to a lower plan without being turned down',
+            pt: 'Agora você pode passar para um plano menor sem ser recusado'
+        },
+        body: {
+            es: 'Si pagás con tarjeta, podés pedir un plan más chico desde Mi suscripción. El cambio queda programado para tu próxima fecha de cobro, el próximo cobro ya sale al precio nuevo y mientras tanto conservás todo lo de tu plan actual.',
+            en: 'If you pay by card, you can ask for a smaller plan from My subscription. The change is scheduled for your next charge date, the next charge already comes at the new price, and until then you keep everything in your current plan.',
+            pt: 'Se você paga com cartão, pode pedir um plano menor em Minha assinatura. A mudança fica programada para a sua próxima data de cobrança, a próxima cobrança já sai com o preço novo e, até lá, você mantém tudo o que o seu plano atual oferece.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4618, #4636
+    {
+        id: '2026-11-20-buy-one-time-highlights-in-store',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Ya podés comprar destaques de pago único en la tienda',
+            en: 'You can now buy one-time highlights in the store',
+            pt: 'Agora você pode comprar destaques de pagamento único na loja'
+        },
+        body: {
+            es: 'En **Comprar complementos** elegís un impulso de visibilidad de 7 o 30 días y la ficha que querés destacar, y pagás una sola vez en Mercado Pago, sin cargar la tarjeta en Hospeda. Si la ficha no está publicada, te avisamos antes de pagar.',
+            en: 'In **Buy add-ons** you pick a 7- or 30-day visibility boost and the listing you want to highlight, and pay once on Mercado Pago, without entering your card on Hospeda. If the listing is not published, we tell you before you pay.',
+            pt: 'Em **Comprar complementos** você escolhe um impulso de visibilidade de 7 ou 30 dias e o anúncio que quer destacar, e paga uma só vez no Mercado Pago, sem informar o cartão no Hospeda. Se o anúncio não estiver publicado, avisamos antes de pagar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4594, #4543, #4550, #4607, #4609
+    {
+        id: '2026-11-19-venue-pro-premium-promotions',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER'],
+        title: {
+            es: 'Con el plan Profesional o Premium ya podés cargar promociones',
+            en: 'With the Professional or Premium plan you can now add promotions',
+            pt: 'Com o plano Profissional ou Premium você já pode cadastrar promoções'
+        },
+        body: {
+            es: 'En el editor de tu local, «Promociones» te deja crear, pausar y reactivar descuentos y ofertas: hasta 5 activas a la vez con Profesional, sin tope con Premium. Las pausadas no cuentan para el tope. Si tu plan no las incluye, la sección te dice desde qué plan están disponibles y te lleva a comparar planes.',
+            en: 'In your venue editor, «Promotions» lets you create, pause and reactivate discounts and offers: up to 5 active at a time with Professional, no limit with Premium. Paused ones do not count toward the limit. If your plan does not include them, the section tells you which plan unlocks them and takes you to compare plans.',
+            pt: 'No editor do seu local, «Promoções» permite criar, pausar e reativar descontos e ofertas: até 5 ativas ao mesmo tempo com Profissional, sem limite com Premium. As pausadas não contam para o limite. Se o seu plano não as inclui, a seção mostra a partir de qual plano estão disponíveis e leva você a comparar planos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4541, #4608
+    {
+        id: '2026-11-19-venue-promotion-happy-hour',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER'],
+        title: {
+            es: 'Tus promos pueden valer solo en ciertos días y horas',
+            en: 'Your promotions can run only on certain days and hours',
+            pt: 'Suas promoções podem valer só em certos dias e horários'
+        },
+        body: {
+            es: 'Al cargar una promoción podés activar una franja semanal, por ejemplo jueves de 22 a 01, aunque pase la medianoche. La ficha muestra el horario y, mientras la franja está vigente, tanto la ficha como la tarjeta de tu local en el listado dicen «Ahora».',
+            en: 'When you add a promotion you can turn on a weekly window, for example Thursday from 22 to 01, even past midnight. Your page shows the schedule and, while the window is on, both your page and your venue card in the listing say "Now".',
+            pt: 'Ao cadastrar uma promoção você pode ativar uma faixa semanal, por exemplo quinta das 22 à 01, mesmo depois da meia-noite. A página mostra o horário e, enquanto a faixa está vigente, tanto a página quanto o cartão do seu local na listagem dizem «Agora».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4528
+    {
+        id: '2026-11-19-venue-event-ticket-link',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER'],
+        title: {
+            es: 'Tus eventos ya pueden tener un botón «Comprar entrada»',
+            en: 'Your events can now have a «Buy tickets» button',
+            pt: 'Seus eventos agora podem ter um botão «Comprar ingresso»'
+        },
+        body: {
+            es: 'En **Mi comercio → Eventos** podés pegar el link de la ticketera donde ya vendés las entradas (Passline, Venti o tu web). En la ficha, ese evento muestra el botón «Comprar entrada», que abre la venta en una pestaña nueva.',
+            en: 'In **My business → Events** you can paste the link to the ticketing site where you already sell tickets (Passline, Venti or your own website). On your listing, that event shows a «Buy tickets» button that opens the sale in a new tab.',
+            pt: 'Em **Meu comércio → Eventos** você pode colar o link da plataforma onde já vende os ingressos (Passline, Venti ou seu site). Na ficha, esse evento mostra o botão «Comprar ingresso», que abre a venda em uma nova aba.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4457
+    {
+        id: '2026-11-17-ai-search-keeps-every-filter',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La búsqueda con IA respeta todos los filtros que pedís',
+            en: 'AI search keeps every filter you ask for',
+            pt: 'A busca com IA respeita todos os filtros que você pede'
+        },
+        body: {
+            es: 'Cuando le pedís a la búsqueda con IA algo como «cabaña para 4 con pileta en Colón», ahora aplica siempre el destino, el tipo, la cantidad de huéspedes y los servicios que nombraste. Antes, a veces se perdía alguno sin avisar.',
+            en: 'When you ask AI search for something like "a cabin for 4 with a pool in Colón", it now always applies the destination, type, number of guests and amenities you named. Before, one of them could sometimes be dropped without notice.',
+            pt: 'Quando você pede à busca com IA algo como «cabana para 4 com piscina em Colón», agora ela sempre aplica o destino, o tipo, a quantidade de hóspedes e os serviços que você mencionou. Antes, às vezes algum se perdia sem aviso.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4308, #4329
     {
         id: '2026-11-12-gallery-lightbox-captions',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-13T05:26:56Z',
         highlight: false,
         title: {
             es: 'Las fotos de cada alojamiento muestran su epígrafe y su descripción',
@@ -167,12 +487,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you open a stay\'s gallery, under each photo you see its title, the description the host wrote and, where it applies, who took it. On your phone, long descriptions are trimmed with a "See more".',
             pt: 'Ao abrir a galeria de uma hospedagem, embaixo de cada foto você vê o título, a descrição que o anfitrião escreveu e, quando for o caso, quem a tirou. No celular, as descrições longas são cortadas com um «Ver mais».'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4306, #4327
     {
         id: '2026-11-12-ai-faq-draft',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-13T04:26:56Z',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
@@ -185,12 +505,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you turn something visitors asked in **AI questions** into a FAQ, the form has a new button: **Suggest an answer with AI**. It drafts an answer from your listing details, in the language of the question, for you to review and save. If your listing does not have that information yet, it tells you instead of making it up: add it and ask again. It is included in your plan, with a monthly limit of suggestions.',
             pt: 'Quando você transforma em pergunta frequente algo que perguntaram em **Perguntas à IA**, o formulário tem um botão novo: **Sugerir resposta com IA**. Ele monta um rascunho com os dados da sua página, no idioma da pergunta, para você revisar e salvar. Se a sua página ainda não tem essa informação, ele avisa em vez de inventar: complete e peça de novo. Está incluído no seu plano, com um limite mensal de sugestões.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4321
     {
         id: '2026-11-12-listing-chat-knows-deposit-languages-events',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-13T03:26:56Z',
         highlight: false,
         title: {
             es: 'El chat de cada alojamiento sabe de seña, idiomas y eventos',
@@ -202,12 +522,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "If you ask a stay's AI chat whether they take a deposit, which languages they speak or whether you can throw a birthday party, it answers with what the host filled in: the deposit percentage, the languages and the event conditions, notes included.",
             pt: 'Se você perguntar ao chat com IA de uma hospedagem se pedem sinal, em quais idiomas atendem ou se dá para fazer um aniversário, ele responde com o que o anfitrião preencheu: a porcentagem do sinal, os idiomas e as condições do evento, com as observações.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4322
     {
         id: '2026-11-12-amenities-editor-by-category',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-13T02:26:56Z',
         highlight: false,
         roles: ['HOST'],
         title: {
@@ -220,12 +540,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "In **Services and amenities** you browse the catalog by category, each showing how many you picked, and the search box looks through the whole catalog. Each item's details (private or shared, season, extra charge) are edited in a separate window, and **Policies** now have their own page in the editor.",
             pt: 'Em **Serviços e comodidades** o catálogo é percorrido por categorias, cada uma mostrando quantas você escolheu, e a busca procura no catálogo inteiro. Os detalhes de cada item (privado ou compartilhado, temporada, custo extra) são editados em uma janela à parte, e as **Políticas** agora têm sua própria página no editor.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4312
     {
         id: '2026-11-12-policies-deposit-languages-event-details',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-13T01:26:56Z',
         highlight: false,
         roles: ['HOST'],
         title: {
@@ -238,12 +558,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "Under **Policies** you can say whether you take a deposit to book, with its percentage and a note, and which languages you speak. If you allow private events, add the maximum number of guests, the end time, whether music is allowed and whether there is an extra charge. All of it shows in your listing's house rules.",
             pt: 'Em **Políticas** você pode indicar se pede sinal para reservar, com a porcentagem e uma observação, e os idiomas em que atende. Se você permite eventos privados, acrescente o número máximo de convidados, o horário limite, se pode ter música e se há custo extra. Tudo aparece nas regras da sua página.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4312
     {
         id: '2026-11-12-capacity-max-nights-and-clearable-fields',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-13T00:26:56Z',
         highlight: false,
         roles: ['HOST'],
         title: {
@@ -256,12 +576,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **Capacity and price** the maximum stay now sits next to the minimum. You can also clear the minimum stay and parts of the address, such as floor, apartment or number, and the change is saved.',
             pt: 'Em **Capacidade e preço** a estadia máxima ficou ao lado da mínima. Além disso, agora você pode apagar a estadia mínima e partes do endereço, como andar, apartamento ou número, e a mudança é salva.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4311
     {
         id: '2026-11-12-reorder-photos-by-dragging',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-12T23:26:56Z',
         highlight: false,
         roles: ['HOST'],
         title: {
@@ -274,16 +594,16 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **Photos** you can grab a photo and drop it wherever you want, and the order saves itself. The up and down buttons are still there. And when you change the cover, the gallery shows the same order that gets saved.',
             pt: 'Em **Fotos** você pode pegar uma foto e soltá-la onde quiser, e a ordem é salva sozinha. Os botões de subir e descer continuam lá. E quando você troca a capa, a galeria mostra a mesma ordem que fica salva.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4309
     {
         id: '2026-11-12-account-menu-collapsible-groups',
-        publishedAt: 'on-promotion',
+        publishedAt: '2026-11-12T22:26:56Z',
         highlight: false,
         title: {
             es: 'El menú de tu cuenta se pliega por secciones',
-            en: 'Your account menu folds by section',
+            en: 'Your account menu now collapses by section',
             pt: 'O menu da sua conta se recolhe por seções'
         },
         body: {
@@ -291,7 +611,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **My account** each menu group opens and closes, and next time you find it the way you left it. The traveller area moved to the bottom and starts closed, so what you use most stays at hand.',
             pt: 'Em **Minha conta** cada grupo do menu abre e fecha, e na próxima vez você o encontra como deixou. A área de turista ficou no final e começa fechada, para deixar à mão o que você mais usa.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4279, #4283
     {

@@ -26,7 +26,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-button);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: var(--app-control-size);
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -60,7 +60,7 @@
     border: 1px solid var(--brand-primary);
     border-radius: var(--radius-button);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: var(--app-control-size);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -99,7 +99,7 @@
     border: 1px solid var(--core-muted-foreground);
     border-radius: var(--radius-button);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: var(--app-control-size);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -138,7 +138,7 @@
     border: 1px solid var(--destructive-text);
     border-radius: var(--radius-button);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: var(--app-control-size);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -175,7 +175,7 @@
     border: 1px solid var(--destructive-text);
     border-radius: var(--radius-button);
     font-family: var(--font-sans);
-    font-size: 0.8125rem;
+    font-size: var(--app-meta-size);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -209,7 +209,7 @@
     border: 1px solid var(--destructive);
     border-radius: var(--radius-button);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: var(--app-control-size);
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -243,7 +243,7 @@
     border: 1px solid var(--brand-primary);
     border-radius: var(--radius-button);
     font-family: var(--font-sans);
-    font-size: 0.8125rem;
+    font-size: var(--app-meta-size);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -261,39 +261,5 @@
 
 .secondaryCompact:disabled {
     opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* ── Pagination — prev/next page controls ─────────────────────────────────── */
-
-.pagination {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-2) var(--space-4);
-    background-color: var(--core-card);
-    color: var(--core-foreground);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-button);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition:
-        background-color var(--duration-normal, 0.4s) ease,
-        border-color var(--duration-normal, 0.4s) ease;
-}
-
-.pagination:hover:not(:disabled) {
-    background-color: var(--surface-warm);
-    border-color: var(--brand-primary);
-}
-
-.pagination:focus-visible {
-    outline: 2px solid var(--brand-primary);
-    outline-offset: 2px;
-}
-
-.pagination:disabled {
-    opacity: 0.4;
     cursor: not-allowed;
 }

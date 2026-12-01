@@ -23,6 +23,7 @@
  * `takeDeliveries` hands over the notices the fake sent and that are due.
  */
 import type { Clock } from '@repo/billing-verticals-contract';
+import type { z } from 'zod';
 import type { CapabilitySupportMap, PaymentCapability } from '../provider/capabilities';
 import type {
     AuthorizationRef,
@@ -36,13 +37,15 @@ import type {
     ChargeListResult,
     ChargeRef,
     ChargeResult,
+    ChargeSearchInput,
+    ChargeSearchResult,
     ChargeSnapshot,
     MutationAcknowledgement,
     NoticeDelivery,
-    OrderRef,
-    OrderSearchInput,
-    OrderSearchResult,
-    OrderSnapshot,
+    OneTimePaymentInput,
+    OneTimePaymentResult,
+    PaymentPageRef,
+    PaymentPageSnapshot,
     PaymentProvider,
     ProviderNotice,
     RefundInput,
@@ -56,9 +59,10 @@ import {
     ChangeAmountInputSchema,
     ChargeInputSchema,
     ChargeRefSchema,
+    ChargeSearchInputSchema,
     NoticeDeliverySchema,
-    OrderRefSchema,
-    OrderSearchInputSchema,
+    oneTimePaymentInputSchemaFor,
+    PaymentPageRefSchema,
     parseProviderInput,
     RefundInputSchema
 } from '../provider/schemas';
@@ -73,8 +77,14 @@ import {
     type FakePaymentProviderOptions,
     parseFakeOptions
 } from './fake-options';
-import { FakeOrders } from './fake-orders';
 import { FakeOutbox } from './fake-outbox';
+import * as pauseCycle from './fake-pause-cycle';
+import {
+    FakePaymentPages,
+    type PagePaymentOutcome,
+    type StoredPaymentPage
+} from './fake-payment-pages';
+import * as refundOutcome from './fake-refund-outcome';
 import { assertChargeableAmount, assertUnusedPaymentToken, nextChargeBatch } from './fake-rules';
 import { searchStoredAuthorizations } from './fake-search';
 import {
@@ -83,6 +93,7 @@ import {
     FAKE_CAPABILITY_SUPPORT,
     FAKE_HONEST_LINK_LIFETIME_MS,
     NOT_REFUNDABLE_MESSAGE,
+    notRefundable,
     rejected,
     throughNetwork
 } from './fake-support';
@@ -95,9 +106,10 @@ export class FakePaymentProvider implements PaymentProvider {
 
     private readonly outbox: FakeOutbox;
     private readonly ledger: FakeLedger;
-    private readonly orders: FakeOrders;
+    private readonly pages: FakePaymentPages;
+    private readonly oneTimePaymentSchema: z.ZodType<OneTimePaymentInput>;
     private readonly clock: Clock;
-    private readonly honest: ReadonlySet<string>;
+    private readonly honest: Set<string>;
     private readonly simulating: ReadonlySet<string>;
     private readonly without: ReadonlySet<string>;
     private readonly usedPaymentTokens = new Set<string>();
@@ -111,12 +123,15 @@ export class FakePaymentProvider implements PaymentProvider {
     constructor(options: FakePaymentProviderOptions) {
         const parsed = parseFakeOptions({ options });
         for (const behaviour of parsed.without) {
-            if (!(FAKE_SWITCHABLE_BEHAVIOURS as readonly string[]).includes(behaviour)) {
+            if (
+                behaviour !== 'RP10' &&
+                !(FAKE_SWITCHABLE_BEHAVIOURS as readonly string[]).includes(behaviour)
+            ) {
                 throw new Error(`${behaviour} is not switchable yet`);
             }
         }
         this.clock = parsed.clock;
-        this.honest = parsed.honest;
+        this.honest = new Set(parsed.honest);
         this.simulating = parsed.simulating;
         this.without = parsed.without;
         this.outbox = new FakeOutbox({
@@ -125,7 +140,15 @@ export class FakePaymentProvider implements PaymentProvider {
             outOfOrder: this.simulating.has('noticesOutOfOrder')
         });
         this.ledger = new FakeLedger({ outbox: this.outbox, idNamespace: parsed.idNamespace });
-        this.orders = new FakeOrders({ ledger: this.ledger, clock: this.clock });
+        this.pages = new FakePaymentPages({ ledger: this.ledger, clock: this.clock });
+        this.oneTimePaymentSchema = oneTimePaymentInputSchemaFor({
+            allowLocalHttpReturnUrl: parsed.allowLocalHttpReturnUrl
+        });
+    }
+
+    /** Restore a measured lie after an honest fixture setup, without replacing its ledger. */
+    restoreLie(args: { readonly lie: FakeLieId }): void {
+        this.honest.delete(args.lie);
     }
 
     /**
@@ -167,7 +190,14 @@ export class FakePaymentProvider implements PaymentProvider {
                         status: 'pending',
                         amount: { ...value.amount },
                         cadence: dropsSentFields ? { everyMonths: 1 } : { ...value.cadence },
-                        firstChargeAt: dropsSentFields ? null : (value.firstChargeAt ?? null),
+                        // RP17 (EX-60): MP stores start_date truncated to a whole second.
+                        firstChargeAt: dropsSentFields
+                            ? null
+                            : value.firstChargeAt
+                              ? new Date(
+                                    Math.floor(Date.parse(value.firstChargeAt) / 1000) * 1000
+                                ).toISOString()
+                              : null,
                         nextChargeAt: null,
                         freePeriodDays: this.addedFreePeriodDays({
                             firstChargeAt: value.firstChargeAt
@@ -281,7 +311,8 @@ export class FakePaymentProvider implements PaymentProvider {
                     amountMinor: 0,
                     currency: authorization.snapshot.amount.currency
                 },
-                chargedBack: false
+                chargedBack: false,
+                refunds: []
             },
             version: 1,
             settleAt: null,
@@ -370,7 +401,8 @@ export class FakePaymentProvider implements PaymentProvider {
                         declineReason: null,
                         amount: { ...value.amount },
                         refundedAmount: { amountMinor: 0, currency: value.amount.currency },
-                        chargedBack: false
+                        chargedBack: false,
+                        refunds: []
                     },
                     version: 1,
                     settleAt: late ? nextChargeBatch({ at: this.now() }) : null,
@@ -383,6 +415,56 @@ export class FakePaymentProvider implements PaymentProvider {
                 return { chargeId };
             }
         });
+    }
+
+    /** Capability 2 · open a one-time payment page (HOS-2179); moves no money, no key dedupe (EX-61). */
+    async requestOneTimePayment(input: OneTimePaymentInput): Promise<OneTimePaymentResult> {
+        const ref = { schema: this.oneTimePaymentSchema, input, capability: 'charge' } as const;
+        const { value } = parseProviderInput(ref);
+        const run = () => this.pages.create(value);
+        return throughNetwork({ simulating: this.simulating, capability: 'charge', run });
+    }
+
+    /** Capability 5 · close a payment page by moving its expiry to now. */
+    async closeOneTimePayment(input: PaymentPageRef): Promise<MutationAcknowledgement> {
+        const ref = { schema: PaymentPageRefSchema, input, capability: 'cancel' } as const;
+        const { value } = parseProviderInput(ref);
+        const run = () => this.pages.close(value);
+        return throughNetwork({ simulating: this.simulating, capability: 'cancel', run });
+    }
+
+    /** Capability 7 · read a payment page by id; no expired flag (RP19). */
+    async readOneTimePayment(input: PaymentPageRef): Promise<ProviderRead<PaymentPageSnapshot>> {
+        const ref = { schema: PaymentPageRefSchema, input, capability: 'read' } as const;
+        const { value } = parseProviderInput(ref);
+        this.catchUp();
+        return stampProviderRead({ snapshot: this.pages.read(value), clock: this.clock });
+    }
+
+    /** Capability 7 · charge ids by exact reference inside an inclusive creation range. */
+    async searchCharges(input: ChargeSearchInput): Promise<ChargeSearchResult> {
+        const ref = { schema: ChargeSearchInputSchema, input, capability: 'read' } as const;
+        const { value } = parseProviderInput(ref);
+        this.catchUp();
+        return this.pages.searchCharges(value);
+    }
+
+    /**
+     * Test handle (not a PaymentProvider method): the customer pays on the page,
+     * approved or rejected. RP18: an open page takes every payment; RP19: an
+     * expired one refuses and creates nothing. Sends the charge notice.
+     */
+    payOnPage(input: {
+        readonly paymentPageId: string;
+        readonly outcome: 'approved' | 'rejected';
+    }): PagePaymentOutcome {
+        this.catchUp();
+        return this.pages.pay(input);
+    }
+
+    /** Test and server handle: the stored page, with its amount, copy and return link. */
+    paymentPage(input: PaymentPageRef): Readonly<StoredPaymentPage> {
+        return this.pages.stored(input);
     }
 
     /**
@@ -440,7 +522,8 @@ export class FakePaymentProvider implements PaymentProvider {
             input,
             capability: 'pauseAndResume',
             from: ['active'],
-            to: 'paused'
+            to: 'paused',
+            after: pauseCycle.markCapabilityPause
         });
     }
 
@@ -450,7 +533,13 @@ export class FakePaymentProvider implements PaymentProvider {
             input,
             capability: 'pauseAndResume',
             from: ['paused'],
-            to: 'active'
+            to: 'active',
+            after: (stored) =>
+                pauseCycle.applyExplicitResume(
+                    stored,
+                    this.now(),
+                    this.behaving({ behaviour: 'RP10' })
+                )
         });
     }
 
@@ -517,14 +606,16 @@ export class FakePaymentProvider implements PaymentProvider {
                 stored.refundAttempts += 1;
                 const partial = refunded < snapshot.amount.amountMinor;
                 if (stored.refundAttempts === 1 && partial && this.lying({ lie: 'M13' })) {
-                    throw rejected({ capability: 'refund', reason: NOT_REFUNDABLE_MESSAGE });
+                    throw notRefundable({ capability: 'refund' });
                 }
+                const refundId = this.ledger.nextId({ prefix: 'refund' });
+                const refund = { refundId, amount: value.amount, accredited: true };
                 stored.snapshot = {
                     ...snapshot,
-                    refundedAmount: { amountMinor: refunded, currency: snapshot.amount.currency }
+                    refundedAmount: { amountMinor: refunded, currency: snapshot.amount.currency },
+                    refunds: [...snapshot.refunds, refund]
                 };
                 stored.refundsByReference.set(value.reference, value.amount.amountMinor);
-                const refundId = this.ledger.nextId({ prefix: 'refund' });
                 this.ledger.bump({ stored, resourceKind: 'charge', resourceId: value.chargeId });
                 this.ledger.emit({ resourceKind: 'refund', resourceId: refundId, version: 1 });
                 return { refundId };
@@ -603,31 +694,6 @@ export class FakePaymentProvider implements PaymentProvider {
         return stampProviderRead({ snapshot, clock: this.clock });
     }
 
-    /** Capability 7 · read a one-time order by id. */
-    async readOrder(input: OrderRef): Promise<ProviderRead<OrderSnapshot>> {
-        const ref = { schema: OrderRefSchema, input, capability: 'read' } as const;
-        const { orderId } = parseProviderInput(ref).value;
-        this.catchUp();
-        return stampProviderRead({ snapshot: this.orders.read({ orderId }), clock: this.clock });
-    }
-
-    /** Capability 7 · search orders by exact reference inside a bounded range (RP13, EX-57). */
-    async searchOrders(input: OrderSearchInput): Promise<OrderSearchResult> {
-        const ref = { schema: OrderSearchInputSchema, input, capability: 'read' } as const;
-        const { value } = parseProviderInput(ref);
-        this.catchUp();
-        return this.orders.search(value);
-    }
-
-    /** Test handle (not a PaymentProvider method): the customer places an order, paid or not. */
-    placeOrder(input: {
-        readonly reference: string;
-        readonly createdAt?: string;
-        readonly paid: boolean;
-    }): { readonly orderId: string } {
-        return this.orders.place(input);
-    }
-
     /** Capability 8 · decode one of the fake's own deliveries, in either format, into a notice. */
     async decodeNotice(input: NoticeDelivery): Promise<ProviderNotice> {
         const { value } = parseProviderInput({
@@ -647,6 +713,13 @@ export class FakePaymentProvider implements PaymentProvider {
         return { accepted: true, resourceId: chargeId };
     }
 
+    /** Test handle: rejects one previously accepted refund of this charge. */
+    async rejectRefund(input: refundOutcome.RejectInput): Promise<MutationAcknowledgement> {
+        const { chargeId, refundId } = refundOutcome.parseFakeRefundRejectionInput(input);
+        this.catchUp();
+        refundOutcome.applyFakeRefundRejection({ ledger: this.ledger, chargeId, refundId });
+        return { accepted: true, resourceId: chargeId };
+    }
     /**
      * Test handle: hands over, and forgets, every delivery due by now.
      *
@@ -734,6 +807,7 @@ export class FakePaymentProvider implements PaymentProvider {
     /** Brings the time-driven state up to the clock: late charges land, open links expire. */
     private catchUp(): void {
         const now = this.now();
+        pauseCycle.applyHonestPauseReturn(this.ledger, now, this.lying({ lie: 'M12' }));
         applyFakeChargeCycles({
             charges: this.ledger.charges,
             authorizations: this.ledger.authorizations,
@@ -773,6 +847,7 @@ export class FakePaymentProvider implements PaymentProvider {
         readonly from: readonly AuthorizationSnapshot['status'][];
         readonly to: AuthorizationSnapshot['status'];
         readonly viaNetwork?: boolean;
+        readonly after?: (stored: import('./fake-support').StoredAuthorization) => void;
     }): Promise<MutationAcknowledgement> {
         const { value } = parseProviderInput({
             schema: AuthorizationRefSchema,
@@ -796,6 +871,7 @@ export class FakePaymentProvider implements PaymentProvider {
                 status: args.to,
                 lastModifiedAt: this.clock.now().toISOString()
             };
+            args.after?.(stored);
             this.ledger.bump({
                 stored,
                 resourceKind: 'authorization',

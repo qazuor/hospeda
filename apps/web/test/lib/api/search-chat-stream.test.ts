@@ -408,4 +408,30 @@ describe('streamSearchChat (SSE client)', () => {
 
         expect(parsedBody.locale).toBe('es');
     });
+
+    it('carries the JSON error code of a pre-stream 403 on stream_error (HOS-2674)', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(
+                new Response(
+                    JSON.stringify({
+                        error: { code: 'LIMIT_REACHED', message: 'Limit reached' }
+                    }),
+                    { status: 403, headers: { 'Content-Type': 'application/json' } }
+                )
+            )
+        );
+        const events: SearchChatSseEvent[] = [];
+
+        await streamSearchChat({ ...baseParams, onEvent: (e) => events.push(e) });
+
+        expect(events).toEqual([
+            {
+                type: 'stream_error',
+                error: expect.objectContaining({ message: 'Limit reached' }),
+                status: 403,
+                code: 'LIMIT_REACHED'
+            }
+        ]);
+    });
 });

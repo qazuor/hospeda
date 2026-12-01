@@ -1,4 +1,19 @@
 import { z } from 'zod';
+import { PromotionWindowSchema } from '../ownerPromotion/owner-promotion.venue.schema.js';
+
+/** Presence-only venue promotion summary attached to public cards. */
+export const VenuePromoBadgeSchema = z.object({
+    hasPromo: z.literal(true),
+    vipOnly: z.boolean(),
+    /** HOS-2589 D-6: at least one active «Para todos» promotion («Promo» badge). */
+    hasFreePromotion: z.boolean().optional(),
+    /** HOS-2589 D-6: at least one active «Solo VIP» promotion («VIP» badge). */
+    hasVipPromotion: z.boolean().optional(),
+    hasUnscheduled: z.boolean(),
+    windows: z.array(PromotionWindowSchema).max(10)
+});
+export type VenuePromoBadge = z.infer<typeof VenuePromoBadgeSchema>;
+
 import { VENUE_BUSINESS_LINE_VALUES } from '../../catalog/business-lines.js';
 import { ContactInfoReadSchema } from '../../common/contact.schema.js';
 import { I18nTextSchema } from '../../common/i18n.schema.js';
@@ -6,7 +21,9 @@ import {
     ListingAmenityPublicSchema,
     ListingFeaturePublicSchema
 } from '../../common/listing-catalog.schema.js';
+import { LocationExceptionOwnerViewSchema } from '../../common/location-rule.schema.js';
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
+import { PostalAddressReadSchema } from '../../common/postal-address.schema.js';
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { VenueDailySpecialPublicSchema } from './subtypes/venue.daily-special.schema.js';
 import { VenueEventPublicSchema } from './subtypes/venue.event.schema.js';
@@ -27,12 +44,56 @@ import { VenueSchema } from './venue.schema.js';
 // ============================================================================
 
 /**
+ * PUBLIC contactInfo shape for a venue (HOS-2042).
+ *
+ * Mirrors `ExperiencePublicContactInfoSchema`: a deliberately NARROW
+ * allow-list of the business channels (`workEmail`, `workPhone` (the
+ * landline), `mobilePhone`, `website`). Zod object schemas strip unknown
+ * keys, so `homePhone`, `personalEmail`, `whatsapp` and the preference keys
+ * never leave the API, and the shape stays fail-closed if `contact_info`
+ * grows a key. `whatsapp` is excluded for the same viewer-gating reason as on
+ * the other verticals (HOS-19).
+ *
+ * Plain `.nullish()` strings with no format assertion: read is a superset of
+ * write (HOS-190), so a legacy phone must never 500 a public page.
+ */
+export const VenuePublicContactInfoSchema = z.object({
+    workEmail: z.string().nullish(),
+    workPhone: z.string().nullish(),
+    mobilePhone: z.string().nullish(),
+    website: z.string().nullish()
+});
+
+/**
+ * PUBLIC WhatsApp contact of a venue (HOS-2256 section 7.8, OQ-8).
+ *
+ * A SEPARATE derived field and not a `whatsapp` key of
+ * {@link VenuePublicContactInfoSchema}: that schema stays a fail-closed
+ * allow-list that never names the number (HOS-1076 / HOS-2042), so a new
+ * `contact_info` key or a future refactor cannot publish it by accident. The
+ * number can only appear here, and only in the `PUBLIC` variant the owner chose.
+ *
+ * - `{ mode: 'PUBLIC', number }`: the number is in the HTML on purpose.
+ * - `{ mode: 'LOGGED_IN_ONLY' }`: NO number. The web renders the button
+ *   and an island asks the protected endpoint for the number.
+ * - absent: no button (no number stored, or the owner has not decided).
+ */
+export const VenuePublicWhatsappSchema = z.discriminatedUnion('mode', [
+    z.object({ mode: z.literal('PUBLIC'), number: z.string().min(1) }),
+    z.object({ mode: z.literal('LOGGED_IN_ONLY') })
+]);
+
+/** TypeScript type for {@link VenuePublicWhatsappSchema}. */
+export type VenuePublicWhatsapp = z.infer<typeof VenuePublicWhatsappSchema>;
+
+/**
  * PUBLIC ACCESS SCHEMA
  *
  * Contains only the minimum data safe to expose to unauthenticated users.
  * Used for public listing and detail pages.
  *
- * - Omits: adminInfo, ownerId, contactInfo (direct), audit internals.
+ * - Omits: adminInfo, ownerId, audit internals. `contactInfo` is re-added
+ *   through `.extend()` as the narrowed {@link VenuePublicContactInfoSchema}.
  * - The `richDescription` field is re-added via `.extend()` because it follows
  *   the same entitlement-by-omission gate as in the accommodation schema:
  *   the service strips it server-side for non-entitled owners before
@@ -74,6 +135,10 @@ export const VenuePublicSchema = VenueSchema.pick({
     // Destination reference
     destinationId: true,
 
+    // Structured postal address (HOS-2189). A venue is a business open to the
+    // public, so unlike an accommodation the full address is public data.
+    location: true,
+
     // Media (public safe)
     media: true,
     videos: true,
@@ -112,12 +177,26 @@ export const VenuePublicSchema = VenueSchema.pick({
     policies: true
 }).extend({
     /**
+     * Narrowed business contact channels (HOS-2042). Nullish: a venue that
+     * never filled the contact block, or a payload cached before this field
+     * existed, simply has none.
+     */
+    contactInfo: VenuePublicContactInfoSchema.nullish(),
+    /**
+     * WhatsApp button state (HOS-2256), derived by the public route from the
+     * owner's WhatsApp choice. Never carries the number unless the owner
+     * picked `PUBLIC`. See {@link VenuePublicWhatsappSchema}.
+     */
+    whatsapp: VenuePublicWhatsappSchema.optional(),
+    /**
      * Public featured state. Not a column: since HOS-1419 dropped the
      * admin-curated `is_featured` it is derived in the public routes from
      * `featuredByEntitlement` (`resolvePublicIsFeatured`), which itself is never
      * exposed here. Defaults to `false` for a read that did not derive it.
      */
     isFeatured: z.boolean().default(false),
+    /** HOS-2189 read overlay: stored address strings may predate today's write bounds. */
+    location: PostalAddressReadSchema.nullish(),
     /**
      * Server-resolved fact for the `nightInfo` heading (DEC-FAC-050, HOS-1849):
      * true when more than one of the listing's business lines owns a section
@@ -257,8 +336,24 @@ export const VenuePublicSchema = VenueSchema.pick({
      * venue payload carrying a field by that name would read, to every
      * consumer that already knows the other one, as the wrong thing.
      */
-    venueEvents: z.array(VenueEventPublicSchema).optional()
+    venueEvents: z.array(VenueEventPublicSchema).optional(),
+    /** Presence-only card badge; reveals neither promotion titles nor benefits. */
+    promoBadge: VenuePromoBadgeSchema.optional()
 });
+
+/**
+ * PUBLIC LIST-ITEM schema for a venue (HOS-2042).
+ *
+ * The detail projection ({@link VenuePublicSchema}) publishes the narrowed
+ * business `contactInfo`; list responses (`GET /public/venues` and
+ * `GET /public/venues/destination/:id`) must NOT, per owner decision: contact
+ * channels are a detail-page concern and a list would bulk-expose them. Built
+ * by omission so every other public field stays identical between the two.
+ */
+export const VenuePublicListItemSchema = VenuePublicSchema.omit({ contactInfo: true });
+
+/** TypeScript type for {@link VenuePublicListItemSchema}. */
+export type VenuePublicListItem = z.infer<typeof VenuePublicListItemSchema>;
 
 /** TypeScript type for {@link VenuePublicSchema}. */
 export type VenuePublic = z.infer<typeof VenuePublicSchema>;
@@ -293,6 +388,8 @@ export const VenueProtectedSchema = VenueSchema.pick({
     // pick — public reads get it derived under `isFeatured` and nothing else.
     featuredByEntitlement: true,
     destinationId: true,
+    // HOS-2189: structured postal address, round-tripped to the owner editor.
+    location: true,
     media: true,
     videos: true,
     averageRating: true,
@@ -319,6 +416,8 @@ export const VenueProtectedSchema = VenueSchema.pick({
 
     // Contact info (nested object with email, phone, website)
     contactInfo: true,
+    // HOS-2256: the owner reads back who may see the WhatsApp button.
+    whatsappVisibility: true,
 
     // Social networks
     socialNetworks: true,
@@ -350,6 +449,8 @@ export const VenueProtectedSchema = VenueSchema.pick({
      * mobilePhone) must never 500 the response. Format stays strict on write.
      */
     contactInfo: ContactInfoReadSchema.nullish(),
+    /** HOS-2189 read overlay: stored address strings may predate today's write bounds. */
+    location: PostalAddressReadSchema.nullish(),
     /** Override picked `media` to exclude server-managed internal fields. */
     media: BaseMediaObjectSchema.nullish(),
     /** Rich-text description (protected visibility follows the same entitlement gate). */
@@ -386,7 +487,19 @@ export const VenueProtectedSchema = VenueSchema.pick({
             }),
             { error: 'zodError.venue.businessLines.invalidType' }
         )
-        .optional()
+        .optional(),
+    /**
+     * HOS-1810 — `true` when another PUBLISHED listing of the SAME owner occupies
+     * this listing's address (the draft warning). A flag only: it never carries
+     * the other listing's id, and a duplicate of another owner never sets it.
+     */
+    locationDuplicate: z.boolean().optional(),
+    /**
+     * HOS-2192 — the owner's side of the location exception: whether one is in
+     * force and the latest request for the address the listing has now. Never
+     * carries another listing's id.
+     */
+    locationException: LocationExceptionOwnerViewSchema.optional()
 });
 
 /** TypeScript type for {@link VenueProtectedSchema}. */
@@ -417,6 +530,8 @@ export const VenueAdminSchema = VenueSchema.extend({
     summary: z.string().max(300, { message: 'zodError.listing.summary.max' }),
     /** HOS-190: read⊇write lenient contactInfo (see venueProtectedSchema). */
     contactInfo: ContactInfoReadSchema.nullish(),
+    /** HOS-2189 read overlay: stored address strings may predate today's write bounds. */
+    location: PostalAddressReadSchema.nullish(),
     /**
      * HOS-1787 leaf 7.1 — the business lines the venue is assigned to.
      *

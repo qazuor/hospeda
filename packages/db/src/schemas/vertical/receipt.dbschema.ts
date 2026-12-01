@@ -1,7 +1,9 @@
+import type { ReceiptSnapshot } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import {
     check,
     integer,
+    jsonb,
     pgTable,
     text,
     timestamp,
@@ -31,6 +33,15 @@ export const receipts = pgTable(
         payerEmail: varchar('payer_email', { length: 255 }),
         /** cuándo se emitió */
         issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+        /**
+         * Frozen copy of what the receipt says (HOS-2687): list price, one discount
+         * line per promo code, total, plan, vertical, cycle and covered period, taken
+         * in the transaction that issues the receipt and never updated afterwards.
+         * NULL for receipts issued before HOS-2687 (never backfilled) and when the
+         * snapshot could not be built; the PDF then prints what it printed before.
+         * Shape: `ReceiptSnapshotSchema` in `@repo/schemas`.
+         */
+        dataSnapshot: jsonb('data_snapshot').$type<ReceiptSnapshot>(),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
     },
     (t) => ({

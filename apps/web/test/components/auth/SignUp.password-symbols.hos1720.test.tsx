@@ -14,7 +14,7 @@ vi.mock('../../../src/lib/auth-client', () => ({
     signIn: { email: vi.fn(), social: vi.fn() },
     signUp: { email: (...args: unknown[]) => signUpEmailMock(...args) }
 }));
-vi.mock('../../../src/lib/analytics/posthog-client', () => ({ trackEvent: vi.fn() }));
+vi.mock('../../../src/lib/analytics/umami-client', () => ({ trackEvent: vi.fn() }));
 vi.mock('../../../src/components/ui/GradientButtonReact', () => ({
     GradientButton: ({ label, ...props }: { label: string; [key: string]: unknown }) => (
         <button {...props}>{label}</button>
@@ -59,8 +59,6 @@ describe('TEST:1720:4 SignUp shared schema', () => {
         render(<Harness />);
         submit('Abcdef1234 ñ');
         expect(signUpEmailMock).not.toHaveBeenCalled();
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            'La contraseña debe tener mayúsculas, minúsculas, un número y un carácter especial (por ejemplo ! @ # $ - _).'
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('auth.signUp.errors.passwordWeak');
     });
 });

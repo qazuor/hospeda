@@ -410,6 +410,49 @@
         }
     },
     "ai": {
+        "conversations": {
+            "title": "Conversas do chat IA",
+            "subtitle": "Leitura anônima das conversas do chat de cada ficha (hospedagem, comer e sair ou experiência). Os dados pessoais do texto já estão ocultos.",
+            "filter": {
+                "vertical": "Vertical",
+                "allVerticals": "Todas as verticais",
+                "listingId": "Anúncio (UUID)",
+                "listingIdPlaceholder": "UUID do anúncio",
+                "from": "De",
+                "to": "Até",
+                "reset": "Redefinir"
+            },
+            "verticals": {
+                "accommodation": "Hospedagem",
+                "venue": "Comer e sair",
+                "experience": "Experiência"
+            },
+            "table": {
+                "title": "Conversas",
+                "total": "{{total}} no total",
+                "colLastMessage": "Última mensagem",
+                "colVertical": "Vertical",
+                "colListing": "Anúncio",
+                "colMessages": "Mensagens",
+                "colFirstQuestion": "Primeira pergunta",
+                "pageOf": "Página {{page}} de {{totalPages}}",
+                "prev": "Anterior",
+                "next": "Próxima"
+            },
+            "loading": "Carregando conversas...",
+            "loadError": "Não foi possível carregar as conversas.",
+            "empty": "Nenhuma conversa para estes filtros.",
+            "detail": {
+                "title": "Conversa",
+                "back": "Voltar à lista",
+                "loadError": "Não foi possível carregar a conversa.",
+                "noTurns": "Esta conversa não tem mensagens.",
+                "role": {
+                    "user": "Usuário",
+                    "assistant": "Assistente"
+                }
+            }
+        },
         "settings": {
             "reasoningEffortLabel": "Esforço de raciocínio",
             "providerDefault": "Padrão do provedor"
@@ -615,6 +658,7 @@
                 "SERVICE_LISTING_PLAN": "Plano de Anúncio de Serviço",
                 "NEWSLETTER_CAMPAIGN": "Campanha de Newsletter",
                 "NEWSLETTER_SUBSCRIBER": "Assinante de Newsletter",
+                "DIRECT_EMAIL": "E-mail direto",
                 "NOTIFICATION": "Notificação",
                 "SERVICE_ORDER": "Pedido de Serviço",
                 "PROFESSIONAL_SERVICE": "Serviço Profissional",
@@ -953,7 +997,10 @@
                     },
                     "reasonLabel": "Motivo (obrigatório)",
                     "reasonPlaceholder": "Informe o motivo que ficará registrado na auditoria",
-                    "confirm": { "assign": "Conceder papel", "remove": "Remover papel" },
+                    "confirm": {
+                        "assign": "Conceder papel",
+                        "remove": "Remover papel"
+                    },
                     "cancel": "Cancelar",
                     "rows": {
                         "ACC_17": "Migrar clientes de um plano descontinuado",
@@ -1187,10 +1234,33 @@
             "ratingDistribution": "Distribuição de Classificações",
             "detailedNote": "Listagens detalhadas de avaliações estarão disponíveis em uma atualização futura. Atualmente mostrando apenas estatísticas agregadas.",
             "detailedNoteLabel": "Nota:",
-            "respondTitle": "Responder Avaliações",
-            "respondProPremium": "Responder avaliações está disponível nos planos Pro e Premium",
-            "respondUpgrade": "Atualize seu plano para responder publicamente às avaliações dos seus hóspedes.",
-            "respondComingSoon": "O recurso de resposta a avaliações estará disponível em breve."
+            "replies": {
+                "title": "Respostas do proprietário",
+                "help": "Revise e modere as respostas que o proprietário publicou nas avaliações desta acomodação.",
+                "filterLabel": "Estado de moderação",
+                "filterAll": "Todas as respostas",
+                "filterPending": "Pendentes de moderação",
+                "filterApproved": "Aprovadas",
+                "filterRejected": "Rejeitadas",
+                "empty": "Nenhuma resposta do proprietário corresponde a este filtro.",
+                "loadError": "Não foi possível carregar as respostas do proprietário.",
+                "moderateError": "Não foi possível salvar a decisão de moderação.",
+                "anonymousReviewer": "Hóspede anônimo",
+                "noReviewText": "Avaliação sem texto",
+                "reasonLabel": "Motivo",
+                "reasonAria": "Motivo da moderação (opcional)",
+                "reasonPlaceholder": "Motivo (opcional)",
+                "approve": "Aprovar",
+                "reject": "Rejeitar",
+                "statePending": "Pendente",
+                "stateApproved": "Aprovada",
+                "stateRejected": "Rejeitada",
+                "pagination": {
+                    "previous": "Anterior",
+                    "next": "Próxima",
+                    "status": "Página {{page}} de {{total}}"
+                }
+            }
         },
         "gallery": {
             "noImages": "Nenhuma imagem disponível para esta acomodação.",
@@ -1263,7 +1333,48 @@
             "cacheClearError": "Falha ao limpar cache",
             "dangerZone": "Zona de Perigo",
             "dangerZoneDesc": "Redefinição de banco de dados e outras operações perigosas",
-            "dangerZoneDevOnly": "Disponível apenas no ambiente de desenvolvimento"
+            "dangerZoneDevOnly": "Disponível apenas no ambiente de desenvolvimento",
+            "sessionRecording": {
+                "title": "Gravações de sessão e mapas de calor",
+                "description": "Interruptor geral do gravador do Umami na web. Desligado, a web nunca carrega o gravador.",
+                "statusOn": "LIGADO",
+                "statusOff": "DESLIGADO",
+                "lastChanged": "Última alteração: {{date}}",
+                "neverChanged": "Nunca alterado",
+                "help": "Replay ou mapa de calor, amostragem e mascaramento são configurados no Umami com `pnpm umami:setup`, não aqui.",
+                "enable": "Ligar",
+                "disable": "Desligar",
+                "enableAria": "Ligar as gravações de sessão",
+                "disableAria": "Desligar as gravações de sessão",
+                "confirmEnable": "A produção precisa ter uma verificação de privacidade assinada (docs/analytics/session-replay-privacy.md). Ligar as gravações?",
+                "confirmDisable": "A mudança chega à web em até 60 segundos, e as páginas já abertas continuam com o replay por até 5 minutos e com os cliques do mapa de calor até serem fechadas. Desligar as gravações?",
+                "cancel": "Cancelar",
+                "saveError": "Não foi possível salvar a mudança. O estado mostrado é o último confirmado.",
+                "readError": "Não foi possível ler o estado atual.",
+                "retry": "Tentar novamente",
+                "retentionLabel": "Retenção das gravações",
+                "retentionHelp": "Passado este período, as gravações e os dados de mapas de calor são apagados automaticamente todos os dias, mesmo com o interruptor desligado.",
+                "retentionSaveError": "Não foi possível salvar o período. Mostra-se o último confirmado.",
+                "purgeButton": "Limpar agora",
+                "purgeAria": "Apagar agora as gravações vencidas",
+                "purgeConfirmAction": "Apagar agora",
+                "purgeError": "Não foi possível concluir a limpeza.",
+                "purgeNotConfigured": "A limpeza não está configurada: falta a conexão da api com o banco do Umami.",
+                "purgeStoppedEarly": "A limpeza não terminou no tempo disponível: será concluída na próxima execução.",
+                "purgeMismatch": "O período de retenção mudou enquanto você confirmava. Confira o valor atual e tente novamente.",
+                "purgeRunning": "Já há uma limpeza em andamento. Tente novamente em alguns minutos.",
+                "retentionOption_one": "{{count}} dia",
+                "retentionOption_other": "{{count}} dias",
+                "purgeConfirm_one": "As gravações (incluindo as salvas) e os dados de mapas de calor com mais de {{count}} dia serão apagados de forma definitiva. Limpar agora?",
+                "purgeConfirm_other": "As gravações (incluindo as salvas) e os dados de mapas de calor com mais de {{count}} dias serão apagados de forma definitiva. Limpar agora?",
+                "purgeDone": "Apagado: {{replays}}, {{heatmaps}} e {{saved}}. Período usado: {{period}}.",
+                "purgeDoneReplays_one": "{{count}} gravação",
+                "purgeDoneReplays_other": "{{count}} gravações",
+                "purgeDoneHeatmaps_one": "{{count}} evento do mapa de calor",
+                "purgeDoneHeatmaps_other": "{{count}} eventos do mapa de calor",
+                "purgeDoneSaved_one": "{{count}} gravação salva",
+                "purgeDoneSaved_other": "{{count}} gravações salvas"
+            }
         },
         "seo": {
             "title": "Configuração de SEO",
@@ -1428,6 +1539,130 @@
             "errorGeneric": "Não foi possível salvar o comunicado. Revise os campos e tente novamente.",
             "errorRequiredText": "O texto é obrigatório nos 3 idiomas",
             "errorEndBeforeStart": "A data de término deve ser posterior à de início"
+        }
+    },
+    "planMigration": {
+        "title": "Migrar um plano retirado",
+        "intro": "Escolha a versão retirada e a de destino. Revise cada cliente antes de confirmar.",
+        "loading": "Carregando opções…",
+        "source": "Versão retirada",
+        "target": "Versão de destino",
+        "chooseSource": "Escolha uma versão",
+        "chooseTarget": "Escolha um destino",
+        "reason": "Motivo",
+        "sourceOption_one": "{name} · {{count}} cliente",
+        "sourceOption_other": "{name} · {{count}} clientes",
+        "versionLabel": "{name} · versão {number}",
+        "preview": "Pré-visualizar",
+        "confirm": "Confirmar migração",
+        "notice_one": "Aviso de {{count}} dia · versão de prazos {version}",
+        "notice_other": "Aviso de {{count}} dias · versão de prazos {version}",
+        "notAvailable": "—",
+        "toResolve": "A resolver",
+        "waits": "Aguarda o retorno",
+        "losesPromo": "Perde a promoção",
+        "keepsPromo": "Mantém a promoção",
+        "excludedBadge": "Excluída",
+        "result": "Migração {id}. Linhas gravadas: {rows}. Excluídas: {excluded}.",
+        "columns": {
+            "customer": "Cliente",
+            "direction": "Mudança",
+            "currentAmount": "Preço atual",
+            "newAmount": "Novo preço",
+            "promotion": "Promoção",
+            "date": "Data de aplicação"
+        },
+        "direction": {
+            "UP": "Sobe",
+            "DOWN": "Desce"
+        },
+        "excluded": {
+            "ACTOR_IS_SUBJECT": "É sua própria conta",
+            "ALREADY_IN_MIGRATION": "Já está em outra migração"
+        },
+        "list": {
+            "show": "Ver migrações anunciadas",
+            "hide": "Ocultar migrações",
+            "title": "Migrações anunciadas",
+            "loading": "Carregando migrações…",
+            "empty": "Ainda não há migrações anunciadas.",
+            "plans": "Origem → destino",
+            "reason": "Motivo",
+            "announcedAt": "Anúncio",
+            "status": "Estado",
+            "counts": "Linhas por estado",
+            "detail": "Ver detalhes",
+            "active": "Ativa",
+            "cancelled": "Cancelada",
+            "previous": "Anterior",
+            "next": "Próxima",
+            "page": "Página {page} de {total}"
+        },
+        "reasons": {
+            "RETIREMENT": "Retirada do catálogo",
+            "PRICE_INCREASE": "Aumento de preço"
+        },
+        "retiredVersions": {
+            "title": "Versões retiradas",
+            "show": "Mostrar versões retiradas",
+            "hide": "Ocultar versões retiradas",
+            "empty": "Não há versões retiradas com assinaturas ativas.",
+            "columns": {
+                "name": "Versão",
+                "vertical": "Vertical",
+                "liveSubscriptions": "Assinaturas ativas"
+            }
+        },
+        "states": {
+            "PENDIENTE": "Pendente",
+            "PARA_RESOLVER": "Para resolver",
+            "APLICADA": "Aplicada",
+            "FUERA": "Fora",
+            "CANCELADA": "Cancelada"
+        },
+        "outReasons": {
+            "CAMBIO_DE_PLAN": "Mudou de plano",
+            "SE_DIO_DE_BAJA": "Cancelou a assinatura",
+            "TERMINO": "Terminou"
+        },
+        "detail": {
+            "back": "Voltar à lista",
+            "loading": "Carregando detalhes…",
+            "notice_one": "Aviso de {{count}} dia",
+            "notice_other": "Aviso de {{count}} dias",
+            "announced": "Anunciada em {date}",
+            "subscription": "Assinatura",
+            "ageHeading": "Tempo desde o anúncio",
+            "applicationDate": "Data de aplicação",
+            "outReason": "Motivo da saída",
+            "noRows": "Sem linhas neste estado.",
+            "age_one": "há {{count}} dia",
+            "age_other": "há {{count}} dias"
+        },
+        "cancel": {
+            "action": "Cancelar migração",
+            "title": "Cancelar esta migração?",
+            "description": "{restored} linhas pendentes ou para resolver voltam ao estado anterior. {started} linhas cuja mudança já começou continuam. Nenhuma cobrança é alterada.",
+            "dismiss": "Manter migração",
+            "confirm": "Confirmar cancelamento"
+        },
+        "errors": {
+            "generic": "Não foi possível concluir a operação. Tente novamente.",
+            "invalidSelection": "Escolha origem e destino válidos.",
+            "ADMINISTRATIVE_ACTION_FORBIDDEN": "Você não pode migrar planos.",
+            "INVALID_PLAN_MIGRATION_INPUT": "Dados da migração inválidos.",
+            "PLAN_VERSION_NOT_FOUND": "Uma das versões não foi encontrada.",
+            "PLAN_MIGRATION_SOURCE_NOT_RETIRED": "A origem não está mais retirada.",
+            "PLAN_MIGRATION_TARGET_NOT_SELLABLE": "O destino não está mais vigente e vendável.",
+            "PLAN_MIGRATION_VERTICAL_MISMATCH": "As versões pertencem a verticais diferentes.",
+            "PLAN_MIGRATION_SAME_VERSION": "Escolha outra versão de destino.",
+            "PLAN_MIGRATION_COHORT_CHANGED": "A coorte mudou. Pré-visualize novamente antes de confirmar.",
+            "PLAN_MIGRATION_EMPTY_COHORT": "Não há clientes para migrar.",
+            "PLAN_MIGRATION_NOT_FOUND": "Esta migração não existe.",
+            "PLAN_MIGRATION_ALREADY_CANCELLED": "Esta migração já estava cancelada.",
+            "PLAN_MIGRATION_INCREASE_OTHER_PLAN": "Um aumento vai de uma versão a outra do mesmo plano.",
+            "PLAN_MIGRATION_INCREASE_SOURCE_CURRENT": "A versão de origem é a vigente: publique primeiro a versão nova com o preço novo.",
+            "PLAN_MIGRATION_INCREASE_CYCLE_MISSING": "A versão nova não oferece todos os ciclos dos clientes."
         }
     },
     "billing": {
@@ -1774,6 +2009,320 @@
                 "suspendFailed": "Não foi possível suspender a declaração. Tente de novo.",
                 "suspendFailedTitle": "Não foi possível suspender"
             }
+        }
+    },
+    "hostTradeCategories": {
+        "title": "Categorias de fornecedores",
+        "subtitle": "Catálogo de ofícios que os fornecedores podem oferecer, agrupados por título.",
+        "tabs": {
+            "groups": "Grupos de ofícios",
+            "categories": "Categorias"
+        },
+        "state": {
+            "active": "Ativo",
+            "inactive": "Inativo",
+            "deleted": "Excluído"
+        },
+        "showDeleted": "Mostrar excluídos",
+        "messages": {
+            "restoreError": "Não foi possível recuperar."
+        },
+        "loading": "Carregando…",
+        "error": "Não foi possível carregar o catálogo.",
+        "empty": "Ainda não há itens.",
+        "columns": {
+            "name": "Nome",
+            "slug": "Código identificador",
+            "group": "Grupo de ofícios",
+            "weight": "Prioridade",
+            "state": "Status",
+            "actions": "Ações"
+        },
+        "actions": {
+            "edit": "Alterar",
+            "delete": "Excluir",
+            "cancel": "Cancelar",
+            "save": "Salvar",
+            "restore": "Recuperar",
+            "restoring": "Recuperando..."
+        },
+        "groups": {
+            "add": "Novo grupo",
+            "dialog": {
+                "createTitle": "Novo grupo",
+                "editTitle": "Alterar grupo",
+                "nameLabel": "Nome",
+                "slugLabel": "Código identificador",
+                "slugHint": "Definido na criação e não pode ser alterado depois.",
+                "weightLabel": "Peso de ordem",
+                "weightHint": "Os valores mais baixos aparecem primeiro.",
+                "activeLabel": "Ativo",
+                "activeHint": "Um grupo inativo deixa de ser oferecido, mas seus dados são mantidos."
+            },
+            "deleteDialog": {
+                "title": "Excluir grupo",
+                "message": "Você vai excluir o grupo «{{name}}». Esta ação o remove do catálogo.",
+                "confirm": "Excluir grupo"
+            },
+            "messages": {
+                "created": "Grupo criado.",
+                "updated": "Grupo atualizado.",
+                "deleted": "Grupo excluído.",
+                "saveError": "Não foi possível salvar o grupo.",
+                "deleteError": "Não foi possível excluir o grupo.",
+                "inUse": "Não é possível excluir: o grupo ainda tem categorias. Desative-o para deixar de oferecê-lo, ou mova antes as categorias dele.",
+                "restored": "Grupo recuperado."
+            }
+        },
+        "categories": {
+            "add": "Nova categoria",
+            "filters": {
+                "search": "Buscar por nome ou identificador",
+                "group": "Grupo de ofícios",
+                "allGroups": "Todos os grupos",
+                "state": "Status",
+                "allStates": "Todos os estados"
+            },
+            "dialog": {
+                "createTitle": "Nova categoria",
+                "editTitle": "Editar categoria",
+                "nameLabel": "Nome",
+                "slugLabel": "Código identificador",
+                "slugHint": "Definido na criação e não pode ser alterado depois.",
+                "groupLabel": "Grupo de ofícios",
+                "groupPlaceholder": "Escolha um grupo",
+                "weightLabel": "Peso de ordem",
+                "weightHint": "Os valores mais baixos aparecem primeiro.",
+                "activeLabel": "Ativa",
+                "activeHint": "Uma categoria inativa deixa de ser oferecida, mas os fornecedores que já a têm a mantêm."
+            },
+            "keywords": {
+                "label": "Palavras relacionadas",
+                "hint": "Ajudam a encontrar a categoria na busca (por exemplo «fossa»). Em minúsculas, até {{maxCount}} por idioma e {{maxLength}} caracteres cada.",
+                "placeholder": "Digite uma palavra e pressione Enter",
+                "add": "Adicionar",
+                "remove": "Remover {{keyword}}",
+                "count": "{{count}}/{{max}}",
+                "tooMany": "Você já adicionou o máximo de palavras para este idioma.",
+                "tooLong": "A palavra tem mais de {{max}} caracteres."
+            },
+            "deleteDialog": {
+                "title": "Excluir categoria",
+                "message": "Você vai excluir a categoria «{{name}}». Esta ação a remove do catálogo.",
+                "confirm": "Excluir categoria"
+            },
+            "messages": {
+                "created": "Categoria criada.",
+                "updated": "Categoria atualizada.",
+                "deleted": "Categoria excluída.",
+                "saveError": "Não foi possível salvar a categoria.",
+                "deleteError": "Não foi possível excluir a categoria.",
+                "inUse": "Não é possível excluir: há fornecedores que usam esta categoria. Desative-a para deixar de oferecê-la; os fornecedores que já a têm a mantêm.",
+                "restored": "Categoria recuperada.",
+                "restoreGroupDeleted": "Não é possível recuperar: o grupo desta categoria está excluído. Recupere primeiro o grupo."
+            }
+        }
+    },
+    "locationDuplicates": {
+        "title": "Endereços repetidos",
+        "description": "Anúncios publicados que compartilham endereço. Uma duplicata entre donos diferentes não bloqueia a publicação: é revisada aqui. Uma exceção permite que um anúncio compartilhe endereço (complexo de chalés, praça de alimentação, restaurante de hotel).",
+        "verticals": {
+            "accommodations": "Hospedagens",
+            "venues": "Comércios (Comer e sair)"
+        },
+        "columns": {
+            "address": "Endereço normalizado",
+            "listings": "Anúncios",
+            "owners": "Donos"
+        },
+        "sameOwner": "Mesmo dono",
+        "differentOwners": "Donos diferentes",
+        "grantException": "Conceder exceção",
+        "empty": "Não há endereços repetidos.",
+        "loading": "Carregando...",
+        "loadError": "Não foi possível carregar o relatório.",
+        "previous": "Anterior",
+        "next": "Próxima",
+        "granted": "Exceção concedida.",
+        "grantError": "Não foi possível conceder a exceção.",
+        "dialog": {
+            "title": "Conceder exceção de endereço",
+            "description": "O anúncio poderá compartilhar endereço com outros. Fica registrado com seu usuário e a data.",
+            "reasonLabel": "Motivo (mínimo de 10 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Conceder"
+        }
+    },
+    "locationExceptionRequests": {
+        "title": "Pedidos de exceção",
+        "description": "Pedidos dos donos para publicar um anúncio em um endereço que outro já ocupa. Aprovar concede a exceção; rejeitar avisa o dono com o seu motivo.",
+        "verticals": {
+            "accommodations": "Hospedagens",
+            "venues": "Comércios (Comer e sair)"
+        },
+        "filters": {
+            "status": "Situação",
+            "PENDING": "Pendentes",
+            "APPROVED": "Aprovados",
+            "REJECTED": "Rejeitados",
+            "SUPERSEDED": "Substituídos"
+        },
+        "columns": {
+            "listing": "Anúncio",
+            "owner": "Dono",
+            "address": "Endereço",
+            "colliding": "Anúncios em conflito",
+            "reason": "Motivo do dono",
+            "requestedAt": "Pedido em",
+            "actions": "Ações"
+        },
+        "address": {
+            "street": "{street}, {number}",
+            "floor": "Andar {floor}",
+            "apartment": "Apto {apartment}",
+            "none": "Sem endereço"
+        },
+        "targetsNewAddress": "Endereço para o qual o dono quer se mudar",
+        "approve": "Aprovar",
+        "reject": "Rejeitar",
+        "empty": "Não há pedidos com este estado.",
+        "loading": "Carregando...",
+        "loadError": "Não foi possível carregar os pedidos.",
+        "previous": "Anterior",
+        "next": "Próxima",
+        "approveDialog": {
+            "movesNotice": "Ao aprovar, o dono poderá salvar esse endereço.",
+            "title": "Aprovar a exceção",
+            "description": "O anúncio poderá compartilhar endereço. O motivo fica registrado e o dono o vê como você o deixar.",
+            "reasonLabel": "Motivo (de 10 a 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Aprovar"
+        },
+        "rejectDialog": {
+            "title": "Rejeitar o pedido",
+            "description": "O dono verá o seu motivo. É obrigatório.",
+            "reasonLabel": "Motivo da rejeição (de 10 a 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Rejeitar"
+        },
+        "reasonInvalid": "O motivo deve ter entre 10 e 500 caracteres.",
+        "approved": "Exceção aprovada.",
+        "rejected": "Pedido rejeitado.",
+        "conflict": {
+            "notPending": "Outra pessoa já resolveu este pedido. A lista foi atualizada.",
+            "stale": "O dono mudou o endereço do anúncio depois de pedir a exceção, então o pedido ficou desatualizado. A lista foi atualizada.",
+            "notNeeded": "O anúncio já não conflita com outro anúncio publicado do dono, então o pedido foi encerrado e nada foi concedido. A lista foi atualizada."
+        },
+        "genericError": "Não foi possível concluir a ação."
+    },
+    "partnerTypes": {
+        "title": "Tipos de parceiro",
+        "subtitle": "Catálogo dos tipos que podem ser atribuídos a um parceiro.",
+        "loading": "Carregando…",
+        "error": "Não foi possível carregar o catálogo.",
+        "empty": "Ainda não há tipos.",
+        "add": "Novo tipo",
+        "showDeleted": "Mostrar excluídos",
+        "state": {
+            "active": "Ativo",
+            "inactive": "Inativo",
+            "deleted": "Excluído"
+        },
+        "columns": {
+            "name": "Nome",
+            "slug": "Código",
+            "weight": "Ordem",
+            "state": "Status",
+            "partners": "Parceiros",
+            "actions": "Ações"
+        },
+        "actions": {
+            "edit": "Alterar",
+            "delete": "Excluir",
+            "restore": "Recuperar",
+            "cancel": "Cancelar",
+            "save": "Salvar"
+        },
+        "dialog": {
+            "createTitle": "Novo tipo de parceiro",
+            "editTitle": "Editar tipo de parceiro",
+            "nameLabel": "Nome",
+            "slugLabel": "Código",
+            "slugHint": "Definido na criação e não pode ser alterado depois.",
+            "weightLabel": "Peso de ordenação",
+            "weightHint": "Valores menores aparecem primeiro.",
+            "activeLabel": "Ativo",
+            "activeHint": "Um tipo inativo deixa de ser oferecido para novos parceiros; os que já o têm o mantêm."
+        },
+        "deleteDialog": {
+            "title": "Excluir tipo de parceiro",
+            "message": "Você vai excluir o tipo «{{name}}». Pode restaurá-lo depois em «Mostrar excluídos».",
+            "confirm": "Excluir tipo"
+        },
+        "messages": {
+            "created": "Tipo criado.",
+            "updated": "Tipo atualizado.",
+            "deleted": "Tipo excluído.",
+            "restored": "Tipo recuperado.",
+            "saveError": "Não foi possível salvar o tipo.",
+            "deleteError": "Não foi possível excluir o tipo.",
+            "restoreError": "Não foi possível restaurar o tipo.",
+            "inUse": "Não permitido: {{count}} parceiro(s) usam este tipo. Atribua outro tipo a eles primeiro."
+        }
+    },
+    "emailPreviews": {
+        "title": "E-mails",
+        "description": "Pré-visualização de cada e-mail que a plataforma envia, renderizado no servidor com dados de exemplo. Nada é enviado.",
+        "searchLabel": "Buscar e-mails",
+        "searchPlaceholder": "Buscar por nome, chave ou id",
+        "audienceFilterLabel": "Destinatário",
+        "staffBadge": "Equipe",
+        "audiences": {
+            "all": "Todos",
+            "user": "Usuários",
+            "staff": "Equipe"
+        },
+        "domainFilterLabel": "Filtrar por domínio",
+        "clearFilters": "Limpar filtros",
+        "count": "{{shown}} de {{total}}",
+        "notWired": "sem envio em produção",
+        "empty": "Nenhum e-mail corresponde aos filtros.",
+        "loading": "Carregando catálogo...",
+        "loadError": "Não foi possível carregar o catálogo de e-mails.",
+        "retry": "Tentar novamente",
+        "selectPrompt": "Escolha um e-mail da lista.",
+        "subjectLabel": "Assunto",
+        "scenarioLabel": "Cenário",
+        "widthLabel": "Largura da pré-visualização",
+        "desktop": "Desktop (600 px)",
+        "mobile": "Celular (375 px)",
+        "previewLoading": "Gerando pré-visualização...",
+        "previewError": "Não foi possível gerar a pré-visualização",
+        "plainText": "Texto simples",
+        "iframeTitle": "Pré-visualização do e-mail: {{name}}",
+        "sendPaths": {
+            "notification": "Notificação",
+            "outbox": "Outbox",
+            "auth": "Autenticação",
+            "conversation": "Conversa",
+            "alert-digest": "Resumo de alertas",
+            "newsletter": "Newsletter"
+        },
+        "domains": {
+            "auth": "Autenticação",
+            "billing": "Faturamento",
+            "subscription": "Assinaturas",
+            "trial": "Teste gratuito",
+            "listing": "Anúncios",
+            "host-trade": "Trocas entre anfitriões",
+            "alliance": "Alianças",
+            "partner": "Parceiros",
+            "conversation": "Conversas",
+            "admin": "Administração",
+            "newsletter": "Newsletter",
+            "alerts": "Alertas",
+            "contact-feedback": "Contato e feedback",
+            "ai": "Inteligência artificial"
         }
     }
 }

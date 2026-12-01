@@ -10,7 +10,7 @@
  * - A partner created by an admin is payable without a review round-trip.
  */
 
-import type { PartnerModel } from '@repo/db';
+import type { PartnerModel, PartnerTypeModel } from '@repo/db';
 import {
     LifecycleStatusEnum,
     PartnerContentReviewStateEnum,
@@ -28,6 +28,32 @@ import { getMockId } from '../../factories/utilsFactory';
 import { createLoggerMock, createModelMock } from '../../utils/modelMockFactory';
 
 const mockLogger = createLoggerMock();
+
+// HOS-2336: create/update run in one transaction (the type's FOR SHARE lock).
+// Run the work inline with a fake tx instead of opening a real one.
+vi.mock('../../../src/utils/transaction', () => ({
+    withServiceTransaction: vi.fn(
+        async (fn: (ctx: unknown) => Promise<unknown>, baseCtx?: { hookState?: object }) =>
+            fn({ ...baseCtx, tx: {}, hookState: baseCtx?.hookState ?? {} })
+    )
+}));
+
+/** Partner type catalog stub (HOS-2336): one ACTIVE type, no hydration rows. */
+const BUSINESS_TYPE_ID = getMockId('attraction', 'partner-type-business');
+const partnerTypeModelStub = () =>
+    ({
+        findByIdForShare: vi.fn(async (id: string) =>
+            id === BUSINESS_TYPE_ID
+                ? {
+                      id,
+                      slug: 'business',
+                      lifecycleState: LifecycleStatusEnum.ACTIVE,
+                      deletedAt: null
+                  }
+                : null
+        ),
+        findRefsByIds: vi.fn(async () => new Map())
+    }) as unknown as PartnerTypeModel;
 
 const PARTNER_ID = getMockId('attraction', 'partner-review-1');
 
@@ -69,7 +95,8 @@ function buildService(modelOverrides: Record<string, unknown> = {}) {
     const model = { ...createModelMock(), ...modelOverrides };
     const service = new PartnerService({
         logger: mockLogger,
-        model: model as unknown as PartnerModel
+        model: model as unknown as PartnerModel,
+        partnerTypeModel: partnerTypeModelStub()
     });
     return { service, model };
 }
@@ -369,7 +396,7 @@ describe('PartnerService.create — a hand-created partner is payable immediatel
         const result = await service.create(adminActor, {
             slug: 'acme-turismo',
             name: 'Acme Turismo',
-            type: PartnerTypeEnum.BUSINESS,
+            typeId: BUSINESS_TYPE_ID,
             lifecycleState: LifecycleStatusEnum.DRAFT
         });
 
@@ -380,54 +407,5 @@ describe('PartnerService.create — a hand-created partner is payable immediatel
         const written = createCall?.[0] as Record<string, unknown>;
         expect(written.contentApprovedAt).toBeInstanceOf(Date);
         expect(written.contentApprovedById).toBe(adminActor.id);
-    });
-});
-
-describe('PartnerService.registerManualPayment — AC-11 gate', () => {
-    it('refuses to activate a partner whose content was never approved', async () => {
-        // Arrange — this path still flips the partner to ACTIVE, which is what
-        // actually publishes them.
-        const { service, model } = buildService({
-            findById: vi.fn(async () => makePartner({ contentApprovedAt: null })),
-            update: vi.fn(async () => makePartner())
-        });
-
-        // Act + Assert
-        await expect(service.registerManualPayment(adminActor, PARTNER_ID)).rejects.toThrow(
-            /content has not been approved/i
-        );
-        expect(model.update).not.toHaveBeenCalled();
-    });
-
-    it('activates a partner whose content is approved', async () => {
-        // Arrange
-        const approved = makePartner({ contentApprovedAt: new Date('2026-07-10T12:00:00Z') });
-        const { service, model } = buildService({
-            findById: vi.fn(async () => approved),
-            update: vi.fn(async () => ({
-                ...approved,
-                lifecycleState: LifecycleStatusEnum.ACTIVE
-            }))
-        });
-
-        // Act
-        const result = await service.registerManualPayment(adminActor, PARTNER_ID);
-
-        // Assert
-        expect(result.lifecycleState).toBe(LifecycleStatusEnum.ACTIVE);
-        expect(writtenPatch(model).lifecycleState).toBe(LifecycleStatusEnum.ACTIVE);
-    });
-});
-
-describe('PartnerService.registerManualPayment — V6 partner migration', () => {
-    it('activates an approved partner without writing a start date', async () => {
-        const approved = makePartner({ contentApprovedAt: new Date('2026-07-10T12:00:00Z') });
-        const { service, model } = buildService({
-            findById: vi.fn(async () => approved),
-            update: vi.fn(async () => ({ ...approved, lifecycleState: LifecycleStatusEnum.ACTIVE }))
-        });
-        const result = await service.registerManualPayment(adminActor, PARTNER_ID);
-        expect(result.lifecycleState).toBe(LifecycleStatusEnum.ACTIVE);
-        expect(writtenPatch(model)).toEqual({ lifecycleState: LifecycleStatusEnum.ACTIVE });
     });
 });

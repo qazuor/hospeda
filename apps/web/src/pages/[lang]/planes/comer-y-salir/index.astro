@@ -32,7 +32,7 @@
  */
 
 import { CACHE_TAG_PRICING } from '@repo/cache-tags';
-import { MapIcon, SettingsIcon, ShieldIcon } from '@repo/icons';
+import { MapIcon, PromotionsIcon, QrCodeIcon, SettingsIcon, ShieldIcon } from '@repo/icons';
 import MarketingLayout from '@/layouts/MarketingLayout.astro';
 import MarketingHero from '@/components/marketing/MarketingHero.astro';
 import BenefitsSection from '@/components/marketing/BenefitsSection.astro';
@@ -40,6 +40,8 @@ import StepsSection from '@/components/marketing/StepsSection.astro';
 import FaqSection from '@/components/marketing/FaqSection.astro';
 import GradientButton from '@/components/shared/ui/GradientButton.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { PLANS_INDEX_PATH } from '@/lib/billing/addon-purchase';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -80,6 +82,16 @@ const benefits = [
         Icon: ShieldIcon,
         title: t('venue.landing.benefits.item3.title'),
         desc: t('venue.landing.benefits.item3.desc')
+    },
+    {
+        Icon: PromotionsIcon,
+        title: t('venue.landing.benefits.item4.title'),
+        desc: t('venue.landing.benefits.item4.desc')
+    },
+    {
+        Icon: QrCodeIcon,
+        title: t('venue.landing.benefits.item5.title'),
+        desc: t('venue.landing.benefits.item5.desc')
     }
 ] as const;
 
@@ -146,7 +158,7 @@ const pricingHref = buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
 >
     <JsonLd slot="head-extra" data={faqJsonLd} />
 
-    <Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: title }]} />
+    <Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'plans' }), path: PLANS_INDEX_PATH }, { label: breadcrumbLabel({ t, key: 'plansBusinesses' }) }]} />
 
     <MarketingHero
         tagline={t('venue.landing.benefits.tagline')}
@@ -157,7 +169,8 @@ const pricingHref = buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
             slot="cta"
             href={pricingHref}
             label={t('pricing.nav.seePlans')}
-            variant="primary"
+            variant="accent"
+            flat
             icon="true"
         />
     </MarketingHero>
@@ -166,7 +179,7 @@ const pricingHref = buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
         tagline={t('venue.landing.benefits.tagline')}
         title={t('venue.landing.benefits.title')}
         items={benefits}
-        columns={3}
+        columns="auto-fit"
     />
 
     <StepsSection
@@ -189,7 +202,8 @@ const pricingHref = buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.venue
             <GradientButton
                 href={pricingHref}
                 label={t('pricing.nav.seePlans')}
-                variant="primary"
+                variant="accent"
+                flat
                 icon="true"
             />
         </div>

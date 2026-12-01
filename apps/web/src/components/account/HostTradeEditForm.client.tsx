@@ -32,6 +32,7 @@ import {
     hostTradeBenefitTypeRequiresValue
 } from '@repo/schemas';
 import { useState } from 'react';
+import { TradeCategoryBadges } from '@/components/host/host-trades/TradeCategoryBadges';
 import type { MyHostTrade } from '@/lib/api/endpoints-protected';
 import { hostTradesApi } from '@/lib/api/endpoints-protected';
 import { translateApiError } from '@/lib/api-errors';
@@ -41,6 +42,7 @@ import { createTranslations } from '@/lib/i18n';
 import { addToast } from '@/store/toast-store';
 import { buildHostTradeEditSnapshot, buildHostTradeOwnerPatch } from './HostTradeEditForm.helpers';
 import styles from './HostTradeEditForm.module.css';
+import { Checkbox, Field, Select } from './ui';
 
 /** Props for {@link HostTradeEditForm}. */
 export interface HostTradeEditFormProps {
@@ -218,23 +220,15 @@ export function HostTradeEditForm({ locale, trade: initialTrade }: HostTradeEdit
                             readOnly
                         />
                     </div>
+                    {/* Categories are managed by the Hospeda team (HOS-919 D3): shown
+                        in full as read-only badges, never an input, never sent. */}
                     <div className={styles.field}>
-                        <label
-                            className={styles.label}
-                            htmlFor="htf-category"
-                        >
-                            {t('account.provider.form.fields.category', 'Categoría')}
-                        </label>
-                        <input
-                            id="htf-category"
-                            type="text"
-                            className={styles.input}
-                            value={t(
-                                `host-trades.categories.${currentTrade.category}`,
-                                currentTrade.category
-                            )}
-                            disabled
-                            readOnly
+                        <span className={styles.label}>
+                            {t('account.provider.form.fields.categories', 'Rubros')}
+                        </span>
+                        <TradeCategoryBadges
+                            categories={currentTrade.categories}
+                            locale={locale}
                         />
                     </div>
                 </div>
@@ -267,21 +261,13 @@ export function HostTradeEditForm({ locale, trade: initialTrade }: HostTradeEdit
                         disabled={submitting}
                     />
                 </div>
-                <div className={styles.field}>
-                    <label
-                        className={styles.label}
-                        htmlFor="htf-checkbox-24h"
-                    >
-                        <input
-                            id="htf-checkbox-24h"
-                            type="checkbox"
-                            checked={is24h}
-                            onChange={(e) => setIs24h(e.target.checked)}
-                            disabled={submitting}
-                        />{' '}
-                        {t('account.provider.form.fields.is24h', 'Disponible las 24 horas')}
-                    </label>
-                </div>
+                <Checkbox
+                    id="htf-checkbox-24h"
+                    label={t('account.provider.form.fields.is24h', 'Disponible las 24 horas')}
+                    checked={is24h}
+                    onChange={(e) => setIs24h(e.target.checked)}
+                    disabled={submitting}
+                />
                 {!is24h && (
                     <div className={styles.field}>
                         <label
@@ -290,10 +276,10 @@ export function HostTradeEditForm({ locale, trade: initialTrade }: HostTradeEdit
                         >
                             {t('account.provider.form.fields.scheduleText', 'Horario de atención')}
                         </label>
-                        <input
+                        <textarea
                             id="htf-scheduleText"
-                            type="text"
-                            className={styles.input}
+                            rows={2}
+                            className={styles.textarea}
                             value={scheduleText}
                             onChange={(e) => setScheduleText(e.target.value)}
                             disabled={submitting}
@@ -325,18 +311,22 @@ export function HostTradeEditForm({ locale, trade: initialTrade }: HostTradeEdit
                             'Beneficio publicado actualmente'
                         )}
                     </span>
-                    <p className={styles.liveBoxText}>
-                        {currentTrade.benefitType
-                            ? t(
-                                  `alliance-leads.form.benefitTypeOptions.${currentTrade.benefitType}`,
-                                  currentTrade.benefitType
-                              )
-                            : t(
-                                  'account.provider.form.noBenefit',
-                                  'Sin beneficio estructurado cargado'
-                              )}
-                        {currentTrade.benefitValue == null ? '' : ` — ${currentTrade.benefitValue}`}
-                    </p>
+                    {(currentTrade.benefitType || !currentTrade.benefit) && (
+                        <p className={styles.liveBoxText}>
+                            {currentTrade.benefitType
+                                ? t(
+                                      `alliance-leads.form.benefitTypeOptions.${currentTrade.benefitType}`,
+                                      currentTrade.benefitType
+                                  )
+                                : t(
+                                      'account.provider.form.noBenefit',
+                                      'Todavía no hay un beneficio publicado'
+                                  )}
+                            {currentTrade.benefitValue == null
+                                ? ''
+                                : ` — ${currentTrade.benefitValue}`}
+                        </p>
+                    )}
                     {currentTrade.benefit && (
                         <p className={styles.liveBoxText}>{currentTrade.benefit}</p>
                     )}
@@ -358,7 +348,7 @@ export function HostTradeEditForm({ locale, trade: initialTrade }: HostTradeEdit
                                   )
                                 : t(
                                       'account.provider.form.noBenefit',
-                                      'Sin beneficio estructurado cargado'
+                                      'Todavía no hay un beneficio publicado'
                                   )}
                             {currentTrade.pendingBenefitValue == null
                                 ? ''
@@ -372,19 +362,16 @@ export function HostTradeEditForm({ locale, trade: initialTrade }: HostTradeEdit
                     </div>
                 )}
 
-                <div className={styles.field}>
-                    <label
-                        className={styles.label}
-                        htmlFor="htf-benefitType"
-                    >
-                        {t(
-                            'alliance-leads.form.fields.benefitType',
-                            'Beneficio para los anfitriones'
-                        )}
-                    </label>
-                    <select
+                <Field
+                    locale={locale}
+                    id="htf-benefitType"
+                    label={t(
+                        'alliance-leads.form.fields.benefitType',
+                        'Beneficio para los anfitriones'
+                    )}
+                >
+                    <Select
                         id="htf-benefitType"
-                        className={styles.select}
                         value={benefitType}
                         onChange={(e) => setBenefitType(e.target.value)}
                         disabled={submitting}
@@ -403,8 +390,8 @@ export function HostTradeEditForm({ locale, trade: initialTrade }: HostTradeEdit
                                 {t(`alliance-leads.form.benefitTypeOptions.${value}`, value)}
                             </option>
                         ))}
-                    </select>
-                </div>
+                    </Select>
+                </Field>
 
                 {benefitValueApplicable && (
                     <div className={styles.field}>

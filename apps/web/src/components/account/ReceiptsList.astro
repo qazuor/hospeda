@@ -1,0 +1,85 @@
+---
+/**
+ * @file ReceiptsList.astro
+ * @description The owner's payment receipts, the body of the «Recibos» tab of Mi suscripción
+ * (a kit `Section`, HOS-2698; moved off the «Plan» tab by HOS-2713). Each row leads with date and
+ * amount, in words (HOS-2694), keeps the receipt number and concept as secondary text and has two
+ * actions: «Ver» opens the PDF in a new browser tab (a link to the same-origin receipt page) and
+ * «Descargar» saves it without leaving the page (a small island). An empty list says so; a
+ * failed read is an error with a retry, never «you have nothing» (HOS-2421).
+ */
+import type { OwnReceipt } from '@repo/schemas';
+import { EmptyState, LinkButton, Section } from '@/components/account/ui';
+import { PageLoadError } from '@/components/account/PageLoadError.client';
+import { ReceiptDownloadButton } from '@/components/account/receipts/ReceiptDownloadButton.client';
+import { buildReceiptPdfUrl } from '@/lib/account/receipt-links';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { formatNoticeInstant } from '@/lib/listing/listing-notices';
+import styles from './ReceiptsList.module.css';
+
+interface Props {
+    readonly locale: SupportedLocale;
+    /** The owner's receipts, or `null` when the read failed. */
+    readonly receipts: readonly OwnReceipt[] | null;
+}
+const { locale, receipts } = Astro.props;
+const { t } = createTranslations(locale);
+
+// Dates in words («16 de noviembre de 2026»), the page-wide long-date helper (HOS-2694).
+const dateOf = (iso: string) => formatNoticeInstant({ iso, locale }) ?? '';
+const amountOf = (receipt: OwnReceipt) =>
+    receipt.amountMinor === null || receipt.currency === null
+        ? null
+        : new Intl.NumberFormat(locale === 'pt' ? 'pt-BR' : locale === 'en' ? 'en-US' : 'es-AR', {
+              style: 'currency',
+              currency: receipt.currency
+          }).format(receipt.amountMinor / 100);
+---
+<div data-testid="receipts-list">
+<Section title={t('account.subscription.receipts.title')} helpId="section:suscripcion.recibos">
+    {receipts === null && (
+        <div data-testid="receipts-load-error">
+            <PageLoadError client:load locale={locale} title={t('account.subscription.receipts.loadError')} helpId="section:suscripcion.recibos" />
+        </div>
+    )}
+    {receipts !== null && receipts.length === 0 && (
+        <div data-testid="receipts-empty">
+            <EmptyState
+                variant="compact"
+                title={t('account.subscription.receipts.emptyTitle')}
+                description={t('account.subscription.receipts.emptyDescription')}
+            />
+        </div>
+    )}
+    {receipts !== null && receipts.length > 0 && (
+        <ul class={styles.list}>
+            {receipts.map((receipt) => (
+                <li class={styles.item} data-testid="receipt-row">
+                    <div class={styles.text}>
+                        <span class={styles.number} data-testid="receipt-primary">
+                            {[dateOf(receipt.issuedAt), amountOf(receipt)].filter(Boolean).join(' · ')}
+                        </span>
+                        <span class={styles.line} data-testid="receipt-secondary">
+                            {[
+                                t('account.subscription.receipts.number', undefined, { number: receipt.receiptNumber }),
+                                receipt.conceptName ?? t(receipt.conceptKind === 'ADDON' ? 'account.subscription.receipts.kindAddon' : 'account.subscription.receipts.kindPlan')
+                            ].filter(Boolean).join(' · ')}
+                        </span>
+                    </div>
+                    <div class={styles.actions}>
+                        <LinkButton
+                            href={buildReceiptPdfUrl({ locale, receiptId: receipt.id })}
+                            external
+                            locale={locale}
+                            variant="secondary"
+                            aria-label={`${t('account.subscription.receipts.viewLabel', undefined, { number: receipt.receiptNumber })} ${t('account.ui.opensInNewTab')}`}
+                            data-testid="receipt-view"
+                        >{t('account.subscription.receipts.view')}</LinkButton>
+                        <ReceiptDownloadButton client:idle receiptId={receipt.id} receiptNumber={receipt.receiptNumber} locale={locale} />
+                    </div>
+                </li>
+            ))}
+        </ul>
+    )}
+</Section>
+</div>

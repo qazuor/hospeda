@@ -31,7 +31,9 @@ describe('ListingNotices.astro — renders the read, decides nothing', () => {
         expect(SOURCE).toContain(
             'const views = buildListingNoticeViews({ locale, t, tPlural, item });'
         );
-        expect(SOURCE).toContain('{view.title}');
+        expect(SOURCE).toContain('title={view.title}');
+        expect(SOURCE).toContain('tone={KIT_TONE[view.tone]}');
+        expect(SOURCE).toContain('<Alert locale={locale}');
         expect(SOURCE).toContain('view.lines.map((line)');
         expect(SOURCE).toContain('data-notice-kind={view.kind}');
     });
@@ -55,6 +57,16 @@ describe('ListingNotices.astro — renders the read, decides nothing', () => {
     });
 });
 
+describe('TEST:B13b:1 AC:B13b:1 — el aviso de moderación nombra los destaques recurrentes que se siguen cobrando y ofrece la baja', () => {
+    it('renders each name and the withdrawal destination from the builder', () => {
+        expect(SOURCE).toContain('view.recurringAddons?.map((name)');
+        expect(SOURCE).toContain('data-testid="listing-notice-recurring-addon"');
+        expect(SOURCE).toContain('view.withdrawHref &&');
+        expect(SOURCE).toContain('data-testid="listing-notice-withdraw-link"');
+        expect(SOURCE).toContain('href={view.withdrawHref}');
+    });
+});
+
 describe('mi-cuenta/comercio — the notices of each venue or experience listing', () => {
     it('reads the notices once per listed vertical through the wrapper', () => {
         expect(COMERCIO_PAGE).toContain(
@@ -71,8 +83,8 @@ describe('mi-cuenta/comercio — the notices of each venue or experience listing
 
     it('mounts the notices on each listing with its own entry', () => {
         expect(COMERCIO_PAGE).toContain(
-            'item={noticesByVertical.get(listing.vertical)?.byListingId.get(listing.id)}'
+            'notices={noticesByVertical.get(listing.vertical)?.byListingId.get(listing.id)}'
         );
-        expect(COMERCIO_PAGE).toContain('vertical={listing.vertical}');
+        expect(COMERCIO_PAGE).toContain('<OwnerListingCard listing={listing}');
     });
 });

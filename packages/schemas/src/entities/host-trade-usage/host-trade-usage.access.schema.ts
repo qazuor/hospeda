@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HostTradeIdSchema } from '../../common/id.schema.js';
 import { HostTradeCategoryEnumSchema } from '../../enums/host-trade-category.schema.js';
+import { HostTradeCategoryRefSchema } from '../host-trade-category/host-trade-category.access.schema.js';
 import { HostTradeBenefitUsageSchema } from './host-trade-usage.schema.js';
 
 /**
@@ -52,9 +53,28 @@ export const HostTradeBenefitUsageProtectedSchema = HostTradeBenefitUsageSchema.
 export type HostTradeBenefitUsageProtected = z.infer<typeof HostTradeBenefitUsageProtectedSchema>;
 
 /**
+ * A usage as the PROVIDER's own screens read it (HOS-2376): the protected row
+ * plus the display name of the host it concerns.
+ *
+ * Without it a provider facing a host-declared row cannot tell which host to
+ * confirm or reject. ONLY the display name travels (the same label the
+ * linked-hosts selector shows): no e-mail and no id beyond the `hostUserId`
+ * the row already carries. Nullable and defaulted for the same reason as
+ * `hostTrade`: one unresolved name must not 500 the whole page.
+ */
+export const HostTradeBenefitUsageWithHostNameSchema = HostTradeBenefitUsageProtectedSchema.extend({
+    hostDisplayName: z.string().min(1).nullable().default(null)
+});
+
+/** Inferred type for {@link HostTradeBenefitUsageWithHostNameSchema}. */
+export type HostTradeBenefitUsageWithHostName = z.infer<
+    typeof HostTradeBenefitUsageWithHostNameSchema
+>;
+
+/**
  * The provider's identity, as a host's own usage rows carry it.
  *
- * Four fields and no more: enough to name the provider, link to its QR landing
+ * Four fields plus the category refs (HOS-919), and no more: enough to name the provider, link to its QR landing
  * page and label its trade. Everything else about a listing — the benefit text,
  * the contact, the counters — belongs to the directory read, and duplicating it
  * onto every usage row would make the two drift.
@@ -63,7 +83,14 @@ export const HostTradeUsageProviderRefSchema = z.object({
     id: HostTradeIdSchema,
     slug: z.string().min(1),
     name: z.string().min(1),
-    category: HostTradeCategoryEnumSchema
+    /**
+     * Legacy single category.
+     *
+     * @deprecated HOS-919, removed in the N+1 contract PR (T-054). Use `categories`.
+     */
+    category: HostTradeCategoryEnumSchema.nullish(),
+    /** Catalog categories of the provider (HOS-919), in catalog order. */
+    categories: z.array(HostTradeCategoryRefSchema).default([])
 });
 
 /** Inferred type for {@link HostTradeUsageProviderRefSchema}. */

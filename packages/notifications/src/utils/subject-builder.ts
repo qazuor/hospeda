@@ -66,18 +66,6 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     [NotificationType.AI_COST_THRESHOLD_ALERT]:
         '[Admin] Alerta de costo IA — {thresholdPct}% del presupuesto ({scope})',
 
-    // Soft-cancel confirmation (SPEC-147)
-    [NotificationType.SUBSCRIPTION_CANCEL_CONFIRMED]:
-        'Cancellation confirmed — {planName} access until {accessUntil}',
-
-    // D3 access-ending reminder (SPEC-147 T-010)
-    [NotificationType.SUBSCRIPTION_ACCESS_ENDING_SOON]:
-        'Your {planName} access ends in {daysRemaining} days — act now to keep it',
-
-    // Plan retirement notification (SPEC-148)
-    [NotificationType.PLAN_BEING_RETIRED]:
-        'Important: {planName} is being retired — your access continues until {accessUntil}',
-
     // Alliance claim invitation (HOS-278 §6.2)
     [NotificationType.ALLIANCE_CLAIM_INVITE]:
         '¿Postulaste a {programLabel} en Hospeda? Confirmanos que fuiste vos',
@@ -130,8 +118,51 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     [NotificationType.PLAN_PRICE_CHANGE_NOTICE]:
         'Aviso previo: el precio de tu plan {planName} aumentará desde el {effectiveDate}',
     // HOS-2101: the only localised email; the payload carries the built subject.
-    [NotificationType.AI_QUESTIONS_WEEKLY_DIGEST]: '{digestSubject}'
+    [NotificationType.AI_QUESTIONS_WEEKLY_DIGEST]: '{digestSubject}',
+    // HOS-2192: localised in the template; the payload carries the built subject.
+    [NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED]: '{decisionSubject}',
+    [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: '{decisionSubject}',
+    // HOS-2589: localised in the template; the payload carries the built subject.
+    [NotificationType.VIP_PROMOTIONS_WEEKLY_DIGEST]: '{digestSubject}',
+    [NotificationType.VIP_PROMOTIONS_PAUSED]: '{pausedSubject}',
+    // HOS-2674: two variants (80 and 100) chosen by `buildAiQuotaThresholdSubject`,
+    // which the outbox renderer calls. This entry is the generic line a caller that
+    // has no threshold would get; it must not carry a placeholder, because the
+    // payload (outbox) has no field a placeholder could read.
+    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: 'Tus consultas de IA del mes'
 };
+
+/** What the owner calls each listing vertical in the quota subject, lowercase. */
+const AI_QUOTA_VERTICAL_WORDS: Readonly<Record<string, string>> = {
+    accommodation: 'alojamiento',
+    venue: 'local',
+    experience: 'experiencia'
+};
+
+/**
+ * Subject of the AI chat quota threshold mail, one line per threshold.
+ *
+ * @param input.threshold - 80 (nearly used up) or 100 (used up)
+ * @param input.vertical - Literal vertical value; an unknown one falls back to «ficha»
+ * @returns The Spanish subject line, never carrying template syntax
+ *
+ * @example
+ * ```ts
+ * buildAiQuotaThresholdSubject({ threshold: 80, vertical: 'venue' })
+ * // => "Tu local ya usó el 80% de sus consultas de IA del mes"
+ * ```
+ */
+export function buildAiQuotaThresholdSubject(input: {
+    readonly threshold: 80 | 100;
+    readonly vertical: string;
+}): string {
+    const word = Object.hasOwn(AI_QUOTA_VERTICAL_WORDS, input.vertical)
+        ? AI_QUOTA_VERTICAL_WORDS[input.vertical]
+        : 'ficha';
+    return input.threshold === 100
+        ? `Tu ${word} agotó sus consultas de IA del mes`
+        : `Tu ${word} ya usó el 80% de sus consultas de IA del mes`;
+}
 
 /**
  * An alternative subject, used when one variable resolved and skipped when it

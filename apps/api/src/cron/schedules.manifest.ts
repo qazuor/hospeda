@@ -36,6 +36,11 @@ export interface CronScheduleEntry {
     readonly schedule: string;
     /** Human-readable summary used in admin dashboards and audit reports. */
     readonly description: string;
+    /**
+     * `false`: the job exists and can be triggered by hand, but the scheduler does not tick it.
+     * Defaults to `true`. Must match the job definition (checked by the manifest sync test).
+     */
+    readonly scheduled?: boolean;
 }
 
 /**
@@ -98,6 +103,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Recover unanswered subscription creations and cancel duplicates (HOS-1610, AC:B11:23).'
     },
     {
+        name: 'billing-deferred-cancellation-retry',
+        displayName: 'Reintento de cancelaciones diferidas por el aviso',
+        category: 'billing',
+        schedule: '4-59/5 * * * *',
+        description:
+            'Retry, minutes after their before-cancel notice is sent, the provider cancellations our transitions deferred with NOTICE_PENDING (HOS-1955, AC:B11:6).'
+    },
+    {
         name: 'alerts-digest',
         displayName: 'Digest de alertas y ofertas',
         category: 'notifications',
@@ -138,6 +151,41 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Fail pending payments whose provider collection window closed without collection, re-read by id (HOS-1709, AC:B5:5).'
     },
     {
+        name: 'manual-installment-open',
+        displayName: 'Apertura de cuotas de pago manual',
+        category: 'billing',
+        schedule: '13 * * * *',
+        description: 'Open due manual installments and apply S4 (HOS-1541, AC:B5:13, MP5).'
+    },
+    {
+        name: 'manual-grace-expiry',
+        displayName: 'Vencimiento del grace manual',
+        category: 'billing',
+        schedule: '43 * * * *',
+        description: 'Suspend expired unpaid manual graces (HOS-1542, AC:B5:17, MP3).'
+    },
+    {
+        name: 'subscription-pause-end',
+        displayName: 'Fin de pausas de suscripción',
+        category: 'billing',
+        schedule: '47 * * * *',
+        description: 'Resume due principal pauses (HOS-1573, AC:B8b:3).'
+    },
+    {
+        name: 'subscription-scheduled-change',
+        displayName: 'Aplicación de cambios programados',
+        category: 'billing',
+        schedule: '53 * * * *',
+        description: 'Apply due scheduled subscription changes (HOS-1577, AC:B8b:15).'
+    },
+    {
+        name: 'subscription-succession-reevaluation',
+        displayName: 'Reevaluación de sucesiones',
+        category: 'billing',
+        schedule: '33 * * * *',
+        description: 'Retry succession predecessor cancellation and deferred courtesy (HOS-1579).'
+    },
+    {
         name: 'subscription-service-end',
         displayName: 'Fin de servicio de bajas programadas',
         category: 'billing',
@@ -159,7 +207,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'billing',
         schedule: '0 9 * * *',
         description:
-            'Enqueue the renewal notice at 5 and 1 days before the next charge (HOS-1622, AC:B13a:13).'
+            'Enqueue the renewal notice at the PLAZO:13 offsets before the next charge (HOS-1622, AC:B13a:13), and the access-ending reminder at the largest PLAZO:13 offset before a scheduled cancellation ends (HOS-2580).'
+    },
+    {
+        name: 'plan-migration-notice',
+        displayName: 'Avisos de migración de plan',
+        category: 'billing',
+        schedule: '17 9 * * *',
+        description: 'Enqueue due retirement migration reminders for each customer (HOS-1613).'
+    },
+    {
+        name: 'plan-migration-application',
+        displayName: 'Aplicación de migraciones de plan',
+        category: 'billing',
+        schedule: '28 * * * *',
+        description:
+            'Run S37 on due retirement migration rows seven days before their application date (HOS-1614, AC:B12:4-5).'
     },
     {
         name: 'billing-reconciliation-summary',
@@ -221,6 +284,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description: 'Purge expired guest conversation access tokens.'
     },
     {
+        name: 'unverified-inquiry-cleanup',
+        displayName: 'Limpieza de consultas anónimas sin verificar',
+        category: 'system',
+        schedule: '15 3 * * *',
+        description:
+            'Hard-delete anonymous inquiries still in PENDING_VERIFICATION after 7 days (HOS-2571).'
+    },
+    {
         name: 'conversation-token-reminder',
         displayName: 'Recordatorio de tokens de chat',
         category: 'notifications',
@@ -259,6 +330,30 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete AI chat questions and answers older than 12 months, then the chat conversations left empty (HOS-2101 owner retention decision).'
     },
     {
+        name: 'mcp-audit-retention',
+        displayName: 'Purga del historial de asistentes de IA',
+        category: 'system',
+        schedule: '20 4 * * *',
+        description:
+            'Hard-delete mcp.tool.call audit rows older than 12 months; every other audit and security row is untouched (HOS-2335 D-13 owner retention decision).'
+    },
+    {
+        name: 'session-recording-retention',
+        displayName: 'Purga de grabaciones de sesion de Umami',
+        category: 'system',
+        schedule: '25 4 * * *',
+        description:
+            'Delete Umami session replays and heatmap events older than the configured retention (14, 30 or 60 days), even while recording is switched off (HOS-2347 owner retention decision).'
+    },
+    {
+        name: 'venue-events-past-cleanup',
+        displayName: 'Limpieza de eventos pasados de locales',
+        category: 'system',
+        schedule: '15 4 * * *',
+        description:
+            'Hard-delete one-off venue agenda events whose end passed more than 60 days ago; weekly events are never touched (HOS-2254).'
+    },
+    {
         name: 'ai-questions-weekly-digest',
         displayName: 'Resumen semanal de preguntas sin responder',
         category: 'notifications',
@@ -267,12 +362,28 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             "Email each listing owner the week's AI chat questions their listings could not answer, with a link to the listing's AI questions tab; skips empty weeks and opted-out owners (HOS-2101)."
     },
     {
+        name: 'vip-promotions-weekly-digest',
+        displayName: 'Resumen semanal de promociones para VIP',
+        category: 'notifications',
+        schedule: '0 10 * * 1',
+        description:
+            "Email each VIP tourist the previous week's newly activated promotions (both audiences), with a link to /{lang}/promociones/; skips empty weeks and opted-out tourists (HOS-2589)."
+    },
+    {
+        name: 'vip-only-promotions-pause',
+        displayName: 'Pausa de promociones Solo VIP sin plan',
+        category: 'notifications',
+        schedule: '20 * * * *',
+        description:
+            'Pause the «Solo VIP» promotions of owners whose plan no longer grants vip_only_promotions (never deleted nor converted) and email the owner once per pause (HOS-2589 D-8).'
+    },
+    {
         name: 'entity-views-purge',
         displayName: 'Purga de vistas de entidades',
         category: 'system',
         schedule: '30 3 * * *',
         description:
-            'Hard-delete entity_views and partner_logo_clicks telemetry rows older than 95 days (30d analytics window + 65d buffer, GDPR-lite data minimisation, SPEC-159 T-011 / HOS-1063 A-3).'
+            'Hard-delete entity_views, partner_logo_clicks and entity_interactions telemetry rows older than 120 days (90d widest panel window + 30d buffer, GDPR-lite data minimisation, SPEC-159 T-011 / HOS-1063 A-3 / HOS-2256).'
     },
     {
         name: 'exchange-rate-fetch',
@@ -287,7 +398,7 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'system',
         schedule: '10 4 * * *',
         description:
-            'Aggregate entity_views and partner_logo_clicks into their monthly rollups before the 95-day purge deletes them. Runs daily and rewrites the previous month plus the current month-to-date, so a single missed run cannot leave a permanent hole (HOS-1063 A-6).'
+            'Aggregate entity_views, partner_logo_clicks and entity_interactions into their monthly rollups before the 120-day purge deletes them. Runs daily and rewrites the previous month plus the current month-to-date, so a single missed run cannot leave a permanent hole (HOS-1063 A-6).'
     },
     {
         name: 'destination-weather-fetch',
@@ -378,6 +489,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'billing',
         schedule: '30 3 * * *',
         description: 'Purge provider delivery log entries beyond the retention window.'
+    },
+    {
+        name: 'provider-watch-battery',
+        displayName: 'Batería de vigilancia del proveedor',
+        category: 'billing',
+        schedule: '17 7 * * *',
+        description:
+            'Repeat the provider measurements, compare values and response shapes and mail the administrator what changed. Runs daily in both accounts (sandbox on staging, production on prod, which needs the month authorization) and moves no money; manual on either (HOS-1512, AC:B1:15).'
     },
     {
         name: 'social-publish-dispatch',

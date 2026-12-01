@@ -28,8 +28,8 @@ const mockTrackEvent = vi.fn();
  * in, and the resulting failure would surface as a passing test that executed
  * nothing.
  */
-vi.mock('@/lib/analytics/posthog-client', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@/lib/analytics/posthog-client')>()),
+vi.mock('@/lib/analytics/umami-client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/analytics/umami-client')>()),
     trackEvent: (...args: unknown[]) => mockTrackEvent(...args)
 }));
 
@@ -1003,6 +1003,69 @@ describe('useSearchChat', () => {
         expect(result.current.errorStatus).toBe(429);
         expect(result.current.error).toBe('Too many requests');
         expect(result.current.isStreaming).toBe(false);
+    });
+
+    // ── errorCode (HOS-2674) ──────────────────────────────────────────────────
+
+    it('exposes the SSE error code and clears it on the next turn', async () => {
+        // Arrange: first turn is refused for the monthly quota, second one is fine.
+        mockStreamSearchChat.mockImplementationOnce(async function (p: {
+            onEvent: (e: SearchChatSseEvent) => void;
+        }) {
+            p.onEvent({ type: 'error', code: 'LIMIT_REACHED', message: 'Limit reached' });
+        });
+        mockStreamSearchChat.mockImplementationOnce(async function (p: {
+            onEvent: (e: SearchChatSseEvent) => void;
+        }) {
+            p.onEvent({ type: 'token', delta: 'Hola' });
+        });
+        const { result } = renderHook(() => useSearchChat(baseParams));
+
+        // Act + Assert
+        await act(async () => {
+            result.current.send('una');
+        });
+        expect(result.current.errorCode).toBe('LIMIT_REACHED');
+        await act(async () => {
+            result.current.send('otra');
+        });
+        expect(result.current.errorCode).toBeNull();
+    });
+
+    it('exposes the code carried by a pre-stream stream_error (HOS-2674)', async () => {
+        mockStreamSearchChat.mockImplementationOnce(async function (p: {
+            onEvent: (e: SearchChatSseEvent) => void;
+        }) {
+            p.onEvent({
+                type: 'stream_error',
+                error: new Error('Limit reached'),
+                status: 403,
+                code: 'LIMIT_REACHED'
+            });
+        });
+        const { result } = renderHook(() => useSearchChat(baseParams));
+
+        await act(async () => {
+            result.current.send('una');
+        });
+
+        expect(result.current.errorCode).toBe('LIMIT_REACHED');
+    });
+
+    it('keeps errorCode null for a transport failure', async () => {
+        mockStreamSearchChat.mockImplementation(async function (p: {
+            onEvent: (e: SearchChatSseEvent) => void;
+        }) {
+            p.onEvent({ type: 'stream_error', status: 503, error: new Error('down') });
+        });
+        const { result } = renderHook(() => useSearchChat(baseParams));
+
+        await act(async () => {
+            result.current.send('algo');
+        });
+
+        expect(result.current.errorCode).toBeNull();
+        expect(result.current.errorStatus).toBe(503);
     });
 
     // ── abort preserves the partial reply (SPEC-265 C1) ───────────────────────

@@ -14,10 +14,14 @@ import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sin
 import type { CoverageNotices } from '../payment/payment-ports';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
 import { activatePendingWithSignupNotice } from './activate-pending-with-signup-notice.js';
-import { afterSubscriptionActivated } from './after-activation-commit.js';
+import {
+    type AfterSubscriptionActivatedPorts,
+    afterSubscriptionActivated
+} from './after-activation-commit.js';
 import type { TouristVipInheritancePort } from './cancel-inherited-tourist-vip.service';
 import type { ComplementPolicyPorts } from './complement-ports.js';
 import { exitGraceOnCreditedPayment } from './exit-grace.service';
+import { providerNextChargeDate } from './provider-next-charge-date.js';
 import { reactivateSuspendedOnCreditedPayment } from './reactivate-suspended.service';
 import { enqueueSignupIncompleteNotice } from './signup-incomplete-notice.ts';
 import type { BeforeCancelNotice } from './start-subscription.service';
@@ -35,6 +39,7 @@ export interface ExpireAuthorizationWindowsPorts {
     readonly coverageNotices?: CoverageNotices;
     readonly billingFacts?: BillingFactSink;
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
+    readonly successionSettler?: AfterSubscriptionActivatedPorts['successionSettler'];
     /**
      * S18's interface (B8b), handed to S2 for branch 1 (AC:B7:25): when the
      * activated successor's predecessor holds an S19 retention. Defaults to
@@ -69,14 +74,20 @@ export interface ActivateCreditedPendingSummary {
 
 async function activatePendingRow(
     subscription: (typeof subscriptions)['$inferSelect'],
-    ports: ExpireAuthorizationWindowsPorts
+    ports: ExpireAuthorizationWindowsPorts,
+    providerNextChargeAt: string | null
 ): Promise<{
     readonly activated: boolean;
     readonly skipped: boolean;
     readonly touristVipCancelled: number;
 }> {
     const wrote = await activatePendingWithSignupNotice(
-        { subscriptionId: subscription.id, now: ports.clock.now() },
+        {
+            subscriptionId: subscription.id,
+            now: ports.clock.now(),
+            nextChargeAt: providerNextChargeDate({ nextChargeAt: providerNextChargeAt })
+                .nextChargeAt
+        },
         { successionCloser: ports.successionCloser }
     );
     if (!wrote) return { activated: false, skipped: true, touristVipCancelled: 0 };
@@ -116,7 +127,7 @@ export async function activateCreditedPendingAuthorizations(
                 notActive++;
                 continue;
             }
-            const result = await activatePendingRow(row.subscription, ports);
+            const result = await activatePendingRow(row.subscription, ports, snapshot.nextChargeAt);
             if (result.activated) activated++;
             if (result.skipped) skipped++;
             touristVipCancelled += result.touristVipCancelled;
@@ -147,9 +158,17 @@ export async function activateCreditedPendingAuthorizations(
  * @param ports - S3's ports
  * @returns How many retained payments were handed to S5/S7
  */
-async function reevaluateRetainedPayments(
+export async function reevaluateRetainedPayments(
     input: { readonly predecessorId: string },
-    ports: ExpireAuthorizationWindowsPorts
+    ports: Pick<
+        ExpireAuthorizationWindowsPorts,
+        | 'provider'
+        | 'clock'
+        | 'billingFacts'
+        | 'coverageNotices'
+        | 'scheduledChangeApplier'
+        | 'complements'
+    >
 ): Promise<number> {
     const { predecessorId } = input;
     let retentions: Awaited<ReturnType<typeof findOpenRetentionsBySubscription>>;
@@ -260,7 +279,11 @@ export async function expireAuthorizationWindows(
                 const { snapshot } = assertFreshForAct({ read, act });
 
                 if (snapshot.status === 'active') {
-                    const result = await activatePendingRow(subscription, ports);
+                    const result = await activatePendingRow(
+                        subscription,
+                        ports,
+                        snapshot.nextChargeAt
+                    );
                     if (result.activated) activated++;
                     if (result.skipped) skipped++;
                     touristVipCancelled += result.touristVipCancelled;

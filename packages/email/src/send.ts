@@ -1,7 +1,10 @@
-import { render } from '@react-email/render';
 import { createLogger } from '@repo/logger';
 import type { ReactElement } from 'react';
+import type { EmailAttribution } from './attribution.js';
 import type { EmailClient } from './client.js';
+import { renderEmailBodies } from './render.js';
+import { buildEmailTemplateTag } from './template-tag.js';
+import type { EmailLayoutContextValue } from './templates/email-layout-context.js';
 
 const logger = createLogger('email');
 
@@ -52,6 +55,19 @@ export interface SendEmailInput {
      * rendered to HTML at send time.
      */
     readonly react: ReactElement;
+
+    /**
+     * Who the email is attributed to: UTMs on links to our web domain
+     * (HOS-2359). Transactional sends pass their email catalog key
+     * (`auth.reset-password`, `conversation.<id>`, ...).
+     */
+    readonly attribution: EmailAttribution;
+
+    /**
+     * Per-send data for the user layout (HOS-2565 PR-4): illustration, related help
+     * articles and the recipient's verticals. Omitted: an empty context.
+     */
+    readonly layout?: EmailLayoutContextValue;
 
     /**
      * Sender email address. Must be on a domain authenticated in the email
@@ -115,7 +131,8 @@ export interface SendEmailResult {
  *   client,
  *   to: 'user@example.com',
  *   subject: 'Verify your email',
- *   react: VerifyEmailTemplate({ name, verificationUrl })
+ *   react: VerifyEmailTemplate({ name, verificationUrl }),
+ *   attribution: { medium: 'transactional', templateKey: 'auth.verify-email' }
  * });
  *
  * if (!result.success) {
@@ -129,17 +146,22 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         to,
         subject,
         react,
+        attribution,
+        layout,
         fromEmail = DEFAULT_FROM_EMAIL,
         fromName = DEFAULT_FROM_NAME,
         replyTo
     } = input;
 
     try {
-        const htmlContent = await render(react);
         // HOS-2107: send a text/plain alternative rendered from the same component.
         // HTML-only mail is flagged by spam filters (MIME_HTML_ONLY) and is
         // unreadable in text clients; Brevo takes the plain part as `textContent`.
-        const textContent = await render(react, { plainText: true });
+        const { html: htmlContent, text: textContent } = await renderEmailBodies({
+            react,
+            attribution,
+            ...(layout ? { layout } : {})
+        });
 
         const recipients = (Array.isArray(to) ? to : [to]).map((email) => ({ email }));
 
@@ -152,6 +174,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         };
         if (replyTo) {
             body.replyTo = { email: replyTo };
+        }
+        // HOS-2583: Brevo echoes the tags in its `opened` webhook, which is how an open is
+        // attributed to a template. `attribution` is required, so no caller can omit the key.
+        if (attribution.medium === 'transactional') {
+            body.tags = [buildEmailTemplateTag({ templateKey: attribution.templateKey })];
         }
 
         const response = await fetch(`${client.baseUrl}/smtp/email`, {

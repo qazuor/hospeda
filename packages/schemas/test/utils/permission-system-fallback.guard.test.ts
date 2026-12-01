@@ -10,7 +10,8 @@
  * becomes near-impossible to find.
  *
  * Making the fallback throw was considered and rejected on evidence: 101 of the
- * 712 permissions rely on it TODAY, and they are not mistakes. Whole live
+ * 712 permissions relied on it when this guard landed (104 of 691 at the HOS-2349
+ * recount, 2026-11-18), and they are not mistakes. Whole live
  * families sit there — `AMENITY_*`, `FEATURE_*`, `TAG_*`, `AD_SLOT_*`,
  * `AD_MEDIA_ASSET_*`, `PRICING_TIER_*` — and giving each one a
  * category is a taxonomy decision about how the permissions screen should read,
@@ -60,6 +61,7 @@ const KNOWN_SYSTEM_FALLBACK_KEYS: readonly string[] = [
     'AD_SLOT_STATUS_MANAGE',
     'AD_SLOT_UPDATE',
     'AD_SLOT_VIEW',
+    'AI_CONVERSATION_VIEW_ANY',
     'AI_SETTINGS_MANAGE',
     'AMENITY_CREATE',
     'AMENITY_DELETE',
@@ -67,6 +69,7 @@ const KNOWN_SYSTEM_FALLBACK_KEYS: readonly string[] = [
     'AMENITY_LIFECYCLE_CHANGE',
     'AMENITY_UPDATE',
     'AMENITY_VIEW',
+    'ANALYTICS_SESSION_RECORDING_MANAGE',
     'ANALYTICS_VIEW',
     'AUDIT_LOG_VIEW',
     'DASHBOARD_BASE_VIEW',
@@ -86,6 +89,7 @@ const KNOWN_SYSTEM_FALLBACK_KEYS: readonly string[] = [
     'HOST_CONTACT_VIEW',
     'HOST_MESSAGE_SEND',
     'LISTING_FOREIGN_CONTENT_EDIT',
+    'LISTING_LOCATION_EXCEPTION_MANAGE',
     'LISTING_MODERATE',
     'LISTING_PURGE_ON_REQUEST',
     'LOGS_VIEW_ALL',
@@ -95,6 +99,9 @@ const KNOWN_SYSTEM_FALLBACK_KEYS: readonly string[] = [
     'MANAGE_PRODUCTS',
     'MANAGE_PURCHASES',
     'MANAGE_USERS',
+    // HOS-2349 (D-15): deliberate. The admin assistant log is a platform read
+    // next to AUDIT_LOG_VIEW and AI_CONVERSATION_VIEW_ANY, both filed here too.
+    'MCP_ACTIVITY_VIEW',
     'MULTILANGUAGE_CONTENT_EDIT',
     'PRICING_TIER_CREATE',
     'PRICING_TIER_DELETE',

@@ -61,9 +61,12 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'accommodations.amenityNames',
     'accommodations.comparison',
     'accommodations.detail',
+    'accommodations.entity',
     'accommodations.featureCategories',
     'accommodations.featureNames',
     'accommodations.types',
+    'api.whatsapp',
+    'account.aiAssistants',
     'account.alerts',
     'account.alliances',
     'account.avatar',
@@ -74,8 +77,16 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // hub already named — see `discovery-doors.ts`.
     'account.doors',
     'account.editProfile',
-    'account.exclusiveDeals',
+    'account.editorFields',
+    'account.editorPresentation',
+    'account.editorTranslations',
     'account.favorites',
+    'account.help',
+    // HOS-2495 — the shared photo editor island (`host/editor/PhotoSection`)
+    // renders its cap breakdown and over-cap marks from these.
+    'account.listingPhotos',
+    // HOS-2413 — the account kit (`components/account/ui/`) renders these in islands.
+    'account.menu',
     'account.myContent',
     'account.nav',
     'account.newsletter',
@@ -83,16 +94,22 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-278 D3 — named by `PartnerEditForm.client.tsx`, the partner
     // self-service island. Sibling of `account.provider` below, which the
     // provider form needs for the same reason.
+    'account.ownerDashboard',
     'account.partner',
+    'account.partnerStats',
     'account.preferences',
     'account.profileCompletion',
     'account.provider',
     'account.recommendations',
+    'account.receivedReviews',
     'account.reviews',
     'account.searchHistory',
     'account.setPassword',
+    'account.sheet',
     'account.status',
     'account.subscription',
+    'account.title',
+    'account.ui',
     'account.welcomeTour',
     'account.whatsNewBadge',
     'account.whatsNewModal',
@@ -108,6 +125,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'aiSearch.lowConfidenceMessage',
     'aiSearch.nearbyDestinations',
     'aiSearch.panelTitle',
+    'aiSearch.quotaExhausted',
     'aiSearch.rateLimitError',
     'aiSearch.serviceError',
     'aiSearch.triggerLabel',
@@ -121,6 +139,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'auth-ui.signOut',
     'auth-ui.signUp',
     'auth-ui.userMenu',
+    // HOS-2184: OAuth consent island for AI assistant connections.
+    'auth.consent',
     'auth.forgotPassword',
     // HOS-959: the OAuth block moved out of both password forms into one
     // shared island above the tabs, so its labels left `auth.signIn`/
@@ -129,14 +149,36 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'auth.resetPassword',
     'auth.signIn',
     'auth.signUp',
+    'auth.verificationDelivery',
+    'error.forbidden',
     // HOS-959: the sign-in/sign-up tab strip.
     'auth.tabs',
     'auth.verifyEmail',
+    // HOS-2230 — the addon purchase island resolves the localized addon
+    // name and description (`billing.addon.<slug>.name|description`).
+    'billing.addon',
+    'billing.addonPurchase',
     'billing.checkout',
+    'billing.common',
+    // HOS-2713 — the plan-change offer island builds its plan cards with the pricing
+    // helpers (`billing-i18n.ts`): limit names (`comparison.limitLabel`), limit help and the
+    // per-audience entitlement overrides.
+    'billing.comparison',
+    'billing.entitlement',
+    'billing.entitlementByAudience',
     'billing.limit',
+    'billing.limitHelp',
     // HOS-1759 — the checkout island resolves the selected plan's localized
     // name through `billing/plan-name.ts`.
     'billing.plan',
+    // HOS-2713 — the plan-change offer's card lists (limit line, traveler-VIP group, «ver todo»,
+    // «este plan incluye») and the helper that reads `recommendedFor`.
+    'pricing.group',
+    'pricing.includesAll',
+    'pricing.limitLine',
+    'pricing.planStatus',
+    'pricing.recommendedFor',
+    'pricing.seeAll',
     // HOS-1491 — the subscribe button and the publish button's no-plans
     // rejection render these keys in the browser.
     'publish.noPlans',
@@ -144,6 +186,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-1977 — the publish button's LIMIT_REACHED rejection renders
     // these keys in the browser.
     'publish.limitReached',
+    // HOS-2632 — the same rejection also offers the catalog add-on that widens the cap.
+    'publish.capAddon',
     'blog.categories',
     'comments.form',
     'comments.thread',
@@ -177,35 +221,31 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'common.auth',
     'common.back',
     'common.cancel',
+    'common.card',
     'common.close',
     'common.confirmations',
-    'common.deleting',
     'common.enums',
     'common.form',
     'common.loading',
-    'common.modal',
-    'common.next',
-    'common.nextPage',
-    'common.noImage',
     'common.optional',
-    'common.pagination',
-    'common.prev',
-    'common.prevPage',
+    // HOS-2589 — the per-reader promotion islands (detail pages, /promociones/):
+    // visible and blurred cards, the VIP upsell dialog and the listing page copy.
+    'common.promotions',
+    // HOS-2589 — the retry button of the `/promociones/` island's error state.
+    'common.retry',
     // HOS-982 — `ListingQrSheet.client.tsx` (the printable QR sheet download,
     // shared by the three verticals) names this subtree. It also carries the
     // three keys the PDF itself prints (`headline` / `invite` / `brandTagline`,
     // resolved server-side by `qr-sheet-content.ts`): a prefix is two segments
     // by design, so those ride along. ~150 bytes for one panel's copy.
     'common.qrSheet',
-    'common.removing',
-    'common.retry',
     // HOS-957 — the rich-text toolbar's link dialog, which replaced
     // `window.prompt('URL del enlace', …)`. Named by `LinkUrlDialog.client.tsx`
     // through `RichTextEditor.client.tsx`, so it is reachable from all four
     // editors that mount it (accommodation, venue/experience, event, post).
     'common.richText',
-    'common.saving',
     'common.untitled',
+    'common.vipGate',
     // HOS-734 — `ListingViewsWidget.client.tsx` names `common.window.7d` /
     // `.30d` / `.ariaLabel` for its time-window toggle, reusing the same keys
     // admin's `WindowToggle` already used (admin ships its own bundle, so this
@@ -214,10 +254,13 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'contact.form',
     'contributions.form',
     'conversations.actions',
+    'conversations.empty',
     'conversations.errors',
     'conversations.form',
     'conversations.inbox',
     'conversations.notifications',
+    'conversations.ownerLocked',
+    'conversations.senderLabels',
     'conversations.thread',
     'cookieConsent.buttons',
     'cookieConsent.categories',
@@ -256,19 +299,34 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'external-reputation.refresh',
     'external-reputation.reviews',
     'external-reputation.status',
+    // HOS-2413 — `AccountFooter.tsx` (account kit) names the legal links and bottom line.
+    'footer.accommodations',
+    'footer.bottom',
+    'footer.contact',
+    'footer.cookies',
+    'footer.destinations',
+    'footer.experiences',
+    'footer.exploreTitle',
+    'footer.forYouTitle',
     'footer.newsletter',
+    'footer.plans',
+    'footer.privacy',
+    'footer.terms',
     // HOS-1077: venue half of the permission-value pair described at
     // `experience.editOwn` above. Not an i18n key.
     // HOS-1264 — venue half of `experience.aiChat` above.
     'venue.aiChat',
     // HOS-1787 leaf 6.3 — `VenueOpenNowBadge.client.tsx` renders
-    // `venue.card.openNow` / `venue.card.closedNow` in the browser.
+    // `venue.card.openNow` / `opensAt` / `closedNow` in the browser.
     'venue.card',
+    'venue.collections',
     // HOS-1787 leaf 5.1 — `NightInfoSection.client.tsx` reuses the approved
     // public `venue.detail.nightInfo.*` labels. The two-segment ancestor is what
     // the guard derives from a literal under that subtree; the three-segment
     // entry keeps the declaration honest about the only subtree the editor names.
     'venue.detail',
+    // HOS-2271: the venue promotions editor resolves this subtree in a client island.
+    'venue.owner.editor',
     'venue.detail.nightInfo',
     'venue.editOwn',
     // HOS-822 — venue half of the shared listing-type source above.
@@ -279,9 +337,9 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'home.featuredDestinations',
     'home.searchBar',
     'host-trades.card',
-    'host-trades.categories',
     // The provider detail page's review list (HOS-376 T-053), for the same
     // reason as the islands below.
+    'host-trades.detail',
     'host-trades.directory',
     'host-trades.emptyState',
     'host-trades.filter',
@@ -314,18 +372,36 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'maps.attribution',
     'maps.hideSurroundings',
     'maps.showSurroundings',
+    'maps.viewDetails',
+    'nav.accommodations',
+    'nav.blog',
     'nav.closeMenu',
+    'nav.contact',
+    'nav.destinations',
+    'nav.events',
+    'nav.experiences',
     'nav.goHome',
     'nav.language',
     'nav.mainNavigation',
     'nav.mobileMenu',
     'nav.publishCta',
+    'nav.publishCtaAria',
     'nav.signIn',
     'nav.theme',
+    'nav.userMenu',
+    'nav.venue',
     'newsletter.confirmYourEmail',
+    // HOS-2685: the direct email opt-out island renders its states in the browser.
+    'newsletter.directEmailOptOut',
     'newsletter.error',
     'newsletter.errorMessage',
     'newsletter.errorPage',
+    // HOS-2617: the unsubscribe confirmation island renders its button and states.
+    'newsletter.unsubscribeConfirm',
+    // Partner claim copy is read in the browser after consuming the link fragment.
+    'partners.claim',
+    // Presentation index share row (HOS-2359): channel labels and copy feedback.
+    'presentations.share',
     'review.carousel',
     'review.destinationSidebar',
     'review.dialog',
@@ -344,6 +420,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'ui.favorite',
     'ui.filter',
     'ui.searchableSelect',
+    'ui.tradeCategorySelect',
     'validation'
 ] as const;
 
@@ -379,6 +456,36 @@ const ALL_CLIENT_PREFIXES: readonly string[] = [
 ];
 
 /**
+ * Keeps the keys of a flattened dictionary that some prefix covers. A prefix
+ * covers itself and every key beneath it (`nav.signIn` covers `nav.signIn` and
+ * `nav.signIn.aria`, never `nav.signInLater`).
+ *
+ * Shared by the client-asset narrowing below and by the critical/rest split of
+ * that asset (`./i18n-critical-prefixes`, HOS-2572), so both cut by the same
+ * rule.
+ *
+ * @param input.messages - A flattened `{ "namespace.key": value }` dictionary.
+ * @param input.prefixes - The prefixes to keep.
+ * @returns A new dictionary containing only the covered keys.
+ */
+export function pickKeysByPrefixes(input: {
+    readonly messages: Readonly<Record<string, string>>;
+    readonly prefixes: readonly string[];
+}): Record<string, string> {
+    const { messages, prefixes } = input;
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(messages)) {
+        for (const prefix of prefixes) {
+            if (key === prefix || key.startsWith(`${prefix}.`)) {
+                out[key] = value;
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+/**
  * Narrows a flattened `{ "namespace.key": value }` dictionary to the keys the
  * browser can actually name.
  *
@@ -388,14 +495,5 @@ const ALL_CLIENT_PREFIXES: readonly string[] = [
 export function pickClientNamespaces(
     messages: Readonly<Record<string, string>>
 ): Record<string, string> {
-    const out: Record<string, string> = {};
-    for (const [key, value] of Object.entries(messages)) {
-        for (const prefix of ALL_CLIENT_PREFIXES) {
-            if (key === prefix || key.startsWith(`${prefix}.`)) {
-                out[key] = value;
-                break;
-            }
-        }
-    }
-    return out;
+    return pickKeysByPrefixes({ messages, prefixes: ALL_CLIENT_PREFIXES });
 }

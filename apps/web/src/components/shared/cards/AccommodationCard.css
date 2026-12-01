@@ -1,0 +1,451 @@
+/* `--acc-card-radius` lets a container opt into another corner (the listing
+   detail's related carousels use `--radius-card`, HOS-2533); the default is
+   unchanged. */
+.acc-card {
+    background-color: var(--core-card);
+    border: 1px solid var(--border);
+    border-radius: var(--acc-card-radius, var(--radius-md, 12px));
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    transition: box-shadow 200ms ease-out;
+}
+
+.acc-card:hover {
+    box-shadow: var(--shadow-card-hover);
+}
+
+.acc-card__link {
+    /* position: relative anchors the CompareCardSelect overlay island
+	 * (HOS-85), which covers the whole card with `position: absolute;
+	 * inset: 0` only while compare mode is active — see the component
+	 * mounted at the top of this <a> and the astro-island rule below. */
+    position: relative;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* IMAGE AREA */
+.acc-card__image-area {
+    position: relative;
+    height: clamp(160px, 30vw, 220px);
+    overflow: hidden;
+    border-radius: var(--acc-card-radius, var(--radius-md, 12px))
+        var(--acc-card-radius, var(--radius-md, 12px)) 0 0;
+    background-color: var(--muted);
+}
+
+.acc-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 200ms ease-out;
+}
+
+.acc-card:hover .acc-card__img {
+    transform: scale(1.08);
+}
+
+/* Status corner badge (diagonal) */
+.acc-card__status-corner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 80px;
+    height: 80px;
+    overflow: hidden;
+}
+
+.acc-card__status-corner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    /* Status corner uses the "new" badge colors. They are constants so we
+	 * bake them directly instead of threading through inline style=
+	 * (SPEC-046 GAP-046-09a). */
+    border-top: 80px solid var(--hospeda-forest);
+    border-right: 80px solid transparent;
+}
+
+.acc-card__status-text {
+    position: absolute;
+    top: 16px;
+    left: 4px;
+    transform: rotate(-45deg);
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 22.4px;
+    color: var(--primary-foreground);
+    white-space: nowrap;
+}
+
+/* Photo badge row: featured + promotion pill(s) on ONE line, bottom-left just
+ * above the wave (top-left is the "Nuevo" corner, top-right the favorite).
+ * Out of the content column so the name starts at the same height on every
+ * card of a grid. At most two items fit (Promo and Promo VIP never show
+ * together, see CardPromotionPills), so the row never wraps. */
+.acc-card__promo-badges {
+    --acc-photo-badge-height: 1.5rem;
+    --acc-photo-badge-font-size: 0.6875rem;
+    position: absolute;
+    bottom: 44px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* Same height and type size for the three badges. Look of the featured one
+ * (colour/weight/icon gap) still comes from the shared `.featured-badge`. */
+.acc-card__featured-badge,
+.acc-card__promo-badges > :global(.card-tooltip-trigger) {
+    box-sizing: border-box;
+    block-size: var(--acc-photo-badge-height);
+    min-block-size: var(--acc-photo-badge-height);
+    padding-block: 0;
+    padding-inline: 0.5rem;
+    font-size: var(--acc-photo-badge-font-size);
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.acc-card__promo-badges > :global(.card-tooltip-trigger) {
+    pointer-events: auto;
+    background: var(--core-card);
+    box-shadow: var(--shadow-card);
+}
+
+/* Pills (24px) and chips (28px) are drawn smaller than the 44px the card
+ * touch-target rule asks for; this pads their hit area without growing the
+ * visible shape. */
+.acc-card__promo-badges > :global(.card-tooltip-trigger)::before,
+.acc-card__content :global(.card-tooltip-trigger.acc-card__chip)::before {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+}
+
+/* Metadata chips (verified / AI chat / photos) in the footer: icon + label,
+ * so each one says what it is instead of a bare 16px icon. */
+.acc-card__content :global(.card-tooltip-trigger.acc-card__chip) {
+    min-block-size: 1.75rem;
+    min-inline-size: 0;
+    padding-inline: 0.5rem;
+    gap: 0.25rem;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--core-muted-foreground);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.acc-card__content :global(.card-tooltip-trigger.acc-card__chip--verified) {
+    color: var(--info);
+}
+
+/* Wave separator */
+.acc-card__wave {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    pointer-events: none;
+}
+
+.acc-card__wave svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Actions (favorite + photo count) — right-aligned column. Items have
+ * different widths (40px circle button vs. "N fotos" pill) so flex-end
+ * keeps both flush with the card's right edge, matching the featured
+ * badge below. */
+.acc-card__actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+    z-index: 2;
+}
+
+.acc-card__fav-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 9999px;
+    background-color: var(--core-card-a85);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--core-foreground);
+    transition: color 200ms ease-out;
+}
+
+.acc-card__fav-btn:hover {
+    color: var(--brand-accent);
+}
+
+.acc-card__fav-btn:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+/* CONTENT AREA */
+.acc-card__content {
+    background-color: var(--core-card);
+    padding: 0 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+
+/* The CompareCardSelect overlay island (HOS-85) is mounted as the first
+ * child of `.acc-card__link` so it can absolutely position itself over
+ * the whole card once hydrated. Force its `astro-island` wrapper to
+ * `display: contents` explicitly (rather than relying on Astro's own
+ * runtime-injected stylesheet, which only lands at hydration time) so
+ * that when compare mode is off — the default, including the initial SSR
+ * render — the wrapper collapses out of the flex flow entirely instead of
+ * consuming space as an empty flex item. Same technique as
+ * `.acc-listing-map :global(astro-island)` in `pages/[lang]/alojamientos/mapa.astro`. */
+.acc-card__link > :global(astro-island) {
+    display: contents;
+}
+
+/* Category + Location row. The category badge is a bounded enum label
+ * (CASA, HOTEL, etc.) so it never needs to shrink — flex-shrink: 0
+ * keeps it intact. The location is the unbounded text (city names
+ * like "Concepción del Uruguay") so it absorbs the remaining width
+ * and ellipsises when it would overflow. min-width: 0 on the row is
+ * required for the inner ellipsis to engage inside a flex layout. */
+.acc-card__category-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.acc-card__category-row > :global(.acc-type-badge) {
+    flex-shrink: 0;
+}
+
+/* Destino: plain inline label, no surface. Reads as supporting text
+ * to the category pill instead of a second competing badge. */
+.acc-card__location-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--core-muted-foreground);
+}
+
+.acc-card__location-bar > :global(svg) {
+    flex-shrink: 0;
+}
+
+.acc-card__location-bar > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+/* Name */
+.acc-card__name {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: clamp(0.9375rem, 0.5vw + 0.8125rem, 1.125rem);
+    line-height: clamp(1.3125rem, 0.5vw + 1.1875rem, 1.625rem);
+    color: var(--core-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+/* Description */
+.acc-card__description {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: clamp(0.75rem, 0.2vw + 0.625rem, 0.8125rem);
+    line-height: 20.8px;
+    color: var(--core-muted-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* Amenities */
+.acc-card__amenities {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--core-muted-foreground);
+}
+
+.acc-card__amenity-icon {
+    position: relative;
+    display: inline-flex;
+    cursor: default;
+}
+
+.acc-card__amenity-icon::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    background-color: var(--core-foreground);
+    color: var(--core-background);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: clamp(0.625rem, 0.15vw + 0.5rem, 0.6875rem);
+    line-height: 1.3;
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        opacity 150ms ease-out,
+        transform 150ms ease-out;
+    z-index: 10;
+}
+
+.acc-card__amenity-icon::before {
+    content: "";
+    position: absolute;
+    bottom: calc(100% + 2px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    border: 4px solid transparent;
+    border-top-color: var(--core-foreground);
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        opacity 150ms ease-out,
+        transform 150ms ease-out;
+    z-index: 10;
+}
+
+.acc-card__amenity-icon:hover::after,
+.acc-card__amenity-icon:hover::before,
+.acc-card__amenity-icon:focus-visible::after,
+.acc-card__amenity-icon:focus-visible::before,
+.acc-card__amenity-icon:focus::after,
+.acc-card__amenity-icon:focus::before {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+}
+
+/* Touch devices: hide hover-dependent tooltip, keep icon at full scale */
+@media (hover: none) {
+    .acc-card__amenity-icon {
+        transform: scale(1);
+    }
+
+    .acc-card__amenity-icon::after,
+    .acc-card__amenity-icon::before {
+        display: none;
+    }
+}
+
+.acc-card__amenities-more {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: 11px;
+    line-height: 17.6px;
+    color: var(--core-muted-foreground);
+}
+
+/* Stars */
+.acc-card__stars {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.acc-card__star--filled {
+    color: var(--rating-star);
+    display: inline-flex;
+}
+
+.acc-card__star--empty {
+    color: var(--core-muted-foreground);
+    opacity: 0.4;
+    display: inline-flex;
+}
+
+.acc-card__rating-value {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 19.2px;
+    color: var(--core-foreground);
+    margin-left: 4px;
+}
+
+.acc-card__reviews-count {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 19.2px;
+    color: var(--core-muted-foreground);
+}
+
+/*
+ * Mobile density tweaks (kept at the bottom so they override the base
+ * rules above by source order — Astro scoped styles emit the same
+ * specificity for `.acc-card__content` etc., so the later declaration
+ * wins inside a matching media query).
+ *
+ * Tighter content area + 1-line description + hidden reviews count.
+ * Net effect: ~2.4 cards per viewport vs ~1.9 before, without losing
+ * amenities, stars, the numeric rating, or the price block.
+ */
+@media (max-width: 767px) {
+    /* HOS-2666 (CARD-011 H-7): compact mobile card, same elements. */
+    .acc-card__image-area {
+        height: 120px;
+    }
+
+    .acc-card__content {
+        gap: 4px;
+        padding-bottom: 12px;
+    }
+
+    .acc-card__description {
+        -webkit-line-clamp: 1;
+    }
+
+    .acc-card__reviews-count {
+        display: none;
+    }
+}

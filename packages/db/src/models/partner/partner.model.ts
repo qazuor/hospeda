@@ -1,9 +1,11 @@
 import type { LifecycleStatusEnum, Partner } from '@repo/schemas';
-import { and, asc, count, desc, eq, isNull, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { getDb } from '../../client.js';
 import type { LifecycleStatusPgEnum } from '../../schemas/enums.dbschema.ts';
 import { partners } from '../../schemas/partner/partner.dbschema.js';
+import { partnerTypes } from '../../schemas/partner/partner-type.dbschema.js';
+import type { DrizzleClient } from '../../types.ts';
 import { safeIlike } from '../../utils/drizzle-helpers.ts';
 
 export interface SearchPartnerFilters {
@@ -21,9 +23,58 @@ export interface AdminSearchPartnerFilters extends SearchPartnerFilters {
 }
 
 /**
+ * Filter by partner type SLUG (HOS-2336, spec D6).
+ *
+ * Matches through `type_id` against the catalog. During release N a row the
+ * backfill has not reached yet (`type_id IS NULL`) still matches by its legacy
+ * enum value. An unknown slug matches nothing (AC-5.2): the comparison is on
+ * text, so it never raises an invalid-enum error.
+ *
+ * Exported for `PartnerService`'s admin search, which receives `type` as an
+ * entity filter and must not map it to the enum column (HOS-2336 AC-4.2).
+ *
+ * @param slug - Partner type catalog slug.
+ * @returns The SQL predicate.
+ */
+export function partnerTypeSlugCondition(slug: string): SQL {
+    return sql`(${partners.typeId} IN (SELECT ${partnerTypes.id} FROM ${partnerTypes} WHERE ${partnerTypes.slug} = ${slug}) OR (${partners.typeId} IS NULL AND ${partners.type}::text = ${slug}))`;
+}
+
+function partnerFilterConditions(filters: SearchPartnerFilters): SQL[] {
+    const conditions: SQL[] = [];
+    if (filters.q) {
+        const textFilter = or(
+            safeIlike(partners.name, filters.q),
+            safeIlike(partners.description, filters.q)
+        );
+        if (textFilter) conditions.push(textFilter);
+    }
+    if (filters.type) conditions.push(partnerTypeSlugCondition(filters.type));
+    return conditions;
+}
+
+/**
  * Partner model extending BaseModel
  * Handles all database operations for partners
  */
+/**
+ * Predicate for "this account owns a live partner row" (HOS-2551): the row's
+ * `owner_user_id` matches, it is not revoked and not soft-deleted. Served by
+ * `partners_ownerUserId_idx` / `uq_partners_owner_user_id`.
+ *
+ * Exported so the compiled SQL can be pinned by a unit test without a database.
+ *
+ * @param ownerUserId - The account id.
+ * @returns The SQL predicate.
+ */
+export function activeOwnedPartnerCondition(ownerUserId: string): SQL {
+    return and(
+        eq(partners.ownerUserId, ownerUserId),
+        isNull(partners.revokedAt),
+        isNull(partners.deletedAt)
+    ) as SQL;
+}
+
 export class PartnerModel extends BaseModelImpl<Partner> {
     protected table = partners;
     public entityName = 'partner';
@@ -70,17 +121,7 @@ export class PartnerModel extends BaseModelImpl<Partner> {
             conditions.push(eq(partners.lifecycleState, 'ACTIVE'));
         }
 
-        // Text search on name and description.
-        if (filters.q) {
-            conditions.push(
-                or(safeIlike(partners.name, filters.q), safeIlike(partners.description, filters.q))
-            );
-        }
-
-        // Type filter
-        if (filters.type) {
-            conditions.push(eq(partners.type, filters.type));
-        }
+        conditions.push(...partnerFilterConditions(filters));
 
         // Soft delete filter
         conditions.push(isNull(partners.deletedAt));
@@ -134,7 +175,7 @@ export class PartnerModel extends BaseModelImpl<Partner> {
         }
 
         if (filters.type) {
-            conditions.push(eq(partners.type, filters.type));
+            conditions.push(partnerTypeSlugCondition(filters.type));
         }
 
         const result = await db
@@ -150,6 +191,132 @@ export class PartnerModel extends BaseModelImpl<Partner> {
      */
     async findBySlug(slug: string): Promise<Partner | null> {
         return this.findOne({ slug });
+    }
+
+    /**
+     * Whether the account owns a live (not revoked, not deleted) partner row
+     * (HOS-2551). A one-row indexed existence probe: it selects only the id,
+     * so `/auth/me` can afford it on every protected render.
+     *
+     * @param args - `{ ownerUserId, tx? }`.
+     * @returns `true` when such a row exists.
+     */
+    async existsActiveForOwner(args: {
+        readonly ownerUserId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<boolean> {
+        const db = args.tx ?? getDb();
+        const rows = await db
+            .select({ id: partners.id })
+            .from(partners)
+            .where(activeOwnedPartnerCondition(args.ownerUserId))
+            .limit(1);
+        return rows.length > 0;
+    }
+
+    /** Locks a non-deleted Partner row for ACC:12 (sources: action 13), AC:V7:14; V7 §1.6. */
+    async lockById(args: {
+        readonly tx: DrizzleClient;
+        readonly partnerId: string;
+    }): Promise<Partner | null> {
+        const rows = await args.tx
+            .select()
+            .from(partners)
+            .where(and(eq(partners.id, args.partnerId), isNull(partners.deletedAt)))
+            .for('update')
+            .limit(1);
+        return (rows[0] as Partner | undefined) ?? null;
+    }
+
+    /** Writes the sole ACC:12 (sources: action 13) presence bit, AC:V7:14; V7 §1.6. */
+    async setPresenceModerated(args: {
+        readonly tx: DrizzleClient;
+        readonly partnerId: string;
+        readonly moderated: boolean;
+    }): Promise<void> {
+        await args.tx
+            .update(partners)
+            .set({ presenceModerated: args.moderated })
+            .where(and(eq(partners.id, args.partnerId), isNull(partners.deletedAt)));
+    }
+
+    /**
+     * The sole ACC:25 write (D-2): empties exactly the presence-content and review-delivery columns
+     * that align with `partnerPresenceHasContent`, without changing unrelated Partner state.
+     */
+    async emptyPresenceContent(args: { tx: DrizzleClient; partnerId: string }): Promise<void> {
+        await args.tx
+            .update(partners)
+            .set({
+                logoUrl: null,
+                websiteUrl: null,
+                description: null,
+                contactInfo: null,
+                socialNetworks: null,
+                pendingLogoUrl: null,
+                pendingDescription: null,
+                pendingWebsiteUrl: null,
+                contentReviewState: null,
+                contentReviewNote: null
+            })
+            .where(and(eq(partners.id, args.partnerId), isNull(partners.deletedAt)));
+    }
+
+    /**
+     * Find one live, owned and unmoderated public presence candidate by slug.
+     * AC:V7:13; V7 §1.6 (V/18 §1.6).
+     */
+    async findPresenceCandidateBySlug(args: {
+        readonly slug: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<Partner | null> {
+        const db = args.tx ?? getDb();
+        const rows = (await db
+            .select()
+            .from(partners)
+            .where(
+                and(
+                    eq(partners.slug, args.slug),
+                    isNull(partners.deletedAt),
+                    isNotNull(partners.ownerUserId),
+                    eq(partners.presenceModerated, false)
+                )
+            )
+            .limit(1)
+            .execute()) as Partner[];
+        return rows[0] ?? null;
+    }
+
+    /**
+     * Find live, owned and unmoderated carousel candidates matching search filters.
+     * AC:V7:13; V7 §1.6 (V/18 §1.6).
+     */
+    async findPresenceCandidates(args: {
+        readonly filters?: SearchPartnerFilters;
+        readonly tx?: DrizzleClient;
+    }): Promise<Partner[]> {
+        const db = args.tx ?? getDb();
+        const filters = args.filters ?? {};
+        const conditions: SQL[] = [
+            isNull(partners.deletedAt),
+            isNotNull(partners.ownerUserId),
+            eq(partners.presenceModerated, false)
+        ];
+        conditions.push(...partnerFilterConditions(filters));
+        const query = db
+            .select()
+            .from(partners)
+            .where(and(...conditions));
+        const sortOrder = filters.sortOrder ?? 'desc';
+        query.orderBy(
+            filters.sort === 'name'
+                ? sortOrder === 'asc'
+                    ? asc(partners.name)
+                    : desc(partners.name)
+                : desc(partners.createdAt),
+            asc(partners.id)
+        );
+        return query.execute() as Promise<Partner[]>;
     }
 
     /**

@@ -9,7 +9,7 @@
  * Gating must be by ROW OWNERSHIP, never by permission or role: HOS-278 AC-7
  * establishes that an approved provider is an ordinary tourist account with
  * no `HOST_TRADE_*` permission and no role change, so the usual
- * `requiredPermission` -> `isVisibleByRoles` mechanism every other sidebar
+ * `requiredPermission` -> effective-permission mechanism every other sidebar
  * group uses structurally cannot represent this state.
  *
  * The ownership answer therefore rides on the SESSION, from the `/auth/me`
@@ -31,11 +31,13 @@ import { describe, expect, it } from 'vitest';
 import { PROVIDER_NAV_GROUP } from '../../src/config/navigation';
 
 const source = readFileSync(resolve(__dirname, '../../src/layouts/AccountLayout.astro'), 'utf8');
+// HOS-2413 T-017: the nav DATA moved into the model; the layout only renders it.
+const modelSource = readFileSync(resolve(__dirname, '../../src/lib/account-nav-model.ts'), 'utf8');
 
 describe('AccountLayout — provider nav door (H-158)', () => {
     it('imports PROVIDER_NAV_GROUP from the single-source nav config', () => {
-        expect(source).toContain('PROVIDER_NAV_GROUP');
-        expect(source).toMatch(/from '@\/config\/navigation'/);
+        expect(modelSource).toContain('PROVIDER_NAV_GROUP');
+        expect(modelSource).toMatch(/from '@\/config\/navigation'/);
     });
 
     it('reads ownership OFF THE SESSION, never by asking the API from the layout', () => {
@@ -69,7 +71,15 @@ describe('AccountLayout — provider nav door (H-158)', () => {
 
     it('splices PROVIDER_NAV_GROUP into navGroups only when ownership is confirmed', () => {
         // HOS-2124: placed before Tourist via `placeProviderGroup` (null = no door).
-        expect(source).toContain('providerGroup: isProvider ? PROVIDER_NAV_GROUP : null');
+        expect(modelSource).toContain(
+            'providerGroup: ownsHostTradeListing ? PROVIDER_NAV_GROUP : null'
+        );
+    });
+
+    it('reads ownsPartner off the session too and passes it to the model (HOS-2551)', () => {
+        expect(source).toContain('Astro.locals.user?.ownsPartner === true');
+        expect(source).not.toContain('partnersApi');
+        expect(source).toMatch(/buildAccountNavModel\(\{[^}]*ownsPartner/);
     });
 
     it('reads the flag through optional chaining, so a guest never trips it', () => {

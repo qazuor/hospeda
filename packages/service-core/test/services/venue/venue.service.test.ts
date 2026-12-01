@@ -217,6 +217,46 @@ describe('VenueService.updateOwn', () => {
         });
     });
 
+    it('HOS-2557: a WhatsApp number written with no stored choice defaults to PUBLIC', async () => {
+        const service = makeService(makeVenueEntity({ whatsappVisibility: null }));
+        const result = await service.updateOwn(
+            ENTITY_ID,
+            { contactInfo: { whatsapp: '3442 45-2345' } },
+            ownerActor
+        );
+
+        expect(result.error).toBeUndefined();
+        expect(result.data?.whatsappVisibility).toBe('PUBLIC');
+    });
+
+    it('HOS-2557: never overrides a stored choice when a number is written', async () => {
+        const service = makeService(makeVenueEntity({ whatsappVisibility: 'LOGGED_IN_ONLY' }));
+        const result = await service.updateOwn(
+            ENTITY_ID,
+            { contactInfo: { whatsapp: '3442 45-2345' } },
+            ownerActor
+        );
+
+        expect(result.error).toBeUndefined();
+        // The patch sent to the model must not carry a visibility at all.
+        const model = (service as unknown as { model: { update: ReturnType<typeof vi.fn> } }).model;
+        expect(model.update).toHaveBeenCalled();
+        for (const [, patch] of model.update.mock.calls) {
+            expect(patch).not.toHaveProperty('whatsappVisibility');
+        }
+    });
+
+    it('HOS-2557: a contact update with no number sets no WhatsApp choice', async () => {
+        const service = makeService(makeVenueEntity({ whatsappVisibility: null }));
+        const result = await service.updateOwn(
+            ENTITY_ID,
+            { contactInfo: { mobilePhone: '3442 45-2345' } },
+            ownerActor
+        );
+
+        expect(result.data?.whatsappVisibility ?? null).toBeNull();
+    });
+
     it('should return NOT_FOUND when venue does not exist', async () => {
         const service = makeService(null);
         const result = await service.updateOwn(ENTITY_ID, {}, ownerActor);
@@ -305,7 +345,7 @@ describe('VenueService.updateOwn', () => {
         expect(updatePayload.summary).toBe('Un resumen actualizado con más de diez caracteres.');
     });
 
-    it('should persist nameI18n/summaryI18n/descriptionI18n/richDescriptionI18n (SPEC-253 AC-1)', async () => {
+    it('strips nameI18n/summaryI18n/descriptionI18n/richDescriptionI18n from an owner update (HOS-2658 AC-22)', async () => {
         const entity = makeVenueEntity();
         const service = makeService(entity);
         const mockUpdate = (service as AnyService).model.update;
@@ -313,22 +353,27 @@ describe('VenueService.updateOwn', () => {
 
         const result = await service.updateOwn(
             ENTITY_ID,
+            // Translations moved to their own endpoints (HOS-2658): a body that
+            // still sends them reaches the service and the schema strips them.
             {
+                summary: 'Un resumen con mas de diez caracteres.',
                 nameI18n: i18nValue,
                 summaryI18n: i18nValue,
                 descriptionI18n: i18nValue,
                 richDescriptionI18n: i18nValue
-            },
+            } as Parameters<typeof service.updateOwn>[1],
             ownerActor
         );
 
         expect(result.error).toBeUndefined();
         expect(mockUpdate).toHaveBeenCalledTimes(1);
         const updatePayload = (mockUpdate.mock.calls[0]?.[1] ?? {}) as Record<string, unknown>;
-        expect(updatePayload.nameI18n).toEqual(i18nValue);
-        expect(updatePayload.summaryI18n).toEqual(i18nValue);
-        expect(updatePayload.descriptionI18n).toEqual(i18nValue);
-        expect(updatePayload.richDescriptionI18n).toEqual(i18nValue);
+        expect(updatePayload.summary).toBe('Un resumen con mas de diez caracteres.');
+        expect(
+            ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'].filter(
+                (key) => key in updatePayload
+            )
+        ).toEqual([]);
     });
 
     it('should return VALIDATION_ERROR for invalid payload (extra unknown key does not cause error — stripped by schema)', async () => {

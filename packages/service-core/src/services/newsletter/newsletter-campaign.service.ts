@@ -27,12 +27,17 @@
  * @see {@link NewsletterSubscriberService}
  */
 
-import type { InsertNewsletterCampaignDelivery, SelectNewsletterCampaign } from '@repo/db';
+import type { SelectNewsletterCampaign } from '@repo/db';
 import { getDb, newsletterCampaignDeliveries, newsletterCampaigns } from '@repo/db';
-import type { CreateNewsletterCampaign, UpdateNewsletterCampaign } from '@repo/schemas';
+import type {
+    CreateNewsletterCampaign,
+    NewsletterPreviewSelection,
+    UpdateNewsletterCampaign
+} from '@repo/schemas';
 import {
     NewsletterCampaignStatusEnum,
     NewsletterContentTypeEnum,
+    NewsletterPreviewSelectionSchema,
     ServiceErrorCode
 } from '@repo/schemas';
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
@@ -41,7 +46,15 @@ import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { createSystemActor } from '../../utils/system-actor.js';
-import { withServiceTransaction } from '../../utils/transaction.js';
+import { resolveCampaignContentWithReport } from './dynamic/campaign-content.js';
+import type { DynamicSourcePort } from './dynamic/dynamic-source.port.js';
+import { persistCampaignDispatch } from './dynamic/persist-campaign-dispatch.js';
+import type { ResolutionReport } from './dynamic/resolution.types.js';
+import {
+    resolveAndSendCampaignTest,
+    type SendTestEmailFromContentInput
+} from './dynamic/test-email-content.js';
+import { computeCampaignAttributionSlug } from './newsletter-attribution.js';
 import {
     checkCanSendCampaign,
     checkCanViewCampaign,
@@ -70,6 +83,10 @@ import { NewsletterSubscriberService } from './newsletter-subscriber.service.js'
  *   Does NOT create delivery rows. Used by `testSend()`.
  */
 export interface INewsletterDeliveryService {
+    /** Send already resolved preview content without reading or writing a campaign. */
+    sendTestEmailFromContent(
+        input: SendTestEmailFromContentInput
+    ): Promise<ServiceOutput<{ sentTo: string }>>;
     /**
      * Groups delivery IDs into batches of `batchSize` and enqueues each batch
      * as a BullMQ job on the `hospeda-newsletter-dispatch` queue.
@@ -142,9 +159,15 @@ const SoftDeleteInputSchema = z.object({
     id: z.string().uuid()
 });
 
-const SendInputSchema = z.object({
+const AudienceEstimateInputSchema = z.object({
     id: z.string().uuid(),
     ignoreSoftCap: z.boolean().default(false)
+});
+
+const SendInputSchema = z.object({
+    id: z.string().uuid(),
+    ignoreSoftCap: z.boolean().default(false),
+    previewSelection: NewsletterPreviewSelectionSchema.optional()
 });
 
 const TestSendInputSchema = z.object({
@@ -172,12 +195,24 @@ const CloseSentCampaignsInputSchema = z.object({});
 // Output types
 // ---------------------------------------------------------------------------
 
+/** Result of `getAudienceEstimate`. */
+export interface CampaignAudienceEstimate {
+    /** Subscribers a send would enqueue now (matches filters, not soft-capped). */
+    readonly eligible: number;
+    /** Matching subscribers skipped by the frequency limit. */
+    readonly softCapped: number;
+    /** All active subscribers matching the language and content filters. */
+    readonly totalCandidates: number;
+}
+
 /** Result returned by `send()`. */
 export interface SendCampaignResult {
     /** Number of delivery rows inserted and BullMQ jobs enqueued. */
     readonly enqueued: number;
     /** Number of subscribers excluded by the rolling soft-cap window. */
     readonly softcapped: number;
+    /** Per-block dynamic resolution diagnostics (dropped ids and reasons); dynamic campaigns only. */
+    readonly resolutionReport?: ResolutionReport;
 }
 
 /** Result returned by `cancel()`. */
@@ -226,6 +261,8 @@ export interface FailedDeliveriesResult {
  * Constructor options for `NewsletterCampaignService`.
  */
 export interface NewsletterCampaignServiceOptions {
+    /** Read-only dynamic source adapter, wired by the host application. */
+    dynamicSourcePort?: DynamicSourcePort;
     /** Logger from the parent context. */
     logger?: ServiceConfig['logger'];
     /**
@@ -316,6 +353,7 @@ export class NewsletterCampaignService extends BaseService {
     protected override readonly entityName = NewsletterCampaignService.ENTITY_NAME;
 
     private readonly batchSize: number;
+    private readonly dynamicSourcePort: DynamicSourcePort | undefined;
     private readonly softCapDays: number;
     private readonly deliveryService: INewsletterDeliveryService | undefined;
     private readonly subscriberService: NewsletterSubscriberService;
@@ -332,6 +370,7 @@ export class NewsletterCampaignService extends BaseService {
     constructor(config: ServiceConfig, options: NewsletterCampaignServiceOptions = {}) {
         super(config, NewsletterCampaignService.ENTITY_NAME);
         this.batchSize = options.batchSize ?? 100;
+        this.dynamicSourcePort = options.dynamicSourcePort;
         this.softCapDays = options.softCapDays ?? 7;
         this.deliveryService = options.deliveryService;
         this.subscriberService =
@@ -645,7 +684,11 @@ export class NewsletterCampaignService extends BaseService {
      */
     public async send(
         actor: Actor,
-        input: { id: string; ignoreSoftCap?: boolean },
+        input: {
+            id: string;
+            ignoreSoftCap?: boolean;
+            previewSelection?: NewsletterPreviewSelection;
+        },
         _ctx?: ServiceContext
     ): Promise<ServiceOutput<SendCampaignResult>> {
         return this.runWithLoggingAndValidation({
@@ -690,72 +733,39 @@ export class NewsletterCampaignService extends BaseService {
                     );
                 }
 
-                // Step 2 — Resolve eligible subscribers
-                const softCapDays = validated.ignoreSoftCap ? 0 : this.softCapDays;
-                const eligibleResult = await this.subscriberService.getEligibleForCampaign({
-                    localeFilter: campaign.localeFilter as 'all' | 'es' | 'en' | 'pt',
-                    softCapWindowDays: softCapDays === 0 ? 99999 : softCapDays,
-                    // NULL contentType collapses to undefined → no preferences
-                    // filter applied; non-NULL gates the audience by
-                    // `preferences[contentType] = true` (with a defensive
-                    // COALESCE-to-TRUE inside the SQL for rows missing the key).
-                    contentType:
-                        (campaign.contentType as NewsletterContentTypeEnum | null) ?? undefined
+                const resolvedAt = new Date();
+                const { content: resolvedBodyJson, report: resolutionReport } =
+                    await resolveCampaignContentWithReport({
+                        doc: campaign.bodyJson,
+                        port: this.dynamicSourcePort,
+                        now: resolvedAt,
+                        previewSelection: validated.previewSelection
+                    });
+                const reportField = resolvedBodyJson ? { resolutionReport } : {};
+
+                // Step 2 — Resolve eligible subscribers (shared with getAudienceEstimate)
+                const { eligibleIds, softCappedCount } = await this.resolveEligibleForCampaign({
+                    campaign,
+                    ignoreSoftCap: validated.ignoreSoftCap
                 });
-
-                if (eligibleResult.error) {
-                    throw new ServiceError(
-                        ServiceErrorCode.INTERNAL_ERROR,
-                        `Failed to resolve eligible subscribers: ${eligibleResult.error.message}`,
-                        eligibleResult.error,
-                        'ELIGIBLE_FETCH_FAILED'
-                    );
-                }
-
-                const { eligibleIds, softCappedCount } =
-                    eligibleResult.data as GetEligibleForCampaignResult;
 
                 // Step 3 — No eligible subscribers → early return without status change
                 if (eligibleIds.length === 0) {
-                    return { enqueued: 0, softcapped: softCappedCount };
+                    return { enqueued: 0, softcapped: softCappedCount, ...reportField };
                 }
 
-                // Steps 4 + 5 inside a single transaction
-                let insertedDeliveryIds: string[] = [];
+                // Step 3b — Attribution (HOS-2359): the campaign's utm_campaign slug.
+                const attributionSlug = computeCampaignAttributionSlug({
+                    campaign: { id: campaign.id, title: campaign.title }
+                });
 
-                await withServiceTransaction(async (txCtx) => {
-                    // Step 4 — Bulk INSERT delivery rows
-                    const deliveryRows: InsertNewsletterCampaignDelivery[] = eligibleIds.map(
-                        (subscriberId) => ({
-                            campaignId: validated.id,
-                            subscriberId,
-                            channel: 'email',
-                            status: 'pending' as const
-                        })
-                    );
-
-                    // biome-ignore lint/style/noNonNullAssertion: txCtx.tx is always defined inside withServiceTransaction
-                    const tx = txCtx.tx!;
-
-                    const inserted = await tx
-                        .insert(newsletterCampaignDeliveries)
-                        .values(deliveryRows)
-                        .onConflictDoNothing()
-                        .returning({ id: newsletterCampaignDeliveries.id });
-
-                    insertedDeliveryIds = inserted.map((r) => r.id);
-
-                    // Step 5 — Update campaign status
-                    await tx
-                        .update(newsletterCampaigns)
-                        .set({
-                            status: NewsletterCampaignStatusEnum.SENDING,
-                            sentAt: new Date(),
-                            totalRecipients: insertedDeliveryIds.length,
-                            totalSoftcapped: softCappedCount,
-                            updatedAt: new Date()
-                        })
-                        .where(eq(newsletterCampaigns.id, validated.id));
+                const insertedDeliveryIds = await persistCampaignDispatch({
+                    campaignId: validated.id,
+                    eligibleIds,
+                    softCappedCount,
+                    attributionSlug,
+                    resolvedBodyJson,
+                    resolvedAt
                 });
 
                 // Step 7 — Enqueue BullMQ batches AFTER transaction commits
@@ -775,7 +785,8 @@ export class NewsletterCampaignService extends BaseService {
 
                 return {
                     enqueued: insertedDeliveryIds.length,
-                    softcapped: softCappedCount
+                    softcapped: softCappedCount,
+                    ...reportField
                 };
             }
         });
@@ -784,6 +795,116 @@ export class NewsletterCampaignService extends BaseService {
     // -------------------------------------------------------------------------
     // testSend
     // -------------------------------------------------------------------------
+
+    /**
+     * Resolves the eligible audience for a campaign using the exact same
+     * filter the dispatch uses (locale filter, optional content-type
+     * segmentation, rolling soft-cap window). Single source of truth shared by
+     * `send()` and `getAudienceEstimate()`.
+     *
+     * @param input.campaign - Campaign row (only `localeFilter` / `contentType` are read).
+     * @param input.ignoreSoftCap - When true the soft-cap window is bypassed.
+     * @returns Eligible ids, soft-capped count and total candidates.
+     * @throws {ServiceError} `ELIGIBLE_FETCH_FAILED` when the subscriber query fails.
+     */
+    private async resolveEligibleForCampaign(input: {
+        readonly campaign: { readonly localeFilter: string; readonly contentType: string | null };
+        readonly ignoreSoftCap: boolean;
+    }): Promise<GetEligibleForCampaignResult> {
+        const { campaign, ignoreSoftCap } = input;
+        const eligibleResult = await this.subscriberService.getEligibleForCampaign({
+            localeFilter: campaign.localeFilter as 'all' | 'es' | 'en' | 'pt',
+            // Omitting the window skips the soft-cap exclusion; a sentinel window would
+            // still exclude everyone mailed within it (HOS-2613).
+            ...(ignoreSoftCap ? {} : { softCapWindowDays: this.softCapDays }),
+            // NULL contentType collapses to undefined → no preferences
+            // filter applied; non-NULL gates the audience by
+            // `preferences[contentType] = true` (with a defensive
+            // COALESCE-to-TRUE inside the SQL for rows missing the key).
+            contentType: (campaign.contentType as NewsletterContentTypeEnum | null) ?? undefined
+        });
+
+        if (eligibleResult.error) {
+            throw new ServiceError(
+                ServiceErrorCode.INTERNAL_ERROR,
+                `Failed to resolve eligible subscribers: ${eligibleResult.error.message}`,
+                eligibleResult.error,
+                'ELIGIBLE_FETCH_FAILED'
+            );
+        }
+
+        return eligibleResult.data as GetEligibleForCampaignResult;
+    }
+
+    /**
+     * Estimates how many subscribers a campaign would be queued for if it were
+     * sent now. Read-only: nothing is inserted and the status is untouched.
+     *
+     * Uses the same recipient resolution as `send()` (see
+     * `resolveEligibleForCampaign`), so `eligible` equals the number of
+     * deliveries `send()` would enqueue; `softCapped` are the active matches
+     * skipped by the frequency limit.
+     *
+     * Requires the same permission as sending (`NEWSLETTER_CAMPAIGN_SEND`).
+     *
+     * @param actor - Actor requesting the estimate.
+     * @param input - Campaign `id` and optional `ignoreSoftCap`.
+     * @returns `{ eligible, softCapped, totalCandidates }`.
+     *
+     * @example
+     * ```ts
+     * const result = await svc.getAudienceEstimate(actor, { id: campaignId });
+     * // { data: { eligible: 7, softCapped: 0, totalCandidates: 7 } }
+     * ```
+     */
+    public async getAudienceEstimate(
+        actor: Actor,
+        input: { id: string; ignoreSoftCap?: boolean },
+        _ctx?: ServiceContext
+    ): Promise<ServiceOutput<CampaignAudienceEstimate>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'getAudienceEstimate',
+            input: { actor, ...input },
+            schema: AudienceEstimateInputSchema,
+            execute: async (validated) => {
+                checkCanSendCampaign(actor);
+
+                const db = getDb();
+                const rows = await db
+                    .select()
+                    .from(newsletterCampaigns)
+                    .where(
+                        and(
+                            eq(newsletterCampaigns.id, validated.id),
+                            isNull(newsletterCampaigns.deletedAt)
+                        )
+                    )
+                    .limit(1);
+                const campaign = rows[0];
+
+                if (!campaign) {
+                    throw new ServiceError(
+                        ServiceErrorCode.NOT_FOUND,
+                        `Campaign not found: ${validated.id}`,
+                        undefined,
+                        'CAMPAIGN_NOT_FOUND'
+                    );
+                }
+
+                const { eligibleIds, softCappedCount, totalCandidates } =
+                    await this.resolveEligibleForCampaign({
+                        campaign,
+                        ignoreSoftCap: validated.ignoreSoftCap
+                    });
+
+                return {
+                    eligible: eligibleIds.length,
+                    softCapped: softCappedCount,
+                    totalCandidates
+                };
+            }
+        });
+    }
 
     /**
      * Sends a single preview email to one address without touching deliveries
@@ -845,9 +966,11 @@ export class NewsletterCampaignService extends BaseService {
                     );
                 }
 
-                const testResult = await deliverySvc.sendTestEmail({
-                    campaignId: validated.id,
-                    toEmail: validated.toEmail
+                const testResult = await resolveAndSendCampaignTest({
+                    campaign: existing[0],
+                    port: this.dynamicSourcePort,
+                    toEmail: validated.toEmail,
+                    deliveryService: deliverySvc
                 });
 
                 if (testResult.error) {

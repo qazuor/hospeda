@@ -1,7 +1,6 @@
 import { Link, Section, Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Button, EMAIL_TINTED_BOX_CLASS, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
-import { EmailLayout } from '../components/layout.js';
 
 /** Locales this digest is written in (owner decision, HOS-2101). */
 export type AiQuestionsDigestLocale = 'es' | 'en' | 'pt';
@@ -119,7 +118,9 @@ export function AiQuestionsWeeklyDigest({
                 return (
                     <Section
                         key={listing.panelUrl}
+                        className={EMAIL_TINTED_BOX_CLASS}
                         style={styles.listingBox}
+                        data-card="list"
                     >
                         <Text style={styles.listingName}>{listing.listingName}</Text>
                         <Text style={styles.count}>{copy.count(listing.unansweredCount)}</Text>

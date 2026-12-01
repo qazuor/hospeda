@@ -128,9 +128,11 @@ const INVENTORY = [
         'listingAccess|paidFieldsFilter'
     ],
     [
+        // HOS-2658: the effectiveSet read moved into ownerHasEntitlement
+        // (utils/listing-access/owner-has-entitlement.ts), which this route calls.
         'apps/api/src/routes/accommodation/protected/getById.ts',
         'restored',
-        'effectiveSet|paidFieldsFilter'
+        'ownerHasEntitlement|paidFieldsFilter'
     ],
     ['apps/api/src/routes/accommodation/protected/getWhatsApp.ts', 'restored', 'readEffectiveKeys'],
     [
@@ -307,13 +309,17 @@ const INVENTORY = [
         'not-a-gate',
         'U1 removed the billing-customer sync after host promotion; not a gate'
     ],
-    ['apps/api/src/routes/host/protected/dashboard.ts', 'restored', 'enforceUserGate'],
+    [
+        'apps/api/src/routes/host/protected/dashboard.ts',
+        'not-a-gate',
+        'HOS-2214: counts and unread conversations are not statistics; open to any host without a plan'
+    ],
     ['apps/api/src/routes/media/admin/upload.ts', 'restored', 'effectiveSet'],
     ['apps/api/src/routes/owner-promotion/protected/create.ts', 'restored', 'enforceUserGate'],
     [
         'apps/api/src/routes/owner-promotion/protected/exclusive-deals.ts',
-        'restored',
-        'enforceUserGate|readEffectiveKeys'
+        'not-a-gate',
+        'HOS-2589 AC-24 retired the exclusive_deals gate; alias of the per-actor promotions listing'
     ],
     ['apps/api/src/routes/owner-promotion/protected/patch.ts', 'restored', 'enforceUserGate'],
     ['apps/api/src/routes/owner-promotion/protected/update.ts', 'restored', 'enforceUserGate'],
@@ -471,7 +477,12 @@ const INVENTORY = [
         'not-a-gate',
         'U1 removed the billing middlewares from the app chain; not a gate'
     ],
-    ['apps/api/src/utils/entitlement-filter.ts', 'restored', 'readEffectiveKeys|paidFieldsFilter'],
+    [
+        'apps/api/src/utils/entitlement-filter.ts',
+        'not-a-gate',
+        'unconditional strips only; paid-field gating moved to public-accommodation-projection (HOS-1809)'
+    ],
+    ['apps/api/src/utils/public-accommodation-projection.ts', 'restored', 'paidFieldsFilter'],
     [
         'apps/api/src/utils/limit-check.ts',
         'retired',
@@ -494,8 +505,8 @@ const MECHANISM_ALIASES: Readonly<Record<string, readonly string[]>> = {
     readEffectiveKeys: ['readEffectiveKeys', 'projectPublicListings'],
     paidFieldsFilter: [
         'paidFieldsFilter',
-        'filterPublicPaidFields',
-        'filterPublicPaidFieldsForOwner'
+        'projectPublicAccommodations',
+        'projectPublicAccommodationPage'
     ]
 };
 

@@ -73,7 +73,9 @@ const HOS_376_CODES: ReadonlyArray<readonly [ServiceErrorCode, number]> = [
     [ServiceErrorCode.NO_CONFIRMED_USAGE, 403],
     [ServiceErrorCode.SELF_REVIEW_FORBIDDEN, 403],
     [ServiceErrorCode.REVIEW_ALREADY_EXISTS, 409],
-    [ServiceErrorCode.PROVIDER_REVOKED, 422]
+    [ServiceErrorCode.PROVIDER_REVOKED, 422],
+    // HOS-2671: business-rule refusal, not malformed input
+    [ServiceErrorCode.PRICE_ALERT_NO_PRICE, 422]
 ];
 
 describe('ServiceErrorCode → HTTP mapping', () => {
@@ -113,6 +115,26 @@ describe('ServiceErrorCode → HTTP mapping', () => {
 
     it.each(HOS_376_CODES)('%s carries the status spec 7.5 assigns it', (code, expected) => {
         expect(statusFor(new ServiceError(code, 'guard probe'))).toBe(expected);
+    });
+
+    /**
+     * HOS-919: deleting a catalog group or category that providers still use is
+     * a state conflict. 409, never a 500, with the domain code intact so the
+     * admin form can branch on it ("deactivate it instead").
+     */
+    it('CATEGORY_IN_USE answers 409 and keeps its own code on the wire', () => {
+        // Arrange
+        const { ctx, calls } = createMockContext();
+
+        // Act
+        handleRouteError(new ServiceError(ServiceErrorCode.CATEGORY_IN_USE, 'guard probe'), ctx);
+
+        // Assert
+        expect(calls[0]?.status).toBe(409);
+        expect(calls[0]?.body).toMatchObject({
+            success: false,
+            error: { code: ServiceErrorCode.CATEGORY_IN_USE }
+        });
     });
 
     /**

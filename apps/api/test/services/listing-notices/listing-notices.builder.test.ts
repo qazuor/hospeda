@@ -35,6 +35,7 @@ function row(
 ): ListingNoticeRow {
     return {
         id: ID,
+        name: 'Cabaña del Río',
         deletionAnnouncedAt: null,
         enteredCurrentStatus: null,
         lastLift: null,
@@ -46,7 +47,10 @@ function row(
 function addon(until: Date | 'NO_KNOWN_DATE', target: string = ID) {
     return {
         type: 'ADDON',
-        reference: { kind: 'ADDON_VERSION', id: '55555555-5555-4555-8555-555555555555' },
+        reference: {
+            kind: 'ADDON_VERSION',
+            addonVersionId: '55555555-5555-4555-8555-555555555555'
+        },
         scope: 'LISTING',
         target,
         since: daysAgo(10),
@@ -377,6 +381,26 @@ describe('TEST:V8a:7 one notice per kind (AC:V8a:6)', () => {
 });
 
 describe('TEST:V8a:7 recurring listing add-ons (H7)', () => {
+    it('includes the listing name in the item', () => {
+        const [item] = buildListingNoticeItems({
+            rows: [
+                {
+                    id: ID,
+                    name: 'Cabaña del Río',
+                    publicationStatus: S.PUBLISHED,
+                    deletionAnnouncedAt: null,
+                    enteredCurrentStatus: null,
+                    lastLift: null,
+                    openFixRequest: null
+                } as ListingNoticeRow
+            ],
+            coverage: UNCOVERED,
+            now: NOW
+        });
+
+        expect(item?.name).toBe('Cabaña del Río');
+    });
+
     it('counts only add-ons on this listing with no known end; one with a date does not count', () => {
         // Arrange
         const coverage = {

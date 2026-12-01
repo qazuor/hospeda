@@ -6,7 +6,7 @@
  * `mi-cuenta-aliados.astro.test.ts`.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +23,7 @@ describe('mi-cuenta/proveedor/index.astro (HOS-278 §8 provider self-service)', 
     it('redirects unauthenticated visitors to signin (safety-net guard)', () => {
         expect(source).toContain('Astro.locals.user');
         expect(source).toMatch(/if\s*\(\s*!user\s*\)/);
-        expect(source).toContain("path: 'auth/signin'");
+        expect(source).toContain('buildLoginRedirect');
     });
 
     it('fetches the caller own listing, forwarding the session cookie', () => {
@@ -42,7 +42,18 @@ describe('mi-cuenta/proveedor/index.astro (HOS-278 §8 provider self-service)', 
         expect(source).toContain('trade === null');
         expect(source).toContain('account.provider.empty.text');
         expect(source).toContain('account.provider.empty.cta');
-        expect(source).toContain("path: 'mi-cuenta/aliados'");
+    });
+
+    it('empty-state CTA points at the public /sumate/proveedor landing, not at its own section (HOS-2450)', () => {
+        const emptyState = source.slice(source.indexOf('trade === null'));
+        // HOS-2505: the CTA is a kit LinkButton inside the EmptyState.
+        const ctaHref = emptyState.match(
+            /<LinkButton href=\{buildUrl\(\{ locale, path: '([^']+)' \}\)\}>/
+        );
+        expect(ctaHref?.[1]).toBe('sumate/proveedor');
+        expect(
+            existsSync(resolve(__dirname, '../../src/pages/[lang]/sumate/proveedor/index.astro'))
+        ).toBe(true);
     });
 
     it('renders a revoked state (no edit form) when the listing was taken down', () => {
@@ -83,5 +94,29 @@ describe('mi-cuenta/proveedor/index.astro (HOS-278 §8 provider self-service)', 
 
     it('resolves locale from Astro.locals, not Astro.params.lang', () => {
         expect(source).toContain('Astro.locals.locale as SupportedLocale');
+    });
+
+    it('HOS-2505: renders the tabs as kit NavTabs with count pills', () => {
+        expect(source).toContain('<NavTabs');
+        expect(source).toContain('current: tab === activeTab');
+        expect(source).toContain('tabCounts.usos = { count, countLabel:');
+        expect(source).toContain('tabCounts.valoraciones = { count, countLabel:');
+        expect(source).not.toContain('provider-tabs__link');
+    });
+
+    it('keeps desktop tabs in a spaced flex row rather than reverting to block layout', () => {
+        const desktop = source.slice(source.indexOf('@media (min-width: 48rem)'));
+        expect(desktop).toContain('display: flex;');
+        expect(desktop).toContain('gap: var(--space-1);');
+        expect(desktop).toContain('padding-inline: var(--space-4);');
+        expect(desktop).not.toContain('revert');
+    });
+
+    it('owner decision 22: reads every count pill through ONE aggregated endpoint', () => {
+        expect(source).toContain('hostTradesApi.tabCounts(');
+        // The per-pill one-row list reads are gone.
+        expect(source).not.toMatch(/pageSize: 1\b/);
+        expect(source).toContain('counts.data.pendingUsages !== null');
+        expect(source).toContain('counts.data.reviews !== null');
     });
 });

@@ -16,7 +16,7 @@
  * - `assembleAccommodationContext()` and `persistChatTurn()` are controlled
  *   per-test so we can exercise 404 / timeout / failure behavior without
  *   seeding unrelated tables.
- * - `getPostHogClient()` returns a capture spy so event payloads can be
+ * - `captureServerAnalyticsEvent()` is a capture spy so event payloads can be
  *   asserted for no-PII compliance.
  *
  * @module test/integration/ai/chat-route
@@ -41,9 +41,10 @@ const {
     nextContextError,
     featureConfigMaxTokensForTest,
     nextPersistPromise,
-    mockPostHogCapture,
+    mockAnalyticsCapture,
     mockApiLogger,
-    effectiveSetSpy
+    effectiveSetSpy,
+    thresholdNoticeSpy
 } = vi.hoisted(() => ({
     streamTextCalls: [] as Array<{
         feature: string;
@@ -102,14 +103,19 @@ const {
             conversationId: string;
         }>
     },
-    mockPostHogCapture: vi.fn(),
+    mockAnalyticsCapture: vi.fn(),
     mockApiLogger: {
         info: vi.fn(),
         warn: vi.fn(),
         debug: vi.fn(),
         error: vi.fn()
     },
-    effectiveSetSpy: vi.fn()
+    effectiveSetSpy: vi.fn(),
+    thresholdNoticeSpy: vi.fn(async () => ({ status: 'NONE' }))
+}));
+
+vi.mock('../../../src/services/ai-quota-threshold/ai-quota-threshold-notice', () => ({
+    enqueueOwnerAiQuotaThresholdNotice: thresholdNoticeSpy
 }));
 
 vi.mock('@repo/ai-core', async () => {
@@ -304,8 +310,8 @@ vi.mock('../../../src/services/ai-chat-persistence', () => ({
     persistChatTurn: vi.fn(() => nextPersistPromise.current)
 }));
 
-vi.mock('../../../src/lib/posthog', () => ({
-    getPostHogClient: vi.fn(() => ({ capture: mockPostHogCapture }))
+vi.mock('../../../src/lib/analytics-client', () => ({
+    captureServerAnalyticsEvent: mockAnalyticsCapture
 }));
 
 vi.mock('../../../src/utils/logger', () => ({
@@ -314,6 +320,7 @@ vi.mock('../../../src/utils/logger', () => ({
 
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { recordAiUsage } from '@repo/ai-core';
+import { type AnalyticsEventName, prepareAnalyticsEvent } from '@repo/analytics';
 import {
     EntitlementKeyEnum,
     LimitKeyEnum,
@@ -424,6 +431,22 @@ function makeMessages(count = 1): Array<{ role: 'user' | 'assistant'; content: s
     }));
 }
 
+/**
+ * Runs every captured analytics event through the real catalog validation
+ * (`prepareAnalyticsEvent`), so a property the catalog rejects is caught here.
+ */
+function expectCapturedEventsPassCatalog(): void {
+    expect(mockAnalyticsCapture.mock.calls.length).toBeGreaterThan(0);
+    for (const [payload] of mockAnalyticsCapture.mock.calls) {
+        expect(() =>
+            prepareAnalyticsEvent({
+                name: payload.name as AnalyticsEventName,
+                properties: payload.properties as never
+            })
+        ).not.toThrow();
+    }
+}
+
 describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-004)', () => {
     const app = buildTestApp();
 
@@ -469,7 +492,7 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
 
         streamTextCalls.length = 0;
         effectiveSetSpy.mockReset();
-        mockPostHogCapture.mockReset();
+        mockAnalyticsCapture.mockReset();
         mockApiLogger.info.mockReset();
         mockApiLogger.warn.mockReset();
         mockApiLogger.debug.mockReset();
@@ -636,6 +659,77 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
         expect(streamTextCalls).toHaveLength(0);
     });
 
+    describe('HOS-2674 I-3: owner gate refusal evaluates the threshold notice', () => {
+        const ownerId = '11111111-1111-1111-1111-111111111111';
+        const post = () =>
+            app.request(STREAM_PATH, {
+                method: 'POST',
+                headers: makeMockActorHeaders(),
+                body: JSON.stringify({
+                    accommodationId: ACCOMMODATION_ID,
+                    messages: makeMessages(1)
+                })
+            });
+
+        beforeEach(() => {
+            thresholdNoticeSpy.mockReset();
+            thresholdNoticeSpy.mockResolvedValue({ status: 'ENQUEUED' });
+        });
+
+        afterEach(() => {
+            thresholdNoticeSpy.mockReset();
+            thresholdNoticeSpy.mockResolvedValue({ status: 'NONE' });
+        });
+
+        it('enqueues exactly once on an owner quota refusal and keeps the refusal unchanged', async () => {
+            mockOwnerLimits.current = new Map([[LimitKeyEnum.MAX_AI_CHAT_PER_MONTH, 50]]);
+            getMonthlyCallCountReturn.current = 60;
+
+            const res = await post();
+
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({
+                error: {
+                    code: 'LIMIT_REACHED',
+                    message: 'accommodations.aiChat.ownerLimitReached',
+                    details: { limitKey: 'max_ai_chat_per_month', maxAllowed: 50 }
+                }
+            });
+            expect(thresholdNoticeSpy).toHaveBeenCalledTimes(1);
+            expect(thresholdNoticeSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ownerId,
+                    vertical: 'accommodation',
+                    feature: 'chat',
+                    limit: 50
+                })
+            );
+        });
+
+        it('does not change the refusal when the enqueue rejects', async () => {
+            mockOwnerLimits.current = new Map([[LimitKeyEnum.MAX_AI_CHAT_PER_MONTH, 50]]);
+            getMonthlyCallCountReturn.current = 60;
+            thresholdNoticeSpy.mockRejectedValue(new Error('boom'));
+
+            const res = await post();
+
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({
+                error: { code: 'LIMIT_REACHED', message: 'accommodations.aiChat.ownerLimitReached' }
+            });
+            expect(thresholdNoticeSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not evaluate the notice on an entitlement refusal', async () => {
+            mockOwnerEntitlements.current = [];
+
+            const res = await post();
+
+            expect(res.status).toBe(403);
+            expect(thresholdNoticeSpy).not.toHaveBeenCalled();
+        });
+    });
+
     it.each([
         { entityType: 'accommodation' as const, limitKey: 'max_ai_chat_per_month' },
         { entityType: 'venue' as const, limitKey: 'max_ai_chat_venue_per_month' },
@@ -659,12 +753,14 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
         });
 
         expect(res.status).toBe(403);
-        const body = (await res.json()) as { error: { code: string; message: string } };
+        const body = (await res.json()) as {
+            error: { code: string; message: string; details?: { limitKey?: string } };
+        };
         expect(body.error.code).toBe('LIMIT_REACHED');
         expect(body.error.message).not.toMatch(/alojamiento/i);
-        expect(body.error.message).toBe(
-            'El propietario ha alcanzado el límite mensual de chats de IA.'
-        );
+        // HOS-2674 AC-5.1/AC-5.4: a translatable key, shared by the three verticals.
+        expect(body.error.message).toBe('accommodations.aiChat.ownerLimitReached');
+        expect(body.error.details?.limitKey).toBe(limitKey);
     });
 
     it('returns 400 VALIDATION_ERROR when messages exceed the 20-message cap', async () => {
@@ -1040,9 +1136,14 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
         expect(JSON.parse(errorFrames[0]?.data ?? '{}')).toMatchObject({
             code: 'MODERATION_BLOCKED'
         });
-        expect(mockPostHogCapture).toHaveBeenCalledWith(
-            expect.objectContaining({ event: 'ai_chat_moderation_blocked' })
-        );
+        const blocked = mockAnalyticsCapture.mock.calls
+            .map((call) => call[0])
+            .find((payload) => payload?.name === 'ai_chat_moderation_blocked');
+        expect(blocked?.properties).toEqual({
+            accommodation_id: ACCOMMODATION_ID,
+            locale: 'es'
+        });
+        expectCapturedEventsPassCatalog();
     });
 
     it('still emits done without conversationId when persistence rejects, and logs apiLogger.error', async () => {
@@ -1103,16 +1204,109 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
         expect(res.status).toBe(200);
         await readSseFrames(res);
 
-        const events = mockPostHogCapture.mock.calls.map((call) => call[0]?.event);
+        const events = mockAnalyticsCapture.mock.calls.map((call) => call[0]?.name);
         expect(events).toContain('ai_chat_message_sent');
         expect(events).toContain('ai_chat_response_completed');
         expect(events).toContain('ai_chat_cap_reached');
         expect(events).not.toContain('ai_chat_opened');
 
-        for (const [payload] of mockPostHogCapture.mock.calls) {
+        // HOS-2119 T-024: catalog property names (snake_case, messages_count)
+        expect(mockAnalyticsCapture).toHaveBeenCalledWith(
+            expect.objectContaining({
+                distinctId: UNIQUE_USER_ID,
+                name: 'ai_chat_message_sent',
+                properties: expect.objectContaining({
+                    accommodation_id: ACCOMMODATION_ID,
+                    messages_count: 20,
+                    locale: 'es'
+                })
+            })
+        );
+        const sentPayload = mockAnalyticsCapture.mock.calls
+            .map((call) => call[0])
+            .find((payload) => payload?.name === 'ai_chat_message_sent');
+        expect(sentPayload?.properties).not.toHaveProperty('message_count');
+        expect(sentPayload?.properties).not.toHaveProperty('messageCount');
+
+        expect(Object.keys(sentPayload?.properties ?? {}).sort()).toEqual([
+            'accommodation_id',
+            'locale',
+            'messages_count'
+        ]);
+        const completedPayload = mockAnalyticsCapture.mock.calls
+            .map((call) => call[0])
+            .find((payload) => payload?.name === 'ai_chat_response_completed');
+        expect(completedPayload?.properties).toEqual({
+            accommodation_id: ACCOMMODATION_ID,
+            locale: 'es',
+            provider: 'stub',
+            model: 'stub-model',
+            prompt_tokens: 11,
+            completion_tokens: 7
+        });
+        expect(Object.keys(completedPayload?.properties ?? {}).sort()).toEqual([
+            'accommodation_id',
+            'completion_tokens',
+            'locale',
+            'model',
+            'prompt_tokens',
+            'provider'
+        ]);
+        expectCapturedEventsPassCatalog();
+
+        for (const [payload] of mockAnalyticsCapture.mock.calls) {
             const serialized = JSON.stringify(payload);
             expect(serialized).not.toContain(PII_SENTINEL);
             expect(serialized).not.toContain('SYSTEM MESSAGE');
+        }
+    });
+
+    it('attaches the visitor (cf-connecting-ip + user-agent) to every emitted event, including the post-response one (HOS-2119 T-072)', async () => {
+        const res = await app.request(STREAM_PATH, {
+            method: 'POST',
+            headers: {
+                ...makeMockActorHeaders({ actorId: UNIQUE_USER_ID }),
+                'cf-connecting-ip': '203.0.113.7',
+                'user-agent': 'VisitorBrowser/9.0'
+            },
+            body: JSON.stringify({
+                accommodationId: ACCOMMODATION_ID,
+                messages: makeMessages(20),
+                locale: 'es'
+            })
+        });
+        expect(res.status).toBe(200);
+        await readSseFrames(res);
+
+        const payloads = mockAnalyticsCapture.mock.calls.map((call) => call[0]);
+        const names = payloads.map((payload) => payload?.name);
+        expect(names).toContain('ai_chat_message_sent');
+        expect(names).toContain('ai_chat_response_completed');
+        expect(names).toContain('ai_chat_cap_reached');
+        for (const payload of payloads) {
+            expect(payload?.visitor).toEqual({
+                ip: '203.0.113.7',
+                userAgent: 'VisitorBrowser/9.0'
+            });
+        }
+    });
+
+    it('omits the visitor property when the request has no visitor IP header (HOS-2119 T-072)', async () => {
+        const res = await app.request(STREAM_PATH, {
+            method: 'POST',
+            headers: makeMockActorHeaders({ actorId: UNIQUE_USER_ID }),
+            body: JSON.stringify({
+                accommodationId: ACCOMMODATION_ID,
+                messages: makeMessages(20),
+                locale: 'es'
+            })
+        });
+        expect(res.status).toBe(200);
+        await readSseFrames(res);
+
+        expect(mockAnalyticsCapture.mock.calls.length).toBeGreaterThan(0);
+        for (const [payload] of mockAnalyticsCapture.mock.calls) {
+            expect(payload).not.toHaveProperty('visitor');
         }
     });
 
@@ -1126,8 +1320,8 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — integration (SPEC-200 T-
             })
         });
 
-        expect(mockPostHogCapture).toHaveBeenCalledWith(
-            expect.objectContaining({ event: 'ai_chat_opened' })
+        expect(mockAnalyticsCapture).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'ai_chat_opened' })
         );
     });
 

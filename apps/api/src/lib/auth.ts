@@ -27,7 +27,13 @@ import {
     users,
     verifications
 } from '@repo/db';
-import { createEmailClient, ResetPasswordTemplate, VerifyEmailTemplate } from '@repo/email';
+import {
+    createEmailClient,
+    RESET_PASSWORD_EMAIL_SUBJECT,
+    ResetPasswordTemplate,
+    VERIFY_EMAIL_SUBJECT,
+    VerifyEmailTemplate
+} from '@repo/email';
 import { createLogger } from '@repo/logger';
 import { RoleEnum } from '@repo/schemas';
 import { compare, hash } from 'bcryptjs';
@@ -35,15 +41,26 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { admin } from 'better-auth/plugins';
+import { claimPartnerOnEmailVerification } from '../services/partner-application/partner-claim.service';
+import {
+    AUTH_EMAIL_KEYS,
+    buildAppEmailLayout,
+    buildTransactionalAttribution
+} from '../utils/email-attribution';
 import { sendAppEmail } from '../utils/email-sender';
 import { env } from '../utils/env';
+import { captureServerAnalyticsEvent } from './analytics-client';
 import { adminPluginRoles } from './auth-admin-access';
 import { resolveCookieDomain } from './auth-cookie-domain';
 import { isUserSoftDeleted } from './auth-deleted-user-guard';
-import { captureSignupCompleted } from './auth-signup-analytics';
+import { buildMcpOAuthConfig } from './auth-mcp-oauth';
+import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
+import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
+import { captureSignupCompleted, resolveSignInVisitor } from './auth-signup-analytics';
 import { grantBaselineUserRole } from './auth-signup-baseline-role';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
-import { captureServerAnalyticsEvent } from './posthog';
+import { AUTH_BASE_PATH } from './mcp-well-known';
+import { resolveSessionAuthMethod } from './session-auth-method';
 import { resolveVerificationUrl } from './verification-callback';
 
 const logger = createLogger('auth');
@@ -178,10 +195,20 @@ function buildAuth() {
         );
     }
 
+    // HOS-2184: OAuth 2.1 authorization server for the MCP server. With
+    // HOSPEDA_MCP_ENABLED off this is empty and the options below are exactly
+    // what they were before (no extra plugin, no `disabledPaths` key).
+    const mcpOAuth = buildMcpOAuthConfig({
+        enabled: env.HOSPEDA_MCP_ENABLED,
+        resourceUrl: env.HOSPEDA_MCP_RESOURCE_URL,
+        siteUrl: env.HOSPEDA_SITE_URL
+    });
+
     return betterAuth({
         secret,
         baseURL,
-        basePath: '/api/auth',
+        basePath: AUTH_BASE_PATH,
+        ...(mcpOAuth.enabled ? { disabledPaths: [...mcpOAuth.disabledPaths] } : {}),
 
         database: drizzleAdapter(getDb(), {
             provider: 'pg',
@@ -189,7 +216,10 @@ function buildAuth() {
                 user: users,
                 session: sessions,
                 account: accounts,
-                verification: verifications
+                verification: verifications,
+                // HOS-2184: the jwt() + oauthProvider() tables, only when those
+                // plugins are registered (flag off → the four core tables only).
+                ...(mcpOAuth.enabled ? getMcpOAuthAdapterSchema() : {})
             }
         }),
 
@@ -248,6 +278,9 @@ function buildAuth() {
         },
 
         session: {
+            additionalFields: {
+                authMethod: { type: 'string', required: false, input: false }
+            },
             cookieCache: {
                 enabled: true,
                 maxAge: COOKIE_CACHE_MAX_AGE
@@ -273,6 +306,13 @@ function buildAuth() {
                     password: string;
                 }) => compare(password, storedHash)
             },
+            // HOS-2184: fires only for the forgot-password reset (never for a
+            // change-password while signed in). When the user has AI assistants
+            // connected it records the reset so the web can OFFER, on the next
+            // login, to disconnect them. Never throws and never disconnects.
+            onPasswordReset: async ({ user }) => {
+                await recordPasswordResetForAiConnections({ userId: user.id });
+            },
             sendResetPassword: async ({ user, token }) => {
                 // Fire-and-forget to prevent timing attacks (BA recommendation)
                 void (async () => {
@@ -295,10 +335,16 @@ function buildAuth() {
                         const result = await sendAppEmail({
                             client,
                             to: user.email,
-                            subject: 'Restablece tu contraseña de Hospeda',
+                            subject: RESET_PASSWORD_EMAIL_SUBJECT,
                             react: ResetPasswordTemplate({
                                 name: user.name,
                                 resetUrl
+                            }),
+                            attribution: buildTransactionalAttribution({
+                                templateKey: AUTH_EMAIL_KEYS.resetPassword
+                            }),
+                            layout: buildAppEmailLayout({
+                                templateKey: AUTH_EMAIL_KEYS.resetPassword
                             })
                         });
                         if (result.success) {
@@ -379,10 +425,16 @@ function buildAuth() {
                         const result = await sendAppEmail({
                             client,
                             to: user.email,
-                            subject: 'Verifica tu cuenta de Hospeda',
+                            subject: VERIFY_EMAIL_SUBJECT,
                             react: VerifyEmailTemplate({
                                 name: user.name,
                                 verificationUrl
+                            }),
+                            attribution: buildTransactionalAttribution({
+                                templateKey: AUTH_EMAIL_KEYS.verifyEmail
+                            }),
+                            layout: buildAppEmailLayout({
+                                templateKey: AUTH_EMAIL_KEYS.verifyEmail
                             })
                         });
                         if (result.success) {
@@ -408,6 +460,12 @@ function buildAuth() {
                 })();
             },
             sendOnSignUp: true,
+            // Claim before Better Auth writes emailVerified, so a failure keeps the same link retryable.
+            // An after hook would leave the address verified while the claim transaction rolled back.
+            // The non-production no-key shortcut auto-verifies directly and intentionally bypasses hooks.
+            beforeEmailVerification: async (user) => {
+                await claimPartnerOnEmailVerification({ userId: user.id, email: user.email });
+            },
             autoSignInAfterVerification: true
         },
 
@@ -565,7 +623,12 @@ function buildAuth() {
              *
              * @see apps/mobile/docs/auth-spike.md — SPEC-243 T-003 auth spike doc
              */
-            expo()
+            expo(),
+            /**
+             * HOS-2184: `jwt`, `oauthProvider` and `cimd`, only when
+             * HOSPEDA_MCP_ENABLED is on. See `./auth-mcp-oauth.ts`.
+             */
+            ...mcpOAuth.plugins
         ],
 
         advanced: {
@@ -622,7 +685,7 @@ function buildAuth() {
                      *
                      * @param session - The session about to be created
                      */
-                    before: async (session) => {
+                    before: async (session, context) => {
                         const db = getDb();
                         const userId = session.userId;
 
@@ -680,10 +743,19 @@ function buildAuth() {
                         }
 
                         // Allow session creation to proceed
-                        return true;
+                        return {
+                            data: {
+                                ...session,
+                                authMethod: resolveSessionAuthMethod({
+                                    path: context?.path,
+                                    providerId: context?.params?.providerId ?? context?.params?.id
+                                })
+                            }
+                        };
                     },
-                    after: async (session) => {
+                    after: async (session, context) => {
                         try {
+                            const visitor = resolveSignInVisitor({ session, context });
                             const db = getDb();
                             const rows = await db
                                 .select({ role: userRole.role })
@@ -700,7 +772,8 @@ function buildAuth() {
                                     role:
                                         effectiveRoles.length === 1 ? effectiveRoles[0] : undefined,
                                     user_type: resolveAnalyticsUserType(effectiveRoles)
-                                }
+                                },
+                                ...(visitor ? { visitor } : {})
                             });
                         } catch (error) {
                             logger.warn(
@@ -785,7 +858,7 @@ function buildAuth() {
                         // here would skip the onboarding funnel state transition.
                         await grantBaselineUserRole({ userId: user.id, email: user.email });
 
-                        // Product analytics: signup_completed (PostHog). Fired
+                        // Product analytics: signup_completed (Umami). Fired
                         // server-side so it covers BOTH email and OAuth signups
                         // uniformly (the OAuth flow is a full redirect that
                         // unmounts the web form) and exactly once per new user.

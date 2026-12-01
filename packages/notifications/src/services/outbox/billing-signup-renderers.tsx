@@ -1,7 +1,9 @@
 import type { EmailOutboxRow } from '@repo/db';
 import { getLocalDateString } from '@repo/utils';
 import {
+    ADDON_AUTHORIZATION_EXPIRED_SUBJECT,
     ADDON_CANCELLED_SUBJECT,
+    AddonAuthorizationExpired,
     AddonCancelled,
     ARREARS_SUSPENSION_SUBJECT,
     ArrearsSuspension,
@@ -26,21 +28,25 @@ import {
     PermanentGrantCancel,
     REVOCATION_CANCEL_SUBJECT,
     RevocationCancel,
-    SCHEDULED_CANCELLATION_SUBJECT,
-    ScheduledCancellation,
-    SIGNUP_DECLINED_SUBJECT,
     SignupBeforeCancel,
     SignupConfirmed,
-    SignupDeclined,
     SignupIncomplete,
+    SUCCESSION_PREDECESSOR_CANCEL_SUBJECT,
+    SUCCESSOR_CUT_CANCEL_SUBJECT,
+    SuccessionPredecessorCancel,
+    SuccessorCutCancel,
     TOURIST_VIP_INHERITED_CANCEL_SUBJECT,
     TouristVipInheritedCancel
 } from '../../templates/billing/index.js';
 import { formatCurrency, formatDate } from '../../templates/utils/index.js';
+import { buildReceiptUrl, SUBSCRIPTION_PATH } from './account-listing-paths.js';
+import { createBillingAddonRenderers } from './billing-addon-renderers.js';
+import { createBillingCancellationNoticeRenderers } from './billing-cancellation-notice-renderers.js';
+import { createBillingChargebackRenderers } from './billing-chargeback-renderers.js';
+import { signupDeclined } from './billing-signup-declined-renderer.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
-import { resolveSignupDeclinedMessage } from './signup-declined-reason.js';
+import { parseGraceScheduledChange } from './grace-scheduled-change.js';
 
-const SUBSCRIPTION_PATH = '/es/mi-cuenta/suscripcion/';
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
 function objectPayload(row: EmailOutboxRow): Record<string, unknown> {
@@ -104,7 +110,7 @@ function attemptReplacedCancel(row: EmailOutboxRow) {
     if (typeof data.subscriptionId !== 'string')
         throw new TypeError('Faltan datos requeridos del aviso de cancelación');
     return {
-        subject: 'Reemplazamos tu intento de alta de suscripción anterior',
+        subject: 'Reemplazamos tu intento anterior',
         react: <AttemptReplacedCancel />
     };
 }
@@ -114,7 +120,7 @@ function attemptCancelledCancel(row: EmailOutboxRow) {
     if (typeof data.subscriptionId !== 'string')
         throw new TypeError('Faltan datos requeridos del aviso de cancelación');
     return {
-        subject: 'Cancelamos tu intento de alta de suscripción',
+        subject: 'Cancelamos tu intento pendiente',
         react: <AttemptCancelledCancel />
     };
 }
@@ -131,6 +137,16 @@ function addonCancelled(row: EmailOutboxRow) {
     if (typeof data.subscriptionId !== 'string')
         throw new TypeError('Faltan datos requeridos del aviso de cancelación del addon');
     return { subject: ADDON_CANCELLED_SUBJECT, react: <AddonCancelled /> };
+}
+
+function addonAuthorizationExpired(row: EmailOutboxRow) {
+    const data = objectPayload(row);
+    if (typeof data.subscriptionId !== 'string')
+        throw new TypeError('Faltan datos requeridos del aviso de autorización del addon');
+    return {
+        subject: ADDON_AUTHORIZATION_EXPIRED_SUBJECT,
+        react: <AddonAuthorizationExpired />
+    };
 }
 
 function firstChargeDeclinedCancel(row: EmailOutboxRow) {
@@ -172,6 +188,23 @@ function directCancellation(row: EmailOutboxRow) {
     return { subject: DIRECT_CANCELLATION_SUBJECT, react: <DirectCancellation /> };
 }
 
+function successionPredecessorCancel(row: EmailOutboxRow) {
+    const data = objectPayload(row);
+    if (typeof data.subscriptionId !== 'string')
+        throw new TypeError('Faltan datos requeridos del aviso de cambio de plan');
+    return {
+        subject: SUCCESSION_PREDECESSOR_CANCEL_SUBJECT,
+        react: <SuccessionPredecessorCancel />
+    };
+}
+
+function successorCutCancel(row: EmailOutboxRow) {
+    const data = objectPayload(row);
+    if (typeof data.subscriptionId !== 'string')
+        throw new TypeError('Faltan datos requeridos del aviso de corte de la sucesión');
+    return { subject: SUCCESSOR_CUT_CANCEL_SUBJECT, react: <SuccessorCutCancel /> };
+}
+
 function closedSubscriptionAuthorizationCancel(row: EmailOutboxRow) {
     const data = objectPayload(row);
     if (typeof data.subscriptionId !== 'string')
@@ -184,33 +217,7 @@ function closedSubscriptionAuthorizationCancel(row: EmailOutboxRow) {
     };
 }
 
-function scheduledCancellation(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError(
-            'Faltan datos requeridos del aviso de cancelación del cobro automático'
-        );
-    const serviceEndsAt = data.serviceEndsAt;
-    let serviceEndDate: string | null = null;
-    if (serviceEndsAt !== undefined && serviceEndsAt !== null) {
-        if (typeof serviceEndsAt !== 'string' || !ISO_INSTANT.test(serviceEndsAt))
-            throw new TypeError(
-                'La fecha de fin del servicio del aviso de cancelación no es válida'
-            );
-        const instant = new Date(serviceEndsAt);
-        if (Number.isNaN(instant.getTime()))
-            throw new TypeError(
-                'La fecha de fin del servicio del aviso de cancelación no es válida'
-            );
-        serviceEndDate = formatDate({ dateString: getLocalDateString({ instant }) });
-    }
-    return {
-        subject: SCHEDULED_CANCELLATION_SUBJECT,
-        react: <ScheduledCancellation serviceEndDate={serviceEndDate} />
-    };
-}
-
-function incomplete(row: EmailOutboxRow) {
+function incomplete(row: EmailOutboxRow, subscriptionUrl: string) {
     const data = objectPayload(row);
     if (
         typeof data.subscriptionId !== 'string' ||
@@ -226,6 +233,7 @@ function incomplete(row: EmailOutboxRow) {
             <SignupIncomplete
                 vertical={data.vertical}
                 closedCourtesyMonths={data.closedCourtesyMonths}
+                actionUrl={subscriptionUrl}
             />
         )
     };
@@ -253,7 +261,7 @@ function oneTimeAddonsOf(value: unknown): readonly ArrearsSuspensionOneTimeAddon
     return addons;
 }
 
-function arrearsSuspension(row: EmailOutboxRow) {
+function arrearsSuspension(row: EmailOutboxRow, subscriptionUrl: string) {
     const data = objectPayload(row);
     const oneTimeAddons = oneTimeAddonsOf(data.oneTimeAddons);
     if (
@@ -274,34 +282,7 @@ function arrearsSuspension(row: EmailOutboxRow) {
                 touristVipLost={data.touristVipLost}
                 oneTimeAddons={oneTimeAddons}
                 promoLost={data.promoLost}
-            />
-        )
-    };
-}
-
-function signupDeclined(row: EmailOutboxRow, subscriptionUrl: string) {
-    const data = objectPayload(row);
-    if (
-        typeof data.subscriptionId !== 'string' ||
-        data.subscriptionId.trim() === '' ||
-        typeof data.vertical !== 'string' ||
-        data.vertical.trim() === '' ||
-        (data.declineReason !== null && typeof data.declineReason !== 'string') ||
-        typeof data.successionPredecessor !== 'boolean'
-    )
-        throw new TypeError('Faltan datos requeridos del aviso de alta rechazada');
-    const { cause, retry } = resolveSignupDeclinedMessage({
-        declineReason: data.declineReason as string | null,
-        successionPredecessor: data.successionPredecessor
-    });
-    return {
-        subject: SIGNUP_DECLINED_SUBJECT,
-        react: (
-            <SignupDeclined
-                vertical={data.vertical}
-                subscriptionUrl={subscriptionUrl}
-                cause={cause}
-                retry={retry}
+                actionUrl={subscriptionUrl}
             />
         )
     };
@@ -319,10 +300,15 @@ function graceStarted(row: EmailOutboxRow, subscriptionUrl: string) {
         typeof data.vertical !== 'string' ||
         data.vertical.trim() === '' ||
         !graceEndsAt ||
-        Number.isNaN(graceEndsAt.getTime())
+        Number.isNaN(graceEndsAt.getTime()) ||
+        (data.planChangePending !== undefined && typeof data.planChangePending !== 'boolean')
     )
         throw new TypeError('Faltan datos requeridos del aviso de inicio del grace');
     const graceEndDate = formatDate({ dateString: getLocalDateString({ instant: graceEndsAt }) });
+    const scheduledChange = parseGraceScheduledChange({
+        value: data.scheduledChange,
+        errorMessage: 'Faltan datos requeridos del aviso de inicio del grace'
+    });
     return {
         subject: GRACE_STARTED_SUBJECT,
         react: (
@@ -330,6 +316,8 @@ function graceStarted(row: EmailOutboxRow, subscriptionUrl: string) {
                 vertical={data.vertical}
                 graceEndDate={graceEndDate}
                 subscriptionUrl={subscriptionUrl}
+                planChangePending={data.planChangePending === true}
+                scheduledChange={scheduledChange}
             />
         )
     };
@@ -365,7 +353,7 @@ function paidAfterCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
     };
 }
 
-function paymentCredited(row: EmailOutboxRow) {
+function paymentCredited(row: EmailOutboxRow, siteUrl: string) {
     const data = objectPayload(row);
     const hasSubscription =
         Object.hasOwn(data, 'subscriptionId') &&
@@ -402,13 +390,15 @@ function paymentCredited(row: EmailOutboxRow) {
                 receiptNumber={data.receiptNumber}
                 creditedDate={creditedDate}
                 planName={typeof data.planName === 'string' ? data.planName : null}
+                receiptUrl={buildReceiptUrl({ siteUrl, receiptId: data.receiptId })}
             />
         )
     };
 }
 
 /**
- * Renderers for the notices emitted by the subscription signup flow, plus the
+ * Renderers for the notices emitted by the subscription signup flow, plus S6's
+ * chargeback suspension notice (AC:B7:10), and the
  * arrears suspension notice of S6 (AC:B7:30) and the notice that precedes the
  * cancellation of an inherited Tourist VIP by S2's and S7's clause (AC:B7:31), the
  * notice that precedes cancelling an orphaned addon's preapproval (A5, AC:B5:27), and the
@@ -422,25 +412,31 @@ export function createBillingSignupRenderers(input: {
 }): Readonly<Record<string, OutboxMailRenderer>> {
     const subscriptionUrl = `${input.siteUrl.replace(/\/$/, '')}${SUBSCRIPTION_PATH}`;
     return {
-        'billing.signup-declined': ({ row }) => signupDeclined(row, subscriptionUrl),
+        ...createBillingAddonRenderers(),
+        ...createBillingChargebackRenderers({ subscriptionUrl }),
+        ...createBillingCancellationNoticeRenderers({ subscriptionUrl }),
+        'billing.signup-declined': ({ row }) =>
+            signupDeclined({ data: objectPayload(row), subscriptionUrl }),
         'billing.grace-started': ({ row }) => graceStarted(row, subscriptionUrl),
         'billing.paid-after-cancellation': ({ row }) => paidAfterCancellation(row, subscriptionUrl),
-        'billing.payment-credited': ({ row }) => paymentCredited(row),
+        'billing.payment-credited': ({ row }) => paymentCredited(row, input.siteUrl),
         'billing.signup-confirmed': ({ row }) => confirmed(row),
         'billing.before-cancel': ({ row }) => beforeCancel(row),
         'billing.attempt-replaced-cancel': ({ row }) => attemptReplacedCancel(row),
         'billing.attempt-cancelled-cancel': ({ row }) => attemptCancelledCancel(row),
-        'billing.signup-incomplete': ({ row }) => incomplete(row),
-        'billing.arrears-suspension': ({ row }) => arrearsSuspension(row),
+        'billing.signup-incomplete': ({ row }) => incomplete(row, subscriptionUrl),
+        'billing.arrears-suspension': ({ row }) => arrearsSuspension(row, subscriptionUrl),
         'billing.tourist-vip-inherited-cancel': ({ row }) => touristVipInheritedCancel(row),
         'billing.addon-cancelled': ({ row }) => addonCancelled(row),
+        'billing.addon-authorization-expired-cancel': ({ row }) => addonAuthorizationExpired(row),
         'billing.first-charge-declined-cancel': ({ row }) => firstChargeDeclinedCancel(row),
         'billing.revocation-cancel': ({ row }) => revocationCancel(row),
         'billing.permanent-grant-cancel': ({ row }) => permanentGrantCancel(row),
         'billing.permanent-grant-addon-cancel': ({ row }) => permanentGrantAddonCancel(row),
         'billing.closed-subscription-authorization-cancel': ({ row }) =>
             closedSubscriptionAuthorizationCancel(row),
-        'billing.scheduled-cancellation': ({ row }) => scheduledCancellation(row),
-        'billing.direct-cancellation': ({ row }) => directCancellation(row)
+        'billing.direct-cancellation': ({ row }) => directCancellation(row),
+        'billing.succession-predecessor-cancel': ({ row }) => successionPredecessorCancel(row),
+        'billing.successor-cut-cancel': ({ row }) => successorCutCancel(row)
     };
 }

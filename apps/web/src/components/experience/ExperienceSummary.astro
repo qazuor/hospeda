@@ -1,0 +1,106 @@
+---
+/**
+ * @file ExperienceSummary.astro
+ * @description Public price, optional duration and primary contact below the gallery.
+ */
+import { ClockIcon } from '@repo/icons';
+import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
+import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astro';
+import { formatDurationMinutes } from '@/lib/experience-duration';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import type { ListingContactPrice } from '@/lib/listing-contact/listing-contact-price';
+import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
+
+interface Props {
+    readonly listingId: string;
+    readonly locale: SupportedLocale;
+    readonly price: ListingContactPrice;
+    readonly phoneHref: string | null;
+    readonly email?: string | null;
+    /** Declared duration in minutes, `null` when none. */
+    readonly durationMinutes: number | null;
+    /** Whether the listing publishes a contact channel (the panel exists). */
+    readonly hasContactChannel: boolean;
+    readonly panelId: string;
+    /** In-page anchor of the contact block (no-JS / pre-hydration fallback). */
+    readonly fallbackHref: string;
+}
+
+const {
+    listingId,
+    locale,
+    price,
+    phoneHref,
+    email,
+    durationMinutes,
+    hasContactChannel,
+    panelId,
+    fallbackHref
+} = Astro.props;
+const { t } = createTranslations(locale);
+const primary = resolvePriceCardAction({ phoneHref, email, canInquire: hasContactChannel });
+
+/**
+ * HOS-898: `null` when the owner declared no duration, which is also what the
+ * formatter returns for a zero or corrupt value, so the single presence check
+ * in the markup is the whole gate.
+ */
+const durationLabel = formatDurationMinutes({
+    totalMinutes: durationMinutes,
+    labels: {
+        day: t('experience.detail.duration.dayShort', 'd'),
+        hour: t('experience.detail.duration.hourShort', 'h'),
+        minute: t('experience.detail.duration.minuteShort', 'min')
+    },
+    locale
+});
+---
+
+<section
+    class="exp-summary"
+    aria-label={t('accommodations.detail.listingContact.summary.title')}
+>
+    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={primary}>
+        <Fragment slot="facts">
+            {durationLabel && (
+                <span class="exp-summary__duration">
+                    <ClockIcon size={14} aria-hidden="true" />
+                    <span>{durationLabel}</span>
+                </span>
+            )}
+        </Fragment>
+        {primary.kind === 'inquire' && (
+            <ListingSummaryActions
+                client:idle
+                listingId={listingId}
+                vertical="experience"
+                locale={locale}
+                hasWhatsapp={false}
+                panelId={panelId}
+                primaryLabelKey={primary.labelKey}
+                fallbackHref={fallbackHref}
+            />
+        )}
+    </ListingPriceCard>
+</section>
+
+<style>
+    .exp-summary {
+        padding: var(--space-4, 16px);
+        background: var(--core-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+    }
+
+    .exp-summary__duration {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--core-foreground);
+        opacity: 0.85;
+    }
+</style>

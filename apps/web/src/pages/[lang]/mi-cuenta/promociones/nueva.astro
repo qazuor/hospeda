@@ -1,11 +1,15 @@
 ---
 /**
  * @file mi-cuenta/promociones/nueva.astro
- * @description Create new owner promotion page — mounts the PromotionForm island
- * in create mode so the authenticated owner can add a new promotion.
+ * @description Create an owner promotion, on the account kit editor template
+ * (HOS-2505): kit `PageHeader` with account breadcrumbs, then the `PromotionForm`
+ * island (kit field Sections + `StickySaveBar`). When the owner's plan does
+ * not include promotions the island shows a `LockedState` BEFORE the form
+ * (D9), naming the catalog plans read here.
  *
- * Auth protection: middleware redirects unauthenticated users. This page
- * is only reachable by users with an active session.
+ * The catalog reader is server-only, so this page reads the catalog values (X and
+ * the VIP plan name for the audience texts, HOS-2589, and the plans of the
+ * promotions lock) and hands them to the island.
  *
  * @route    /[lang]/mi-cuenta/promociones/nueva
  * @rendering SSR (prerender = false — requires authenticated user)
@@ -13,31 +17,68 @@
 
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { buildUrl } from '@/lib/urls';
+import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
+import { getAccountSectionLabel } from '@/lib/account-nav-model';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import AccountPageHeader from '@/components/account/AccountPageHeader.astro';
-import AccountSectionCard from '@/components/account/AccountSectionCard.astro';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { PageHeader } from '@/components/account/ui';
 import { PromotionForm } from '@/components/host/PromotionForm.client';
+import { EntitlementKeyEnum } from '@repo/schemas';
+import { fetchPublicPlans, planNamesWithEntitlement } from '@/lib/billing/fetch-plans';
+import { readPromotionPolicy } from '@/lib/promotions/promotion-policy';
+
+import { guardPublisherArea } from '@/lib/account/publisher-access';
 
 export const prerender = false;
+const denied = guardPublisherArea({ astro: Astro, area: 'promotionCreate' });
+if (denied) return denied;
 
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
 
-const title = t('host.promotions.createButton', 'Nueva promoción');
-const description = t('host.promotions.pageDescription', 'Gestioná tus promociones y descuentos');
+const title = t('host.promotions.createButton');
+const description = t('host.promotions.pageDescription');
 
 // Auth guard: middleware protects /mi-cuenta/* automatically, safety net.
 const user = Astro.locals.user;
 if (!user) {
-    return Astro.redirect(buildUrl({ locale, path: 'auth/signin' }));
+    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
 }
+
+const [touristPlans, ownerPlans] = await Promise.all([
+    fetchPublicPlans({ vertical: 'tourist' }),
+    fetchPublicPlans({ vertical: 'accommodation' })
+]);
+// HOS-2589: the audience texts read X and the VIP plan name from the tourist catalog.
+const { freeQuota, vipPlanName } = readPromotionPolicy({ result: touristPlans });
+// HOS-2505: the lock names the owner plans that include promotions.
+const lockPlanNames = planNamesWithEntitlement({
+    result: ownerPlans,
+    entitlement: EntitlementKeyEnum.CREATE_PROMOTIONS
+});
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="promociones">
-    <AccountPageHeader title={title} description={description} />
+    <PageHeader
+        title={title}
+        description={description}
+        locale={locale}
+        breadcrumbs={buildAccountBreadcrumbs({
+            t,
+            parents: [{ label: getAccountSectionLabel({ t, section: 'promociones' }), path: 'mi-cuenta/promociones' }],
+            current: title
+        })}
+    >
+        <PageHelpLink slot="help" locale={locale} />
+    </PageHeader>
 
-    <AccountSectionCard>
-        <PromotionForm client:load locale={locale} mode="create" />
-    </AccountSectionCard>
+    <PromotionForm
+        client:load
+        locale={locale}
+        mode="create"
+        freeQuota={freeQuota}
+        vipPlanName={vipPlanName}
+        lockPlanNames={lockPlanNames}
+    />
 </AccountLayout>

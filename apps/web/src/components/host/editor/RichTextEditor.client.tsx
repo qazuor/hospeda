@@ -92,6 +92,10 @@ export interface RichTextEditorProps {
      * the field silently loses its accessible name.
      */
     readonly ariaLabel?: string;
+    /** Hint, counter and external error ids supplied by the enclosing field. */
+    readonly ariaDescribedBy?: string;
+    /** Required-field semantics for the contenteditable surface. */
+    readonly required?: boolean;
     /**
      * DOM id for the editing surface (HOS-373).
      *
@@ -139,6 +143,8 @@ export function RichTextEditor({
     hasError = false,
     errorMessage,
     ariaLabel,
+    ariaDescribedBy,
+    required = false,
     id,
     locale = DEFAULT_LOCALE
 }: RichTextEditorProps) {
@@ -155,6 +161,10 @@ export function RichTextEditor({
 
     const editor = useEditor({
         immediatelyRender: false,
+        // HOS-2558: TipTap's default stylesheet is an injected <style> tag appended
+        // client-side. Its rules live in RichTextEditor.module.css instead, so it ships
+        // as a regular hashed asset and no runtime <style> is injected.
+        injectCSS: false,
         editable: !disabled,
         content: value,
         extensions: HOST_EDITOR_EXTENSIONS,
@@ -163,6 +173,8 @@ export function RichTextEditor({
                 role: 'textbox',
                 'aria-multiline': 'true',
                 'aria-invalid': hasError ? 'true' : 'false',
+                'aria-required': required ? 'true' : 'false',
+                ...(ariaDescribedBy ? { 'aria-describedby': ariaDescribedBy } : {}),
                 ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
                 ...(id ? { id } : {}),
                 class: styles.editorContent
@@ -213,6 +225,23 @@ export function RichTextEditor({
         if (!editor) return;
         editor.setEditable(!disabled, false);
     }, [editor, disabled]);
+
+    // Validation changes after mount must reach the contenteditable, including
+    // external kit Field error descriptions (not just the surrounding surface).
+    useEffect(() => {
+        if (!editor) return;
+        editor.setOptions({
+            editorProps: {
+                ...editor.options.editorProps,
+                attributes: {
+                    ...editor.options.editorProps.attributes,
+                    'aria-invalid': hasError ? 'true' : 'false',
+                    'aria-required': required ? 'true' : 'false',
+                    'aria-describedby': ariaDescribedBy ?? ''
+                }
+            }
+        });
+    }, [editor, hasError, required, ariaDescribedBy]);
 
     // Loading placeholder while editor initializes
     if (!editor) {
@@ -304,59 +333,59 @@ function Toolbar({ editor, locale }: ToolbarProps) {
         <>
             <div
                 role="toolbar"
-                aria-label="Formato"
+                aria-label={t('common.richText.toolbar.label', 'Formato')}
                 className={styles.toolbar}
             >
                 <ToolbarButton
-                    label="Negrita"
+                    label={t('common.richText.toolbar.bold', 'Negrita')}
                     icon={BoldIcon}
                     isActive={editor.isActive('bold')}
                     onClick={() => editor.chain().focus().toggleBold().run()}
                 />
                 <ToolbarButton
-                    label="Cursiva"
+                    label={t('common.richText.toolbar.italic', 'Cursiva')}
                     icon={ItalicIcon}
                     isActive={editor.isActive('italic')}
                     onClick={() => editor.chain().focus().toggleItalic().run()}
                 />
                 <ToolbarButton
-                    label="Subrayado"
+                    label={t('common.richText.toolbar.underline', 'Subrayado')}
                     icon={UnderlineIcon}
                     isActive={editor.isActive('underline')}
                     onClick={() => editor.chain().focus().toggleUnderline().run()}
                 />
                 <ToolbarTextButton
-                    label="Encabezado 2"
+                    label={t('common.richText.toolbar.heading2', 'Encabezado 2')}
                     text="H2"
                     isActive={editor.isActive('heading', { level: 2 })}
                     onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
                 />
                 <ToolbarTextButton
-                    label="Encabezado 3"
+                    label={t('common.richText.toolbar.heading3', 'Encabezado 3')}
                     text="H3"
                     isActive={editor.isActive('heading', { level: 3 })}
                     onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
                 />
                 <ToolbarButton
-                    label="Lista"
+                    label={t('common.richText.toolbar.bulletList', 'Lista')}
                     icon={ListIcon}
                     isActive={editor.isActive('bulletList')}
                     onClick={() => editor.chain().focus().toggleBulletList().run()}
                 />
                 <ToolbarButton
-                    label="Lista numerada"
+                    label={t('common.richText.toolbar.orderedList', 'Lista numerada')}
                     icon={ListOrderedIcon}
                     isActive={editor.isActive('orderedList')}
                     onClick={() => editor.chain().focus().toggleOrderedList().run()}
                 />
                 <ToolbarButton
-                    label="Cita"
+                    label={t('common.richText.toolbar.quote', 'Cita')}
                     icon={QuotesIcon}
                     isActive={editor.isActive('blockquote')}
                     onClick={() => editor.chain().focus().toggleBlockquote().run()}
                 />
                 <ToolbarButton
-                    label="Enlace"
+                    label={t('common.richText.toolbar.link', 'Enlace')}
                     icon={LinkIcon}
                     isActive={editor.isActive('link')}
                     onClick={promptForLink}

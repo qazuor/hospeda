@@ -33,6 +33,7 @@ import {
 } from '../reconciliation/cancel-our-authorization';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
 import type { RefundSource } from '../refund/refund-source';
+import { closeAwaitingManualInstallmentsInTx } from './manual-installment-close';
 import { requestOneTimeAddonRefunds } from './revocation-addon-refunds';
 import { revocationRejection as reject } from './revocation-payment';
 import {
@@ -152,6 +153,11 @@ async function writeRevocation(input: {
         )
         .returning({ id: subscriptions.id });
     if (!row) return false;
+    await closeAwaitingManualInstallmentsInTx({
+        tx: input.tx,
+        subscriptionId: input.subscriptionId,
+        now: input.now
+    });
     if (CLOSES_OPEN_PAUSE[input.origin]) {
         const closed = await input.tx
             .update(subscriptionPauses)
@@ -380,18 +386,32 @@ export async function revokeSubscription(
         });
     await emitRemoved({ reading, coverageNotices: ports.coverageNotices });
     const provider = await cancelAtProvider({ reading, ports });
-    await emitAddonCoverageRemoved({ cancelled, coverageNotices: ports.coverageNotices });
-    const addonCancelCalls = (
-        await cancelAddonComplementsAtProvider(
-            { cancelled },
-            {
-                provider: ports.provider,
-                clock: ports.clock,
-                beforeCancelNotice: ports.beforeCancelNotice,
-                cancellationSeen: ports.cancellationSeen
-            }
-        )
-    ).results;
+    let addonCancelCalls: Awaited<ReturnType<typeof cancelAddonComplementsAtProvider>>['results'] =
+        [];
+    // HOS-1883: notices, then the provider half, then analytics.
+    await emitAddonCoverageRemoved({
+        cancelled,
+        coverageNotices: ports.coverageNotices,
+        end: {
+            path: 'ORPHANED',
+            actorKind: 'SYSTEM',
+            billingFacts: ports.billingFacts,
+            listing: ports.orphanhood.listing
+        },
+        beforeFacts: async () => {
+            addonCancelCalls = (
+                await cancelAddonComplementsAtProvider(
+                    { cancelled },
+                    {
+                        provider: ports.provider,
+                        clock: ports.clock,
+                        beforeCancelNotice: ports.beforeCancelNotice,
+                        cancellationSeen: ports.cancellationSeen
+                    }
+                )
+            ).results;
+        }
+    });
     logger.info(
         {
             subscriptionId: reading.subscriptionId,

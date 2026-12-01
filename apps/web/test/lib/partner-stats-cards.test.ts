@@ -16,7 +16,8 @@ import { describe, expect, it } from 'vitest';
 import type { MyPartnerStats } from '../../src/lib/api/endpoints-protected';
 import {
     resolvePartnerStatsCards,
-    resolvePartnerStatsView
+    resolvePartnerStatsView,
+    resolvePartnerTrafficId
 } from '../../src/lib/partner-stats-cards';
 
 const statsFor = (partner: Partial<NonNullable<MyPartnerStats['partner']>>): MyPartnerStats => ({
@@ -49,28 +50,44 @@ describe('resolvePartnerStatsCards — the panel is invisible without a partner'
     });
 });
 
-describe('resolvePartnerStatsCards — public page stays dark until V7', () => {
-    it('shows clicks only when the partner has a safe external site', () => {
+describe('resolvePartnerStatsCards — AC:V7:16 follows public-page presence', () => {
+    it('shows views and clicks when the public page exists', () => {
         const result = resolvePartnerStatsCards({
-            stats: statsFor({ slug: 'bodega', websiteUrl: 'https://bodega.test' }),
+            stats: statsFor({
+                slug: 'bodega',
+                websiteUrl: 'https://bodega.test',
+                hasPublicPage: true
+            }),
+            locale: 'es'
+        });
+
+        expect(result).toEqual({ visible: true, showViews: true, showClicks: true });
+    });
+
+    it('shows only clicks for an external site without a public page', () => {
+        const result = resolvePartnerStatsCards({
+            stats: statsFor({
+                slug: 'bodega',
+                websiteUrl: 'https://bodega.test',
+                hasPublicPage: false
+            }),
             locale: 'es'
         });
 
         expect(result).toEqual({ visible: true, showViews: false, showClicks: true });
     });
 
-    it('hides both cards when there is no external site', () => {
+    it('hides both cards without a public page or external site', () => {
         const result = resolvePartnerStatsCards({
-            stats: statsFor({ slug: 'bodega', websiteUrl: undefined }),
+            stats: statsFor({ slug: 'bodega', websiteUrl: undefined, hasPublicPage: false }),
             locale: 'es'
         });
-
         expect(result).toEqual({ visible: true, showViews: false, showClicks: false });
     });
 
     it('drops clicks when the resolver refuses an unsafe website', () => {
         const result = resolvePartnerStatsCards({
-            stats: statsFor({ websiteUrl: 'javascript:alert(1)' }),
+            stats: statsFor({ websiteUrl: 'javascript:alert(1)', hasPublicPage: false }),
             locale: 'es'
         });
 
@@ -78,8 +95,12 @@ describe('resolvePartnerStatsCards — public page stays dark until V7', () => {
         expect(result.showViews).toBe(false);
     });
 
-    it('is locale-independent while the internal destination is unavailable', () => {
-        const stats = statsFor({ slug: 'bodega', websiteUrl: 'https://bodega.test' });
+    it('is locale-independent while resolving the public page', () => {
+        const stats = statsFor({
+            slug: 'bodega',
+            websiteUrl: 'https://bodega.test',
+            hasPublicPage: true
+        });
         expect(resolvePartnerStatsCards({ stats, locale: 'en' })).toEqual(
             resolvePartnerStatsCards({ stats, locale: 'pt' })
         );
@@ -308,5 +329,45 @@ describe('resolvePartnerStatsView — gating is unchanged by the second window',
         expect(view.visible).toBe(true);
         expect(view.showViews).toBe(false);
         expect(view.showClicks).toBe(false);
+    });
+});
+
+describe('resolvePartnerTrafficId — HOS-2119 T-054 shares the views-card gate', () => {
+    it('returns the partner id when the partner has its own page', () => {
+        const stats = statsFor({ slug: 'bodega', hasPublicPage: true });
+
+        expect(resolvePartnerTrafficId({ stats, locale: 'es' })).toBe(stats.partner?.id);
+    });
+
+    it('agrees with showViews for every shape (never a section without a views card)', () => {
+        const shapes = [
+            statsFor({ slug: 'bodega', hasPublicPage: true }),
+            statsFor({ slug: 'bodega', websiteUrl: 'https://bodega.test', hasPublicPage: false }),
+            statsFor({ hasPublicPage: false })
+        ];
+
+        for (const stats of shapes) {
+            const { showViews } = resolvePartnerStatsCards({ stats, locale: 'es' });
+            expect(resolvePartnerTrafficId({ stats, locale: 'es' }) !== null).toBe(showViews);
+        }
+    });
+
+    it('returns null for an external-site partner without a public page (silver)', () => {
+        const stats = statsFor({
+            slug: 'bodega',
+            websiteUrl: 'https://bodega.test',
+            hasPublicPage: false
+        });
+
+        expect(resolvePartnerTrafficId({ stats, locale: 'es' })).toBeNull();
+    });
+
+    it('returns null for a partner with no page and no site', () => {
+        expect(resolvePartnerTrafficId({ stats: statsFor({}), locale: 'es' })).toBeNull();
+    });
+
+    it('returns null when the stats are unavailable or the fetch failed', () => {
+        expect(resolvePartnerTrafficId({ stats: { available: false }, locale: 'es' })).toBeNull();
+        expect(resolvePartnerTrafficId({ stats: null, locale: 'es' })).toBeNull();
     });
 });

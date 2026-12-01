@@ -24,9 +24,15 @@
  * number to an unentitled caller — so nothing is re-checked here.
  */
 
-import { useEffect, useState } from 'react';
+import { WhatsappIcon } from '@repo/icons';
+import type { ReactNode } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
+import { WebEvents } from '@/lib/analytics/events';
+import { UMAMI_BLOCK_PROPS } from '@/lib/analytics/recording-block';
+import { trackEvent } from '@/lib/analytics/umami-client';
 import { protectedAccommodationsApi } from '@/lib/api/endpoints-protected';
+import { resolvePlanGateMessage } from '@/lib/billing/plan-name-list';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { webLogger } from '@/lib/logger';
@@ -50,6 +56,7 @@ interface WhatsAppViewerState {
  */
 const UPSELL_ONLY: WhatsAppViewerState = { number: null, direct: false, showUpsell: true };
 
+/** Public listing context for the viewer-gated WhatsApp block. */
 export interface WhatsAppContactProps {
     /** Accommodation whose host WhatsApp is being requested. */
     readonly accommodationId: string;
@@ -58,23 +65,17 @@ export interface WhatsAppContactProps {
     /** Locale-aware href to the plans page (upsell CTA target). */
     readonly plansHref: string;
     readonly locale: SupportedLocale;
-}
-
-/** The WhatsApp glyph. Brand mark, not a UI icon — hence not from @repo/icons. */
-function WhatsAppGlyph({ size }: { readonly size: number }) {
-    return (
-        <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            width={size}
-            height={size}
-            aria-hidden="true"
-            focusable="false"
-        >
-            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
-        </svg>
-    );
+    readonly origin?: 'panel' | 'sidebar';
+    /**
+     * HOS-2554: catalog names of the plans that carry this feature, read server-side and
+     * handed down (the catalog reader is server-only). Empty when it could not be read.
+     */
+    readonly gatePlanNames?: readonly string[];
+    /** Embed the compact channel in a form layout, keeping its protected lookup here. */
+    readonly renderLayout?: (input: {
+        readonly channel: ReactNode;
+        readonly primary: boolean;
+    }) => ReactNode;
 }
 
 /**
@@ -90,13 +91,17 @@ export function WhatsAppContact({
     accommodationId,
     accommodationName,
     plansHref,
-    locale
+    locale,
+    origin = 'sidebar',
+    gatePlanNames = [],
+    renderLayout
 }: WhatsAppContactProps) {
     const { t } = createTranslations(locale);
     // Simple mode (no `initialUser`): `user` starts null, so the server and the
     // first paint render the upsell — the anonymous variant (HOS-369 D-11).
     const { user } = useAccountPermissions();
     const [viewer, setViewer] = useState<WhatsAppViewerState>(UPSELL_ONLY);
+    const descriptionId = useId();
 
     useEffect(() => {
         // Anonymous visitor → upsell, never hit the protected endpoint.
@@ -148,7 +153,8 @@ export function WhatsAppContact({
     }, [accommodationId, user]);
 
     // Nothing to render unless we have a number to show or an upsell to offer.
-    if (!viewer.showUpsell && !viewer.number) return null;
+    if (!viewer.showUpsell && !viewer.number)
+        return renderLayout?.({ channel: null, primary: false }) ?? null;
 
     const title = t('accommodations.detail.whatsapp.title', 'Contacto por WhatsApp');
     const ctaLabel = t('accommodations.detail.whatsapp.cta', 'Consultar por WhatsApp');
@@ -157,26 +163,56 @@ export function WhatsAppContact({
     // --- wa.me deep link (direct tier only) ---
     // Built by the shared helper so the phone is sanitized the one way wa.me
     // accepts (bare digits, no leading '+') — see `@/lib/whatsapp`.
-    let waUrl: string | null = null;
-    if (viewer.number && viewer.direct) {
-        const message = t(
-            'accommodations.detail.whatsapp.messageTemplate',
-            'Hola, me interesa obtener más información sobre {{name}}'
-        ).replace('{{name}}', accommodationName);
-        waUrl = buildWhatsAppLink({ phone: viewer.number, message }).url;
-    }
+    const message = t('accommodations.detail.whatsapp.messageTemplate', undefined, {
+        name: accommodationName
+    });
+    const waUrl =
+        viewer.number && viewer.direct
+            ? buildWhatsAppLink({ phone: viewer.number, message }).url
+            : null;
 
-    return (
-        <section className={styles.root}>
-            <h3 className={styles.title}>{title}</h3>
+    const channel = (
+        <section
+            className={renderLayout ? styles.compact : styles.root}
+            {...UMAMI_BLOCK_PROPS}
+        >
+            {!renderLayout && <h3 className={styles.title}>{title}</h3>}
 
-            {viewer.showUpsell ? (
+            {viewer.showUpsell && renderLayout ? (
+                <p className={styles.gateLine}>
+                    {t('accommodations.detail.whatsapp.compactGate')}
+                    {' · '}
+                    <a
+                        className={styles.plansLink}
+                        href={plansHref}
+                        aria-describedby={gatePlanNames.length ? descriptionId : undefined}
+                    >
+                        {t('accommodations.detail.whatsapp.upsellCta')}
+                    </a>
+                    {gatePlanNames.length > 0 && (
+                        <>
+                            {' '}
+                            (
+                            {
+                                <span id={descriptionId}>
+                                    {new Intl.ListFormat(locale).format(gatePlanNames)}
+                                </span>
+                            }
+                            )
+                        </>
+                    )}
+                </p>
+            ) : viewer.showUpsell ? (
                 <div className={styles.upsell}>
                     <p className={styles.upsellText}>
-                        {t(
-                            'accommodations.detail.whatsapp.upsellText',
-                            'Suscribite a Plus para ver el WhatsApp del anfitrión.'
-                        )}
+                        {resolvePlanGateMessage({
+                            keyBase: 'accommodations.detail.whatsapp.upsellText',
+                            locale,
+                            noPlansFallback:
+                                'Tu plan actual no incluye ver el WhatsApp del anfitrión.',
+                            planNames: gatePlanNames,
+                            t
+                        })}
                     </p>
                     <a
                         className={styles.upsellCta}
@@ -186,19 +222,52 @@ export function WhatsAppContact({
                     </a>
                 </div>
             ) : waUrl ? (
-                <a
-                    href={waUrl}
-                    className={styles.button}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={ctaLabel}
-                >
-                    <WhatsAppGlyph size={20} />
-                    <span>{ctaLabel}</span>
-                </a>
+                <>
+                    <a
+                        href={waUrl}
+                        className={styles.button}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={ctaLabel}
+                        aria-describedby={renderLayout ? descriptionId : undefined}
+                        onClick={() =>
+                            trackEvent(WebEvents.ListingContactClicked, {
+                                listing_id: accommodationId,
+                                vertical: 'accommodation',
+                                channel: 'whatsapp',
+                                origin,
+                                is_whatsapp_entitled: true,
+                                locale
+                            })
+                        }
+                    >
+                        <WhatsappIcon
+                            size={20}
+                            aria-hidden="true"
+                        />
+                        <span>{ctaLabel}</span>
+                    </a>
+                    {renderLayout && (
+                        <div
+                            id={descriptionId}
+                            className={styles.preview}
+                        >
+                            <p>
+                                {numberLabel}: {viewer.number}
+                            </p>
+                            <p>
+                                {t('accommodations.detail.whatsapp.previewLabel')}:{' '}
+                                <span>{message}</span>
+                            </p>
+                        </div>
+                    )}
+                </>
             ) : (
                 <p className={styles.number}>
-                    <WhatsAppGlyph size={18} />
+                    <WhatsappIcon
+                        size={18}
+                        aria-hidden="true"
+                    />
                     {/* The label used to be an `aria-label` on this <p>. A <p>
                         has no ARIA role that supports one, so assistive tech was
                         free to ignore it — and it did not show up until this
@@ -211,4 +280,5 @@ export function WhatsAppContact({
             )}
         </section>
     );
+    return renderLayout ? renderLayout({ channel, primary: Boolean(waUrl) }) : channel;
 }

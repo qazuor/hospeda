@@ -35,11 +35,11 @@ import {
 } from '../reconciliation/handle-unknown-authorization.service.js';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service.js';
 import type { ReconciliationMarkPayments } from '../reconciliation/reconciliation-mark-payments.port.js';
-import { activatePendingWithSignupNotice } from '../subscription/activate-pending-with-signup-notice.js';
-import { afterSubscriptionActivated } from '../subscription/after-activation-commit.js';
+import type { AfterSubscriptionActivatedPorts } from '../subscription/after-activation-commit.js';
 import type { TouristVipInheritancePort } from '../subscription/cancel-inherited-tourist-vip.service.js';
 import type { ComplementPolicyPorts } from '../subscription/complement-ports.js';
 import { declineFirstCharge } from '../subscription/decline-first-charge.service.js';
+import { providerNextChargeDate } from '../subscription/provider-next-charge-date.js';
 import type { BeforeCancelNotice } from '../subscription/start-subscription.service.js';
 import {
     type CancellationSeenAnnotator,
@@ -54,15 +54,26 @@ import {
     unimplementedSuccessionCloser,
     unknownFirstCharge
 } from '../subscription/subscription-billing-ports.js';
+import { activateAuthorizedPending } from './complement-authorized.js';
+import { emitComplementProviderCancelledFact } from './complement-provider-cancelled-fact.js';
 import { logProviderNoticeFailure } from './log-provider-notice-failure.js';
 import { mirrorOurCancellationOnActive } from './mirror-our-cancellation-on-active.js';
+import {
+    type OneTimePagePaymentNoticeOutcome,
+    routeOneTimePagePaymentNotice
+} from './one-time-page-payment-notice.js';
 import {
     getProviderNoticeMirror,
     type ProviderNoticeMirror,
     type ReadState
 } from './provider-notice-mirror.js';
 import { type MirrorDelegates, unregisteredMirrorDelegates } from './provider-notice-ports.js';
+import {
+    type ConfirmedRefundsForNotice,
+    executeConfirmedRefundsOnNotice
+} from './refund-execution-on-notice.js';
 import { UnsupportedProviderAuthorizationError } from './unsupported-provider-authorization.error.js';
+import { watchBatteryNoticeToDrop } from './watch-battery-notice.js';
 
 const logger = createLogger('process-provider-notice');
 
@@ -89,12 +100,14 @@ type Outcome =
     | 'RELINKED'
     | 'UNKNOWN_BECAME_KNOWN'
     | 'TOMBSTONE_WRITTEN'
+    | 'WATCH_BATTERY_DROPPED'
     | 'RESOURCE_KIND_NOT_HANDLED'
     | 'UNSUPPORTED_NOTICE'
     | 'CHARGEBACK_MARKED'
     | 'CHARGEBACK_ON_UNCREDITED'
     | 'REFUNDED_NOT_CREDITED'
     | 'DEFERRED'
+    | OneTimePagePaymentNoticeOutcome
     | 'FAILED';
 export interface ProcessProviderNoticePorts {
     readonly provider: PaymentProvider;
@@ -102,6 +115,7 @@ export interface ProcessProviderNoticePorts {
     readonly clock: Clock;
     readonly planPolicy?: VerticalsForBilling['planPolicy'];
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
+    readonly successionSettler?: AfterSubscriptionActivatedPorts['successionSettler'];
     readonly beforeCancelNotice: BeforeCancelNotice;
     readonly payments?: SubscriptionPayments;
     readonly firstCharge?: FirstChargeReader;
@@ -124,6 +138,7 @@ export interface ProcessProviderNoticePorts {
     readonly markPayments?: ReconciliationMarkPayments;
     /** The internal chargeback interface (AC:B11:27), handed to `recordChargeFact`. */
     readonly chargebacks?: ChargebackDetection;
+    readonly confirmedRefunds?: ConfirmedRefundsForNotice;
     readonly complements?: ComplementPolicyPorts;
 }
 
@@ -155,6 +170,9 @@ async function resolveUnknownAuthorization(
     input: { readonly authorizationId: string; readonly arrival: UnknownAuthorizationArrival },
     ports: ProcessProviderNoticePorts
 ): Promise<UnknownResourceResolution> {
+    // HOS-1512: the battery's own pending preapprovals are dropped, with no tombstone and no mark.
+    if ((await watchBatteryNoticeToDrop(input, ports)) !== null)
+        return { kind: 'OUTCOME', outcome: 'WATCH_BATTERY_DROPPED' };
     const correlationId = crypto.randomUUID();
     let result: Awaited<ReturnType<typeof handleUnknownAuthorization>>;
     try {
@@ -241,8 +259,25 @@ export async function processProviderNotice(
             }
             if (result.outcome === 'CARD_VALIDATION_IGNORED')
                 return { ack: 'OK', outcome: 'CARD_VALIDATION_IGNORED' };
-            if (result.outcome === 'NO_SUBSCRIPTION')
-                return { ack: 'OK', outcome: 'UNKNOWN_RESOURCE' };
+            if (result.outcome === 'NO_SUBSCRIPTION') {
+                // HOS-2179 §5.3: a charge with no authorization may be a one-time page payment.
+                const page =
+                    result.authorizationId === null
+                        ? await routeOneTimePagePaymentNotice(
+                              { chargeId: notice.resourceId, reference: result.reference },
+                              ports
+                          )
+                        : null;
+                return { ack: 'OK', outcome: page ?? 'UNKNOWN_RESOURCE' };
+            }
+            await executeConfirmedRefundsOnNotice(
+                {
+                    paymentId: result.paymentId,
+                    providerFactId: notice.resourceId,
+                    correlationId: crypto.randomUUID()
+                },
+                ports
+            );
             if (result.outcome === 'RECORDED_PENDING')
                 return { ack: 'OK', outcome: 'PAYMENT_RECORDED' };
             if (result.outcome === 'CREDITED')
@@ -330,12 +365,17 @@ export async function processProviderNotice(
                 ];
             if (action.kind === 'NOOP') finalOutcome = 'NOOP';
             if (action.kind === 'S2') {
-                const changed = await activatePendingWithSignupNotice(
-                    { subscriptionId: row.id, now: ports.clock.now() },
-                    { successionCloser: closer }
+                const changed = await activateAuthorizedPending(
+                    {
+                        row,
+                        now: ports.clock.now(),
+                        nextChargeAt: providerNextChargeDate({
+                            nextChargeAt: snapshot.nextChargeAt
+                        }).nextChargeAt
+                    },
+                    { ...ports, successionCloser: closer }
                 );
                 if (!changed) continue;
-                await afterSubscriptionActivated({ subscription: row }, ports);
             }
             if (action.kind === 'DIVERGENCE') {
                 await openReconciliationMark({
@@ -378,7 +418,10 @@ export async function processProviderNotice(
                         coverageNotices: ports.coverageNotices,
                         complements: ports.complements,
                         provider: ports.provider,
-                        beforeCancelNotice: ports.beforeCancelNotice
+                        beforeCancelNotice: ports.beforeCancelNotice,
+                        ...(ports.billingFacts === undefined
+                            ? {}
+                            : { billingFacts: ports.billingFacts })
                     }
                 );
                 if (ours.outcome === 'LOST_RACE') continue;
@@ -423,7 +466,12 @@ export async function processProviderNotice(
                             lostAt: cancelledAt,
                             clock: ports.clock
                         });
-                    return { userId: updated.userId, vertical: updated.vertical };
+                    return {
+                        userId: updated.userId,
+                        vertical: updated.vertical,
+                        subscriptionClass: updated.class,
+                        cancelledAt
+                    };
                 });
                 if (!cancelled) continue;
                 // CANCELLED emits no source (03-contrato-de-cobertura.md:474): notice after commit.
@@ -450,6 +498,14 @@ export async function processProviderNotice(
                         'Cancelled subscription has no coverage subject to notify'
                     );
                 }
+                // HOS-1883: after the coverage notice, the add-on fact nobody else reports.
+                await emitComplementProviderCancelledFact({
+                    subscriptionClass: cancelled.subscriptionClass,
+                    subscriptionId: row.id,
+                    cancelledAt: cancelled.cancelledAt,
+                    billingFacts: ports.billingFacts,
+                    listing: ports.complements?.listing
+                });
             }
             resolved = true;
             break;

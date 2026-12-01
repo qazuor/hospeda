@@ -26,11 +26,25 @@
  */
 
 import { DEFAULT_ENTITY_MAX_FILE_SIZE_MB, mbToBytes } from '@repo/media';
-import { ENTITY_GALLERY_CAPS } from '@repo/schemas';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    __resetEditorAutoSave,
+    getEditorAutoSave
+} from '@/components/account/editor-shell/editor-auto-save-signal';
 import type { PhotoSectionProps } from '@/components/host/editor/PhotoSection.client';
 import { PhotoSection } from '@/components/host/editor/PhotoSection.client';
+
+/**
+ * HOS-2429 + HOS-2489: removal asks first through the kit confirm dialog.
+ * Clicks the remove control, then answers the real `alertdialog`.
+ */
+async function removeAndAnswer(control: HTMLElement, answer: 'Eliminar' | 'Cancelar') {
+    fireEvent.click(control);
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: answer }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+}
 
 // ---------------------------------------------------------------------------
 // Hoisted mocks (vi.hoisted executes before vi.mock factories)
@@ -73,10 +87,10 @@ vi.mock('@/lib/forms/leave-warning-registry', async (importOriginal) => ({
 // (BETA-98 regression: galleryAlt must interpolate {{index}} via params, not
 // via a pre-interpolated fallback string).
 const MOCK_TRANSLATIONS: Record<string, string> = {
-    'host.properties.editor.section.photosDescription_one':
-        'Subí hasta {{cap}} foto de tu propiedad para atraer más huéspedes',
-    'host.properties.editor.section.photosDescription_other':
-        'Subí hasta {{cap}} fotos de tu propiedad para atraer más huéspedes',
+    'account.listingPhotos.description.accommodation_one':
+        'Subí hasta {{cap}} foto de tu alojamiento.',
+    'account.listingPhotos.description.accommodation_other':
+        'Subí hasta {{cap}} fotos de tu alojamiento.',
     'host.properties.editor.photo.gallery': 'Galería de fotos (máx. {{cap}})',
     'host.properties.editor.photo.galleryAlt': 'Foto {{index}}',
     'host.properties.editor.photo.galleryCapReached_one':
@@ -125,6 +139,24 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 vi.mock('@/lib/api/endpoints-protected', () => ({
+    listingPhotoAllowanceApi: {
+        // HOS-2495: the cap is the listing's photo allowance.
+        getAllowance: vi.fn(() =>
+            Promise.resolve({
+                ok: true,
+                data: {
+                    limitKey: 'max_photos_per_accommodation',
+                    status: 'LIMITED',
+                    cap: 50,
+                    source: 'EFFECTIVE_SET',
+                    used: 0,
+                    hiddenCount: 0,
+                    coverAllowed: true,
+                    breakdown: null
+                }
+            })
+        )
+    },
     accommodationMediaApi: {
         listMedia: mockListMedia,
         addMedia: mockAddMedia,
@@ -152,35 +184,12 @@ vi.mock('@/store/toast-store', () => ({
     addToast: mockAddToast
 }));
 
-// PARTIAL mock (HOS-724), same reason as `@/lib/i18n` above: the whole-module
-// form pinned the cap AND erased every other schema export, so the first
-// transitive import needing one (`ProductDomainEnum`, via `@repo/billing`)
-// failed the suite before a single test ran.
-vi.mock('@repo/schemas', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@repo/schemas')>()),
-    ENTITY_GALLERY_CAPS: { accommodation: 50 }
-}));
-
-// HOS-1024: the gallery cap this suite exercises is now the PLAN limit read
-// through `useMyEntitlements`, not `ENTITY_GALLERY_CAPS.accommodation`
-// directly. Fixed at 50 here — same numeric value the suite already used —
-// so every existing assertion below (which was written against "the cap is
-// 50") keeps meaning exactly what it said without being rewritten; the
-// plan-derived-vs-entity-ceiling distinction itself is covered by
-// `PhotoSection.plan-cap.test.tsx`.
-vi.mock('@/hooks/useMyEntitlements', () => ({
-    useMyEntitlements: () => ({
-        has: () => false,
-        limit: () => 50,
-        plan: null,
-        isLoading: false,
-        error: null
-    })
-}));
-
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
+
+/** The cap the mocked photo allowance answers for this suite (HOS-2495). */
+const GALLERY_CAP_UNDER_TEST = 50;
 
 const ACC_ID = 'acc-uuid-123';
 
@@ -227,7 +236,8 @@ const NEW_ROW = {
 /** Default props — minimal, self-contained. */
 const defaultProps: PhotoSectionProps = {
     locale: 'es',
-    accommodationId: ACC_ID
+    vertical: 'accommodation',
+    listingId: ACC_ID
 };
 
 // ---------------------------------------------------------------------------
@@ -300,16 +310,16 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
     describe('section structure', () => {
         it('renders section title', async () => {
             render(<PhotoSection {...defaultProps} />);
-            await waitFor(() => expect(screen.getByText('Fotos')).toBeInTheDocument());
+            await waitFor(() =>
+                expect(screen.getByText('Portada y galería de fotos')).toBeInTheDocument()
+            );
         });
 
         it('renders section description', async () => {
             render(<PhotoSection {...defaultProps} />);
             await waitFor(() => {
                 expect(
-                    screen.getByText(
-                        'Subí hasta 50 fotos de tu propiedad para atraer más huéspedes'
-                    )
+                    screen.getByText('Subí hasta 50 fotos de tu alojamiento.')
                 ).toBeInTheDocument();
             });
         });
@@ -330,10 +340,12 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             });
         });
 
-        it('renders gallery add (+) button when gallery is empty', async () => {
+        it('renders the gallery add tile when gallery is empty', async () => {
             render(<PhotoSection {...defaultProps} />);
             await waitFor(() => {
-                expect(screen.getByText('+')).toBeInTheDocument();
+                expect(
+                    screen.getByRole('button', { name: 'Agregar fotos a la galería' })
+                ).toBeInTheDocument();
             });
         });
     });
@@ -488,8 +500,8 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
                 expect(imgs).toHaveLength(2);
             });
 
-            const removeButtons = screen.getAllByLabelText('Eliminar');
-            fireEvent.click(removeButtons[0]);
+            const removeButtons = screen.getAllByRole('button', { name: 'Eliminar' });
+            await removeAndAnswer(removeButtons[0] as HTMLElement, 'Eliminar');
 
             await waitFor(() => {
                 expect(mockRemoveMedia).toHaveBeenCalledWith({
@@ -506,6 +518,42 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             expect(mockRequestLeaveWarning).not.toHaveBeenCalled();
         });
 
+        it('opens ONE confirmation when the remove button is double-clicked (HOS-2429)', async () => {
+            mockListMedia.mockReturnValue(makeListOk([GALLERY_ROW_1, GALLERY_ROW_2]));
+            mockRemoveMedia.mockReturnValue(makeRemoveOk());
+
+            render(<PhotoSection {...defaultProps} />);
+            await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(2));
+
+            const button = screen.getAllByRole('button', { name: 'Eliminar' })[0] as HTMLElement;
+            fireEvent.click(button);
+            fireEvent.click(button);
+
+            await screen.findByRole('alertdialog');
+            expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+            fireEvent.click(
+                within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' })
+            );
+            await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+            expect(mockRemoveMedia).not.toHaveBeenCalled();
+        });
+
+        it('asks for confirmation and deletes nothing when the user cancels (HOS-2429)', async () => {
+            mockListMedia.mockReturnValue(makeListOk([GALLERY_ROW_1, GALLERY_ROW_2]));
+            mockRemoveMedia.mockReturnValue(makeRemoveOk());
+
+            render(<PhotoSection {...defaultProps} />);
+            await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(2));
+
+            await removeAndAnswer(
+                screen.getAllByRole('button', { name: 'Eliminar' })[0] as HTMLElement,
+                'Cancelar'
+            );
+
+            expect(mockRemoveMedia).not.toHaveBeenCalled();
+            expect(screen.getAllByRole('img')).toHaveLength(2);
+        });
+
         it('does NOT remove the item from state when removeMedia fails', async () => {
             mockListMedia.mockReturnValue(makeListOk([GALLERY_ROW_1]));
             mockRemoveMedia.mockReturnValue(makeError('remove failed'));
@@ -516,8 +564,7 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
                 expect(screen.getAllByRole('img')).toHaveLength(1);
             });
 
-            const removeButton = screen.getByLabelText('Eliminar');
-            fireEvent.click(removeButton);
+            await removeAndAnswer(screen.getByRole('button', { name: 'Eliminar' }), 'Eliminar');
 
             await waitFor(() => {
                 expect(screen.getByText('remove failed')).toBeInTheDocument();
@@ -657,7 +704,7 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
     // ── 5. Gallery cap enforcement ─────────────────────────────────────────
 
     describe('gallery cap enforcement', () => {
-        const GALLERY_CAP = ENTITY_GALLERY_CAPS.accommodation;
+        const GALLERY_CAP = GALLERY_CAP_UNDER_TEST;
 
         it('hides the add (+) button when gallery is at the cap', async () => {
             const fullGallery = Array.from({ length: GALLERY_CAP }, (_, i) => ({
@@ -671,7 +718,10 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             render(<PhotoSection {...defaultProps} />);
 
             await waitFor(() => {
-                expect(screen.queryByText('+')).not.toBeInTheDocument();
+                expect(screen.getAllByRole('img')).toHaveLength(GALLERY_CAP);
+                expect(
+                    screen.queryByRole('button', { name: 'Agregar fotos a la galería' })
+                ).toBeNull();
             });
         });
 
@@ -698,7 +748,9 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             render(<PhotoSection {...defaultProps} />);
 
             await waitFor(() => {
-                expect(screen.getByText('+')).toBeInTheDocument();
+                expect(
+                    screen.getByRole('button', { name: 'Agregar fotos a la galería' })
+                ).toBeInTheDocument();
             });
         });
     });
@@ -759,11 +811,15 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             render(<PhotoSection {...defaultProps} />);
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
-            const hint = screen.getByText(
+            // The cover dropzone and the gallery Field each state the cap.
+            const hints = screen.getAllByText(
                 (content) => content.includes('máx.') && content.includes('MB')
             );
-            expect(hint.textContent).toContain(String(DEFAULT_ENTITY_MAX_FILE_SIZE_MB));
-            expect(hint.textContent).not.toContain('{{');
+            expect(hints.length).toBeGreaterThan(0);
+            for (const hint of hints) {
+                expect(hint.textContent).toContain(String(DEFAULT_ENTITY_MAX_FILE_SIZE_MB));
+                expect(hint.textContent).not.toContain('{{');
+            }
         });
 
         it('states the real limit in the rejection message', async () => {
@@ -833,7 +889,7 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
         });
 
         it('rejects a selection that would exceed the remaining gallery slots, before uploading anything', async () => {
-            const cap = ENTITY_GALLERY_CAPS.accommodation;
+            const cap = GALLERY_CAP_UNDER_TEST;
             const nearFullGallery = Array.from({ length: cap - 2 }, (_, i) => ({
                 ...GALLERY_ROW_1,
                 id: `g-${i}`,
@@ -859,7 +915,7 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
         });
 
         it('switches the native picker back to single-file mode when only one slot remains', async () => {
-            const cap = ENTITY_GALLERY_CAPS.accommodation;
+            const cap = GALLERY_CAP_UNDER_TEST;
             const nearFullGallery = Array.from({ length: cap - 1 }, (_, i) => ({
                 ...GALLERY_ROW_1,
                 id: `g-${i}`,
@@ -1071,7 +1127,9 @@ describe('PhotoSection (SPEC-204 — self-contained)', () => {
             render(<PhotoSection {...defaultProps} />);
             await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
 
-            const galleryDropZone = screen.getByText('+');
+            const galleryDropZone = screen.getByRole('button', {
+                name: 'Agregar fotos a la galería'
+            });
             const file = new File(['img'], 'dropped-gallery.jpg', { type: 'image/jpeg' });
             fireEvent.drop(galleryDropZone, { dataTransfer: { files: [file] } });
 
@@ -1306,6 +1364,39 @@ describe('PhotoSection — HOS-637 portada thumbnail transform', () => {
             expect(img.src).toContain('/upload/w_400,h_300,c_fill');
             expect(img.src).toContain('q_auto');
             expect(img.src).toContain('f_auto');
+        });
+    });
+    // ── Shell auto-save chip (HOS-2489) ────────────────────────────────
+
+    describe('reports uploads to the shell chip (HOS-2489)', () => {
+        beforeEach(() => {
+            __resetEditorAutoSave();
+        });
+
+        it('ends a successful gallery upload on «saved»', async () => {
+            mockUploadEntityImage.mockReturnValue(makeUploadOk());
+            mockAddMedia.mockReturnValue(makeAddOk());
+            render(<PhotoSection {...defaultProps} />);
+            await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
+
+            const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            const file = new File(['img'], 'photo.jpg', { type: 'image/jpeg' });
+            fireEvent.change(galleryInput, { target: { files: [file] } });
+
+            await waitFor(() => expect(getEditorAutoSave().status).toBe('saved'));
+        });
+
+        it('ends a refused gallery upload on «error»', async () => {
+            mockUploadEntityImage.mockReturnValue(makeUploadOk());
+            mockAddMedia.mockReturnValue(makeError('add failed'));
+            render(<PhotoSection {...defaultProps} />);
+            await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
+
+            const galleryInput = document.querySelector('#gallery-image-input') as HTMLInputElement;
+            const file = new File(['img'], 'photo.jpg', { type: 'image/jpeg' });
+            fireEvent.change(galleryInput, { target: { files: [file] } });
+
+            await waitFor(() => expect(getEditorAutoSave().status).toBe('error'));
         });
     });
 });

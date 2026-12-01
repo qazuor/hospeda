@@ -17,6 +17,7 @@ import type {
     ExternalReputationBlock,
     FeaturePublic,
     NearbyPoi,
+    PartnerApplicationSubmitSchema,
     PartnerPublic,
     PoiCategoryPublic,
     PointOfInterestPublic,
@@ -24,7 +25,9 @@ import type {
     PostPublic,
     PostSummary,
     PublicBusinessLine,
+    PublicHostTradeCatalog,
     QrCodeResolution,
+    VenuePromotionPublic,
     VenuePublic,
     VenuePublicFilterOptions
 } from '@repo/schemas';
@@ -588,6 +591,29 @@ export const poiCategoryApi = {
     }
 };
 
+// --- Host trade categories ---
+
+/**
+ * Public provider trade category catalog API (HOS-919). One call returns the
+ * ACTIVE groups with their ACTIVE categories, already ordered (group weight,
+ * then category weight). Public tier only: the web never reads the admin
+ * catalog routes.
+ */
+export const hostTradeCategoryApi = {
+    /**
+     * Fetch the public provider trade catalog.
+     *
+     * GET /api/v1/public/host-trade-categories
+     *
+     * Never throws: a failure resolves to `{ ok: false }`, which callers use
+     * to degrade (the marketing page omits its chips, the sign-up form falls
+     * back to a free-text hint).
+     */
+    getHostTradeCatalog(): Promise<ApiResult<PublicHostTradeCatalog>> {
+        return apiClient.get({ path: `${BASE}/host-trade-categories` });
+    }
+};
+
 // --- Event Locations ---
 
 /** Public event location API endpoints */
@@ -767,7 +793,7 @@ export const destinationsApi = {
      * Get all descendant destinations of a given destination.
      *
      * @param params - Destination ID, optional max depth, and optional type filter
-     * @returns Flat list of all descendant destinations
+     * @returns Object containing the flat list of descendant destinations
      *
      * @example
      * ```ts
@@ -782,7 +808,7 @@ export const destinationsApi = {
         readonly id: string;
         readonly maxDepth?: number;
         readonly destinationType?: string;
-    }): Promise<ApiResult<readonly DestinationPublic[]>> {
+    }): Promise<ApiResult<{ readonly descendants: readonly DestinationPublic[] }>> {
         return apiClient.get({
             path: `${BASE}/destinations/${id}/descendants`,
             params: { maxDepth, destinationType }
@@ -1197,6 +1223,9 @@ export const publicConversationsApi = {
         readonly guestEmail: string;
         readonly guestPhone?: string;
         readonly message: string;
+        readonly checkIn?: string;
+        readonly checkOut?: string;
+        readonly guests?: number;
     }): Promise<
         ApiResult<{
             readonly status: 'pending_verification' | 'resent' | 'conflict';
@@ -1583,6 +1612,14 @@ export interface VenueReviewPublicItem {
 
 /** Public venue API endpoints (SPEC-239 T-042..T-044). */
 export const venueApi = {
+    /** Read the public current promotions of one venue; does not forward cookies. */
+    listPromotions({
+        venueId
+    }: {
+        readonly venueId: string;
+    }): Promise<ApiResult<{ readonly items: readonly VenuePromotionPublic[] }>> {
+        return apiClient.get({ path: `${BASE}/venues/${venueId}/promotions` });
+    },
     /**
      * List venue listings with pagination, search, sorting, and filters.
      *
@@ -1617,8 +1654,10 @@ export const venueApi = {
         readonly features?: string;
         readonly includeAmenities?: boolean;
         readonly includeFeatures?: boolean;
+        readonly cacheTtlMs?: number;
     }): Promise<ApiResult<PaginatedResponse<VenuePublic>>> {
-        return apiClient.getList({ path: `${BASE}/venues`, params });
+        const { cacheTtlMs, ...query } = params ?? {};
+        return apiClient.getList({ path: `${BASE}/venues`, params: query, cacheTtlMs });
     },
 
     /**
@@ -1805,6 +1844,39 @@ export const allianceLeadApi = {
      */
     submit(body: AllianceLeadSubmitBody): Promise<ApiResult<Record<string, unknown>>> {
         return apiClient.post({ path: `${BASE}/alliance/leads`, body });
+    }
+};
+
+/** Request body accepted by the public Partner application endpoint (AC:V7:15). */
+export type PartnerApplicationSubmitBody = (typeof PartnerApplicationSubmitSchema)['_input'];
+
+/** Public Partner application API (AC:V7:15). */
+export const partnerApplicationApi = {
+    /**
+     * Submit a Partner application with session credentials so an unverified account is rejected
+     * before an application is created (AC:V8b:5).
+     */
+    submit(body: PartnerApplicationSubmitBody): Promise<ApiResult<Record<string, unknown>>> {
+        return apiClient.postProtected({ path: `${BASE}/partner-applications`, body });
+    }
+};
+
+/** Token-bound public Partner claim entry API. */
+export const partnerClaimsPublicApi = {
+    /** Looks up the mailbox for a valid Partner claim link. */
+    lookup(body: {
+        readonly partnerId: string;
+        readonly secret: string;
+    }): Promise<ApiResult<{ email: string; accountExists: boolean }>> {
+        return apiClient.post({ path: `${BASE}/partner-claims/lookup`, body });
+    },
+    /** Creates a verified mailbox account and claims its Partner. */
+    signUp(body: {
+        readonly partnerId: string;
+        readonly secret: string;
+        readonly password: string;
+    }): Promise<ApiResult<{ claimed: true; partnerId: string; email: string }>> {
+        return apiClient.post({ path: `${BASE}/partner-claims/signup`, body });
     }
 };
 

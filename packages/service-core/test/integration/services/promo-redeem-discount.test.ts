@@ -296,10 +296,7 @@ describe('TEST:B9b:2 AC:B9b:2 redeeming a discount code respects the provider fl
             .returning({ id: subscriptions.id });
         if (!successor) throw new Error('Could not create succession fixture');
         owned.push({ subscriptionId: successor.id, userId: owner.seeded.subscription.userId! });
-        await getDb()
-            .update(subscriptions)
-            .set({ succeededById: successor.id })
-            .where(eq(subscriptions.id, owner.seeded.subscription.id));
+        // HOS-2351: no predecessor pointer; the live successor alone blocks the redemption.
         const authorization = await owner.fake.authorize({
             reference: successor.id,
             amount: { amountMinor: 10_000, currency: 'ARS' },
@@ -400,5 +397,85 @@ describe('TEST:B9b:2 AC:B9b:2 redeeming a discount code respects the provider fl
 
     it('(k) keeps the provider floor synchronized without production fake imports', () => {
         expect(PROVIDER_AMOUNT_FLOOR_MINOR).toBe(FAKE_AMOUNT_FLOOR_MINOR);
+    });
+});
+
+describe('HOS-2693 afterAmountMinor is the amount once the new promo is exhausted', () => {
+    it('returns the list price when two stacked one-charge promos both end together', async () => {
+        const subject = await setup(3_500_000);
+        const pct = await seedPromoCode({
+            discountKind: 'PERCENTAGE',
+            value: 15,
+            durationKind: 'N_CHARGES',
+            durationCharges: 1
+        });
+        const fixed = await seedPromoCode({
+            discountKind: 'FIXED',
+            value: 100_000,
+            durationKind: 'N_CHARGES',
+            durationCharges: 1
+        });
+        const first = await redeem(subject, pct.code);
+        expect(first.afterAmountMinor).toBe(3_500_000);
+        const second = await redeem(subject, fixed.code);
+        expect(second.amountMinor).toBe(2_875_000);
+        expect(second.previousAmountMinor).toBe(2_975_000);
+        expect(second.afterAmountMinor).toBe(3_500_000);
+    });
+
+    it('keeps a prior N_CHARGES-3 promo that outlives the new one-charge promo', async () => {
+        const subject = await setup(3_500_000);
+        const long = await seedPromoCode({
+            discountKind: 'PERCENTAGE',
+            value: 15,
+            durationKind: 'N_CHARGES',
+            durationCharges: 3
+        });
+        const short = await seedPromoCode({
+            discountKind: 'FIXED',
+            value: 100_000,
+            durationKind: 'N_CHARGES',
+            durationCharges: 1
+        });
+        await redeem(subject, long.code);
+        const result = await redeem(subject, short.code);
+        expect(result.amountMinor).toBe(2_875_000);
+        expect(result.afterAmountMinor).toBe(2_975_000);
+    });
+
+    it('keeps a prior FOREVER promo', async () => {
+        const subject = await setup(3_500_000);
+        const forever = await seedPromoCode({
+            discountKind: 'PERCENTAGE',
+            value: 15,
+            durationKind: 'FOREVER'
+        });
+        const short = await seedPromoCode({
+            discountKind: 'FIXED',
+            value: 100_000,
+            durationKind: 'FIRST_CHARGE'
+        });
+        await redeem(subject, forever.code);
+        const result = await redeem(subject, short.code);
+        expect(result.afterAmountMinor).toBe(2_975_000);
+    });
+
+    it('drops a prior promo with the same remaining charges as the new one', async () => {
+        const subject = await setup(3_500_000);
+        const prior = await seedPromoCode({
+            discountKind: 'PERCENTAGE',
+            value: 15,
+            durationKind: 'N_CHARGES',
+            durationCharges: 2
+        });
+        const next = await seedPromoCode({
+            discountKind: 'FIXED',
+            value: 100_000,
+            durationKind: 'N_CHARGES',
+            durationCharges: 2
+        });
+        await redeem(subject, prior.code);
+        const result = await redeem(subject, next.code);
+        expect(result.afterAmountMinor).toBe(3_500_000);
     });
 });

@@ -10,12 +10,13 @@
  * - updateOwn never writes an identity or commercial field.
  */
 
-import type { PartnerModel } from '@repo/db';
+import type { PartnerModel, PartnerTypeModel } from '@repo/db';
 import {
     LifecycleStatusEnum,
     PartnerContentReviewStateEnum,
     PartnerTypeEnum,
     PermissionEnum,
+    RoleEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
@@ -25,6 +26,32 @@ import { getMockId } from '../../factories/utilsFactory';
 import { createLoggerMock, createModelMock } from '../../utils/modelMockFactory';
 
 const mockLogger = createLoggerMock();
+
+// HOS-2336: create/update run in one transaction (the type's FOR SHARE lock).
+// Run the work inline with a fake tx instead of opening a real one.
+vi.mock('../../../src/utils/transaction', () => ({
+    withServiceTransaction: vi.fn(
+        async (fn: (ctx: unknown) => Promise<unknown>, baseCtx?: { hookState?: object }) =>
+            fn({ ...baseCtx, tx: {}, hookState: baseCtx?.hookState ?? {} })
+    )
+}));
+
+/** Partner type catalog stub (HOS-2336): one ACTIVE type, no hydration rows. */
+const BUSINESS_TYPE_ID = getMockId('attraction', 'partner-type-business');
+const partnerTypeModelStub = () =>
+    ({
+        findByIdForShare: vi.fn(async (id: string) =>
+            id === BUSINESS_TYPE_ID
+                ? {
+                      id,
+                      slug: 'business',
+                      lifecycleState: LifecycleStatusEnum.ACTIVE,
+                      deletedAt: null
+                  }
+                : null
+        ),
+        findRefsByIds: vi.fn(async () => new Map())
+    }) as unknown as PartnerTypeModel;
 const PARTNER_ID = getMockId('attraction', 'partner-self-1');
 
 /**
@@ -68,7 +95,8 @@ function buildService(modelOverrides: Record<string, unknown> = {}) {
     const model = { ...createModelMock(), ...modelOverrides };
     const service = new PartnerService({
         logger: mockLogger,
-        model: model as unknown as PartnerModel
+        model: model as unknown as PartnerModel,
+        partnerTypeModel: partnerTypeModelStub()
     });
     return { service, model };
 }
@@ -294,5 +322,48 @@ describe('PartnerService.updateOwn — ownership', () => {
         // Assert
         const where = (model.update as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
         expect(where).toEqual({ id: PARTNER_ID });
+    });
+});
+
+describe('PartnerService.ownsActivePartner (HOS-2551)', () => {
+    it('reports true when the model finds a live partner for the actor', async () => {
+        // Arrange
+        const existsActiveForOwner = vi.fn(async () => true);
+        const { service } = buildService({ existsActiveForOwner });
+
+        // Act
+        const result = await service.ownsActivePartner(partnerActor);
+
+        // Assert
+        expect(result.error).toBeUndefined();
+        expect(result.data?.owns).toBe(true);
+        expect(existsActiveForOwner).toHaveBeenCalledWith(
+            expect.objectContaining({ ownerUserId: partnerActor.id })
+        );
+    });
+
+    it('reports false when the actor owns no live partner (none, revoked or deleted)', async () => {
+        // Arrange
+        const { service } = buildService({ existsActiveForOwner: vi.fn(async () => false) });
+
+        // Act
+        const result = await service.ownsActivePartner(partnerActor);
+
+        // Assert
+        expect(result.data?.owns).toBe(false);
+    });
+
+    it('never queries for an anonymous actor', async () => {
+        // Arrange
+        const existsActiveForOwner = vi.fn(async () => true);
+        const { service } = buildService({ existsActiveForOwner });
+        const guest = createActor({ roles: [RoleEnum.GUEST], permissions: [] });
+
+        // Act
+        const result = await service.ownsActivePartner(guest);
+
+        // Assert
+        expect(result.data?.owns).toBe(false);
+        expect(existsActiveForOwner).not.toHaveBeenCalled();
     });
 });

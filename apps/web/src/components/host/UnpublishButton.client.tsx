@@ -68,6 +68,23 @@ export interface UnpublishButtonProps {
      * counted any.
      */
     readonly recurringNote?: string;
+    readonly recurringAddonNames?: readonly string[];
+    readonly withdrawHref?: string;
+    readonly withdrawLabel?: string;
+    /**
+     * Open straight on the confirmation step (HOS-2483): the card's action
+     * menu already asked «Despublicar», so the dialog shows the question, not
+     * a second button. @default false
+     */
+    readonly startConfirming?: boolean;
+    /** Called when the person cancels the confirmation (the menu closes its dialog). */
+    readonly onCancel?: () => void;
+    /**
+     * Called with `true` when the request starts and `false` when it fails, so
+     * a host dialog can refuse to close while it is in flight (a closed dialog
+     * would hide the error). A success reloads the page and never reports false.
+     */
+    readonly onPendingChange?: (pending: boolean) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -92,9 +109,15 @@ export function UnpublishButton({
     confirmNo,
     errorText,
     trialNote,
-    recurringNote
+    recurringNote,
+    recurringAddonNames,
+    withdrawHref,
+    withdrawLabel,
+    startConfirming = false,
+    onCancel,
+    onPendingChange
 }: UnpublishButtonProps): JSX.Element {
-    const [state, setState] = useState<UnpublishState>('idle');
+    const [state, setState] = useState<UnpublishState>(startConfirming ? 'confirming' : 'idle');
     const [apiError, setApiError] = useState<string | null>(null);
 
     /** User clicked the main "Despublicar" button → enter confirmation mode. */
@@ -105,6 +128,7 @@ export function UnpublishButton({
 
     /** User clicked "No" / Cancel → return to idle. */
     function handleCancel(): void {
+        onCancel?.();
         setState('idle');
         setApiError(null);
     }
@@ -113,12 +137,14 @@ export function UnpublishButton({
     async function handleConfirm(): Promise<void> {
         setState('pending');
         setApiError(null);
+        onPendingChange?.(true);
 
         const result = await accommodationEditApi.unpublish({ id: accommodationId });
 
         if (!result.ok) {
             setApiError(errorText);
             setState('error');
+            onPendingChange?.(false);
             return;
         }
 
@@ -190,6 +216,25 @@ export function UnpublishButton({
                     >
                         {recurringNote}
                     </span>
+                )}
+                {recurringAddonNames?.map((name, index) => (
+                    <span
+                        className={styles.note}
+                        data-testid="unpublish-recurring-addon"
+                        // biome-ignore lint/suspicious/noArrayIndexKey: Catalog names can repeat; these static labels have no state.
+                        key={`${name}-${index}`}
+                    >
+                        {name}
+                    </span>
+                ))}
+                {withdrawHref && withdrawLabel && (
+                    <a
+                        className={styles.note}
+                        data-testid="unpublish-recurring-withdraw-link"
+                        href={withdrawHref}
+                    >
+                        {withdrawLabel}
+                    </a>
                 )}
                 <button
                     type="button"

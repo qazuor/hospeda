@@ -78,7 +78,28 @@ describe('TEST:1710:1 AC:1710:1 AC:1710:2 captured payment read', () => {
             declineReason: null,
             amount: { amountMinor: 200000, currency: 'ARS' },
             refundedAmount: { amountMinor: 0, currency: 'ARS' },
-            chargedBack: false
+            chargedBack: false,
+            refunds: []
+        });
+    });
+});
+
+describe('HOS-1553 charge read safe minor amounts', () => {
+    it.each([
+        'transaction_amount',
+        'transaction_amount_refunded',
+        'refunds'
+    ] as const)('fails closed when %s exceeds safe minor units', async (field) => {
+        const payment = clonePayment();
+        if (field === 'refunds')
+            Object.assign(payment, {
+                refunds: [{ id: 'overflow', amount: 1e308, status: 'approved' }]
+            });
+        else payment[field] = 1e308;
+        await expect(
+            adapterFor(payment).adapter.readCharge({ chargeId: 'x' })
+        ).rejects.toMatchObject({
+            code: 'UNAVAILABLE'
         });
     });
 });
@@ -207,5 +228,40 @@ describe('TEST:1710:3 AC:1710:2 refunded amount variants', () => {
             .snapshot;
         expect(rejectedSnapshot.refundedAmount.amountMinor).toBe(0);
         expect(rejectedSnapshot.declineReason).toBe('cc_rejected_other_reason');
+    });
+});
+
+describe('HOS-2516 a refund the provider refused is read as rejected, and only then', () => {
+    it('reads rejected and cancelled refunds as rejected, and anything else as not rejected', async () => {
+        // Arrange
+        const payment = clonePayment();
+        Object.assign(payment, {
+            status: 'approved',
+            transaction_amount: 100,
+            transaction_amount_refunded: 10,
+            refunds: [
+                { id: 'ok', amount: 10, status: 'approved' },
+                { id: 'refused', amount: 10, status: 'rejected' },
+                { id: 'withdrawn', amount: 10, status: 'cancelled' },
+                { id: 'pending', amount: 10, status: 'in_process' }
+            ]
+        });
+
+        // Act
+        const { snapshot } = await adapterFor(payment).adapter.readCharge({ chargeId: 'x' });
+
+        // Assert
+        expect(
+            snapshot.refunds.map(({ refundId, accredited, rejected }) => ({
+                refundId,
+                accredited,
+                rejected: rejected === true
+            }))
+        ).toEqual([
+            { refundId: 'ok', accredited: true, rejected: false },
+            { refundId: 'refused', accredited: false, rejected: true },
+            { refundId: 'withdrawn', accredited: false, rejected: true },
+            { refundId: 'pending', accredited: false, rejected: false }
+        ]);
     });
 });

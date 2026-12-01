@@ -69,6 +69,7 @@
     },
     "form": {
         "charCount": "{current}/{max} caracteres",
+        "missingFields": "Preencha estes campos: {fields}.",
         "email": "E-mail",
         "emailPlaceholder": "voce@email.com",
         "message": "Mensagem",
@@ -104,6 +105,8 @@
         }
     },
     "inbox": {
+        "guestSubtitle": "Acompanhe suas conversas com os anfitriões e consulte as respostas.",
+        "ownerSubtitle": "Confira as consultas dos hóspedes e responda sobre suas hospedagens.",
         "accommodation": "Acomodacao",
         "guest": "Hospede",
         "guestInboxTitle": "Minhas consultas",
@@ -113,14 +116,23 @@
         "ownerInboxTitle": "Mensagens de hospedes",
         "status": "Status",
         "title": "Caixa de entrada",
-        "unreadCount": "{count} nao lida(s)"
+        "unreadCount": "{count} nao lida(s)",
+        "loadError": {
+            "title": "Não conseguimos carregar suas consultas",
+            "body": "Houve um problema ao ler sua caixa de entrada. Suas consultas continuam aí: tente novamente em instantes.",
+            "retry": "Tentar novamente"
+        },
+        "sectionTitle": "Conversas",
+        "guestListLabel": "Suas consultas",
+        "ownerListLabel": "Conversas com hóspedes",
+        "noActivity": "Sem mensagens ainda"
     },
     "notifications": {
         "conversationArchived": "Conversa arquivada.",
         "conversationBlocked": "Conversa bloqueada.",
         "conversationClosed": "Conversa encerrada.",
         "messageSent": "Sua mensagem foi enviada com sucesso.",
-        "verificationSent": "Enviamos um e-mail de verificacao. Verifique sua caixa de entrada."
+        "verificationSent": "Enviamos um e-mail de verificação. Verifique sua caixa de entrada. Sua mensagem só chega ao anfitrião depois que você confirmar seu e-mail."
     },
     "senderLabels": {
         "guest": "Hospede",
@@ -145,9 +157,30 @@
         "sending": "Enviando…",
         "systemMessage": "Mensagem do sistema",
         "title": "Conversa com {senderName}",
+        "inquiry": {
+            "label": "Dados da consulta",
+            "from": "A partir de {{date}}",
+            "until": "Até {{date}}",
+            "guests_one": "{{count}} hóspede",
+            "guests_other": "{{count}} hóspedes"
+        },
         "listingAvailability": {
             "gone": "Este anúncio não existe mais.",
             "notPublished": "Por enquanto você não pode enviar mensagens sobre este anúncio."
+        },
+        "sectionTitle": "Mensagens",
+        "backToOwnerInbox": "Voltar às mensagens de hóspedes",
+        "loadError": {
+            "title": "Não conseguimos carregar a conversa",
+            "body": "Houve um problema ao ler as mensagens. Tente novamente em instantes."
+        },
+        "empty": {
+            "title": "Ainda não há mensagens",
+            "body": "Quando houver mensagens nesta conversa, você vai vê-las aqui."
         }
+    },
+    "ownerLocked": {
+        "feature": "Mensagens de hóspedes",
+        "description": "Esta caixa recebe as consultas sobre as hospedagens que você publica. Ela é liberada quando sua conta é de anfitrião."
     }
 }

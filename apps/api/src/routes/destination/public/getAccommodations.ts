@@ -9,11 +9,8 @@ import { z } from 'zod';
 
 import { createGuestActor } from '../../../utils/actor';
 import type { AccommodationData } from '../../../utils/entitlement-filter';
-import {
-    filterPublicPaidFieldsForOwner,
-    resolvePublicFieldGrants
-} from '../../../utils/entitlement-filter';
 import { apiLogger } from '../../../utils/logger';
+import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
 import { createPublicRoute } from '../../../utils/route-factory';
 
 const destinationService = new DestinationService({ logger: apiLogger });
@@ -32,7 +29,7 @@ export const publicGetDestinationAccommodationsRoute = createPublicRoute({
         id: DestinationIdSchema
     },
     responseSchema: z.array(AccommodationPublicSchema),
-    handler: async (_ctx: Context, params: Record<string, unknown>) => {
+    handler: async (ctx: Context, params: Record<string, unknown>) => {
         const actor = createGuestActor();
         const result = await destinationService.getAccommodations(actor, {
             destinationId: params.id as string,
@@ -43,12 +40,10 @@ export const publicGetDestinationAccommodationsRoute = createPublicRoute({
         // The service wraps the value as { accommodations: [...] }; resolve paid
         // fields from each row owner before returning the bare response array.
         const rawAccommodations = result.data?.accommodations ?? [];
-        const grants = await resolvePublicFieldGrants(
-            rawAccommodations.map((item) => item.ownerId)
-        );
-        const strippedAccommodations = rawAccommodations.map((a) =>
-            filterPublicPaidFieldsForOwner(a, grants)
-        );
+        const strippedAccommodations = await projectPublicAccommodations({
+            listings: rawAccommodations,
+            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        });
 
         return strippedAccommodations as AccommodationData[];
     },

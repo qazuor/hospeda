@@ -12,141 +12,34 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { accommodationMediaApi } from '@/lib/api/endpoints-protected';
-import type { AccommodationMediaItem, ApiError, MediaImage } from '@/lib/api/types';
-import { translateApiError } from '@/lib/api-errors';
-import {
-    buildLimitReachedPayloadFromDetails,
-    type LimitReachedToastPayload
-} from '@/lib/billing-limit-error';
-import type { SupportedLocale } from '@/lib/i18n';
+import { reportEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
+import type { AccommodationMediaItem, ApiError } from '@/lib/api/types';
+import { withLimitAddonOffer } from '@/lib/billing/limit-addon-offer';
 import { createTranslations } from '@/lib/i18n';
 import { webLogger } from '@/lib/logger';
 import { compressImageForUpload, isCompressionUnavailable } from '@/lib/media/compress-image';
-import { uploadEntityImage } from '@/lib/media/upload-entity';
-import { describeUploadEntityError } from '@/lib/media/upload-entity-error';
+import { describeUploadEntityError, UploadEntityError } from '@/lib/media/upload-entity-error';
 import { addToast } from '@/store/toast-store';
 import {
     buildCapExceededOnSelectMessage,
     buildCompressionUnsupportedTooLargeMessage,
-    MAX_PHOTOS_LIMIT_KEY,
     mediaRowToItem,
-    type PhotoMetadataUpdateBody,
     splitMediaRows,
     validatePhotoFileSize,
     validatePhotoFileType
 } from './photo-section-helpers';
+import {
+    describeAddMediaError,
+    isPlanLimitReached,
+    legacyToDisplay,
+    type UploadBatchProgress,
+    type UsePhotoSectionParams,
+    type UsePhotoSectionResult
+} from './photo-section-model';
+import { usePhotoAllowance } from './use-photo-allowance';
 import { usePhotoGalleryMutations } from './use-photo-gallery-mutations';
 
-/**
- * Map a legacy `MediaImage` (no DB id, SSR-only) to a partial display object.
- * Used only for the first-paint placeholder; once listMedia resolves, these
- * are replaced by real `AccommodationMediaItem` values that carry DB ids.
- * The empty id prevents any API call until the real rows load.
- */
-function legacyToDisplay(img: MediaImage, isFeatured: boolean): AccommodationMediaItem {
-    return {
-        id: '',
-        url: img.url,
-        publicId: img.publicId,
-        // Spelled out rather than omitted: the four text keys are REQUIRED on
-        // `AccommodationMediaItem` precisely so a mapper cannot forget one (see
-        // `PhotoMetadataEditableItem`). `MediaImage` — the SSR-only legacy
-        // shape — carries none of them, so `undefined` is the honest answer
-        // here, and the empty `id` keeps the panel shut until the real rows
-        // arrive with the real text.
-        caption: undefined,
-        description: undefined,
-        alt: undefined,
-        attribution: undefined,
-        isFeatured
-    };
-}
-
-/**
- * Whether an `addMedia` failure is the plan's photo cap rather than any other
- * upload error (HOS-724).
- *
- * Both halves are load-bearing: `LIMIT_REACHED` is the code and `403` is the
- * status the API error contract pairs it with. The same literal pair is what
- * `FavoriteButton` and `CreatePropertyMiniForm` match on; the literal is pinned
- * against `ServiceErrorCode.LIMIT_REACHED` in
- * `test/components/host/editor/PhotoSection.limit.test.tsx` so a rename of the
- * enum member cannot leave this string behind. It is spelled out rather than
- * imported from `@repo/billing`, whose barrel drags `@repo/logger` into the
- * client bundle, where it reads the process environment at module scope and
- * kills the island during hydration — see
- * `test/static-guards/billing-barrel-client-isolation.test.ts`.
- */
-function isPlanLimitReached(error: ApiError): boolean {
-    return error.status === 403 && error.code === 'LIMIT_REACHED';
-}
-
-export interface UsePhotoSectionParams {
-    readonly locale: SupportedLocale;
-    readonly accommodationId: string;
-    readonly galleryCap: number;
-    readonly initialFeaturedImage?: MediaImage | null;
-    readonly initialGallery?: readonly MediaImage[];
-}
-
-/** Progress marker for a multi-file upload batch. */
-export interface UploadBatchProgress {
-    readonly current: number;
-    readonly total: number;
-}
-
-export interface UsePhotoSectionResult {
-    readonly featuredItem: AccommodationMediaItem | null;
-    readonly galleryItems: readonly AccommodationMediaItem[];
-    readonly isUploading: boolean;
-    /**
-     * Whether a selected file is currently being resized/recompressed
-     * client-side (HOS-332), BEFORE the upload itself starts. Surfaced
-     * separately from `isUploading` so the UI can show "optimizing image…"
-     * instead of a progress bar stuck at 0% while nothing has left the
-     * browser yet.
-     */
-    readonly isCompressing: boolean;
-    readonly uploadProgress: number | null;
-    readonly uploadBatch: UploadBatchProgress | null;
-    readonly error: string | null;
-    readonly isDragOverFeatured: boolean;
-    readonly isDragOverGallery: boolean;
-    readonly isGalleryFull: boolean;
-    /**
-     * Sober "at the plan cap" upsell payload (HOS-1024) — `null` unless
-     * {@link UsePhotoSectionResult.isGalleryFull} is `true`. See the
-     * assignment site for why it reuses `buildLimitReachedPayloadFromDetails`.
-     */
-    readonly capUpsell: LimitReachedToastPayload | null;
-    /** Controls are usable once the hydration attempt finished (success or failure). */
-    readonly opsReady: boolean;
-    /** True only when persisted media loaded; gates the alt-text warning, not controls. */
-    readonly mediaLoadSucceeded: boolean;
-    readonly anyOpInFlight: boolean;
-    readonly featuredInputRef: React.RefObject<HTMLInputElement | null>;
-    readonly galleryInputRef: React.RefObject<HTMLInputElement | null>;
-    readonly handleFeaturedSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    readonly handleFeaturedDrop: (e: React.DragEvent<HTMLButtonElement>) => void;
-    readonly handleFeaturedDragOver: (e: React.DragEvent<HTMLButtonElement>) => void;
-    readonly handleFeaturedDragLeave: () => void;
-    readonly handleFeaturedRemove: () => void;
-    readonly handleGallerySelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    readonly handleGalleryDrop: (e: React.DragEvent<HTMLButtonElement>) => void;
-    readonly handleGalleryDragOver: (e: React.DragEvent<HTMLButtonElement>) => void;
-    readonly handleGalleryDragLeave: () => void;
-    readonly handleGalleryRemove: (item: AccommodationMediaItem) => void;
-    readonly handlePromoteToFeatured: (item: AccommodationMediaItem) => void;
-    readonly handleMoveUp: (item: AccommodationMediaItem) => void;
-    readonly handleMoveDown: (item: AccommodationMediaItem) => void;
-    /** Drag-and-drop gallery reorder (HOS-2126). */
-    readonly handleReorderGallery: (fromIndex: number, toIndex: number) => void;
-    readonly handleUpdateMediaText: (
-        item: AccommodationMediaItem,
-        body: PhotoMetadataUpdateBody
-    ) => Promise<boolean>;
-}
+export type { UploadBatchProgress, UsePhotoSectionParams, UsePhotoSectionResult };
 
 /**
  * Self-contained photo-section state machine (SPEC-204 persistence model +
@@ -155,10 +48,11 @@ export interface UsePhotoSectionResult {
  */
 export function usePhotoSection({
     locale,
-    accommodationId,
-    galleryCap,
+    api,
+    listingId,
     initialFeaturedImage = null,
-    initialGallery = []
+    initialGallery = [],
+    confirmRemoval
 }: UsePhotoSectionParams): UsePhotoSectionResult {
     const { t, tPlural } = createTranslations(locale);
     const featuredInputRef = useRef<HTMLInputElement>(null);
@@ -182,34 +76,19 @@ export function usePhotoSection({
     const [isDragOverFeatured, setIsDragOverFeatured] = useState(false);
     const [isDragOverGallery, setIsDragOverGallery] = useState(false);
 
-    const isGalleryFull = galleryItems.length >= galleryCap;
-
-    /**
-     * Sober "at the plan cap" upsell payload (HOS-1024). Reuses the exact
-     * copy/CTA builder the failed-upload path already uses below
-     * (`reportAddMediaError`), so the passive "gallery is full" state and the
-     * active "upload rejected" state never show different copy or a
-     * different CTA for the same limit — one source, two moments it renders
-     * at.
-     *
-     * `null` whenever the gallery is not full — including the entire "plan
-     * cap not yet known" window, since the caller
-     * (`PhotoSection.client.tsx`) passes a placeholder `galleryCap` large
-     * enough that `isGalleryFull` cannot be `true` until the real,
-     * plan-derived cap has resolved.
-     */
-    const capUpsell: LimitReachedToastPayload | null = isGalleryFull
-        ? buildLimitReachedPayloadFromDetails({
-              details: {
-                  limitKey: MAX_PHOTOS_LIMIT_KEY,
-                  currentCount: galleryItems.length,
-                  maxAllowed: galleryCap,
-                  usagePercent: 100,
-                  upgradeAudience: 'host'
-              },
-              locale
-          })
-        : null;
+    // HOS-2495: the cap is the listing's photo allowance, read from the API
+    // that enforces it — the same number step 7 uses, for every vertical.
+    const {
+        allowance,
+        capView,
+        galleryCap,
+        isGalleryFull,
+        isGalleryUploadOpen,
+        isCoverUploadOpen,
+        overCapIds,
+        capUpsell,
+        refreshAllowance
+    } = usePhotoAllowance({ api, listingId, galleryItems, locale });
 
     // --- Hydrate from API on mount ---
 
@@ -217,8 +96,7 @@ export function usePhotoSection({
         let cancelled = false;
         setMediaLoadSucceeded(false);
 
-        accommodationMediaApi
-            .listMedia({ id: accommodationId })
+        api.listMedia({ id: listingId })
             .then((result) => {
                 if (cancelled) return;
                 if (!result.ok) {
@@ -241,80 +119,35 @@ export function usePhotoSection({
         return () => {
             cancelled = true;
         };
-    }, [accommodationId]);
+    }, [api, listingId]);
 
     const reportUploadError = useCallback((message: string) => {
         setError(message);
         addToast({ type: 'error', message });
     }, []);
 
-    /**
-     * Report a failed `addMedia` call (HOS-724).
-     *
-     * Hitting the plan's photo cap is NOT an ordinary upload failure: it is the
-     * product's most natural upsell moment, and it has a purchasable way out
-     * that costs a fraction of a plan upgrade. Before this branch existed the
-     * host got the API's raw, Spanish-only sentence with nothing to click, in
-     * every locale, while `error.details.limitKey` sat unread on the very same
-     * object.
-     *
-     * The payload — copy AND which CTA leads — comes whole from
-     * `buildLimitReachedPayloadFromDetails`, exactly as the two other limit
-     * toasts in the app consume it. This surface decides nothing about
-     * prominence: HOS-723 moved that decision into the helper, so re-deriving
-     * the add-on offer here would be a fourth copy of a rule that already has
-     * one home. Both slots are forwarded verbatim (guarded by
-     * `test/lib/billing-limit-toast-actions.guard.test.ts`) — dropping
-     * `secondaryAction` would silently remove the plan upgrade, since for this
-     * limit an add-on exists and takes the primary slot.
-     *
-     * `payload.title` is the message on purpose: it is the photo-specific,
-     * localized line ("Llegaste al límite de fotos"), the same shape
-     * `buildLimitReachedPayload`'s own JSDoc example uses. `payload.message`
-     * currently resolves to a generic sentence for EVERY limit — see the
-     * follow-up note on the helper.
-     *
-     * Every OTHER failure keeps the plain generic reporter: an add-on offer
-     * bolted onto a network error or a Cloudinary hiccup would be noise at
-     * best and a misdiagnosis at worst.
-     */
+    /** Report a failed `addMedia` call (HOS-724; see `describeAddMediaError`). */
     const reportAddMediaError = useCallback(
         (error: ApiError) => {
-            if (isPlanLimitReached(error)) {
-                const limitPayload = buildLimitReachedPayloadFromDetails({
-                    details: error.details,
-                    locale
-                });
-                setError(limitPayload.title);
-                addToast({
-                    type: 'error',
-                    message: limitPayload.title,
-                    action: limitPayload.action
-                });
+            const { message, limit } = describeAddMediaError({ error, locale, t });
+            setError(message);
+            if (!limit) {
+                addToast({ type: 'error', message });
                 return;
             }
-
-            // HOS-1218: the API's `message` is English (or Spanish, for the
-            // plan-limit copy) log text. Resolve from `code`/`reason`/`details`
-            // instead; an unmapped code degrades to the localized fallback, so
-            // `message` is deliberately not forwarded.
-            reportUploadError(
-                translateApiError({
-                    error: {
-                        code: error.code,
-                        reason: error.reason,
-                        details: error.details,
-                        status: error.status
-                    },
-                    t,
-                    fallback: t(
-                        'host.properties.editor.photo.persistFailed',
-                        'No se pudo guardar la imagen en la base de datos'
-                    )
-                })
+            // HOS-2677: the add-on leads when the catalog sells one for the cap hit; the
+            // plan-only toast is what `withLimitAddonOffer` falls back to on any failure.
+            void withLimitAddonOffer({ payload: limit, details: error.details, locale }).then(
+                (led) =>
+                    addToast({
+                        type: 'error',
+                        message,
+                        action: led.action,
+                        secondaryAction: led.secondaryAction
+                    })
             );
         },
-        [locale, t, reportUploadError]
+        [locale, t]
     );
 
     // --- Featured image ---
@@ -329,11 +162,8 @@ export function usePhotoSection({
 
             setError(null);
 
-            // HOS-332: resize/recompress before the size cap is checked, so a
-            // heavy original that shrinks under the cap is accepted. Any
-            // failure to compress (unsupported format, no canvas support)
-            // falls back to the original file — never blocks the upload by
-            // itself.
+            // HOS-332: compress before the size check; a failed compression
+            // falls back to the original file and never blocks the upload.
             setIsCompressing(true);
             const compression = await compressImageForUpload({ file });
             setIsCompressing(false);
@@ -351,22 +181,24 @@ export function usePhotoSection({
 
             setIsUploading(true);
             setUploadProgress(0);
+            // HOS-2489: an upload is a save; the shell chip says so. No chip
+            // retry: a failed upload needs the file picked again.
+            reportEditorAutoSave({ status: 'saving' });
+            let saved = false;
 
             try {
-                const uploaded = await uploadEntityImage({
+                const uploaded = await api.uploadImage({
                     file: uploadFile,
-                    accommodationId,
+                    listingId,
+                    role: 'featured',
                     onProgress: setUploadProgress
                 });
 
-                // HOS-803: ONE request, not two. The old pair — register a
-                // gallery row, then promote it — was refused at the first step
-                // whenever the gallery sat at the plan cap, so an owner at the
-                // cap could never change their cover. This endpoint creates the
-                // row already featured and disposes of the previous cover in
-                // the same transaction.
-                const addResult = await accommodationMediaApi.addFeaturedMedia({
-                    id: accommodationId,
+                // HOS-803: ONE request. It creates the row already featured and
+                // disposes of the previous cover in the same transaction, so an
+                // owner at the gallery cap can still change their cover.
+                const addResult = await api.addFeaturedMedia({
+                    id: listingId,
                     body: {
                         url: uploaded.url,
                         publicId: uploaded.publicId,
@@ -380,12 +212,10 @@ export function usePhotoSection({
                 }
 
                 const { media: newRow } = addResult.data;
+                saved = true;
 
-                // The replaced cover is NOT added to the gallery. Uploading a
-                // new cover deletes the old one server-side, so appending it
-                // here would leave a photo on screen that no longer exists —
-                // and it is that demotion, on this path, that used to grow the
-                // gallery by one on every replacement.
+                // The replaced cover is deleted server-side, so it is NOT
+                // appended to the gallery here.
                 setFeaturedItem(mediaRowToItem(newRow));
             } catch (err) {
                 reportUploadError(
@@ -399,16 +229,19 @@ export function usePhotoSection({
                     })
                 );
             } finally {
+                reportEditorAutoSave(
+                    saved ? { status: 'saved', savedAt: new Date() } : { status: 'error' }
+                );
                 setIsUploading(false);
                 setUploadProgress(null);
                 if (featuredInputRef.current) {
                     featuredInputRef.current.value = '';
                 }
+                // A cover change can change `coverAllowed`; re-read the allowance.
+                void refreshAllowance();
             }
         },
-        // `featuredItem` is no longer read here: the replaced cover is deleted
-        // server-side rather than appended to the gallery (HOS-803).
-        [accommodationId, t, reportUploadError, reportAddMediaError]
+        [api, listingId, t, reportUploadError, reportAddMediaError, refreshAllowance]
     );
 
     const handleFeaturedSelect = useCallback(
@@ -424,12 +257,12 @@ export function usePhotoSection({
         (e: React.DragEvent<HTMLButtonElement>) => {
             e.preventDefault();
             setIsDragOverFeatured(false);
-            if (isUploading || isCompressing || opLoading) return;
+            if (isUploading || isCompressing || opLoading || !isCoverUploadOpen) return;
             const file = e.dataTransfer.files?.[0];
             if (!file) return;
             void processFeaturedFile(file);
         },
-        [processFeaturedFile, isUploading, isCompressing, opLoading]
+        [processFeaturedFile, isUploading, isCompressing, opLoading, isCoverUploadOpen]
     );
 
     const handleFeaturedDragOver = useCallback((e: React.DragEvent<HTMLButtonElement>) => {
@@ -443,7 +276,7 @@ export function usePhotoSection({
 
     const processGalleryFiles = useCallback(
         async (files: readonly File[]) => {
-            if (files.length === 0) return;
+            if (files.length === 0 || !isGalleryUploadOpen) return;
 
             const remainingSlots = galleryCap - galleryItems.length;
             if (files.length > remainingSlots) {
@@ -469,11 +302,8 @@ export function usePhotoSection({
 
             setError(null);
 
-            // HOS-332: resize/recompress the whole batch BEFORE checking the
-            // size cap, so a heavy original that shrinks under the cap is
-            // accepted — mirrors `processFeaturedFile`. Run concurrently
-            // (decode/encode is CPU-bound, not I/O-bound) so the batch is not
-            // gated behind N sequential compressions before any upload starts.
+            // HOS-332: compress the whole batch (concurrently) BEFORE the size
+            // check, mirroring `processFeaturedFile`.
             setIsCompressing(true);
             const compressions = await Promise.all(
                 files.map((file) => compressImageForUpload({ file }))
@@ -493,6 +323,8 @@ export function usePhotoSection({
             }
 
             setIsUploading(true);
+            reportEditorAutoSave({ status: 'saving' });
+            let allSaved = true;
 
             for (let index = 0; index < compressions.length; index += 1) {
                 const file = compressions[index]?.file;
@@ -503,14 +335,15 @@ export function usePhotoSection({
                 );
 
                 try {
-                    const uploaded = await uploadEntityImage({
+                    const uploaded = await api.uploadImage({
                         file,
-                        accommodationId,
+                        listingId,
+                        role: 'gallery',
                         onProgress: setUploadProgress
                     });
 
-                    const addResult = await accommodationMediaApi.addMedia({
-                        id: accommodationId,
+                    const addResult = await api.addMedia({
+                        id: listingId,
                         body: {
                             url: uploaded.url,
                             publicId: uploaded.publicId,
@@ -519,11 +352,10 @@ export function usePhotoSection({
                     });
 
                     if (!addResult.ok) {
+                        allSaved = false;
                         reportAddMediaError(addResult.error);
-                        // HOS-724: at the plan cap every remaining file in the
-                        // batch would fail identically. Stop instead of firing
-                        // one more toast per file — the host has been told, and
-                        // the CTA they need is already on screen.
+                        // HOS-724: at the cap every remaining file would fail
+                        // the same way; stop after one toast.
                         if (isPlanLimitReached(addResult.error)) {
                             break;
                         }
@@ -532,6 +364,7 @@ export function usePhotoSection({
 
                     setGalleryItems((prev) => [...prev, mediaRowToItem(addResult.data.media)]);
                 } catch (err) {
+                    allSaved = false;
                     reportUploadError(
                         describeUploadEntityError({
                             err,
@@ -542,9 +375,25 @@ export function usePhotoSection({
                             )
                         })
                     );
+                    // HOS-2495: the upload itself is capped too (step 7 on
+                    // upload-entity). At the cap every remaining file would be
+                    // refused the same way, so stop after one message.
+                    if (
+                        err instanceof UploadEntityError &&
+                        err.status === 403 &&
+                        err.code === 'LIMIT_REACHED'
+                    ) {
+                        break;
+                    }
                 }
             }
 
+            // The batch changed `used` (and maybe `hiddenCount`): re-read it.
+            void refreshAllowance();
+
+            reportEditorAutoSave(
+                allSaved ? { status: 'saved', savedAt: new Date() } : { status: 'error' }
+            );
             setIsUploading(false);
             setUploadProgress(null);
             setUploadBatch(null);
@@ -553,13 +402,16 @@ export function usePhotoSection({
             }
         },
         [
-            accommodationId,
+            api,
+            listingId,
             galleryCap,
             galleryItems.length,
+            isGalleryUploadOpen,
             t,
             tPlural,
             reportUploadError,
-            reportAddMediaError
+            reportAddMediaError,
+            refreshAllowance
         ]
     );
 
@@ -598,7 +450,8 @@ export function usePhotoSection({
         handleReorderGallery,
         handleUpdateMediaText
     } = usePhotoGalleryMutations({
-        accommodationId,
+        api,
+        listingId,
         t,
         featuredItem,
         galleryItems,
@@ -607,7 +460,9 @@ export function usePhotoSection({
         setGalleryItems,
         setError,
         setOpLoading,
-        reportUploadError
+        reportUploadError,
+        confirmRemoval,
+        onUsageChanged: refreshAllowance
     });
 
     const anyOpInFlight = isUploading || isCompressing || opLoading;
@@ -624,6 +479,11 @@ export function usePhotoSection({
         isDragOverFeatured,
         isDragOverGallery,
         isGalleryFull,
+        allowance,
+        capView,
+        overCapIds,
+        isGalleryUploadOpen,
+        isCoverUploadOpen,
         capUpsell,
         opsReady,
         mediaLoadSucceeded,

@@ -176,36 +176,62 @@ test.describe('LISTING-OWNER-01: venue or experience owner edits listings — bo
         // The page must load without redirect (role guard accepts VENUE_OWNER).
         expect(page.url()).toContain('/mi-cuenta/comercio');
 
-        // Her OWN listings appear in the index (the page renders listing.name in
-        // .mc-list__name and the edit link href contains the listing ID).
-        await expect(
-            page.locator('.mc-list__name', { hasText: 'La Parrilla del Puerto' })
-        ).toBeVisible();
+        // Her OWN listings appear in the index. Each listing is a kit
+        // `ListingCard`: a list item whose level-3 heading is the listing name,
+        // with an «Editar» link to its editor hub. Cards are found by that
+        // heading (accessible role + exact name), not by markup classes. The
+        // lookup is scoped to the page's listing list («Mis locales» /
+        // «Mis experiencias»): other widgets on the page (the menu-QR card)
+        // also carry the listing name as a heading.
+        // HOS-2626: the list is split by state (one list per state), so several match.
+        const listingList = () => page.getByRole('list', { name: /^mis (locales|experiencias)/i });
+        const listingHeading = (name: string) =>
+            listingList().getByRole('heading', { level: 3, name, exact: true });
+        const listingCard = (name: string) =>
+            listingList()
+                .getByRole('listitem')
+                .filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) });
 
-        // The edit link for the venue must be present in the DOM (href contains
-        // the vertical segment + listing UUID).
-        const venueEditLink = page.locator(`a.mc-list__edit[href*="/venue/${venueId}/editar"]`);
+        await expect(listingList().first()).toBeVisible();
+        await expect(listingHeading('La Parrilla del Puerto')).toBeVisible();
+
+        // The edit link for the venue must be present (href carries the
+        // vertical segment + listing UUID).
+        const venueEditLink = listingCard('La Parrilla del Puerto').getByRole('link', {
+            name: 'Editar',
+            exact: true
+        });
         await expect(venueEditLink).toBeVisible();
         await expect(venueEditLink).toHaveAttribute(
             'href',
             new RegExp(`/mi-cuenta/comercio/venue/${venueId}/editar/?$`)
         );
 
-        // Experience listing also appears in the index.
-        await expect(
-            page.locator('.mc-list__name', { hasText: 'Excursión al Río Uruguay' })
-        ).toBeVisible();
-
-        const experienceEditLink = page.locator(
-            `a.mc-list__edit[href*="/experience/${experienceId}/editar"]`
-        );
-        await expect(experienceEditLink).toBeVisible();
-
-        // Listings owned by OTHER venue or experience owners must NOT appear.
+        // Listings owned by OTHER venue owners must NOT appear.
         // La Cervecería del Río belongs to rodrigo (venue-owner-rodrigo@local.test).
-        await expect(
-            page.locator('.mc-list__name', { hasText: 'La Cervecería del Río' })
-        ).not.toBeVisible();
+        await expect(listingHeading('La Cervecería del Río')).toHaveCount(0);
+
+        // HOS-2559: venues and experiences are separate lists. The bare URL lands
+        // on the venue list; the experience list is its own `?vertical=` page.
+        expect(page.url()).toContain('vertical=venue');
+        await page.goto(`${WEB_URL}/es/mi-cuenta/comercio/?vertical=experience`, {
+            waitUntil: 'domcontentloaded'
+        });
+        await expect(listingList().first()).toBeVisible();
+        await expect(listingHeading('La Parrilla del Puerto')).toHaveCount(0);
+
+        // Experience listing appears in its own list.
+        await expect(listingHeading('Excursión al Río Uruguay')).toBeVisible();
+
+        const experienceEditLink = listingCard('Excursión al Río Uruguay').getByRole('link', {
+            name: 'Editar',
+            exact: true
+        });
+        await expect(experienceEditLink).toBeVisible();
+        await expect(experienceEditLink).toHaveAttribute(
+            'href',
+            new RegExp(`/mi-cuenta/comercio/experience/${experienceId}/editar/?$`)
+        );
 
         // ── Step 3: edit venue — change menuUrl ───────────────────────────
 
@@ -281,28 +307,31 @@ test.describe('LISTING-OWNER-01: venue or experience owner edits listings — bo
         // InputEvent with inputType:'insertText' so React 19's onChange fires.
         await setReactInputValue(menuUrlInput, newMenuUrl);
 
-        // The link saves independently of the carta document: its button sends
-        // the one-key PATCH of the listing. Waiting on the response (rather than
-        // on a transient message) is what makes the assertion about the wire.
+        // The link is still stored by its own one-key PATCH of the listing,
+        // never inside the carta document; since owner decision 14 the carta's
+        // save bar sends it («Guardar cambios», no separate «Guardar enlace»).
+        // Waiting on the response (rather than on a transient message) is what
+        // makes the assertion about the wire.
         const menuPatch = page.waitForResponse(
             (response) =>
                 response.url().includes(`/protected/venues/${venueId}`) &&
                 response.request().method() === 'PATCH',
             { timeout: 15_000 }
         );
-        await page.getByTestId('venue-menu-link-save').click();
+        await page.getByRole('button', { name: 'Guardar cambios' }).click();
         const gastroSaved = await menuPatch;
         expect(gastroSaved.ok()).toBe(true);
 
         // ── Step 3 assertion: public venue ficha reflects new menuUrl ─────
 
-        // VenueContactBlock.astro renders menuUrl as an anchor with class
-        // venue-contact__menu-btn. The page is SSR on-demand (prerender=false) so
-        // a fresh navigation serves the current DB value.
+        // HOS-2652 (CARD-052 H-1): the menu has ONE CTA, the price card's «Ver carta»
+        // (ListingPriceCard.astro, `data-contact-channel="menu"`); the contact block no
+        // longer repeats it. The page is SSR on-demand (prerender=false) so a fresh
+        // navigation serves the current DB value.
         await page.goto(`${WEB_URL}/es/comer-y-salir/${VENUE_SLUG}/`, {
             waitUntil: 'domcontentloaded'
         });
-        const menuLink = page.locator('a.venue-contact__menu-btn');
+        const menuLink = page.locator('a.listing-price-card__cta[data-contact-channel="menu"]');
         await expect(menuLink).toHaveAttribute('href', newMenuUrl);
 
         // ── Step 4: edit experience — change richDescription ──────────────────
@@ -347,7 +376,7 @@ test.describe('LISTING-OWNER-01: venue or experience owner edits listings — bo
 
         // ── Step 4 assertion: public experience ficha reflects new description ─
 
-        // ExperienceInfo.astro renders richDescription inside a div with class
+        // ExperienceDescription.astro (HOS-2579) renders richDescription inside a div with class
         // exp-info__body (plain text) or exp-info__body--rich (rendered markdown).
         // We assert by text content of the containing element, locale-agnostic.
         await page.goto(`${WEB_URL}/es/experiencias/${EXPERIENCE_SLUG}/`, {

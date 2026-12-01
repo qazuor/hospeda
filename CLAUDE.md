@@ -40,12 +40,14 @@ hospeda/
 │   ├── design-tokens/ # Shared design tokens (web + admin)
 │   ├── email/        # Email service (Resend + React Email)
 │   ├── feedback/     # Feedback widget support
+│   ├── help/         # Help center articles (Markdown), index generator, shared search (HOS-2410)
 │   ├── i18n/         # Internationalization (es/en/pt)
 │   ├── icons/        # Shared icon components
 │   ├── logger/       # Structured logging
 │   ├── media/        # Cloudinary uploads, transforms, presets
 │   ├── notifications/# Notification system
 │   ├── payments/     # PaymentProvider interface, MercadoPago adapter, fake (HOS-1352)
+│   ├── portal-routes/ # Owner portal route map shared by api and web (HOS-2410)
 │   ├── schemas/      # Zod validation schemas (source of truth for types)
 │   ├── seed/         # Database seeding
 │   ├── service-core/ # Business logic services (BaseCrudService)
@@ -285,11 +287,16 @@ root.
     has `inherits_tourist_vip`.
   - It is wired through `apps/api/src/routes/billing-subscription/tourist-vip-inheritance.ts`.
   - `sweepInheritedTouristVips` (in the `subscription-window-expiry` cron) sweeps it.
-- **`featuredByEntitlement` currently has NO writer.**
-  - The cron and the add-on grant table are gone.
-  - `syncFeaturedByEntitlementFor{Owner,Accommodation}`
+- **`featuredByEntitlement` is written by `syncListingFeatured` (HOS-1718).**
+  - The writer is `packages/verticals/src/featured/sync-listing-featured.ts`. It runs from the
+    coverage-notice listener (`apps/api/src/utils/listing-featured/featured-sync-listener.ts`,
+    wired in `apps/api/src/index.ts`) and from the `listing-coverage-reconciler` cron
+    (`reconciler-ports.ts`).
+  - The legacy `syncFeaturedByEntitlementFor{Owner,Accommodation}`
     (`packages/service-core/src/services/accommodation/accommodation.sync-featured-by-entitlement.ts`)
-    have no production caller. Their line 1 says "transitional until V3 (HOS-1357)".
+    still has no production caller and is dead code.
+  - One-time (`UNA_VEZ`) visibility add-ons are hidden from the web purchase page
+    (`apps/web/src/lib/billing/addon-purchase.ts`) until HOS-2179.
   - Public reads serialize `isFeatured` from that flag alone, through
     `resolvePublicIsFeatured` (`apps/api/src/utils/accommodation-featured.ts`).
   - There is still no owner-facing toggle (HOS-929).
@@ -339,11 +346,13 @@ file there is named after its job. The billing and verticals jobs are:
   `listing-remote-deletion-retry`, `listing-retention-pass`.
 - **Trial:** `trial-machine-expiry`.
 - **Subscriptions:** `subscription-window-expiry`, `subscription-service-end`,
-  `subscription-grace-reminder`, `subscription-renewal-notice`.
+  `subscription-succession-reevaluation`, `subscription-grace-reminder`,
+  `subscription-renewal-notice`.
 - **Payments and reconciliation:** `payment-window-expiry`,
   `billing-creations-sweep`, `billing-reconciliation-sweep`,
   `billing-reconciliation-summary`.
 - **Promos:** `billing-promo-ending-notice`, `archive-expired-promotions`.
+- **Plan migration:** `plan-migration-notice`, `plan-migration-application`.
 - **Retention:** `provider-notification-retention`.
 
 None of the pre-HOS-1352 job names survive. Examples are `dunning`,
@@ -481,6 +490,25 @@ from scratch, staging for the MercadoPago sandbox, prod for Cloudflare and real
 cron timing — each needs its own sign-off and the issue stays open until all are
 signed.
 
+### Work that waits for code to reach production: `espera-prod`
+
+Some work can only be done once a specific commit is in production, for example
+flipping a setting that depends on a fix, or running a backfill. Do not leave it
+in Backlog relying on memory. Instead:
+
+- add the workspace label **`espera-prod`** to the issue (team HOS or BETA);
+- add one line to its description: `Espera en prod: <sha> [<sha>...]`.
+
+On every push to `main`, `.github/workflows/espera-prod-sync.yml` checks the
+labelled issues. Once every declared SHA is in `main`, it comments on the issue,
+removes the label and moves the issue from Backlog to Todo. A labelled issue
+with no declaration line, or with a SHA the repository does not know, turns the
+job red and names the issue.
+
+Being in `main` is not the same as being deployed. The prod deploy is still a
+manual Coolify click, so confirm prod runs that commit before acting. Logic and
+failure modes: `scripts/espera-prod-sync.sh`.
+
 ### What's New: every promoted PR carries a novelty decision (HOS-1214)
 
 The What's New catalog is filled at the smoke sign-off and audited at the
@@ -565,11 +593,11 @@ Operative rule (verifiable without judgment):
 
 #### Umbrella integration branches — `epic/**` (DEC-CI-001)
 
-`epic/**` is a first-class branch type: the integration branch of a multi-epic program that must reach `staging` as ONE unit (currently `epic/HOS-1787-comer-y-salir` and `epic/HOS-1352-post-mvp`, DEC-ARCH-007). It is a declared exception to the 6-step flow below — do not "fix" it back:
+`epic/**` is a first-class branch type: the integration branch of a multi-epic program that must reach `staging` as ONE unit (currently `epic/HOS-1787-comer-y-salir`, `epic/HOS-1352-post-mvp`, DEC-ARCH-007, and `epic/HOS-2409-mi-cuenta-ui`). It is a declared exception to the 6-step flow below — do not "fix" it back:
 
 1. The umbrella is cut from `staging`. Sub-epic/unit branches are cut from the **umbrella** and PR back into the **umbrella**, never into `staging` or `main`. Review happens on those PRs.
 2. `staging` is merged INTO the umbrella periodically, as an obligation. Never the reverse until the end.
-3. Only the umbrella's own PR goes to `staging`, once, when the program is done.
+3. Only the umbrella's own PR goes to `staging`, once, when the program is done. **Declared exception (owner, 2026-11-20): `epic/HOS-2409-mi-cuenta-ui`** (Mi Cuenta visual redesign) goes to `staging` through its own PR at the close of EACH phase (HOS-2412…2416), is smoked there, and keeps going on the same branch. Its bug fixes that do not depend on the umbrella go straight to `staging` from branches cut from `staging`. Do not "fix" this back to a single promotion.
 4. Enforced, not remembered: `scripts/check-umbrella-branch-target.sh` (Guards job + `pnpm check:guards`) fails any PR to `staging`/`main` whose branch carries commits from any `epic/*` branch on origin (discovered at run time, DEC-FAC-091; `UMBRELLA_BRANCHES` overrides the list) that the target does not have. Each umbrella's own PR is exempt.
 5. Which workflows run on `epic/**`: `ci.yml` (push + PR), `e2e-pr.yml`, `validate-pr-title.yml`, `validate-docs.yml`, `codeql.yml` (push + PR); `docs.yml` already runs (no branch filter). They do **NOT** run there: `lighthouse.yml` and `a11y-sweep.yml` (they measure deployed pages and an umbrella deploys nothing), `whats-new-gate.yml` (a `main` gate by design), and **`smoke-gate-sync.yml`** — it moves Linear issues on merge, and sub-epic PRs carry `[HOS-NNN]` titles, so running it there would close every unit as done with nothing deployed (the PR #1982/#1983 footgun). Keep it off `epic/**`.
 6. A `push` run of `ci.yml` on the periodic `staging` → umbrella merge measures the whole `staging` delta as new in the two diff-based checks (semgrep baseline and seed dual-write). Re-run it via `workflow_dispatch` with `baseline_ref: staging` instead of chasing that noise.

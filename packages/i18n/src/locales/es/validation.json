@@ -15,7 +15,7 @@
             "centerLogo": {
                 "levelRequiredWithLogo": "Al activar el logo central hay que indicar también el nivel de corrección de errores, porque el guardado no se puede ver desde acá",
                 "logoRequiredWithLevel": "Al bajar el nivel de corrección de errores hay que indicar también si el código lleva logo central, porque el guardado no se puede ver desde acá",
-                "requiresErrorCorrection": "Para llevar el logo central, el código necesita un nivel de corrección de errores más alto (Q o H): el logo tapa parte del símbolo y sólo la corrección lo vuelve legible"
+                "requiresErrorCorrection": "Con este nivel de corrección de errores el logo central no entra: tendría que ser tan chico que no se reconocería. Elegí un nivel M, Q o H"
             },
             "color": {
                 "invalid": "El color debe ser hexadecimal, con el formato #rgb, #rrggbb o #rrggbbaa"
@@ -42,6 +42,10 @@
         "targetUrl": {
             "invalidUrl": "El destino debe ser una URL válida",
             "max": "El destino no puede superar los {{max}} caracteres"
+        },
+        "utmCampaign": {
+            "min": "La campaña no puede estar vacía",
+            "max": "La campaña no puede superar los {{max}} caracteres"
         }
     },
     "reviewMarkedFields": "Revisá los campos marcados.",
@@ -120,9 +124,9 @@
         },
         "location": {
             "apartment": {
-                "max": "El apartment no puede superar los {{max}} caracteres",
-                "min": "El apartment debe tener al menos {{min}} caracteres",
-                "required": "El apartment es obligatorio"
+                "max": "El departamento no puede superar los {{max}} caracteres",
+                "min": "El departamento debe tener al menos {{min}} caracteres",
+                "required": "El departamento es obligatorio"
             },
             "coordinates": {
                 "lat": {
@@ -135,19 +139,19 @@
                 }
             },
             "floor": {
-                "max": "El floor no puede superar los {{max}} caracteres",
-                "min": "El floor debe tener al menos {{min}} caracteres",
-                "required": "El floor es obligatorio"
+                "max": "El piso no puede superar los {{max}} caracteres",
+                "min": "El piso debe tener al menos {{min}} caracteres",
+                "required": "El piso es obligatorio"
             },
             "number": {
-                "max": "El number no puede superar los {{max}} caracteres",
-                "min": "El number debe tener al menos {{min}} caracteres",
-                "required": "El number es obligatorio"
+                "max": "El número no puede superar los {{max}} caracteres",
+                "min": "El número debe tener al menos {{min}} caracteres",
+                "required": "El número es obligatorio"
             },
             "street": {
-                "max": "El street no puede superar los {{max}} caracteres",
-                "min": "El street debe tener al menos {{min}} caracteres",
-                "required": "El street es obligatorio"
+                "max": "La calle no puede superar los {{max}} caracteres",
+                "min": "La calle debe tener al menos {{min}} caracteres",
+                "required": "La calle es obligatoria"
             }
         },
         "media": {
@@ -612,8 +616,10 @@
             "min": "El nombre del negocio debe tener al menos {{min}} caracteres",
             "requiredForServiceProvider": "Indicá el nombre de tu negocio"
         },
-        "category": {
-            "requiredForServiceProvider": "Elegí la categoría del servicio que ofrecés"
+        "categorySlugs": {
+            "max": "Podés elegir hasta {{max}} categorías",
+            "requiredForServiceProvider": "Elegí al menos una categoría del servicio que ofrecés",
+            "unique": "No repitas la misma categoría"
         },
         "claimExpiresAt": {
             "invalid": "La fecha de vencimiento de la confirmación no es válida"
@@ -634,7 +640,8 @@
             "max": "El email no puede superar los {{max}} caracteres"
         },
         "kind": {
-            "invalid": "El tipo no es válido"
+            "invalid": "El tipo no es válido",
+            "partnerMovedToApplication": "Las postulaciones de Partner se hacen desde su propio formulario"
         },
         "markHandled": {
             "status": {
@@ -1239,48 +1246,6 @@
                 "invalidType": "El trial enabled tiene un tipo de dato inválido"
             }
         },
-        "startPaid": {
-            "appliedEffect": {
-                "invalid": "El efecto aplicado no es válido"
-            },
-            "billingInterval": {
-                "invalid": "El intervalo de facturación no es válido"
-            },
-            "checkoutUrl": {
-                "invalid": "La URL de pago no es válida",
-                "invalidType": "La URL de pago tiene un tipo de dato inválido"
-            },
-            "expiresAt": {
-                "invalid": "La fecha de expiración no es válida",
-                "invalidType": "La fecha de expiración tiene un tipo de dato inválido"
-            },
-            "localSubscriptionId": {
-                "invalid": "El ID de suscripción local no es válido",
-                "invalidType": "El ID de suscripción local tiene un tipo de dato inválido"
-            },
-            "payerEmail": {
-                "invalid": "El email de pago no es válido",
-                "invalidType": "El email de pago tiene un tipo de dato inválido",
-                "max": "El email de pago no puede superar los {{max}} caracteres"
-            },
-            "planSlug": {
-                "invalid": "El slug del plan no tiene un formato válido",
-                "invalidType": "El slug del plan tiene un tipo de dato inválido",
-                "max": "El slug del plan no puede superar los {{max}} caracteres",
-                "min": "El slug del plan debe tener al menos {{min}} caracteres"
-            },
-            "promoCode": {
-                "invalidType": "El código promocional tiene un tipo de dato inválido",
-                "max": "El código promocional no puede superar los {{max}} caracteres",
-                "min": "El código promocional debe tener al menos {{min}} caracteres"
-            },
-            "promoCodeIgnored": {
-                "invalid": "El indicador de código promocional ignorado no es válido"
-            },
-            "trialGranted": {
-                "invalid": "El indicador de prueba gratuita otorgada no es válido"
-            }
-        },
         "subscriptionEvent": {
             "createdAt": {
                 "invalid": "La fecha de creación no es válida",
@@ -1465,6 +1430,11 @@
             "required": "El resumen es obligatorio"
         }
     },
+    "listingTranslation": {
+        "value": {
+            "max": "La traducción supera la longitud máxima de este campo."
+        }
+    },
     "listingLead": {
         "adminNote": {
             "max": "La nota de administrador no puede superar los {{max}} caracteres"
@@ -1509,19 +1479,19 @@
         },
         "approximateLocation": {
             "lat": {
-                "max": "El lat no puede superar los {{max}} caracteres",
-                "min": "El lat debe tener al menos {{min}} caracteres",
-                "required": "El lat es obligatorio"
+                "max": "La latitud no puede superar los {{max}} caracteres",
+                "min": "La latitud debe tener al menos {{min}} caracteres",
+                "required": "La latitud es obligatoria"
             },
             "lng": {
-                "max": "El lng no puede superar los {{max}} caracteres",
-                "min": "El lng debe tener al menos {{min}} caracteres",
-                "required": "El lng es obligatorio"
+                "max": "La longitud no puede superar los {{max}} caracteres",
+                "min": "La longitud debe tener al menos {{min}} caracteres",
+                "required": "La longitud es obligatoria"
             },
             "radiusMeters": {
-                "int": "El radius meters debe ser un número entero",
-                "positive": "El radius meters debe ser positivo",
-                "required": "El radius meters es obligatorio"
+                "int": "El radio en metros debe ser un número entero",
+                "positive": "El radio en metros debe ser positivo",
+                "required": "El radio en metros es obligatorio"
             }
         },
         "checkIn": {
@@ -1781,8 +1751,8 @@
                     "required": "La latitud es obligatoria"
                 },
                 "long": {
-                    "invalidValue": "El long no es válido",
-                    "required": "El long es obligatorio"
+                    "invalidValue": "La longitud no es válida",
+                    "required": "La longitud es obligatoria"
                 }
             },
             "country": {
@@ -1922,6 +1892,9 @@
                     "max": "La descripción no puede superar los {{max}} caracteres",
                     "min": "La descripción debe tener al menos {{min}} caracteres",
                     "required": "La descripción es obligatoria"
+                },
+                "list": {
+                    "max": "Podés cargar hasta 6 videos"
                 },
                 "url": {
                     "invalid": "La URL no es válida"
@@ -2107,6 +2080,13 @@
         }
     },
     "conversation": {
+        "checkIn": {
+            "invalid": "La fecha de llegada no es válida"
+        },
+        "checkOut": {
+            "afterCheckIn": "La fecha de salida tiene que ser posterior a la de llegada",
+            "invalid": "La fecha de salida no es válida"
+        },
         "guestEmail": {
             "invalid": "El email no es válido"
         },
@@ -2116,6 +2096,11 @@
         },
         "guestPhone": {
             "max": "El teléfono no puede superar los {{max}} caracteres"
+        },
+        "guests": {
+            "invalid": "La cantidad de huéspedes tiene que ser un número entero",
+            "max": "La cantidad de huéspedes no puede superar {{max}}",
+            "min": "Tiene que haber al menos un huésped"
         },
         "message": {
             "max": "El mensaje no puede superar los {{max}} caracteres",
@@ -2287,6 +2272,35 @@
             },
             "token": {
                 "required": "El token es obligatorio"
+            }
+        },
+        "directEmail": {
+            "subject": {
+                "min": "El asunto es obligatorio",
+                "max": "El asunto no puede superar los 200 caracteres"
+            },
+            "body": {
+                "empty": "El cuerpo del correo no puede estar vacío"
+            },
+            "email": {
+                "invalid": "La dirección de correo no es válida"
+            },
+            "recipients": {
+                "min": "Indicá al menos un destinatario",
+                "max": "No podés enviar a más de 20 destinatarios a la vez",
+                "duplicate": "Hay destinatarios repetidos"
+            },
+            "token": {
+                "invalid": "El enlace de baja no es válido"
+            }
+        },
+        "directEmailTemplate": {
+            "name": {
+                "min": "El nombre es obligatorio",
+                "max": "El nombre no puede superar los 120 caracteres"
+            },
+            "update": {
+                "empty": "Indicá al menos un campo para actualizar"
             }
         }
     },
@@ -2509,6 +2523,9 @@
         "ownerPromotionDiscountType": {
             "invalid": "El owner promotion discount type no es válido"
         },
+        "ownerPromotionEntityType": {
+            "invalid": "El tipo de destino de la promoción no es válido"
+        },
         "partnerMentionChannel": {
             "invalid": "El canal de mención no es válido"
         },
@@ -2642,6 +2659,12 @@
         "partnerLogoClickDestination": {
             "invalid": "El destino del clic en el logo no es válido"
         },
+        "entityInteractionKind": {
+            "invalid": "El tipo de interacción no es válido"
+        },
+        "venueWhatsappVisibility": {
+            "invalid": "La visibilidad del WhatsApp no es válida"
+        },
         "featureCategory": {
             "invalid": "Elegí una categoría de característica válida"
         },
@@ -2650,6 +2673,12 @@
         },
         "amenityAvailability": {
             "invalid": "Elegí si la comodidad está disponible todo el año o por temporada"
+        },
+        "directEmailRecipientStatus": {
+            "invalid": "El estado del destinatario no es válido"
+        },
+        "directEmailSuppressionReason": {
+            "invalid": "El motivo de la supresión no es válido"
         }
     },
     "event": {
@@ -2789,9 +2818,9 @@
     },
     "eventLocation": {
         "apartment": {
-            "max": "El apartment no puede superar los {{max}} caracteres",
-            "min": "El apartment debe tener al menos {{min}} caracteres",
-            "required": "El apartment es obligatorio"
+            "max": "El departamento no puede superar los {{max}} caracteres",
+            "min": "El departamento debe tener al menos {{min}} caracteres",
+            "required": "El departamento es obligatorio"
         },
         "city": {
             "max": "La ciudad no puede superar los {{max}} caracteres",
@@ -2810,27 +2839,27 @@
             }
         },
         "department": {
-            "max": "El department no puede superar los {{max}} caracteres",
-            "min": "El department debe tener al menos {{min}} caracteres"
+            "max": "El departamento no puede superar los {{max}} caracteres",
+            "min": "El departamento debe tener al menos {{min}} caracteres"
         },
         "floor": {
-            "max": "El floor no puede superar los {{max}} caracteres",
-            "min": "El floor debe tener al menos {{min}} caracteres",
-            "required": "El floor es obligatorio"
+            "max": "El piso no puede superar los {{max}} caracteres",
+            "min": "El piso debe tener al menos {{min}} caracteres",
+            "required": "El piso es obligatorio"
         },
         "neighborhood": {
-            "max": "El neighborhood no puede superar los {{max}} caracteres",
-            "min": "El neighborhood debe tener al menos {{min}} caracteres"
+            "max": "El barrio no puede superar los {{max}} caracteres",
+            "min": "El barrio debe tener al menos {{min}} caracteres"
         },
         "number": {
-            "max": "El number no puede superar los {{max}} caracteres",
-            "min": "El number debe tener al menos {{min}} caracteres",
-            "required": "El number es obligatorio"
+            "max": "El número no puede superar los {{max}} caracteres",
+            "min": "El número debe tener al menos {{min}} caracteres",
+            "required": "El número es obligatorio"
         },
         "placeName": {
-            "max": "El place name no puede superar los {{max}} caracteres",
-            "min": "El place name debe tener al menos {{min}} caracteres",
-            "required": "El place name es obligatorio"
+            "max": "El nombre del lugar no puede superar los {{max}} caracteres",
+            "min": "El nombre del lugar debe tener al menos {{min}} caracteres",
+            "required": "El nombre del lugar es obligatorio"
         },
         "slug": {
             "format": "El formato del slug no es válido",
@@ -2839,9 +2868,9 @@
             "required": "El slug es obligatorio"
         },
         "street": {
-            "max": "El street no puede superar los {{max}} caracteres",
-            "min": "El street debe tener al menos {{min}} caracteres",
-            "required": "El street es obligatorio"
+            "max": "La calle no puede superar los {{max}} caracteres",
+            "min": "La calle debe tener al menos {{min}} caracteres",
+            "required": "La calle es obligatoria"
         }
     },
     "eventOrganizer": {
@@ -3350,7 +3379,13 @@
             "dateForbiddenForWeekly": "Un evento semanal no lleva fecha: se repite todas las semanas",
             "weekdayRequiredForWeekly": "Un evento semanal necesita un día de la semana",
             "weekdayForbiddenForOnce": "Un evento con fecha no lleva día de la semana",
-            "endTimeEqualsStart": "La hora de fin no puede ser igual a la de inicio"
+            "endTimeEqualsStart": "La hora de fin no puede ser igual a la de inicio",
+            "ticketUrl": {
+                "max": "El link de entradas no puede superar los {{max}} caracteres",
+                "invalid": "El link de entradas no es una URL válida",
+                "httpsRequired": "El link de entradas tiene que empezar con https://",
+                "credentials": "El link de entradas no puede llevar usuario ni contraseña"
+            }
         },
         "eventDate": {
             "invalid": "La fecha del evento no es válida (formato AAAA-MM-DD)"
@@ -3368,7 +3403,9 @@
         "events": {
             "max": "La agenda no puede tener más de {{max}} eventos",
             "max_one": "La agenda no puede tener más de {{max}} evento",
-            "max_other": "La agenda no puede tener más de {{max}} eventos"
+            "max_other": "La agenda no puede tener más de {{max}} eventos",
+            "maxTotal": "Límite de eventos en total: {{max}}",
+            "newPast": "No se puede crear un evento con fecha pasada"
         },
         "featureIds": {
             "invalidUuid": "El ID de característica debe ser un UUID válido"
@@ -3563,6 +3600,14 @@
             "required": "Indicá el valor del beneficio para el tipo elegido",
             "requiresType": "Elegí un tipo de beneficio antes de indicar su valor"
         },
+        "categories": {
+            "max": "No se pueden filtrar más de {{max}} categorías a la vez"
+        },
+        "categoryIds": {
+            "max": "Un proveedor puede tener hasta {{max}} categorías",
+            "min": "Elegí al menos una categoría",
+            "unique": "No repitas la misma categoría"
+        },
         "contact": {
             "min": "El contacto debe tener al menos {{min}} caracteres"
         },
@@ -3577,6 +3622,30 @@
             "min": "El slug debe tener al menos {{min}} caracteres"
         }
     },
+    "hostTradeCategory": {
+        "slug": {
+            "required": "El slug es obligatorio",
+            "min": "El slug debe tener al menos {{min}} caracteres",
+            "max": "El slug no puede superar los {{max}} caracteres",
+            "pattern": "El slug sólo admite minúsculas, números y guiones"
+        },
+        "nameI18n": {
+            "esRequired": "El nombre en español es obligatorio"
+        },
+        "displayWeight": {
+            "required": "El orden es obligatorio",
+            "int": "El orden debe ser un número entero",
+            "min": "El orden debe ser al menos {{min}}",
+            "max": "El orden no puede superar {{max}}"
+        },
+        "keywordsI18n": {
+            "required": "La palabra relacionada es obligatoria",
+            "min": "La palabra relacionada no puede estar vacía",
+            "max": "Cada palabra relacionada puede tener hasta {{max}} caracteres",
+            "lowercase": "Las palabras relacionadas van en minúsculas",
+            "tooMany": "Puede haber hasta {{max}} palabras relacionadas por idioma"
+        }
+    },
     "hostTradeReview": {
         "content": {
             "max": "El comentario no puede superar los {{max}} caracteres",
@@ -3586,6 +3655,12 @@
             "int": "La calificación debe ser un número entero de estrellas",
             "max": "La calificación máxima es {{max}}",
             "min": "La calificación mínima es {{min}}"
+        }
+    },
+    "accommodationReviewReply": {
+        "content": {
+            "max": "La respuesta no puede superar los {{max}} caracteres",
+            "min": "La respuesta no puede estar vacía"
         }
     },
     "hostTradeReviewReply": {
@@ -3638,22 +3713,22 @@
             "min": "La longitud debe tener al menos {{min}} caracteres"
         },
         "near": {
-            "invalidType": "El near tiene un tipo de dato inválido",
-            "max": "El near no puede superar los {{max}} caracteres",
-            "min": "El near debe tener al menos {{min}} caracteres"
+            "invalidType": "El filtro de cercanía tiene un tipo de dato inválido",
+            "max": "El filtro de cercanía no puede superar los {{max}} caracteres",
+            "min": "El filtro de cercanía debe tener al menos {{min}} caracteres"
         },
         "radius": {
-            "invalidType": "El radius tiene un tipo de dato inválido",
-            "max": "El radius no puede superar los {{max}} caracteres",
-            "min": "El radius debe tener al menos {{min}} caracteres"
+            "invalidType": "El radio tiene un tipo de dato inválido",
+            "max": "El radio no puede superar los {{max}} caracteres",
+            "min": "El radio debe tener al menos {{min}} caracteres"
         },
         "radiusUnit": {
-            "enum": "El radius unit debe ser uno de los valores permitidos"
+            "enum": "La unidad del radio debe ser uno de los valores permitidos"
         },
         "region": {
-            "invalidType": "El region tiene un tipo de dato inválido",
-            "max": "El region no puede superar los {{max}} caracteres",
-            "min": "El region debe tener al menos {{min}} caracteres"
+            "invalidType": "La región tiene un tipo de dato inválido",
+            "max": "La región no puede superar los {{max}} caracteres",
+            "min": "La región debe tener al menos {{min}} caracteres"
         },
         "state": {
             "invalidType": "El estado/provincia tiene un tipo de dato inválido",
@@ -3661,9 +3736,9 @@
             "min": "El estado/provincia debe tener al menos {{min}} caracteres"
         },
         "within": {
-            "invalidType": "El within tiene un tipo de dato inválido",
-            "max": "El within no puede superar los {{max}} caracteres",
-            "min": "El within debe tener al menos {{min}} caracteres"
+            "invalidType": "El filtro de área tiene un tipo de dato inválido",
+            "max": "El filtro de área no puede superar los {{max}} caracteres",
+            "min": "El filtro de área debe tener al menos {{min}} caracteres"
         }
     },
     "newsletter": {
@@ -3691,9 +3766,19 @@
         "description": {
             "max": "La descripción no puede superar los {{max}} caracteres"
         },
+        "discountType": {
+            "notForAccommodation": "Este tipo de beneficio no está disponible para alojamientos",
+            "notForVenue": "Este tipo de beneficio no está disponible para locales"
+        },
         "discountValue": {
+            "int": "El valor del descuento debe ser un número entero",
+            "maxPercentage": "El porcentaje no puede superar 100",
             "min": "El valor del descuento no puede ser negativo",
+            "notForSpecialOffer": "Una oferta especial no lleva valor de descuento",
             "required": "El valor del descuento es obligatorio"
+        },
+        "entityId": {
+            "requiredForVenue": "La promoción de un local necesita el id del local"
         },
         "maxRedemptions": {
             "int": "Los usos máximos deben ser un número entero",
@@ -3701,11 +3786,20 @@
         },
         "minNights": {
             "int": "La cantidad mínima de noches debe ser un número entero",
-            "min": "La cantidad mínima de noches debe tener al menos {{min}} caracteres"
+            "min": "La cantidad mínima de noches debe tener al menos {{min}} caracteres",
+            "notForVenue": "Las promociones de un local no tienen mínimo de noches"
         },
         "slug": {
             "min": "El identificador debe tener al menos {{min}} caracteres",
             "required": "El identificador es obligatorio"
+        },
+        "specialOfferText": {
+            "max": "El texto de la oferta no puede superar los 1000 caracteres",
+            "min": "El texto de la oferta no puede estar vacío",
+            "noDescription": "En una oferta especial el texto va en el campo de la oferta, no en la descripción",
+            "onlyForSpecialOffer": "El texto de la oferta solo aplica al tipo oferta especial",
+            "rejected": "El texto de la oferta no cumple las reglas de contenido",
+            "required": "Contá en qué consiste la oferta especial"
         },
         "title": {
             "max": "El título no puede superar los {{max}} caracteres",
@@ -3716,7 +3810,14 @@
             "required": "La fecha de inicio es obligatoria"
         },
         "validUntil": {
+            "beforeValidFrom": "La fecha de fin debe ser posterior a la de inicio",
             "invalid": "La fecha de fin no es válida"
+        },
+        "window": {
+            "duplicateWeekday": "No repitas días en la franja semanal",
+            "incomplete": "Elegí los días y el horario completo de la franja",
+            "invalid": "Revisá los días y el horario de la franja",
+            "sameTime": "La hora de fin debe ser distinta de la de inicio"
         }
     },
     "pagination": {
@@ -3833,6 +3934,29 @@
         },
         "websiteUrl": {
             "invalid": "El sitio web debe ser una URL http:// o https:// válida"
+        },
+        "presenceModeration": {
+            "reason": {
+                "required": "Indicá el motivo de la moderación",
+                "max": "El motivo de la moderación no puede superar los {{max}} caracteres"
+            }
+        }
+    },
+    "partnerType": {
+        "slug": {
+            "required": "El slug es obligatorio",
+            "min": "El slug debe tener al menos {{min}} caracteres",
+            "max": "El slug no puede superar los {{max}} caracteres",
+            "pattern": "El slug sólo admite minúsculas, números y guiones"
+        },
+        "nameI18n": {
+            "esRequired": "El nombre en español es obligatorio"
+        },
+        "displayWeight": {
+            "required": "El orden es obligatorio",
+            "int": "El orden debe ser un número entero",
+            "min": "El orden debe ser al menos {{min}}",
+            "max": "El orden no puede superar {{max}}"
         }
     },
     "poiCategory": {
@@ -3904,9 +4028,9 @@
             "max": "No se pueden superar las {{max}} palabras clave"
         },
         "lat": {
-            "max": "El lat no puede superar los {{max}} caracteres",
-            "min": "El lat debe tener al menos {{min}} caracteres",
-            "required": "El lat es obligatorio"
+            "max": "La latitud no puede superar los {{max}} caracteres",
+            "min": "La latitud debe tener al menos {{min}} caracteres",
+            "required": "La latitud es obligatoria"
         },
         "listItem": {
             "destinationCount": {
@@ -3915,9 +4039,9 @@
             }
         },
         "long": {
-            "max": "El long no puede superar los {{max}} caracteres",
-            "min": "El long debe tener al menos {{min}} caracteres",
-            "required": "El long es obligatorio"
+            "max": "La longitud no puede superar los {{max}} caracteres",
+            "min": "La longitud debe tener al menos {{min}} caracteres",
+            "required": "La longitud es obligatoria"
         },
         "nearby": {
             "limit": {
@@ -5202,6 +5326,28 @@
             "required": "El ID del aliado es obligatorio"
         }
     },
+    "entityInteraction": {
+        "entityType": {
+            "invalid": "El tipo de entidad no admite registro de interacciones"
+        },
+        "entityId": {
+            "invalidUuid": "El ID del local debe ser un UUID válido",
+            "required": "El ID del local es obligatorio"
+        },
+        "eventId": {
+            "forbidden": "El ID del evento no corresponde a este tipo de interacción",
+            "invalidUuid": "El ID del evento debe ser un UUID válido",
+            "required": "El ID del evento es obligatorio para este tipo de interacción"
+        },
+        "kind": {
+            "notForEntityType": "Este tipo de interacción no corresponde a la entidad"
+        },
+        "venueStats": {
+            "window": {
+                "invalid": "La ventana debe ser de 7, 30 o 90 días"
+            }
+        }
+    },
     "partnerStats": {
         "windowDays": {
             "unsupported": "La ventana de días solicitada no está disponible"
@@ -5253,6 +5399,32 @@
                 "max": "El máximo de invitados no puede superar 1000"
             },
             "requiresEventsAllowed": "Los detalles de eventos solo aplican si se permiten eventos"
+        }
+    },
+    "partnerApplication": {
+        "email": {
+            "invalid": "El email no es válido.",
+            "max": "El email no puede superar los 320 caracteres."
+        },
+        "reason": {
+            "required": "Escribí el motivo de la anulación.",
+            "max": "El motivo no puede superar los 2000 caracteres."
+        }
+    },
+    "locationException": {
+        "reason": {
+            "max": "El motivo no puede superar los 500 caracteres",
+            "min": "El motivo debe tener al menos 10 caracteres",
+            "required": "El motivo es obligatorio"
+        }
+    },
+    "qrCodeTag": {
+        "name": {
+            "min": "El nombre de la etiqueta es obligatorio",
+            "max": "El nombre de la etiqueta no puede superar los {{max}} caracteres"
+        },
+        "tagIds": {
+            "max": "Demasiadas etiquetas para un código QR: el máximo es {{max}}"
         }
     }
 }

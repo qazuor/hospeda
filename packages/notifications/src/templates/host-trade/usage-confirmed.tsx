@@ -1,7 +1,6 @@
-import { Section, Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Text } from '@react-email/components';
+import { Button, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
-import { EmailLayout } from '../components/layout.js';
 
 /**
  * Props for the UsageConfirmed email template (HOS-376 §6.6).
@@ -37,10 +36,7 @@ export function UsageConfirmed({
     reviewUrl
 }: UsageConfirmedProps) {
     return (
-        <EmailLayout
-            previewText={`${counterpartName} confirmó el uso del beneficio`}
-            showUnsubscribe={false}
-        >
+        <EmailLayout previewText={`${counterpartName} confirmó el uso del beneficio`}>
             <Heading>Quedó confirmado</Heading>
 
             <Text style={styles.greeting}>Hola {recipientName},</Text>
@@ -56,9 +52,7 @@ export function UsageConfirmed({
                         Ahora podés contar cómo te fue. Lo que escribas se publica en la ficha y
                         ayuda al que viene atrás tuyo a decidir.
                     </Text>
-                    <Section style={styles.actions}>
-                        <Button href={reviewUrl}>Dejar una valoración</Button>
-                    </Section>
+                    <Button href={reviewUrl}>Dejar una valoración</Button>
                 </>
             ) : null}
         </EmailLayout>
@@ -77,8 +71,5 @@ const styles = {
         fontSize: '16px',
         lineHeight: '24px',
         margin: '0 0 16px'
-    },
-    actions: {
-        margin: '0 0 24px'
     }
 };

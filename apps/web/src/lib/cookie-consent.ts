@@ -15,9 +15,34 @@
 /** Cookie name used to persist consent state. */
 export const CONSENT_COOKIE_NAME = 'cookie-consent' as const;
 
+/** Opens the existing site-wide consent preferences dialog. */
+export const COOKIE_CONSENT_REOPEN_EVENT = 'cookie-consent:reopen';
+
+let preferencesRequest: { readonly opener: HTMLElement } | undefined;
+
+/** Requests the preferences dialog, including before the island has hydrated. */
+export function requestCookieConsentPreferences({
+    opener
+}: {
+    readonly opener: HTMLElement;
+}): void {
+    if (typeof window === 'undefined') return;
+    preferencesRequest = { opener };
+    window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_REOPEN_EVENT));
+}
+
+/** Consumes a pending request once, on event delivery or at the island's first mount. */
+export function consumeCookieConsentPreferencesRequest():
+    | { readonly opener: HTMLElement }
+    | undefined {
+    const pending = preferencesRequest;
+    preferencesRequest = undefined;
+    return pending;
+}
+
 /**
  * Window event dispatched after every {@link saveConsent} call so listeners
- * (e.g. the PostHog initializer) can react to consent changes without a
+ * (e.g. the Umami identify flush) can react to consent changes without a
  * full page reload. The event's `detail` is the new {@link ConsentState}.
  *
  * Sibling to the existing `cookie-consent:reopen` event which is fired by
@@ -128,7 +153,7 @@ export function saveConsent({
         'SameSite=Lax'
     ].join('; ');
 
-    // Notify any listener (PostHog initializer, future analytics SDKs)
+    // Notify any listener (Umami identify flush, future analytics SDKs)
     // that consent has been updated so they can switch persistence mode
     // mid-session without a full page reload.
     if (typeof window !== 'undefined') {

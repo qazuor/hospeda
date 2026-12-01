@@ -1,14 +1,24 @@
 import { CACHE_TAG_HOME, CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
 import { type PlatformSettingRecord, PlatformSettingsModel } from '@repo/db';
 import {
+    AddonPurchasesFreezeValueSchema,
     type AnnouncementItem,
     AnnouncementsValueSchema,
+    DEFAULT_SESSION_RECORDING_RETENTION_DAYS,
     MaintenanceModeValueSchema,
+    PaidSignupsFreezeValueSchema,
     PermissionEnum,
     type PlatformSettingsKey,
     PlatformSettingsKeySchema,
+    type ProviderWatchAuthorizationInput,
+    ProviderWatchAuthorizationInputSchema,
+    type ProviderWatchAuthorizationValue,
+    ProviderWatchAuthorizationValueSchema,
     SeoDefaultsValueSchema,
-    ServiceErrorCode
+    ServiceErrorCode,
+    SessionRecordingPatchSchema,
+    type SessionRecordingRetentionDays,
+    SessionRecordingValueSchema
 } from '@repo/schemas';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
@@ -28,6 +38,18 @@ import { ServiceError } from '../../types';
  *   - `seo.defaults` write → `SETTINGS_GENERAL_WRITE`
  *   - `maintenance.mode` and `announcements.global` (read or write) → `MAINTENANCE_MODE_WRITE`
  *     (SUPER_ADMIN-only — V1 collapses read+write into the single critical perm).
+ *   - `billing.paidSignupsFreeze` read → `BILLING_SETTINGS_VIEW`
+ *   - `billing.paidSignupsFreeze` write → `BILLING_SETTINGS_WRITE`
+ *   - `billing.addonPurchasesFreeze` read → `BILLING_SETTINGS_VIEW`
+ *   - `billing.addonPurchasesFreeze` write → `BILLING_SETTINGS_WRITE`
+ *   - `billing.providerWatchAuthorization` read → `BILLING_SETTINGS_VIEW`
+ *   - `billing.providerWatchAuthorization` write → `BILLING_PROVIDER_WATCH_MANAGE` (SUPER_ADMIN-only: it
+ *     authorizes real money to move at the provider, and the owner custodies it, HOS-1512). It is
+ *     written ONLY by {@link PlatformSettingsService.setProviderWatchAuthorization}: the API
+ *     reads the provider account first, so the generic `upsert` refuses this key.
+ *   - `analytics.sessionRecording` (read or write) → `ANALYTICS_SESSION_RECORDING_MANAGE`
+ *     (HOS-2347; granted to SUPER_ADMIN by the seed, not locked (D-3); same
+ *     read+write collapse as `MAINTENANCE_MODE_WRITE`).
  *
  * Side effect (per tech-analysis D7; tag purge since HOS-369 W1-1): a
  * successful write to `seo.defaults` purges the `site-config` and `home`
@@ -52,7 +74,19 @@ const GetInputSchema = z.object({
 const UpsertInputSchema = z.discriminatedUnion('key', [
     z.object({ key: z.literal('seo.defaults'), value: SeoDefaultsValueSchema }),
     z.object({ key: z.literal('maintenance.mode'), value: MaintenanceModeValueSchema }),
-    z.object({ key: z.literal('announcements.global'), value: AnnouncementsValueSchema })
+    z.object({ key: z.literal('announcements.global'), value: AnnouncementsValueSchema }),
+    z.object({ key: z.literal('billing.paidSignupsFreeze'), value: PaidSignupsFreezeValueSchema }),
+    z.object({
+        key: z.literal('billing.addonPurchasesFreeze'),
+        value: AddonPurchasesFreezeValueSchema
+    }),
+    z.object({
+        key: z.literal('analytics.sessionRecording'),
+        // A partial write: omitted fields are merged from the stored row in `upsert`.
+        value: SessionRecordingPatchSchema
+    })
+    // `billing.providerWatchAuthorization` is deliberately absent: it is written only through
+    // `setProviderWatchAuthorization`, after the API confirmed the provider account (HOS-1512 D5).
 ]);
 
 // ---------------------------------------------------------------------------
@@ -60,15 +94,44 @@ const UpsertInputSchema = z.discriminatedUnion('key', [
 // ---------------------------------------------------------------------------
 
 function requiredReadPermission(key: PlatformSettingsKey): PermissionEnum {
-    return key === 'seo.defaults'
-        ? PermissionEnum.SETTINGS_GENERAL_VIEW
-        : PermissionEnum.MAINTENANCE_MODE_WRITE;
+    switch (key) {
+        case 'seo.defaults':
+            return PermissionEnum.SETTINGS_GENERAL_VIEW;
+        case 'maintenance.mode':
+        case 'announcements.global':
+            return PermissionEnum.MAINTENANCE_MODE_WRITE;
+        case 'billing.paidSignupsFreeze':
+        case 'billing.addonPurchasesFreeze':
+        case 'billing.providerWatchAuthorization':
+            return PermissionEnum.BILLING_SETTINGS_VIEW;
+        case 'analytics.sessionRecording':
+            return PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE;
+        default: {
+            const exhaustive: never = key;
+            return exhaustive;
+        }
+    }
 }
 
 function requiredWritePermission(key: PlatformSettingsKey): PermissionEnum {
-    return key === 'seo.defaults'
-        ? PermissionEnum.SETTINGS_GENERAL_WRITE
-        : PermissionEnum.MAINTENANCE_MODE_WRITE;
+    switch (key) {
+        case 'seo.defaults':
+            return PermissionEnum.SETTINGS_GENERAL_WRITE;
+        case 'maintenance.mode':
+        case 'announcements.global':
+            return PermissionEnum.MAINTENANCE_MODE_WRITE;
+        case 'billing.paidSignupsFreeze':
+        case 'billing.addonPurchasesFreeze':
+            return PermissionEnum.BILLING_SETTINGS_WRITE;
+        case 'billing.providerWatchAuthorization':
+            return PermissionEnum.BILLING_PROVIDER_WATCH_MANAGE;
+        case 'analytics.sessionRecording':
+            return PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE;
+        default: {
+            const exhaustive: never = key;
+            return exhaustive;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -189,6 +252,175 @@ export class PlatformSettingsService extends BaseService {
     }
 
     /**
+     * Whether new self-service paid signups are paused (HOS-1749).
+     *
+     * **Why this method instead of `get`**: same reason as {@link isIndexNowEnabled}.
+     * The callers are the checkout (S1) and the first publish (PB1), where there is
+     * no admin actor to gate on: the answer is one platform-wide boolean.
+     *
+     * **Read on every call, never cached**: the switch exists to stop signups
+     * without a deploy or a restart.
+     *
+     * A missing row answers `false` (never frozen by default). A stored value that
+     * fails the schema answers `false` and logs a warning: every write goes through
+     * Zod, so only a hand-edited row can be malformed. A read error is NOT
+     * swallowed: it propagates, so the checkout or the publish fails as it would on
+     * any other database error instead of silently opening or closing signups.
+     *
+     * @returns Whether new paid signups are frozen.
+     */
+    async isNewPaidSignupsFrozen(): Promise<boolean> {
+        const row = await this.model.findByKey('billing.paidSignupsFreeze');
+        if (!row) return false;
+        const parsed = PaidSignupsFreezeValueSchema.safeParse(row.value);
+        if (!parsed.success) {
+            this.logger.warn(
+                { issues: parsed.error.issues },
+                'Stored billing.paidSignupsFreeze value failed schema validation — signups stay open'
+            );
+            return false;
+        }
+        return parsed.data.frozen;
+    }
+
+    /**
+     * Whether new addon purchases are paused (HOS-1749).
+     * Reads the independent global switch on every call. Missing or malformed
+     * values leave purchases open; database read errors propagate.
+     *
+     * @returns Whether new addon purchases are frozen.
+     */
+    async isAddonPurchasesFrozen(): Promise<boolean> {
+        const row = await this.model.findByKey('billing.addonPurchasesFreeze');
+        if (!row) return false;
+        const parsed = AddonPurchasesFreezeValueSchema.safeParse(row.value);
+        if (!parsed.success) {
+            this.logger.warn(
+                { issues: parsed.error.issues },
+                'Invalid addon purchase freeze; purchases stay open'
+            );
+            return false;
+        }
+        return parsed.data.frozen;
+    }
+
+    /**
+     * Whether the public web may load the Umami session recorder (HOS-2347).
+     *
+     * **Why this method instead of `get`**: same reason as
+     * {@link isNewPaidSignupsFrozen}. The only caller is the public endpoint
+     * `GET /api/v1/public/session-recording`, which has no admin actor to gate
+     * on; the answer is one platform-wide boolean.
+     *
+     * A missing row answers `false` (recording is off by default). A stored
+     * value that fails the schema answers `false` and logs a warning. A read
+     * error is NOT swallowed: it propagates so the route answers 500 and the
+     * outage is visible. The web fails closed on a 500 anyway.
+     *
+     * @returns Whether session recording is switched on.
+     */
+    async isSessionRecordingEnabled(): Promise<boolean> {
+        const row = await this.model.findByKey('analytics.sessionRecording');
+        if (!row) return false;
+        const parsed = SessionRecordingValueSchema.safeParse(row.value);
+        if (!parsed.success) {
+            this.logger.warn(
+                { issues: parsed.error.issues },
+                'Stored analytics.sessionRecording value failed schema validation — recording stays off'
+            );
+            return false;
+        }
+        return parsed.data.enabled;
+    }
+
+    /**
+     * How many days a Umami replay or heatmap event is kept (HOS-2347 retention).
+     *
+     * **Why this method instead of `get`**: the callers are the daily retention
+     * cron and the manual purge, and the cron has no actor. The answer is one
+     * platform-wide number.
+     *
+     * Independent of the on/off switch: old data has to go even while recording
+     * is OFF. A missing row, a row written before the field existed, or a value
+     * that fails the schema answers the default (30 days). A read error is NOT
+     * swallowed, so the caller fails loudly instead of purging on a guess.
+     *
+     * @returns The configured retention in days: 14, 30 or 60.
+     */
+    async getSessionRecordingRetentionDays(): Promise<SessionRecordingRetentionDays> {
+        const row = await this.model.findByKey('analytics.sessionRecording');
+        if (!row) return DEFAULT_SESSION_RECORDING_RETENTION_DAYS;
+        const parsed = SessionRecordingValueSchema.safeParse(row.value);
+        if (!parsed.success) {
+            this.logger.warn(
+                { issues: parsed.error.issues },
+                'Stored analytics.sessionRecording value failed schema validation, using the default retention'
+            );
+            return DEFAULT_SESSION_RECORDING_RETENTION_DAYS;
+        }
+        return parsed.data.retentionDays;
+    }
+
+    /**
+     * The owner's monthly authorization for the provider watch battery (HOS-1512).
+     *
+     * **Why this method instead of `get`**: the caller is a cron job with no admin actor.
+     *
+     * **Read on every run, never cached**: the authorization is renewed every month and the
+     * production run must see the month in force NOW.
+     *
+     * Fails closed: a missing row or a value that fails the schema answers `null`, which means
+     * "not authorized" (the production run refuses, a money-moving measurement aborts). A read
+     * error is NOT swallowed.
+     *
+     * @returns The authorization, or `null` when none is in force.
+     */
+    async getProviderWatchAuthorization(): Promise<ProviderWatchAuthorizationValue | null> {
+        const row = await this.model.findByKey('billing.providerWatchAuthorization');
+        if (!row) return null;
+        const parsed = ProviderWatchAuthorizationValueSchema.safeParse(row.value);
+        if (!parsed.success) {
+            this.logger.warn(
+                { issues: parsed.error.issues },
+                'Stored billing.providerWatchAuthorization value failed schema validation — treated as not authorized'
+            );
+            return null;
+        }
+        return parsed.data;
+    }
+
+    /**
+     * Writes the owner's monthly authorization for the provider watch battery (HOS-1512). Always a
+     * NEW authorization: the consumption fields are never accepted, so it is unconsumed. Re-authorizing
+     * 0 for the same month and account keeps the day already taken and the runs it covered (A3). Requires
+     * `BILLING_PROVIDER_WATCH_MANAGE`. The caller (the admin route) has already read the provider account
+     * and confirmed `accountId` with the owner.
+     *
+     * @param input.actor - The owner
+     * @param input.value - Month, exact maximum charge and the confirmed account id
+     * @returns The stored row
+     */
+    async setProviderWatchAuthorization(
+        input: { actor: Actor; value: ProviderWatchAuthorizationInput },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<PlatformSettingRecord>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'setProviderWatchAuthorization',
+            input,
+            schema: z.object({ value: ProviderWatchAuthorizationInputSchema }),
+            ctx,
+            execute: async (data, actor, resolvedCtx) => {
+                this.checkWritePermission(actor, 'billing.providerWatchAuthorization');
+                return this.model.writeProviderWatchAuthorization({
+                    value: data.value,
+                    actorId: actor.id,
+                    ...(resolvedCtx.tx === undefined ? {} : { tx: resolvedCtx.tx })
+                });
+            }
+        });
+    }
+
+    /**
      * Upserts a setting row. The value shape is validated by a per-key Zod
      * branch (discriminated union) so an SEO payload sent under
      * `maintenance.mode` is rejected before it reaches the DB.
@@ -208,12 +440,14 @@ export class PlatformSettingsService extends BaseService {
             ctx,
             execute: async (data, actor, resolvedCtx) => {
                 this.checkWritePermission(actor, data.key);
-                const row = await this.model.upsertByKey(
-                    data.key,
-                    data.value,
-                    actor.id,
-                    resolvedCtx.tx
-                );
+                const value =
+                    data.key === 'analytics.sessionRecording'
+                        ? await this.mergeSessionRecordingPatch({
+                              patch: data.value,
+                              tx: resolvedCtx.tx
+                          })
+                        : data.value;
+                const row = await this.model.upsertByKey(data.key, value, actor.id, resolvedCtx.tx);
                 if (data.key === 'seo.defaults') {
                     this.triggerSeoRevalidation();
                 }
@@ -225,6 +459,27 @@ export class PlatformSettingsService extends BaseService {
     // -----------------------------------------------------------------------
     // Internal helpers
     // -----------------------------------------------------------------------
+
+    /**
+     * Merges a partial `analytics.sessionRecording` write with the stored row
+     * (HOS-2347): a field the caller left out keeps its stored value, falling
+     * back to the defaults (`enabled: false`, 30 days) only when nothing is
+     * stored or the stored row is invalid.
+     */
+    private async mergeSessionRecordingPatch(input: {
+        readonly patch: z.infer<typeof SessionRecordingPatchSchema>;
+        readonly tx: ServiceContext['tx'];
+    }): Promise<z.infer<typeof SessionRecordingValueSchema>> {
+        const row = await this.model.findByKey('analytics.sessionRecording', input.tx);
+        const stored = row ? SessionRecordingValueSchema.safeParse(row.value) : null;
+        const base = stored?.success
+            ? stored.data
+            : { enabled: false, retentionDays: DEFAULT_SESSION_RECORDING_RETENTION_DAYS };
+        return {
+            enabled: input.patch.enabled ?? base.enabled,
+            retentionDays: input.patch.retentionDays ?? base.retentionDays
+        };
+    }
 
     private checkReadPermission(actor: Actor, key: PlatformSettingsKey): void {
         const required = requiredReadPermission(key);

@@ -107,13 +107,15 @@ describe('Trial Email Templates', () => {
             expect(html).toContain('https://hospeda.com.ar/precios');
         });
 
-        it('should include unsubscribe option', () => {
+        it('should link to the preferences page (HOS-2565 §8.3)', () => {
             // Arrange & Act
             const html = renderToStaticMarkup(TrialEndingReminder(validProps));
 
             // Assert
-            // Trial reminders are REMINDER category, should have unsubscribe
-            expect(html).toContain('preferencias');
+            // HOS-2565 §8.3: every account holder's mail carries the preferences
+            // link, and never the old unresolved {{unsubscribe_url}} placeholder.
+            expect(html).toContain('data-layout-link="preferences"');
+            expect(html).not.toContain('unsubscribe_url');
         });
 
         it('should handle different upgrade URLs correctly', () => {

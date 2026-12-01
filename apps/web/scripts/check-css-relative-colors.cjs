@@ -26,10 +26,8 @@
  *     (`#ef4444`), not a `var(--token)` — no static token to map to.
  *   - components/ShareButtons.module.css (1): base is `var(--primary, <fallback>)`,
  *     an undefined alias with an inline oklch fallback.
- *   - components/shared/cards/EventCardFeatured.astro (3): base is
+ *   - components/shared/cards/EventCardFeatured.css (3): base is
  *     `var(--event-cat-bg, ...)`, a CSS var injected at runtime per event category.
- *   - components/account/CollectionCard.tsx (3): base is a JS template `${color}`
- *     where `color` is arbitrary user-chosen collection color from the API.
  *   - pages/500.astro (1): SVG fill is `oklch(from ${destructiveColor} ...)` with
  *     destructiveColor interpolated in the Astro frontmatter at runtime.
  *
@@ -81,7 +79,7 @@ const ALLOWLIST = Object.freeze({
     'src/lib/colors.ts': 4,
     'src/components/GlobalAnnouncements.astro': 2,
     'src/components/ShareButtons.module.css': 1,
-    'src/components/shared/cards/EventCardFeatured.astro': 3,
+    'src/components/shared/cards/EventCardFeatured.css': 3,
     // HOS-294: the partner detail page's organization-type badge uses
     // oklch(from var(--brand-primary) l c h / 0.15) for theme-adaptive
     // background shading — no precomputed alpha token exists for it.
@@ -113,7 +111,6 @@ const ALLOWLIST = Object.freeze({
     // UNMEASURED, and `Plans Index [light]` already carries accepted
     // `color-contrast` debt in the a11y baseline — so the sweep will not flag it.
     'src/pages/[lang]/suscriptores/planes/index.astro': 2,
-    'src/components/account/CollectionCard.tsx': 3,
     // 500 error page: SVG fill uses `oklch(from ${destructiveColor} ...)` where
     // destructiveColor is interpolated in the Astro frontmatter at runtime.
     'src/pages/500.astro': 1,
@@ -122,14 +119,9 @@ const ALLOWLIST = Object.freeze({
     // drop-shadow that separates the sticky band from content scrolling under
     // it (replaces the old wave-SVG shadow). No precomputed foreground-alpha
     // token exists, so it follows the same residual pattern as the entries above.
-    'src/components/shared/ui/WaveHeader.astro': 1,
-    // HOS-175: occupancy calendar event bars derive their bg/text/border tints
-    // from oklch(from var(--bar-color) ...) where `--bar-color` is set per
-    // occupancy source (manual/google/airbnb/booking/other) on the bar class.
-    // The base color is resolved at RUNTIME from the source class, so no single
-    // precomputed alpha token applies — same theme-adaptive residual pattern as
-    // the entries above.
-    'src/components/host/editor/CalendarSection.module.css': 3
+    'src/components/shared/ui/WaveHeader.astro': 1
+    // HOS-2503: the occupancy calendar bars (HOS-175) left this list — their
+    // tints are now `color-mix()` of the per-source `--bar-color` token.
 });
 
 // ============================================================================

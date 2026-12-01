@@ -9,6 +9,22 @@
         "premiumBadge": "Premium"
     },
     "owner": {
+        "downloads": {
+            "label": "Descargar",
+            "forListing": "Descargar archivos de {{name}}"
+        },
+        "qrPage": {
+            "menuItem": "Código QR",
+            "menuItemUnpublished": "Código QR · cuando la publiques",
+            "breadcrumb": "Código QR",
+            "title": "Código QR de {{name}}",
+            "description": "Imprimí el calco, recortalo y pegalo en la puerta, la vidriera o el mostrador: quien lo escanee llega a tu ficha.",
+            "noticeMessage": "¡Tu ficha ya está publicada! Ya tenés tu código QR para imprimir.",
+            "noticeAction": "Ver mi código QR",
+            "errorTitle": "No pudimos cargar tu código QR",
+            "errorDescription": "No pudimos leer los datos de tu ficha. Probá de nuevo en unos minutos.",
+            "retry": "Reintentar"
+        },
         "nav": "Mi comercio",
         "purgeAddons": {
             "title": "Se pierden con la ficha, sin devolución:",
@@ -25,16 +41,34 @@
             "retry": "Reintentar"
         },
         "list": {
+            "buckets": {
+                "published": "Publicadas",
+                "drafts": "Borradores",
+                "archived": "Archivadas",
+                "deleted": "Borradas"
+            },
             "title": "Mi comercio",
-            "subtitle": "Gestioná la información de tus comercios publicados.",
-            "empty": "Todavía no tenés comercios. Creá tu primera ficha para empezar.",
+            "subtitle": {
+                "venue": "Gestioná la información de tus comercios publicados.",
+                "experience": "Gestioná la información de tus experiencias publicadas."
+            },
+            "empty": {
+                "venue": "Todavía no tenés comercios. Creá tu primera ficha para empezar.",
+                "experience": "Todavía no tenés experiencias. Creá tu primera ficha para empezar."
+            },
             "edit": "Editar",
             "badge": {
                 "venue": "Comer y salir",
                 "experience": "Experiencia"
             },
-            "emptyCta": "Crear mi primer comercio",
-            "createCta": "+ Nuevo comercio",
+            "emptyCta": {
+                "venue": "Agregar comercio",
+                "experience": "Agregar experiencia"
+            },
+            "createCta": {
+                "venue": "Agregar comercio",
+                "experience": "Agregar experiencia"
+            },
             "state": {
                 "published": "Publicado",
                 "viewPublic": "Ver ficha pública",
@@ -48,12 +82,12 @@
             },
             "usage": {
                 "venue": {
-                    "label_one": "{{current}} de {{max}} ficha de Comer y salir",
-                    "label_other": "{{current}} de {{max}} fichas de Comer y salir"
+                    "label_one": "Cupo de publicación: {{current}} de {{max}} ficha de Comer y salir",
+                    "label_other": "Cupo de publicación: {{current}} de {{max}} fichas de Comer y salir"
                 },
                 "experience": {
-                    "label_one": "{{current}} de {{max}} experiencia",
-                    "label_other": "{{current}} de {{max}} experiencias"
+                    "label_one": "Cupo de publicación: {{current}} de {{max}} experiencia",
+                    "label_other": "Cupo de publicación: {{current}} de {{max}} experiencias"
                 },
                 "upgrade": "Ampliar cupo",
                 "atLimit": "Llegaste al tope de tu plan. Para publicar otra ficha, ampliá tu cupo."
@@ -81,11 +115,45 @@
                 "seePlans": "Ver planes",
                 "error": "No pudimos cargar los escaneos del QR. Probá de nuevo más tarde.",
                 "empty": "Todavía no tuvo escaneos en este período."
-            }
+            },
+            "venueStats": {
+                "title": "Métricas de tu ficha",
+                "venue": "Local",
+                "error": "No pudimos cargar las métricas. Probá de nuevo más tarde.",
+                "lockedPreTrial": "Las métricas avanzadas estarán disponibles cuando publiques tu ficha.",
+                "lockedWithPlan": "Desbloqueá el gráfico diario, los clics por canal, la tasa de clics y {{history}} de datos con {{plan}}.",
+                "lockedWithoutPlan": "Las métricas avanzadas incluyen el gráfico diario, clics por canal, tasa de clics y {{history}} de datos.",
+                "historyDays_one": "{{count}} día",
+                "historyDays_other": "{{count}} días",
+                "seePlans": "Ver planes",
+                "views": "visitas",
+                "clicks": "clics de contacto",
+                "clickRate": "tasa de clics",
+                "clickRateHelp": "De cada 100 visitas, cuántas tocaron algún contacto.",
+                "empty": "Todavía no hay visitas en este período.",
+                "channel": {
+                    "phone": "Teléfono",
+                    "map": "Mapa",
+                    "website": "Sitio web",
+                    "instagram": "Instagram",
+                    "tickets": "Entradas",
+                    "whatsapp": "WhatsApp"
+                }
+            },
+            "loadError": {
+                "title": {
+                    "venue": "No pudimos cargar tus comercios",
+                    "experience": "No pudimos cargar tus experiencias"
+                },
+                "body": "Hubo un problema al leer tus fichas. Siguen ahí: probá de nuevo en un momento.",
+                "retry": "Reintentar"
+            },
+            "moreActions": "Más acciones para {{name}}"
         },
         "editor": {
             "sectionNav": {
                 "basicInfo": "Información básica",
+                "location": "Ubicación",
                 "contactInfo": "Contacto",
                 "socialNetworks": "Redes sociales",
                 "openingHours": "Horarios",
@@ -100,12 +168,31 @@
                 "menu": "Carta",
                 "dailySpecials": "Menú del día",
                 "venueEvents": "Eventos",
+                "venuePromotions": "Promociones",
                 "nightInfo": "Info para salir",
                 "aiQuestions": "Preguntas a la IA"
+            },
+            "groups": {
+                "basicInfo": "Identidad y descripción",
+                "practicalInfo": "Lo práctico de la salida",
+                "price": "Cuánto cuesta",
+                "amenities": {
+                    "venue": "Qué ofrece tu comercio",
+                    "experience": "Qué ofrece tu experiencia"
+                }
             },
             "sections": {
                 "type": "Categoría",
                 "summary": "Resumen",
+                "location": "Dirección",
+                "locationStreet": "Calle",
+                "locationNumber": "Número",
+                "locationFloor": "Piso (opcional)",
+                "locationApartment": "Departamento o local (opcional)",
+                "locationHint": "La ciudad sale del destino que elegiste en Información básica. Esta dirección se muestra en tu ficha pública.",
+                "locationLat": "Latitud (opcional)",
+                "locationLong": "Longitud (opcional)",
+                "locationCoordsHint": "Si cargás las dos coordenadas, mostramos el local en un mapa. Podés dejarlas vacías.",
                 "openingHours": "Horarios de atención",
                 "openingHoursHint": "Todos los días arrancan en \"Cerrado\". Destildá \"Cerrado\" en un día para cargar sus horarios, y usá \"Copiar a todos los días\" para repetirlos en el resto de la semana.",
                 "openingHoursCopyToAll": "Copiar a todos los días",
@@ -123,7 +210,10 @@
                 "features": "Características",
                 "translations": "Traducciones",
                 "faqs": "Preguntas frecuentes",
-                "name": "Nombre del comercio",
+                "name": {
+                    "venue": "Nombre del comercio",
+                    "experience": "Nombre de la experiencia"
+                },
                 "destination": "Ciudad / Destino",
                 "description": "Descripción",
                 "destinationLoadError": "No pudimos cargar el listado de ciudades / destinos. Recargá la página para reintentar.",
@@ -148,11 +238,36 @@
                 "whatToBringHint": "Un ítem por línea. Lo que tiene que traer la persona que se anota.",
                 "requirements": "Requisitos",
                 "requirementsPlaceholder": "Edad mínima 12 años\nSaber nadar\nNo apto para embarazadas",
-                "requirementsHint": "Un requisito por línea. Edad, estado físico, salud, lo que haga falta para poder participar."
+                "requirementsHint": "Un requisito por línea. Edad, estado físico, salud, lo que haga falta para poder participar.",
+                "openingHoursDays": {
+                    "mon": "Lun",
+                    "tue": "Mar",
+                    "wed": "Mié",
+                    "thu": "Jue",
+                    "fri": "Vie",
+                    "sat": "Sáb",
+                    "sun": "Dom"
+                },
+                "openingHoursClosed": "Cerrado",
+                "openingHoursClosedAria": "{{day}} cerrado",
+                "openingHoursOpenAria": "{{day}} apertura {{index}}",
+                "openingHoursCloseAria": "{{day}} cierre {{index}}",
+                "openingHoursRemoveShiftAria": "Quitar turno {{day}} {{index}}",
+                "openingHoursAddShiftAria": "Agregar turno {{day}}"
             },
             "contactField": {
                 "mobilePhone": "Teléfono",
-                "workEmail": "Email"
+                "landlinePhone": "Teléfono fijo",
+                "publicHint": "Estos datos de contacto se muestran públicamente en tu ficha.",
+                "workEmail": "Email",
+                "whatsapp": "WhatsApp",
+                "whatsappVisibility": {
+                    "legend": "Quién ve el botón de WhatsApp",
+                    "loggedInOnly": "Solo usuarios logueados",
+                    "public": "Público",
+                    "publicWarning": "Tu número va a quedar visible en la página y cualquiera puede copiarlo, incluidos programas automáticos.",
+                    "loggedInHint": "El número no aparece en la página: solo lo ven las personas que iniciaron sesión."
+                }
             },
             "validation": {
                 "summaryMin": "Mínimo 10 caracteres.",
@@ -172,24 +287,12 @@
                 "per_person": "Por persona",
                 "per_group": "Por grupo"
             },
-            "translationPanel": {
-                "sectionTitle": "Traducciones",
-                "sectionDescription": "Editá las traducciones de los campos principales de tu comercio en los tres idiomas disponibles.",
-                "fieldName": "Nombre",
-                "fieldSummary": "Resumen",
-                "fieldDescription": "Descripción",
-                "fieldRichDescription": "Descripción ampliada",
-                "localePlaceholder": "Ingresá el texto en {{locale}}...",
-                "saveSuccess": "Traducciones guardadas.",
-                "saveError": "No se pudieron guardar las traducciones.",
-                "generating": "Generando traducciones...",
-                "generateButton": "Generar traducciones faltantes"
-            },
             "faqManager": {
                 "sectionTitle": "Preguntas frecuentes",
                 "emptyState": "Todavía no hay preguntas. Agregá la primera.",
                 "addButton": "Agregar pregunta",
                 "editButton": "Editar",
+                "editAria": "Editar \"{{question}}\"",
                 "deleteButton": "Eliminar",
                 "saveButton": "Guardar",
                 "cancelButton": "Cancelar",
@@ -219,7 +322,8 @@
                 "visibleOnListingLabel": "Visible en la ficha pública",
                 "usableByAiLabel": "Usable por la IA",
                 "notVisibleBadge": "No visible en la ficha",
-                "notAiUsableBadge": "No usable por IA"
+                "notAiUsableBadge": "No usable por IA",
+                "emptyDescription": "Responder las dudas más comunes ayuda a tus huéspedes y al asistente de la ficha."
             },
             "noChanges": "No hay cambios para guardar",
             "success": "Cambios guardados.",
@@ -229,11 +333,11 @@
             },
             "unsavedChanges": "Tenés cambios sin guardar. Si salís ahora se pierden. ¿Querés salir igual?",
             "media": {
+                "uploadHint": "JPG, PNG, WebP o HEIC — máx. {{maxSize}}MB",
                 "featured": "Imagen principal",
                 "gallery": "Galería de fotos",
                 "add": "Agregar foto",
                 "remove": "Eliminar",
-                "uploadHint": "JPG, PNG, WebP o HEIC — máx. {{maxSize}}MB",
                 "invalidType": "Solo se permiten archivos JPG, PNG, WebP o HEIC",
                 "tooLarge": "El archivo no puede superar {{maxSize}}MB",
                 "uploadFailed": "Error al subir la imagen",
@@ -273,7 +377,7 @@
                     "faqs_other": "{{count}} preguntas",
                     "selected_one": "{{count}} seleccionado",
                     "selected_other": "{{count}} seleccionados",
-                    "blockedFromPublishing": "⛔ Falta para publicar: {{fields}}",
+                    "blockedFromPublishing": "Falta para publicar: {{fields}}",
                     "lockedWithData_one": "Bloqueada por tu plan · {{count}} cargado (no se publica)",
                     "lockedWithData_other": "Bloqueada por tu plan · {{count}} cargados (no se publican)",
                     "lockedEmpty": "Bloqueada por tu plan"
@@ -301,13 +405,15 @@
             },
             "nightInfo": {
                 "entryPriceFrom": "Precio desde (en pesos)",
-                "entryNoteLabel": "Nota (es/en/pt)",
+                "entryNoteLabel": "Nota sobre la entrada",
+                "entryNoteTranslationsHint": "Escribila en español. Las versiones en inglés y portugués se editan en la sección Traducciones.",
                 "dressCodeNoteLabel": "Nota sobre el código de vestimenta (es/en/pt)",
                 "notInformed": "No informado",
                 "priceUpdatedAt": "Actualizado {{month}}",
                 "localeEs": "Español",
                 "localeEn": "Inglés",
                 "localePt": "Portugués",
+                "localeHasError": "Con error",
                 "minAgeScopeLabel": "Alcance de la edad mínima",
                 "minAgeScopeOption": {
                     "all_day": "Rige todo el día",
@@ -324,6 +430,28 @@
                 "description": "No pudimos leer el estado de las secciones de tu ficha. Probá de nuevo en unos minutos.",
                 "retry": "Reintentar",
                 "back": "Volver a mis fichas"
+            },
+            "video": {
+                "sectionTitle": "Videos",
+                "sectionDescription": "Agregá enlaces a videos de YouTube, Vimeo o Dailymotion que muestren tu local.",
+                "empty": "Todavía no cargaste ningún video.",
+                "urlLabel": "Enlace del video",
+                "urlPlaceholder": "https://youtube.com/watch?v=...",
+                "captionLabel": "Título (opcional)",
+                "addButton": "Agregar video",
+                "saveButton": "Guardar videos",
+                "removeAria": "Eliminar video {{index}}",
+                "urlInvalid": "Ingresá una URL de video válida",
+                "captionInvalid": "El título debe tener entre 3 y 100 caracteres, o dejalo vacío",
+                "saveSuccess": "Videos guardados",
+                "saveFailed": "No se pudieron guardar los videos",
+                "forbidden": "Tu plan no incluye videos. No se guardó nada.",
+                "tooMany": "Podés cargar hasta 6 videos.",
+                "network": "Error de conexión",
+                "noChanges": "No hay cambios para guardar",
+                "saving": "Guardando...",
+                "unsavedChanges": "Tenés cambios sin guardar. Si salís ahora se pierden. ¿Querés salir igual?",
+                "locked": "Los videos de tu local se incluyen en el plan {{plan}}."
             }
         },
         "checklist": {
@@ -354,6 +482,18 @@
             "publishCtaTrialNoCount": "Publicar gratis"
         },
         "create": {
+            "sectionTitle": "Datos para empezar",
+            "sectionHint": "Creá el borrador con estos datos. Después vas a poder completar tu ficha en el editor.",
+            "hint": {
+                "name": "Usá el nombre con el que te conocen tus clientes.",
+                "type": "Elegí la categoría que mejor describa lo que ofrecés.",
+                "summary": "Contá lo esencial en una frase. Se muestra en los listados.",
+                "destination": "Elegí la ciudad o destino de tu ficha."
+            },
+            "placeholder": {
+                "type": "Elegí una categoría",
+                "destination": "Elegí una ciudad o destino"
+            },
             "fields": {
                 "name": {
                     "venue": "Nombre del comercio",
@@ -361,7 +501,6 @@
                 },
                 "type": "Categoría",
                 "summary": "Resumen",
-                "description": "Descripción",
                 "destination": "Ciudad / Destino",
                 "destinationLoadError": "No pudimos cargar el listado de ciudades / destinos. Recargá la página para reintentar.",
                 "destinationEmpty": "Todavía no hay ciudades / destinos cargados. Contactanos para poder completar este campo."
@@ -403,6 +542,80 @@
                 "experience": "Elegir plan de experiencias"
             },
             "missingRequirements": "No se pudo publicar porque faltan datos."
+        },
+        "locationDuplicate": {
+            "warning": "Ya tenés otra ficha publicada en esta dirección. Cada local físico va en una sola ficha: sumale el rubro que falta en vez de crear otra. Podés seguir editando este borrador, pero no vas a poder publicarlo.",
+            "blocked": "Esta dirección ya tiene una ficha publicada tuya. Cada local físico va en una sola ficha: sumale el rubro que falta en vez de crear otra."
+        },
+        "traffic": {
+            "title": "Tráfico de tus fichas",
+            "partnerTitle": "Tráfico de tu página",
+            "propertySelectLabel": "Propiedad",
+            "verticalTitle": "Tráfico: {{vertical}}",
+            "unavailable": "Estadísticas no disponibles en este momento. Intentá nuevamente más tarde.",
+            "window": {
+                "label": "Período"
+            },
+            "referrers": {
+                "title": "De dónde vienen",
+                "direct": "Directo",
+                "internal": "Desde Hospeda"
+            },
+            "countries": {
+                "title": "Países"
+            },
+            "devices": {
+                "title": "Dispositivos",
+                "desktop": "Computadora",
+                "laptop": "Notebook",
+                "mobile": "Celular",
+                "tablet": "Tablet",
+                "other": "Otros"
+            },
+            "contacts": {
+                "title": "Contactos",
+                "views": "Vistas",
+                "started": "Contacto iniciado",
+                "completed": "Contacto completado"
+            },
+            "empty": "Todavía no hay datos",
+            "emptyDescription": "Cuando tus fichas reciban visitas, vas a ver acá de dónde vienen.",
+            "visitors_one": "{{count}} visitante",
+            "visitors_other": "{{count}} visitantes"
+        },
+        "locationException": {
+            "requestButton": "Pedir una excepción",
+            "askAgainButton": "Volver a pedir",
+            "form": {
+                "title": "Pedir una excepción de dirección",
+                "reasonLabel": "Motivo",
+                "reasonHint": "Contanos por qué necesitás publicar esta ficha en una dirección que ya tiene otra ficha publicada tuya.",
+                "counter": "{{count}} de {{max}} caracteres",
+                "submit": "Enviar pedido",
+                "submitting": "Enviando...",
+                "cancel": "Cancelar"
+            },
+            "validation": {
+                "tooShort": "El motivo debe tener al menos {{min}} caracteres.",
+                "tooLong": "El motivo no puede superar los {{max}} caracteres."
+            },
+            "status": {
+                "pending": "Tu pedido de excepción está en revisión. Te avisamos por email cuando tengamos una respuesta.",
+                "approved": "Tu excepción de dirección fue aprobada: ya podés publicar esta ficha.",
+                "approvedMove": "Aprobado: ya podés guardar esa dirección.",
+                "rejected": "Tu pedido de excepción fue rechazado. Motivo: {{reason}}",
+                "rejectedNoReason": "Tu pedido de excepción fue rechazado."
+            },
+            "sent": "Pedido enviado. Tu pedido de excepción está en revisión.",
+            "errors": {
+                "requestPending": "Ya tenés un pedido de excepción en revisión para esta ficha.",
+                "alreadyGranted": "Esta ficha ya tiene la excepción aprobada: podés publicarla.",
+                "notNeeded": "Esta ficha no comparte dirección con otra ficha publicada tuya, así que no hace falta una excepción.",
+                "needsKey": "Completá la dirección de la ficha (calle y número) antes de pedir una excepción.",
+                "invalidReason": "El motivo no es válido. Escribí entre {{min}} y {{max}} caracteres.",
+                "notFound": "No encontramos esta ficha.",
+                "generic": "No pudimos enviar el pedido. Probá de nuevo en un rato."
+            }
         }
     },
     "notices": {
@@ -447,7 +660,8 @@
             "hidden": "No se ve en el sitio hasta que un admin levante la moderación.",
             "canDo": "Mientras tanto podés verla, exportarla, editarla y borrarla, pero no publicarla.",
             "recurring_one": "Tenés {{count}} destaque recurrente sobre esta ficha: se sigue cobrando hasta que lo des de baja.",
-            "recurring_other": "Tenés {{count}} destaques recurrentes sobre esta ficha: se siguen cobrando hasta que los des de baja."
+            "recurring_other": "Tenés {{count}} destaques recurrentes sobre esta ficha: se siguen cobrando hasta que los des de baja.",
+            "withdrawLink": "Dar de baja estos destaques"
         },
         "fixRequest": {
             "title": "Te pidieron un arreglo en esta ficha",

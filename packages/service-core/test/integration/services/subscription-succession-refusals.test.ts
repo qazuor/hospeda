@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { startSuccession } from '../../../src/services/billing/subscription/start-succession.service';
 import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import {
     ensureBillingDeadlineVersion1,
     seedPredecessor,
@@ -40,7 +41,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                         userId: choice.user.id,
                         predecessorSubscriptionId: seeded.predecessor.id,
                         billingOptionId: choice.targetBillingOptionId,
-                        returnUrl: successionReturnUrl
+                        returnUrl: successionReturnUrl,
+                        payerEmail: 'payer@example.test'
                     },
                     successionPorts(seeded.provider)
                 )
@@ -74,7 +76,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                         userId: choice.user.id,
                         predecessorSubscriptionId: seeded.predecessor.id,
                         billingOptionId: choice.targetBillingOptionId,
-                        returnUrl: successionReturnUrl
+                        returnUrl: successionReturnUrl,
+                        payerEmail: 'payer@example.test'
                     },
                     successionPorts(seeded.provider)
                 )
@@ -101,7 +104,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: choice.targetBillingOptionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider)
             )
@@ -141,7 +145,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: choice.targetBillingOptionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider)
             )
@@ -169,7 +174,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: choice.targetBillingOptionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider)
             )
@@ -202,7 +208,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: choice.targetBillingOptionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider)
             )
@@ -233,7 +240,7 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
         const versionId = (
             await getServiceTestPool().query<{ id: string }>(
                 "INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, 'venue', $2, true, true, 0, false) RETURNING id",
-                [planId, Math.floor(Math.random() * 100000000) + 1]
+                [planId, nextPlanVersionRank()]
             )
         ).rows[0]?.id;
         const optionId = (
@@ -249,7 +256,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: optionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider)
             )
@@ -272,7 +280,8 @@ describe('TEST:B3:39 S1 succession branch refusals', () => {
                     userId: choice.user.id,
                     predecessorSubscriptionId: seeded.predecessor.id,
                     billingOptionId: choice.targetBillingOptionId,
-                    returnUrl: successionReturnUrl
+                    returnUrl: successionReturnUrl,
+                    payerEmail: 'payer@example.test'
                 },
                 successionPorts(seeded.provider)
             )

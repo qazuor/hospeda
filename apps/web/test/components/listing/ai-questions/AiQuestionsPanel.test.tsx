@@ -22,6 +22,7 @@ vi.mock('../../../../src/components/listing/ai-questions/AiQuestionsPanel.module
 import {
     AI_LISTING_QUESTIONS_PATH,
     AiQuestionsPanel,
+    buildAiQuestionsParams,
     splitAiQuestions
 } from '../../../../src/components/listing/ai-questions/AiQuestionsPanel.client';
 
@@ -79,6 +80,40 @@ describe('AiQuestionsPanel', () => {
         });
     });
 
+    it('shows a translated label instead of the raw redaction markers (HOS-2320)', async () => {
+        // Arrange
+        mockGetProtected.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    item(
+                        '22222222-2222-4222-8222-222222222222',
+                        'Llamenme al [REDACTED_PHONE] o a [REDACTED_EMAIL]',
+                        'unanswered'
+                    )
+                ],
+                total: 1,
+                unansweredCount: 1,
+                truncated: false,
+                dismissed: [],
+                dismissedCount: 0,
+                othersNextCursor: null
+            }
+        });
+
+        // Act
+        const { container } = renderPanel();
+
+        // Assert
+        expect(
+            await screen.findByText('Llamenme al [teléfono oculto] o a [email oculto]')
+        ).toBeInTheDocument();
+        expect(container.innerHTML).not.toContain('REDACTED');
+        const link = container.querySelector(`a[href^="${FAQ_URL}"]`);
+        expect(link).not.toBeNull();
+        expect(decodeURIComponent(link?.getAttribute('href') ?? '')).not.toContain('REDACTED');
+    });
+
     it('shows unanswered questions first, with the counter and the FAQ shortcut', async () => {
         // Arrange
         mockGetProtected.mockResolvedValue({
@@ -127,8 +162,11 @@ describe('AiQuestionsPanel', () => {
         );
         expect(answeredFaqUrl.searchParams.get('respuesta')).toBe('Hay wifi');
 
+        // HOS-2503: flat kit Sections, the overview first, then unanswered before the rest.
         const regions = screen.getAllByRole('region');
-        expect(regions[0]).toBe(unanswered);
+        expect(regions[0]).toHaveAccessibleName('Preguntas a la IA');
+        expect(regions.indexOf(unanswered)).toBeLessThan(regions.indexOf(others));
+        expect(regions.indexOf(unanswered)).toBe(1);
     });
 
     it('renders the assistant answer markdown instead of showing the raw markers', async () => {
@@ -270,10 +308,11 @@ describe('AiQuestionsPanel', () => {
         renderPanel();
         await screen.findByText('¿Mascotas?');
         fireEvent.click(screen.getByRole('button', { name: 'Ya lo vi' }));
-        await waitFor(() =>
-            expect(document.querySelector('details')?.textContent).toContain('Descartadas')
-        );
-        expect(screen.getByText('¿Mascotas?')).toBeTruthy();
+        // HOS-2503: the dismissed list is its own kit Section, collapsed in a <details>.
+        const dismissedSection = await screen.findByRole('region', { name: /descartadas/i });
+        const disclosure = dismissedSection.querySelector('details');
+        expect(disclosure?.textContent).toContain('Ver las descartadas');
+        expect(within(dismissedSection).getByText('¿Mascotas?')).toBeTruthy();
         expect(mockPostProtected).toHaveBeenCalledWith({
             path: `${AI_LISTING_QUESTIONS_PATH}/22222222-2222-4222-8222-222222222222/dismiss`
         });
@@ -325,5 +364,121 @@ describe('splitAiQuestions', () => {
 
         expect(unanswered.map((entry) => entry.id)).toEqual(['1', '3']);
         expect(others.map((entry) => entry.id)).toEqual(['2']);
+    });
+});
+
+const EMPTY_RESPONSE = {
+    ok: true,
+    data: {
+        items: [],
+        total: 0,
+        unansweredCount: 0,
+        truncated: false,
+        dismissed: [],
+        dismissedCount: 0,
+        othersNextCursor: null
+    }
+};
+
+// Filters are only offered when there is data to filter, or one is active (HOS-2624).
+const DATA_RESPONSE = {
+    ok: true,
+    data: {
+        items: [item('d1', 'Con datos', 'answered')],
+        total: 1,
+        unansweredCount: 0,
+        truncated: false,
+        dismissed: [],
+        dismissedCount: 0,
+        othersNextCursor: null
+    }
+};
+
+describe('AiQuestionsPanel date filter (HOS-2075)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('builds params without from/to when unset and with them when set', () => {
+        expect(buildAiQuestionsParams({ entityType: 'venue', entityId: LISTING_ID })).toEqual({
+            entityType: 'venue',
+            entityId: LISTING_ID
+        });
+        expect(
+            buildAiQuestionsParams({
+                entityType: 'venue',
+                entityId: LISTING_ID,
+                from: '2026-10-01',
+                to: '2026-10-31',
+                othersCursor: 'c1'
+            })
+        ).toEqual({
+            entityType: 'venue',
+            entityId: LISTING_ID,
+            from: '2026-10-01',
+            to: '2026-10-31',
+            othersCursor: 'c1'
+        });
+    });
+
+    it('refetches from the first page with from/to when the range changes, and clears', async () => {
+        mockGetProtected.mockResolvedValue(EMPTY_RESPONSE);
+        mockGetProtected.mockResolvedValueOnce(DATA_RESPONSE);
+        renderPanel();
+        await waitFor(() => expect(mockGetProtected).toHaveBeenCalledTimes(1));
+        await screen.findByText('Con datos');
+
+        fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-10-01' } });
+        await waitFor(() => expect(mockGetProtected).toHaveBeenCalledTimes(2));
+        fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-10-31' } });
+        await waitFor(() => expect(mockGetProtected).toHaveBeenCalledTimes(3));
+
+        const last = mockGetProtected.mock.calls[2]?.[0];
+        expect(last.params).toEqual({
+            entityType: 'venue',
+            entityId: LISTING_ID,
+            from: '2026-10-01',
+            to: '2026-10-31'
+        });
+        expect(last.params.othersCursor).toBeUndefined();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Limpiar fechas' }));
+        await waitFor(() => expect(mockGetProtected).toHaveBeenCalledTimes(4));
+        expect(mockGetProtected.mock.calls[3]?.[0].params).toEqual({
+            entityType: 'venue',
+            entityId: LISTING_ID
+        });
+    });
+
+    it('hides the date filters when there is nothing to filter yet', async () => {
+        mockGetProtected.mockResolvedValue(EMPTY_RESPONSE);
+        renderPanel();
+        await screen.findByText('Todavía nadie le hizo preguntas al asistente de esta ficha.');
+
+        expect(screen.queryByLabelText('Desde')).toBeNull();
+    });
+
+    it('shows a polite message on a 400 and keeps the filters usable', async () => {
+        mockGetProtected.mockResolvedValueOnce(DATA_RESPONSE);
+        renderPanel();
+        await screen.findByLabelText('Desde');
+
+        mockGetProtected.mockResolvedValueOnce({
+            ok: false,
+            error: { status: 400, code: 'VALIDATION_ERROR' }
+        });
+        fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2020-01-01' } });
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('El rango de fechas no es válido');
+        expect(screen.getByLabelText('Desde')).toBeInTheDocument();
+    });
+
+    it('tells the owner that contact data is hidden', async () => {
+        mockGetProtected.mockResolvedValue(EMPTY_RESPONSE);
+        renderPanel();
+        expect(
+            await screen.findByText(/datos de contacto \(emails y teléfonos\) se ocultan/i)
+        ).toBeInTheDocument();
     });
 });

@@ -410,6 +410,49 @@
         }
     },
     "ai": {
+        "conversations": {
+            "title": "AI chat conversations",
+            "subtitle": "Anonymous read of each listing chat conversation. Personal data in the text is already redacted.",
+            "filter": {
+                "vertical": "Vertical",
+                "allVerticals": "All verticals",
+                "listingId": "Listing id (UUID)",
+                "listingIdPlaceholder": "Listing UUID",
+                "from": "From",
+                "to": "To",
+                "reset": "Reset"
+            },
+            "verticals": {
+                "accommodation": "Accommodation",
+                "venue": "Food & nightlife",
+                "experience": "Experience"
+            },
+            "table": {
+                "title": "Conversations",
+                "total": "{{total}} in total",
+                "colLastMessage": "Last message",
+                "colVertical": "Vertical",
+                "colListing": "Listing",
+                "colMessages": "Messages",
+                "colFirstQuestion": "First question",
+                "pageOf": "Page {{page}} of {{totalPages}}",
+                "prev": "Previous",
+                "next": "Next"
+            },
+            "loading": "Loading conversations...",
+            "loadError": "Could not load the conversations.",
+            "empty": "No conversations match these filters.",
+            "detail": {
+                "title": "Conversation",
+                "back": "Back to the list",
+                "loadError": "Could not load the conversation.",
+                "noTurns": "This conversation has no messages.",
+                "role": {
+                    "user": "User",
+                    "assistant": "Assistant"
+                }
+            }
+        },
         "settings": {
             "reasoningEffortLabel": "Reasoning effort",
             "providerDefault": "Provider default"
@@ -615,6 +658,7 @@
                 "SERVICE_LISTING_PLAN": "Service Listing Plan",
                 "NEWSLETTER_CAMPAIGN": "Newsletter Campaign",
                 "NEWSLETTER_SUBSCRIBER": "Newsletter Subscriber",
+                "DIRECT_EMAIL": "Direct Email",
                 "NOTIFICATION": "Notification",
                 "SERVICE_ORDER": "Service Order",
                 "PROFESSIONAL_SERVICE": "Professional Service",
@@ -953,7 +997,10 @@
                     },
                     "reasonLabel": "Reason (required)",
                     "reasonPlaceholder": "Enter the reason that will be recorded in the audit log",
-                    "confirm": { "assign": "Grant role", "remove": "Remove role" },
+                    "confirm": {
+                        "assign": "Grant role",
+                        "remove": "Remove role"
+                    },
                     "cancel": "Cancel",
                     "rows": {
                         "ACC_17": "Migrate customers from a retired plan",
@@ -1187,10 +1234,33 @@
             "ratingDistribution": "Rating Distribution",
             "detailedNote": "Detailed review listings will be available in a future update. Currently showing aggregated review statistics only.",
             "detailedNoteLabel": "Note:",
-            "respondTitle": "Respond to Reviews",
-            "respondProPremium": "Responding to reviews is available on Pro and Premium plans",
-            "respondUpgrade": "Upgrade your plan to publicly respond to your guests' reviews.",
-            "respondComingSoon": "The review response feature will be available soon."
+            "replies": {
+                "title": "Owner replies",
+                "help": "Review and moderate the replies owners posted on this accommodation's reviews.",
+                "filterLabel": "Moderation state",
+                "filterAll": "All",
+                "filterPending": "Pending moderation",
+                "filterApproved": "Approved",
+                "filterRejected": "Rejected",
+                "empty": "No owner replies match this filter.",
+                "loadError": "Could not load the owner replies.",
+                "moderateError": "Could not save the moderation decision.",
+                "anonymousReviewer": "Anonymous guest",
+                "noReviewText": "Review without text",
+                "reasonLabel": "Reason",
+                "reasonAria": "Moderation reason (optional)",
+                "reasonPlaceholder": "Optional reason",
+                "approve": "Approve",
+                "reject": "Reject",
+                "statePending": "Pending",
+                "stateApproved": "Approved",
+                "stateRejected": "Rejected",
+                "pagination": {
+                    "previous": "Previous",
+                    "next": "Next",
+                    "status": "Page {{page}} of {{total}}"
+                }
+            }
         },
         "gallery": {
             "noImages": "No images available for this accommodation.",
@@ -1263,7 +1333,48 @@
             "cacheClearError": "Failed to clear cache",
             "dangerZone": "Danger Zone",
             "dangerZoneDesc": "Database reset and other dangerous operations",
-            "dangerZoneDevOnly": "Only available in development environment"
+            "dangerZoneDevOnly": "Only available in development environment",
+            "sessionRecording": {
+                "title": "Session recordings and heatmaps",
+                "description": "Master switch for the Umami recorder on the web. While off, the web never loads the recorder.",
+                "statusOn": "ON",
+                "statusOff": "OFF",
+                "lastChanged": "Last changed: {{date}}",
+                "neverChanged": "Never changed",
+                "help": "Replay vs heatmap, sampling and masking are configured in Umami through `pnpm umami:setup`, not here.",
+                "enable": "Turn on",
+                "disable": "Turn off",
+                "enableAria": "Turn session recordings on",
+                "disableAria": "Turn session recordings off",
+                "confirmEnable": "Production must have a signed privacy verification (docs/analytics/session-replay-privacy.md). Turn recordings on?",
+                "confirmDisable": "The change reaches the web within 60 seconds, and pages already open keep their replay for up to 5 minutes and their heatmap clicks until they are closed. Turn recordings off?",
+                "cancel": "Cancel",
+                "saveError": "The change could not be saved. The state shown is the last confirmed one.",
+                "readError": "The current state could not be read.",
+                "retry": "Retry",
+                "retentionLabel": "Recording retention",
+                "retentionHelp": "After this period, recordings and heatmap data are deleted automatically every day, even while the switch is off.",
+                "retentionSaveError": "The period could not be saved. The last confirmed one is shown.",
+                "purgeButton": "Clean up now",
+                "purgeAria": "Delete expired recordings now",
+                "purgeConfirmAction": "Delete now",
+                "purgeError": "The cleanup could not be completed.",
+                "purgeNotConfigured": "The cleanup is not configured: the api has no connection to the Umami database.",
+                "purgeStoppedEarly": "The cleanup did not finish within the available time: it will be completed on the next run.",
+                "purgeMismatch": "The retention period changed while you were confirming. Check the current value and try again.",
+                "purgeRunning": "A cleanup is already running. Try again in a few minutes.",
+                "retentionOption_one": "{{count}} day",
+                "retentionOption_other": "{{count}} days",
+                "purgeConfirm_one": "Recordings (saved ones included) and heatmap data older than {{count}} day will be permanently deleted. Clean up now?",
+                "purgeConfirm_other": "Recordings (saved ones included) and heatmap data older than {{count}} days will be permanently deleted. Clean up now?",
+                "purgeDone": "Deleted: {{replays}}, {{heatmaps}} and {{saved}}. Period used: {{period}}.",
+                "purgeDoneReplays_one": "{{count}} recording",
+                "purgeDoneReplays_other": "{{count}} recordings",
+                "purgeDoneHeatmaps_one": "{{count}} heatmap event",
+                "purgeDoneHeatmaps_other": "{{count}} heatmap events",
+                "purgeDoneSaved_one": "{{count}} saved recording",
+                "purgeDoneSaved_other": "{{count}} saved recordings"
+            }
         },
         "seo": {
             "title": "SEO Configuration",
@@ -1428,6 +1539,130 @@
             "errorGeneric": "We couldn't save the announcement. Check the fields and try again.",
             "errorRequiredText": "Text is required in all 3 languages",
             "errorEndBeforeStart": "End date must be after the start date"
+        }
+    },
+    "planMigration": {
+        "title": "Migrate a retired plan",
+        "intro": "Choose the retired version and destination. Review every customer before confirming.",
+        "loading": "Loading options…",
+        "source": "Retired version",
+        "target": "Destination version",
+        "chooseSource": "Choose a version",
+        "chooseTarget": "Choose a destination",
+        "reason": "Reason",
+        "sourceOption_one": "{name} · {{count}} customer",
+        "sourceOption_other": "{name} · {{count}} customers",
+        "versionLabel": "{name} · version {number}",
+        "preview": "Preview",
+        "confirm": "Confirm migration",
+        "notice_one": "{{count}} day notice · deadline version {version}",
+        "notice_other": "{{count}} days notice · deadline version {version}",
+        "notAvailable": "—",
+        "toResolve": "To resolve",
+        "waits": "Waits until active again",
+        "losesPromo": "Loses promotion",
+        "keepsPromo": "Keeps promotion",
+        "excludedBadge": "Excluded",
+        "result": "Migration {id}. Rows written: {rows}. Excluded: {excluded}.",
+        "columns": {
+            "customer": "Customer",
+            "direction": "Change",
+            "currentAmount": "Current price",
+            "newAmount": "New price",
+            "promotion": "Promotion",
+            "date": "Application date"
+        },
+        "direction": {
+            "UP": "Increase",
+            "DOWN": "Decrease"
+        },
+        "excluded": {
+            "ACTOR_IS_SUBJECT": "This is your own account",
+            "ALREADY_IN_MIGRATION": "Already in another migration"
+        },
+        "list": {
+            "show": "View announced migrations",
+            "hide": "Hide migrations",
+            "title": "Announced migrations",
+            "loading": "Loading migrations…",
+            "empty": "No migrations have been announced yet.",
+            "plans": "Source → target",
+            "reason": "Reason",
+            "announcedAt": "Announced",
+            "status": "Status",
+            "counts": "Rows by status",
+            "detail": "View details",
+            "active": "Active",
+            "cancelled": "Cancelled",
+            "previous": "Previous",
+            "next": "Next",
+            "page": "Page {page} of {total}"
+        },
+        "reasons": {
+            "RETIREMENT": "Catalog retirement",
+            "PRICE_INCREASE": "Price increase"
+        },
+        "retiredVersions": {
+            "title": "Retired versions",
+            "show": "Show retired versions",
+            "hide": "Hide retired versions",
+            "empty": "No retired versions have live subscriptions.",
+            "columns": {
+                "name": "Version",
+                "vertical": "Vertical",
+                "liveSubscriptions": "Live subscriptions"
+            }
+        },
+        "states": {
+            "PENDIENTE": "Pending",
+            "PARA_RESOLVER": "To resolve",
+            "APLICADA": "Applied",
+            "FUERA": "Exited",
+            "CANCELADA": "Cancelled"
+        },
+        "outReasons": {
+            "CAMBIO_DE_PLAN": "Changed plan",
+            "SE_DIO_DE_BAJA": "Cancelled subscription",
+            "TERMINO": "Ended"
+        },
+        "detail": {
+            "back": "Back to list",
+            "loading": "Loading details…",
+            "notice_one": "{{count}} day of notice",
+            "notice_other": "{{count}} days of notice",
+            "announced": "Announced on {date}",
+            "subscription": "Subscription",
+            "ageHeading": "Age since announcement",
+            "applicationDate": "Application date",
+            "outReason": "Exit reason",
+            "noRows": "No rows in this status.",
+            "age_one": "{{count}} day ago",
+            "age_other": "{{count}} days ago"
+        },
+        "cancel": {
+            "action": "Cancel migration",
+            "title": "Cancel this migration?",
+            "description": "{restored} pending or unresolved rows return to their previous state. {started} rows whose change has already started continue. No charge is changed.",
+            "dismiss": "Keep migration",
+            "confirm": "Confirm cancellation"
+        },
+        "errors": {
+            "generic": "Could not complete the operation. Try again.",
+            "invalidSelection": "Choose a valid source and destination.",
+            "ADMINISTRATIVE_ACTION_FORBIDDEN": "You cannot migrate plans.",
+            "INVALID_PLAN_MIGRATION_INPUT": "Invalid migration details.",
+            "PLAN_VERSION_NOT_FOUND": "One of the versions was not found.",
+            "PLAN_MIGRATION_SOURCE_NOT_RETIRED": "The source is no longer retired.",
+            "PLAN_MIGRATION_TARGET_NOT_SELLABLE": "The destination is no longer current and sellable.",
+            "PLAN_MIGRATION_VERTICAL_MISMATCH": "The versions belong to different verticals.",
+            "PLAN_MIGRATION_SAME_VERSION": "Choose a different destination version.",
+            "PLAN_MIGRATION_COHORT_CHANGED": "The cohort changed. Preview again before confirming.",
+            "PLAN_MIGRATION_EMPTY_COHORT": "There are no customers to migrate.",
+            "PLAN_MIGRATION_NOT_FOUND": "This migration does not exist.",
+            "PLAN_MIGRATION_ALREADY_CANCELLED": "This migration was already cancelled.",
+            "PLAN_MIGRATION_INCREASE_OTHER_PLAN": "A price increase goes from one version of the same plan to another.",
+            "PLAN_MIGRATION_INCREASE_SOURCE_CURRENT": "The source version is the current one: publish the new version with the new price first.",
+            "PLAN_MIGRATION_INCREASE_CYCLE_MISSING": "The new version does not offer every customer cycle."
         }
     },
     "billing": {
@@ -1774,6 +2009,320 @@
                 "suspendFailed": "Declaring could not be suspended. Try again.",
                 "suspendFailedTitle": "Could not suspend"
             }
+        }
+    },
+    "hostTradeCategories": {
+        "title": "Provider categories",
+        "subtitle": "Catalog of trades that providers can offer, grouped under headings.",
+        "tabs": {
+            "groups": "Groups",
+            "categories": "Categories"
+        },
+        "state": {
+            "active": "Active",
+            "inactive": "Inactive",
+            "deleted": "Deleted"
+        },
+        "showDeleted": "Show deleted",
+        "messages": {
+            "restoreError": "Could not restore."
+        },
+        "loading": "Loading…",
+        "error": "The catalog could not be loaded.",
+        "empty": "There is nothing here yet.",
+        "columns": {
+            "name": "Name",
+            "slug": "Identifier",
+            "group": "Group",
+            "weight": "Weight",
+            "state": "Status",
+            "actions": "Actions"
+        },
+        "actions": {
+            "edit": "Edit",
+            "delete": "Delete",
+            "cancel": "Cancel",
+            "save": "Save",
+            "restore": "Restore",
+            "restoring": "Restoring..."
+        },
+        "groups": {
+            "add": "New group",
+            "dialog": {
+                "createTitle": "New group",
+                "editTitle": "Edit group",
+                "nameLabel": "Name",
+                "slugLabel": "Identifier",
+                "slugHint": "Set on creation and cannot be changed afterwards.",
+                "weightLabel": "Sort weight",
+                "weightHint": "Lower values are shown first.",
+                "activeLabel": "Active",
+                "activeHint": "An inactive group stops being offered, but its data is kept."
+            },
+            "deleteDialog": {
+                "title": "Delete group",
+                "message": "You are about to delete the group \"{{name}}\". This removes it from the catalog.",
+                "confirm": "Delete group"
+            },
+            "messages": {
+                "created": "Group created.",
+                "updated": "Group updated.",
+                "deleted": "Group deleted.",
+                "saveError": "The group could not be saved.",
+                "deleteError": "The group could not be deleted.",
+                "inUse": "It cannot be deleted: the group still has categories. Deactivate it to stop offering it, or move its categories first.",
+                "restored": "Group restored."
+            }
+        },
+        "categories": {
+            "add": "New category",
+            "filters": {
+                "search": "Search by name or identifier",
+                "group": "Group",
+                "allGroups": "All groups",
+                "state": "Status",
+                "allStates": "All statuses"
+            },
+            "dialog": {
+                "createTitle": "New category",
+                "editTitle": "Edit category",
+                "nameLabel": "Name",
+                "slugLabel": "Identifier",
+                "slugHint": "Set on creation and cannot be changed afterwards.",
+                "groupLabel": "Group",
+                "groupPlaceholder": "Choose a group",
+                "weightLabel": "Sort weight",
+                "weightHint": "Lower values are shown first.",
+                "activeLabel": "Active",
+                "activeHint": "An inactive category stops being offered, but providers that already have it keep it."
+            },
+            "keywords": {
+                "label": "Related words",
+                "hint": "They help find the category when searching (for example \"septic\"). Lowercase, up to {{maxCount}} per language and {{maxLength}} characters each.",
+                "placeholder": "Type a word and press Enter",
+                "add": "Add",
+                "remove": "Remove {{keyword}}",
+                "count": "{{count}} of {{max}}",
+                "tooMany": "You already added the maximum number of words for this language.",
+                "tooLong": "The word is longer than {{max}} characters."
+            },
+            "deleteDialog": {
+                "title": "Delete category",
+                "message": "You are about to delete the category \"{{name}}\". This removes it from the catalog.",
+                "confirm": "Delete category"
+            },
+            "messages": {
+                "created": "Category created.",
+                "updated": "Category updated.",
+                "deleted": "Category deleted.",
+                "saveError": "The category could not be saved.",
+                "deleteError": "The category could not be deleted.",
+                "inUse": "It cannot be deleted: providers use this category. Deactivate it to stop offering it; providers that already have it keep it.",
+                "restored": "Category restored.",
+                "restoreGroupDeleted": "It cannot be restored: this category's group is deleted. Restore the group first."
+            }
+        }
+    },
+    "locationDuplicates": {
+        "title": "Repeated addresses",
+        "description": "Published listings that share an address. A duplicate between different owners does not block publishing: it is reviewed here. An exception lets a listing share an address (cabin complex, food court, hotel restaurant).",
+        "verticals": {
+            "accommodations": "Accommodations",
+            "venues": "Venues (Eat and go out)"
+        },
+        "columns": {
+            "address": "Normalized address",
+            "listings": "Listings",
+            "owners": "Owners"
+        },
+        "sameOwner": "Same owner",
+        "differentOwners": "Different owners",
+        "grantException": "Grant exception",
+        "empty": "There are no repeated addresses.",
+        "loading": "Loading...",
+        "loadError": "The report could not be loaded.",
+        "previous": "Previous",
+        "next": "Next",
+        "granted": "Exception granted.",
+        "grantError": "The exception could not be granted.",
+        "dialog": {
+            "title": "Grant an address exception",
+            "description": "The listing will be able to share its address with others. It is recorded with your user and the date.",
+            "reasonLabel": "Reason (at least 10 characters)",
+            "cancel": "Cancel",
+            "confirm": "Grant"
+        }
+    },
+    "locationExceptionRequests": {
+        "title": "Exception requests",
+        "description": "Owner requests to publish a listing at an address another listing already holds. Approving grants the exception; rejecting tells the owner with your reason.",
+        "verticals": {
+            "accommodations": "Accommodations",
+            "venues": "Venues (Eat and go out)"
+        },
+        "filters": {
+            "status": "Status",
+            "PENDING": "Pending",
+            "APPROVED": "Approved",
+            "REJECTED": "Rejected",
+            "SUPERSEDED": "Superseded"
+        },
+        "columns": {
+            "listing": "Listing",
+            "owner": "Owner",
+            "address": "Address",
+            "colliding": "Colliding listings",
+            "reason": "Owner's reason",
+            "requestedAt": "Requested on",
+            "actions": "Actions"
+        },
+        "address": {
+            "street": "{number} {street}",
+            "floor": "Floor {floor}",
+            "apartment": "Apt {apartment}",
+            "none": "No address"
+        },
+        "targetsNewAddress": "Address the owner wants to move to",
+        "approve": "Approve",
+        "reject": "Reject",
+        "empty": "There are no requests with this status.",
+        "loading": "Loading...",
+        "loadError": "The requests could not be loaded.",
+        "previous": "Previous",
+        "next": "Next",
+        "approveDialog": {
+            "movesNotice": "By approving, the owner will be able to save that address.",
+            "title": "Approve the exception",
+            "description": "The listing will be able to share its address. The reason is recorded and the owner sees it as you leave it.",
+            "reasonLabel": "Reason (10 to 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Approve"
+        },
+        "rejectDialog": {
+            "title": "Reject the request",
+            "description": "The owner will see your reason. It is required.",
+            "reasonLabel": "Reason for rejecting (10 to 500 characters)",
+            "cancel": "Cancel",
+            "confirm": "Reject"
+        },
+        "reasonInvalid": "The reason must be between 10 and 500 characters.",
+        "approved": "Exception approved.",
+        "rejected": "Request rejected.",
+        "conflict": {
+            "notPending": "Someone else already resolved this request. The list was refreshed.",
+            "stale": "The owner changed the listing's address after asking for the exception, so the request is out of date. The list was refreshed.",
+            "notNeeded": "The listing no longer collides with another published listing of the owner, so the request was closed and nothing was granted. The list was refreshed."
+        },
+        "genericError": "The action could not be completed."
+    },
+    "partnerTypes": {
+        "title": "Partner types",
+        "subtitle": "Catalog of the types a partner can be assigned.",
+        "loading": "Loading…",
+        "error": "The catalog could not be loaded.",
+        "empty": "There are no types yet.",
+        "add": "New type",
+        "showDeleted": "Show deleted",
+        "state": {
+            "active": "Active",
+            "inactive": "Inactive",
+            "deleted": "Deleted"
+        },
+        "columns": {
+            "name": "Name",
+            "slug": "Identifier",
+            "weight": "Weight",
+            "state": "Status",
+            "partners": "Partner count",
+            "actions": "Actions"
+        },
+        "actions": {
+            "edit": "Edit",
+            "delete": "Delete",
+            "restore": "Restore",
+            "cancel": "Cancel",
+            "save": "Save"
+        },
+        "dialog": {
+            "createTitle": "New partner type",
+            "editTitle": "Edit partner type",
+            "nameLabel": "Name",
+            "slugLabel": "Identifier",
+            "slugHint": "Set on creation and cannot be changed afterwards.",
+            "weightLabel": "Sort weight",
+            "weightHint": "Lower values are shown first.",
+            "activeLabel": "Active",
+            "activeHint": "An inactive type is no longer offered for new partners; partners that have it keep it."
+        },
+        "deleteDialog": {
+            "title": "Delete partner type",
+            "message": "You are about to delete the type “{{name}}”. You can restore it later from “Show deleted”.",
+            "confirm": "Delete type"
+        },
+        "messages": {
+            "created": "Type created.",
+            "updated": "Type updated.",
+            "deleted": "Type deleted.",
+            "restored": "Type restored.",
+            "saveError": "The type could not be saved.",
+            "deleteError": "The type could not be deleted.",
+            "restoreError": "The type could not be restored.",
+            "inUse": "Not allowed: {{count}} partner(s) use this type. Assign them another type first."
+        }
+    },
+    "emailPreviews": {
+        "title": "Emails",
+        "description": "Preview of every email the platform sends, rendered on the server with sample data. Nothing is sent.",
+        "searchLabel": "Search emails",
+        "searchPlaceholder": "Search by name, key or id",
+        "audienceFilterLabel": "Recipient",
+        "staffBadge": "Staff",
+        "audiences": {
+            "all": "All",
+            "user": "Users",
+            "staff": "Staff"
+        },
+        "domainFilterLabel": "Filter by domain",
+        "clearFilters": "Clear filters",
+        "count": "{{shown}} of {{total}}",
+        "notWired": "not sent in production",
+        "empty": "No email matches the filters.",
+        "loading": "Loading catalog...",
+        "loadError": "The email catalog could not be loaded.",
+        "retry": "Retry",
+        "selectPrompt": "Pick an email from the list.",
+        "subjectLabel": "Subject",
+        "scenarioLabel": "Scenario",
+        "widthLabel": "Preview width",
+        "desktop": "Desktop (600 px)",
+        "mobile": "Mobile (375 px)",
+        "previewLoading": "Rendering preview...",
+        "previewError": "The preview could not be rendered",
+        "plainText": "Plain text",
+        "iframeTitle": "Email preview: {{name}}",
+        "sendPaths": {
+            "notification": "Notification",
+            "outbox": "Outbox",
+            "auth": "Authentication",
+            "conversation": "Conversation",
+            "alert-digest": "Alert digest",
+            "newsletter": "Newsletter"
+        },
+        "domains": {
+            "auth": "Authentication",
+            "billing": "Billing",
+            "subscription": "Subscriptions",
+            "trial": "Free trial",
+            "listing": "Listings",
+            "host-trade": "Host trades",
+            "alliance": "Alliances",
+            "partner": "Partners",
+            "conversation": "Conversations",
+            "admin": "Administration",
+            "newsletter": "Newsletter",
+            "alerts": "Alerts",
+            "contact-feedback": "Contact and feedback",
+            "ai": "Artificial intelligence"
         }
     }
 }

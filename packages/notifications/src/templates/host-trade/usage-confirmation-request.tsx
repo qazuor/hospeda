@@ -1,7 +1,6 @@
-import { Section, Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Text } from '@react-email/components';
+import { Button, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
-import { EmailLayout } from '../components/layout.js';
 
 /**
  * Props for the UsageConfirmationRequest email template (HOS-376 §6.6).
@@ -47,7 +46,6 @@ export function UsageConfirmationRequest({
     return (
         <EmailLayout
             previewText={`${counterpartName} registró un uso del beneficio y necesita tu confirmación`}
-            showUnsubscribe={false}
         >
             <Heading>¿Nos confirmás que esto pasó?</Heading>
 
@@ -59,9 +57,7 @@ export function UsageConfirmationRequest({
                 darlo por hecho.
             </Text>
 
-            <Section style={styles.actions}>
-                <Button href={actionUrl}>Confirmar o rechazar</Button>
-            </Section>
+            <Button href={actionUrl}>Confirmar o rechazar</Button>
 
             <Text style={styles.paragraph}>
                 Si no fue así, rechazalo sin vueltas: no le pasa nada malo a nadie por eso, y es lo
@@ -87,9 +83,6 @@ const styles = {
         fontSize: '16px',
         lineHeight: '24px',
         margin: '0 0 16px'
-    },
-    actions: {
-        margin: '0 0 24px'
     },
     footnote: {
         color: '#64748b',

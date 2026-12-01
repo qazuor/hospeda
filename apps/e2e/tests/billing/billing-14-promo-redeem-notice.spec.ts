@@ -14,6 +14,7 @@ import { seedManualPendingSubscription } from '../../fixtures/billing-signup-hel
 import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
 import { execSQL } from '../../fixtures/db-helpers.ts';
 import { startE2eFakeProvider } from '../../fixtures/fake-provider-server.ts';
+import { redeemPromoCode } from '../../fixtures/promo-redeem-helpers.ts';
 import {
     attachSession,
     type CatalogSlug,
@@ -67,10 +68,9 @@ async function activeCardSubscription(
 
 async function redeem(page: import('@playwright/test').Page, subscriptionId: string, code: string) {
     const article = page.locator(
-        `article[data-testid="my-subscription"][data-subscription-id="${subscriptionId}"]`
+        `[data-testid="my-subscription"][data-subscription-id="${subscriptionId}"]`
     );
-    await article.getByLabel('Código promocional').fill(code);
-    await article.getByRole('button', { name: 'Canjear código' }).click();
+    await redeemPromoCode({ scope: article, code });
     return { article, notice: article.getByTestId('promo-redeem-notice') };
 }
 
@@ -85,7 +85,11 @@ test.describe('TEST:B9b:12 TEST:B9b:2 AC:B9b:12 AC:B9b:2 promo redemption notice
     test.beforeAll(async () => {
         const clock = createAdjustableClock({ start: new Date() });
         const fakeServer = await startE2eFakeProvider({
-            provider: new FakePaymentProvider({ clock, idNamespace: randomUUID() }),
+            provider: new FakePaymentProvider({
+                allowLocalHttpReturnUrl: true,
+                clock,
+                idNamespace: randomUUID()
+            }),
             clock
         });
         const { startE2eMailCapture } = await import('../../fixtures/mail-capture-server.ts');
@@ -189,10 +193,10 @@ test.describe('TEST:B9b:12 TEST:B9b:2 AC:B9b:12 AC:B9b:2 promo redemption notice
         await attachSession(page, subscriber.user.sessionCookie);
         await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
         const manual = page.locator(
-            `article[data-testid="my-subscription"][data-subscription-id="${manualId}"]`
+            `[data-testid="my-subscription"][data-subscription-id="${manualId}"]`
         );
         const cardArticle = page.locator(
-            `article[data-testid="my-subscription"][data-subscription-id="${card}"]`
+            `[data-testid="my-subscription"][data-subscription-id="${card}"]`
         );
         await expect(manual.getByTestId('promo-redeem')).toHaveCount(0);
         await expect(cardArticle.getByTestId('promo-redeem')).toBeVisible();
@@ -219,10 +223,9 @@ test.describe('TEST:B9b:12 TEST:B9b:2 AC:B9b:12 AC:B9b:2 promo redemption notice
         await attachSession(page, user.sessionCookie);
         await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
         const article = page.locator(
-            `article[data-testid="my-subscription"][data-subscription-id="${subscriptionId}"]`
+            `[data-testid="my-subscription"][data-subscription-id="${subscriptionId}"]`
         );
-        await article.getByLabel('Código promocional').fill(floorCode);
-        await article.getByRole('button', { name: 'Canjear código' }).click();
+        await redeemPromoCode({ scope: article, code: floorCode });
         await expect(article.getByTestId('promo-redeem-error')).toHaveText(
             'este código deja el importe por debajo del mínimo que Mercado Pago permite cobrar'
         );

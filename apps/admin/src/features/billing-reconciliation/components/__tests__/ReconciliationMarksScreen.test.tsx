@@ -77,7 +77,8 @@ const marks = [
         paymentCount: 2,
         totalAmount: [{ currency: 'ARS', amountMinor: 25000 }],
         unknownAmountCount: 0,
-        eventLink: { markId: '11111111-1111-4111-8111-111111111111' }
+        eventLink: { markId: '11111111-1111-4111-8111-111111111111' },
+        liftRequiresRefund: false
     },
     {
         markId: '44444444-4444-4444-8444-444444444444',
@@ -92,7 +93,8 @@ const marks = [
         paymentCount: 0,
         totalAmount: [],
         unknownAmountCount: 0,
-        eventLink: null
+        eventLink: null,
+        liftRequiresRefund: false
     },
     {
         markId: '55555555-5555-4555-8555-555555555555',
@@ -107,7 +109,8 @@ const marks = [
         paymentCount: 1,
         totalAmount: [{ currency: 'ARS', amountMinor: 12500 }],
         unknownAmountCount: 0,
-        eventLink: null
+        eventLink: null,
+        liftRequiresRefund: false
     },
     {
         markId: '77777777-7777-4777-8777-777777777777',
@@ -122,7 +125,8 @@ const marks = [
         paymentCount: 0,
         totalAmount: [],
         unknownAmountCount: 0,
-        eventLink: null
+        eventLink: null,
+        liftRequiresRefund: false
     }
 ];
 
@@ -141,13 +145,21 @@ describe('TEST:1620:9 actionable reconciliation marks screen', () => {
             marks.map((mark) => mark.markId)
         );
         const reasonSeven = within(articles[0]!);
+        expect(reasonSeven.getByTestId('reconciliation-mark-reason')).toHaveTextContent(
+            '7 · Pago tardío rechazado'
+        );
+        expect(reasonSeven.getByTestId('reconciliation-mark-subject-status')).toHaveTextContent(
+            'Estado de la fila: En período de gracia'
+        );
         expect(articles[0]).toBeInTheDocument();
         expect(reasonSeven.queryByTestId('reconciliation-mark-action14')).not.toBeInTheDocument();
         expect(reasonSeven.getByTestId('reconciliation-mark-event-link')).toHaveAttribute(
             'href',
             `/billing/reconciliation/${marks[0]!.markId}/events`
         );
-        expect(reasonSeven.getAllByTestId('reconciliation-mark-payment')).toHaveLength(2);
+        const payments = reasonSeven.getAllByTestId('reconciliation-mark-payment');
+        expect(payments).toHaveLength(2);
+        for (const item of payments) expect(item).toHaveTextContent(/· Acreditado ·/);
         expect(reasonSeven.getByTestId('reconciliation-mark-payment-count')).toHaveTextContent('2');
         expect(reasonSeven.getByTestId('reconciliation-mark-total')).toHaveTextContent('250,00');
         expect(reasonSeven.getByTestId('reconciliation-mark-proposal')).toHaveTextContent(

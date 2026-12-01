@@ -18,18 +18,20 @@
  * route, not a new catalog section (see `ACCOMMODATION_POLICIES_SECTION`).
  */
 
+import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
+import { EditorSection } from '@/components/account/editor-shell/EditorSection';
 import { PoliciesPanel } from '@/components/listing/editor/PoliciesPanel.client';
 import type { AccommodationEditData } from '@/lib/api/types';
-import type { SupportedLocale } from '@/lib/i18n';
+import { sectionHelpId } from '@/lib/help/section-help-id';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import {
     buildListingPoliciesPatch,
     LISTING_BASE_POLICY_KEYS,
     type ListingPolicyKey,
     setListingPolicy
 } from '@/lib/listing/listing-policies';
-import { ActionBar } from '../ActionBar.client';
 import { AccommodationPoliciesSchema } from '../accommodation-edit-form.schema';
-import { ACCOMMODATION_FIELD_PREFIX } from '../field-ids';
+import { ACCOMMODATION_FIELD_ID_SUFFIXES, ACCOMMODATION_FIELD_PREFIX } from '../field-ids';
 import { useAccommodationSectionForm } from '../use-accommodation-section-form';
 import styles from './SectionForm.module.css';
 
@@ -90,6 +92,7 @@ export function PoliciesForm({ locale, accommodationId, initialData }: PoliciesF
         schema: AccommodationPoliciesSchema,
         extendPayload: extendPolicies
     });
+    const { t } = createTranslations(locale);
 
     return (
         <form
@@ -97,7 +100,12 @@ export function PoliciesForm({ locale, accommodationId, initialData }: PoliciesF
             onSubmit={form.handleSubmit}
             noValidate
         >
-            <div className={styles.card}>
+            <EditorSection
+                locale={locale}
+                id="editor-policies"
+                title={t('listing.policies.panelTitle', 'Políticas')}
+                helpId={sectionHelpId({ vertical: 'accommodation', slug: 'politicas' })}
+            >
                 <PoliciesPanel
                     locale={locale}
                     idPrefix={ACCOMMODATION_FIELD_PREFIX}
@@ -111,21 +119,16 @@ export function PoliciesForm({ locale, accommodationId, initialData }: PoliciesF
                         )
                     }
                 />
-            </div>
+            </EditorSection>
 
-            {form.formError && (
-                <div
-                    className={styles.error}
-                    role="alert"
-                >
-                    {form.formError}
-                </div>
-            )}
-
-            <ActionBar
+            <EditorSaveBar
                 locale={locale}
-                isSaving={form.isSaving}
-                onCancel={form.handleCancel}
+                errorMessage={form.formError}
+                isDirty={form.isDirty}
+                onSave={form.save}
+                onDiscard={form.discard}
+                idPrefix={ACCOMMODATION_FIELD_PREFIX}
+                suffixes={ACCOMMODATION_FIELD_ID_SUFFIXES}
             />
         </form>
     );

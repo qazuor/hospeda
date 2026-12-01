@@ -1,0 +1,32 @@
+/* ConversationPanel.module.css — the thread and its composer (HOS-2481). */
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.older {
+    margin: 0;
+    text-align: center;
+    font: var(--app-meta);
+}
+
+.receipt {
+    margin: 0;
+    text-align: end;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+/* Inside the messages Section the composer is part of the card, not a sticky bar. */
+.panel .composer {
+    position: static;
+    margin-block-start: var(--space-4);
+    padding-block-end: var(--space-3);
+}
+
+/* Align the send action with the bottom of the textarea and its counter. */
+.panel .composer > div:last-child {
+    align-items: flex-end;
+}

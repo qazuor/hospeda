@@ -16,6 +16,7 @@ import {
 } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
 import { paymentFixture } from './support/payment-fixtures.js';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { successorGraceFixture } from './support/successor-grace-fixtures.js';
 import { noTouristVip } from './support/tourist-vip.js';
 
@@ -45,7 +46,7 @@ async function signup() {
     const versionId = (
         await getServiceTestPool().query<{ id: string }>(
             "INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause, inherits_tourist_vip) VALUES ($1, 'accommodation', $2, true, true, 0, false, false) RETURNING id",
-            [planId, Math.floor(Math.random() * 1_000_000_000)]
+            [planId, nextPlanVersionRank()]
         )
     ).rows[0]?.id;
     if (!versionId) throw new Error('Missing version');
@@ -347,10 +348,15 @@ describe('TEST:1734 rejected charge edges', () => {
                 own.provider.readCharge(input),
             listCharges: (input: Parameters<PaymentProvider['listCharges']>[0]) =>
                 own.provider.listCharges(input),
-            readOrder: (input: Parameters<PaymentProvider['readOrder']>[0]) =>
-                own.provider.readOrder(input),
-            searchOrders: (input: Parameters<PaymentProvider['searchOrders']>[0]) =>
-                own.provider.searchOrders(input),
+            requestOneTimePayment: (
+                input: Parameters<PaymentProvider['requestOneTimePayment']>[0]
+            ) => own.provider.requestOneTimePayment(input),
+            closeOneTimePayment: (input: Parameters<PaymentProvider['closeOneTimePayment']>[0]) =>
+                own.provider.closeOneTimePayment(input),
+            readOneTimePayment: (input: Parameters<PaymentProvider['readOneTimePayment']>[0]) =>
+                own.provider.readOneTimePayment(input),
+            searchCharges: (input: Parameters<PaymentProvider['searchCharges']>[0]) =>
+                own.provider.searchCharges(input),
             decodeNotice: (input: Parameters<PaymentProvider['decodeNotice']>[0]) =>
                 own.provider.decodeNotice(input)
         } satisfies PaymentProvider;

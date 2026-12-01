@@ -41,6 +41,31 @@ export const boolEnv = (defaultValue: boolean) =>
         .transform((v) => (v === undefined ? defaultValue : v.toLowerCase() === 'true'));
 
 /**
+ * Optional env var that treats a blank value as unset.
+ *
+ * Coolify and dotenv files commonly carry `KEY=` (empty string) for "disabled".
+ * Without this, an empty string reaches `.url()` / `.uuid()` / `.min(1)` and
+ * fails validation, crashing API boot. This helper maps `''` and whitespace-only
+ * strings to `undefined` before running the wrapped schema, so the var behaves
+ * exactly like an unset one. Kept zod-only so this module stays import-pure.
+ *
+ * @param schema - Schema applied to the non-blank value.
+ * @returns A schema accepting `undefined`, blank strings (as `undefined`) or a valid value.
+ *
+ * @example
+ * ```ts
+ * const url = blankAsUndefined(z.string().url());
+ * url.parse('');  // undefined
+ * url.parse('https://umami.example.com'); // 'https://umami.example.com'
+ * ```
+ */
+export const blankAsUndefined = <T extends z.ZodType>(schema: T) =>
+    z.preprocess(
+        (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+        schema.optional()
+    );
+
+/**
  * Base shape of the API environment schema.
  *
  * Exported separately from the `.superRefine`-wrapped `ApiEnvSchema` (defined
@@ -323,6 +348,32 @@ export const ApiEnvBaseSchema = z.object({
         .string()
         .default('Too many webhook requests, please try again later.'),
 
+    // MCP server (HOS-2184)
+    /** Master switch for the MCP server; endpoints are not mounted when false */
+    HOSPEDA_MCP_ENABLED: boolEnv(false),
+    /** Canonical public MCP URL (token audience). Required when HOSPEDA_MCP_ENABLED is true */
+    HOSPEDA_MCP_RESOURCE_URL: z.string().url('Must be a valid MCP resource URL').optional(),
+    /** MCP rate-limit window in milliseconds */
+    HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
+    /** Max MCP requests per rate-limit window */
+    HOSPEDA_MCP_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(60),
+    /** Per-IP safety-ceiling window for `/mcp` (shared assistant IPs), in ms */
+    HOSPEDA_MCP_IP_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
+    /** Per-IP safety ceiling for `/mcp` per window */
+    HOSPEDA_MCP_IP_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10000),
+    /** Per-IP window of the OAuth token/revoke/introspect tier, in ms */
+    HOSPEDA_MCP_OAUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(300000),
+    /** Per-IP ceiling of the OAuth token/revoke/introspect tier per window */
+    HOSPEDA_MCP_OAUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(1000),
+    /** Per-IP window of the OAuth dynamic client registration tier, in ms */
+    HOSPEDA_MCP_OAUTH_REGISTER_RATE_LIMIT_WINDOW_MS: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(3600000),
+    /** Per-IP ceiling of the OAuth dynamic client registration tier per window */
+    HOSPEDA_MCP_OAUTH_REGISTER_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+
     // Security
     API_SECURITY_ENABLED: boolEnv(true),
     API_SECURITY_CSRF_ENABLED: boolEnv(true),
@@ -491,6 +542,8 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_EMAIL_API_KEY: z.string().optional(),
     HOSPEDA_EMAIL_FROM_EMAIL: z.string().email().optional(),
     HOSPEDA_EMAIL_FROM_NAME: z.string().optional(),
+    /** Sender of admin direct emails (HOS-2685). Unset falls back to HOSPEDA_EMAIL_FROM_EMAIL. */
+    HOSPEDA_DIRECT_EMAIL_FROM_EMAIL: z.string().email().optional(),
     /** Comma-separated list of admin emails for system notifications */
     HOSPEDA_ADMIN_NOTIFICATION_EMAILS: z.string().optional(),
 
@@ -512,11 +565,22 @@ export const ApiEnvBaseSchema = z.object({
 
     // Sentry
     HOSPEDA_SENTRY_DSN: z.string().optional(),
-    // PostHog (AI event analytics — optional, no-op when unset)
-    /** PostHog project API key for server-side AI event analytics (e.g. 'phc_xxx'). */
-    HOSPEDA_POSTHOG_KEY: z.string().optional(),
-    /** PostHog API host. Defaults to 'https://us.i.posthog.com' when unset. */
-    HOSPEDA_POSTHOG_HOST: z.string().url().optional(),
+    // Umami (self-hosted analytics, HOS-2119 — optional, no-op when unset)
+    /** Base URL of the self-hosted Umami instance (ingestion + read API). */
+    HOSPEDA_UMAMI_URL: blankAsUndefined(z.string().url()),
+    /** Umami website id (UUID) of `hospeda-web`; server events about the web surface. */
+    HOSPEDA_UMAMI_WEBSITE_ID_WEB: blankAsUndefined(z.string().uuid()),
+    /** Umami website id (UUID) of `hospeda-admin`; server events about the admin surface. */
+    HOSPEDA_UMAMI_WEBSITE_ID_ADMIN: blankAsUndefined(z.string().uuid()),
+    /** Umami API key of a view-only user (`umami_...`), used only to read stats (secret). */
+    HOSPEDA_UMAMI_API_KEY: blankAsUndefined(z.string().min(1)),
+    /**
+     * Postgres URL of the Umami database for the restricted retention role
+     * (SELECT and DELETE on `session_replay` and `heatmap_event` only; secret, HOS-2347).
+     * Unset disables the recording purge. The only Umami DATABASE write path of the api
+     * (the api holds no Umami API write credential since HOS-2583).
+     */
+    HOSPEDA_UMAMI_DATABASE_URL: blankAsUndefined(z.string().min(1)),
     HOSPEDA_SENTRY_RELEASE: z.string().optional(),
     HOSPEDA_SENTRY_PROJECT: z.string().optional(),
     // Healthchecks.io free cron monitors (HOS-1742). Both vars are required for
@@ -525,6 +589,11 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_HEALTHCHECKS_PING_KEY: z.string().min(1).optional(),
     /** Healthchecks.io check slug prefix; keeps staging and prod apart. */
     HOSPEDA_HEALTHCHECKS_SLUG_PREFIX: z.enum(['staging', 'prod']).optional(),
+    /**
+     * Payer email of the pending preapprovals the provider watch battery creates and cancels
+     * in the same run (HOS-1512). Without it the creating measurements fail and alert.
+     */
+    HOSPEDA_PROVIDER_WATCH_PAYER_EMAIL: blankAsUndefined(z.string().email()),
     /**
      * Sentry environment tag. When set, takes precedence over NODE_ENV
      * for Sentry event tagging — lets prod and staging both run with

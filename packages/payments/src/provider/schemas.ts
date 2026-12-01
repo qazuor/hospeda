@@ -14,10 +14,11 @@ import type {
     ChangeAmountInput,
     ChargeInput,
     ChargeRef,
+    ChargeSearchInput,
     Money,
     NoticeDelivery,
-    OrderRef,
-    OrderSearchInput,
+    OneTimePaymentInput,
+    PaymentPageRef,
     RefundInput
 } from './payment-provider';
 
@@ -60,6 +61,81 @@ export const ChargeInputSchema: z.ZodType<ChargeInput> = z.strictObject({
     reference: NonEmptyId
 });
 
+/** The only hosts a plain-http return URL may name, and only outside production (HOS-2179). */
+const LOCAL_RETURN_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1']);
+
+/**
+ * Whether a return URL is acceptable: https always; plain http only when the caller allows
+ * local development, the host is exactly `localhost` or `127.0.0.1`, and it carries no
+ * credentials. An unparseable string is refused here too: zod 4 runs a refinement even after
+ * `z.url()` failed, so this must not throw.
+ */
+function isAcceptableReturnUrl(input: { readonly url: string; readonly allowLocalHttp: boolean }) {
+    if (!URL.canParse(input.url)) return false;
+    const parsed = new URL(input.url);
+    if (parsed.protocol === 'https:') return true;
+    return (
+        input.allowLocalHttp &&
+        parsed.protocol === 'http:' &&
+        parsed.username === '' &&
+        parsed.password === '' &&
+        LOCAL_RETURN_HOSTS.has(parsed.hostname)
+    );
+}
+
+/**
+ * Builds the one-time payment page request schema (HOS-2179 §6.2: no field for card data).
+ * The customer comes back to `returnUrl` from the provider's page: https only, except that
+ * outside production `http://localhost` and `http://127.0.0.1` are accepted for local
+ * development (owner decision). The flag comes from the provider's own configuration.
+ *
+ * @param input.allowLocalHttpReturnUrl - True only outside production
+ * @returns The request schema
+ */
+export function oneTimePaymentInputSchemaFor(input: {
+    readonly allowLocalHttpReturnUrl: boolean;
+}): z.ZodType<OneTimePaymentInput> {
+    return z.strictObject({
+        reference: NonEmptyId,
+        idempotencyKey: NonEmptyId,
+        amount: PositiveMoneySchema,
+        reason: z.string().trim().min(1),
+        returnUrl: z
+            .url()
+            .refine(
+                (url) =>
+                    isAcceptableReturnUrl({ url, allowLocalHttp: input.allowLocalHttpReturnUrl }),
+                {
+                    message: input.allowLocalHttpReturnUrl
+                        ? 'returnUrl must be https, or http on localhost or 127.0.0.1'
+                        : 'returnUrl must be https'
+                }
+            ),
+        expiresAt: z.iso.datetime({ offset: true })
+    });
+}
+
+/** Validates a one-time payment page request with the production rule: https only. */
+export const OneTimePaymentInputSchema: z.ZodType<OneTimePaymentInput> =
+    oneTimePaymentInputSchemaFor({ allowLocalHttpReturnUrl: false });
+
+/** Identifies one payment page (capabilities 5 and 7). */
+export const PaymentPageRefSchema: z.ZodType<PaymentPageRef> = z.strictObject({
+    paymentPageId: NonEmptyId
+});
+
+/** Charge search criteria (capability 7): an ordered, inclusive creation range. */
+export const ChargeSearchInputSchema: z.ZodType<ChargeSearchInput> = z
+    .strictObject({
+        reference: NonEmptyId,
+        createdFrom: z.iso.datetime({ offset: true }),
+        createdTo: z.iso.datetime({ offset: true })
+    })
+    .refine((input) => Date.parse(input.createdFrom) <= Date.parse(input.createdTo), {
+        message: 'the search range ends before it starts',
+        path: ['createdTo']
+    });
+
 /** Input of capability 3. */
 export const ChangeAmountInputSchema: z.ZodType<ChangeAmountInput> = z.strictObject({
     authorizationId: NonEmptyId,
@@ -74,18 +150,6 @@ export const AuthorizationRefSchema: z.ZodType<AuthorizationRef> = z.strictObjec
 /** Identifies one charge (capability 7). */
 export const ChargeRefSchema: z.ZodType<ChargeRef> = z.strictObject({
     chargeId: NonEmptyId
-});
-
-/** Identifies one one-time order (capability 7). */
-export const OrderRefSchema: z.ZodType<OrderRef> = z.strictObject({
-    orderId: NonEmptyId
-});
-
-/** Order search criteria (capability 7, EX-57): both creation dates are required. */
-export const OrderSearchInputSchema: z.ZodType<OrderSearchInput> = z.strictObject({
-    reference: NonEmptyId,
-    createdFrom: z.iso.datetime({ offset: true }),
-    createdTo: z.iso.datetime({ offset: true })
 });
 
 /** Input of capability 6. */

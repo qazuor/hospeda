@@ -31,6 +31,8 @@ vi.mock('@repo/service-core', async (importActual) => {
     const actual = await importActual<typeof import('@repo/service-core')>();
     return {
         ...actual,
+        // HOS-2192: the detail route also reads the owner's exception request status; not what this file tests.
+        getOwnerLocationExceptionView: async () => ({ hasException: false, request: null }),
         // `function` (not an arrow) — the route calls this with `new`.
         AccommodationService: vi.fn().mockImplementation(function () {
             return { getById: mockGetById };
@@ -46,6 +48,12 @@ vi.mock('@repo/db', async (importActual) => {
     const actual = await importActual<typeof import('@repo/db')>();
     return {
         ...actual,
+        // HOS-1810: the route also reads the draft-warning flag through the location
+        // model; this file is about rich-description gating, not that read.
+        listingLocationModel: {
+            ...actual.listingLocationModel,
+            hasOwnDuplicate: async () => false
+        },
         eq: (left: unknown, right: unknown) => ({ op: 'eq', left, right }),
         amenities: { __table: 'amenities', id: 'amenities.id' },
         features: { __table: 'features', id: 'features.id' },

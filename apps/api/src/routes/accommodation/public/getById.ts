@@ -15,12 +15,8 @@ import type { Context } from 'hono';
 
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
 import { createGuestActor } from '../../../utils/actor';
-import {
-    filterPublicPaidFields,
-    resolvePublicFieldGrants
-} from '../../../utils/entitlement-filter';
-
 import { apiLogger } from '../../../utils/logger';
+import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
 import { createPublicRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -45,7 +41,7 @@ export const publicGetAccommodationByIdRoute = createPublicRoute({
         id: AccommodationIdSchema
     },
     responseSchema: AccommodationPublicSchema.nullable(),
-    handler: async (_ctx: Context, params: Record<string, unknown>) => {
+    handler: async (ctx: Context, params: Record<string, unknown>) => {
         // HOS-353: resolve visibility against a GUEST actor, never the caller.
         //
         // `checkCanView` consults the reader through four mechanisms — `isOwner`,
@@ -78,16 +74,11 @@ export const publicGetAccommodationByIdRoute = createPublicRoute({
             isFeatured: resolvePublicIsFeatured(result.data)
         };
 
-        const grants = await resolvePublicFieldGrants([accommodation.ownerId]);
-        return filterPublicPaidFields(
-            accommodation,
-            grants.get(accommodation.ownerId ?? '') ?? {
-                richDescription: false,
-                video: false,
-                verification: false,
-                aiChat: false
-            }
-        );
+        const [gated] = await projectPublicAccommodations({
+            listings: [accommodation],
+            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        });
+        return gated as typeof accommodation;
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

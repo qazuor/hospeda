@@ -17,6 +17,7 @@ import {
     PartnerTypePgEnum
 } from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
+import { partnerTypes } from './partner-type.dbschema.ts';
 
 /**
  * Analytics data stored as JSONB
@@ -32,7 +33,26 @@ export const partners = pgTable(
         id: uuid('id').primaryKey().defaultRandom(),
         slug: varchar('slug', { length: 255 }).notNull().unique(),
         name: varchar('name', { length: 255 }).notNull(),
-        type: PartnerTypePgEnum('type').notNull(),
+        /**
+         * Legacy closed type (HOS-2336 EXPAND).
+         *
+         * @deprecated Superseded by {@link typeId}. Nullable since release N so a
+         * catalog type with no legacy enum value (`media`, `person`, any admin-made
+         * type) can be stored; still dual-written with the legacy value whenever
+         * the type's slug has one. An app rollback keeps reading ONLY those rows:
+         * a row of a non-legacy type has `type = NULL`, which the pre-HOS-2336
+         * schema (`type` required) cannot parse. So no non-legacy type may be
+         * assigned until the rollout is final. Dropped, with `partner_type_enum`,
+         * in the N+1 contract release.
+         */
+        type: PartnerTypePgEnum('type'),
+        /**
+         * The partner's type in the admin-managed catalog (HOS-2336). Nullable in
+         * release N only (expand): the seed data-migration backfills it from
+         * {@link type}; the N+1 contract release makes it NOT NULL. `RESTRICT`:
+         * a type in use cannot disappear under its partners.
+         */
+        typeId: uuid('type_id').references(() => partnerTypes.id, { onDelete: 'restrict' }),
         logoUrl: text('logo_url'),
         websiteUrl: text('website_url'),
         description: text('description'),
@@ -75,6 +95,15 @@ export const partners = pgTable(
         presenceModerated: boolean('presence_moderated').notNull().default(false),
         /** Spec «secreto_de_reclamo»: hash del secreto de un solo uso, escrito por V7 al emitirlo. */
         claimSecretHash: text('claim_secret_hash'),
+        /**
+         * Mailbox the claim link is sent to (HOS-2222). Only an account with this
+         * email may claim the Partner through the link. Written in the same
+         * statement as {@link claimSecretHash}, and at provisioning: the approved
+         * application's email, or the claim email of an admin direct creation.
+         * Null on rows minted before HOS-2222; the claim then falls back to the
+         * approved application's email.
+         */
+        claimEmail: text('claim_email'),
         /**
          * Logo the partner submitted, awaiting an admin's verdict (HOS-278 AC-11).
          *
@@ -158,6 +187,7 @@ export const partners = pgTable(
     (table) => ({
         partners_slug_idx: index('partners_slug_idx').on(table.slug),
         partners_type_idx: index('partners_type_idx').on(table.type),
+        partners_typeId_idx: index('partners_typeId_idx').on(table.typeId),
         partners_lifecycleState_idx: index('partners_lifecycleState_idx').on(table.lifecycleState),
         partners_ownerUserId_idx: index('partners_ownerUserId_idx').on(table.ownerUserId),
         uq_partners_owner_user_id: uniqueIndex('uq_partners_owner_user_id')
@@ -178,6 +208,7 @@ export const partnersRelations = relations(partners, ({ one }) => ({
         references: [users.id],
         relationName: 'partnerOwner'
     }),
+    partnerType: one(partnerTypes, { fields: [partners.typeId], references: [partnerTypes.id] }),
     createdBy: one(users, { fields: [partners.createdById], references: [users.id] }),
     updatedBy: one(users, { fields: [partners.updatedById], references: [users.id] }),
     deletedBy: one(users, { fields: [partners.deletedById], references: [users.id] })

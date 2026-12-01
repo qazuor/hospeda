@@ -1,0 +1,195 @@
+/* Choice.module.css — Checkbox, Radio, their groups and the OptionCard
+   variant (HOS-2413 T-007). Native semantics, token-painted inputs; the label
+   row is the 44px target. */
+
+.fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.legend {
+    padding: 0;
+    margin-block-end: var(--space-1);
+    font: var(--app-control);
+    color: var(--core-foreground);
+}
+
+.items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.hint {
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+.error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--status-danger-fg);
+}
+
+.errorIcon {
+    flex: none;
+    margin-block-start: var(--space-1);
+}
+
+.visuallyHidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ── One choice ───────────────────────────────────────────────────────── */
+
+.choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-block-size: var(--control-h-lg);
+    padding-block: var(--space-2);
+    color: var(--core-foreground);
+    font: var(--app-body);
+    cursor: pointer;
+}
+
+.input {
+    appearance: none;
+    box-sizing: border-box;
+    display: grid;
+    place-content: center;
+    flex: none;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    margin: var(--space-1) 0 0;
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--control-bg);
+    color: var(--on-action-primary);
+    cursor: pointer;
+}
+
+.input[type="radio"] {
+    border-radius: var(--radius-pill);
+}
+
+.input:checked,
+.input:indeterminate {
+    background-color: var(--action-primary);
+    border-color: var(--action-primary);
+}
+
+.input::before {
+    content: "";
+    display: none;
+}
+
+.input[type="checkbox"]:checked::before {
+    display: block;
+    inline-size: var(--space-1);
+    block-size: var(--space-2);
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-15%) rotate(45deg);
+}
+
+.input[type="checkbox"]:indeterminate::before {
+    display: block;
+    inline-size: var(--space-2);
+    block-size: 2px;
+    border: 0;
+    background-color: currentColor;
+    transform: none;
+}
+
+.input[type="radio"]:checked::before {
+    display: block;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: currentColor;
+}
+
+.input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.fieldset[aria-invalid="true"] .input,
+.input[aria-invalid="true"] {
+    border-color: var(--status-danger-solid);
+}
+
+.text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.description {
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.disabled .input {
+    cursor: not-allowed;
+}
+
+.input:disabled {
+    background-color: var(--muted);
+    border-color: var(--control-border);
+    color: var(--core-muted-foreground);
+    cursor: not-allowed;
+}
+
+.fieldset:disabled .choice {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ── OptionCard: a Radio drawn as a selectable card ──────────────────── */
+
+.card {
+    box-sizing: border-box;
+    padding: var(--space-4);
+    background-color: var(--control-bg);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-control);
+}
+
+/* Selected is never color alone: a double border (border plus an inset
+   outline) AND the nav-active background. */
+.card:has(.input:checked) {
+    background-color: var(--nav-active-bg);
+    border-color: var(--brand-primary-link);
+    outline: 1px solid var(--brand-primary-link);
+    outline-offset: -4px;
+}
+
+.card:has(.input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}

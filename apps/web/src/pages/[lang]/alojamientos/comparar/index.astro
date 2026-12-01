@@ -31,11 +31,17 @@ import { CompareCount } from '@/components/shared/compare/CompareCount.client';
 import { ComparisonMatrix } from '@/components/shared/compare/ComparisonMatrix.client';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import DetailLayout from '@/layouts/DetailLayout.astro';
 import { ArrowLeftIcon } from '@repo/icons';
+import { EntitlementKeyEnum } from '@repo/schemas';
+import { getGatePlanNames } from '@/lib/billing/gate-plan-names';
+import { readComparePlan } from '@/lib/billing/compare-plan';
+import { accommodationsApi } from '@/lib/api/endpoints';
+import { toAccommodationCardProps } from '@/lib/api/transforms';
 
 export const prerender = false;
 
@@ -53,11 +59,21 @@ const subtitle = t(
 	'accommodations.comparison.page.subtitle',
 	'Resaltamos las diferencias para que decidas más fácil'
 );
-const breadcrumbLabel = t('accommodations.comparison.page.breadcrumbLabel', 'Comparar');
 const backLabel = t('accommodations.comparison.page.backToListing', 'Volver a alojamientos');
-const accommodationsLabel = t('accommodations.title', 'Alojamientos');
+const accommodationsLabel = breadcrumbLabel({ t, key: 'accommodations' });
 
 const listingUrl = buildUrl({ locale, path: 'alojamientos' });
+// HOS-2554: the compare upsell names the catalog plans that carry comparison. The catalog is
+// public (not per-user), so reading it here keeps the page session-blind.
+const [compareGatePlanNames, comparePlan, listingResult] = await Promise.all([
+    getGatePlanNames({ entitlement: EntitlementKeyEnum.CAN_COMPARE_ACCOMMODATIONS }),
+    readComparePlan(),
+    accommodationsApi.list({ page: 1, pageSize: 3 })
+]);
+const suggestions = (listingResult.ok ? listingResult.data.items : []).map((item) => {
+    const { id, slug, name } = toAccommodationCardProps({ item: item as unknown as Record<string, unknown>, locale });
+    return { id, slug, name };
+});
 ---
 
 <DetailLayout
@@ -70,9 +86,10 @@ const listingUrl = buildUrl({ locale, path: 'alojamientos' });
 	<Breadcrumbs
 		slot="breadcrumbs"
 		locale={locale}
+		jsonLd={false}
 		items={[
 			{ label: accommodationsLabel, path: 'alojamientos' },
-			{ label: breadcrumbLabel },
+			{ label: breadcrumbLabel({ t, key: 'compare' }) },
 		]}
 	/>
 
@@ -93,7 +110,7 @@ const listingUrl = buildUrl({ locale, path: 'alojamientos' });
 	</div>
 
 	<section class="compare-page__section">
-		<ComparisonMatrix client:only="react" locale={locale} />
+		<ComparisonMatrix client:only="react" locale={locale} gatePlanNames={compareGatePlanNames} {...comparePlan} suggestions={suggestions} />
 	</section>
 </DetailLayout>
 

@@ -2,6 +2,7 @@ import type { OwnSubscriptionsResponseSchema } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
+    findActiveSuccessor,
     MY_SUBSCRIPTION_PRICE_SHOWN,
     resolveMySubscriptionSummary,
     resolveMySubscriptionVerticalLabelKey
@@ -44,6 +45,82 @@ describe('resolveMySubscriptionSummary — TEST:1755:5', () => {
     });
 });
 
+describe('resolveMySubscriptionSummary discount lines — HOS-2694', () => {
+    const discounted = row({
+        promo: { endsAt: null },
+        nextCharge: { at: '2026-12-01T03:00:00.000Z', amount: 14000, currency: 'ARS' }
+    });
+
+    it('says the next charge is discounted and shows the normal price', () => {
+        // Arrange / Act
+        const summary = resolveMySubscriptionSummary({
+            row: discounted,
+            locale: 'es',
+            t: fallbackT
+        });
+        // Assert
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextChargeDiscounted');
+        expect(summary.priceLine).toContain('account.subscription.mine.listPrice');
+    });
+
+    it('HOS-2698 leads with the next charge and cuts the line around its amount', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: discounted,
+            locale: 'es',
+            t: (key, _fallback, params) =>
+                `<${key}|${String(params?.amount)}|${String(params?.date)}>`
+        });
+        expect(summary.emphasis).toBe('renewal');
+        expect(summary.nextChargeParts).not.toBeNull();
+        const parts = summary.nextChargeParts;
+        expect(`${parts?.before}${parts?.amount}${parts?.after}`).toBe(summary.nextChargeLine);
+        expect(parts?.amount).toBe(formatPrice({ amount: 140, currency: 'ARS', locale: 'es' }));
+    });
+
+    it('HOS-2698 keeps the price leading and uncut without a discount', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: null },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.emphasis).toBe('price');
+        expect(summary.nextChargeParts).toBeNull();
+    });
+
+    it('does not claim a discount without a promo', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: null },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextCharge');
+        expect(summary.nextChargeLine).not.toContain('Discounted');
+        expect(summary.priceLine).toContain('account.subscription.mine.price');
+    });
+});
+
+describe('findActiveSuccessor — HOS-2220', () => {
+    it('finds the active successor so the predecessor can be shown as replaced', () => {
+        const predecessor = row({ id: 'old-subscription' });
+        const successor = row({ id: 'new-subscription', predecessorId: predecessor.id });
+        expect(
+            findActiveSuccessor({ row: predecessor, subscriptions: [predecessor, successor] })
+        ).toBe(successor);
+    });
+
+    it('does not treat a pending or inactive successor as a replacement', () => {
+        const predecessor = row({ id: 'old-subscription' });
+        const successor = row({
+            id: 'new-subscription',
+            status: 'SUSPENDED',
+            predecessorId: predecessor.id
+        });
+        expect(
+            findActiveSuccessor({ row: predecessor, subscriptions: [predecessor, successor] })
+        ).toBeNull();
+    });
+});
+
 describe('resolveMySubscriptionVerticalLabelKey — TEST:1755:6', () => {
     it.each([
         ['accommodation', 'accommodation'],
@@ -69,7 +146,10 @@ describe('resolveMySubscriptionSummary — TEST:1755:7', () => {
             ACTIVE: true,
             GRACE_PERIOD: true,
             SUSPENDED: false,
-            CANCEL_SCHEDULED: false
+            CANCEL_SCHEDULED: false,
+            PAUSED: false,
+            PENDING_AUTHORIZATION: false,
+            CHARGE_DECLINED: false
         });
         const expected = `account.subscription.mine.price ${JSON.stringify({
             amount: formatPrice({

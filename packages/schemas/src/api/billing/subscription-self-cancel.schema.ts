@@ -26,19 +26,96 @@ export const OwnSubscriptionNextChargeSchema = z
     })
     .nullable();
 
+/** Principal statuses with a self-service surface (cancel, pause, change plan). */
+export const SETTLED_OWN_SUBSCRIPTION_STATUSES = [
+    'ACTIVE',
+    'GRACE_PERIOD',
+    'SUSPENDED',
+    'CANCEL_SCHEDULED',
+    'PAUSED'
+] as const;
+
+/**
+ * The two statuses Mi suscripcion shows but offers no action on (HOS-2553): a checkout
+ * waiting for authorization and a declined charge.
+ */
+export const UNSETTLED_OWN_SUBSCRIPTION_STATUSES = [
+    'PENDING_AUTHORIZATION',
+    'CHARGE_DECLINED'
+] as const;
+
+/** What a `PENDING_AUTHORIZATION` row offers; see `pendingAuthorization` on the own-subscriptions row. */
+export const PENDING_AUTHORIZATION_STATES = [
+    'open',
+    'expired',
+    'preparing',
+    'unavailable'
+] as const;
+
 /** A principal subscription shown on the owner's billing page. */
 export const OwnSubscriptionsResponseSchema = z.object({
     subscriptions: z.array(
         z.object({
             id: z.string().uuid(),
+            /** Successor link for identifying a subscription replaced by an active successor. */
+            predecessorId: z.string().uuid().nullable().optional(),
             vertical: z.string(),
-            status: z.enum(['ACTIVE', 'GRACE_PERIOD', 'SUSPENDED', 'CANCEL_SCHEDULED']),
+            status: z.enum([
+                ...SETTLED_OWN_SUBSCRIPTION_STATUSES,
+                ...UNSETTLED_OWN_SUBSCRIPTION_STATUSES
+            ]),
             paymentMethod: z.enum(['CARD', 'MANUAL']),
             serviceEndsAt: z.string().datetime().nullable(),
             graceEndsAt: z.string().datetime().nullable(),
             createdAt: z.string().datetime(),
             /** A payment arrived after cancellation was already requested; addon billing outcome. */
             paidAfterCancellation: z.object({ recurringAddonsCut: z.boolean() }).nullable(),
+            pause: z
+                .object({
+                    reason: z.enum(['CUSTOMER_REQUEST', 'COURTESY']),
+                    expectedEndAt: z.string().datetime().nullable()
+                })
+                .nullable(),
+            promo: z.object({ endsAt: z.string().datetime().nullable() }).nullable(),
+            /** Remaining non-deferred courtesy months, using the billing calendar rule. */
+            liveCourtesyMonths: z.number().int().nonnegative().optional(),
+            succession: z
+                .object({
+                    checkoutOpen: z.literal(true),
+                    checkoutDeadline: z.iso.datetime().nullable().optional(),
+                    /** HOS-2344: the pending successor S40 can cancel. */
+                    successorId: z.string().uuid().optional(),
+                    /** HOS-2344: the successor's applied MP checkout, to resume it; null when none. */
+                    checkoutUrl: z.url().nullable().optional()
+                })
+                .nullable(),
+            /**
+             * HOS-2381: the change queued on this subscription (`subscription_scheduled_change`),
+             * with the instant it takes effect; null when nothing is queued.
+             */
+            scheduledChange: z.object({ effectiveAt: z.string().datetime() }).nullable().optional(),
+            /**
+             * HOS-2714: what the owner can do with a `PENDING_AUTHORIZATION` row, resolved by the
+             * server with its own clock so the page never re-derives it.
+             * - `state`: `open` (window open, link stored), `expired` (window closed),
+             *   `preparing` (the provider creation has not completed yet), `unavailable`
+             *   (no usable link: a rejected or unapplied creation, a manual row, no window).
+             * - `cancellable`: S40 would accept the cancellation on the row's own preconditions
+             *   (the same predicate S40 runs). A payment already being processed is only known
+             *   to the provider, so the cancellation can still answer 409.
+             * - `checkoutUrl`: the sanitized link stored for THIS attempt; non-null only in `open`.
+             * - `windowEndsAt`: when the authorization window closes.
+             * Null on every other status.
+             */
+            pendingAuthorization: z
+                .object({
+                    state: z.enum(PENDING_AUTHORIZATION_STATES),
+                    cancellable: z.boolean(),
+                    checkoutUrl: z.url().nullable(),
+                    windowEndsAt: z.iso.datetime().nullable()
+                })
+                .nullable()
+                .optional(),
             plan: OwnSubscriptionPlanSchema,
             nextCharge: OwnSubscriptionNextChargeSchema
         })
@@ -50,7 +127,34 @@ export const OwnSubscriptionsResponseSchema = z.object({
             vertical: z.string(),
             balanceMonths: z.number().int().nonnegative()
         })
-    )
+    ),
+    /** Recent declined signups with no live subscription in their vertical (HOS-2064). */
+    declinedSignups: z
+        .array(
+            z.object({
+                subscriptionId: z.string().uuid(),
+                vertical: z.string(),
+                billingOptionId: z.string().uuid(),
+                declaredPayerEmail: z.string().nullable(),
+                declinedAt: z.string().datetime(),
+                plan: z.object({ slug: z.string(), name: z.string() })
+            })
+        )
+        .default([]),
+    /**
+     * Declined signups whose seven-day retry window has passed, with no live subscription and no
+     * newer attempt in their vertical (HOS-2193). The page offers a fresh start for that vertical.
+     */
+    expiredDeclinedSignups: z
+        .array(
+            z.object({
+                subscriptionId: z.string().uuid(),
+                vertical: z.string(),
+                declinedAt: z.string().datetime(),
+                plan: z.object({ slug: z.string(), name: z.string() })
+            })
+        )
+        .default([])
 });
 
 /** Recurrent addon effects disclosed before confirming cancellation. */
@@ -86,6 +190,16 @@ export const SubscriptionCancellationPreviewResponseSchema = z.discriminatedUnio
         vertical: z.string(),
         paymentMethod: z.enum(['CARD', 'MANUAL']),
         origin: z.literal('SUSPENDED'),
+        addons: z.array(CancellationPreviewAddonSchema)
+    }),
+    z.object({
+        subscriptionId: z.string().uuid(),
+        vertical: z.string(),
+        paymentMethod: z.enum(['CARD', 'MANUAL']),
+        origin: z.literal('PAUSED'),
+        serviceEndsAt: z.string().datetime(),
+        basis: z.enum(['NOW', 'CREDIT']),
+        courtesyMonthsLost: z.number().int().nonnegative(),
         addons: z.array(CancellationPreviewAddonSchema)
     }),
     z.object({

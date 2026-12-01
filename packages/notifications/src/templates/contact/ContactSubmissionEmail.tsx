@@ -1,7 +1,7 @@
 import { Column, Link, Row, Section, Text } from '@react-email/components';
+import { EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
-import { EmailLayout } from '../components/layout.js';
 
 /**
  * Props for ContactSubmissionEmail template.
@@ -135,7 +135,10 @@ export function ContactSubmissionEmail({
     const typeLabel = resolveContactTypeLabel(contactType);
 
     return (
-        <EmailLayout previewText={`[Contacto] ${typeLabel} - ${fullName}`}>
+        <EmailLayout
+            variant="staff"
+            previewText={`[Contacto] ${typeLabel} - ${fullName}`}
+        >
             <Section style={styles.badgeRow}>
                 <Text style={styles.typeBadge}>{typeLabel}</Text>
             </Section>

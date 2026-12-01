@@ -1,7 +1,9 @@
 import { OwnSubscriptionsResponseSchema, PermissionEnum } from '@repo/schemas';
+import { readOwnPlanState } from '@repo/service-core';
 import { getActorFromContext } from '../../utils/actor';
+import { getClock } from '../../utils/clock';
 import { createProtectedRoute } from '../../utils/route-factory';
-import { readOwnDeferredCourtesies, readOwnSubscriptions } from './read-own-subscriptions';
+import { readOwnDeclinedSignups } from './read-own-declined-signups';
 
 /** List only the authenticated owner's cancellable principal subscriptions. */
 export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
@@ -15,23 +17,45 @@ export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
     responseSchema: OwnSubscriptionsResponseSchema,
     handler: async (ctx) => {
         const userId = getActorFromContext(ctx).id;
-        const [subscriptions, deferredCourtesies] = await Promise.all([
-            readOwnSubscriptions(userId),
-            readOwnDeferredCourtesies(userId)
+        // HOS-2328: the shared plan-state reader (also behind `get_my_plan`). Its
+        // `planVersionId` is for the assistant; this response does not carry it.
+        const [
+            { subscriptions, deferredCourtesies },
+            { retry: declined, expired: expiredDeclined }
+        ] = await Promise.all([
+            // HOS-2553: this page also tells about a declined charge and a checkout
+            // waiting for authorization; `get_my_plan` keeps reading the settled ones only.
+            readOwnPlanState({ userId, now: getClock().clock.now(), includeUnsettled: true }),
+            readOwnDeclinedSignups(userId)
         ]);
         return {
-            subscriptions: subscriptions.map((row) => ({
-                ...row,
-                serviceEndsAt: row.serviceEndsAt?.toISOString() ?? null,
-                graceEndsAt: row.graceEndsAt?.toISOString() ?? null,
-                createdAt: row.createdAt.toISOString(),
-                plan: row.plan,
-                nextCharge: row.nextCharge
-                    ? { ...row.nextCharge, at: row.nextCharge.at.toISOString() }
-                    : null,
-                paidAfterCancellation: row.paidAfterCancellation
+            // HOS-2553: a declined signup is told ONCE, by `declinedSignups`. That notice
+            // follows the same rule the reader applies to `CHARGE_DECLINED` rows and carries
+            // the retry (plan, billing option, declared email); a row here would repeat it
+            // with no action. The list keeps the checkout waiting for authorization.
+            subscriptions: subscriptions
+                .filter((row) => row.status !== 'CHARGE_DECLINED')
+                .map(({ planVersionId: _planVersionId, ...row }) => ({
+                    ...row,
+                    serviceEndsAt: row.serviceEndsAt?.toISOString() ?? null,
+                    graceEndsAt: row.graceEndsAt?.toISOString() ?? null,
+                    createdAt: row.createdAt.toISOString(),
+                    plan: row.plan,
+                    nextCharge: row.nextCharge
+                        ? { ...row.nextCharge, at: row.nextCharge.at.toISOString() }
+                        : null,
+                    paidAfterCancellation: row.paidAfterCancellation
+                })),
+            deferredCourtesies,
+            declinedSignups: declined.map((notice) => ({
+                ...notice,
+                declinedAt: notice.declinedAt.toISOString()
             })),
-            deferredCourtesies
+            // HOS-2193: once the retry window has passed, the page offers a fresh start.
+            expiredDeclinedSignups: expiredDeclined.map((notice) => ({
+                ...notice,
+                declinedAt: notice.declinedAt.toISOString()
+            }))
         };
     }
 });

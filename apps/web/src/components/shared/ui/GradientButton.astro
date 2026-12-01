@@ -11,7 +11,9 @@
  * - shape: pill | rounded (default pill — use 'rounded' for form submits / pricing cards)
  * - icon: pass "true" to render a trailing ArrowRightIcon
  * - as: 'a' | 'button'
- * - href, type, name, id, data, aria, class
+ * - href, target, rel, type, name, id, data, aria, class
+ * - srHint: screen-reader-only text appended after the visible label (e.g. a phone
+ *   number as the label plus ", Llamar al alojamiento" for assistive tech)
  *
  * Slots:
  * - leading: rendered before the label (e.g. icon)
@@ -23,10 +25,16 @@ import { ArrowRightIcon } from '@repo/icons';
 interface Props {
   readonly label: string;
   readonly href?: string;
+  /** Link target (anchor only), e.g. `_blank` for external destinations. */
+  readonly target?: string;
+  /** Link rel (anchor only); pair `target="_blank"` with `noopener noreferrer`. */
+  readonly rel?: string;
   readonly as?: 'a' | 'button';
   readonly variant?: 'primary' | 'accent' | 'outline-primary' | 'outline-accent';
   readonly size?: 'sm' | 'md' | 'lg';
   readonly shape?: 'pill' | 'rounded';
+  /** Use a solid accent fill without a shadow or hover lift. Defaults to false. */
+  readonly flat?: boolean;
   readonly icon?: string;
   readonly class?: string;
   readonly id?: string;
@@ -45,15 +53,23 @@ interface Props {
    * @example { busy: isLoading }
    */
   readonly aria?: Record<string, string | boolean>;
+  /**
+   * Visually-hidden text rendered right after the visible label, so the accessible
+   * name can say more than the label shows (the `aria` record cannot set `label`).
+   */
+  readonly srHint?: string;
 }
 
 const {
   label,
   href,
+  target,
+  rel,
   as: element = 'a',
   variant = 'accent',
   size = 'md',
   shape = 'pill',
+  flat = false,
   icon,
   class: extraClass,
   id,
@@ -61,6 +77,7 @@ const {
   name,
   data,
   aria,
+  srHint,
 } = Astro.props;
 
 const classes = [
@@ -68,6 +85,7 @@ const classes = [
   `btn-gradient--${variant}`,
   `btn-gradient--${size}`,
   shape === 'rounded' ? 'btn-gradient--shape-rounded' : '',
+  flat ? 'btn-gradient--flat' : '',
   extraClass ?? '',
 ]
   .filter(Boolean)
@@ -94,13 +112,14 @@ const hasTrailingSlot = Astro.slots.has('trailing');
 ---
 
 {element === 'a' ? (
-  <a href={href} id={id} class={classes} {...dataAttrs} {...ariaAttrs}>
+  <a href={href} target={target} rel={rel} id={id} class={classes} {...dataAttrs} {...ariaAttrs}>
     {hasLeadingSlot && (
       <span class="gradient-btn__icon gradient-btn__icon--leading" aria-hidden="true">
         <slot name="leading" />
       </span>
     )}
     <span class="gradient-btn__label">{label}</span>
+    {srHint && <span class="sr-only">{srHint}</span>}
     {hasTrailingSlot ? (
       <span class="gradient-btn__icon gradient-btn__icon--trailing" aria-hidden="true">
         <slot name="trailing" />
@@ -126,6 +145,7 @@ const hasTrailingSlot = Astro.slots.has('trailing');
       </span>
     )}
     <span class="gradient-btn__label">{label}</span>
+    {srHint && <span class="sr-only">{srHint}</span>}
     {hasTrailingSlot ? (
       <span class="gradient-btn__icon gradient-btn__icon--trailing" aria-hidden="true">
         <slot name="trailing" />

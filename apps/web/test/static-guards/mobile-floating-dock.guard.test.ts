@@ -41,21 +41,26 @@ const FIXED_POSITION_FILES: Readonly<Record<string, FixedPositionCategory>> = Ob
     'pages/[lang]/comer-y-salir/[slug].astro': 'comment',
     'components/post/ReadingProgressBar.module.css': 'top',
     'components/maps/MapCardsSidebar.module.css': 'overlay',
-    'components/accommodation/AiChatWidget.tsx': 'comment',
     'components/ai-search/AiSearchEntry.module.css': 'dock',
     'components/accommodation/AiChatFab.module.css': 'dock',
-    'components/ImageGallery.module.css': 'overlay',
+    'components/gallery/GalleryLightbox.module.css': 'overlay',
     'components/auth/AuthRequiredPopover.client.tsx': 'comment',
+    // The panel is fixed; its D02 price strip is in the panel's own layout.
     'components/accommodation/AiChatWidget.module.css': 'overlay',
     'components/legal/CookieConsentBanner.module.css': 'bottom-bar',
     'components/ui/ToastViewport.module.css': 'bottom-bar',
+    'components/ShareButtons.module.css': 'overlay',
+    // HOS-2413 account kit: the save bar and the toast region sit at the bottom edge.
+    'components/account/ui/StickySaveBar.module.css': 'bottom-bar',
+    'components/account/ui/Toast.module.css': 'bottom-bar',
+    'components/shared/ai-assistants/AiResetReviewPrompt.module.css': 'bottom-bar',
     'components/auth/AuthRequiredPopover.module.css': 'overlay',
     'components/presentacion/PresentationThemeToggle.astro': 'top',
     'components/shared/dock/MobileDock.astro': 'dock',
     'components/shared/navigation/MobileMenu.module.css': 'overlay',
     'components/shared/navigation/ScrollToTop.astro': 'dock',
     'components/shared/navigation/SkipToContent.astro': 'top',
-    'components/host/editor/CountryCodeCombobox.module.css': 'overlay',
+    'components/account/ui/PhoneCountryPicker.module.css': 'overlay',
     'components/sections/SearchBar.client.tsx': 'comment',
     'components/shared/ui/Dialog.module.css': 'overlay',
     'components/shared/navigation/NavigationProgress.astro': 'top',
@@ -65,6 +70,7 @@ const FIXED_POSITION_FILES: Readonly<Record<string, FixedPositionCategory>> = Ob
     'components/shared/compare/CompareUpsellPopover.client.tsx': 'comment',
     'components/shared/compare/CompareModeToggle.module.css': 'comment',
     'components/shared/favorite/collection-picker-popover.css': 'overlay',
+    'components/shared/cards/CardTooltip.astro': 'overlay',
     'components/shared/compare/CompareUpsellPopover.module.css': 'overlay',
     'components/shared/filters/filter-types/DateRangeFilter.module.css': 'overlay',
     'components/shared/filters/components/SortPopover.module.css': 'overlay',
@@ -81,8 +87,8 @@ interface DockItemSource {
 /** Every mobile dock control must mark its measured root and become static. */
 const DOCK_ITEMS: readonly DockItemSource[] = [
     {
-        component: 'components/shared/navigation/ScrollToTop.astro',
-        css: 'components/shared/navigation/ScrollToTop.astro'
+        component: 'components/listing/contact/ListingContactBar.client.tsx',
+        css: 'components/listing/contact/ListingContactBar.module.css'
     },
     {
         component: 'components/shared/filters/components/FilterDockTrigger.tsx',
@@ -110,7 +116,7 @@ const DOCK_ITEMS: readonly DockItemSource[] = [
     }
 ];
 
-const PORTAL_SLOTS = ['above', 'filters', 'map-cards', 'ai-search', 'ai-chat'] as const;
+const PORTAL_SLOTS = ['above', 'contact', 'filters', 'map-cards', 'ai-search', 'ai-chat'] as const;
 
 function read(relative: string): string {
     return fs.readFileSync(path.join(WEB_SRC, relative), 'utf8');
@@ -173,12 +179,24 @@ describe('mobile floating dock guard (TEST:1768:20)', () => {
 
         const mobileRule = extractMediaBlock(cssSource, '@media (max-width: 767px)');
         expect(mobileRule, `${css} must declare the 767px mobile rule`).not.toBe('');
-        // ScrollToTop is the one exception: its progress ring is position:absolute,
-        // so the button must be positioned (relative) or the ring anchors to the dock.
-        const expected = component.endsWith('ScrollToTop.astro') ? 'relative' : 'static';
-        expect(mobileRule, `${css} must become ${expected} inside the dock`).toMatch(
-            new RegExp(`position:\\s*${expected}\\s*;`)
+        expect(mobileRule, `${css} must become static inside the dock`).toMatch(
+            /position:\s*static\s*;/
         );
+    });
+
+    it('floats ScrollToTop above the dock instead of making it a row item (HOS-2520)', () => {
+        // Its appearance at 300px of scroll used to push the row items sideways. It
+        // lives inside the dock (so it rides the auto-hide transform) but outside the
+        // row, is not measured, and anchors to the dock instead of joining its flow.
+        const relative = 'components/shared/navigation/ScrollToTop.astro';
+        const source = read(relative);
+        expect(source, `${relative} must not be a measured dock item`).not.toMatch(
+            /<button[^>]*data-dock-item/
+        );
+        const mobileRule = extractMediaBlock(source, '@media (max-width: 767px)');
+        expect(mobileRule).toMatch(/position:\s*absolute\s*;/);
+        expect(mobileRule).toContain('var(--mobile-dock-height, 0px)');
+        expect(FIXED_POSITION_FILES[relative]).toBe('dock');
     });
 
     it('uses each required non-start DockPortal slot exactly once', () => {
@@ -202,6 +220,13 @@ describe('mobile floating dock guard (TEST:1768:20)', () => {
                 `DockPortal slot "${slot}" must appear exactly once.`
             ).toHaveLength(1);
         }
+    });
+
+    it('reserves the contact slot without requiring a portal before the listing bar ships', () => {
+        const source = read('components/shared/dock/MobileDock.astro');
+
+        expect(MOBILE_DOCK_SLOTS).toContain('contact');
+        expect(source.match(/<div\b[^>]*data-mobile-dock-slot="contact"/g)).toHaveLength(1);
     });
 
     it('keeps numeric z-index values out of dock mobile media blocks', () => {

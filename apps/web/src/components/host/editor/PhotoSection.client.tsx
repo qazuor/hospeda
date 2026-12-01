@@ -1,21 +1,26 @@
 /**
  * @file PhotoSection.client.tsx
- * @description Self-contained photo section for the accommodation editor.
+ * @description The ONE photo editor of the three listing verticals
+ * (accommodation, venue, experience — HOS-2495). Both `fotos.astro` pages
+ * render it with `{ vertical, listingId }`; every call goes through that
+ * vertical's `ListingPhotoApi` (`createListingPhotoApi`).
+ *
+ * HOS-2495: the cap is the listing's photo allowance
+ * (`GET …/{id}/photo-allowance`), the same number step 7 enforces on the
+ * server: plan + add-ons + grants, with the pre-trial DRAFT fallback. The
+ * description renders its five states (`PhotoSectionDescription`), and the
+ * tiles beyond the cap are marked "No se muestra: superás tu tope" — the public
+ * gallery hides them, reversibly, and they stay fully editable here.
  *
  * SPEC-204: Migrated from JSONB-controlled (parent-owned state) to per-operation
  * persistence against the relational `accommodation_media` endpoints. Every
  * add/remove/set-featured call hits the API immediately — no buffering in the
  * parent PATCH payload.
  *
- * HOS-1024: the gallery cap shown/enforced here is the host's EFFECTIVE plan
- * cap (`useMyEntitlements({ vertical: 'accommodation' }).limit(MAX_PHOTOS_LIMIT_KEY)`, plan + addons —
- * see `addon-limit-recalculation.service.ts`), not the flat entity ceiling
- * every host used to see regardless of plan. `ENTITY_GALLERY_CAPS.accommodation`
- * still exists and is still enforced server-side
- * (`routes/media/protected/upload-entity.ts`'s `GALLERY_LIMIT_EXCEEDED`
- * check) as a hard technical ceiling ABOVE the plan cap — this component just
- * no longer shows or gates on that number. See `photo-section-helpers.ts`'s
- * `resolveEffectiveGalleryCap` for the loading-window contract.
+ * HOS-1024: the gallery cap shown/enforced here is the owner's EFFECTIVE cap,
+ * never a flat entity ceiling. Since HOS-2495 there is no literal listing
+ * ceiling left at all (`ENTITY_GALLERY_CAPS` covers content entities only); see
+ * `photo-cap-view.ts` for the loading / none / unlimited / failed contract.
  *
  * HOS-122 added four owner-declared gaps on top of that persistence layer,
  * all UI-only (the backend already existed):
@@ -50,16 +55,31 @@
  * they lack DB ids and are display-only.
  */
 
+import { DeleteIcon } from '@repo/icons';
 import { DEFAULT_ENTITY_MAX_FILE_SIZE_MB, getMediaUrl } from '@repo/media';
-import { useEffect, useRef } from 'react';
-import { useMyEntitlements } from '@/hooks/useMyEntitlements';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { PhotoEditor } from '@/components/account/editor/PhotoEditor';
+import {
+    Alert,
+    Button,
+    MediaDropzone,
+    PhotoTile,
+    TextLink,
+    useConfirm
+} from '@/components/account/ui';
+import { createListingPhotoApi, type ListingPhotoVertical } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem, MediaImage } from '@/lib/api/types';
+import { photoRemovalConfirmRequest } from '@/lib/forms/confirm-photo-removal';
+import { sectionHelpId } from '@/lib/help/section-help-id';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { PhotoAltBadge } from './PhotoAltBadge';
 import { PhotoMetadataEditor } from './PhotoMetadataEditor.client';
 import styles from './PhotoSection.module.css';
+import { PhotoSectionDescription } from './PhotoSectionDescription.client';
+import { PhotoUploadStatus } from './PhotoUploadStatus';
 import { PublishReadyDialog } from './PublishReadyDialog.client';
-import { MAX_PHOTOS_LIMIT_KEY, resolveEffectiveGalleryCap } from './photo-section-helpers';
+import type { PhotoSectionInitialImage } from './photo-section-model';
 import { SortablePhotoGallery } from './SortablePhotoGallery.client';
 import { usePhotoAltWarningGuard } from './use-photo-alt-warning-guard';
 import { usePhotoSection } from './use-photo-section';
@@ -70,30 +90,23 @@ export { uploadEntityImage } from '@/lib/media/upload-entity';
 // Re-export types for consumers that import from this module
 export type { AccommodationMediaItem, MediaImage };
 
-/**
- * @deprecated Legacy shape kept for backwards compat; no longer emitted by the
- * parent. Photo changes are persisted per-operation — the parent PATCH no longer
- * includes media.
- */
-export interface PhotoSectionData {
-    readonly featuredImage: MediaImage | null;
-    readonly gallery: readonly MediaImage[];
-}
-
-/** Props for the self-contained PhotoSection (SPEC-204). */
+/** Props for the self-contained PhotoSection (SPEC-204, HOS-2495). */
 export interface PhotoSectionProps {
     readonly locale: SupportedLocale;
-    readonly accommodationId: string;
+    /** Which listing vertical the photos belong to (HOS-2495). */
+    readonly vertical: ListingPhotoVertical;
+    /** UUID of the listing being edited. */
+    readonly listingId: string;
     /**
      * Optional first-paint featured image (from SSR).
      * Shown until `listMedia` resolves. Lacks a DB id — cannot trigger API ops.
      */
-    readonly initialFeaturedImage?: MediaImage | null;
+    readonly initialFeaturedImage?: PhotoSectionInitialImage | null;
     /**
      * Optional first-paint gallery (from SSR).
      * Shown until `listMedia` resolves. Lack DB ids — cannot trigger API ops.
      */
-    readonly initialGallery?: readonly MediaImage[];
+    readonly initialGallery?: readonly PhotoSectionInitialImage[];
     /**
      * The half of publish readiness this section does NOT own, so the post-save
      * publish prompt can fire when the main photo was the last thing missing
@@ -131,30 +144,21 @@ export interface PhotoSectionProps {
  */
 export function PhotoSection({
     locale,
-    accommodationId,
+    vertical,
+    listingId,
     initialFeaturedImage = null,
     initialGallery = [],
     publishContext
 }: PhotoSectionProps) {
     const { t, tPlural } = createTranslations(locale);
+    const api = useMemo(() => createListingPhotoApi({ vertical }), [vertical]);
 
-    // HOS-1024: the effective cap is the host's PLAN limit (+ addons), not
-    // the flat entity ceiling. See `resolveEffectiveGalleryCap`'s JSDoc for
-    // the pending-window contract this drives below.
-    // HOS-1721: a pre-trial owner's plan grants no photo cap; on a DRAFT the
-    // cap is what the trial will grant at first publish, as the API enforces.
-    const {
-        limit: getEntitlementLimit,
-        draftLimit: getDraftLimit,
-        isLoading: isEntitlementsLoading
-    } = useMyEntitlements({
-        vertical: 'accommodation'
-    });
-    const { cap: galleryCap, isResolved: isGalleryCapResolved } = resolveEffectiveGalleryCap({
-        planLimit: getEntitlementLimit(MAX_PHOTOS_LIMIT_KEY),
-        isEntitlementsLoading,
-        draftLimit: publishContext?.isDraft ? getDraftLimit(MAX_PHOTOS_LIMIT_KEY) : 0
-    });
+    // HOS-2429 + HOS-2489: deletes are immediate, so the kit dialog asks first.
+    const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
+    const confirmRemoval = useCallback(
+        () => askConfirm(photoRemovalConfirmRequest({ t })),
+        [askConfirm, t]
+    );
 
     const {
         featuredItem,
@@ -167,6 +171,11 @@ export function PhotoSection({
         isDragOverFeatured,
         isDragOverGallery,
         isGalleryFull,
+        allowance,
+        capView,
+        overCapIds,
+        isGalleryUploadOpen,
+        isCoverUploadOpen,
         capUpsell,
         opsReady,
         mediaLoadSucceeded,
@@ -190,17 +199,18 @@ export function PhotoSection({
         handleUpdateMediaText
     } = usePhotoSection({
         locale,
-        accommodationId,
-        galleryCap,
+        api,
+        listingId,
         initialFeaturedImage,
-        initialGallery
+        initialGallery,
+        confirmRemoval
     });
 
     // HOS-1018: ask before leaving or saving while required photo alt text is
     // incomplete. The host can continue, or stay and focus the first photo.
     usePhotoAltWarningGuard({
         locale,
-        accommodationId,
+        accommodationId: listingId,
         featuredItem,
         galleryItems,
         mediaReady: mediaLoadSucceeded
@@ -247,226 +257,228 @@ export function PhotoSection({
         });
     }, [featuredItem, opsReady, publishContext, publishPrompt]);
 
-    const remainingGallerySlots = isGalleryCapResolved
-        ? Math.max(galleryCap - galleryItems.length, 0)
-        : 0;
+    const galleryCap = capView.kind === 'limited' ? capView.cap : null;
+    const remainingGallerySlots =
+        capView.kind === 'unlimited'
+            ? Number.POSITIVE_INFINITY
+            : Math.max((galleryCap ?? 0) - galleryItems.length, 0);
+    const hiddenCount = overCapIds.size;
 
     return (
-        <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>
-                {t('host.properties.editor.section.photos', 'Fotos')}
-            </h3>
-            <p
-                className={styles.sectionDescription}
-                aria-busy={!isGalleryCapResolved}
-            >
-                {isGalleryCapResolved
-                    ? tPlural('host.properties.editor.section.photosDescription', galleryCap, {
-                          cap: galleryCap
-                      })
-                    : t(
-                          'host.properties.editor.section.photosDescriptionLoading',
-                          'Cargando tu límite de fotos…'
-                      )}
-            </p>
+        <PhotoEditor
+            locale={locale}
+            uploadHint={t(
+                'host.properties.editor.photo.formats',
+                'JPG, PNG o WebP — máx. {{maxSize}}MB',
+                { maxSize: DEFAULT_ENTITY_MAX_FILE_SIZE_MB }
+            )}
+            helpId={sectionHelpId({ vertical, slug: 'fotos' })}
+            description={
+                <PhotoSectionDescription
+                    locale={locale}
+                    vertical={vertical}
+                    capView={capView}
+                    breakdown={allowance?.breakdown ?? null}
+                />
+            }
+            featured={
+                <div className={styles.slot}>
+                    <label
+                        htmlFor="featured-image-input"
+                        className={styles.slotLabel}
+                    >
+                        {t('host.properties.editor.photo.featured', 'Imagen principal')}
+                    </label>
 
-            {/* Featured Image (Portada) */}
-            <div>
-                <label
-                    htmlFor="featured-image-input"
-                    className={styles.uploadTextStrong}
-                >
-                    {t('host.properties.editor.photo.featured', 'Imagen principal')}
-                </label>
-
-                {featuredItem ? (
-                    <div className={styles.preview}>
-                        {/* HOS-637: `.previewImage` box is capped at
-                            max-width:400px / max-height:300px (see
-                            PhotoSection.module.css) — this matched the
-                            `card` preset (w_400,h_300) exactly, so it is
-                            reused verbatim instead of a bespoke `raw`
-                            transform. */}
-                        <img
+                    {featuredItem ? (
+                        // HOS-637: the `card` preset (w_400,h_300) matches the
+                        // featured tile's 4:3 frame.
+                        <PhotoTile
+                            featured
                             src={getMediaUrl(featuredItem.url, { preset: 'card' })}
                             alt={
                                 featuredItem.alt ??
                                 t('host.properties.editor.photo.featuredAlt', 'Imagen principal')
                             }
-                            className={styles.previewImage}
-                        />
-                        <div className={styles.previewActions}>
-                            <button
-                                type="button"
-                                className={styles.previewButton}
-                                onClick={handleFeaturedRemove}
-                                disabled={anyOpInFlight || !opsReady || !featuredItem.id}
-                                aria-label={t('host.properties.editor.photo.remove', 'Eliminar')}
-                            >
-                                ✕
-                            </button>
-                        </div>
-                        <PhotoMetadataEditor
-                            locale={locale}
-                            item={featuredItem}
-                            closeOnSuccessfulSave
-                            disabled={anyOpInFlight || !opsReady}
-                            toggleAriaLabel={t(
-                                'host.properties.editor.photo.editFeaturedDetailsAria',
-                                'Editar textos de la portada'
-                            )}
-                            closeAriaLabel={t(
-                                'host.properties.editor.photo.closeFeaturedDetailsAria',
-                                'Cerrar edición de textos de la portada'
-                            )}
-                            onSave={handleUpdateMediaText}
-                        />
-                    </div>
-                ) : (
-                    <button
-                        type="button"
-                        className={`${styles.uploadArea} ${anyOpInFlight ? styles.uploadAreaDisabled : ''} ${isDragOverFeatured ? styles.uploadAreaDragOver : ''}`}
-                        onClick={() => !anyOpInFlight && featuredInputRef.current?.click()}
-                        onDrop={handleFeaturedDrop}
-                        onDragOver={handleFeaturedDragOver}
-                        onDragLeave={handleFeaturedDragLeave}
-                        disabled={anyOpInFlight}
-                    >
-                        <span className={styles.uploadIcon}>📷</span>
-                        <span className={styles.uploadText}>
-                            {t(
+                            actions={
+                                <Button
+                                    variant="secondary"
+                                    size="lg"
+                                    iconOnly
+                                    onClick={handleFeaturedRemove}
+                                    disabled={anyOpInFlight || !opsReady || !featuredItem.id}
+                                    aria-label={t(
+                                        'host.properties.editor.photo.remove',
+                                        'Eliminar'
+                                    )}
+                                >
+                                    <DeleteIcon
+                                        size="sm"
+                                        aria-hidden="true"
+                                    />
+                                </Button>
+                            }
+                            badge={
+                                <PhotoAltBadge
+                                    locale={locale}
+                                    item={featuredItem}
+                                />
+                            }
+                        >
+                            <PhotoMetadataEditor
+                                locale={locale}
+                                item={featuredItem}
+                                closeOnSuccessfulSave
+                                disabled={anyOpInFlight || !opsReady}
+                                toggleAriaLabel={t(
+                                    'host.properties.editor.photo.editFeaturedDetailsAria',
+                                    'Editar textos de la portada'
+                                )}
+                                closeAriaLabel={t(
+                                    'host.properties.editor.photo.closeFeaturedDetailsAria',
+                                    'Cerrar edición de textos de la portada'
+                                )}
+                                onSave={handleUpdateMediaText}
+                            />
+                        </PhotoTile>
+                    ) : (
+                        <MediaDropzone
+                            title={t(
                                 'host.properties.editor.photo.dropOrClick',
                                 'Arrastrá una imagen o hacé clic para seleccionar'
                             )}
-                        </span>
-                        <span className={styles.uploadHint}>
-                            {t(
+                            hint={t(
                                 'host.properties.editor.photo.formats',
                                 'JPG, PNG o WebP — máx. {{maxSize}}MB',
                                 { maxSize: DEFAULT_ENTITY_MAX_FILE_SIZE_MB }
                             )}
-                        </span>
-                    </button>
-                )}
+                            isDragOver={isDragOverFeatured}
+                            disabled={anyOpInFlight || !isCoverUploadOpen}
+                            onPick={() => featuredInputRef.current?.click()}
+                            onDrop={handleFeaturedDrop}
+                            onDragOver={handleFeaturedDragOver}
+                            onDragLeave={handleFeaturedDragLeave}
+                        />
+                    )}
 
-                <input
-                    ref={featuredInputRef}
-                    id="featured-image-input"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/heic"
-                    className={styles.fileInput}
-                    onChange={handleFeaturedSelect}
-                />
-            </div>
-
-            {/* Compressing (HOS-332) — shown while a large file is being
-                resized/recompressed client-side, BEFORE anything is sent, so
-                the picker does not look stuck at 0% for a multi-second decode. */}
-            {isCompressing && (
-                <p className={styles.uploadBatchStatus}>
-                    {t('host.properties.editor.photo.processingImage', 'Optimizando imagen…')}
-                </p>
-            )}
-
-            {/* Upload Progress */}
-            {isUploading && uploadProgress !== null && (
-                <div className={styles.progressBar}>
-                    <div
-                        className={styles.progressBarFill}
-                        style={{ width: `${uploadProgress}%` }}
+                    <input
+                        ref={featuredInputRef}
+                        id="featured-image-input"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/heic"
+                        className={styles.fileInput}
+                        disabled={!isCoverUploadOpen}
+                        onChange={handleFeaturedSelect}
                     />
                 </div>
-            )}
-            {isUploading && uploadBatch && uploadBatch.total > 1 && (
-                <p className={styles.uploadBatchStatus}>
-                    {t(
-                        'host.properties.editor.photo.uploadingBatch',
-                        'Subiendo foto {{current}} de {{total}}…',
-                        { current: uploadBatch.current, total: uploadBatch.total }
+            }
+            status={
+                <>
+                    <PhotoUploadStatus
+                        locale={locale}
+                        isCompressing={isCompressing}
+                        isUploading={isUploading}
+                        progress={uploadProgress}
+                        batch={uploadBatch}
+                    />
+
+                    {error && (
+                        <Alert
+                            tone="danger"
+                            locale={locale}
+                        >
+                            {error}
+                        </Alert>
                     )}
-                </p>
-            )}
-
-            {/* Inline Error */}
-            {error && <div className={styles.error}>{error}</div>}
-
-            {/* Gallery */}
-            <div style={{ marginTop: '1.5rem' }}>
-                <label
-                    htmlFor="gallery-image-input"
-                    className={styles.uploadTextStrong}
-                    aria-busy={!isGalleryCapResolved}
-                >
-                    {isGalleryCapResolved
-                        ? t(
+                </>
+            }
+            galleryInputId="gallery-image-input"
+            galleryLabel={
+                <span aria-busy={capView.kind === 'loading'}>
+                    {galleryCap === null
+                        ? t('host.properties.editor.photo.galleryLoading', 'Galería de fotos')
+                        : t(
                               'host.properties.editor.photo.gallery',
                               'Galería de fotos (máx. {{cap}})',
                               { cap: galleryCap }
-                          )
-                        : t('host.properties.editor.photo.galleryLoading', 'Galería de fotos')}
-                </label>
-
-                {isGalleryFull && (
-                    <p className={styles.error}>
-                        {tPlural('host.properties.editor.photo.galleryCapReached', galleryCap, {
-                            cap: galleryCap
-                        })}
-                        {/* HOS-1024: sober, single-line upsell — the same copy/CTA
-                            the failed-upload toast already uses, reused here rather
-                            than re-derived. */}
-                        {capUpsell && (
-                            <>
-                                {' '}
-                                <a
-                                    href={capUpsell.action.href}
-                                    className={styles.upsellLink}
-                                >
-                                    {capUpsell.action.label}
-                                </a>
-                            </>
-                        )}
-                    </p>
-                )}
-
-                <div className={styles.gallery}>
-                    {/* HOS-2126: drag-and-drop reorder, on top of (not instead
-                        of) the per-photo move buttons. The cover above is not
-                        part of this list. */}
-                    <SortablePhotoGallery
-                        locale={locale}
-                        items={galleryItems}
-                        disabled={anyOpInFlight || !opsReady}
-                        onRemove={handleGalleryRemove}
-                        onPromote={handlePromoteToFeatured}
-                        onMoveUp={handleMoveUp}
-                        onMoveDown={handleMoveDown}
-                        onReorder={handleReorderGallery}
-                        onUpdateMetadata={handleUpdateMediaText}
-                    />
-
-                    {!isGalleryFull && (
-                        <button
-                            type="button"
-                            className={`${styles.galleryAddButton} ${isDragOverGallery ? styles.galleryDragOver : ''}`}
-                            onClick={() =>
-                                !anyOpInFlight &&
-                                isGalleryCapResolved &&
-                                galleryInputRef.current?.click()
-                            }
-                            onDrop={handleGalleryDrop}
-                            onDragOver={handleGalleryDragOver}
-                            onDragLeave={handleGalleryDragLeave}
-                            disabled={anyOpInFlight || !isGalleryCapResolved}
-                            aria-label={t(
-                                'host.properties.editor.photo.addToGallery',
-                                'Agregar fotos a la galería'
-                            )}
+                          )}
+                </span>
+            }
+            galleryNotice={
+                <>
+                    {hiddenCount > 0 && (
+                        // HOS-2495: name the cause and the two ways out (a pack,
+                        // or reordering which photos fall inside the cap).
+                        <Alert
+                            tone="warning"
+                            locale={locale}
                         >
-                            +
-                        </button>
+                            <span data-testid="photo-over-cap-summary">
+                                {tPlural('account.listingPhotos.overCapSummary', hiddenCount, {
+                                    count: hiddenCount
+                                })}
+                            </span>
+                        </Alert>
                     )}
-                </div>
-
+                    {isGalleryFull && galleryCap !== null && (
+                        // HOS-1024: sober, single-line upsell — the same copy/CTA
+                        // the failed-upload toast already uses.
+                        <Alert
+                            tone="warning"
+                            locale={locale}
+                            action={
+                                capUpsell ? (
+                                    <span className={styles.capUpsellActions}>
+                                        <TextLink href={capUpsell.action.href}>
+                                            {capUpsell.action.label}
+                                        </TextLink>
+                                        {capUpsell.secondaryAction && (
+                                            <TextLink href={capUpsell.secondaryAction.href}>
+                                                {capUpsell.secondaryAction.label}
+                                            </TextLink>
+                                        )}
+                                    </span>
+                                ) : undefined
+                            }
+                        >
+                            {tPlural('host.properties.editor.photo.galleryCapReached', galleryCap, {
+                                cap: galleryCap
+                            })}
+                        </Alert>
+                    )}
+                </>
+            }
+            gallery={
+                <SortablePhotoGallery
+                    locale={locale}
+                    items={galleryItems}
+                    disabled={anyOpInFlight || !opsReady}
+                    onRemove={handleGalleryRemove}
+                    onPromote={handlePromoteToFeatured}
+                    onMoveUp={handleMoveUp}
+                    onMoveDown={handleMoveDown}
+                    onReorder={handleReorderGallery}
+                    onUpdateMetadata={handleUpdateMediaText}
+                    overCapIds={overCapIds}
+                />
+            }
+            galleryPicker={
+                isGalleryFull
+                    ? undefined
+                    : {
+                          title: t(
+                              'host.properties.editor.photo.addToGallery',
+                              'Agregar fotos a la galería'
+                          ),
+                          isDragOver: isDragOverGallery,
+                          disabled: anyOpInFlight || !isGalleryUploadOpen,
+                          onPick: () => galleryInputRef.current?.click(),
+                          onDrop: handleGalleryDrop,
+                          onDragOver: handleGalleryDragOver,
+                          onDragLeave: handleGalleryDragLeave
+                      }
+            }
+            galleryInput={
                 <input
                     ref={galleryInputRef}
                     id="gallery-image-input"
@@ -474,19 +486,20 @@ export function PhotoSection({
                     accept="image/jpeg,image/png,image/webp,image/heic"
                     multiple={remainingGallerySlots > 1}
                     className={styles.fileInput}
-                    disabled={!isGalleryCapResolved || isGalleryFull}
+                    disabled={!isGalleryUploadOpen || isGalleryFull}
                     onChange={handleGallerySelect}
                 />
-            </div>
-
+            }
+        >
+            {confirmDialog}
             <PublishReadyDialog
                 isOpen={publishPrompt.isOpen}
                 onClose={publishPrompt.close}
                 locale={locale}
-                accommodationId={accommodationId}
+                accommodationId={listingId}
                 startsTrial={publishPrompt.startsTrial}
                 trialDays={publishContext?.trialDays ?? 0}
             />
-        </div>
+        </PhotoEditor>
     );
 }

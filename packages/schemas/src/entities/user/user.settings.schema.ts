@@ -104,6 +104,19 @@ export const UserSettingsSchema = z.object({
      */
     languageAdmin: LanguageEnumSchema.default('es').optional(),
 
+    /**
+     * When the user last reset their password through the forgot-password flow
+     * while they had AI assistants connected (HOS-2184), as an ISO-8601
+     * string. It is the "ask on next login" marker: the web asks once whether
+     * to also disconnect the assistants connected before this instant, and the
+     * answer sets it back to `null`.
+     *
+     * Written only by the server (the reset hook and the ai-connections
+     * routes). It is deliberately absent from the web and admin PATCH schemas,
+     * which are `.strict()`, so a client cannot forge or clear it.
+     */
+    aiConnectionsPasswordResetAt: z.string().datetime().nullable().optional(),
+
     /** Notification channel preferences. Optional so that legacy stored JSONB without this key still parses (BETA-36). */
     notifications: UserNotificationsSchema.optional(),
 
@@ -143,6 +156,13 @@ export const UserSettingsSchema = z.object({
      * migration needed.
      */
     aiQuestionsDigest: z.boolean().optional(),
+
+    /**
+     * Whether a VIP tourist receives the weekly email of the new promotions
+     * (HOS-2589 M-3). Opt-out, like `aiQuestionsDigest`: absent reads as "send",
+     * so the digest cron compares against `false` explicitly. JSONB, no migration.
+     */
+    vipPromotionsDigest: z.boolean().optional(),
 
     /**
      * Onboarding progress namespace. Shared by SPEC-174 (welcome tour) and

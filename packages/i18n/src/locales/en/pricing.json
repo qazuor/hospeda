@@ -1,4 +1,43 @@
 {
+    "noCost": "No cost",
+    "planStatus": {
+        "current": "Your current plan",
+        "named": "Your current plan: {{plan}}",
+        "manage": "Manage my plan",
+        "upgrade": "Upgrade to {{plan}}",
+        "offer": "{{free}} or {{paid}} from {{price}}",
+        "compare": "Compare {{free}} and {{paid}}",
+        "granted": "Granted plan, no expiry"
+    },
+    "hub": {
+        "title": "Hospeda plans",
+        "tagline": "Your place on Hospeda",
+        "heading": "A plan for every way to join",
+        "description": "Explore the options for travelling, hosting guests, offering experiences or promoting your business.",
+        "cardsHeading": "Find the plans for you",
+        "cards": {
+            "tourist": {
+                "title": "Travellers",
+                "description": "Discover destinations, save your favourite places and connect with hosts.",
+                "cta": "Explore traveller plans"
+            },
+            "host": {
+                "title": "Hosts",
+                "description": "Showcase your accommodation and connect with travellers looking for their next stay.",
+                "cta": "Explore host plans"
+            },
+            "experience": {
+                "title": "Experiences",
+                "description": "Share your activities and outings with people exploring the region.",
+                "cta": "Explore experience plans"
+            },
+            "venue": {
+                "title": "Businesses",
+                "description": "Help visitors discover your business and what makes it special.",
+                "cta": "Explore business plans"
+            }
+        }
+    },
     "cta": "Get started",
     "free": "Free",
     "recommended": "Recommended",
@@ -39,7 +78,10 @@
     "baseHighlightText": "Everything essential to begin, no commitment.",
     "group": {
         "tourist": "All tourist features",
-        "touristVip": "Includes every Tourist VIP benefit",
+        "touristVip": "Includes every traveler benefit",
+        "touristPlan": "Includes every {{plan}} benefit",
+        "inheritedTravelerHeading": "Your plan also includes {{plan}}",
+        "inheritedTravelerBody": "Access the traveler benefits included in your plan without paying for a second subscription.",
         "ai": "AI suite: text, translation, import and chat"
     },
     "features": {
@@ -67,7 +109,7 @@
         "tagline": "Plans and pricing",
         "heading": "A plan for every audience",
         "subtitle": "There are four ways to join Hospeda. Pick yours and see what each one includes.",
-        "cardsHeading": "Choose your audience",
+        "cardsHeading": "Do you want to travel or publish a listing?",
         "highlightsLabel": "What you get",
         "from": "From {{price}}",
         "trial_one": "{{count}} day free trial",
@@ -89,7 +131,7 @@
                 "cta": "See traveller plans",
                 "highlights": {
                     "item1": "Save favourites and organise them into travel collections.",
-                    "item2": "Get price alerts and unlock exclusive deals.",
+                    "item2": "Discover destinations and plan your getaways.",
                     "item3": "Compare places to stay and write your own reviews."
                 }
             },
@@ -100,7 +142,7 @@
                 "highlights": {
                     "item1": "A listing with photos, opening hours, contact details and what you offer.",
                     "item2": "Show up in the Food & nightlife guide tourists browse.",
-                    "item3": "A fixed monthly price, with no commission per enquiry or booking."
+                    "item3": "Pay your plan (monthly or annual) and that's it: your customers' inquiries add no charges."
                 }
             },
             "experience": {
@@ -110,7 +152,7 @@
                 "highlights": {
                     "item1": "Publish tours, outings and activities with photos and schedules.",
                     "item2": "Appear among the experiences travellers look for in the Litoral.",
-                    "item3": "One fixed monthly amount: no booking charges you a separate commission."
+                    "item3": "A monthly or annual plan, with no commission for each person who contacts you."
                 }
             }
         }
@@ -149,6 +191,8 @@
         "hero": {
             "tagline": "For travellers",
             "title": "The whole Litoral, in one place",
+            "titleMain": "The whole Litoral, in one",
+            "titleAccent": "place",
             "desc": "Find where to sleep, where to eat and what to do along the Río Uruguay coast. Save what you like and talk straight to your host."
         },
         "steps": {

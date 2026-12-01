@@ -9,6 +9,7 @@ import { DestinationIdSchema, UserIdSchema } from '../../common/id.schema.js';
 import { ListingIdentityFields } from '../../common/listing-identity.schema.js';
 import { BaseMediaFields, BaseVideosFields } from '../../common/media.schema.js';
 import { OpeningHoursFields } from '../../common/opening-hours.schema.js';
+import { PostalAddressSchema } from '../../common/postal-address.schema.js';
 import { BaseReviewFields } from '../../common/review.schema.js';
 import { BaseSeoFields } from '../../common/seo.schema.js';
 import { SocialNetworkFields } from '../../common/social.schema.js';
@@ -16,7 +17,8 @@ import { TagsFields } from '../../common/tags.schema.js';
 import {
     PriceRangeEnumSchema,
     VenueEntryKindEnumSchema,
-    VenueTypeEnumSchema
+    VenueTypeEnumSchema,
+    VenueWhatsappVisibilityEnumSchema
 } from '../../enums/index.js';
 import { PublicationStatusEnumSchema } from '../../enums/publication-status.schema.js';
 import { VenueFaqSchema } from './subtypes/venue.faq.schema.js';
@@ -47,8 +49,11 @@ const VenueRatingSchema = z
  * page, not in the description. The 200-character ceiling is a product call
  * (HOS-1846 orchestration note), not a database constraint — the column is
  * plain JSONB.
+ *
+ * Exported (HOS-2658) so the single translation writer gates every
+ * `entryNoteI18n` write with the same per-locale ceiling.
  */
-const VenueNightNoteSchema = I18nTextSchema.extend({
+export const VenueEntryNoteI18nSchema = I18nTextSchema.extend({
     es: z.string().max(200, { message: 'zodError.venue.entryNote.tooLong' }),
     en: z.string().max(200, { message: 'zodError.venue.entryNote.tooLong' }),
     pt: z.string().max(200, { message: 'zodError.venue.entryNote.tooLong' })
@@ -101,8 +106,15 @@ export const VenueSchema = z.object({
      */
     entryKind: VenueEntryKindEnumSchema.nullish(),
 
+    /**
+     * Who may see the WhatsApp button (HOS-2256 section 7.8). Nullish: `null`
+     * is "the owner has not decided" and reads as hidden, the behaviour of
+     * every listing before this setting existed.
+     */
+    whatsappVisibility: VenueWhatsappVisibilityEnumSchema.nullish(),
+
     /** Short localized note about the entry (e.g. "free until 1am"). */
-    entryNoteI18n: VenueNightNoteSchema.nullish(),
+    entryNoteI18n: VenueEntryNoteI18nSchema.nullish(),
 
     /**
      * Cover-charge floor in cents. Only valid while {@link entryKind} is
@@ -162,6 +174,15 @@ export const VenueSchema = z.object({
      * every access projection — it is operational, not content.
      */
     menuFilePublicId: z.string().nullish(),
+
+    /**
+     * Structured postal address of the venue (HOS-2189): street, number,
+     * floor, apartment and coordinates, the same shape as an accommodation's
+     * `location`. City, neighborhood and department are derived from
+     * `destinationId`, never stored here. Nullish: a fresh listing has no
+     * address until the owner or an admin fills it.
+     */
+    location: PostalAddressSchema.nullish(),
 
     // Linked destination and owner
     destinationId: DestinationIdSchema,

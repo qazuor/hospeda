@@ -1,71 +1,13 @@
 {
     "title": "Beneficios",
-    "description": "Descubre todos los beneficios de usar Hospeda para tus viajes. Ofertas exclusivas, alertas de precio y soporte por WhatsApp, mail y teléfono en horario de oficina.",
+    "description": "Descubre todos los beneficios de usar Hospeda para tus viajes. Ofertas exclusivas, alertas de precio y soporte por WhatsApp o email, con respuesta en un par de horas, en los planes que lo incluyen.",
     "heading": "Beneficios Exclusivos",
     "subheading": "Disfruta de ventajas únicas al elegir Hospeda para tus viajes",
     "benefits": {
-        "bestPrices": {
-            "title": "Mejores Precios",
-            "description": "Garantizamos los mejores precios del mercado. Si encuentras una tarifa más baja, igualamos el precio y te damos un 5% adicional de descuento."
-        },
         "support247": {
             "title": "Soporte cuando lo necesitás",
-            "description": "Nuestro equipo de soporte te ayuda por WhatsApp, mail y teléfono en horario de oficina con cualquier consulta durante tu viaje."
-        },
-        "freeCancellation": {
-            "title": "Cancelación Gratuita",
-            "description": "Cancela tu reserva sin costo hasta 24 horas antes de tu llegada. Cambios de planes no son problema con nuestra política flexible."
-        },
-        "pointsProgram": {
-            "title": "Programa de Puntos",
-            "description": "Gana puntos con cada reserva y canjéalos por descuentos en futuras estadías. Mientras más viajes, más ahorras."
-        },
-        "exclusiveOffers": {
-            "title": "Ofertas Exclusivas",
-            "description": "Accede a ofertas especiales y descuentos exclusivos para miembros. Sé el primero en conocer las mejores promociones."
-        },
-        "verifiedAccommodations": {
-            "title": "Verificación Garantizada",
-            "description": "Todos nuestros alojamientos pasan por un riguroso proceso de verificación para garantizar calidad y seguridad en tu estadía."
+            "description": "Soporte por WhatsApp o email, con respuesta en un par de horas, en los planes que lo incluyen. En el resto, te respondemos lo antes posible."
         }
-    },
-    "membership": {
-        "title": "Niveles de Membresía",
-        "bronze": {
-            "title": "Bronce",
-            "subtitle": "Gratis",
-            "features": {
-                "basicSupport": "Soporte básico",
-                "freeCancellation": "Cancelación gratuita",
-                "points": "1 punto por $1 gastado"
-            }
-        },
-        "silver": {
-            "title": "Plata",
-            "subtitle": "5+ reservas",
-            "features": {
-                "allBronze": "Todo lo de Bronce",
-                "prioritySupport": "Soporte prioritario",
-                "points": "1.5 puntos por $1 gastado",
-                "discount": "5% descuento adicional"
-            }
-        },
-        "gold": {
-            "title": "Oro",
-            "subtitle": "15+ reservas",
-            "features": {
-                "allSilver": "Todo lo de Plata",
-                "vipSupport": "Soporte VIP prioritario",
-                "points": "2 puntos por $1 gastado",
-                "discount": "10% descuento adicional",
-                "exclusiveAccess": "Acceso a ofertas exclusivas"
-            }
-        }
-    },
-    "cta": {
-        "title": "¿Listo para empezar a disfrutar estos beneficios?",
-        "description": "Regístrate hoy y comienza a acumular puntos con tu primera reserva.",
-        "button": "Hacer mi primera reserva"
     },
     "page": {
         "title": "Beneficios",
@@ -87,12 +29,12 @@
             "desc": "Desde cabañas junto al río hasta hoteles en el centro. Encontrá el alojamiento perfecto para tu viaje."
         },
         "2": {
-            "title": "Precios transparentes",
-            "desc": "Sin costos ocultos ni sorpresas. Sabés exactamente cuánto pagás antes de reservar."
+            "title": "Sin costos ocultos",
+            "desc": "Buscar, comparar y consultar en Hospeda no tiene costo. El precio de la estadía lo acordás con el prestador."
         },
         "3": {
-            "title": "Reseñas verificadas",
-            "desc": "Opiniones reales de viajeros que ya se hospedaron. Elegí con confianza."
+            "title": "Reseñas moderadas",
+            "desc": "Leé opiniones de otros viajeros antes de elegir. Cada reseña pasa por moderación antes de publicarse."
         },
         "4": {
             "title": "Información local",
@@ -117,7 +59,7 @@
         },
         "3": {
             "title": "Sin comisiones ocultas",
-            "desc": "Planes transparentes con precios fijos. Sabés exactamente cuánto pagás."
+            "desc": "Pagás tu plan (mensual o anual) y listo. Sin comisión por consulta."
         },
         "4": {
             "title": "Estadísticas detalladas",
@@ -125,53 +67,7 @@
         },
         "5": {
             "title": "Soporte real, no un bot",
-            "desc": "Equipo de soporte por WhatsApp, mail y teléfono en horario de oficina para ayudarte con cualquier consulta."
-        }
-    },
-    "tourists": {
-        "heading": "Beneficios para Turistas",
-        "wideSelection": {
-            "title": "Amplia Selección Verificada",
-            "description": "Accede a una variedad de alojamientos verificados y de calidad en Concepción del Uruguay y la región del Litoral argentino."
-        },
-        "secureBooking": {
-            "title": "Reservas y Pagos Seguros",
-            "description": "Sistema de reservas confiable con pagos seguros a través de MercadoPago. Tu información está protegida en todo momento."
-        },
-        "authenticExperiences": {
-            "title": "Experiencias Locales Auténticas",
-            "description": "Descubre alojamientos que reflejan la cultura y hospitalidad local. Vive experiencias genuinas en cada estadía."
-        },
-        "realReviews": {
-            "title": "Reseñas Reales de Viajeros",
-            "description": "Lee opiniones auténticas de otros viajeros. Toma decisiones informadas basadas en experiencias reales."
-        },
-        "customerSupport": {
-            "title": "Soporte al Cliente",
-            "description": "Equipo de soporte para ayudarte antes, durante y después de tu estadía. Estamos aquí para ti."
-        }
-    },
-    "owners": {
-        "heading": "Beneficios para Propietarios",
-        "increasedVisibility": {
-            "title": "Mayor Visibilidad",
-            "description": "Alcanza a miles de viajeros que buscan alojamientos en la región. Aumenta tus reservas con nuestra plataforma optimizada."
-        },
-        "easyManagement": {
-            "title": "Gestión Fácil de Propiedades",
-            "description": "Panel de administración intuitivo para gestionar reservas, disponibilidad, precios y comunicación con huéspedes."
-        },
-        "securePayments": {
-            "title": "Pagos Seguros vía MercadoPago",
-            "description": "Recibe pagos de forma segura y confiable. Integración directa con MercadoPago para transacciones protegidas."
-        },
-        "analytics": {
-            "title": "Análisis e Informes",
-            "description": "Accede a métricas detalladas sobre tus reservas, ocupación y rendimiento. Toma decisiones basadas en datos."
-        },
-        "growingCommunity": {
-            "title": "Comunidad en Crecimiento",
-            "description": "Forma parte de una red en expansión de propietarios y viajeros. Participa en eventos y capacitaciones exclusivas."
+            "desc": "Soporte por WhatsApp o email, con respuesta en un par de horas, en los planes que lo incluyen. En el resto, te respondemos lo antes posible."
         }
     },
     "plans": {

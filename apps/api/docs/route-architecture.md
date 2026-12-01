@@ -21,6 +21,8 @@ All entity routes are split across three URL prefixes. Each tier enforces its ow
 | Protected | `/api/v1/protected/<entity>` | User session required | CRUD on own resources |
 | Admin | `/api/v1/admin/<entity>` | Admin-access permission + `PermissionEnum` | Full CRUD, all resources |
 
+Owner addon routes use the protected tier: `GET /api/v1/protected/billing/addons/instances` lists the actor's live recurring instances (optionally filtered by `listingId`), and `POST /api/v1/protected/billing/addons/instances/{instanceId}/withdrawal` cancels one owned instance. Neither route declares a separate permission; ownership is enforced by the read predicate and the A5 service.
+
 ### How Authorization Is Enforced
 
 Authorization is applied per-route via the factory functions. Each factory injects a pre-configured middleware into the route's middleware chain before the handler executes.
@@ -506,7 +508,7 @@ app.route('/api/v1/admin/<entity>s',      adminEntityRoutes);
 
 ## View Tracking Routes (SPEC-159)
 
-View tracking uses a non-standard layout: one public write endpoint and three protected
+View tracking uses a non-standard layout: one public write endpoint and four protected
 read endpoints, all under the `views` path. There is no admin tier.
 
 ### Public capture
@@ -519,6 +521,18 @@ Request body: `{ entityType: 'ACCOMMODATION' | 'POST' | 'EVENT', entityId: uuid 
 `visitorHash` is computed **server-side** (daily-salted SHA-256 of truncated IP + UA); raw IPs
 are never stored. See the privacy note in `docs/guides/view-tracking-privacy.md`.
 
+### Interaction capture (HOS-2256)
+
+| Method | Path | Auth | Notes |
+|--------|------|------|-------|
+| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
+
+Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid }`. `eventId` is required
+for `TICKET_CLICK` / `EVENT_IMPRESSION` and forbidden for the rest. A listing that does not exist or
+is not published, an `eventId` of another listing, the owner's own tap and a DB error all answer
+202 without inserting (no existence oracle). The visitor hash never uses the user id.
+Rows live in `entity_interactions`, never in `entity_views`.
+
 ### Protected reads
 
 | Method | Path | Permission | Response |
@@ -526,9 +540,95 @@ are never stored. See the privacy note in `docs/guides/view-tracking-privacy.md`
 | `GET` | `/api/v1/protected/views/accommodations/me?window=7d\|30d` | `ACCOMMODATION_VIEW_OWN` | `[{ entityId, unique, total }]` scoped to the actor's own accommodations only |
 | `GET` | `/api/v1/protected/views/posts?window=7d\|30d` | `POST_VIEW_ALL` | `[{ entityId, unique, total }]` for requested post ids |
 | `GET` | `/api/v1/protected/views/events?window=7d\|30d` | `EVENT_VIEW_ALL` | `[{ entityId, unique, total }]` for requested event ids |
+| `GET` | `/api/v1/protected/views/:entityType/:entityId/traffic-stats?window=7d\|30d\|90d` | See below | Umami-backed traffic stats for one owned listing (see below) |
 
-All three read routes are cached by the global cache middleware. Unique-visitor counts are **approximate** (cookieless
+The three view-count reads above are cached by the global cache middleware. Unique-visitor counts are **approximate** (cookieless
 dedup — see privacy note). The `window` query param is required (`7d` or `30d`).
+
+### Traffic stats (HOS-2119)
+
+`GET /api/v1/protected/views/:entityType/:entityId/traffic-stats?window=7d|30d|90d` returns referrers, countries, devices and,
+for accommodations only, the contact funnel. Source: `apps/api/src/routes/views/protected/traffic-stats.ts`.
+
+- **Entity types:** `ACCOMMODATION`, `VENUE`, `EXPERIENCE`, `PARTNER`.
+- **Authorization (in order):**
+  1. Authentication (401) and a guest guard.
+  2. ACCOMMODATION only: `ACCOMMODATION_VIEW_OWN`, checked BEFORE input validation. Venue and experience have no such permission.
+  3. VENUE, EXPERIENCE and ACCOMMODATION: the `view_basic_stats` entitlement for the listing's vertical, then ownership via `findIdsByOwnerId`.
+  4. PARTNER: ownership only (`partner.ownerUserId`), with no permission and no entitlement. Revoked partners are still served, mirroring `GET /protected/partners/mine/stats`.
+- **404:** a foreign, soft-deleted or nonexistent listing or partner gets the identical 404.
+- **Umami failure, timeout or missing config:** 200 with `available: false` and empty arrays. Umami is never surfaced as an error.
+- **Response fields:** `window`, `available`, `referrers` (includes the computed `(direct)` and `(internal)` rows), `countries`, `devices`, and `contactFunnel` (accommodations only, `null` otherwise).
+- **Cache:** responses are cached for 1 hour.
+
+---
+
+## Listing Translation Routes (HOS-2658)
+
+One route shape, mounted on the protected tier of each listing vertical (`accommodations`,
+`venues`, `experiences`). Built once in `src/routes/listing-translations/listing-translation-routes.ts`;
+each vertical names its `VerticalEnum` member literally (one-vertical guard, G2).
+
+| Method | Path | Access | What it does |
+|---|---|---|---|
+| `GET` | `/api/v1/protected/{vertical}/{id}/translations` | `READ_OWN` | The per-pair state projection: `en`/`pt` value and state (`auto`, `manual`, `stale`, `pending`, `noQuota`, `noEntitlement`, `noSource`) of every translatable field, plus the owner's AI status. |
+| `PUT` | `/api/v1/protected/{vertical}/{id}/translations` | `EDIT` | Writes one `(field, locale)` pair by hand. It becomes MANUAL and stores the hash of the current Spanish. Never needs `ai_translate`. An empty value is a valid manual edit. |
+| `POST` | `/api/v1/protected/{vertical}/{id}/translations/ai` | `EDIT` + AI gate | Regenerates the requested locales of one field from the current Spanish. The pairs return to AUTOMATIC even when they were MANUAL. Answers 200 with the updated state. |
+
+- **Fields** are per vertical (`LISTING_TRANSLATION_FIELDS` in `@repo/schemas`): `name`,
+  `summary`, `description`, `richDescription`, plus `entryNote` on venues only.
+- **`richDescription`** is premium: a write naming it demands `can_use_rich_description`
+  through `listingAccess.capabilities` (403 `ENTITLEMENT_REQUIRED`), and the GET omits the
+  field when the plan lacks the key.
+- **Errors**: 401 without a session; 400 `VALIDATION_ERROR` for a non-UUID id, `locale: 'es'`,
+  a field outside the vertical's list or a value over the field max; 404 for a listing of
+  somebody else (never 403); on the AI route, 403 `ENTITLEMENT_REQUIRED`
+  (`details.entitlementKey = 'ai_translate'`), 403 `LIMIT_REACHED`
+  (`details = { limitKey, currentCount, maxAllowed }`, plus one `quota_exceeded` `ai_usage`
+  row), 400 `VALIDATION_ERROR` with `details.reason = 'NO_SOURCE_TEXT'` (also the top-level
+  `error.reason`; public with debug errors off, see `error-contract.md`) when the
+  Spanish is empty, and 502 `PROVIDER_ERROR` when every provider call failed.
+- **Metering**: the AI route and the on-save run bill the listing OWNER on the listing's
+  vertical (`ai_usage.user_id = ownerId`, feature `translate`).
+- The owner PATCH routes no longer accept `*I18n` translation keys (AC-22); translations
+  change only through these routes or the on-save run.
+- The legacy `POST /api/v1/protected/ai/translate` now answers the gate's 403
+  (`ENTITLEMENT_REQUIRED` / `LIMIT_REACHED`) instead of a 500 (AC-32), and the admin
+  `POST /api/v1/admin/ai/translate` and `/override` accept `venue` and `experience`.
+
+## AI Quota Balance Route and Period (HOS-2674)
+
+| Method | Path | Access | What it does |
+|---|---|---|---|
+| `GET` | `/api/v1/protected/users/me/ai-usage?scope=tourist\|owner` | session, `READ_OWN` | The current user's monthly AI quota balances and when they renew. Never cached (`Cache-Control: private, no-store`). |
+
+- **`scope=tourist`** returns `tourist.chat` (ONE balance across `chat`, `chat_venue` and
+  `chat_experience`, keyed by consumer, against `max_ai_chat_consumer_per_month`) and
+  `tourist.search` (`search`, keyed by user, against `max_ai_search_per_month`).
+- **`scope=owner`** returns `owner[]`: one `{ vertical, limitKey, balance }` per vertical
+  (`accommodation`, `venue`, `experience`) where the user holds `ai_chat`. A vertical
+  without the entitlement is absent from the array.
+- **Balance shape** (`AiQuotaBalanceSchema`): `{ kind: 'unlimited', used }` or
+  `{ kind: 'metered', used, limit, remaining }` with `remaining = max(0, limit - used)`, so
+  `used > limit` (the transition month after the unified balance) never yields a negative.
+- **Same source as the gates.** `readAiQuotaBalances` (`src/services/ai-quota-balance.ts`)
+  calls `getMonthlyCallCount`, the effective-set limit read and `TOURIST_CHAT_QUOTA_FEATURES`
+  that `chat.ts` uses, so the counter says `remaining 0` exactly when the gate refuses (a
+  real-DB test pins it). The owner gate stays per vertical and runs BEFORE the tourist gate:
+  an owner refusal never touches the tourist balance.
+- **Errors**: 401 without a session or for a guest actor; 400 `VALIDATION_ERROR` for a
+  missing or unknown `scope`; 500 `INTERNAL_ERROR` without echoing the cause. There is no 404:
+  the resource is always "me".
+- **The period is the Argentina calendar month** for EVERY monthly AI window (tourist and
+  owner quotas, the operator cost ceiling, admin usage reports): `getQuotaMonthRange` in
+  `@repo/ai-core`, `America/Argentina/Buenos_Aires` (fixed UTC-3), resetting on the 1st at
+  00:00 local (03:00Z). `period.resetsAt` is that instant. A guard test forbids deriving a UTC
+  month in AI code (`test/guards/ai-quota-month-argentina.guard.test.ts`).
+- **Owner refusal message.** When the OWNER's quota blocks a listing chat, the pre-stream
+  `403 LIMIT_REACHED` carries `message: 'accommodations.aiChat.ownerLimitReached'` (a
+  translatable key, shared by the three verticals) with `details.limitKey` the vertical's
+  owner limit key. The tourist refusal keeps `accommodations.aiChat.consumerLimitReached`,
+  now with the unified `currentCount`.
 
 ---
 
@@ -565,6 +665,7 @@ Reviews have their own admin sub-router mounted at
 | `PUT` | `/api/v1/protected/venues/{id}/faqs/{faqId}` | `VENUE_EDIT_OWN` | Update existing FAQ |
 | `DELETE` | `/api/v1/protected/venues/{id}/faqs/{faqId}` | Auth only | Removal always allowed |
 | `PUT` | `/api/v1/protected/venues/{id}/faqs/reorder` | `VENUE_EDIT_OWN` | Bulk displayOrder update |
+| `GET` | `/api/v1/protected/venues/{id}/photo-allowance` | none (`listingAccess` READ_OWN: ownership is the gate) | HOS-2495: the photo cap step 7 enforces (`ListingPhotoAllowanceSchema`): `LIMITED` / `UNLIMITED` / `NONE` with `used`, `hiddenCount`, `coverAllowed` and a `breakdown` that adds up to the cap or is `null`. An owner without coverage gets `status: 'NONE'`, never a 403; a foreign listing answers **404**. The shared web photo editor reads it. |
 | `POST` | `/api/v1/protected/venues/{venueId}/reviews` | Auth only | Review starts in PENDING state; one per user per listing enforced |
 
 ### Admin tier
@@ -633,6 +734,7 @@ Reviews have their own admin sub-router mounted at
 | `PUT` | `/api/v1/protected/experiences/{id}/faqs/{faqId}` | `EXPERIENCE_EDIT_OWN` | Update existing FAQ |
 | `DELETE` | `/api/v1/protected/experiences/{id}/faqs/{faqId}` | Auth only | Removal always allowed |
 | `PUT` | `/api/v1/protected/experiences/{id}/faqs/reorder` | `EXPERIENCE_EDIT_OWN` | Bulk displayOrder update |
+| `GET` | `/api/v1/protected/experiences/{id}/photo-allowance` | none (`listingAccess` READ_OWN: ownership is the gate) | HOS-2495: the photo cap step 7 enforces (`ListingPhotoAllowanceSchema`): `LIMITED` / `UNLIMITED` / `NONE` with `used`, `hiddenCount`, `coverAllowed` and a `breakdown` that adds up to the cap or is `null`. An owner without coverage gets `status: 'NONE'`, never a 403; a foreign listing answers **404**. The shared web photo editor reads it. |
 | `POST` | `/api/v1/protected/experiences/{experienceId}/reviews` | Auth only | Review starts in PENDING state; one per user per listing enforced |
 
 ### Admin tier
@@ -693,6 +795,95 @@ else's answers the same **404** as one that does not exist (HOS-600).
 | `POST` | `/api/v1/protected/experiences/` | none (authenticated session) | Same, for `EXPERIENCE_OWNER`. The CHECKED owner-create schema also enforces the pricing rule (400). |
 | `POST` | `/api/v1/protected/venues/{id}/purge` | none (`listingAccess` DELETE: ownership is the gate) | PB12: the owner deletes one of their own listings; it moves to `PURGED` and its content is erased for good. A foreign listing answers **404**. Replaced the retired `DELETE /{id}` draft delete (HOS-1477, AC:V6:25). |
 | `POST` | `/api/v1/protected/experiences/{id}/purge` | none (`listingAccess` DELETE: ownership is the gate) | Same, for experiences. |
+
+---
+
+## Provider Trade Category Catalog Routes (HOS-919)
+
+A provider holds 1..10 categories from an editable two-level catalog (group, then
+category) instead of one enum value. The link is the `r_host_trade_category` join,
+and the write surface is `categoryIds` on the host-trade create/update schemas
+(admin only; the owner schema forbids it).
+
+| Tier | Method | Path | `requiredPermissions` | Notes |
+|------|--------|------|-----------------------|-------|
+| Public | `GET` | `/api/v1/public/host-trade-categories` | none | Active groups with their active categories, ordered by group weight, category weight and name. One query. Feeds the anonymous alliance form and the directory filter. |
+| Admin | `GET`, `POST` | `/api/v1/admin/host-trade-category-groups` | `HOST_TRADE_CATEGORY_VIEW` / `_CREATE` | Groups. `slug` is immutable after creation and stays reserved after a soft delete. |
+| Admin | `GET`, `PATCH`, `DELETE` | `/api/v1/admin/host-trade-category-groups/{id}` | `_VIEW` / `_UPDATE` / `_DELETE` | |
+| Admin | `POST` | `/api/v1/admin/host-trade-category-groups/{id}/restore` | `_RESTORE` | |
+| Admin | `GET`, `POST` | `/api/v1/admin/host-trade-categories` | `_VIEW` / `_CREATE` | Categories. Search spans slug, per-locale names and per-locale keywords. |
+| Admin | `GET`, `PATCH`, `DELETE` | `/api/v1/admin/host-trade-categories/{id}` | `_VIEW` / `_UPDATE` / `_DELETE` | |
+| Admin | `POST` | `/api/v1/admin/host-trade-categories/{id}/restore` | `_RESTORE` | |
+
+Rules worth knowing before touching them:
+
+- **`CATEGORY_IN_USE` is a 409.** Soft-deleting a category that at least one
+  NON-deleted provider still links is refused, and so is soft-deleting a group that
+  still has non-deleted categories. Deactivating (`lifecycleState: INACTIVE`) is always
+  allowed and providers keep the category. The service rule is the first line; the
+  `RESTRICT` foreign keys on `r_host_trade_category.category_id` and
+  `host_trade_categories.group_id` are the backstop. See
+  [`error-contract.md`](./error-contract.md).
+- **Every catalog write purges the `host-trade-categories` cache tag**
+  (`CACHE_TAG_HOST_TRADE_CATEGORIES`, `purgeHostTradeCategoriesCache` in
+  `@repo/service-core`), because the public catalog is cached.
+- **Directory filters are any-of.** `categories` takes catalog slugs; a provider
+  holding several of them matches once, unknown slugs match nothing.
+- **Reads carry `categories`** (`id`, `slug`, `nameI18n`, `groupSlug`), hydrated with
+  one batched query per page, in catalog order. The legacy single `category` column
+  is no longer read or written.
+- The alliance lead form sends `categorySlugs`; the slugs are validated against the
+  active catalog on submit and resolved to ACTIVE categories at approval.
+- **Approving a `service_provider` lead can skip provisioning** (HOS-2339). When none
+  of the chosen categories is ACTIVE (`no-active-category`) or the lead predates the
+  typed fields (`legacy-lead-without-typed-fields`), the lead is still `approved`.
+  `POST /api/v1/admin/alliance/leads/{id}/mark-handled` then answers the lead plus an
+  optional `provisioning: { provisioned, reason?, hostTradeId? }` (absent for
+  rejections and other kinds). The dedicated retry is
+  `POST /api/v1/admin/alliance/leads/{id}/provision` (`ALLIANCE_LEAD_MANAGE`, no
+  body): idempotent, re-runs provisioning only, never sends the approval email, and
+  mints and sends a claim invite only when it newly creates the listing for a lead
+  with no applicant user. A skip is a 200 outcome, not an error; a non-provider lead
+  answers 422 `NOT_A_SERVICE_PROVIDER`, a lead that is not `approved` answers 409
+  `LEAD_NOT_APPROVED`.
+
+---
+
+## Partner Type Catalog Routes (HOS-2336)
+
+A partner's type is a row of the admin-managed `partner_types` catalog, referenced
+by `partners.type_id` (FK `RESTRICT`). Release N dual-writes the legacy
+`partners.type` enum (the value when the slug has one, `NULL` otherwise); release
+N+1 makes `type_id` NOT NULL and drops the enum.
+
+| Tier | Method | Path | `requiredPermissions` | Notes |
+|------|--------|------|-----------------------|-------|
+| Public | `GET` | `/api/v1/public/partner-types` | none | ACTIVE types ordered by weight, then Spanish name, with `nameI18n`. Feeds the partner forms. |
+| Admin | `GET`, `POST` | `/api/v1/admin/partner-types` | `PARTNER_TYPE_VIEW` / `_CREATE` | List rows carry `partnerCount`. `slug` is immutable and stays reserved after a soft delete (409 `ALREADY_EXISTS`). |
+| Admin | `GET`, `PATCH`, `DELETE` | `/api/v1/admin/partner-types/{id}` | `_VIEW` / `_UPDATE` / `_DELETE` | A body with `slug` answers 400. |
+| Admin | `POST` | `/api/v1/admin/partner-types/{id}/restore` | `_RESTORE` | |
+
+Rules worth knowing before touching them:
+
+- **`PARTNER_TYPE_IN_USE` is a 409 with a public `details.count`.** Deactivating or
+  soft-deleting a type that a non-deleted partner uses is refused. The check locks
+  the type `FOR UPDATE`; every partner write reads its type `FOR SHARE`, so the two
+  serialize.
+- **Partner writes take `typeId`.** It must be ACTIVE, unless it is the partner's
+  current type (saving other fields of a partner whose type was deactivated never
+  forces a change). Partner-application approval sends `typeId` too.
+- **Reads carry the type.** Admin reads embed `partnerType` (`id`, `slug`,
+  `nameI18n`, `lifecycleState`); public partner reads carry
+  `type: { slug, name, nameI18n } | null`. `?type=` filters take a catalog slug.
+- **Every catalog write purges the `catalog-partner-types` cache tag**
+  (`CACHE_TAG_PARTNER_TYPES`, `purgePartnerTypesCache`). The public partner page
+  carries the tag, so a rename reaches it. Admin and protected partner writes
+  and admin partner-type writes also evict the API's in-process cache for
+  `/api/v1/public/partners` (`mountPartnerCacheInvalidation`, HOS-2368), so the
+  re-render after the edge purge does not refetch a stale `type.name`.
+- Approve-and-provision of a partner alliance lead re-validates the lead's slug
+  against ACTIVE types and answers `201` with `reason: 'no-active-partner-type'`
+  when it is not.
 
 ---
 
@@ -944,6 +1135,63 @@ this branch — only the free structured pass runs. See the module doc on
 | `HOSPEDA_IMPORT_AI_MAX_CHARS` | `12000` | Char cap for AI-assisted (Strategy B) extraction; not available on the async status route's fallback. |
 
 ---
+
+## Plan retirement migration routes (HOS-1612, ACC:17)
+
+| Method | Path | `requiredPermissions` | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/plan-migrations/options` | `BILLING_MIGRATE_PLAN` | Retired sources and sellable current targets. |
+| `POST` | `/api/v1/admin/plan-migrations/preview` | `BILLING_MIGRATE_PLAN` | Customer direction, amounts, dates and exclusions. |
+| `POST` | `/api/v1/admin/plan-migrations` | `BILLING_MIGRATE_PLAN` | Launches and audits `ACC_17`. |
+| `GET` | `/api/v1/admin/plan-migrations/retired-versions` | `BILLING_MIGRATE_PLAN` | Versions nobody can buy, with their live subscriptions. |
+| `GET` | `/api/v1/admin/plan-migrations` | `BILLING_MIGRATE_PLAN` | Paginated migrations and counts by cohort status. |
+| `GET` | `/api/v1/admin/plan-migrations/{id}` | `BILLING_MIGRATE_PLAN` | Cohort detail with unresolved age. |
+| `POST` | `/api/v1/admin/plan-migrations/{id}/cancel` | `BILLING_MIGRATE_PLAN` | Cancels pending rows and audits `ACC_17` on success. |
+
+## Addon catalog editor routes (HOS-1625, ACC:20)
+
+| Method | Path | `requiredPermissions` | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/addon-catalog` | `BILLING_PUBLISH_ADDON_VERSION` | Composed catalog of addons, versions, product and live counts. |
+| `POST` | `/api/v1/admin/addon-catalog/addons` | `BILLING_PUBLISH_ADDON_VERSION` | Creates addon and first immutable version; audits `ACC_20`. |
+| `POST` | `/api/v1/admin/addon-catalog/addons/{addonId}/versions` | `BILLING_PUBLISH_ADDON_VERSION` | Appends an immutable version; audits `ACC_20`. |
+| `POST` | `/api/v1/admin/billing-addon-products` | `BILLING_PUBLISH_ADDON_VERSION` | Creates the one saleable product; audits `ACC_20`. |
+
+## Subscription admin browse routes (HOS-2081)
+
+| Method | Path | `requiredPermissions` | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/billing-subscription` | `BILLING_SUBSCRIPTION_INSPECT` | Searches by owner email/name or subscription/user id; filters by vertical and status; `page`/`pageSize` only. Audits `BILLING_READ`. |
+| `GET` | `/api/v1/admin/billing-subscription/{subscriptionId}/overview` | `BILLING_SUBSCRIPTION_INSPECT` | One subscription detail: plan and version, next charge, open pause and current courtesy. Audits `BILLING_READ`. |
+
+## AI connection routes (HOS-2184)
+
+Protected routes that let a user see and disconnect the AI assistants (OAuth clients)
+connected to the [MCP server](mcp-server.md). They act only on the caller's own
+connections and are **not** behind `HOSPEDA_MCP_ENABLED`: a user must be able to
+remove a connection while the feature is switched off.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/protected/ai-connections` | Session | Lists the caller's connections, oldest first, with connection date and an approximate last use. `name`, `uri` and `logoUri` are client-declared and untrusted. Also carries `pendingResetReview` (`{ resetAt, connectionsBeforeReset }` or `null`), see below. |
+| `DELETE` | `/api/v1/protected/ai-connections?clientId=<encoded>` | Session | Deletes the caller's consent, refresh tokens and stored access tokens for that client. 204 on success, 404 when the caller has no such connection, 400 without `clientId`. The id is a query parameter, not a path segment: CIMD client ids are URLs and a `%2F` in a path is rejected by some proxies. Audits `mcp.connection.revoked`. |
+| `POST` | `/api/v1/protected/ai-connections/reset-review` | Session | Body `{ action: 'revoke_previous' \| 'keep' }`. Answers the post-password-reset question: `revoke_previous` disconnects exactly the connections made before the reset (a client connected after it is untouched) and audits each as `mcp.connection.revoked` with `reason: PASSWORD_RESET_REVIEW`; `keep` revokes nothing. Both clear the question. 200 with `{ action, revokedClientIds }`. 409 `ALREADY_EXISTS` with `reason: NO_PENDING_RESET_REVIEW` when there is nothing to answer, which is also what a repeated call gets (nothing changes), 400 for a bad body. |
+| `GET` | `/api/v1/protected/ai-connections/activity` | Session | The caller's assistant history (HOS-2348): what their assistants did, newest first, from the shared `McpActivityService` reader with the scope forced to `own`. Query `page`, `pageSize` (≤ 20), `clientId`, `outcome`, `includeReads` (default `false`: writes only), `fromDate`, `toDate`, `locale` (`es`, `en` or `pt`; the page language the target links are built in; absent = `es`). Any other param (`userId`, `actorId`, `scope`, `limit`) is a 400. Items are strict-allowlisted: a listing name and link only while the caller still owns it. |
+| `GET` | `/api/v1/protected/ai-connections/access` | Session | Whether the AI assistant tools answer the caller (HOS-2184 T-041): `{ hasAccess, vertical? }` (`vertical` only when refused: the plans page to link to), decided by the same `resolveAiAssistantAccess` the MCP gate runs (the `ai_assistant_access` entitlement of any owner vertical; an account with no plan in any of them is not gated). 503 `SERVICE_UNAVAILABLE` when a read failed and nothing granted it, never a `false`. |
+
+- **404, never 403.** A client the caller has not connected answers 404, whether it
+  is unknown or connected only by someone else. The response never confirms that
+  the id exists.
+- **Percent-encode `clientId`.** A CIMD client id is a URL, so it must go through
+  `encodeURIComponent` in the path.
+- Disconnecting never deletes the shared `oauth_client` row. Other users may use it.
+- **Post-reset question.** Better Auth's `emailAndPassword.onPasswordReset` fires only for
+  the forgot-password reset, never for a change-password while signed in. When the user has
+  at least one connection at that moment, `lib/auth-password-reset-ai-review.ts` stores the
+  instant in `users.settings.aiConnectionsPasswordResetAt` (the existing `settings` JSONB, so
+  no migration; the key is absent from the web and admin PATCH schemas, which are strict).
+  Nothing is disconnected automatically: the web asks on the next page load and the user
+  answers. The marker never throws into the reset itself.
 
 ## Anti-Patterns
 

@@ -1,9 +1,8 @@
 import { Section, Text } from '@react-email/components';
+import { Button, EMAIL_TINTED_BOX_CLASS, EmailLayout, emailPalette } from '@repo/email';
 import type { Major } from '../../types/money.js';
-import { Button } from '../components/button.js';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
-import { EmailLayout } from '../components/layout.js';
 import { formatMajorCurrency } from '../utils/index.js';
 
 /**
@@ -53,7 +52,10 @@ export function PaymentSuccess({
                 Tu pago ha sido procesado exitosamente. Gracias por mantener tu suscripción activa.
             </Text>
 
-            <Section style={styles.receiptBox}>
+            <Section
+                className={EMAIL_TINTED_BOX_CLASS}
+                style={styles.receiptBox}
+            >
                 <InfoRow
                     label="Concepto"
                     value={planName}
@@ -71,12 +73,10 @@ export function PaymentSuccess({
             </Section>
 
             <Text style={styles.paragraph}>
-                Puedes descargar tu recibo desde tu panel de facturación.
+                Podés ver y descargar tu recibo desde la pestaña «Recibos» de tu suscripción.
             </Text>
 
-            <Section style={styles.buttonContainer}>
-                <Button href={`${baseUrl}/es/mi-cuenta/suscripcion/`}>Ver recibo</Button>
-            </Section>
+            <Button href={`${baseUrl}/es/mi-cuenta/recibos/`}>Ver recibo</Button>
 
             <Text style={styles.footerNote}>Este correo confirma el pago de tu suscripción.</Text>
         </EmailLayout>
@@ -97,14 +97,11 @@ const styles = {
         margin: '0 0 16px'
     },
     receiptBox: {
-        backgroundColor: '#f8fafc',
+        backgroundColor: emailPalette.pageBackground,
+        border: `1px solid ${emailPalette.border}`,
         borderRadius: '8px',
         padding: '24px',
         margin: '24px 0'
-    },
-    buttonContainer: {
-        margin: '32px 0',
-        textAlign: 'center' as const
     },
     footerNote: {
         color: '#64748b',

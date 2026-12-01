@@ -1,7 +1,7 @@
 import { Section, Text } from '@react-email/components';
+import { Callout, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
-import { EmailLayout } from '../components/layout.js';
 
 /**
  * Props for AdminSystemEvent email template
@@ -24,7 +24,10 @@ export function AdminSystemEvent({ recipientName, severity, eventDetails }: Admi
     const message = eventDetails.message as string | undefined;
 
     return (
-        <EmailLayout previewText={`[Admin] Evento del sistema: ${eventType}`}>
+        <EmailLayout
+            variant="staff"
+            previewText={`[Admin] Evento del sistema: ${eventType}`}
+        >
             <Section style={styles.adminHeader}>
                 <Text style={styles.adminBadge}>NOTIFICACIÓN ADMINISTRATIVA</Text>
                 <SeverityBadge severity={severity} />
@@ -57,19 +60,25 @@ export function AdminSystemEvent({ recipientName, severity, eventDetails }: Admi
             </Section>
 
             {message && (
-                <Section style={styles.messageBox}>
+                <Callout tone="warning">
                     <Text style={styles.sectionTitle}>Mensaje</Text>
                     <Text style={styles.messageText}>{message}</Text>
-                </Section>
+                </Callout>
             )}
 
             <Section style={styles.detailsBox}>
                 <Text style={styles.sectionTitle}>Detalles Completos</Text>
-                <Text style={styles.jsonBlock}>{JSON.stringify(eventDetails, null, 2)}</Text>
+                {/* Raw event dump, verbatim: exempt from the Spanish-only check (HOS-2565 7.2). */}
+                <Text
+                    style={styles.jsonBlock}
+                    data-raw-value="true"
+                >
+                    {JSON.stringify(eventDetails, null, 2)}
+                </Text>
             </Section>
 
             <Text style={styles.footerNote}>
-                Esta es una notificación automática del sistema. Revisa el panel de administración o
+                Esta es una notificación automática del sistema. Revisá el panel de administración o
                 los logs para investigar más a fondo.
             </Text>
         </EmailLayout>
@@ -186,13 +195,6 @@ const styles = {
         padding: '20px',
         margin: '16px 0'
     },
-    messageBox: {
-        backgroundColor: '#fffbeb',
-        borderRadius: '6px',
-        borderLeft: '4px solid #f59e0b',
-        padding: '20px',
-        margin: '16px 0'
-    },
     sectionTitle: {
         color: '#1e293b',
         fontSize: '14px',
@@ -202,7 +204,6 @@ const styles = {
         letterSpacing: '0.5px'
     },
     messageText: {
-        color: '#1e293b',
         fontSize: '14px',
         lineHeight: '20px',
         margin: '0'

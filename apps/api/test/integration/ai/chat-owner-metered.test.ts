@@ -105,6 +105,13 @@ const {
  * Mock @repo/ai-core — stub getMonthlyCallCount and recordAiUsage so we can
  * control their return values and spy on their call arguments.
  */
+// HOS-2674: the threshold notice (finalizer and gate refusal) counts the owner's calls
+// itself. This suite pins the GATES' count calls, so the notice is stubbed out here; it
+// has its own tests (ai-quota-threshold-*, chat-route).
+vi.mock('../../../src/services/ai-quota-threshold/ai-quota-threshold-notice', () => ({
+    enqueueOwnerAiQuotaThresholdNotice: vi.fn(async () => ({ status: 'NONE' }))
+}));
+
 vi.mock('@repo/ai-core', async () => {
     // HOS-2095: the route appends the reply-language line through the REAL
     // detector; a whole-module mock would leave it `undefined`.
@@ -292,10 +299,10 @@ vi.mock('../../../src/services/ai-chat-persistence', () => ({
 }));
 
 /**
- * Mock PostHog — suppress analytics side-effects.
+ * Mock analytics client — suppress analytics side-effects.
  */
-vi.mock('../../../src/lib/posthog', () => ({
-    getPostHogClient: vi.fn(() => ({ capture: vi.fn() }))
+vi.mock('../../../src/lib/analytics-client', () => ({
+    captureServerAnalyticsEvent: vi.fn()
 }));
 
 /**
@@ -317,6 +324,7 @@ import { createErrorHandler } from '../../../src/middlewares/response';
 import { protectedAiChatRoute } from '../../../src/routes/ai/protected/chat';
 import { persistChatTurn } from '../../../src/services/ai-chat-persistence';
 import type { AppBindings } from '../../../src/types';
+import { TOURIST_CHAT_QUOTA_FEATURES } from '../../../src/utils/listing-access/ai-quota-catalog';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -519,6 +527,97 @@ describe('TEST:V5:32 POST /api/v1/protected/ai/chat — owner-metered (SPEC-211 
             expect(countArgs[0]?.keyedBy ?? 'user').toBe('user');
             expect(countArgs[1]?.userId).toBe(TOURIST_ID);
             expect(countArgs[1]?.keyedBy).toBe('consumer');
+        });
+
+        it('AC-2.1/AC-2.3: the owner gate counts ONE vertical feature, the tourist gate sums the three', async () => {
+            // Arrange + Act
+            const res = await app.request(STREAM_PATH, {
+                method: 'POST',
+                headers: makeMockActorHeaders({ actorId: TOURIST_ID }),
+                body: JSON.stringify({
+                    accommodationId: ACCOMMODATION_ID,
+                    messages: [{ role: 'user', content: '¿Tiene cochera?' }],
+                    locale: 'es'
+                })
+            });
+            expect(res.status).toBe(200);
+            await readSseFrames(res);
+
+            // Assert
+            const countArgs = mockGetMonthlyCallCount.mock.calls.map(
+                (call) => (call as unknown[])[0] as { features: readonly string[] }
+            );
+            expect(countArgs[0]?.features).toEqual(['chat']);
+            expect(countArgs[1]?.features).toEqual(['chat', 'chat_venue', 'chat_experience']);
+            // The route must pass the shared catalog constant (the one the usage
+            // endpoint sums), not a hand-copied list: pinned from the route's own call.
+            expect(countArgs[1]?.features).toEqual([...TOURIST_CHAT_QUOTA_FEATURES]);
+        });
+
+        it('AC-5.1/AC-5.3: an exhausted owner refuses with the translatable key and never evaluates the tourist gate', async () => {
+            // Arrange: owner at 20/20. A second count call would be the tourist gate.
+            mockGetMonthlyCallCount.mockResolvedValueOnce(20);
+
+            // Act
+            const res = await app.request(STREAM_PATH, {
+                method: 'POST',
+                headers: makeMockActorHeaders({ actorId: TOURIST_ID }),
+                body: JSON.stringify({
+                    accommodationId: ACCOMMODATION_ID,
+                    messages: [{ role: 'user', content: '¿Tiene cochera?' }],
+                    locale: 'es'
+                })
+            });
+
+            // Assert
+            expect(res.status).toBe(403);
+            expect(await res.json()).toMatchObject({
+                error: {
+                    code: 'LIMIT_REACHED',
+                    message: 'accommodations.aiChat.ownerLimitReached',
+                    details: { limitKey: 'max_ai_chat_per_month', currentCount: 20, maxAllowed: 20 }
+                }
+            });
+            // Only the owner gate counted: the tourist balance was never read...
+            expect(mockGetMonthlyCallCount).toHaveBeenCalledTimes(1);
+            expect(
+                (mockGetMonthlyCallCount.mock.calls[0] as unknown[])[0] as { userId: string }
+            ).toMatchObject({ userId: OWNER_ID });
+            // ...and the only row written is the uncounted quota_exceeded one.
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+            expect((mockRecordAiUsage.mock.calls[0] as unknown[])[0]).toMatchObject({
+                status: 'quota_exceeded'
+            });
+        });
+
+        it('AC-T-6: an owner chatting on their own listing advances BOTH their owner and tourist counts', async () => {
+            // Arrange + Act
+            const res = await app.request(STREAM_PATH, {
+                method: 'POST',
+                headers: makeMockActorHeaders({ actorId: OWNER_ID }),
+                body: JSON.stringify({
+                    accommodationId: ACCOMMODATION_ID,
+                    messages: [{ role: 'user', content: '¿Tiene wifi?' }],
+                    locale: 'es'
+                })
+            });
+            expect(res.status).toBe(200);
+            await readSseFrames(res);
+
+            // Assert: both gates read the owner's id (user_id side and consumer side)...
+            const countArgs = mockGetMonthlyCallCount.mock.calls.map(
+                (call) =>
+                    (call as unknown[])[0] as { userId: string; keyedBy?: 'user' | 'consumer' }
+            );
+            expect(countArgs.map((a) => a.userId)).toEqual([OWNER_ID, OWNER_ID]);
+            expect(countArgs[1]?.keyedBy).toBe('consumer');
+            // ...and the ONE row written satisfies both predicates (user_id = consumer_user_id = owner).
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+            expect((mockRecordAiUsage.mock.calls[0] as unknown[])[0]).toMatchObject({
+                userId: OWNER_ID,
+                consumerUserId: OWNER_ID,
+                status: 'success'
+            });
         });
 
         it.each([

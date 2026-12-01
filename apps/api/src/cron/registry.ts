@@ -11,6 +11,7 @@ import {
     appLogPurgeJob,
     archiveExpiredPromotionsJob,
     billingCreationsSweepJob,
+    billingDeferredCancellationRetryJob,
     billingPromoEndingNoticeJob,
     billingReconciliationSummaryJob,
     billingReconciliationSweepJob,
@@ -33,23 +34,37 @@ import {
     listingInactivityArchiveJob,
     listingRemoteDeletionRetryJob,
     listingRetentionPassJob,
+    manualGraceExpiryJob,
+    manualInstallmentOpenJob,
+    mcpAuditRetentionJob,
     mediaOrphanCleanupJob,
     newsletterCloseCampaignsJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     pageRevalidationJob,
     paymentWindowExpiryJob,
+    planMigrationApplicationJob,
+    planMigrationNoticeJob,
     pollApifyReputationRunsJob,
     providerNotificationRetentionJob,
+    providerWatchBatteryJob,
     refreshExternalReputationJob,
     searchIndexRefreshJob,
+    sessionRecordingRetentionJob,
     socialPublishDispatchJob,
     subscriptionGraceReminderJob,
+    subscriptionPauseEndJob,
     subscriptionRenewalNoticeJob,
+    subscriptionScheduledChangeJob,
     subscriptionServiceEndJob,
+    subscriptionSuccessionReevaluationJob,
     subscriptionWindowExpiryJob,
     trialMachineExpiryJob,
-    viewMonthlyRollupJob
+    unverifiedInquiryCleanupJob,
+    venueEventsPastCleanupJob,
+    viewMonthlyRollupJob,
+    vipOnlyPromotionsPauseJob,
+    vipPromotionsWeeklyDigestJob
 } from './jobs/index.js';
 import type { CronJobDefinition } from './types';
 
@@ -61,8 +76,11 @@ export const cronJobs: CronJobDefinition[] = [
     billingReconciliationSweepJob,
     billingReconciliationSummaryJob,
     billingCreationsSweepJob,
+    billingDeferredCancellationRetryJob,
     billingPromoEndingNoticeJob,
     providerNotificationRetentionJob,
+    // HOS-1512: the provider watch battery (weekly in staging, monthly in production).
+    providerWatchBatteryJob,
     alertsDigestJob,
     exchangeRateFetchJob,
     destinationWeatherFetchJob,
@@ -73,10 +91,13 @@ export const cronJobs: CronJobDefinition[] = [
     archiveExpiredPromotionsJob,
     leadIntakeBackstopJob,
     mediaOrphanCleanupJob,
+    manualInstallmentOpenJob,
+    manualGraceExpiryJob,
     cloudinaryE2eCleanupJob,
     conversationNotificationJob,
     conversationTokenReminderJob,
     conversationTokenCleanupJob,
+    unverifiedInquiryCleanupJob,
     newsletterCloseCampaignsJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
@@ -88,7 +109,12 @@ export const cronJobs: CronJobDefinition[] = [
     hostTradeUsageExpiryJob,
     hostTradeUsageReminderJob,
     paymentWindowExpiryJob,
+    planMigrationApplicationJob,
+    planMigrationNoticeJob,
     subscriptionServiceEndJob,
+    subscriptionPauseEndJob,
+    subscriptionScheduledChangeJob,
+    subscriptionSuccessionReevaluationJob,
     subscriptionRenewalNoticeJob,
     subscriptionGraceReminderJob,
     subscriptionWindowExpiryJob,
@@ -106,7 +132,16 @@ export const cronJobs: CronJobDefinition[] = [
     listingRetentionPassJob,
     // HOS-2101: the host AI questions panel's 12-month retention and weekly digest.
     aiListingQuestionsRetentionJob,
-    aiQuestionsWeeklyDigestJob
+    aiQuestionsWeeklyDigestJob,
+    // HOS-2335 D-13: 12-month retention of the assistant activity (mcp.tool.call only).
+    mcpAuditRetentionJob,
+    // HOS-2347: Umami replays and heatmaps are purged after the configured retention.
+    sessionRecordingRetentionJob,
+    // HOS-2254: past one-off venue events are deleted after 60 days.
+    venueEventsPastCleanupJob,
+    // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
+    vipPromotionsWeeklyDigestJob,
+    vipOnlyPromotionsPauseJob
 ];
 
 /**

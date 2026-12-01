@@ -86,7 +86,8 @@ vi.mock('@repo/email', () => ({
     sendEmail: mockSendEmail
 }));
 
-vi.mock('@repo/notifications', () => ({
+vi.mock('@repo/notifications', async () => ({
+    ...(await import('../../../../packages/notifications/src/templates/conversation/subjects.ts')),
     ConversationTokenExpiringDay15: vi.fn().mockReturnValue({ type: 'mock-day15-template' }),
     ConversationTokenExpiringDay25: vi.fn().mockReturnValue({ type: 'mock-day25-template' })
 }));
@@ -503,6 +504,13 @@ describe('Conversation Token Reminder Cron Job', () => {
 
             expect(result.success).toBe(true);
             expect(mockSendEmail).toHaveBeenCalledTimes(1);
+            // HOS-2359: attributed to its catalog key,
+            expect(mockSendEmail.mock.calls[0]?.[0]).toMatchObject({
+                attribution: {
+                    medium: 'transactional',
+                    templateKey: 'conversation.token-expiring-day15'
+                }
+            });
             expect(mockMarkReminderSent).toHaveBeenCalledTimes(1);
             expect(mockMarkReminderSent).toHaveBeenCalledWith(
                 expect.anything(),

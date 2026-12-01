@@ -1,4 +1,7 @@
-import { render } from '@react-email/render';
+import { buildEmailTemplateTag, renderEmailBodies } from '@repo/email';
+import { createLogger } from '@repo/logger';
+import { findEmailCatalogEntry } from '../../catalog/catalog.js';
+import { buildEmailCatalogLayout } from '../../catalog/layout-declarations.js';
 import type { EmailClient } from '../../config/resend.config.js';
 import { EmailHardBounceError } from '../../services/outbox/email-outbox-delivery.service.js';
 import type {
@@ -6,6 +9,29 @@ import type {
     SendEmailInput,
     SendEmailResult
 } from './email-transport.interface.js';
+
+const attributionLogger = createLogger('email-attribution');
+const warnedTemplateKeys = new Set<string>();
+
+/** Catalog entry of every newsletter campaign send (it carries no template key). */
+const NEWSLETTER_CAMPAIGN_KEY = 'newsletter.campaign';
+
+/**
+ * Logs one `warn` per process for a transactional template key that is not in the
+ * email catalog (HOS-2359 §6.A.4): its UTM campaign and `template:` open tag then name
+ * a template nothing else knows. The per-caller tests are the real protection.
+ */
+function warnOnUnknownTemplateKey(input: SendEmailInput): void {
+    const { attribution } = input;
+    if (attribution.medium !== 'transactional') return;
+    const key = attribution.templateKey;
+    if (warnedTemplateKeys.has(key) || findEmailCatalogEntry({ key })) return;
+    warnedTemplateKeys.add(key);
+    attributionLogger.warn(
+        { templateKey: key },
+        'Email sent with a template key that is not in the email catalog'
+    );
+}
 
 /**
  * Brevo email transport implementation.
@@ -33,7 +59,8 @@ import type {
  * const result = await transport.send({
  *   to: 'user@example.com',
  *   subject: 'Welcome to Hospeda',
- *   react: <WelcomeEmail userName="John" />
+ *   react: <WelcomeEmail userName="John" />,
+ *   attribution: { medium: 'transactional', templateKey: 'notification.welcome' }
  * });
  * ```
  */
@@ -79,10 +106,27 @@ export class BrevoEmailTransport implements EmailTransport {
      */
     async send(input: SendEmailInput): Promise<SendEmailResult> {
         try {
-            const htmlContent = await render(input.react);
             // HOS-1990: HTML-only mail scores worse with spam filters and is unreadable in
             // text clients; Brevo takes the plain part as `textContent`.
-            const textContent = await render(input.react, { plainText: true });
+            warnOnUnknownTemplateKey(input);
+            // HOS-2565 PR-4: the catalog entry's illustration and help articles, plus the
+            // recipient's verticals when the caller resolved them, for the user layout.
+            const entry = findEmailCatalogEntry({
+                key:
+                    input.attribution.medium === 'transactional'
+                        ? input.attribution.templateKey
+                        : NEWSLETTER_CAMPAIGN_KEY
+            });
+            const { html: htmlContent, text: textContent } = await renderEmailBodies({
+                react: input.react,
+                attribution: input.attribution,
+                layout: buildEmailCatalogLayout({
+                    ...(entry ? { entry } : {}),
+                    ...(input.recipientVerticals
+                        ? { recipientVerticals: input.recipientVerticals }
+                        : {})
+                })
+            });
 
             const body: Record<string, unknown> = {
                 sender: parseSender(input.from, this.defaultFromEmail, this.defaultFromName),
@@ -98,9 +142,15 @@ export class BrevoEmailTransport implements EmailTransport {
                 body.replyTo = { email: input.replyTo };
             }
 
-            if (input.tags && input.tags.length > 0) {
-                // Brevo only accepts string tags; encode `name:value` pairs.
-                body.tags = input.tags.map((t) => `${t.name}:${t.value}`);
+            // Brevo only accepts string tags; encode `name:value` pairs. A transactional
+            // send also carries its catalog key (HOS-2583): Brevo echoes the tags in the
+            // `opened` webhook, which is how an open is attributed to a template.
+            const tags = (input.tags ?? []).map((t) => `${t.name}:${t.value}`);
+            if (input.attribution.medium === 'transactional') {
+                tags.push(buildEmailTemplateTag({ templateKey: input.attribution.templateKey }));
+            }
+            if (tags.length > 0) {
+                body.tags = tags;
             }
 
             if (input.attachments && input.attachments.length > 0) {

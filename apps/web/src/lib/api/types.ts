@@ -3,6 +3,7 @@
  * Maps to the standard response shapes from @repo/schemas.
  */
 
+import type { LocationExceptionOwnerView } from '@repo/schemas';
 import type { ListingPolicyValues } from '../listing/listing-policies';
 import type { MediaAttribution } from '../media';
 
@@ -83,7 +84,19 @@ export interface ApiError {
 
 /** Result type for API calls: either success data or error */
 export type ApiResult<T> =
-    | { readonly ok: true; readonly data: T }
+    | {
+          readonly ok: true;
+          readonly data: T;
+          /**
+           * Present (and `true`) only when the API answered successfully but
+           * marked the answer `Cache-Control: no-store` (HOS-2009). For the
+           * public venue and experience reads that is the degraded state: the
+           * owner's effective set could not be resolved, so paid sections were
+           * withheld. A page that renders such a payload must not let the edge
+           * cache it; see `markResponseDegradedFromApi`.
+           */
+          readonly degraded?: true;
+      }
     | { readonly ok: false; readonly error: ApiError };
 
 /** Common query parameters for list endpoints */
@@ -109,8 +122,14 @@ export interface HostDashboardData {
     readonly planInfo: {
         readonly name: string;
         readonly status: string;
+        /** Exact subscription status (`ACTIVE`, `GRACE_PERIOD`, ...), `null` from an older API. */
+        readonly subscriptionStatus: string | null;
+        /** ISO end of service for a scheduled cancellation. */
+        readonly serviceEndsAt: string | null;
         readonly isTrial: boolean;
     } | null;
+    /** `true` when the API could not read the plan, so `planInfo: null` is "unknown" (HOS-2543). */
+    readonly planUnavailable: boolean;
     readonly unreadCount: number;
     readonly quickActions: ReadonlyArray<{
         readonly label: string;
@@ -238,6 +257,16 @@ export interface AccommodationEditData {
     readonly floor: string;
     /** Apartment / unit (G7 smoke, H-117). Maps to `location.apartment`. */
     readonly apartment: string;
+    /**
+     * HOS-1810 (read-only): another PUBLISHED listing of the same owner holds this
+     * address, so this draft cannot be published. Never part of the PATCH diff.
+     */
+    readonly locationDuplicate?: boolean;
+    /**
+     * HOS-2192 (read-only): the owner's side of the location exception, the
+     * latest request for the address the listing has now. Never part of the PATCH diff.
+     */
+    readonly locationException?: LocationExceptionOwnerView;
     readonly maxGuests: number | null;
     readonly bedrooms: number | null;
     readonly bathrooms: number | null;
@@ -272,6 +301,8 @@ export interface AccommodationEditData {
     // Phase B: contact info (flat HTTP fields mapped to ContactInfoSchema)
     readonly phone: string;
     readonly whatsapp: string;
+    /** Optional landline (HOS-2042). Maps to `contactInfo.workPhone`. */
+    readonly landlinePhone: string;
     readonly email: string;
     readonly website: string;
     // Phase B: social networks (flat HTTP fields mapped to SocialNetworkSchema)
@@ -375,6 +406,12 @@ export interface AccommodationMediaItem {
     readonly width?: number;
     readonly height?: number;
     readonly isFeatured: boolean;
+    /**
+     * Moderation state of the row (`APPROVED`, `PENDING`, `REJECTED`). Absent on
+     * an SSR placeholder. Only an approved photo takes a public gallery slot, so
+     * the over-cap marking reads it (HOS-2495).
+     */
+    readonly moderationState?: string;
 }
 
 /**
@@ -450,7 +487,11 @@ export interface I18nFieldValues {
 }
 
 /**
- * Translation data for the host-facing TranslationPanel.
+ * Translation data of an accommodation editor page.
+ *
+ * HOS-2658: the read-only TranslationPanel that used to render it is gone (the
+ * shared ListingTranslationsSection reads the translations endpoint instead);
+ * the translations page still uses this to decide whether it redirects to the hub.
  *
  * Carries the raw i18n content for each translatable field so the panel can
  * determine which locales already have content and which are missing without
@@ -475,8 +516,8 @@ export interface AccommodationTranslationData {
 }
 
 /**
- * One translatable field's state, as the TranslationPanel needs to reason about
- * it (BETA-199).
+ * One translatable field's state, as the accommodation editor reasons about it
+ * (BETA-199).
  *
  * The i18n values alone are not enough to decide whether a field is missing a
  * translation. An accommodation that was never translated has NO `*I18n` content
@@ -531,6 +572,8 @@ export interface OwnerPromotionData {
     readonly currentRedemptions: number;
     readonly lifecycleState: OwnerPromotionLifecycleState;
     readonly touristAudience: OwnerPromotionTouristAudience;
+    /** HOS-2589 D-8: when the «Solo VIP» pause stopped it (the plan lost the key); else null. */
+    readonly vipPausedAt?: string | null;
     readonly createdAt: string;
     readonly updatedAt: string;
 }
@@ -584,9 +627,9 @@ export interface OwnerPromotionUpdateInput {
 export type EditorContentModerationState = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 /**
- * The author's own publish switch. Independent of `moderationState` — see
- * `EditableContentCard.astro` for why the two must never be collapsed into
- * one "draft/published" boolean (HOS-374 §7.6.1).
+ * The author's own publish switch. Independent of `moderationState`: the two
+ * must never be collapsed into one "draft/published" boolean (HOS-374 §7.6.1;
+ * `PublicationSection` renders them as separate statuses).
  */
 export type EditorContentVisibility = 'PUBLIC' | 'PRIVATE' | 'RESTRICTED';
 

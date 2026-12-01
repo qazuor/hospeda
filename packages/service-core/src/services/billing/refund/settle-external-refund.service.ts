@@ -1,43 +1,32 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import type { DrizzleClient, SelectRefund } from '@repo/db';
-import {
-    addonInstances,
-    and,
-    coveredPeriods,
-    eq,
-    getDb,
-    refundCalls,
-    refunds,
-    sql,
-    subscriptions
-} from '@repo/db';
-import { ServiceErrorCode } from '@repo/schemas';
-import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
+import { and, coveredPeriods, eq, getDb, refunds, sql } from '@repo/db';
+import { ServiceErrorCode, type SettleExternalRefundRejection } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
-import { isSystemActor } from '../../../utils/system-actor';
 import {
     type ApplyExecutedRefundResult,
     applyExecutedRefund
 } from '../payment/apply-executed-refund.service';
 import { resolveHungPaymentsBySettlement } from '../reconciliation/hung-payment-resolution.js';
+import { enqueueLatePaymentRefundNotice } from './late-payment-refund-notice.js';
+import {
+    assertPanelReferenceUnused,
+    authorizeRefundAction14,
+    externalReferenceAlreadySettled,
+    PANEL_REFERENCE_CONSTRAINT,
+    readRefundSubject
+} from './refund-action14';
 import { canRefundTransition, type RefundStatus, type Rf4Reason } from './refund-machine';
 import {
     assertRefundAmount,
     assertRefundable,
     assertRetainedPaymentRefundable,
     assertWithinBalance,
-    type LockedRefundSource,
     lockRefundSource,
     type RefundSource,
     refundSourceColumns
 } from './refund-source';
-
-/** The administrative action this service executes: one constant for the helper and the step (Coord-178). */
-const ACTION = 'ACC_14' as const;
-
-/** The partial unique index that keeps a provider panel reference on one row (notes H3). */
-const PANEL_REFERENCE_CONSTRAINT = 'uq_refund_provider_panel_reference';
 
 /** Where an out-of-flow refund was settled (notes H2). */
 export type ExternalRefundChannel = 'BANK_TRANSFER' | 'PROVIDER_PANEL';
@@ -65,32 +54,19 @@ export type SettleExternalRefundResult = {
     readonly refundId: string;
     readonly subjectId: string | null;
     readonly closedRequestedRefundId: string | null;
+    readonly settledFailedRefundId: string | null;
     readonly paymentOutcome: ApplyExecutedRefundResult['outcome'] | null;
     readonly coverageReleased: boolean;
 };
 
-/** Every `reason` a rejection of `settleExternalRefund` carries, for an exhaustive HTTP mapping. */
-export const SETTLE_EXTERNAL_REFUND_REJECTIONS = [
-    'REFUND_AMOUNT_INVALID',
-    'EXTERNAL_REFERENCE_INVALID',
-    'REFUND_SOURCE_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'PAYMENT_NOT_REFUNDABLE',
-    'MANUAL_PAYMENT_SCOPE_REQUIRED',
-    'MANUAL_PAYMENT_SCOPE_NOT_ALLOWED',
-    'EXTERNAL_REFERENCE_ALREADY_SETTLED',
-    'REFUND_NOT_FOUND',
-    'REFUND_NOT_OPEN',
-    'OPEN_REQUESTS_AMBIGUOUS',
-    'REQUESTED_AMOUNT_MISMATCH',
-    'REFUND_EXCEEDS_BALANCE',
-    'REFUND_STATE_CHANGED',
-    // Thrown by assertRetainedPaymentRefundable (GUARD:G-R1-D, AC:B7:17, HOS-1561).
-    'RETAINED_PAYMENT_SUCCESSION_OPEN'
-] as const;
-
-/** A rejection reason of `settleExternalRefund`. */
-export type SettleExternalRefundRejection = (typeof SETTLE_EXTERNAL_REFUND_REJECTIONS)[number];
+export type { SettleExternalRefundRejection } from '@repo/schemas';
+/**
+ * Every `reason` a rejection of `settleExternalRefund` carries, for an exhaustive HTTP mapping.
+ * The tuple and its type live in `@repo/schemas` (single source of truth) and are re-exported here
+ * so existing consumers keep importing them from `@repo/service-core`. `RETAINED_PAYMENT_SUCCESSION_OPEN`
+ * is thrown by `assertRetainedPaymentRefundable` (GUARD:G-R1-D, AC:B7:17, HOS-1561).
+ */
+export { SETTLE_EXTERNAL_REFUND_REJECTIONS } from '@repo/schemas';
 
 function reject(
     code: ServiceErrorCode,
@@ -98,49 +74,6 @@ function reject(
     reason: SettleExternalRefundRejection
 ): ServiceError {
     return new ServiceError(code, message, undefined, reason);
-}
-
-/** Step b: the subject is the owner of the payment's subscription or add-on instance; `null` on a tombstone. */
-async function readSubject(tx: DrizzleClient, locked: LockedRefundSource): Promise<string | null> {
-    const subscriptionId =
-        locked.kind === 'PAYMENT'
-            ? locked.payment.subscriptionId
-            : locked.manualPayment.subscriptionId;
-    if (subscriptionId) {
-        const [subscription] = await tx
-            .select({ userId: subscriptions.userId })
-            .from(subscriptions)
-            .where(eq(subscriptions.id, subscriptionId))
-            .limit(1)
-            .for('share');
-        return subscription?.userId ?? null;
-    }
-    const addonInstanceId = locked.kind === 'PAYMENT' ? locked.payment.addonInstanceId : null;
-    if (!addonInstanceId) return null;
-    const [instance] = await tx
-        .select({ ownerId: addonInstances.ownerId })
-        .from(addonInstances)
-        .where(eq(addonInstances.id, addonInstanceId))
-        .limit(1)
-        .for('share');
-    return instance?.ownerId ?? null;
-}
-
-/** Step c: step 3 of the administrative action, derived only from ACC_14's own permission. */
-function authorize(actor: Actor, subjectId: string | null): void {
-    const permitted = isAdministrativeActionPermitted({
-        action: ACTION,
-        actorPermissions: actor.permissions
-    });
-    const step = resolveAdministrativeActionStep({
-        action: ACTION,
-        actorId: actor.id,
-        subjectId,
-        permitted,
-        isSystemActor: isSystemActor(actor)
-    });
-    if (!step.allowed)
-        throw reject(ServiceErrorCode.FORBIDDEN, 'Forbidden', 'ADMINISTRATIVE_ACTION_FORBIDDEN');
 }
 
 /** Step d: the manual scope (H9) and the uniqueness of a provider panel reference (H3). */
@@ -161,37 +94,14 @@ async function validateSettlement(
             'MANUAL_PAYMENT_SCOPE_NOT_ALLOWED'
         );
     if (input.channel !== 'PROVIDER_PANEL') return;
-    const [settled] = await tx
-        .select({ id: refunds.id })
-        .from(refunds)
-        .where(
-            and(
-                eq(refunds.externalRef, input.reference),
-                eq(refunds.externalChannel, 'PROVIDER_PANEL')
-            )
-        )
-        .limit(1);
-    const [called] = await tx
-        .select({ id: refundCalls.id })
-        .from(refundCalls)
-        .where(eq(refundCalls.providerRefundId, input.reference))
-        .limit(1);
-    if (settled || called) throw alreadySettled();
-}
-
-function alreadySettled(): ServiceError {
-    return reject(
-        ServiceErrorCode.ALREADY_EXISTS,
-        'This provider panel reference is already settled',
-        'EXTERNAL_REFERENCE_ALREADY_SETTLED'
-    );
+    await assertPanelReferenceUnused({ tx, reference: input.reference });
 }
 
 /** Step e: the open `REQUESTED` to close, locked `FOR UPDATE` (H5). */
 async function findOpenRequest(
     tx: DrizzleClient,
     input: SettleExternalRefundInput
-): Promise<SelectRefund | null> {
+): Promise<{ readonly requested: SelectRefund | null; readonly failed: SelectRefund | null }> {
     const sourceColumn =
         input.source.kind === 'PAYMENT' ? refunds.paymentId : refunds.manualPaymentId;
     if (input.refundId) {
@@ -202,13 +112,14 @@ async function findOpenRequest(
             .limit(1)
             .for('update');
         if (!row) throw reject(ServiceErrorCode.NOT_FOUND, 'Refund not found', 'REFUND_NOT_FOUND');
+        if (row.status === 'FAILED') return { requested: null, failed: row };
         if (row.status !== 'REQUESTED')
             throw reject(
                 ServiceErrorCode.ALREADY_EXISTS,
                 'Refund is no longer open',
                 'REFUND_NOT_OPEN'
             );
-        return row;
+        return { requested: row, failed: null };
     }
     const open = await tx
         .select()
@@ -221,7 +132,7 @@ async function findOpenRequest(
             'More than one open refund request on this payment; name the one to close',
             'OPEN_REQUESTS_AMBIGUOUS'
         );
-    return open[0] ?? null;
+    return { requested: open[0] ?? null, failed: null };
 }
 
 /** Step f: which open request, if any, this settlement closes (H5). */
@@ -361,8 +272,12 @@ async function applyEffects(
  * email). On a `manual_payment` with `TOTAL` scope, its open `covered_period`
  * is released. Every unresolved payment hung on a reconciliation mark for
  * this source is resolved with this refund (`resolved_at`, `refund_id`; HOS-1697).
+ * When the payment is a late one-time charge a mark 23 holds, the buyer is mailed that it
+ * was refunded (HOS-2179 D3, `enqueueLatePaymentRefundNotice`), in this same transaction.
  *
  * @param input - The settlement.
+ * A `refundId` naming a `FAILED` row records a new RF4 row answering it; the
+ * FAILED row stays FAILED and `onAmountMismatch` is ignored on that path.
  * @param ports - The clock.
  * @returns The settled row and its effects.
  * @throws ServiceError with a `reason` from `SETTLE_EXTERNAL_REFUND_REJECTIONS`; never INTERNAL_ERROR for a rejection.
@@ -383,13 +298,13 @@ export async function settleExternalRefund(
     try {
         return await getDb().transaction(async (tx: DrizzleClient) => {
             const locked = await lockRefundSource({ tx, source: input.source });
-            const subjectId = await readSubject(tx, locked);
-            authorize(input.actor, subjectId);
+            const subjectId = await readRefundSubject({ tx, locked });
+            authorizeRefundAction14({ actor: input.actor, subjectId });
             assertRefundable({ locked });
             await assertRetainedPaymentRefundable({ tx, locked });
             await validateSettlement(tx, input);
-            const requested = await findOpenRequest(tx, input);
-            const closing = requestToClose(input, requested);
+            const found = await findOpenRequest(tx, input);
+            const closing = requestToClose(input, found.requested);
             await assertWithinBalance({
                 tx,
                 locked,
@@ -403,18 +318,21 @@ export async function settleExternalRefund(
                 refundId,
                 at: ports.clock.now()
             });
+            if (input.source.kind === 'PAYMENT')
+                await enqueueLatePaymentRefundNotice({ tx, refundId, paymentId: input.source.id });
             const effects = await applyEffects(tx, input, refundId, ports.clock);
             return {
                 refundId,
                 subjectId,
                 closedRequestedRefundId: closing?.id ?? null,
+                settledFailedRefundId: found.failed?.id ?? null,
                 ...effects
             };
         });
     } catch (error) {
         const cause = extractPostgresErrorCause(error);
         if (cause?.code === '23505' && cause.constraint === PANEL_REFERENCE_CONSTRAINT)
-            throw alreadySettled();
+            throw externalReferenceAlreadySettled();
         throw error;
     }
 }

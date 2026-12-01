@@ -20,14 +20,14 @@
  * invisible at the edge — the reason NOT to raise the TTL further. HOS-427
  * shipped that purge (`src/lib/cache/purge-on-deploy.ts`): the web container
  * purges the `<env>:all` catch-all once per deploy, `DEPLOY_PURGE_SETTLE_MS`
- * (45 s) after it serves its first request.
+ * (120 s, plus a confirmation purge at 300 s) after it serves its first request.
  *
  * That reversal is what let HOS-426 put these pages on a 24 h budget — and it
  * also means the TTL no longer forgives a missed purge. At 300 s a purge that
  * never fired self-corrected within minutes and nobody noticed. At 86 400 s the
  * purge IS the mechanism, so the caveat the source file states plainly now
  * matters: the clock only starts once something reaches the new container, so
- * on a fully idle deploy the purge can be delayed well past 45 s. HOS-428
+ * on a fully idle deploy the purge can be delayed well past 120 s. HOS-428
  * (enabling Coolify's healthcheck) is what bounds that, and it is a precondition
  * of the 24 h value rather than a nice-to-have next to it.
  *
@@ -46,10 +46,7 @@ import { describe, expect, it } from 'vitest';
 /** Every page W2-2 makes cacheable, relative to `src/pages/[lang]/`. */
 const STATIC_PAGES = [
     'nosotros/index.astro',
-    'beneficios/index.astro',
-    'funcionalidades/index.astro',
     'contacto/index.astro',
-    'preguntas-frecuentes/index.astro',
     'legal/cookies/index.astro',
     'legal/arrepentimiento/index.astro',
     'legal/privacidad/index.astro',
@@ -58,6 +55,13 @@ const STATIC_PAGES = [
     'colaborar/editores/index.astro',
     'colaborar/fotos/index.astro',
     'colaborar/reportar/index.astro'
+] as const;
+
+const CATALOG_PAGES = [
+    'funcionalidades/index.astro',
+    'presentacion/alojamientos/index.astro',
+    'presentacion/comer-y-salir/index.astro',
+    'presentacion/experiencias/index.astro'
 ] as const;
 
 /** Argument text of a call, anchored on the call so it cannot match an import. */
@@ -80,6 +84,19 @@ function callArgsOf(source: string, call: string): string {
 function readPage(relative: string): string {
     return readFileSync(resolve(__dirname, '../../src/pages/[lang]', relative), 'utf8');
 }
+
+describe('tourist catalog marketing pages', () => {
+    it.each(CATALOG_PAGES)('%s opts into pricing invalidation on plan edits', (page) => {
+        const source = readPage(page);
+
+        const args = callArgsOf(source, 'applyCacheHeaders');
+
+        expect(args).toMatch(/cacheClass:\s*'pricing'/);
+        expect(args).toMatch(/tags:\s*\[\s*CACHE_TAG_PRICING\s*\]/);
+        expect(args).toMatch(/cacheable:\s*true/);
+        expect(source).not.toMatch(/export\s+const\s+prerender|Astro\.locals\.user/);
+    });
+});
 
 describe('static pages — edge cacheability (HOS-369 W2-2)', () => {
     it.each(STATIC_PAGES)('%s opts in through applyCacheHeaders', (page) => {

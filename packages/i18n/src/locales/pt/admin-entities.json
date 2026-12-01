@@ -112,6 +112,12 @@
             "plural": "Log de segurança",
             "description": "Eventos de autenticação: falhas de login, bloqueios e acessos negados"
         },
+        "mcpActivity": {
+            "singular": "Uso do assistente",
+            "plural": "Uso de assistentes IA",
+            "description": "Cada chamada de um assistente de IA (MCP) em nome de um usuário",
+            "coverageNote": "Não são registradas as chamadas bloqueadas pelo limite de uso, as que falham antes de chegar à ferramenta nem as que se perdem ao salvar o registro."
+        },
         "hostTrade": {
             "singular": "Ofício",
             "plural": "Ofícios",
@@ -338,6 +344,16 @@
             "actor": "Ator",
             "target": "Alvo",
             "message": "Detalhe"
+        },
+        "mcpActivity": {
+            "loggedAt": "Data/Hora",
+            "user": "Usuário",
+            "tool": "Ferramenta",
+            "access": "Tipo",
+            "outcome": "Resultado",
+            "errorCode": "Código de erro",
+            "client": "Assistente",
+            "target": "Alvo"
         }
     },
     "actions": {
@@ -998,7 +1014,9 @@
             "actions": "Ações"
         },
         "actions": {
-            "handle": "Resolver"
+            "handle": "Resolver",
+            "createProvider": "Criar fornecedor",
+            "creatingProvider": "Criando..."
         },
         "handle": {
             "title": "Resolver lead",
@@ -1012,12 +1030,32 @@
             "submit": "Confirmar",
             "submitting": "Salvando...",
             "successApproved": "Lead aprovado com sucesso.",
-            "successRejected": "Lead rejeitado."
+            "successRejected": "Lead rejeitado.",
+            "categoriesLabel": "Categorias escolhidas",
+            "categoryState": {
+                "inactive": "Inativa",
+                "deleted": "Excluída",
+                "missing": "Não existe"
+            },
+            "categoriesNote": "Se nenhuma categoria estiver ativa, o fornecedor não é criado.",
+            "catalogUnavailable": "Não foi possível carregar o catálogo",
+            "warningNoActiveCategory": "Lead aprovado, mas o fornecedor não foi criado: nenhuma das suas categorias está ativa. Reative uma categoria e toque em «Criar fornecedor».",
+            "warningLegacy": "Lead aprovado, mas o fornecedor não foi criado: faltam ao lead os dados para criá-lo automaticamente."
         },
         "pagination": {
             "prev": "Anterior",
             "next": "Próximo",
             "info": "Página {{page}} de {{totalPages}} · {{total}} leads"
+        },
+        "badge": {
+            "providerNotCreated": "Fornecedor não criado"
+        },
+        "provision": {
+            "success": "Fornecedor criado",
+            "alreadyExists": "O fornecedor já existe",
+            "error": "Não foi possível criar o fornecedor. Tente novamente.",
+            "stillNoCategory": "O fornecedor continua sem ser criado: nenhuma das categorias escolhidas está ativa. Reative uma e tente novamente.",
+            "missingData": "Não é possível criar o fornecedor automaticamente: faltam dados no lead."
         }
     },
     "hostTrade": {
@@ -1075,6 +1113,76 @@
         "errorTitle": "Não foi possível encerrar a conta",
         "stateChanged": "A conta mudou desde que você abriu esta confirmação e não foi encerrada. Verificamos de novo o que ainda resta."
     },
+    "partnerBillingSetup": {
+        "title": "Plano e pagamento do Partner",
+        "state": "Nenhuma assinatura manual está configurada.",
+        "configure": "Configurar plano e pagamento",
+        "planLabel": "Plano",
+        "reasonLabel": "Motivo",
+        "review": "Revisar",
+        "confirmationTitle": "Isso criará uma assinatura de pagamento manual aguardando autorização e sua primeira parcela.",
+        "partner": "Partner",
+        "owner": "Responsável",
+        "amount": "Valor",
+        "method": "Método",
+        "manual": "Manual",
+        "confirm": "Confirmar",
+        "back": "Voltar",
+        "cancel": "Cancelar",
+        "previewError": "Não foi possível carregar as opções de plano.",
+        "loading": "Carregando opções de plano…",
+        "readError": "Não foi possível carregar a assinatura manual do Partner.",
+        "registerError": "Não foi possível registrar o pagamento. Confira a parcela e tente novamente.",
+        "configured": "Assinatura manual",
+        "noOpenInstallments": "Não há parcelas abertas para registrar.",
+        "registerPayment": "Registrar pagamento",
+        "paymentNote": "Observação interna opcional",
+        "cycle": {
+            "monthly": "mensal",
+            "quarterly": "trimestral",
+            "semiannual": "semestral",
+            "annual": "anual"
+        },
+        "errors": {
+            "forbidden": "Você não tem permissão para configurar o plano e o pagamento.",
+            "partnerWithoutOwner": "Este Partner ainda não tem responsável.",
+            "commitmentTaken": "O responsável já tem uma assinatura incompatível.",
+            "planNotForSale": "Este plano não está mais disponível para venda.",
+            "generic": "Não foi possível configurar o plano e o pagamento.",
+            "paymentMethodNotAccepted": "O plano não aceita esse método de pagamento.",
+            "providerRejected": "O Mercado Pago rejeitou a autorização. Revise o plano e tente de novo.",
+            "providerUnavailable": "O Mercado Pago está indisponível agora. Tente de novo em um minuto."
+        },
+        "methodChoice": "Método de pagamento",
+        "card": "Cartão (assinatura do Mercado Pago)",
+        "confirmationTitleCard": "Você vai criar uma assinatura com cartão aguardando autorização. O link do Mercado Pago é gerado para o dono autorizá-la.",
+        "linkTitle": "Link de autorização do Mercado Pago",
+        "linkHelp": "Compartilhe com o dono do Partner. É de uso único, está atrelado a esta assinatura e deixa de valer quando a janela de cadastro fecha.",
+        "copy": "Copiar o link",
+        "copied": "Link copiado com sucesso",
+        "close": "Fechar"
+    },
+    "partnerPresenceModeration": {
+        "title": "Presença pública",
+        "state": {
+            "visible": "Visível se o plano do parceiro incluir",
+            "moderated": "Moderada: a página e o carrossel não a exibem"
+        },
+        "actions": {
+            "moderate": "Moderar presença",
+            "lift": "Suspender moderação"
+        },
+        "dialog": {
+            "reasonLabel": "Motivo",
+            "reasonHelp": "Fica registrado com seu usuário. Não altera a cobrança do parceiro.",
+            "confirm": "Confirmar",
+            "cancel": "Cancelar"
+        },
+        "errors": {
+            "title": "Não foi possível aplicar a moderação",
+            "alreadyApplied": "A presença já estava nesse estado. Recarregue a página."
+        }
+    },
     "listingModeration": {
         "title": "Moderação da ficha",
         "statusLabel": "Status",
@@ -1109,7 +1217,8 @@
                 "title": "Retirar a ficha",
                 "description": "Você vai retirar «{name}». A ficha sai do site público até que você a libere.",
                 "ownerNotice": "O dono recebe o aviso com o motivo. Pode vê-la, editá-la e excluí-la, mas não publicá-la.",
-                "featured": "Se ela tiver destaques recorrentes, eles continuam sendo cobrados até que o dono os cancele."
+                "recurringIntro": "Destaques recorrentes deste anúncio:",
+                "recurringChargeNotice": "O dono continua sendo cobrado até cancelá-los. O aviso ao dono oferece o cancelamento."
             },
             "lift": {
                 "title": "Suspender a moderação",
@@ -1143,5 +1252,174 @@
                 "closeFixRequest": "A ficha não tem um pedido de correção aberto."
             }
         }
+    },
+    "fixRequestList": {
+        "title": "Correções pendentes",
+        "intro": "Pedidos de correção abertos. O anúncio continua visível até você retirá-lo. Os mais antigos primeiro.",
+        "filters": {
+            "vertical": "Vertical",
+            "verticalAll": "Todas",
+            "ownerReported": "Aviso do proprietário",
+            "ownerReportedAll": "Todos",
+            "ownerReportedYes": "Avisou que corrigiu",
+            "ownerReportedNo": "Sem aviso",
+            "overdue": "Somente com a data sugerida vencida"
+        },
+        "columns": {
+            "listing": "Anúncio",
+            "vertical": "Vertical",
+            "status": "Status",
+            "reason": "Motivo",
+            "openedAt": "Aberto",
+            "suggestedDate": "Data sugerida",
+            "ownerReported": "Aviso do proprietário",
+            "actions": "Ações"
+        },
+        "openedToday": "hoje",
+        "age_one": "há {{count}} dia",
+        "age_other": "há {{count}} dias",
+        "noSuggestedDate": "Sem data",
+        "overdue": "Vencida",
+        "ownerReportedAt": "Avisou em {date}",
+        "ownerNotReported": "Sem aviso",
+        "viewListing": "Ver anúncio",
+        "moderate": "Moderar",
+        "hideModerate": "Fechar",
+        "empty": "Não há pedidos de correção abertos com esses filtros.",
+        "loading": "Carregando pedidos…",
+        "error": "Não foi possível carregar os pedidos de correção. Recarregue a página.",
+        "previous": "Anterior",
+        "next": "Próxima",
+        "page": "Página {page} de {totalPages}"
+    },
+    "partnerApplicationPanel": {
+        "title": "Candidaturas de parceiros",
+        "intro": "Revise as candidaturas de Partner. As pendentes não expiram; as atrasadas são marcadas para dar visibilidade.",
+        "views": "Visualizações de candidaturas",
+        "pending": "Pendentes",
+        "approvedUnclaimed": "Aprovadas sem reivindicação",
+        "rejectedWaiting": "Rejeitadas com espera",
+        "columns": {
+            "email": "E-mail",
+            "received": "Recebida",
+            "status": "Status",
+            "actions": "Ações",
+            "partner": "Partner",
+            "approved": "Aprovada",
+            "claim": "Reivindicação",
+            "rejected": "Rejeitada",
+            "waitEnds": "Fim da espera"
+        },
+        "status": {
+            "pending": "Pendente"
+        },
+        "overdue": "Atrasada",
+        "unclaimed": "Sem reivindicação",
+        "actions": {
+            "approve": "Aprovar",
+            "reject": "Rejeitar",
+            "cancelWait": "Anular a espera"
+        },
+        "dialogs": {
+            "approve": {
+                "title": "Aprovar candidatura",
+                "confirm": "Aprovar"
+            },
+            "reject": {
+                "title": "Rejeitar candidatura",
+                "confirm": "Rejeitar"
+            },
+            "cancelWait": {
+                "title": "Anular a espera",
+                "confirm": "Anular a espera"
+            },
+            "partnerName": "Nome do Partner",
+            "partnerType": "Tipo de Partner",
+            "reason": "Motivo",
+            "cancel": "Voltar"
+        },
+        "errors": {
+            "action": "Não foi possível concluir a ação. Tente novamente."
+        },
+        "empty": "Não há candidaturas nesta visualização.",
+        "loading": "Carregando candidaturas…",
+        "error": "Não foi possível carregar as candidaturas. Recarregue a página.",
+        "previous": "Anterior",
+        "next": "Próxima",
+        "page": "Página {page} de {totalPages}"
+    },
+    "partnerEmptyPresence": {
+        "title": "Esvaziar a presença do Partner",
+        "description": "A pedido do dono, como parte do encerramento manual da conta. Não é uma moderação.",
+        "action": "Esvaziar presença",
+        "dialog": {
+            "title": "Esvaziar a presença de {name}",
+            "deletes": "O conteúdo da presença de {name} é apagado: o logo, a descrição, o site, as redes e os dados de contato, e os arquivos do logo guardados no nosso armazenamento externo. Este conteúdo é apagado e não volta.",
+            "pending": "Também é apagado o que o Partner havia enviado e ainda aguardava revisão.",
+            "untouched": "O Partner, a cobrança e a candidatura não são alterados.",
+            "reasonLabel": "Por quê",
+            "reasonHelp": "Fica registrado, junto com quem esvaziou e de qual Partner se trata.",
+            "cancel": "Cancelar",
+            "confirm": "Esvaziar a presença",
+            "confirming": "Esvaziando…"
+        },
+        "successTitle": "Presença esvaziada",
+        "successMessage": "O conteúdo de {name} foi apagado e não volta.",
+        "errors": {
+            "title": "Não foi possível esvaziar a presença",
+            "alreadyEmpty": "A presença já não tem conteúdo. Recarregue a página.",
+            "stateChanged": "O conteúdo mudou desde que você abriu esta confirmação e nada foi esvaziado. Feche e abra de novo.",
+            "storage": "Não foi possível apagar os arquivos do armazenamento externo. Nada foi esvaziado: tente de novo em alguns minutos.",
+            "forbidden": "Você não pode esvaziar a presença de um Partner que é seu: outra conta da equipe com a permissão faz isso."
+        }
+    },
+    "locationException": {
+        "title": "Exceção de localização",
+        "none": "Este anúncio não tem exceção de localização.",
+        "inForce": "Exceção em vigor",
+        "by": "Exceção concedida por {name}",
+        "byUnknown": "Concedida por um usuário não identificado",
+        "at": "em {date}",
+        "reasonLabel": "Motivo",
+        "revoke": "Remover exceção",
+        "grant": "Conceder exceção",
+        "historyTitle": "Histórico",
+        "historyEmpty": "Sem eventos ainda.",
+        "loading": "Carregando...",
+        "loadError": "Não foi possível carregar a exceção.",
+        "actions": {
+            "REQUESTED": "Solicitada",
+            "APPROVED": "Aprovada",
+            "REJECTED": "Rejeitada",
+            "GRANTED": "Concedida",
+            "REVOKED": "Removida",
+            "SUPERSEDED": "Substituído"
+        },
+        "supersededReasons": {
+            "ADDRESS_CHANGED": "O endereço do anúncio mudou.",
+            "GRANTED_DIRECTLY": "A exceção foi concedida diretamente.",
+            "NOT_NEEDED": "O anúncio já não conflita com outro anúncio publicado do dono."
+        },
+        "system": "Sistema",
+        "revokeDialog": {
+            "title": "Remover a exceção",
+            "description": "O anúncio deixa de poder compartilhar endereço. Se estiver publicado e outro anúncio do mesmo dono ocupar esse endereço, não é possível removê-la.",
+            "reasonLabel": "Motivo (opcional, de 10 a 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Remover exceção"
+        },
+        "grantDialog": {
+            "title": "Conceder a exceção",
+            "description": "O anúncio poderá compartilhar endereço com outros. Fica registrado com o seu usuário.",
+            "reasonLabel": "Motivo (de 10 a 500 caracteres)",
+            "cancel": "Cancelar",
+            "confirm": "Conceder"
+        },
+        "reasonInvalid": "O motivo deve ter entre 10 e 500 caracteres.",
+        "revoked": "Exceção removida.",
+        "granted": "Exceção concedida.",
+        "revokeConflict": "Não é possível remover: o anúncio está publicado e outro anúncio publicado do mesmo dono ocupa o mesmo endereço.",
+        "revokeConflictLink": "Ver o anúncio em conflito",
+        "genericError": "Não foi possível concluir a ação."
     }
 }

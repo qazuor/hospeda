@@ -173,7 +173,9 @@ vi.mock('@repo/logger', () => {
         PERMISSION_CHANGE: 'permission.change',
         SESSION_SIGNOUT: 'session.signout',
         USER_ADMIN_MUTATION: 'user.admin.mutation',
-        ROUTE_MUTATION: 'route.mutation'
+        ROUTE_MUTATION: 'route.mutation',
+        MCP_TOOL_CALL: 'mcp.tool.call',
+        MCP_CONNECTION_REVOKED: 'mcp.connection.revoked'
     };
 
     return {
@@ -257,9 +259,12 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     const { PostService, TagService, PostTagService, PostSponsorService, ServiceError } =
         await import('./helpers/mocks/content-services');
 
-    const { AccommodationService, AmenityService, AccommodationReviewService } = await import(
-        './helpers/mocks/accommodation-services'
-    );
+    const {
+        AccommodationService,
+        AmenityService,
+        AccommodationReviewService,
+        AccommodationReviewReplyService
+    } = await import('./helpers/mocks/accommodation-services');
 
     const { DestinationService, DestinationReviewService, AttractionService, FeatureService } =
         await import('./helpers/mocks/destination-services');
@@ -338,6 +343,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         AccommodationService,
         AmenityService,
         AccommodationReviewService,
+        AccommodationReviewReplyService,
         DestinationService,
         DestinationReviewService,
         AttractionService,
@@ -394,6 +400,17 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         isOwnerCategorySubscription: vi.fn().mockResolvedValue(true)
     };
 });
+
+// The AI assistant plan gate (HOS-2184 T-040) reads three effective sets on
+// EVERY MCP tool call. Suites that drive the binder test their tool, not the
+// gate, so it lets every call through by default. The gate's own suites
+// (`test/mcp/access/`, `test/lib/mcp/bind-tool.ai-gate.test.ts`) read the real
+// module with `vi.importActual` or mock it again in their own file. A plain
+// function, not `vi.fn`: a suite's `vi.resetAllMocks()` must not turn it off.
+vi.mock('../src/mcp/access/ai-assistant-access', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../src/mcp/access/ai-assistant-access')>()),
+    resolveAiAssistantAccess: async () => ({ kind: 'NOT_GATED', hasAccess: true })
+}));
 
 // Global test cleanup
 afterAll(async () => {

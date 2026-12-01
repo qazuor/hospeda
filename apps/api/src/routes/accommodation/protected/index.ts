@@ -7,6 +7,8 @@
  * leaking to other routes (e.g. contact). See route-factory.ts applyRouteMiddlewares().
  */
 import { createRouter } from '../../../utils/create-app';
+import { ownerAccommodationLocationRoutes } from '../../listing-location/index';
+import { ownerAccommodationTranslationRoutes } from '../../listing-translations/index';
 import { protectedAccommodationReviewRoutes } from '../reviews/protected/index.js';
 import { addFaqRoute } from './addFaq';
 import { protectedAddFeaturedMediaRoute } from './addFeaturedMedia';
@@ -27,6 +29,7 @@ import { protectedGetOwnAccommodationByIdRoute } from './getById';
 import { getFaqsRoute } from './getFaqs';
 import { protectedGetMediaRoute } from './getMedia';
 import { protectedGetOccupancyRoute } from './getOccupancy';
+import { protectedGetAccommodationPhotoAllowanceRoute } from './getPhotoAllowance';
 import { protectedGetWhatsAppRoute } from './getWhatsApp';
 import { hostFavoritesBreakdownRoute } from './hostFavoritesBreakdown';
 import { hostMarketComparisonRoute } from './hostMarketComparison';
@@ -47,6 +50,7 @@ import { protectedRemoveOccupancyRoute } from './removeOccupancy';
 import { protectedReorderFaqsRoute } from './reorderFaqs';
 import { protectedReorderMediaRoute } from './reorderMedia';
 import { protectedAccommodationReportFixedRoute } from './reportFixed';
+import { protectedGetAccommodationSectionStatesRoute } from './sectionStates';
 import { protectedSetFeaturedMediaRoute } from './setFeaturedMedia';
 import { protectedAccommodationSupportEditsRoute } from './supportEdits';
 import { protectedUnpublishAccommodationRoute } from './unpublish';
@@ -69,6 +73,12 @@ ownershipRoutes.route('/', protectedPurgeAccommodationRoute);
 ownershipRoutes.route('/', protectedAccommodationPurgePreviewRoute);
 ownershipRoutes.route('/', protectedAccommodationSupportEditsRoute);
 ownershipRoutes.route('/', protectedAccommodationReportFixedRoute);
+// POST /:id/location-exception-request - owner asks for an address exception (HOS-2192)
+ownershipRoutes.route('/', ownerAccommodationLocationRoutes.requestException);
+// GET/PUT /:id/translations + POST /:id/translations/ai - owner translations (HOS-2658)
+ownershipRoutes.route('/', ownerAccommodationTranslationRoutes.get);
+ownershipRoutes.route('/', ownerAccommodationTranslationRoutes.putManual);
+ownershipRoutes.route('/', ownerAccommodationTranslationRoutes.postAi);
 // POST /:id/publish - Transition DRAFT (or INACTIVE) → ACTIVE (HOS-110)
 ownershipRoutes.route('/', protectedPublishAccommodationRoute);
 
@@ -93,6 +103,10 @@ app.route('/', compareAccommodationsRoute);
 // defensive reason as the media routes below.
 app.route('/', protectedGetAccommodationQrSheetRoute);
 app.route('/', protectedGetAccommodationQrCodeRoute);
+
+// GET /:id/sections - Section and trait availability for the owner (HOS-1809)
+app.route('/', protectedGetAccommodationSectionStatesRoute);
+app.route('/', protectedGetAccommodationPhotoAllowanceRoute);
 
 // GET /:id - Get own accommodation by ID (ownership check in handler)
 app.route('/', protectedGetOwnAccommodationByIdRoute);

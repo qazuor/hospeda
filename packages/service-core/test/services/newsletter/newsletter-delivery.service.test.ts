@@ -77,8 +77,12 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
 });
 
+import { randomUUID } from 'node:crypto';
+import { getDb } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RenderNewsletterEmailFn } from '../../../src/services/newsletter/dynamic/render-campaign-content.js';
+import * as resolver from '../../../src/services/newsletter/dynamic/resolve-blocks.js';
 import type {
     BuildCampaignReactElementFn,
     DeliveryBatchPayload,
@@ -89,6 +93,7 @@ import type {
 } from '../../../src/services/newsletter/newsletter-delivery.service.js';
 import { NewsletterDeliveryService } from '../../../src/services/newsletter/newsletter-delivery.service.js';
 import type { Actor } from '../../../src/types/index.js';
+import { dynamicDocument, frozenContent } from './dynamic/content.fixtures.js';
 
 // ---------------------------------------------------------------------------
 // Test constants
@@ -275,6 +280,183 @@ afterEach(() => {
 // ===========================================================================
 // enqueueBatches
 // ===========================================================================
+
+describe('frozen dynamic delivery (HOS-2636)', () => {
+    function queueBatch(campaign: ReturnType<typeof makeCampaignRow>, locale = 'en') {
+        queryBuilderResponses.push(
+            [campaign],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1, { locale })]
+        );
+    }
+
+    it('AC-F1-10 renders 250 recipients in three batches without resolving again', async () => {
+        const resolve = vi.spyOn(resolver, 'resolveBlocks');
+        const snapshot = frozenContent();
+        const renderNewsletterEmailFn = vi.fn<RenderNewsletterEmailFn>(async ({ locale }) => ({
+            bodyHtml: `<p>${locale} frozen</p>`,
+            segments: [`<p>${locale} frozen</p>`],
+            unresolvedBlockKeys: []
+        }));
+        const sendBatchFn = vi.fn(async ({ payload }: { payload: DeliveryBatchPayload }) =>
+            makeBatchResult(payload.messageVersions.map(({ to }) => to.email))
+        );
+        const renderCampaignEmailFn = vi.fn(({ bodyHtml }: { bodyHtml: string }) => bodyHtml);
+        const svc = makeService({ renderNewsletterEmailFn, sendBatchFn, renderCampaignEmailFn });
+        const expectedBodies: string[] = [];
+        for (const [index, size] of [100, 100, 50].entries()) {
+            const subscribers = Array.from({ length: size }, (_, i) => {
+                const locale = ['es', 'en', 'pt'][i % 3];
+                expectedBodies.push(`<p>${locale} frozen</p>`);
+                return makeSubscriberRow(randomUUID(), { locale });
+            });
+            const deliveries = subscribers.map(({ id }) => makeDeliveryRow(randomUUID(), id));
+            queryBuilderResponses.push(
+                [
+                    makeCampaignRow({
+                        // A later draft/source edit cannot affect the stored snapshot.
+                        bodyJson: index === 0 ? dynamicDocument() : { type: 'doc', content: [] },
+                        resolvedBodyJson: JSON.parse(JSON.stringify(snapshot))
+                    })
+                ],
+                deliveries,
+                subscribers
+            );
+            expect(
+                (
+                    await svc.processBatch({
+                        campaignId: CAMPAIGN_ID,
+                        deliveryIds: deliveries.map(({ id }) => id)
+                    })
+                ).data
+            ).toEqual({ delivered: size, failed: 0, skipped: 0 });
+        }
+        expect(renderNewsletterEmailFn.mock.calls).toEqual(
+            Array.from({ length: 3 }, () => ['es', 'en', 'pt'])
+                .flat()
+                .map((locale) => [
+                    {
+                        doc: snapshot.doc,
+                        resolvedBlocks: snapshot.blocks,
+                        locale
+                    }
+                ])
+        );
+        expect(sendBatchFn).toHaveBeenCalledTimes(3);
+        expect(renderCampaignEmailFn.mock.calls.map(([input]) => input.bodyHtml)).toEqual(
+            expectedBodies
+        );
+        expect(resolve).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        'missing',
+        'invalid',
+        'diagnostic',
+        'no-renderer'
+    ] as const)('AC-F1-11 fails closed with %s resolution and never calls transport', async (mode) => {
+        const renderNewsletterEmailFn = vi.fn<RenderNewsletterEmailFn>(async () => ({
+            bodyHtml: '',
+            segments: [],
+            unresolvedBlockKeys: ['newest-block']
+        }));
+        const sendBatchFn = vi.fn();
+        const svc = makeService({
+            sendBatchFn,
+            renderNewsletterEmailFn: mode === 'no-renderer' ? undefined : renderNewsletterEmailFn
+        });
+        queueBatch(
+            makeCampaignRow({
+                bodyJson: dynamicDocument(),
+                resolvedBodyJson:
+                    mode === 'missing'
+                        ? null
+                        : mode === 'invalid'
+                          ? { version: 2 }
+                          : frozenContent()
+            })
+        );
+        const result = await svc.processBatch({
+            campaignId: CAMPAIGN_ID,
+            deliveryIds: [DELIVERY_ID_1]
+        });
+        expect(result).toEqual({ data: { delivered: 0, skipped: 0, failed: 1 } });
+        expect(sendBatchFn).not.toHaveBeenCalled();
+        const update = vi.mocked(getDb().update).mock.results[0]?.value as {
+            set: ReturnType<typeof vi.fn>;
+        };
+        expect(update.set.mock.calls).toEqual([
+            [
+                {
+                    status: 'failed',
+                    errorMessage: 'DYNAMIC_BLOCK_UNRESOLVED',
+                    updatedAt: expect.any(Date)
+                }
+            ]
+        ]);
+    });
+
+    it('AC-F1-16 preserves legacy HTML and omits segments on the legacy fallback', async () => {
+        const html = '<p>Original &amp; unchanged</p>';
+        const renderTiptapEmailFn = vi.fn(() => html);
+        const renderCampaignEmailFn = vi.fn(({ bodyHtml }: { bodyHtml: string }) => bodyHtml);
+        const sendBatchFn = vi.fn(async () =>
+            makeBatchResult([`user-${SUBSCRIBER_ID_1.slice(0, 8)}@example.com`])
+        );
+        const svc = makeService({ renderTiptapEmailFn, renderCampaignEmailFn, sendBatchFn });
+        queueBatch(makeCampaignRow({ resolvedBodyJson: null }));
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+        expect(renderTiptapEmailFn.mock.calls).toEqual([
+            [{ content: { type: 'doc', content: [] } }]
+        ]);
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0].bodyHtml).toBe(html);
+        expect(renderCampaignEmailFn.mock.calls[0]?.[0]).not.toHaveProperty('segments');
+    });
+
+    it('renders resolved preview segments without database reads or writes', async () => {
+        const renderNewsletterEmailFn = vi.fn<RenderNewsletterEmailFn>(async () => ({
+            bodyHtml: '<table>House</table>',
+            segments: ['<table>House</table>'],
+            unresolvedBlockKeys: []
+        }));
+        const emailTransport = { send: vi.fn(async () => ({ messageId: 'preview' })) };
+        const buildCampaignReactElementFn = vi.fn(({ bodyHtml }: { bodyHtml: string }) => ({
+            props: { bodyHtml }
+        }));
+        const svc = makeService({
+            renderNewsletterEmailFn,
+            emailTransport,
+            buildCampaignReactElementFn
+        });
+        const result = await svc.sendTestEmailFromContent({
+            campaign: makeCampaignRow({ bodyJson: dynamicDocument() }),
+            resolvedBodyJson: frozenContent(),
+            toEmail: 'test@example.com',
+            locale: 'pt'
+        });
+        expect(result).toEqual({ data: { sentTo: 'test@example.com' } });
+        expect(renderNewsletterEmailFn.mock.calls).toEqual([
+            [
+                {
+                    doc: frozenContent().doc,
+                    resolvedBlocks: frozenContent().blocks,
+                    locale: 'pt'
+                }
+            ]
+        ]);
+        expect(buildCampaignReactElementFn.mock.calls[0]?.[0]).toEqual({
+            subject: 'Test Subject',
+            bodyHtml: '<table>House</table>',
+            segments: ['<table>House</table>'],
+            unsubscribeUrl: 'https://hospeda.com.ar/pt/newsletter/unsubscribe/',
+            isTest: true
+        });
+        expect(emailTransport.send).toHaveBeenCalledOnce();
+        expect(getDb().select).not.toHaveBeenCalled();
+        expect(getDb().insert).not.toHaveBeenCalled();
+        expect(getDb().update).not.toHaveBeenCalled();
+    });
+});
 
 describe('enqueueBatches', () => {
     it('should enqueue 1 job when deliveryIds fit in a single batch', async () => {
@@ -545,6 +727,70 @@ describe('processBatch', () => {
         expect(renderCampaignEmailFn).toHaveBeenCalledTimes(2);
     });
 
+    it('passes the stored campaign attribution to every render and the top-level HTML (HOS-2359, AC-10)', async () => {
+        // Arrange
+        const email1 = `user-${DELIVERY_ID_1.slice(0, 8)}@example.com`;
+        queryBuilderResponses = [
+            [makeCampaignRow({ attributionSlug: 'otono-aaaaaaaa' })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1, { email: email1 })],
+            [{ id: DELIVERY_ID_1 }]
+        ];
+        const sendBatchFn = vi.fn(async (_input: { payload: DeliveryBatchPayload }) =>
+            makeBatchResult([email1])
+        );
+        const renderCampaignEmailFn = vi.fn(() => '<html><body>campaign</body></html>');
+        const attributeCampaignHtmlFn = vi.fn(
+            ({ html }: { html: string }) => `${html}<!--attributed-->`
+        );
+        const svc = makeService({ sendBatchFn, renderCampaignEmailFn, attributeCampaignHtmlFn });
+        const expected = {
+            medium: 'campaign',
+            campaignSlug: 'otono-aaaaaaaa'
+        };
+
+        // Act
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+
+        // Assert
+        expect(renderCampaignEmailFn).toHaveBeenCalledWith(
+            expect.objectContaining({ attribution: expected })
+        );
+        expect(attributeCampaignHtmlFn).toHaveBeenCalledWith({
+            html: '<p>Body HTML</p>',
+            attribution: expected
+        });
+        expect(sendBatchFn.mock.calls[0]?.[0].payload.htmlContent).toBe(
+            '<p>Body HTML</p><!--attributed-->'
+        );
+    });
+
+    it('recomputes the slug and for a campaign dispatched without one (HOS-2359)', async () => {
+        const email1 = `user-${DELIVERY_ID_1.slice(0, 8)}@example.com`;
+        queryBuilderResponses = [
+            [makeCampaignRow({ attributionSlug: null })],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1, { email: email1 })],
+            [{ id: DELIVERY_ID_1 }]
+        ];
+        const renderCampaignEmailFn = vi.fn(() => '<html><body>campaign</body></html>');
+        const svc = makeService({
+            sendBatchFn: vi.fn(async () => makeBatchResult([email1])),
+            renderCampaignEmailFn
+        });
+
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+
+        expect(renderCampaignEmailFn).toHaveBeenCalledWith(
+            expect.objectContaining({
+                attribution: {
+                    medium: 'campaign',
+                    campaignSlug: 'test-campaign-aaaaaaaa'
+                }
+            })
+        );
+    });
+
     it('should return SERVICE_UNAVAILABLE when sendBatchFn is not configured', async () => {
         queryBuilderResponses = [
             [makeCampaignRow()], // campaign SELECT
@@ -672,6 +918,11 @@ describe('sendTestEmail', () => {
         expect(sendCall?.to).toBe('admin@example.com');
         expect(sendCall?.subject).toContain('[PRUEBA]');
         expect(sendCall?.subject).toContain('Test Subject');
+        // HOS-2359 AC-13: campaign UTMs.
+        expect(sendCall?.attribution).toEqual({
+            medium: 'campaign',
+            campaignSlug: 'test-campaign-aaaaaaaa'
+        });
     });
 
     it('should return FORBIDDEN when actor lacks NEWSLETTER_CAMPAIGN_SEND', async () => {
@@ -740,5 +991,78 @@ describe('sendTestEmail', () => {
         type BuildArg = Parameters<BuildCampaignReactElementFn>[0];
         const call = getMockCallArg<BuildArg>(buildCampaignReactElementFn, 0, 0);
         expect(call?.isTest).toBe(true);
+    });
+});
+
+// ===========================================================================
+// HOS-2617: unsubscribe links point at the web confirmation page
+// ===========================================================================
+
+describe('unsubscribe links (HOS-2617)', () => {
+    const arrange = async (overrides: Partial<NewsletterDeliveryServiceOptions> = {}) => {
+        queryBuilderResponses = [
+            [makeCampaignRow()],
+            [makeDeliveryRow(DELIVERY_ID_1, SUBSCRIBER_ID_1)],
+            [makeSubscriberRow(SUBSCRIBER_ID_1)],
+            [{ id: DELIVERY_ID_1 }],
+            []
+        ];
+        const email = `user-${DELIVERY_ID_1.slice(0, 8)}@example.com`;
+        const sendBatchFn = vi.fn(
+            async (_input: { payload: DeliveryBatchPayload; apiKey: string }) =>
+                makeBatchResult([email], ['brevo-msg-001'])
+        );
+        const renderCampaignEmailFn = vi.fn(
+            ({ subject }: { subject: string; unsubscribeUrl: string }) => `<p>${subject}</p>`
+        );
+        const svc = makeService({ sendBatchFn, renderCampaignEmailFn, ...overrides });
+        await svc.processBatch({ campaignId: CAMPAIGN_ID, deliveryIds: [DELIVERY_ID_1] });
+        return { sendBatchFn, renderCampaignEmailFn };
+    };
+
+    it('points the campaign footer link at the web page, never the API', async () => {
+        const { renderCampaignEmailFn } = await arrange();
+
+        const url = renderCampaignEmailFn.mock.calls[0]?.[0].unsubscribeUrl ?? '';
+        expect(url).toMatch(
+            /^https:\/\/hospeda\.com\.ar\/(es|en|pt)\/newsletter\/unsubscribe\/\?token=.+/
+        );
+        expect(url).not.toContain('/api/');
+    });
+
+    it('adds RFC 8058 one-click headers pointing at the API POST endpoint when apiUrl is set', async () => {
+        const { sendBatchFn } = await arrange({ apiUrl: 'https://api.hospeda.com.ar' });
+
+        const headers = sendBatchFn.mock.calls[0]?.[0].payload.messageVersions[0]?.headers;
+        expect(headers?.['List-Unsubscribe']).toMatch(
+            /^<https:\/\/api\.hospeda\.com\.ar\/api\/v1\/public\/newsletter\/unsubscribe\?token=.+>$/
+        );
+        expect(headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+        expect(headers?.['X-Newsletter-Delivery-Id']).toBe(DELIVERY_ID_1);
+    });
+
+    it('omits the one-click headers when apiUrl is not configured', async () => {
+        const { sendBatchFn } = await arrange();
+
+        const headers = sendBatchFn.mock.calls[0]?.[0].payload.messageVersions[0]?.headers;
+        expect(headers).not.toHaveProperty('List-Unsubscribe');
+    });
+
+    it('points the test-send footer link at the web page', async () => {
+        queryBuilderResponses = [[makeCampaignRow({ status: 'draft' })]];
+        const buildCampaignReactElementFn = vi.fn((_input: { unsubscribeUrl: string }) => ({
+            type: 'div',
+            props: {}
+        }));
+        const svc = makeService({ buildCampaignReactElementFn });
+
+        await svc.sendTestEmail(
+            { campaignId: CAMPAIGN_ID, toEmail: 'admin@example.com' },
+            makeAdminActor()
+        );
+
+        expect(buildCampaignReactElementFn.mock.calls[0]?.[0].unsubscribeUrl).toBe(
+            'https://hospeda.com.ar/es/newsletter/unsubscribe/'
+        );
     });
 });

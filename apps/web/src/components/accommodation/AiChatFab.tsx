@@ -6,7 +6,7 @@
  * @module AiChatFab
  */
 
-import { ChatIcon } from '@repo/icons';
+import { AskToAiIcon } from '@repo/icons';
 import type { AiChatEntityType } from '@repo/schemas';
 import { forwardRef } from 'react';
 import { resolveAiChatCopy } from '@/lib/ai-chat-copy';
@@ -46,12 +46,23 @@ export const AiChatFab = forwardRef<HTMLButtonElement, AiChatFabProps>(function 
             onClick={onClick}
             aria-label={resolveAiChatCopy({ t, entityType, suffix: 'fabLabel' })}
             data-dock-item
+            data-floating-chat
         >
-            <ChatIcon
+            {/* HOS-2607: one AI glyph (the robot every other AI surface of the
+                site uses) instead of a chat bubble plus a sparkle badge: the bubble
+                was the same one «Consultar» draws, and the 10px badge did not read. */}
+            <AskToAiIcon
                 size={24}
                 weight="regular"
                 aria-hidden="true"
+                data-testid="ai-chat-fab-icon"
             />
+            <span
+                className={styles.dockLabel}
+                aria-hidden="true"
+            >
+                {t('accommodations.aiChat.dockLabel')}
+            </span>
         </button>
     );
 });

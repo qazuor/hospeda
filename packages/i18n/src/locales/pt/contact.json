@@ -54,7 +54,7 @@
         "errorMessage": "Não foi possível enviar a mensagem. Tente novamente.",
         "ariaLabel": "Formulário de contato",
         "accommodationId": "ID da acomodação",
-        "lastNameError": "O sobrenome deve ter pelo menos 2 caracteres",
+        "lastNameError": "Informe seu sobrenome (pelo menos 2 letras)",
         "emailError": "Por favor insira um e-mail válido",
         "messageError": "A mensagem deve ter pelo menos 10 caracteres",
         "accommodationIdError": "O ID da acomodação é obrigatório e deve ser um UUID válido",
@@ -155,7 +155,7 @@
     "error": "Ocorreu um erro ao enviar a mensagem.",
     "page": {
         "title": "Contato",
-        "description": "Entre em contato com Hospeda. Estamos aqui para ajudá-lo com suas dúvidas sobre acomodação em Concepción del Uruguay",
+        "description": "Entre em contato com Hospeda. Estamos aqui para ajudá-lo com suas dúvidas sobre hospedagem, lugares para comer e sair, e experiências no Litoral entrerriano",
         "contactInfo": "Informações de contato",
         "officeHours": "Horário de atendimento",
         "officeHoursValue": "Segunda a Sexta, 9:00 - 18:00",

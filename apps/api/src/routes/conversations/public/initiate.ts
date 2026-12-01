@@ -6,6 +6,7 @@
  * Rate limits:
  * - IP:    10 requests / 10 minutes
  * - Email: 5 requests / hour (keyed by the normalized guest email)
+ * - Email + accommodation: 3 requests / hour (HOS-2568)
  */
 import { AnalyticsEvents } from '@repo/analytics';
 import { accommodations, eq, getDb } from '@repo/db';
@@ -13,8 +14,8 @@ import { CreateConversationAnonSchema, PermissionEnum, ServiceErrorCode } from '
 import { ConversationService, createSystemActor } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { captureServerAnalyticsEvent } from '../../../lib/analytics-client';
 import { createConversationMailer } from '../../../lib/conversation-mailer';
-import { captureServerAnalyticsEvent } from '../../../lib/posthog';
 import {
     createKeyedRateLimitMiddleware,
     createPerRouteRateLimitMiddleware
@@ -27,6 +28,7 @@ import {
     createResponse,
     handleRouteError
 } from '../../../utils/response-helpers';
+import { getVisitorContext } from '../../../utils/visitor-context';
 
 /** Minimal system actor for public endpoints that invoke services. */
 const PUBLIC_SYSTEM_ACTOR = createSystemActor({
@@ -46,6 +48,8 @@ function buildConversationService(): ConversationService {
         {
             authSecret: env.HOSPEDA_BETTER_AUTH_SECRET,
             siteUrl: env.HOSPEDA_SITE_URL,
+            // The verification link lands on an API route, not on the web app (HOS-2568).
+            apiUrl: env.HOSPEDA_API_URL,
             mailer: createConversationMailer()
         }
     );
@@ -107,6 +111,30 @@ const emailRateLimiter = createKeyedRateLimitMiddleware({
 });
 
 /**
+ * Email + accommodation keyed limiter (HOS-2568): at most 3 verification emails per
+ * address per listing per hour.
+ *
+ * Every submit (new or `resent`) sends a verification email to an address the caller
+ * only has to type, so this caps how often one person can be mailed about one listing,
+ * on top of the broader per-email cap above.
+ */
+const emailAccommodationRateLimiter = createKeyedRateLimitMiddleware({
+    requests: 3,
+    windowMs: 60 * 60 * 1000,
+    keyPrefix: 'conv:initiate:email-accommodation',
+    keyExtractor: (c: Context) => {
+        const body = c.get('_validatedBody' as never) as
+            | { guestEmail?: string; accommodationId?: string }
+            | undefined;
+        if (!body?.guestEmail || !body.accommodationId) return null;
+        const email = body.guestEmail.toLowerCase().trim();
+        // UUIDs are case-insensitive in Postgres: normalise so a case variant cannot
+        // open a fresh bucket for the same listing.
+        return email.length > 0 ? `${email}|${body.accommodationId.toLowerCase()}` : null;
+    }
+});
+
+/**
  * Inline body validation middleware.
  * Parses and validates the JSON body against `CreateConversationAnonSchema`.
  * Stores the validated body in context under `_validatedBody` for downstream use.
@@ -141,6 +169,9 @@ async function validateBody(c: Context, next: () => Promise<void>): Promise<Resp
 
     // TYPE-WORKAROUND: storing the Zod-validated body on a non-standard ctx property to pass it to the handler without a ContextVariableMap entry; cast widens to a writable record.
     (c as unknown as Record<string, unknown>)._validatedBody = parseResult.data;
+    // The keyed limiters read it through `c.get`; a bare property is invisible to it, which
+    // left the per-email limiter without a key (HOS-2568).
+    c.set('_validatedBody' as never, parseResult.data as never);
     await next();
     return undefined;
 }
@@ -164,9 +195,13 @@ async function handler(c: Context): Promise<Response> {
             guestPhone?: string;
             message: string;
             locale?: string;
+            checkIn?: string;
+            checkOut?: string;
+            guests?: number;
         };
 
         const analyticsContext = await resolveAccommodationAnalyticsContext(body.accommodationId);
+        const visitor = getVisitorContext(c);
 
         const conversationSvc = buildConversationService();
 
@@ -176,7 +211,10 @@ async function handler(c: Context): Promise<Response> {
             guestEmail: body.guestEmail,
             guestPhone: body.guestPhone,
             message: body.message,
-            locale: body.locale
+            locale: body.locale,
+            checkIn: body.checkIn,
+            checkOut: body.checkOut,
+            guests: body.guests
         });
 
         if (result.error) {
@@ -192,7 +230,8 @@ async function handler(c: Context): Promise<Response> {
                         failure_reason: result.error.reason ?? 'conversation_duplicate',
                         is_authenticated: false,
                         locale: body.locale
-                    }
+                    },
+                    ...(visitor ? { visitor } : {})
                 });
 
                 return createErrorResponse(
@@ -217,7 +256,8 @@ async function handler(c: Context): Promise<Response> {
                         failure_reason: result.error.reason ?? 'accommodation_deleted',
                         is_authenticated: false,
                         locale: body.locale
-                    }
+                    },
+                    ...(visitor ? { visitor } : {})
                 });
 
                 return createErrorResponse(
@@ -242,7 +282,8 @@ async function handler(c: Context): Promise<Response> {
                     failure_reason: result.error.reason ?? result.error.code.toLowerCase(),
                     is_authenticated: false,
                     locale: body.locale
-                }
+                },
+                ...(visitor ? { visitor } : {})
             });
 
             return createErrorResponse(
@@ -267,7 +308,8 @@ async function handler(c: Context): Promise<Response> {
                 conversation_flow: 'anonymous',
                 is_authenticated: false,
                 locale: body.locale
-            }
+            },
+            ...(visitor ? { visitor } : {})
         });
 
         return createResponse(
@@ -287,4 +329,4 @@ async function handler(c: Context): Promise<Response> {
 /** Public conversation initiation router. */
 export const initiatePublicConversationRoute = createRouter()
     .use('*', ipRateLimiter)
-    .post('/', validateBody, emailRateLimiter, handler);
+    .post('/', validateBody, emailRateLimiter, emailAccommodationRateLimiter, handler);

@@ -20,7 +20,10 @@
  * reopen handler).
  */
 
-import { Image } from "astro:assets";
+import "./footer-base.css";
+import "./footer-responsive.css";
+import { getImage } from "astro:assets";
+import { BrandWordmark } from '@/components/shared/brand/BrandWordmark';
 import { NewsletterForm } from "@/components/newsletter/NewsletterForm.client";
 import SocialLinks from "@/components/shared/SocialLinks.astro";
 import { statsApi } from "@/lib/api/endpoints";
@@ -32,6 +35,7 @@ import { PUBLISH_PAGE_PATH_BY_VERTICAL } from "@/lib/publish/publish-page-paths"
 import { buildUrl } from "@/lib/urls";
 import {
     AmericanExpressIcon,
+    ChevronDownIcon,
     MasterCardIcon,
     MercadoPagoIcon,
     VisaIcon,
@@ -45,6 +49,13 @@ interface Props {
 const { locale } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 
+let brandLogoSrc = logoSrc.src;
+try {
+    brandLogoSrc = (await getImage({ src: logoSrc, width: 96, format: 'webp' })).src;
+} catch {
+    // Fall back to the unprocessed asset path.
+}
+
 // Brand contact phone, single source of truth (HOS-364) — was previously a
 // hand-typed i18n key here that had already drifted from the contact page's
 // number in the en/pt bundles.
@@ -56,7 +67,6 @@ const brandPhoneTelHref = getBrandPhoneTelHref();
 // in MobileMenuIsland.astro and the verify/unsubscribe pages.
 const locals = Astro.locals as { user?: { id: string; email: string } | null };
 const isAuthenticated = Boolean(locals.user);
-const userEmail = locals.user?.email;
 
 // Public API base URL the island fetches against. Validated at startup
 // by serverEnvSchema, so getApiUrl() never throws here.
@@ -214,15 +224,7 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
                     class="footer__logo"
                     aria-label="Hospeda"
                 >
-                    <Image
-                        src={logoSrc}
-                        alt=""
-                        width={48}
-                        height={52}
-                        class="footer__logo-icon"
-                        loading="lazy"
-                    />
-                    <span class="footer__logo-wordmark">Hospeda</span>
+                    <BrandWordmark logoSrc={brandLogoSrc} size="lg" tone="inverse" />
                 </a>
 
                 <p class="footer__brand-desc">
@@ -237,7 +239,7 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
             <!-- 3-column navigation -->
             <nav class="footer__nav" aria-label={t("footer.navigation", "Footer navigation")}>
                 <details class="footer__nav-col" open>
-                    <summary class="footer__nav-heading">{t("footer.exploreTitle")}</summary>
+                    <summary class="footer__nav-heading">{t("footer.exploreTitle")}<ChevronDownIcon size={20} aria-hidden="true" /></summary>
                     <ul class="footer__nav-list">
                         {
                             exploreLinks.map(({ label, href }) => (
@@ -252,7 +254,7 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
                 </details>
 
                 <details class="footer__nav-col" open>
-                    <summary class="footer__nav-heading">{t("footer.forYouTitle", "Para vos")}</summary>
+                    <summary class="footer__nav-heading">{t("footer.forYouTitle", "Para vos")}<ChevronDownIcon size={20} aria-hidden="true" /></summary>
                     <ul class="footer__nav-list">
                         {
                             forYouLinks.map(({ label, href }) => (
@@ -267,7 +269,7 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
                 </details>
 
                 <details class="footer__nav-col" open>
-                    <summary class="footer__nav-heading">{t("footer.hospedaTitle")}</summary>
+                    <summary class="footer__nav-heading">{t("footer.hospedaTitle")}<ChevronDownIcon size={20} aria-hidden="true" /></summary>
                     <ul class="footer__nav-list">
                         {
                             companyLinks.map(({ label, href }) => (
@@ -297,13 +299,11 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
             </div>
             {/* SPEC-101 T-101-33: live double opt-in flow. The island
                 handles all 6 states (idle-guest, idle-auth, pending,
-                pending-verification, already-active, error). Hydration
-                is deferred via client:visible so the footer above the
-                fold paints without blocking on the island JS. */}
+                 pending-verification, already-active, error). Resolve the
+                 account on load on every viewport, before scrolling here. */}
             <NewsletterForm
-                client:visible
+                client:load
                 isAuthenticated={isAuthenticated}
-                userEmail={userEmail}
                 apiUrl={apiUrl}
                 locale={locale}
             />
@@ -355,10 +355,10 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
             <ul class="footer__payments-list" aria-label={paymentsLabel}>
                 {
                     paymentMethods.map(({ Icon, label }) => (
-                        <li>
+                        <li class:list={{ "footer__payment-item--amex": Icon === AmericanExpressIcon }}>
                             <Icon
                                 className="footer__payment"
-                                size={32}
+                                size={Icon === AmericanExpressIcon ? 44 : 32}
                                 aria-label={label}
                             />
                         </li>
@@ -417,14 +417,34 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
 </footer>
 
 <script>
+    import { requestCookieConsentPreferences } from '@/lib/cookie-consent';
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const opener = event.target.closest('[data-cookie-consent-reopen]');
+        if (opener instanceof HTMLElement) requestCookieConsentPreferences({ opener });
+    });
+    /**
+     * Nav accordions ship `open` so the links stay visible without JS and on
+     * tablet+. On mobile (<768px) they start collapsed to keep the footer
+     * compact; crossing into tablet+ re-opens them because the column
+     * headings are not toggleable there.
+     */
+    const footerMobileQuery = window.matchMedia("(max-width: 47.99rem)");
+    const syncFooterAccordions = (isMobile: boolean) => {
+        for (const col of document.querySelectorAll<HTMLDetailsElement>("details.footer__nav-col")) {
+            col.open = !isMobile;
+        }
+    };
+    footerMobileQuery.addEventListener("change", (event) => {
+        syncFooterAccordions(event.matches);
+    });
+    document.addEventListener("astro:page-load", () => {
+        syncFooterAccordions(footerMobileQuery.matches);
+    });
+
     /** Footer client-side wiring. Replaces inline event handlers, which are blocked by CSP. */
     document.addEventListener("astro:page-load", () => {
-        const btn = document.querySelector("[data-cookie-consent-reopen]");
-        if (btn) {
-            btn.addEventListener("click", () => {
-                window.dispatchEvent(new CustomEvent("cookie-consent:reopen"));
-            });
-        }
         // Newsletter forms opt out of native submission via [data-prevent-submit].
         for (const form of document.querySelectorAll<HTMLFormElement>(
             "form[data-prevent-submit]"
@@ -435,609 +455,3 @@ const noCommissionsLabel = t("footer.trustSignals.noCommissions", "Sin comisione
         }
     });
 </script>
-
-<style>
-    /* ════════════════════════════════════════════════════════════════════
-       Footer — base
-       ════════════════════════════════════════════════════════════════════ */
-    .footer {
-        position: relative;
-        background-color: var(--footer-bg);
-        color: var(--footer-fg);
-    }
-
-    .footer__container {
-        max-width: var(--container-max);
-        margin-inline: auto;
-        padding-inline: var(--space-container-x);
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       Wave decoration — smoother, double-curve transition into the footer
-       ════════════════════════════════════════════════════════════════════ */
-    .footer__wave {
-        position: absolute;
-        top: clamp(-3rem, -4vw, -4.5rem);
-        left: 0;
-        width: 100%;
-        height: 4rem;
-        pointer-events: none;
-    }
-
-    .footer__wave svg {
-        width: 100%;
-        height: 100%;
-        display: block;
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       ZONE 1: Brand + nav
-       ════════════════════════════════════════════════════════════════════ */
-    .footer__main {
-        padding-block: clamp(2.5rem, 5vw, 4rem);
-    }
-
-    .footer__main-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: clamp(2rem, 4vw, 3.5rem);
-    }
-
-    /* Brand block — vertical stack on all sizes. On mobile every footer
-       zone is center-aligned, so the brand stack centers its children too;
-       tablet+ realigns to flex-start. */
-    .footer__brand {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-        align-items: center;
-        text-align: center;
-    }
-
-    .footer__logo {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.625rem;
-        text-decoration: none;
-        color: var(--footer-fg);
-        width: fit-content;
-    }
-
-    .footer__logo-icon {
-        width: 2.5rem;
-        height: auto;
-        object-fit: contain;
-    }
-
-    .footer__logo-wordmark {
-        font-family: var(--font-decorative);
-        font-size: clamp(2rem, 1.5rem + 1.5vw, 2.5rem);
-        font-weight: 700;
-        line-height: 1;
-        color: var(--footer-fg);
-    }
-
-    .footer__brand-desc {
-        font-family: var(--font-sans);
-        font-size: var(--text-body-sm);
-        line-height: 1.6;
-        color: var(--footer-fg-muted);
-        max-width: 30ch;
-        margin: 0;
-    }
-
-    .footer__brand-social {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       ZONE 1.5: Newsletter strip — full-width row, sits between nav & trust
-       ════════════════════════════════════════════════════════════════════ */
-    .footer__newsletter-zone {
-        border-top: 1px solid var(--footer-border);
-        padding-block: clamp(1.5rem, 3vw, 2rem);
-    }
-
-    .footer__newsletter-inner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 1rem;
-        /* Centered compact block: bloque limitado y centrado en el footer.
-           En mobile va column (texto arriba / form abajo); el media query
-           desktop lo pasa a row (texto + form lado a lado con gap chico). */
-        max-width: 52rem;
-        margin-inline: auto;
-        text-align: center;
-    }
-
-    .footer__newsletter-text {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.25rem;
-    }
-
-    .footer__newsletter-title {
-        font-family: var(--font-heading);
-        font-size: var(--text-h4);
-        font-weight: 600;
-        line-height: 1.2;
-        color: var(--footer-fg);
-        margin: 0;
-    }
-
-    .footer__newsletter-desc {
-        font-family: var(--font-sans);
-        font-size: var(--text-body-sm);
-        line-height: 1.5;
-        color: var(--footer-fg-muted);
-        margin: 0;
-    }
-
-    .footer__newsletter {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .footer__newsletter-input {
-        flex: 1;
-        min-width: 0;
-        background-color: var(--footer-fg-a08);
-        border: 1px solid var(--footer-border);
-        border-radius: var(--radius-button);
-        padding: 0.625rem 0.875rem;
-        font-family: var(--font-sans);
-        font-size: var(--text-body-sm);
-        color: var(--footer-fg);
-        outline: none;
-        transition: border-color var(--duration-normal) ease,
-            background-color var(--duration-normal) ease;
-    }
-
-    .footer__newsletter-input::placeholder {
-        color: var(--footer-fg-muted);
-    }
-
-    .footer__newsletter-input:focus-visible {
-        outline: 2px solid var(--footer-link-hover);
-        outline-offset: 2px;
-        border-color: var(--footer-fg-a50);
-        background-color: var(--footer-fg-a12);
-    }
-
-    .footer__newsletter-btn {
-        align-self: flex-start;
-        white-space: nowrap;
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       Nav columns
-       ════════════════════════════════════════════════════════════════════ */
-    .footer__nav {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.75rem;
-    }
-
-    .footer__nav-col {
-        border-bottom: 1px solid var(--footer-border);
-        padding-block: 0.5rem;
-    }
-
-    .footer__nav-heading {
-        list-style: none;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        /* Title hugs the left edge, chevron lands on the right — classic
-           accordion affordance and lines up with the link list below it. */
-        justify-content: space-between;
-        gap: 0.5rem;
-        font-family: var(--font-heading);
-        /* Title is a clearly different role from the links it groups:
-           bolder weight, brand-accent color, uppercase + letter-spacing so
-           it reads as a section label rather than a clickable link. */
-        font-size: 0.875rem;
-        font-weight: 700;
-        line-height: 1.2;
-        color: var(--brand-accent);
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        padding-block: 0.25rem;
-    }
-
-    .footer__nav-heading::-webkit-details-marker,
-    .footer__nav-heading::marker {
-        display: none;
-    }
-
-    .footer__nav-heading::after {
-        /* Down-pointing chevron flips to up when the accordion is open —
-           a clearer expand/collapse affordance than the previous "+". */
-        content: "\25BE"; /* ▾ */
-        font-size: 0.875rem;
-        line-height: 1;
-        color: var(--footer-fg-muted);
-        transition: transform var(--duration-normal) ease;
-    }
-
-    .footer__nav-col[open] .footer__nav-heading::after {
-        transform: rotate(180deg);
-    }
-
-    .footer__nav-list {
-        /* Mobile default: links arranged in 2 columns inside each accordion
-           so the open accordion takes about half the vertical space it
-           needed when links were stacked one per row. Items hug the left
-           edge of each cell (centering the whole list felt visually off
-           even though the surrounding mobile footer is centered). The
-           tablet+ media query below switches back to a single-column
-           flex stack. */
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 1rem;
-        row-gap: 0.625rem;
-        list-style: none;
-        padding: 0.75rem 0 0.5rem 0;
-        margin: 0;
-    }
-
-    .footer__nav-link {
-        font-family: var(--font-sans);
-        font-size: var(--text-body-sm);
-        line-height: 1.4;
-        color: var(--footer-fg-muted);
-        text-decoration: none;
-        transition: color var(--duration-normal) ease;
-    }
-
-    .footer__nav-link:hover,
-    .footer__nav-link:focus-visible {
-        color: var(--footer-fg);
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       ZONE 2: Trust signals + payments
-       ════════════════════════════════════════════════════════════════════ */
-    .footer__trust {
-        border-top: 1px solid var(--footer-border);
-        border-bottom: 1px solid var(--footer-border);
-        padding-block: 1.25rem;
-    }
-
-    .footer__trust-inner {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-    }
-
-    .footer__trust-list {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1rem;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-
-    .footer__trust-item {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        /* Mobile: center each icon + label pair inside its grid cell.
-           Tablet+ leaves them flush-start so the 4-column inline row reads
-           as a left-aligned strip alongside the payment logos. */
-        justify-content: center;
-    }
-
-    .footer__trust-icon {
-        flex-shrink: 0;
-        width: 1.5rem;
-        height: 1.5rem;
-        color: var(--brand-accent);
-    }
-
-    .footer__trust-text {
-        display: flex;
-        flex-direction: column;
-        gap: 0.125rem;
-        line-height: 1.3;
-        min-width: 0;
-    }
-
-    .footer__trust-strong {
-        font-family: var(--font-sans);
-        font-size: var(--text-body-sm);
-        font-weight: 600;
-        color: var(--footer-fg);
-    }
-
-    .footer__trust-meta {
-        font-family: var(--font-sans);
-        font-size: var(--text-caption);
-        color: var(--footer-fg-muted);
-    }
-
-    /* Payments row — square brand marks from @repo/icons (each is a 24x24
-     * single-color SVG, sized via the `size` prop on the component). The
-     * right-side spacer keeps the last mark from sliding under the
-     * fixed feedback FAB on desktop. */
-    .footer__payments-list {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 0.875rem;
-        list-style: none;
-        padding: 0 4.5rem 0 0;
-        margin: 0;
-        flex-shrink: 0;
-    }
-
-    @media (max-width: 767px) {
-        .footer__payments-list {
-            padding-right: 0;
-        }
-    }
-
-    .footer__payment {
-        display: block;
-        flex-shrink: 0;
-        opacity: 0.75;
-        transition: opacity var(--duration-normal) ease;
-    }
-
-    .footer__payments-list li:hover .footer__payment {
-        opacity: 1;
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       ZONE 3: Bottom bar
-       ════════════════════════════════════════════════════════════════════ */
-    .footer__bottom {
-        padding-block: 1rem;
-    }
-
-    .footer__bottom-inner {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        align-items: center;
-        text-align: center;
-    }
-
-    /* Reserve right padding on mobile so the copyright text is not hidden
-       behind the ScrollToTop fixed button (bottom:4rem; right:1rem). */
-    @media (max-width: 48rem) {
-        .footer__bottom-inner {
-            padding-inline-end: 3.5rem;
-        }
-    }
-
-    .footer__bottom-contact {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem 1.25rem;
-        justify-content: center;
-    }
-
-    .footer__contact-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-family: var(--font-sans);
-        font-size: var(--text-body-sm);
-        color: var(--footer-fg-muted);
-        text-decoration: none;
-        transition: color var(--duration-normal) ease;
-    }
-
-    .footer__contact-link:hover,
-    .footer__contact-link:focus-visible {
-        color: var(--footer-fg);
-    }
-
-    .footer__contact-icon {
-        width: 1rem;
-        height: 1rem;
-        flex-shrink: 0;
-    }
-
-    .footer__legal {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.5rem 0.875rem;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-
-    .footer__legal li {
-        position: relative;
-    }
-
-    .footer__legal li + li::before {
-        content: "·";
-        position: absolute;
-        left: -0.625rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--footer-fg-muted);
-        opacity: 0.5;
-    }
-
-    .footer__legal-link {
-        font-family: var(--font-sans);
-        font-size: var(--text-caption);
-        color: var(--footer-fg-muted);
-        text-decoration: none;
-        background: none;
-        border: none;
-        padding: 0;
-        cursor: pointer;
-        transition: color var(--duration-normal) ease;
-    }
-
-    .footer__legal-link:hover,
-    .footer__legal-link:focus-visible {
-        color: var(--footer-fg);
-    }
-
-    .footer__cookie-btn {
-        font-family: var(--font-sans);
-    }
-
-    .footer__copyright {
-        font-family: var(--font-sans);
-        font-size: var(--text-caption);
-        color: var(--footer-fg-muted);
-        margin: 0;
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       Responsive — tablet (≥768px)
-       ════════════════════════════════════════════════════════════════════ */
-    @media (min-width: 48rem) {
-        .footer__main-grid {
-            grid-template-columns: minmax(16rem, 22rem) 1fr;
-            gap: clamp(2.5rem, 5vw, 5rem);
-            align-items: start;
-        }
-
-        /* Undo mobile-only centering: brand block returns to flex-start
-           left-aligned, and trust items hug the start so the 4-column
-           inline strip reads from left to right. */
-        .footer__brand {
-            align-items: flex-start;
-            text-align: left;
-        }
-
-        .footer__trust-item {
-            justify-content: flex-start;
-        }
-
-        /* Desktop: texto + form lado a lado dentro del bloque centrado.
-           El bloque sigue centrado en el footer (max-width + margin auto en
-           el default); acá solo lo pasamos a row con un gap chico para que
-           título/desc lean junto al input, sin un hueco grande entre ellos. */
-        .footer__newsletter-inner {
-            flex-direction: row;
-            align-items: center;
-            gap: 2.25rem;
-            text-align: left;
-        }
-
-        .footer__newsletter-text {
-            align-items: flex-start;
-            flex: 0 0 auto;
-            max-width: 22rem;
-        }
-
-        .footer__newsletter {
-            flex-direction: row;
-            align-items: center;
-        }
-
-        .footer__newsletter-btn {
-            align-self: auto;
-        }
-
-        /* Nav: 3 static columns, accordion behaviour disabled */
-        .footer__nav {
-            grid-template-columns: repeat(3, 1fr);
-            gap: clamp(1rem, 3vw, 3rem);
-        }
-
-        .footer__nav-col {
-            border-bottom: none;
-            padding-block: 0;
-        }
-
-        .footer__nav-heading {
-            cursor: default;
-            pointer-events: none;
-            margin-bottom: 0.875rem;
-            font-size: var(--text-body);
-            font-weight: 600;
-            color: var(--footer-fg);
-            text-transform: none;
-            letter-spacing: 0;
-            /* Revert mobile heading centering so the column titles align with
-               their links on tablet+. */
-            justify-content: flex-start;
-        }
-
-        .footer__nav-heading::after {
-            display: none;
-        }
-
-        .footer__nav-col:not([open]) .footer__nav-list {
-            display: flex;
-        }
-
-        /* Tablet+ reverts the mobile 2-column grid back to a vertical stack
-           inside each nav section (the section columns themselves already
-           sit side-by-side in `.footer__nav` above). Drop the centering
-           set on mobile too. */
-        .footer__nav-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.625rem;
-            padding: 0;
-            text-align: left;
-        }
-
-        /* Trust signals: 4 columns inline */
-        .footer__trust-inner {
-            flex-direction: row;
-            justify-content: space-between;
-            align-items: center;
-            gap: 2rem;
-        }
-
-        .footer__trust-list {
-            grid-template-columns: repeat(4, auto);
-            gap: clamp(1rem, 2vw, 2rem);
-            flex: 1;
-        }
-
-        /* Bottom bar: 3 zones inline */
-        .footer__bottom-inner {
-            flex-direction: row;
-            justify-content: space-between;
-            align-items: center;
-            text-align: left;
-            gap: 1.25rem;
-        }
-
-        .footer__bottom-contact {
-            justify-content: flex-start;
-        }
-
-        .footer__legal {
-            justify-content: center;
-        }
-    }
-
-    /* ════════════════════════════════════════════════════════════════════
-       Responsive — desktop (≥1024px)
-       ════════════════════════════════════════════════════════════════════ */
-    @media (min-width: 64rem) {
-        .footer__main-grid {
-            grid-template-columns: minmax(18rem, 24rem) 1fr;
-        }
-
-        .footer__nav {
-            justify-items: end;
-        }
-
-        .footer__nav-col {
-            min-width: 9rem;
-        }
-    }
-</style>

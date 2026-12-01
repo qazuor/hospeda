@@ -13,15 +13,12 @@
                 "apps/web/src/components/destination/DestinationRatingBreakdown.astro": 2,
                 "apps/web/src/components/destination/destination-rating.ts": 4,
                 "apps/web/src/components/event/editor/BasicInfoSection.client.tsx": 2,
-                "apps/web/src/components/event/editor/EventCreateForm.client.tsx": 2,
                 "apps/web/src/components/shared/cards/utils/postCategoryIcon.ts": 3,
                 "apps/web/src/lib/colors.ts": 5,
-                "apps/web/src/lib/event-listing-summary/summary.catalogs.ts": 2,
                 "apps/web/src/lib/facet-slugs.ts": 3,
                 "apps/web/src/lib/filters/events-filter-groups.ts": 2,
                 "apps/web/src/lib/filters/facet-config.ts": 1,
                 "apps/web/src/lib/filters/toggle-query-param.ts": 2,
-                "apps/web/src/lib/post-listing-summary/summary.catalogs.ts": 2,
                 "apps/web/src/pages/[lang]/eventos/index.astro": 2,
                 "apps/web/src/pages/[lang]/publicaciones/index.astro": 5,
                 "apps/web/src/styles/css-var-themes.css": 2,
@@ -260,7 +257,6 @@
                 "packages/i18n/src/locales/pt/footer.json": 1,
                 "docs/architecture/entity-model-reference.md": 4,
                 "apps/web/src/lib/api/endpoints.ts": 1,
-                "apps/web/src/lib/post-listing-summary/summary.types.ts": 1,
                 "apps/web/test/components/FilterSidebar.test.tsx": 1,
                 "apps/web/test/components/shared/cards/utils/eventCategoryIcon.test.ts": 2,
                 "apps/web/test/components/shared/filters/filter-reducer.test.ts": 1,
@@ -270,7 +266,7 @@
                 "apps/web/test/pages/publicaciones-category-chips-active.test.ts": 5,
                 "apps/web/test/pages/publicaciones-facet-seo.test.ts": 5,
                 "apps/web/test/pages/publicaciones-multiselect-wiring.test.ts": 7,
-                "apps/web/src/components/venue/VenueReviewForm.client.tsx": 8,
+                "apps/web/src/components/venue/VenueReviewForm.client.tsx": 7,
                 "apps/web/src/components/venue/VenueReviewForm.module.css": 5,
                 "apps/web/test/middleware.test.ts": 5,
                 "apps/web/test/components/account/UserReviewsList.test.tsx": 1
@@ -334,23 +330,15 @@
         "b": {
             "files": {},
             "keys": {
-                "packages/i18n/src/locales/en/about.json#region.text": 0,
                 "packages/i18n/src/locales/en/about.json#page.regionText2": 0,
                 "packages/i18n/src/locales/en/blog.json#listPage.description": 0,
                 "packages/i18n/src/locales/en/event.json#categoryPage.categories.WORKSHOP.description": 0,
-                "packages/i18n/src/locales/es/about.json#region.text": 1,
                 "packages/i18n/src/locales/es/about.json#page.regionText2": 1,
                 "packages/i18n/src/locales/es/blog.json#listPage.description": 1,
                 "packages/i18n/src/locales/es/event.json#categoryPage.categories.WORKSHOP.description": 1,
-                "packages/i18n/src/locales/pt/about.json#region.text": 1,
                 "packages/i18n/src/locales/pt/about.json#page.regionText2": 1,
                 "packages/i18n/src/locales/pt/blog.json#listPage.description": 1,
                 "packages/i18n/src/locales/pt/event.json#categoryPage.categories.WORKSHOP.description": 1,
-                "packages/i18n/src/locales/es/common.json#qrSheet.brandTagline": 1,
-                "packages/i18n/src/locales/es/faq.json#categories.about.items.different.answer": 1,
-                "packages/i18n/src/locales/es/faq.json#categories.contributors.items.placeReviews.answer": 1,
-                "packages/i18n/src/locales/es/faq.json#categories.contributors.items.submitPhotos.answer": 1,
-                "packages/i18n/src/locales/es/faq.json#categories.partners.items.officialPartner.answer": 1,
                 "packages/i18n/src/locales/es/features.json#gastro.title": 1,
                 "packages/i18n/src/locales/es/features.json#hero.stats.worlds.label": 1,
                 "packages/i18n/src/locales/es/features.json#meta.description": 1,
@@ -359,11 +347,6 @@
                 "packages/i18n/src/locales/es/features.json#subnav.gastro": 1,
                 "packages/i18n/src/locales/es/features.json#vistazo.pillars.descubrir.description": 1,
                 "packages/i18n/src/locales/es/pricing.json#tourist.steps.1.desc": 1,
-                "packages/i18n/src/locales/pt/common.json#qrSheet.brandTagline": 1,
-                "packages/i18n/src/locales/pt/faq.json#categories.about.items.different.answer": 1,
-                "packages/i18n/src/locales/pt/faq.json#categories.contributors.items.placeReviews.answer": 1,
-                "packages/i18n/src/locales/pt/faq.json#categories.contributors.items.submitPhotos.answer": 1,
-                "packages/i18n/src/locales/pt/faq.json#categories.partners.items.officialPartner.answer": 1,
                 "packages/i18n/src/locales/pt/features.json#gastro.title": 1,
                 "packages/i18n/src/locales/pt/features.json#hero.stats.worlds.label": 1,
                 "packages/i18n/src/locales/pt/features.json#meta.description": 1,
@@ -403,7 +386,6 @@
             "markers": {
                 "apps/api/src/routes/media/admin/delete.ts": 1,
                 "apps/api/src/routes/media/protected/delete-entity.ts": 2,
-                "docs/analytics/posthog-audit.md": 1,
                 "docs/decisions/ADR-035-gastronomy-experience-separation.md": 14,
                 "specs-prioritization.csv": 2
             },
@@ -412,7 +394,6 @@
             }
         }
     },
-    "historyCount": 118,
     "historyWordFiles": 14,
-    "ledgerFingerprint": "88e2b33e0eaafd47b977a8148c3672585fc03b9c740e2bfc557bc33ff366c52e"
+    "ledgerFingerprint": "6675b75d94932785fc09ae02a9d047a9d21711f50fd8b5aa10513c87e495bbe8"
 }

@@ -885,6 +885,31 @@ reducida**, de modo que la autorización no pueda cruzar la fecha de cobro. **La
    ese momento**: se ofrece **después** del cobro, y se le dice a la persona desde cuándo puede
    hacerlo. Pasado el cobro, el crédito ya incluye lo que se pagó ese día, y la ventana vuelve a
    ser la completa.
+3. **El corte sólo vale cuando la fecha cierra un ciclo pagado** (HOS-2223, owner 2026-11-16).
+   Desde HOS-2223, `S2` copia la fecha del proveedor al activar, y apenas autorizada esa fecha es
+   el instante del primer cobro (`PA-3`, minutos después): no es el fin de ningún ciclo. Con los
+   puntos 1 y 2 solos, toda sucesión pedida antes de que `P1` acreditara ese primer cobro se
+   rechazaba por ventana corta, cuando antes (fecha en NULL) se ofrecía completa. **Mientras la
+   predecesora no tenga un cobro acreditado, la ventana ignora la fecha y es la completa.** La
+   fuente de «cobro acreditado» es un `covered_period` abierto (`released_at IS NULL`) de la
+   predecesora, de pago automático o manual: lo escribe sólo la acreditación (`P1` o el registro
+   de un pago manual) y lo libera el reembolso, así que es el libro de lo cobrado y no una
+   afirmación del proveedor. **Se eligió la lectura conservadora:** no se pide que el período
+   cubra el instante actual. Una predecesora que ya pagó un ciclo y espera el siguiente cobro
+   sigue con la ventana cortada en esa fecha, como antes de HOS-2223; sólo la que nunca tuvo un
+   cobro acreditado recibe la ventana completa. Lo implementan `readHasCreditedCharge`
+   (`successor-window-credit.ts`) y `resolveSuccessorWindow`, para `S1` de sucesión y para el
+   cambio de plan.
+   **`S1` y `P1` se serializan sobre la fila de la predecesora**: `S1` vuelve a decidir la
+   ventana bajo `FOR UPDATE` dentro de la transacción que inserta la sucesora
+   (`readLockedSuccessorWindowPredecessor`), y `P1` toma `FOR UPDATE` de la misma fila antes de
+   tocar el pago. **Orden global de locks: la suscripción antes que cualquier pago.** Lo siguen
+   `S1`, `P1` y `S19` (`reactivateSuspended` → `retainPaymentForSuccession`); los flujos de
+   reembolso leen la suscripción sin lock, porque su `user_id` no cambia nunca. Con el pago
+   primero, `P1` y `S19` sobre el mismo cobro se trababan (deadlock). Sin eso, un primer cobro acreditado entre la decisión y la
+   inserción dejaba persistida una ventana decidida sobre «sin cobro». Si la decisión nueva
+   rechaza, `S1` responde `SUCCESSION_WINDOW_TOO_SHORT`; si ofrece otra ventana,
+   `SUCCESSION_PREDECESSOR_MOVED`.
 
 **Por qué el corte es al inicio del día y no a la hora de la fecha**: el proveedor **no cobra a la hora
 exacta** de la fecha, sino en **lotes** —medido el 2026-09-24 en producción—: los **trece cobros de
@@ -1098,6 +1123,46 @@ falta es la fila.
 Pausar estando en `CANCEL_SCHEDULED` **no es una transición de la máquina**: el §26 exige
 `ACTIVE`, y la tabla del capítulo 03 §1 es exhaustiva —*lo que no está, no pasa*—. No hace falta
 una regla: hace falta que nadie agregue esa transición.
+
+---
+
+## 8. El correo del pagador en una sucesión · HOS-2218, HOS-2238
+
+Mercado Pago exige `payer_email` al crear el preapproval. Si falta, responde
+`400 {"message":"payer_email is required"}`. El alta lo pide siempre (`StartSubscriptionRequestSchema`).
+El cambio de plan no lo pedía, y todo cambio de plan que pasaba por el checkout fallaba (smoke de
+staging, 15 y 16/11/2026). Decisión del owner (delegada, 2026-11-16):
+
+- **De dónde sale.** Cuenta el que el pagador declara en el pedido. Si el pedido no trae
+  ninguno, se usa el `declared_payer_email` de la predecesora. Ninguno de los dos es una identidad
+  confirmada: es lo que la persona dijo (`subscription.dbschema.ts`, `declared_payer_email`). El
+  correo de la cuenta de Hospeda **no** se usa, porque no tiene por qué ser la cuenta de Mercado
+  Pago que autoriza.
+- **Web («Mi suscripción» y la tarjeta de precios).** El formulario muestra el correo declarado de la
+  predecesora precargado y editable, y el pedido lo manda **obligatorio**
+  (`SubscriptionPlanChangeRequestSchema`).
+- **Panel (ACC_10).** El admin no declara nada: se usa el declarado de la predecesora. Si es nulo,
+  la API responde **422 `PAYER_EMAIL_UNDECLARED`** antes de cualquier escritura, y el panel lo
+  explica en lugar del mensaje genérico.
+- **La sucesora siempre lo guarda** en `declared_payer_email`, igual que el alta. Así el barrido
+  de creaciones la puede buscar.
+- **Un rechazo del proveedor no traba la sucesión.** Es el mismo `RECREATE` del alta: si la
+  predecesora ya tiene una sucesora `PENDING_AUTHORIZATION` para la **misma** billing option, sin
+  `provider_link`, con la última clave de creación rechazada (o limitada, 429) y la ventana
+  abierta, el reintento acuña una clave nueva sobre **esa** fila
+  (`mintKeyAfterRejectedCreation`). Guarda el correo recién declarado y vuelve a autorizar con el
+  primer cobro que la fila ya tenía. No toca la predecesora ni su `succeeded_by_id`. **Una
+  creación que no aplicó tampoco traba la sucesión** (S39, HOS-2218): si la sucesora
+  `PENDING_AUTHORIZATION` pertenece a la predecesora recién admitida, es de la misma billing
+  option, la clave `PREAPPROVAL_CREATE` más nueva está completada con `applied:false`, coincide
+  con el `provider_link`, la ventana sigue abierta y la relectura por id devuelve la misma
+  referencia con estado `pending` o `cancelled`, se abandona y cancela la autorización antes de
+  crear otra. Clave en vuelo, checkout aplicado, link inconsistente, otra opción, ventana vencida
+  o reread autorizado siguen respondiendo `SUCCESSION_IN_PROGRESS`. Cualquier otra sucesora viva
+  (checkout vivo, creación en vuelo, autorizada al releer) sigue respondiendo
+  `SUCCESSION_IN_PROGRESS`.
+
+El primer cobro de una sucesora se redondea al segundo antes de guardarlo y mandarlo (RP17, EX-60). En una sucesión, MP convierte por su cuenta el `start_date` futuro en `free_trial` (EX-38): ese es el punto ciego que declara G11 (DEC-SUB-006); la confirmación lo deja fuera del veredicto (D12), y eso es lo que se busca.
 
 ---
 

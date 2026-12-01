@@ -22,6 +22,7 @@ import { resolveErrorCodeForStatus } from '../utils/http-error-codes';
 import { resolveHttpStatusLogLevel } from '../utils/http-status-log-level';
 import { apiLogger } from '../utils/logger';
 import { RefinedBodyValidationError } from '../utils/refined-body';
+import { maskServerErrorPayload, shouldMaskServerError } from '../utils/server-error-masking';
 
 /**
  * Centralized mapping from ServiceErrorCode to HTTP status codes
@@ -60,8 +61,14 @@ const ERROR_CODE_TO_HTTP: Record<ServiceErrorCode, number> = {
     [ServiceErrorCode.SELF_USAGE_FORBIDDEN]: 403,
     [ServiceErrorCode.REVIEW_ALREADY_EXISTS]: 409,
     [ServiceErrorCode.PROVIDER_REVOKED]: 422,
-    // Admin-paused self-service signups (billing_settings.newPaidSignupsFrozen)
-    [ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN]: 409
+    [ServiceErrorCode.PRICE_ALERT_NO_PRICE]: 422,
+    // Admin-paused self-service signups (platform_settings['billing.paidSignupsFreeze'], HOS-1749)
+    [ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN]: 409,
+    [ServiceErrorCode.ADDON_PURCHASES_FROZEN]: 409,
+    // Provider trade catalog: deleting a group/category still in use (HOS-919)
+    [ServiceErrorCode.CATEGORY_IN_USE]: 409,
+    // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
+    [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409
 };
 
 /**
@@ -471,6 +478,7 @@ export const createErrorHandler = () => {
             errorMessage = constraintViolation.payload.message;
             statusCode = constraintViolation.status;
             errorDetails = constraintViolation.payload.details;
+            errorReason = constraintViolation.payload.reason;
         }
         // Priority 4: JSON parsing errors
         else if (
@@ -518,17 +526,27 @@ export const createErrorHandler = () => {
             statusCode = 500;
         }
 
-        // Strip error details from 5xx responses in production to prevent information leakage.
-        // HOSPEDA_API_DEBUG_ERRORS=true overrides this to show full details for production debugging.
-        const isProduction = env.NODE_ENV === 'production';
-        const debugErrors = env.HOSPEDA_API_DEBUG_ERRORS;
-        const hideDetails = isProduction && !debugErrors && statusCode >= 500;
-        const safeDetails = hideDetails ? undefined : errorDetails;
-        const safeMessage = hideDetails ? responseConfig.errorMessage : errorMessage;
-        // `reason` is masked on the same terms as `message`/`details`: it names
-        // an internal failure mode (`BULLMQ_NOT_CONFIGURED`, ...), so leaving it
-        // on a masked 5xx would hand back exactly what the masking hides.
-        const safeReason = hideDetails ? undefined : errorReason;
+        // HOS-2296: whatever ends up >= 500 never echoes the error's own message
+        // or details, in ANY environment (it used to be production only, so staging
+        // and dev leaked what production hid). Same rule, same helper as
+        // `handleRouteError`; the real error was logged above.
+        // HOSPEDA_API_DEBUG_ERRORS=true lifts it (the env schema refuses that
+        // flag in production).
+        const { message: safeMessage, details: safeDetails } = maskServerErrorPayload({
+            statusCode,
+            debugErrors: env.HOSPEDA_API_DEBUG_ERRORS,
+            genericMessage: responseConfig.errorMessage,
+            payload: { message: errorMessage, details: errorDetails }
+        });
+        // `reason` is masked on the same terms here: it names an internal failure
+        // mode (`BULLMQ_NOT_CONFIGURED`, ...), so leaving it on a masked 5xx would
+        // hand back exactly what the masking hides.
+        const safeReason = shouldMaskServerError({
+            statusCode,
+            debugErrors: env.HOSPEDA_API_DEBUG_ERRORS
+        })
+            ? undefined
+            : errorReason;
 
         const requestId = c.get('requestId');
         const formattedError = formatErrorResponse(

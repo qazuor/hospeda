@@ -23,6 +23,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { useTranslations } from '@/hooks/use-translations';
 import { useLiftReconciliationMarkMutation } from '../hooks/useLiftReconciliationMark';
 import { LIFT_REASON_KEYS, readLiftReason } from '../lift-reasons';
+import { RECONCILIATION_REASON_KEYS, reconciliationLabel } from '../reconciliation-labels';
 
 type Mark = z.infer<typeof ReconciliationMarkListResponseSchema>['items'][number];
 type Proposal = Mark['defaultProposal'];
@@ -88,6 +89,30 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
         }
     };
 
+    // A page-charge mark that still holds its charge's payment closes only through a refund
+    // (HOS-2179 D1, owner option 3): the server refuses to lift it, so the action stays closed.
+    if (mark.liftRequiresRefund)
+        return (
+            <PermissionGate permissions={[PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK]}>
+                <div className="grid gap-1">
+                    <Button
+                        data-testid="reconciliation-mark-lift"
+                        disabled
+                        aria-describedby={`reconciliation-mark-lift-requires-refund-${mark.markId}`}
+                    >
+                        {t('admin-billing.reconciliationMarks.lift.button')}
+                    </Button>
+                    <p
+                        id={`reconciliation-mark-lift-requires-refund-${mark.markId}`}
+                        data-testid="reconciliation-mark-lift-requires-refund"
+                        className="text-muted-foreground text-sm"
+                    >
+                        {t('admin-billing.reconciliationMarks.lift.requiresRefund')}
+                    </p>
+                </div>
+            </PermissionGate>
+        );
+
     return (
         <PermissionGate permissions={[PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK]}>
             <AlertDialog
@@ -112,8 +137,13 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                             {t('admin-billing.reconciliationMarks.lift.description')}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <p>
-                        {mark.reasonNumber} · {mark.reason}
+                    <p data-testid="reconciliation-mark-lift-reason">
+                        {mark.reasonNumber} ·{' '}
+                        {reconciliationLabel({
+                            map: RECONCILIATION_REASON_KEYS,
+                            value: mark.reason,
+                            t
+                        })}
                     </p>
                     <p>
                         {t('admin-billing.reconciliationMarks.proposal')}:{' '}

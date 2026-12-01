@@ -37,6 +37,14 @@
         "description": "You will no longer receive emails from Hospeda.",
         "resubscribeLink": "If this was a mistake, resubscribe"
     },
+    "unsubscribeConfirm": {
+        "title": "Do you want to unsubscribe from the Hospeda newsletter?",
+        "description": "You will stop receiving our emails. You can subscribe again whenever you like.",
+        "confirmButton": "Confirm unsubscribe",
+        "confirming": "Processing...",
+        "keepLink": "No, keep me subscribed",
+        "networkError": "We could not process your request. Please try again in a moment."
+    },
     "whatsapp": {
         "title": "Join the Hospeda WhatsApp channel",
         "description": "Receive exclusive deals and Litoral news on your WhatsApp.",
@@ -53,5 +61,19 @@
         "descriptionWithEmail": "Te enviamos un email a {email} con un link para confirmar.",
         "spamNote": "Si no lo encontrás en tu bandeja, revisá la carpeta de spam.",
         "title": "Revisá tu email para confirmar la suscripción."
+    },
+    "directEmailOptOut": {
+        "title": "Opt out of Hospeda direct emails",
+        "description": "Confirm that you no longer want to receive direct emails from Hospeda at this address.",
+        "verifying": "Checking the link...",
+        "addressLine": "You will stop receiving emails at {{email}}.",
+        "confirmButton": "Confirm opt-out",
+        "confirming": "Processing...",
+        "successTitle": "Done, you have been removed",
+        "successDescription": "You will no longer receive direct emails from Hospeda at {{email}}.",
+        "invalidTitle": "This link is not valid",
+        "invalidDescription": "The opt-out link is incomplete or was changed. Use the link from the original email.",
+        "networkError": "We could not complete the opt-out. Try again in a moment.",
+        "homeLink": "Go to the home page"
     }
 }

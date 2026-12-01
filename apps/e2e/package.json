@@ -8,12 +8,14 @@
         "e2e:up": "docker compose -f docker-compose.e2e.yml up -d --wait",
         "e2e:down": "docker compose -f docker-compose.e2e.yml down -v",
         "e2e:seed": "tsx seeds/e2e-seed.ts",
-        "e2e:build": "bash -c 'set -a && . ./.env.e2e && set +a && NODE_ENV=production PUBLIC_SENTRY_DSN=https://e2e-placeholder.invalid PUBLIC_POSTHOG_KEY=phc_e2e_placeholder VITE_SENTRY_DSN=https://e2e-placeholder.invalid VITE_POSTHOG_KEY=phc_e2e_placeholder pnpm exec turbo run build --filter=hospeda-api --filter=admin --filter=hospeda-web'",
+        "e2e:build": "bash -c 'set -a && . ./.env.e2e && set +a && NODE_ENV=production PUBLIC_SENTRY_DSN=https://e2e-placeholder.invalid VITE_SENTRY_DSN=https://e2e-placeholder.invalid pnpm exec turbo run build --filter=hospeda-api --filter=admin --filter=hospeda-web'",
         "e2e:test": "bash -c 'set -a && . ./.env.e2e && set +a && playwright test --grep-invert @clock && playwright test --grep @clock --workers=1 --reporter=list'",
         "e2e:test:p0": "bash -c 'set -a && . ./.env.e2e && set +a && playwright test --grep @p0 --grep-invert @clock && playwright test --grep @clock --workers=1 --reporter=list'",
         "e2e:test:clock": "playwright test --grep @clock --workers=1",
         "e2e:test:p1": "bash -c 'set -a && . ./.env.e2e && set +a && playwright test --grep @p1'",
         "e2e:test:resilience": "bash -c 'set -a && . ./.env.e2e && set +a && playwright test --grep @resilience'",
+        "e2e:test:visual": "bash -c 'set -a && . ./.env.e2e && set +a && bash scripts/run-visual.sh \"$@\"' --",
+        "e2e:visual:update": "bash -c 'set -a && . ./.env.e2e && set +a && bash scripts/run-visual.sh --update-snapshots=changed \"$@\"' --",
         "e2e:report": "playwright show-report",
         "e2e:install": "playwright install chromium --with-deps",
         "lint": "biome check .",
@@ -37,15 +39,15 @@
         "zod": "^4.0.8"
     },
     "devDependencies": {
-        "@playwright/test": "^1.63.0",
+        "@playwright/test": "^1.65.0",
         "@repo/payments": "workspace:*",
         "@repo/test-clock": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@types/node": "^26.6.1",
+        "@types/node": "^26.6.6",
         "@types/pg": "^8.21.0",
-        "@vitest/coverage-v8": "^5.0.5",
+        "@vitest/coverage-v8": "^5.1.0",
         "tsx": "^4.23.13",
         "typescript": "6.0.3",
-        "vitest": "^5.0.5"
+        "vitest": "^5.1.0"
     }
 }

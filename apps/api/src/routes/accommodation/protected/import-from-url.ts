@@ -67,8 +67,7 @@ import {
     ServiceError
 } from '@repo/service-core';
 import type { Context } from 'hono';
-import { captureServerAnalyticsEvent } from '../../../lib/posthog';
-
+import { captureServerAnalyticsEvent } from '../../../lib/analytics-client';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
 import { createConfiguredAiService } from '../../../services/ai-service.factory';
 import { getValidMercadoLibreToken } from '../../../services/mercadolibre-oauth/ml-token.service';
@@ -84,13 +83,16 @@ import {
 import { type AiQuotaDecision, evaluateAiQuota } from '../../../utils/listing-access/ai-quota-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { getVisitorContext } from '../../../utils/visitor-context';
 import {
+    AccommodationImportAiModelOutputSchema,
     type AccommodationImportAiOutput,
     AccommodationImportAiOutputSchema,
     type AiGateState,
     applyAiGateNotice,
     buildImportAiPrompt,
-    mapAiOutputToRawExtraction
+    mapAiOutputToRawExtraction,
+    nullFieldsToUndefined
 } from './import-from-url.ai';
 
 // ---------------------------------------------------------------------------
@@ -167,12 +169,13 @@ export function buildImportAiExtract(deps: {
         const startedAt = Date.now();
         try {
             const aiService = await createConfiguredAiService();
+            // The model gets the strict schema (every field required + nullable, HOS-2250).
             // TYPE-WORKAROUND: pnpm may resolve @repo/schemas and @repo/ai-core to
             // different Zod patch versions, producing a nominal ZodType mismatch; the
             // runtime schema is identical and the safeParse below enforces the contract
             // (mirrors search-chat.ts).
             const outputSchema =
-                AccommodationImportAiOutputSchema as unknown as GenerateObjectSchema;
+                AccommodationImportAiModelOutputSchema as unknown as GenerateObjectSchema;
             const result = await aiService.generateObject(
                 {
                     feature: FEATURE,
@@ -182,7 +185,11 @@ export function buildImportAiExtract(deps: {
                 outputSchema
             );
 
-            const parsed = AccommodationImportAiOutputSchema.safeParse(result.object);
+            // `null` means "not on the page": drop it so the pipeline sees an absent
+            // field, exactly as before strict mode.
+            const parsed = AccommodationImportAiOutputSchema.safeParse(
+                nullFieldsToUndefined({ value: result.object }).value
+            );
             if (!parsed.success) {
                 return null;
             }
@@ -314,6 +321,7 @@ export const protectedImportFromUrlRoute = createProtectedRoute({
         body: Record<string, unknown>
     ) => {
         const actor = getActorFromContext(ctx);
+        const visitor = getVisitorContext(ctx);
 
         // Authorization: authenticated-user only (BETA-153). No accommodation
         // permission is required — this endpoint persists nothing (pure scrape +
@@ -375,7 +383,7 @@ export const protectedImportFromUrlRoute = createProtectedRoute({
             mercadoLibreTokenProvider: () => getValidMercadoLibreToken()
         };
 
-        // Ephemeral, fire-and-forget analytics (no DB). No-op when PostHog is
+        // Ephemeral, fire-and-forget analytics (no DB). No-op when analytics are
         // disabled. Only the hostname is sent — never the full URL (may carry
         // tokens/PII).
         const sourceHost = safeHostname(input.url);
@@ -385,7 +393,8 @@ export const protectedImportFromUrlRoute = createProtectedRoute({
             properties: {
                 import_mode: 'request',
                 import_source: sourceHost
-            }
+            },
+            ...(visitor ? { visitor } : {})
         });
 
         // Exchange-rate dependencies (BETA-181): a scraped USD price is
@@ -436,7 +445,8 @@ export const protectedImportFromUrlRoute = createProtectedRoute({
                 properties: {
                     import_source: sourceHost,
                     failure_reason: gate.blockedReason ?? 'no_source_detected'
-                }
+                },
+                ...(visitor ? { visitor } : {})
             });
         } else {
             captureServerAnalyticsEvent({
@@ -446,7 +456,8 @@ export const protectedImportFromUrlRoute = createProtectedRoute({
                     import_source: final.source,
                     partial: final.partial,
                     prefilled_field_count: final.methodsUsed.length
-                }
+                },
+                ...(visitor ? { visitor } : {})
             });
         }
 

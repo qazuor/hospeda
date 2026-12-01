@@ -144,8 +144,17 @@ export enum ServiceErrorCode {
     PROVIDER_REVOKED = 'PROVIDER_REVOKED',
 
     /**
+     * A price alert was requested for an accommodation that has no price
+     * («Precio a consultar»), so there is nothing to drop (HOS-2671). Maps to
+     * HTTP 422: the request is well-formed and the listing exists, but its state
+     * makes the action meaningless. Not `VALIDATION_ERROR` (400), which is
+     * reserved for malformed input.
+     */
+    PRICE_ALERT_NO_PRICE = 'PRICE_ALERT_NO_PRICE',
+
+    /**
      * New self-service paid signups are paused platform-wide by an admin
-     * (`billing_settings.newPaidSignupsFrozen`). Maps to HTTP 409 — the request
+     * (`platform_settings['billing.paidSignupsFreeze']`, HOS-1749). Maps to HTTP 409 — the request
      * is well-formed and the caller is allowed to make it; it conflicts with
      * the platform's current state, and the same request succeeds once the
      * freeze is lifted. A domain code rather than a reuse of ALREADY_EXISTS so
@@ -153,6 +162,22 @@ export enum ServiceErrorCode {
      * which have opposite next steps.
      */
     NEW_PAID_SIGNUPS_FROZEN = 'NEW_PAID_SIGNUPS_FROZEN',
+    ADDON_PURCHASES_FROZEN = 'ADDON_PURCHASES_FROZEN',
     /** FAQ draft generation is only available for unanswered or unclassified questions. */
-    FAQ_DRAFT_NOT_ELIGIBLE = 'FAQ_DRAFT_NOT_ELIGIBLE'
+    FAQ_DRAFT_NOT_ELIGIBLE = 'FAQ_DRAFT_NOT_ELIGIBLE',
+    /**
+     * A provider-trade catalog row (group or category) cannot be deleted
+     * because it is still in use (HOS-919): a group with non-deleted
+     * categories, or a category linked to a non-deleted provider. Maps to HTTP
+     * 409. A domain code rather than ALREADY_EXISTS so the admin UI can show
+     * the "deactivate it instead" hint on this exact code.
+     */
+    CATEGORY_IN_USE = 'CATEGORY_IN_USE',
+
+    /**
+     * A partner type cannot be deactivated or soft-deleted because at least
+     * one non-deleted partner still uses it (HOS-2336). Maps to HTTP 409. The
+     * error details carry the partner `count`.
+     */
+    PARTNER_TYPE_IN_USE = 'PARTNER_TYPE_IN_USE'
 }

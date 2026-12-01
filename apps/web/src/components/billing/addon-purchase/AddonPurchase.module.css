@@ -1,0 +1,84 @@
+/* AddonPurchase.module.css — layout only (HOS-2599): the cards, pills, field,
+   alerts and buttons are kit pieces. Tokens only. */
+
+.root {
+    display: grid;
+    gap: var(--space-6);
+    min-width: 0;
+    width: 100%;
+}
+
+.section {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.section h2 {
+    margin: 0;
+}
+
+.pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.lines {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.lines p {
+    margin: 0;
+}
+
+.emailField {
+    max-width: 32rem;
+}
+
+.confirm {
+    justify-self: start;
+}
+
+/* HOS-2680: the return actions of a recurring purchase sit side by side, wrapping on phones. */
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.error {
+    margin: 0;
+    color: var(--destructive-text);
+}
+
+.offerGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-3);
+}
+
+.offerHeading {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.offerTitle,
+.groupTitle {
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+    margin: 0;
+}
+
+.category {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font: var(--app-meta);
+    color: var(--brand-primary);
+}
+
+.offerPrice {
+    font: var(--app-body);
+    color: var(--core-foreground);
+}

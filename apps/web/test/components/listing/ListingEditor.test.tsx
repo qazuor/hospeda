@@ -21,21 +21,9 @@ vi.mock('../../../src/components/listing/ListingEditor.module.css', () => ({
     default: new Proxy({} as Record<string, string>, { get: (_t, prop) => String(prop) })
 }));
 
-// Stub out the TranslationPanel so its "Descripción ampliada" label does not
-// collide with the same label on the standalone richDescription textarea inside
-// the editor itself.  Integration between the two components is tested separately
-// in ListingTranslationPanel.test.tsx.
-vi.mock('../../../src/components/listing/ListingTranslationPanel.client', () => ({
-    ListingTranslationPanel: () => null,
-    parseListingI18nValues: () => ({
-        nameI18n: { es: '', en: '', pt: '' },
-        summaryI18n: { es: '', en: '', pt: '' },
-        descriptionI18n: { es: '', en: '', pt: '' },
-        richDescriptionI18n: { es: '', en: '', pt: '' }
-    })
-}));
-
-vi.mock('../../../src/lib/i18n', () => ({
+vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
+    // The kit save bar (HOS-2487) reads its copy through the real `createT`.
+    ...(await importOriginal<typeof import('../../../src/lib/i18n')>()),
     // Mirror the real translator closely enough for the fields under test:
     //  - A key with no translation resolves to `[MISSING:<key>]` (not the bare
     //    key). `catalog-names` relies on that sentinel to fall back to a
@@ -137,7 +125,7 @@ const mockPatch = vi.mocked(apiClient.patch);
  * They are asserted, not just stubbed: this island must not reach the media API
  * at all now, and a real module would make that failure a network call in jsdom
  * rather than a failed expectation. Their coverage lives in
- * `editor/MediaSection.test.tsx`.
+ * `host/editor/PhotoSection.verticals.test.tsx`.
  */
 const mockListMedia = vi.mocked(listingMediaApi.listMedia);
 const mockDeleteMedia = vi.mocked(protectedMediaApi.deleteMedia);
@@ -157,6 +145,14 @@ const baseData = {
     description: 'Descripción original con suficiente longitud para pasar validación.',
     richDescription: 'old text'
 } as unknown as ListingDetail;
+
+const newDraftData = {
+    ...baseData,
+    description: '',
+    priceFrom: null,
+    priceUnit: null,
+    isPriceOnRequest: false
+} as ListingDetail;
 
 const destinationOptions = [
     { id: DESTINATION_1, name: 'Concepción del Uruguay' },
@@ -183,12 +179,82 @@ function renderEditor(
     );
 }
 
+/**
+ * The save failure's banner: the save bar's own `role="alert"` line. Owner
+ * decision 7 (Mi cuenta UI epic) removed the duplicate form-level notice, so
+ * this also asserts no alert stands outside the bar and the fields.
+ *
+ * @returns The banner; throws until it renders (for `waitFor`).
+ */
+function formBanner(): HTMLElement {
+    const strays = Array.from(
+        document.querySelectorAll<HTMLElement>('[role="alert"]:not([id])')
+    ).filter((el) => !el.closest('[data-editor-save-signal]'));
+    if (strays.length > 0) throw new Error('a form-level alert duplicates the save bar');
+    const banner = document.querySelector<HTMLElement>('[data-editor-save-signal] [role="alert"]');
+    if (!banner) throw new Error('no save-bar banner yet');
+    return banner;
+}
+
+/** The phone number inputs in DOM order: main, landline, WhatsApp (HOS-2497). */
+function phoneNumbers(): HTMLInputElement[] {
+    return Array.from(document.querySelectorAll<HTMLInputElement>('input[type="tel"]'));
+}
+
 describe('ListingEditor', () => {
     beforeEach(() => {
         mockPatch.mockReset();
         mockDeleteMedia.mockClear();
         mockListMedia.mockClear();
         mockListMedia.mockResolvedValue({ ok: true, data: { media: [] } });
+    });
+
+    it.each([
+        'venue',
+        'experience'
+    ] as const)('opens an empty-description %s draft and saves its first description', async (vertical) => {
+        mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
+        render(
+            <ListingEditor
+                vertical={vertical}
+                sectionId="basicInfo"
+                listingId="abc"
+                locale="es"
+                initialData={newDraftData}
+                destinations={destinationOptions}
+            />
+        );
+        const description = screen.getByLabelText('Descripción');
+        expect(description).toHaveValue('');
+        const text = 'A complete description entered after the draft was created.';
+        fireEvent.change(description, { target: { value: text } });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+        await waitFor(() => expect(mockPatch).toHaveBeenCalledOnce());
+        expect(mockPatch.mock.calls[0]?.[0]?.body).toEqual({ description: text });
+    });
+
+    it('opens an unpriced experience draft and saves its first price and unit', async () => {
+        mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
+        render(
+            <ListingEditor
+                vertical="experience"
+                sectionId="price"
+                listingId="abc"
+                locale="es"
+                initialData={newDraftData}
+            />
+        );
+        expect(screen.getByLabelText(/Precio desde/)).toHaveValue(null);
+        fireEvent.change(screen.getByLabelText(/Precio desde/), { target: { value: '15000' } });
+        fireEvent.change(screen.getByLabelText('Unidad de precio'), {
+            target: { value: 'per_person' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+        await waitFor(() => expect(mockPatch).toHaveBeenCalledOnce());
+        expect(mockPatch.mock.calls[0]?.[0]?.body).toMatchObject({
+            priceFrom: 1500000,
+            priceUnit: 'per_person'
+        });
     });
 
     /*
@@ -231,13 +297,15 @@ describe('ListingEditor', () => {
     });
 
     it('never touches the media endpoints from a form section (HOS-1080)', async () => {
-        // Photos are their own route now, mounting `MediaSection` directly. A
+        // Photos are their own route now, mounting `PhotoSection` directly. A
         // form section that still hydrated media would be paying for two extra
         // requests per page and could overwrite rows the owner just saved —
         // the HOS-372 failure, reintroduced by the split rather than fixed by it.
         renderEditor('venue');
 
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar' })));
+        await waitFor(() =>
+            expect(document.querySelector('[data-editor-save-signal="bar"]')).not.toBeNull()
+        );
         expect(mockListMedia).not.toHaveBeenCalled();
         expect(mockDeleteMedia).not.toHaveBeenCalled();
     });
@@ -245,10 +313,10 @@ describe('ListingEditor', () => {
     it('answers a no-op save with a toast instead of a request', () => {
         renderEditor('venue');
 
-        const save = screen.getByRole('button', { name: 'Guardar' });
-        expect(save).toBeEnabled();
-
-        fireEvent.click(save);
+        // Clean: the save bar is hidden (HOS-2487), but Enter in a field still
+        // submits, and that must visibly answer (HOS-190).
+        expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
+        fireEvent.submit(document.querySelector('form') as HTMLFormElement);
 
         expect(mockPatch).not.toHaveBeenCalled();
         expect(addToast).toHaveBeenCalledWith(
@@ -259,19 +327,17 @@ describe('ListingEditor', () => {
     it('renders the summary counter interpolated, not the literal {{count}} template (BETA-124)', () => {
         renderEditor('venue');
 
-        // Summary starts empty → the counter reads "0/300", NOT the raw
-        // "{{count}}/300" template that leaked before the fix (the count was
-        // passed as the fallback, which the resolver discards for an existing
-        // key).
-        const hint = screen.getByText('0/300');
+        // Summary starts empty → the kit counter reads "0 de 300 caracteres"
+        // (HOS-2488), never a raw "{{...}}" template (BETA-124).
+        const hint = screen.getByText('0 de 300 caracteres');
         expect(hint).toBeInTheDocument();
-        expect(hint.textContent).not.toContain('{{count}}');
+        expect(hint.textContent).not.toContain('{{');
 
         // Typing a valid-length summary updates the interpolated counter.
         fireEvent.change(screen.getByLabelText('Resumen'), {
             target: { value: 'hello world!' }
         });
-        expect(screen.getByText('12/300')).toBeInTheDocument();
+        expect(screen.getByText('12 de 300 caracteres')).toBeInTheDocument();
     });
 
     it('PATCHes the venue endpoint with only the dirty field on submit', async () => {
@@ -281,7 +347,7 @@ describe('ListingEditor', () => {
         fireEvent.change(screen.getByLabelText('Descripción ampliada'), {
             target: { value: 'new text' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         expect(mockPatch).toHaveBeenCalledWith({
@@ -303,7 +369,7 @@ describe('ListingEditor', () => {
         fireEvent.change(screen.getByLabelText('Descripción ampliada'), {
             target: { value: 'changed' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         expect(mockPatch).toHaveBeenCalledWith({
@@ -319,9 +385,9 @@ describe('ListingEditor', () => {
         fireEvent.change(screen.getByLabelText('Descripción ampliada'), {
             target: { value: 'x' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
-        await screen.findByRole('alert');
+        await waitFor(() => formBanner());
     });
 
     it('surfaces the REAL API error message on PATCH failure, not a fixed banner string (HOS-190 regression)', async () => {
@@ -332,21 +398,36 @@ describe('ListingEditor', () => {
         // the owner. `handleApiError` now surfaces the actual message.
         mockPatch.mockResolvedValueOnce({
             ok: false,
-            error: { status: 500, message: 'Ese teléfono ya está en uso' }
+            error: { status: 409, message: 'Ese teléfono ya está en uso' }
         });
         renderEditor('venue', 'contact');
 
         // HOS-371: the phone is a country-code combobox + local number pair now,
-        // so the editable control is the "Número" input; the dial code comes
+        // so the editable control is the phone number input; the dial code comes
         // from the combobox and is recomposed into the stored string.
-        fireEvent.change(screen.getByLabelText('Número'), {
+        fireEvent.change(phoneNumbers()[0], {
             target: { value: '9 11 1234 5678' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
-        const alert = await screen.findByRole('alert');
+        const alert = await waitFor(() => formBanner());
         expect(alert.textContent).toBe('Ese teléfono ya está en uso');
         expect(alert.textContent).not.toBe('No se pudieron guardar los cambios.');
+    });
+
+    it('shows the fixed localized banner, never the API message, on a 5xx PATCH failure (HOS-2312)', async () => {
+        mockPatch.mockResolvedValueOnce({
+            ok: false,
+            error: { status: 500, message: 'An unexpected error occurred' }
+        });
+        renderEditor('venue', 'contact');
+        fireEvent.change(phoneNumbers()[0], {
+            target: { value: '9 11 1234 5678' }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+        const alert = await waitFor(() => formBanner());
+        expect(alert.textContent).toBe('No se pudieron guardar los cambios.');
     });
 
     it('sends priceFrom as undefined (not null) when cleared, so the PATCH succeeds (experience)', async () => {
@@ -381,7 +462,7 @@ describe('ListingEditor', () => {
         const priceFromInput = screen.getByLabelText(/Precio desde/);
         expect(priceFromInput).toHaveValue(500);
         fireEvent.change(priceFromInput, { target: { value: '' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         const body = mockPatch.mock.calls[0]?.[0]?.body as { priceFrom?: number | null };
@@ -393,7 +474,7 @@ describe('ListingEditor', () => {
         renderEditor('venue', 'price');
 
         fireEvent.change(screen.getByLabelText('Rango de precios'), { target: { value: 'MID' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         expect(mockPatch).toHaveBeenCalledWith({
@@ -410,10 +491,10 @@ describe('ListingEditor', () => {
         // (defaulting to Argentina) into the single `mobilePhone` string the
         // backend stores — the same `<dialCode> <number>` shape the
         // accommodation editor writes and `InternationalPhoneRegex` validates.
-        fireEvent.change(screen.getByLabelText('Número'), {
+        fireEvent.change(phoneNumbers()[0], {
             target: { value: '9 11 1234 5678' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         // HOS-1190: `contactInfo` is MERGED server-side now, so an empty member
@@ -437,13 +518,15 @@ describe('ListingEditor', () => {
         renderEditor('venue', 'contact');
 
         // The combobox trigger leads with the field name, then the selection.
-        fireEvent.click(screen.getByRole('button', { name: /País: Argentina/ }));
+        fireEvent.click(
+            screen.getAllByRole('button', { name: /País: Argentina/ })[0] as HTMLElement
+        );
         fireEvent.mouseDown(screen.getByRole('option', { name: /Brasil|Brazil/ }));
 
-        fireEvent.change(screen.getByLabelText('Número'), {
+        fireEvent.change(phoneNumbers()[0], {
             target: { value: '11 91234 5678' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         const body = mockPatch.mock.calls[0]?.[0]?.body as {
@@ -478,7 +561,7 @@ describe('ListingEditor', () => {
             fireEvent.change(screen.getByLabelText('Email'), {
                 target: { value: 'hola@laparrilla.test' }
             });
-            fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
             await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
             const body = mockPatch.mock.calls[0]?.[0]?.body as {
@@ -498,10 +581,10 @@ describe('ListingEditor', () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
         renderEditor('venue', 'contact');
 
-        fireEvent.change(screen.getByLabelText('facebook'), {
+        fireEvent.change(screen.getByLabelText(/^Facebook/), {
             target: { value: 'https://facebook.com/x' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         expect(mockPatch).toHaveBeenCalledWith({
@@ -557,8 +640,8 @@ describe('ListingEditor', () => {
             />
         );
 
-        fireEvent.click(screen.getByLabelText('Lun cerrado'));
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Lunes abierto' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         const call = mockPatch.mock.calls[0]?.[0] as {
@@ -582,11 +665,12 @@ describe('ListingEditor', () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
         renderEditor('venue', 'openingHours');
 
-        // Open Monday and give it a shift — the minimal real "configure one
-        // day" flow. Every other day is left untouched.
-        fireEvent.click(screen.getByLabelText('Lun cerrado'));
-        fireEvent.click(screen.getByLabelText('Agregar turno Lun'));
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        // Open Monday — the minimal real "configure one day" flow. Since
+        // HOS-2446, unticking «Cerrado» on a day without shifts seeds the
+        // default 09:00-18:00 shift, so no extra "add shift" click is needed.
+        // Every other day is left untouched.
+        fireEvent.click(screen.getByRole('switch', { name: 'Lunes abierto' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         const call = mockPatch.mock.calls[0]?.[0] as {
@@ -607,15 +691,15 @@ describe('ListingEditor', () => {
      * The three HOS-372 media tests that lived here (featured upload, the
      * `media`-never-in-the-PATCH guard, and gallery removal) were retired by
      * HOS-1080, not weakened. Photos moved to their own route, which mounts
-     * `MediaSection` directly with no form and no Save — so this island cannot
+     * `PhotoSection` directly with no form and no Save — so this island cannot
      * reach media at all any more, and every behaviour they covered is asserted
      * where it now lives:
      *
      *  - upload / remove / featured, and the absence of a client-side Cloudinary
-     *    delete: `editor/MediaSection.test.tsx`;
+     *    delete: `host/editor/PhotoSection.verticals.test.tsx`;
      *  - `media` never travelling in the PATCH body, and `listMedia` never being
      *    called from a form section: `ListingEditor.payload.test.tsx`;
-     *  - `MediaSection` being imported by the `fotos` route and by no other:
+     *  - `PhotoSection` being imported by the `fotos` route and by no other:
      *    `test/pages/listing-editor-routes.test.ts`.
      */
 
@@ -666,7 +750,7 @@ describe('ListingEditor', () => {
         // Select a second amenity and a feature.
         fireEvent.click(screen.getByLabelText('Terraza'));
         fireEvent.click(screen.getByLabelText('pet_friendly'));
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         const body = mockPatch.mock.calls[0]?.[0]?.body as {
@@ -721,7 +805,7 @@ describe('ListingEditor', () => {
         expect(outdoors?.open).toBe(false);
 
         fireEvent.click(screen.getByLabelText('Terraza'));
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
         const collapsedBody = mockPatch.mock.calls[0]?.[0]?.body as { amenityIds?: string[] };
@@ -764,7 +848,7 @@ describe('ListingEditor', () => {
             fireEvent.change(screen.getByLabelText('Nombre del comercio'), {
                 target: { value: 'La Nueva Parrilla' }
             });
-            fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
             await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
             expect(mockPatch).toHaveBeenCalledWith({
@@ -789,7 +873,7 @@ describe('ListingEditor', () => {
             fireEvent.change(screen.getByLabelText('Ciudad / Destino'), {
                 target: { value: DESTINATION_2 }
             });
-            fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
             await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
             expect(mockPatch).toHaveBeenCalledWith({
@@ -814,7 +898,7 @@ describe('ListingEditor', () => {
             fireEvent.change(screen.getByLabelText('Descripción'), {
                 target: { value: 'Una descripción completamente nueva y suficientemente larga.' }
             });
-            fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
             await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
             expect(mockPatch).toHaveBeenCalledWith({
@@ -841,7 +925,7 @@ describe('ListingEditor', () => {
             fireEvent.change(screen.getByLabelText('Nombre del comercio'), {
                 target: { value: 'Otro nombre' }
             });
-            fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
             await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
             const body = mockPatch.mock.calls[0]?.[0]?.body as Record<string, unknown>;

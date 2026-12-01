@@ -1,9 +1,14 @@
 {
     "aiChat": {
+        "guestIntro": "Preguntale a la IA lo que quieras saber de esta experiencia.",
+        "guestExample1": "¿Qué tengo que llevar?",
+        "guestExample2": "¿Es apta para chicos?",
+        "guestExample3": "¿Cuánto dura?",
         "fabLabel": "Preguntarle a la IA sobre esta experiencia",
         "headerDisclaimer": "Las respuestas son generadas por IA y pueden contener errores. Verificá siempre la información con el prestador.",
         "panelLabel": "Chat con IA — Preguntas sobre la experiencia",
         "priceDisclaimer": "Los horarios, cupos y precios pueden haber cambiado. Contactá al prestador para confirmar.",
+        "readNotice": "El comercio puede leer las preguntas que hagas en este chat. No compartas datos personales.",
         "unavailable": "El chat de IA no está disponible para esta experiencia"
     },
     "meta": {
@@ -46,6 +51,7 @@
         "contact": "Contacto",
         "contactEmailAriaLabel": "Enviar un email al prestador",
         "contactPhoneAriaLabel": "Llamar al prestador",
+        "contactLandlineAriaLabel": "Llamar al teléfono fijo del prestador",
         "contactWebsiteAriaLabel": "Visitar el sitio web del prestador",
         "duration": {
             "dayShort": "d",
@@ -84,7 +90,10 @@
             "title": "Qué llevar"
         },
         "whatsapp": "Consultar por WhatsApp",
-        "whatsappMessage": "Hola, me interesa obtener más información sobre {{name}}"
+        "whatsappMessage": "Hola, me interesa obtener más información sobre {{name}}",
+        "policies": {
+            "title": "Antes de ir"
+        }
     },
     "type": {
         "CAR_RENTAL": "Alquiler de autos",
@@ -134,15 +143,23 @@
             "title": "Beneficios para tu experiencia",
             "item1": {
                 "title": "Visibilidad en la región",
-                "desc": "Aparecé donde miles de viajeros buscan experiencias en Concepción del Uruguay y el litoral entrerriano."
+                "desc": "Aparecé donde miles de viajeros buscan experiencias en el litoral entrerriano."
             },
             "item2": {
                 "title": "Publicá en minutos",
                 "desc": "Cargá fotos, descripción y horarios desde un panel simple. Editá cuando quieras."
             },
             "item3": {
-                "title": "Precio fijo, sin comisiones",
-                "desc": "Pagás un monto mensual fijo. Ninguna reserva ni consulta te cobra comisión aparte."
+                "title": "Sin comisión por consulta",
+                "desc": "Pagás tu plan (mensual o anual) y listo. Ninguna consulta te cobra comisión aparte."
+            },
+            "item4": {
+                "title": "Mirá cómo te va",
+                "desc": "Estadísticas de visitas de tu ficha, según tu plan."
+            },
+            "item5": {
+                "title": "Un certificado para quien la hizo",
+                "desc": "Si tu plan lo incluye, podés emitir un certificado a quien hizo la experiencia."
             }
         },
         "howItWorks": {
@@ -172,7 +189,7 @@
             "trial_other": "{{count}} días de prueba gratis",
             "feature1": "1 ficha de experiencia publicada",
             "feature2": "Presencia en el catálogo de Hospeda",
-            "feature3": "Sin comisión por reserva ni consulta",
+            "feature3": "Sin comisión por consulta",
             "cta": "Empezar ahora",
             "unavailable": "No pudimos cargar el precio en este momento. Volvé a intentar más tarde."
         },
@@ -180,9 +197,9 @@
             "tagline": "Resolvé tus dudas",
             "title": "Preguntas frecuentes",
             "q1": "¿Cuánto cuesta publicar mi experiencia en Hospeda?",
-            "a1_one": "Un pago fijo mensual, con {{count}} día de prueba gratis. Sin comisión por reserva ni consulta.",
-            "a1_other": "Un pago fijo mensual, con {{count}} días de prueba gratis. Sin comisión por reserva ni consulta.",
-            "a1NoTrial": "Un pago fijo mensual. Sin comisión por reserva ni consulta.",
+            "a1_one": "Pagás tu plan (mensual o anual), con {{count}} día de prueba gratis. Sin comisión por consulta.",
+            "a1_other": "Pagás tu plan (mensual o anual), con {{count}} días de prueba gratis. Sin comisión por consulta.",
+            "a1NoTrial": "Pagás tu plan (mensual o anual). Sin comisión por consulta.",
             "q2": "¿Hay algún compromiso de permanencia?",
             "a2": "No. Podés cancelar tu suscripción cuando quieras desde tu cuenta.",
             "q3": "¿Cuántas fichas puedo publicar?",

@@ -36,6 +36,8 @@ export interface Toast {
     readonly id: string;
     readonly type: ToastType;
     readonly message: string;
+    /** Two-row snackbar for short messages with link actions. */
+    readonly layout?: 'compact';
     /**
      * Auto-dismiss delay in ms. `0` means persistent (no auto-dismiss).
      * `loading` toasts are always persistent regardless of this value.
@@ -116,6 +118,7 @@ function scheduleDismiss(id: string, ms: number, totalDuration: number): void {
 export function addToast(params: {
     readonly type: ToastType;
     readonly message: string;
+    readonly layout?: Toast['layout'];
     /** Auto-dismiss delay in ms. Defaults to 5000. Pass 0 to persist. */
     readonly duration?: number;
     readonly action?: ToastAction;
@@ -131,6 +134,7 @@ export function addToast(params: {
         id,
         type,
         message,
+        layout: params.layout,
         duration,
         action,
         secondaryAction,
@@ -282,7 +286,7 @@ export function pauseToast(id: string): void {
  */
 export function resumeToast(id: string): void {
     const timer = timers.get(id);
-    if (!timer || !timer.paused) {
+    if (!timer?.paused) {
         return;
     }
     if (timer.remaining <= 0) {
@@ -396,6 +400,10 @@ const PENDING_TOAST_STORAGE_KEY = 'hospeda.pendingToast';
  * the user can see the toast.
  *
  * Drained automatically by `ToastViewport` via {@link drainPendingToast}.
+ *
+ * @returns Whether the toast was stored. `false` when sessionStorage is
+ *   absent or refuses the write, so a caller can avoid spending a one-time
+ *   record on a toast that will never show.
  */
 export function queueToastForNextPage(params: {
     readonly type: ToastType;
@@ -403,14 +411,16 @@ export function queueToastForNextPage(params: {
     readonly duration?: number;
     readonly action?: ToastAction;
     readonly secondaryAction?: ToastAction;
-}): void {
+}): boolean {
     if (typeof sessionStorage === 'undefined') {
-        return;
+        return false;
     }
     try {
         sessionStorage.setItem(PENDING_TOAST_STORAGE_KEY, JSON.stringify(params));
+        return true;
     } catch {
         // sessionStorage may throw in private mode or when full — fail silently.
+        return false;
     }
 }
 

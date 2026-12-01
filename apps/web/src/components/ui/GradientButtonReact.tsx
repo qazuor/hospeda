@@ -4,9 +4,10 @@
  * Uses the same .btn-gradient CSS classes from components.css as the Astro version.
  */
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Spinner } from '@/components/shared/feedback/Spinner';
 
+/** Props shared by the gradient and flat functional CTA variants. */
 export interface GradientButtonProps {
     readonly label: string;
     readonly as?: 'a' | 'button';
@@ -14,6 +15,8 @@ export interface GradientButtonProps {
     readonly variant?: 'primary' | 'accent' | 'outline-primary' | 'outline-accent';
     readonly size?: 'sm' | 'md' | 'lg';
     readonly shape?: 'pill' | 'rounded';
+    /** Use a solid accent fill without a shadow or hover lift. Defaults to false. */
+    readonly flat?: boolean;
     readonly className?: string;
     readonly onClick?: () => void;
     readonly target?: string;
@@ -45,8 +48,27 @@ export interface GradientButtonProps {
      * @example { busy: isLoading }
      */
     readonly aria?: Record<string, string | boolean>;
+    /**
+     * Ref to the rendered `<button>` (only with `as="button"`), e.g. for a dialog
+     * trigger that gets focus back when the dialog closes.
+     */
+    readonly buttonRef?: Ref<HTMLButtonElement>;
+    /**
+     * `data-*` attributes forwarded verbatim to the rendered element, e.g. a
+     * `data-gallery-index` that an inline pre-hydration script reads.
+     *
+     * @example { 'data-gallery-index': '0' }
+     */
+    readonly dataAttributes?: Readonly<Record<`data-${string}`, string>>;
+    /**
+     * Forwarded to the rendered element. Set it when a pre-hydration script may add
+     * attributes to the element before React hydrates it (e.g. the gallery tap
+     * bridge's `data-gallery-loading` / `aria-busy`), so React does not warn.
+     */
+    readonly suppressHydrationWarning?: boolean;
 }
 
+/** Render a link or button using the shared CTA styles. */
 export function GradientButton({
     label,
     as: Element = 'a',
@@ -54,6 +76,7 @@ export function GradientButton({
     variant = 'accent',
     size = 'md',
     shape = 'pill',
+    flat = false,
     className,
     onClick,
     target,
@@ -64,13 +87,17 @@ export function GradientButton({
     type = 'button',
     loading = false,
     loadingLabel,
-    aria
+    aria,
+    buttonRef,
+    dataAttributes,
+    suppressHydrationWarning
 }: GradientButtonProps) {
     const classes = [
         'btn-gradient',
         `btn-gradient--${variant}`,
         `btn-gradient--${size}`,
         shape === 'rounded' ? 'btn-gradient--shape-rounded' : '',
+        flat ? 'btn-gradient--flat' : '',
         className ?? ''
     ]
         .filter(Boolean)
@@ -118,10 +145,13 @@ export function GradientButton({
     if (Element === 'button') {
         return (
             <button
+                ref={buttonRef}
                 type={type}
                 className={classes}
                 onClick={onClick}
                 disabled={disabled || loading}
+                suppressHydrationWarning={suppressHydrationWarning}
+                {...dataAttributes}
                 {...ariaAttrs}
             >
                 {content}
@@ -136,9 +166,12 @@ export function GradientButton({
         <a
             href={loading ? undefined : href}
             className={classes}
+            onClick={loading ? undefined : onClick}
             target={target}
             rel={rel}
             aria-disabled={loading ? 'true' : undefined}
+            suppressHydrationWarning={suppressHydrationWarning}
+            {...dataAttributes}
             {...ariaAttrs}
         >
             {content}

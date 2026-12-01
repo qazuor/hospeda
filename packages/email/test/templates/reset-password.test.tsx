@@ -25,7 +25,7 @@ describe('ResetPasswordTemplate', () => {
         const html = await render(<ResetPasswordTemplate {...defaultProps} />);
 
         // Assert
-        expect(html).toContain('Restablece tu contraseña');
+        expect(html).toContain('Restablecé tu contraseña');
     });
 
     it('should render the request description text', async () => {
@@ -54,7 +54,7 @@ describe('ResetPasswordTemplate', () => {
 
         // Assert
         expect(html).toContain(
-            'Este enlace expira en 1 hora por motivos de seguridad. Si necesitas más tiempo, puedes solicitar un nuevo enlace de restablecimiento.'
+            'Este enlace expira en 1 hora por motivos de seguridad. Si necesitás más tiempo, podés pedir un nuevo enlace de restablecimiento.'
         );
     });
 
@@ -63,7 +63,7 @@ describe('ResetPasswordTemplate', () => {
         const html = await render(<ResetPasswordTemplate {...defaultProps} />);
 
         // Assert
-        expect(html).toContain('Haz clic en el botón de abajo para crear una nueva contraseña:');
+        expect(html).toContain('Hacé clic en el botón de abajo para crear una nueva contraseña:');
     });
 
     it('should render bold security question and explanation', async () => {
@@ -73,9 +73,17 @@ describe('ResetPasswordTemplate', () => {
         // Assert
         expect(html).toContain('¿No solicitaste esto?');
         expect(html).toContain(
-            'Si no solicitaste restablecer tu contraseña, puedes ignorar este correo de forma segura'
+            'Si no solicitaste restablecer tu contraseña, podés ignorar este correo de forma segura'
         );
         expect(html).toContain('Tu contraseña actual seguirá siendo válida');
+        // HOS-2580: a routine "if you didn't request this" notice is a warning, not a danger.
+        expect(html).toContain('data-callout-tone="warning"');
+        expect(html).not.toContain('data-callout-tone="danger"');
+    });
+
+    it('HOS-2580 speaks in voseo', async () => {
+        const html = await render(<ResetPasswordTemplate {...defaultProps} />);
+        expect(html).not.toMatch(/\b(haz|copia y pega|puedes|necesitas|restablece tu)\b/i);
     });
 
     it('should render fallback URL text', async () => {
@@ -83,18 +91,21 @@ describe('ResetPasswordTemplate', () => {
         const html = await render(<ResetPasswordTemplate {...defaultProps} />);
 
         // Assert
-        expect(html).toContain('O copia y pega este enlace en tu navegador:');
+        expect(html).toContain('O copiá y pegá este enlace en tu navegador:');
     });
 
-    it('should use BaseLayout with Hospeda branding', async () => {
+    it('should render inside EmailLayout with footerLink none (HOS-2519 AC-1.3)', async () => {
         // Arrange & Act
         const html = await render(<ResetPasswordTemplate {...defaultProps} />);
 
         // Assert
-        expect(html).toContain('Hospeda');
-        expect(html).toContain(
-            'Hospeda - Alojamientos turísticos en Concepción del Uruguay y el Litoral'
-        );
+        expect(html.match(/<html[^>]*lang="es"/g)).toHaveLength(1);
+        expect(html).toContain('aria-label="Hospeda"');
+        expect(html).toContain('>hospeda</span>');
+        expect(html).toContain('data-layout-variant="user"');
+        // HOS-2565 §8.3: the reader has no account yet, so no preferences or account link.
+        expect(html).not.toContain('data-layout-link="preferences"');
+        expect(html).not.toContain('data-layout-link="account"');
     });
 
     it('should not crash when name is empty string', async () => {
@@ -159,9 +170,15 @@ describe('ResetPasswordTemplate', () => {
             );
 
             // Assert
+            // The user layout footer adds its own links (HOS-2565 PR-4), each marked
+            // data-layout-link; those are the only anchors excluded.
             const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? [];
-            expect(anchors).toHaveLength(1);
-            expect(anchors[0]).not.toContain(`>${url}`);
+            const layoutAnchors = anchors.filter((anchor) => anchor.includes('data-layout-link='));
+            const bodyAnchors = anchors.filter((anchor) => !layoutAnchors.includes(anchor));
+            expect(layoutAnchors.length).toBeGreaterThan(0);
+            expect(bodyAnchors).toHaveLength(1);
+            expect(bodyAnchors[0]).toContain(`href="${url}"`);
+            expect(bodyAnchors[0]).not.toContain(`>${url}`);
             expect(html).toContain(url);
         });
     });

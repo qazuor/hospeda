@@ -8,12 +8,16 @@
  * section moved to its own route. `FaqSection` owns its own persistence.
  */
 
-import { FaqSection } from '@/components/host/editor/FaqSection.client';
+import { FaqSection } from '@/components/account/editor/FaqSection.client';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
 import { createTranslations } from '@/lib/i18n';
 
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+
 export const prerender = false;
+const denied = guardPublisherArea({ astro: Astro, area: 'accommodationEdit' });
+if (denied) return denied;
 
 const resolution = await resolveEditorPage({
 	astro: Astro,
@@ -38,7 +42,12 @@ const { t } = createTranslations(locale);
 >
 	<FaqSection
 		locale={locale}
-		accommodationId={accommodationId}
+		listingId={accommodationId}
+		vertical="accommodation"
+		namespace="host.properties.editor.faq"
+		showCategory={false}
+		errorSurface="toast"
+		validationMode="schema"
 		initialFaqs={data.faqs}
 		client:load
 	/>

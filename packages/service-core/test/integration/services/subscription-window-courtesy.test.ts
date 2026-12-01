@@ -13,6 +13,7 @@ import type { BillingDeadlineValues } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { expireAuthorizationWindows } from '../../../src/services/billing/subscription/expire-authorization-windows.service.ts';
 import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import {
     seededSubscriptionIds,
     withSeededSubscriptionSweep
@@ -84,7 +85,7 @@ async function seedChoice() {
         await getServiceTestPool().query<{ id: string }>(
             `INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause)
            VALUES ($1, 'accommodation', $2, true, true, 0, false) RETURNING id`,
-            [planId, Math.floor(Math.random() * 100000000) + 1000]
+            [planId, nextPlanVersionRank()]
         )
     ).rows[0]?.id;
     if (!planVersionId) throw new Error('No version');
@@ -176,6 +177,12 @@ describe('TEST:B3:12 S3 courtesy closure and notice', () => {
             .where(eq(courtesyGrants.id, own.grantId!));
         expect(grant?.balanceClosedAt).toEqual(current);
         expect(grant?.closeReason).toBe('VENTANA_DE_AUTORIZACION_VENCIDA');
+        // HOS-2351: on a closed succession S3 keeps the historic pointer S18 wrote.
+        const [predecessor] = await getServiceTestDb()
+            .select({ succeededById: subscriptions.succeededById })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, own.predecessorId));
+        expect(predecessor?.succeededById).toBe(own.subscriptionId);
         const mails = await ownOutbox(own.userId, own.subscriptionId);
         expect(mails).toHaveLength(1);
         expect(mails[0]).toMatchObject({

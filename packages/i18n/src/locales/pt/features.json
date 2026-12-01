@@ -6,9 +6,7 @@
     "popularBadge": "Popular",
     "seo": {
         "collectionName": "Funcionalidades do Hospeda",
-        "collectionDescription": "Catálogo completo do que a plataforma Hospeda oferece, organizado por público: viajantes, anfitriões, gastronomia e experiências, e marcas.",
-        "breadcrumbHome": "Início",
-        "breadcrumbCurrent": "Funcionalidades"
+        "collectionDescription": "Catálogo completo do que a plataforma Hospeda oferece, organizado por público: viajantes, anfitriões, gastronomia e experiências, e marcas."
     },
     "hero": {
         "logoAlt": "Hospeda — voltar ao topo",
@@ -16,7 +14,7 @@
         "titleMain": "Tudo o que o",
         "titleAccent": "Hospeda",
         "titleEnd": "faz por você.",
-        "lede": "A plataforma para descobrir e gerenciar o turismo em Concepción del Uruguay e no Litoral argentino. Para quem viaja, para quem recebe hóspedes e para os negócios e marcas que querem estar onde as viagens são planejadas. Aqui está, sem rodeios, tudo o que você vai encontrar lá dentro.",
+        "lede": "A plataforma para descobrir e gerenciar o turismo no Litoral entrerriano. Para quem viaja, para quem recebe hóspedes e para os negócios e marcas que querem estar onde as viagens são planejadas. Aqui está, sem rodeios, tudo o que você vai encontrar lá dentro.",
         "stats": {
             "features": {
                 "value": "+120",
@@ -72,7 +70,7 @@
         "who": "Para quem viaja",
         "eyebrow": "sua viagem, mais fácil",
         "title": "Explore de graça. Salve o que você curtir. Quando quiser mais, tem mais.",
-        "description": "Todo o catálogo é público e dá para navegar sem conta. Com uma conta grátis você já salva favoritos, deixa avaliações e manda mensagem para os anfitriões. E se você viaja com frequência, os planos Plus e VIP somam comparador, alertas de preço, coleções e ofertas exclusivas.",
+        "description": "Todo o catálogo é público e dá para navegar sem conta. Com uma conta grátis você já salva favoritos, deixa avaliações e manda mensagem para os anfitriões.",
         "list": {
             "search": {
                 "title": "Busque sem complicação",
@@ -114,9 +112,7 @@
         "table": {
             "header": "Com a sua conta",
             "plans": {
-                "free": "Grátis",
-                "plus": "Plus",
-                "vip": "VIP"
+                "free": "Grátis"
             },
             "rows": {
                 "favorites": {
@@ -197,10 +193,6 @@
             "calendarSync": {
                 "title": "Google Agenda sincronizado",
                 "description": "Conecte seu Google Agenda com acesso somente leitura para marcar as datas ocupadas e evitar reservas duplicadas."
-            },
-            "vipTraveler": {
-                "title": "E mais: você viaja como VIP",
-                "description": "Todo anfitrião tem de graça o pacote completo de viajante VIP: favoritos ilimitados, comparador, alertas e mais."
             },
             "guestChat": {
                 "title": "Chat com IA para seus hóspedes",
@@ -415,7 +407,7 @@
         "button": "Conhecer o Hospeda"
     },
     "footer": {
-        "tagline": "Turismo do Litoral · Concepción del Uruguay, Entre Ríos",
+        "tagline": "Turismo do Litoral · Entre Ríos",
         "note": "Este é um resumo, sem rodeios, do que a plataforma oferece hoje."
     }
 }

@@ -18,7 +18,9 @@ import { buildEditData } from './edit-data-fixture';
 
 vi.mock('@/store/toast-store', () => ({ addToast: vi.fn() }));
 
-vi.mock('@/lib/i18n', () => ({
+vi.mock('@/lib/i18n', async (importOriginal) => ({
+    // The kit save bar (HOS-2487) reads its copy through the real `createT`.
+    ...(await importOriginal<typeof import('@/lib/i18n')>()),
     createTranslations: () => ({
         t: (key: string, fallback?: string) => fallback ?? key
     })
@@ -136,9 +138,9 @@ describe('NightInfoSection', () => {
         fireEvent.change(document.getElementById('ce-entryNoteI18n') as HTMLElement, {
             target: { value: 'a'.repeat(201) }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
-        expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+        expect(document.querySelector('[aria-invalid="true"]')).not.toBeNull();
         expect(apiClient.patch).not.toHaveBeenCalled();
     });
 
@@ -172,10 +174,9 @@ describe('NightInfoSection — minimum-age scope (HOS-2098)', () => {
         renderSection('', { policies: { minAge: 18 } });
 
         const select = screen.getByLabelText('Alcance de la edad mínima');
-        expect(select.getAttribute('aria-describedby') ?? '').toContain(
-            'night-info-age-scope-hint'
-        );
-        expect(document.getElementById('night-info-age-scope-hint')).not.toBeNull();
+        const hintId = (select.getAttribute('aria-describedby') ?? '').split(' ')[0] ?? '';
+        expect(hintId).toContain('hint');
+        expect(document.getElementById(hintId)?.textContent).toContain('asistente');
         expect(screen.getByTestId('night-info-age-scope').className).not.toMatch(/priceField/);
     });
 
@@ -185,10 +186,8 @@ describe('NightInfoSection — minimum-age scope (HOS-2098)', () => {
         });
 
         const input = screen.getByLabelText('Rige desde las');
-        expect(input.getAttribute('aria-describedby') ?? '').toContain(
-            'night-info-age-scope-from-hint'
-        );
-        const hint = document.getElementById('night-info-age-scope-from-hint');
+        const hintId = (input.getAttribute('aria-describedby') ?? '').split(' ')[0] ?? '';
+        const hint = document.getElementById(hintId);
         expect(hint?.textContent).toContain('hasta el cierre');
         expect(hint?.textContent).toContain('después de la medianoche');
         expect(hint?.textContent).toContain('antes de esa hora quedan afuera');
@@ -227,7 +226,9 @@ describe('NightInfoSection — minimum-age scope (HOS-2098)', () => {
                 minAgeScope: { kind: 'area', area: { es: '', en: '', pt: '' } }
             }
         });
-        const es = within(screen.getByTestId('night-info-age-scope')).getByLabelText('Español');
+        const es = within(screen.getByTestId('night-info-age-scope')).getByRole('textbox', {
+            name: 'Español'
+        });
 
         fireEvent.change(es, { target: { value: 'la pista' } });
 
@@ -257,7 +258,7 @@ describe('NightInfoSection — minimum-age scope (HOS-2098)', () => {
             target: { value: 'from_time' }
         });
         fireEvent.change(screen.getByLabelText('Rige desde las'), { target: { value: '00:00' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         // Assert
         await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
@@ -284,9 +285,106 @@ describe('NightInfoSection — minimum-age scope (HOS-2098)', () => {
         fireEvent.change(screen.getByLabelText('Alcance de la edad mínima'), {
             target: { value: 'from_time' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
-        expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+        expect(document.querySelector('[aria-invalid="true"]')).not.toBeNull();
         expect(apiClient.patch).not.toHaveBeenCalled();
+    });
+});
+
+describe('NightInfoSection — localized note tabs (HOS-2504)', () => {
+    function renderWithErrors(errors: Record<string, string | undefined>) {
+        return render(
+            <NightInfoSection
+                locale="es"
+                data={buildEditData({ entryKind: 'free' })}
+                errors={errors}
+                onFieldChange={vi.fn()}
+                onPolicyChange={vi.fn()}
+            />
+        );
+    }
+
+    it('mounts only the selected locale of a note, with the bare id on es', () => {
+        renderWithErrors({});
+
+        expect(document.getElementById('ce-policies-dressCodeNote')).not.toBeNull();
+        expect(document.getElementById('ce-policies-dressCodeNote-en')).toBeNull();
+    });
+
+    it('selects the first locale with an error so its control is focusable', () => {
+        renderWithErrors({ 'policies.dressCodeNote.pt': 'Demasiado largo' });
+
+        const control = document.getElementById('ce-policies-dressCodeNote-pt');
+        expect(control).not.toBeNull();
+        expect(screen.getByRole('tab', { name: 'Portugués (Con error)' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+    });
+
+    it('moves to the errored tab when an error appears after mount', () => {
+        const { rerender } = renderWithErrors({});
+
+        rerender(
+            <NightInfoSection
+                locale="es"
+                data={buildEditData({ entryKind: 'free' })}
+                errors={{ 'policies.dressCodeNote.en': 'Demasiado largo' }}
+                onFieldChange={vi.fn()}
+                onPolicyChange={vi.fn()}
+            />
+        );
+
+        expect(document.getElementById('ce-policies-dressCodeNote-en')).not.toBeNull();
+    });
+
+    it('names every localized note with a visible legend (HOS-2600)', () => {
+        // Arrange & Act
+        renderSection('free', {
+            policies: {
+                minAge: 18,
+                minAgeScope: { kind: 'area', area: { es: '', en: '', pt: '' } }
+            }
+        });
+
+        // Assert: one labelled group per note, the legend is real text (not only an aria-label)
+        for (const name of [
+            'Nota sobre el código de vestimenta (es/en/pt)',
+            'Sector o actividad (es/en/pt)'
+        ]) {
+            const group = screen.getByRole('group', { name });
+            const legend = group.querySelector('legend');
+            expect(legend).toHaveTextContent(name);
+            expect(within(group).getByRole('tablist')).toBeInTheDocument();
+        }
+    });
+});
+
+describe('NightInfoSection — entry note is a translation source (HOS-2658 AC-25)', () => {
+    it('edits only the Spanish entry note and points to the Translations section', () => {
+        // Arrange
+        const { onFieldChange } = renderSection('free', {
+            entryNoteI18n: { es: 'Gratis hasta la 1', en: 'Free until 1', pt: 'Grátis até 1' }
+        });
+
+        // Act
+        fireEvent.change(document.getElementById('ce-entryNoteI18n') as HTMLElement, {
+            target: { value: 'Gratis hasta las 2' }
+        });
+
+        // Assert
+        expect(screen.getByLabelText('Nota sobre la entrada')).toHaveValue('Gratis hasta la 1');
+        expect(document.getElementById('ce-entryNoteI18n-en')).toBeNull();
+        expect(document.getElementById('ce-entryNoteI18n-pt')).toBeNull();
+        expect(screen.queryByRole('group', { name: /Nota sobre la entrada/ })).toBeNull();
+        expect(
+            screen.getByText(
+                'Escribila en español. Las versiones en inglés y portugués se editan en la sección Traducciones.'
+            )
+        ).toBeInTheDocument();
+        expect(onFieldChange.mock.calls).toEqual([
+            ['entryNoteI18n', { es: 'Gratis hasta las 2', en: 'Free until 1', pt: 'Grátis até 1' }]
+        ]);
     });
 });

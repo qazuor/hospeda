@@ -1,0 +1,36 @@
+/* AccountBar.module.css — the mobile account crumb (HOS-2413 T-021).
+   A sticky 48px bar under the header that names the current page. It only
+   exists below 64rem: the shell hides it from 64rem. Account navigation is the
+   header avatar's sheet (HOS-2622 D2); breadcrumbs proper come later (HOS-2623). */
+
+.bar {
+    position: sticky;
+    /* Below the 64px account header (HOS-2550). */
+    inset-block-start: 4rem;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    block-size: 3rem;
+    padding-inline: var(--space-4);
+    font: var(--app-ui);
+    background-color: var(--core-card);
+    border-block-end: 1px solid var(--border);
+}
+
+.link {
+    color: var(--brand-primary);
+    text-decoration: none;
+}
+
+.link:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.current {
+    overflow: hidden;
+    color: var(--core-foreground);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

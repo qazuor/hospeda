@@ -10,7 +10,7 @@
  */
 import ListingLayout from '@/layouts/ListingLayout.astro';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
-import BreadcrumbJsonLd from '@/components/seo/BreadcrumbJsonLd.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import ListingPageHeader from '@/components/shared/layout/ListingPageHeader.astro';
 import CompareModeControls from '@/components/shared/compare/CompareModeControls.astro';
 import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro';
@@ -78,7 +78,18 @@ const heading = t('accommodations.typeInLocation', '{{type}} en {{location}}', {
 const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
 const pageSize = 20;
 
-const result = await accommodationsApi.list({ destinationId: destId, page, pageSize });
+const sortOptions = [
+	{ value: 'featured', label: t('accommodations.sort.featured') },
+	{ value: 'priceAsc', label: t('accommodations.sort.priceAsc') },
+	{ value: 'priceDesc', label: t('accommodations.sort.priceDesc') },
+];
+const sortKey = Astro.url.searchParams.get('sortBy');
+const byPrice = sortKey === 'priceAsc' || sortKey === 'priceDesc';
+const result = await accommodationsApi.list({
+	destinationId: destId, page, pageSize,
+	sortBy: byPrice ? 'price' : 'isFeatured',
+	sortOrder: sortKey === 'priceAsc' ? 'asc' : 'desc',
+});
 const hasError = !result.ok;
 const items = result.ok ? result.data.items : [];
 const total = result.ok ? result.data.pagination.total : 0;
@@ -90,21 +101,10 @@ const cards = items.map((item) => toAccommodationCardProps({ item: item as unkno
 
 const baseUrl = buildUrl({ locale, path: `destinos/${slug}/alojamientos` });
 
-// --- Breadcrumb JSON-LD ---
-// Mirrors the visible trail below PLUS the current page: the visible component
-// drops the leaf (it is already the H1), but BreadcrumbList must stay complete.
-const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
-const breadcrumbItems = [
-	{ name: t('nav.home', 'Inicio'), url: `${siteOrigin}${buildUrl({ locale, path: '' })}` },
-	{ name: t('destinations.title', 'Destinos'), url: `${siteOrigin}${buildUrl({ locale, path: 'destinos' })}` },
-	{ name: destName, url: `${siteOrigin}${buildUrl({ locale, path: `destinos/${slug}` })}` },
-	{ name: t('accommodations.title', 'Alojamientos'), url: `${siteOrigin}${Astro.url.pathname}` }
-];
 ---
 
-<ListingLayout locale={locale} title={heading} showFilters={false} totalCount={total}>
-	<BreadcrumbJsonLd slot="head-extra" items={breadcrumbItems} />
-	<Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: t('destinations.title', 'Destinos'), path: 'destinos' }, { label: destName, path: `destinos/${slug}` }, { label: t('accommodations.title', 'Alojamientos') }]} />
+<ListingLayout locale={locale} title={heading} showFilters={false} totalCount={total} resultKind="accommodations" sortOptions={sortOptions}>
+	<Breadcrumbs slot="breadcrumbs" locale={locale} items={[{ label: breadcrumbLabel({ t, key: 'destinations' }), path: 'destinos' }, { label: destName, path: `destinos/${slug}` }, { label: breadcrumbLabel({ t, key: 'accommodations' }) }]} />
 	<ListingPageHeader slot="page-header" locale={locale} tagline={t('accommodations.tagline', 'Encontrá tu lugar ideal')} title={heading} />
 	<CompareModeControls slot="page-header" locale={locale} />
 	{hasError && !result.ok && <ErrorBanner locale={locale} error={result.error} entityName="alojamientos" />}
@@ -112,7 +112,7 @@ const breadcrumbItems = [
 	{!hasError && cards.length > 0 && (
 		<div class="grid">{cards.map((card, i) => (<div data-reveal="up" data-stagger-index={Math.min(i, 6)} data-stagger-step="100"><AccommodationCard data={card} locale={locale} /></div>))}</div>
 	)}
-	{totalPages > 1 && <Pagination slot="pagination" currentPage={page} totalPages={totalPages} baseUrl={baseUrl.slice(0, -1)} locale={locale} />}
+	{totalPages > 1 && <Pagination slot="pagination" currentPage={page} totalPages={totalPages} baseUrl={baseUrl.slice(0, -1)} locale={locale} searchParams={sortKey ? new URLSearchParams({ sortBy: sortKey }) : undefined} />}
 </ListingLayout>
 
 <style>

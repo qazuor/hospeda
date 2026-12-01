@@ -44,6 +44,44 @@ describe('TEST:1675:1 AC:1675:1 AC:1675:3 the signup-declined, grace-started and
         expect(html).not.toContain('tu tarjeta está bien');
     });
 
+    it('HOS-2193 names the plan the signup tried to buy next to its vertical', async () => {
+        const { html } = await render('billing.signup-declined', {
+            subscriptionId,
+            vertical: 'accommodation',
+            planName: 'Pro',
+            declineReason: null,
+            successionPredecessor: false
+        });
+        expect(html).toContain('suscripción al plan Pro (Alojamiento) fue');
+    });
+
+    it('HOS-2193 does not repeat the vertical when the plan name already carries it', async () => {
+        const { html } = await render('billing.signup-declined', {
+            subscriptionId,
+            vertical: 'tourist',
+            planName: 'Turista VIP',
+            declineReason: null,
+            successionPredecessor: false
+        });
+        expect(html).toContain('suscripción al plan Turista VIP fue');
+        expect(html).not.toContain('Turista VIP (');
+    });
+
+    it.each([
+        ['absent', undefined],
+        ['null', null]
+    ])('HOS-2193 keeps naming only the vertical for mails queued with %s plan name', async (_case, planName) => {
+        const { html } = await render('billing.signup-declined', {
+            subscriptionId,
+            vertical: 'accommodation',
+            ...(planName === undefined ? {} : { planName }),
+            declineReason: null,
+            successionPredecessor: false
+        });
+        expect(html).toContain('suscripción de Alojamiento fue');
+        expect(html).not.toContain('al plan');
+    });
+
     it('renders grace end on the market day', async () => {
         const { subject, html } = await render('billing.grace-started', {
             subscriptionId,
@@ -89,8 +127,14 @@ describe('TEST:1675:1 AC:1675:1 AC:1675:3 the signup-declined, grace-started and
         expect(html).toContain('42');
         expect(html).toContain('no fiscal');
         expect(html).toContain('7 de octubre de 2026');
-        for (const id of [paymentId, receiptId, subscriptionId, addonInstanceId])
+        for (const id of [paymentId, subscriptionId, addonInstanceId])
             expect(html).not.toContain(id);
+        // HOS-2566: the receipt id travels only inside the authenticated "Ver recibo" link,
+        // which opens the receipt's own page directly since HOS-2682.
+        expect(html.replaceAll(`/es/mi-cuenta/recibos/${receiptId}/`, '')).not.toContain(receiptId);
+        expect(html).toContain(`href="https://hospeda.test/es/mi-cuenta/recibos/${receiptId}/"`);
+        expect(html).not.toContain('?recibo=');
+        expect(html).toContain('Ver recibo');
     });
 
     it('names the plan paid on a subscription receipt', async () => {
@@ -114,6 +158,17 @@ describe('TEST:1675:1 AC:1675:1 AC:1675:3 the signup-declined, grace-started and
             {
                 subscriptionId,
                 vertical: 42,
+                declineReason: null,
+                successionPredecessor: false
+            }
+        ],
+        [
+            'blank signup plan name',
+            'billing.signup-declined',
+            {
+                subscriptionId,
+                vertical: 'accommodation',
+                planName: '  ',
                 declineReason: null,
                 successionPredecessor: false
             }

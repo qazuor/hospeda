@@ -21,7 +21,6 @@ vi.mock('@/lib/i18n', () => ({
     createTranslations: (_locale: string) => ({
         t: (key: string, fallback?: string, params?: Record<string, string>) => {
             const labels: Record<string, string> = {
-                'host-trades.categories.PLOMERIA': 'Plomería',
                 'host-trades.card.benefit': 'Beneficio para hosts',
                 'host-trades.card.contact': 'Contactar',
                 'host-trades.card.stats.ratingLabel': '{{rating}} de 5 estrellas'
@@ -73,7 +72,14 @@ function buildTrade(aggregates: Partial<HostTradePublic> = {}): HostTradePublic 
         id: 'trade-1',
         slug: 'plomeria-lopez',
         name: 'Plomería López',
-        category: 'PLOMERIA',
+        categories: [
+            {
+                id: 'cat-plomeria',
+                slug: 'plomeria',
+                nameI18n: { es: 'Plomería', en: 'Plumbing', pt: 'Encanamento' },
+                groupSlug: 'instalaciones'
+            }
+        ],
         benefit: '15% de descuento',
         contact: '+54 9 3442 567890',
         is24h: false,
@@ -108,7 +114,9 @@ describe('TradeCard — stats line', () => {
         );
 
         expect(screen.getByText('4,6')).toBeInTheDocument();
-        expect(screen.getByText('★')).toBeInTheDocument();
+        // The kit RatingStars (HOS-2502): one image, no bare glyph
+        expect(screen.getByRole('img', { name: '4,6 de 5 estrellas' })).toBeInTheDocument();
+        expect(screen.queryByText('★')).not.toBeInTheDocument();
         expect(screen.getByText('3 valoraciones')).toBeInTheDocument();
     });
 
@@ -133,7 +141,7 @@ describe('TradeCard — stats line', () => {
             />
         );
 
-        expect(screen.getByText('4,6 de 5 estrellas')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: '4,6 de 5 estrellas' })).toBeInTheDocument();
     });
 
     it('should print both halves of the anti-collusion pair (AC-26)', () => {

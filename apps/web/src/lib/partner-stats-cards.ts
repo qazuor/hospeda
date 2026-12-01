@@ -12,9 +12,8 @@
  *
  * ## The rule, and why it is derived rather than decided
  *
- * The partner detail page stays dark until V7 restores the internal destination.
- * The resolver may still return a safe external site, so clicks can remain
- * measurable without exposing views for a page that is unavailable.
+ * The partner detail page is available only when its effective key is present.
+ * AC:V7:16
  *
  * ## The absent-vs-zero rule
  *
@@ -72,6 +71,7 @@ export function resolvePartnerStatsCards({
             logoPath: '',
             url: stats.partner.websiteUrl,
             slug: stats.partner.slug,
+            hasPublicPage: stats.partner.hasPublicPage === true,
             aspectRatio: 1
         },
         locale
@@ -82,6 +82,31 @@ export function resolvePartnerStatsCards({
         showViews: link.destination === 'OWN_PAGE',
         showClicks: link.href !== undefined
     };
+}
+
+/**
+ * Resolves the partner id the Umami traffic section is mounted for
+ * (HOS-2119 T-054).
+ *
+ * Uses the SAME gate as the views card (`resolvePartnerStatsCards(...).showViews`,
+ * i.e. the partner has a public page of its own): a partner without one gets no
+ * traffic section, never an empty or zeroed one. The id comes from the
+ * session-resolved stats payload, never from the URL.
+ *
+ * @param stats - The payload from `GET /protected/partners/mine/stats`, or null
+ *   when the fetch failed.
+ * @param locale - Active locale, forwarded to `resolvePartnerStatsCards`.
+ * @returns The partner id, or null when no traffic section applies.
+ */
+export function resolvePartnerTrafficId({
+    stats,
+    locale
+}: {
+    readonly stats: MyPartnerStats | null;
+    readonly locale: SupportedLocale;
+}): string | null {
+    if (!resolvePartnerStatsCards({ stats, locale }).showViews) return null;
+    return stats?.partner?.id ?? null;
 }
 
 /**

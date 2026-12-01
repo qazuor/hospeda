@@ -122,6 +122,21 @@ describe('streamChat (SSE client)', () => {
         ]);
     });
 
+    it.each([
+        ['tourist', 'accommodations.aiChat.consumerLimitReached'],
+        ['owner', 'accommodations.aiChat.ownerLimitReached']
+    ])('delivers a pre-stream 403 LIMIT_REACHED (%s) with code and message intact (HOS-2674)', async (_who, messageKey) => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue(createJsonErrorResponse(403, messageKey, 'LIMIT_REACHED'))
+        );
+
+        const events: SseEvent[] = [];
+        await streamChat({ ...baseParams, onEvent: (e) => events.push(e) });
+
+        expect(events).toEqual([{ type: 'error', code: 'LIMIT_REACHED', message: messageKey }]);
+    });
+
     it('still reports a structured error when the body carries no code', async () => {
         vi.stubGlobal(
             'fetch',

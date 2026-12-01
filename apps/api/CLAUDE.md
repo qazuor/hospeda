@@ -757,6 +757,13 @@ type you must (1) add a variant to the enum in `@repo/schemas`, (2) widen
 the exact enum option set and fails if it grows). That guard exists precisely to
 turn silent scope creep into a deliberate, reviewed change.
 
+## AI model-migration sweep coverage (HOS-2217)
+
+Every AI feature (each `AiFeatureSchema` value plus each exported `*_USAGE_FEATURE`, e.g. `chat_answer_classifier`)
+must have cases in the model-migration sweep (`packages/ai-core/scripts/ai-sweep/`, see its README "Policy"). The
+guard `cd apps/api && CI=true pnpm exec vitest run test/scripts/ai-sweep-feature-coverage.guard.test.ts` fails CI
+otherwise.
+
 ## AI credential model-sync (HOS-94)
 
 The admin AI-credentials router (`ai/credentials/index.ts`) can auto-detect
@@ -817,6 +824,8 @@ for the full design record (OQ-1..OQ-5 resolutions, AC-1..AC-7).
 ## Related Documentation
 
 - [Adding API Routes](docs/development/creating-endpoints.md)
+- [MCP Server](docs/mcp-server.md) - OAuth flow, tool catalog, how to add a tool (HOS-2184)
+- [Assistant activity](docs/mcp-activity.md) - MCP audit retention, the shared activity reader, the admin log (HOS-2348, HOS-2349)
 - [Authentication Guide](../../docs/security/authentication.md)
 - [Dependency Policy](../../docs/guides/dependency-policy.md)
 - [API Design Standards](../../.claude/docs/api-design-standards.md)

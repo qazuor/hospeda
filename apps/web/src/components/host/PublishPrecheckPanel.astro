@@ -12,15 +12,19 @@
  * confirm step (`resume_delete_or_upgrade`'s "Borrar borrador").
  *
  * Reuses the same visual language as the pre-BETA-197 static "AtLimit"
- * panel (accent-bordered card, `btn-gradient` primary CTA, text-link
+ * panel (accent-bordered card, kit `LinkButton` primary CTA, text-link
  * secondary) so `upgrade_only` looks identical to before.
  */
 
 import { AlertCircleIcon, ArrowRightIcon } from '@repo/icons';
+import { LinkButton } from '@/components/account/ui/LinkButton';
 import { DeleteButton } from '@/components/host/DeleteButton.client';
 import type { HostOnboardingPrecheckDecision, HostOnboardingPrecheckDraft } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import type { CapAddonOffer } from '@/lib/billing/addon-cap-offer';
+import { getAddonName } from '@/lib/billing/addon-purchase';
+import { formatPrice } from '@/lib/format-utils';
 // HOS-1416: `PublishVertical` moved out of the demolished `@repo/billing`
 // config; the local mapper now owns it.
 import { resolvePrecheckPanelContent, type PublishVertical } from '@/lib/host/publish-precheck-panel-content';
@@ -46,6 +50,8 @@ interface Props {
     /** This vertical's "my listings" page — where the user picks among several DRAFTs. */
     readonly accountPropertiesUrl: string;
     readonly subscriptionUrl: string;
+    /** The catalog add-on that widens this vertical's cap, when there is one (HOS-2632). */
+    readonly capAddon?: CapAddonOffer | null;
 }
 
 const {
@@ -58,7 +64,8 @@ const {
     editUrl,
     createUrl,
     accountPropertiesUrl,
-    subscriptionUrl
+    subscriptionUrl,
+    capAddon = null
 } = Astro.props;
 
 const { t, tPlural } = createTranslations(locale);
@@ -70,7 +77,17 @@ const content = resolvePrecheckPanelContent({
     editUrl,
     createUrl,
     accountPropertiesUrl,
-    subscriptionUrl
+    subscriptionUrl,
+    capAddon: capAddon
+        ? {
+              name: getAddonName({ offer: { ...capAddon, description: null }, t }),
+              priceLabel: formatPrice({
+                  amount: capAddon.price / 100,
+                  currency: capAddon.currency,
+                  locale
+              })
+          }
+        : undefined
 });
 
 const title = t(content.titleKey, content.titleFallback);
@@ -139,23 +156,21 @@ const deleteErrorText = t(
         {content.actions.map((action) =>
             action.kind === 'link' ? (
                 action.variant === 'primary' ? (
-                    <a
+                    <LinkButton
+                        variant="accent"
                         href={action.href}
-                        class="precheck-panel__primary-cta btn-gradient btn-gradient--accent btn-gradient--shape-rounded"
                         data-testid={`precheck-action-${action.labelKey}`}
                     >
-                        <span class="gradient-btn__label">{t(action.labelKey, action.labelFallback)}</span>
-                        <span aria-hidden="true">
-                            <ArrowRightIcon size={16} weight="bold" />
-                        </span>
-                    </a>
+                        {t(action.labelKey, action.labelFallback, action.labelParams)}
+                        <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
+                    </LinkButton>
                 ) : (
                     <a
                         href={action.href}
                         class="precheck-panel__secondary-link"
                         data-testid={`precheck-action-${action.labelKey}`}
                     >
-                        {t(action.labelKey, action.labelFallback)}
+                        {t(action.labelKey, action.labelFallback, action.labelParams)}
                     </a>
                 )
             ) : draftIdForDelete ? (
@@ -242,13 +257,6 @@ const deleteErrorText = t(
         flex-direction: column;
         align-items: center;
         gap: var(--space-3);
-    }
-
-    .precheck-panel__primary-cta {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
-        text-decoration: none;
     }
 
     .precheck-panel__secondary-link {

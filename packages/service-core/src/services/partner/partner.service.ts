@@ -1,4 +1,4 @@
-import { PartnerModel } from '@repo/db';
+import { PartnerModel, PartnerTypeModel, partnerTypeSlugCondition } from '@repo/db';
 import {
     adminSearchPartnerSchema,
     createPartnerSchema,
@@ -13,17 +13,21 @@ import {
     updatePartnerSchema
 } from '@repo/schemas';
 import { toSlug } from '@repo/utils';
+import type { SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
 import { getRevalidationService } from '../../revalidation';
 import type {
     Actor,
+    AdminSearchExecuteParams,
     PaginatedListOutput,
     ServiceConfig,
     ServiceContext,
     ServiceOutput
 } from '../../types';
 import { ServiceError } from '../../types';
+import { runInServiceTransaction } from '../../utils/service-transaction';
+import { hydratePartnerTypeRefs, legacyPartnerTypeFor } from '../partner-type/partner-type.helpers';
 import {
     checkCanAdminList,
     checkCanCount,
@@ -36,6 +40,7 @@ import {
     checkCanUpdate,
     checkCanView
 } from './partner.permissions';
+import { resolveDiscardedPartnerLogoUrls } from './partner-logo-orphans';
 
 /**
  * The column a partner listing is owned through.
@@ -44,6 +49,12 @@ import {
  * repeated across every owner-scoped read.
  */
 const PARTNER_OWNER_SCOPE_KEY = 'ownerUserId' as const;
+
+/** `hookState` key carrying the id being updated to `_beforeUpdate` (HOS-2336). */
+const PARTNER_UPDATE_ID_KEY = 'partnerUpdateId';
+
+/** `hookState` key carrying `{ id, slug }` from a `_before` hook to its `_after` hook (HOS-2368). */
+const PARTNER_LIFECYCLE_TARGET_KEY = 'partnerLifecycleTarget';
 
 /**
  * Resolves the actor to the account id a partner may be owned by, or null.
@@ -58,42 +69,6 @@ const resolvePartnerOwnerUserId = (actor: Actor): string | null => {
         actor.roles.length === 0 || actor.roles.every((role) => role === RoleEnum.GUEST);
     return isAnonymous ? null : actor.id;
 };
-
-/**
- * Port for telling a partner their listing was taken down (HOS-278 R-4).
- *
- * Injected rather than imported, for the same reason its host-trade sibling is:
- * `@repo/service-core` has no business knowing about an email transport.
- * Omitting it silences the notification (tests, preview environments) without
- * changing the revocation itself, which is the durable outcome.
- */
-export interface PartnerRevokeNotifyPort {
-    /**
-     * Announces the revocation to the partner's owner.
-     *
-     * Called fire-and-forget AFTER the row is already written: a mail server
-     * having a bad afternoon must not roll back an admin's decision, and an
-     * admin watching a spinner must not be waiting on the transport.
-     *
-     * @param input - Who owns it, what it was called, and why it came down.
-     */
-    notifyRevoked: (input: {
-        readonly partnerId: string;
-        readonly ownerUserId: string;
-        readonly partnerName: string;
-        readonly reason: string;
-    }) => Promise<void>;
-}
-
-/** Input for {@link PartnerService.revoke}. */
-const revokePartnerInputSchema = z.object({
-    id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
-    reason: z
-        .string()
-        .trim()
-        .min(1, { message: 'zodError.partner.revokeReason.required' })
-        .max(1000, { message: 'zodError.partner.revokeReason.max' })
-});
 
 /** Input for {@link PartnerService.reviewContent}. */
 const reviewPartnerContentInputSchema = z
@@ -152,30 +127,6 @@ export const PARTNER_CONTENT_NOT_APPROVED_MESSAGE =
  * Service for managing partners.
  * Provides CRUD operations and permission/lifecycle hooks for Partner entities.
  */
-/**
- * The result of a public partner-detail lookup (HOS-294 D-3b, D-6).
- *
- * Three outcomes rather than a nullable partner, because the HTTP layer has to
- * answer two different questions with two different status codes:
- *
- * - `found`    — the page exists and is served (200).
- * - `gone`     — a gold partner that fails the visibility check. It WAS
- *                published, so the URL is deliberately retired (410), which is
- *                what tells a crawler to deindex it.
- * - `notFound` — no row, a soft-deleted row, or a partner that is not gold.
- *                This URL was never served, so it is a plain 404.
- *
- * "Was it published before?" is answered from the CURRENT row alone — no
- * history is stored, and none is needed: only gold ever had a page, so a gold
- * row failing visibility is exactly the set of URLs that went away. The known
- * consequence is that a gold partner downgraded to silver 404s instead of
- * 410ing; the URL leaves the sitemap either way.
- */
-export type PartnerPublicLookup =
-    | { readonly outcome: 'found'; readonly partner: Partner }
-    | { readonly outcome: 'gone' }
-    | { readonly outcome: 'notFound' };
-
 export class PartnerService extends BaseCrudService<
     Partner,
     PartnerModel,
@@ -203,20 +154,173 @@ export class PartnerService extends BaseCrudService<
         return ['slug', 'name'];
     }
 
-    /**
-     * Port used to tell a partner their listing was revoked (R-4). Null in
-     * every context that did not inject one, which silences the notice without
-     * changing the revocation.
-     */
-    private readonly revokeNotifier: PartnerRevokeNotifyPort | null;
+    /** Partner type catalog (HOS-2336): validates and hydrates `typeId`. */
+    protected readonly partnerTypeModel: PartnerTypeModel;
 
     constructor(
-        ctx: ServiceConfig & { model?: PartnerModel; revokeNotifier?: PartnerRevokeNotifyPort }
+        ctx: ServiceConfig & { model?: PartnerModel; partnerTypeModel?: PartnerTypeModel }
     ) {
         super(ctx, PartnerService.ENTITY_NAME);
         this.model = ctx.model ?? new PartnerModel();
+        this.partnerTypeModel = ctx.partnerTypeModel ?? new PartnerTypeModel();
         this.adminSearchSchema = adminSearchPartnerSchema;
-        this.revokeNotifier = ctx.revokeNotifier ?? null;
+    }
+
+    /**
+     * Resolves the type a partner write assigns and returns the dual-write
+     * columns (HOS-2336, release N): `typeId` plus the legacy enum `type`
+     * (`null` when the slug has no legacy value).
+     *
+     * The type is read `FOR SHARE`, so a concurrent deactivation or delete
+     * (which locks it `FOR UPDATE`) cannot commit between this check and the
+     * write. It must exist, not be soft-deleted, and be ACTIVE, unless it is
+     * the partner's CURRENT type (AC-4.3): saving other fields of a partner
+     * whose type was deactivated never forces a type change.
+     *
+     * @param input.typeId - The type id the write carries.
+     * @param input.currentTypeId - The partner's current type id, on update.
+     * @param input.ctx - Service context (its `tx` holds the lock).
+     * @returns `{ typeId, type }` to merge into the write.
+     * @throws {ServiceError} VALIDATION_ERROR with `details.field = 'typeId'`.
+     */
+    private async resolveTypeColumns(input: {
+        readonly typeId: string;
+        readonly currentTypeId?: string | null;
+        readonly ctx: ServiceContext;
+    }): Promise<{ typeId: string; type: string | null }> {
+        const type = await this.partnerTypeModel.findByIdForShare(input.typeId, input.ctx?.tx);
+        const isCurrent = input.currentTypeId === input.typeId;
+        const usable =
+            type !== null &&
+            !type.deletedAt &&
+            (type.lifecycleState === LifecycleStatusEnum.ACTIVE || isCurrent);
+        if (!type || !usable) {
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'typeId is not an available partner type',
+                { field: 'typeId', typeId: input.typeId }
+            );
+        }
+        return { typeId: type.id, type: legacyPartnerTypeFor({ slug: type.slug }) };
+    }
+
+    /** Attaches the `partnerType` ref to one partner (null-safe). */
+    private async hydrateOne(entity: Partner, ctx?: ServiceContext): Promise<Partner> {
+        const [hydrated] = await hydratePartnerTypeRefs({
+            items: [entity],
+            model: this.partnerTypeModel,
+            tx: ctx?.tx
+        });
+        return (hydrated ?? entity) as Partner;
+    }
+
+    /** Attaches the `partnerType` ref to a page of partners in ONE query. */
+    private async hydrateList(
+        result: PaginatedListOutput<Partner>,
+        ctx?: ServiceContext
+    ): Promise<PaginatedListOutput<Partner>> {
+        const items = await hydratePartnerTypeRefs({
+            items: result.items,
+            model: this.partnerTypeModel,
+            tx: ctx?.tx
+        });
+        return { ...result, items: items as Partner[] };
+    }
+
+    /**
+     * Creates a partner inside ONE transaction, so the `FOR SHARE` lock taken
+     * on its type is held until the insert commits.
+     */
+    public override async create(
+        actor: Actor,
+        data: z.infer<typeof createPartnerSchema>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<Partner>> {
+        return runInServiceTransaction(ctx, (txCtx) => super.create(actor, data, txCtx));
+    }
+
+    /**
+     * Updates a partner inside ONE transaction (see {@link create}), carrying
+     * the id to {@link _beforeUpdate} so the type check knows the partner's
+     * current type.
+     */
+    public override async update(
+        actor: Actor,
+        id: string,
+        data: z.infer<typeof updatePartnerSchema>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<Partner>> {
+        return runInServiceTransaction(ctx, (txCtx) =>
+            super.update(actor, id, data, {
+                ...txCtx,
+                hookState: { ...txCtx.hookState, [PARTNER_UPDATE_ID_KEY]: id }
+            })
+        );
+    }
+
+    /**
+     * Validates a `typeId` change (AC-4.3) and dual-writes the legacy column.
+     * An update that does not touch `typeId` leaves both columns alone.
+     */
+    protected override async _beforeUpdate(
+        data: z.infer<typeof updatePartnerSchema>,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Partial<Partner>> {
+        if (data.typeId === undefined || data.typeId === null) {
+            // `null` is not a valid assignment: `type_id` only ever moves to
+            // another type. Drop it rather than clearing the column.
+            const { typeId: _ignored, ...rest } = data;
+            return rest as Partial<Partner>;
+        }
+        const id = ctx?.hookState?.[PARTNER_UPDATE_ID_KEY];
+        const current = typeof id === 'string' ? await this.model.findById(id, ctx?.tx) : null;
+        const columns = await this.resolveTypeColumns({
+            typeId: data.typeId,
+            currentTypeId: current?.typeId ?? null,
+            ctx
+        });
+        return { ...data, ...columns } as Partial<Partner>;
+    }
+
+    protected override async _afterGetByField(
+        entity: Partner | null,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Partner | null> {
+        return entity ? this.hydrateOne(entity, ctx) : null;
+    }
+
+    protected override async _afterList(
+        result: PaginatedListOutput<Partner>,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<PaginatedListOutput<Partner>> {
+        return this.hydrateList(result, ctx);
+    }
+
+    protected override async _afterSearch(
+        result: PaginatedListOutput<Partner>,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<PaginatedListOutput<Partner>> {
+        return this.hydrateList(result, ctx);
+    }
+
+    /**
+     * Admin search: `type` arrives as an entity filter carrying a catalog SLUG
+     * (AC-4.2). It is turned into a predicate through `type_id`, never mapped
+     * to the legacy enum column (where `media` would be an invalid-enum error).
+     */
+    protected override async _executeAdminSearch(
+        params: AdminSearchExecuteParams
+    ): Promise<PaginatedListOutput<Partner>> {
+        const { type, ...entityFilters } = (params.entityFilters ?? {}) as Record<string, unknown>;
+        const extraConditions: SQL[] = [...(params.extraConditions ?? [])];
+        if (typeof type === 'string' && type.length > 0) {
+            extraConditions.push(partnerTypeSlugCondition(type));
+        }
+        return super._executeAdminSearch({ ...params, entityFilters, extraConditions });
     }
 
     /**
@@ -226,9 +330,15 @@ export class PartnerService extends BaseCrudService<
     protected async _beforeCreate(
         data: Record<string, unknown>,
         actor: Actor,
-        _ctx: ServiceContext
+        ctx: ServiceContext
     ): Promise<Partial<Partner>> {
-        const updates: Partial<Partner> = {};
+        // The catalog type must be ACTIVE (HOS-2336). Dual-writes the legacy
+        // enum column next to `type_id` during release N.
+        const typeColumns = await this.resolveTypeColumns({
+            typeId: data.typeId as string,
+            ctx
+        });
+        const updates: Partial<Partner> = { ...(typeColumns as Partial<Partner>) };
 
         if (!data.slug || (data.slug as string).trim().length === 0) {
             const base = `${(data.name as string) ?? 'partner'}`;
@@ -389,45 +499,38 @@ export class PartnerService extends BaseCrudService<
     }
 
     /**
-     * Activates a partner whose payment was settled off-platform.
+     * Whether the calling account owns a LIVE partner listing (HOS-2551): one
+     * that is neither revoked nor soft-deleted. `/auth/me` reports it as
+     * `ownsPartner` so the web can show the partner menu shortcut and sidebar
+     * entry without a second round trip.
      *
-     * Gated by AC-11 exactly like `send-link`: it flips the partner to ACTIVE,
-     * which is what actually puts them on the carousel. A comp or an off-platform transfer is no reason to
-     * publish content nobody reviewed.
+     * Same ownership rule as {@link getOwn} (auth-only, scoped to the actor's
+     * own id, an anonymous actor owns nothing), but a cheap one-row existence
+     * probe instead of a hydrated read. A revoked partner does NOT count: its
+     * page still answers through `getOwn`, but it no longer gets a nav entry.
+     *
+     * @param actor - The actor.
+     * @param ctx - Optional service execution context.
+     * @returns `{ owns }`.
      */
-    async registerManualPayment(
+    public async ownsActivePartner(
         actor: Actor,
-        partnerId: string,
-        _note?: string,
-        _ctx?: ServiceContext
-    ): Promise<Partner> {
-        checkCanCreate(actor, {});
-
-        const partner = await this.model.findById(partnerId);
-        if (!partner) {
-            throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Partner not found');
-        }
-
-        if (!isPartnerContentApprovedForPayment(partner)) {
-            throw new ServiceError(
-                ServiceErrorCode.VALIDATION_ERROR,
-                PARTNER_CONTENT_NOT_APPROVED_MESSAGE
-            );
-        }
-
-        // Manual payment activates the partner; V7 owns the later claim flow.
-        const updated = await this.model.update(
-            { id: partnerId },
-            { lifecycleState: LifecycleStatusEnum.ACTIVE }
-        );
-
-        if (!updated) {
-            throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Failed to update partner');
-        }
-
-        // TODO: Log manual payment in audit log with note
-
-        return updated;
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ owns: boolean }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'ownsActivePartner',
+            input: { actor },
+            schema: z.object({}),
+            ctx,
+            execute: async (_validatedInput, a) => {
+                const ownerUserId = resolvePartnerOwnerUserId(a);
+                if (ownerUserId === null) {
+                    return { owns: false };
+                }
+                const owns = await this.model.existsActiveForOwner({ ownerUserId, tx: ctx?.tx });
+                return { owns };
+            }
+        });
     }
 
     /**
@@ -467,7 +570,7 @@ export class PartnerService extends BaseCrudService<
                     ctx?.tx
                 );
 
-                return { partner: partner ?? null };
+                return { partner: partner ? await this.hydrateOne(partner, ctx) : null };
             }
         });
     }
@@ -485,7 +588,7 @@ export class PartnerService extends BaseCrudService<
      *
      * @param entity - The partner as it now stands after the write.
      */
-    private _schedulePartnerRevalidation(entity: Partner): void {
+    private _schedulePartnerRevalidation(entity: Pick<Partner, 'id' | 'slug'>): void {
         try {
             getRevalidationService()?.scheduleRevalidation({
                 entityType: 'partner',
@@ -500,35 +603,100 @@ export class PartnerService extends BaseCrudService<
         }
     }
 
-    protected async _afterCreate(entity: Partner): Promise<Partner> {
+    protected async _afterCreate(
+        entity: Partner,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Partner> {
         this._schedulePartnerRevalidation(entity);
-        return entity;
+        return this.hydrateOne(entity, ctx);
     }
 
-    protected async _afterUpdate(entity: Partner): Promise<Partner> {
+    protected async _afterUpdate(
+        entity: Partner,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Partner> {
         this._schedulePartnerRevalidation(entity);
-        return entity;
+        return this.hydrateOne(entity, ctx);
     }
 
     /**
-     * Public partner pages remain dark until V7 rewrites this lookup over the
-     * claim key «página propia» (V6.md:85; V7.md:512). Every slug returns 404.
+     * Captures the partner's identity before it is soft-deleted (HOS-2368).
+     * The after hook only receives `{ count }`, so the page's `id` and `slug`
+     * travel through `hookState`.
      */
-    public async getPublicBySlug(
-        actor: Actor,
-        input: { readonly slug: string },
-        ctx?: ServiceContext
-    ): Promise<ServiceOutput<PartnerPublicLookup>> {
-        return this.runWithLoggingAndValidation({
-            methodName: 'getPublicBySlug',
-            input: { actor, slug: input.slug },
-            schema: z.object({ slug: z.string().min(1) }),
-            ctx,
-            execute: async (_validated, a) => {
-                checkCanSearch(a);
-                return { outcome: 'notFound' } as const;
-            }
-        });
+    protected async _beforeSoftDelete(
+        id: string,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<string> {
+        await this._captureLifecycleTarget({ id, ctx });
+        return id;
+    }
+
+    /** Purges the partner's page and the home carousel once a soft delete landed (HOS-2368). */
+    protected async _afterSoftDelete(
+        result: { count: number },
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<{ count: number }> {
+        this._scheduleLifecycleRevalidation({ count: result.count, ctx });
+        return result;
+    }
+
+    /** Captures the partner's identity before it is restored (HOS-2368). */
+    protected async _beforeRestore(
+        id: string,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<string> {
+        await this._captureLifecycleTarget({ id, ctx });
+        return id;
+    }
+
+    /** Purges the partner's page and the home carousel once a restore landed (HOS-2368). */
+    protected async _afterRestore(
+        result: { count: number },
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<{ count: number }> {
+        this._scheduleLifecycleRevalidation({ count: result.count, ctx });
+        return result;
+    }
+
+    /** Stores `{ id, slug }` of the partner a delete or restore is about to touch. */
+    private async _captureLifecycleTarget({
+        id,
+        ctx
+    }: {
+        readonly id: string;
+        readonly ctx: ServiceContext;
+    }): Promise<void> {
+        const entity = await this.model.findById(id, ctx?.tx);
+        if (entity && ctx.hookState) {
+            ctx.hookState[PARTNER_LIFECYCLE_TARGET_KEY] = { id: entity.id, slug: entity.slug };
+        }
+    }
+
+    /**
+     * Schedules the purge for a delete or restore, only when a row actually
+     * changed and the identity was captured (a purge of `{ id: undefined }`
+     * would be a purge of nothing, HOS-389).
+     */
+    private _scheduleLifecycleRevalidation({
+        count,
+        ctx
+    }: {
+        readonly count: number;
+        readonly ctx: ServiceContext;
+    }): void {
+        const target = ctx?.hookState?.[PARTNER_LIFECYCLE_TARGET_KEY] as
+            | { readonly id: string; readonly slug: string }
+            | undefined;
+        if (count > 0 && target) {
+            this._schedulePartnerRevalidation(target);
+        }
     }
 
     /**
@@ -560,7 +728,7 @@ export class PartnerService extends BaseCrudService<
         actor: Actor,
         input: PartnerOwnerUpdate,
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ partner: Partner }>> {
+    ): Promise<ServiceOutput<{ partner: Partner; discardedLogoUrls: readonly string[] }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'updateOwn',
             input: { actor, ...input },
@@ -628,7 +796,12 @@ export class PartnerService extends BaseCrudService<
                     );
                 }
 
-                return { partner: updated };
+                // Decision 16: a replaced pending logo is named for deletion.
+                const discardedLogoUrls = resolveDiscardedPartnerLogoUrls({
+                    before: existing,
+                    after: updated
+                });
+                return { partner: updated, discardedLogoUrls };
             }
         });
     }
@@ -659,7 +832,7 @@ export class PartnerService extends BaseCrudService<
             readonly note?: string;
         },
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ partner: Partner }>> {
+    ): Promise<ServiceOutput<{ partner: Partner; discardedLogoUrls: readonly string[] }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'reviewContent',
             input: { actor, ...input },
@@ -733,122 +906,12 @@ export class PartnerService extends BaseCrudService<
                     );
                 }
 
-                return { partner: updated };
-            }
-        });
-    }
-
-    /**
-     * Revokes a partner: makes it invisible while KEEPING the row.
-     *
-     * R-4 was decided as "revoke, not undo", the same call `host_trades` made.
-     * The row survives, the reason and the admin who decided are recorded, and
-     * the partner is told. Deleting instead would destroy the only evidence
-     * that the partner was ever approved, and the audit question that follows a
-     * revocation ("who took this down, and why?") would have no answer.
-     *
-     * Deliberately NOT `softDelete`: a soft-deleted row disappears from admin
-     * queries too, and a revoked partner must stay in front of the admins who
-     * revoked it. `lifecycleState` is the visibility switch this table already
-     * had — public reads force `ACTIVE`, so flipping it to `INACTIVE` is what
-     * removes them from the carousel.
-     *
-     * Gated by `PARTNER_MANAGE`, NOT by the stricter `PARTNER_DELETE` its
-     * host-trade sibling uses. `PARTNER_DELETE` exists in the enum but is
-     * granted to no role and consulted by nothing, so gating on it would ship
-     * an endpoint nobody can call — `HOST_TRADE_DELETE`, by contrast, is
-     * seeded to SUPER_ADMIN and ADMIN, which is what makes the stricter choice
-     * viable there and not here.
-     *
-     * @param actor - The admin revoking. Requires `PARTNER_MANAGE`.
-     * @param input - `{ id, reason }` — the reason is required, not optional.
-     * @param ctx - Optional service execution context.
-     * @returns The revoked partner.
-     */
-    public async revoke(
-        actor: Actor,
-        input: { readonly id: string; readonly reason: string },
-        ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ partner: Partner }>> {
-        return this.runWithLoggingAndValidation({
-            methodName: 'revoke',
-            input: { actor, ...input },
-            schema: revokePartnerInputSchema,
-            ctx,
-            execute: async (validated, a) => {
-                const existing = await this.model.findById(validated.id, ctx?.tx);
-                if (!existing) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        `Partner not found: ${validated.id}`
-                    );
-                }
-
-                checkCanSoftDelete(a, existing);
-
-                // Re-revoking is a no-op rather than an error: it would
-                // otherwise overwrite the ORIGINAL reason and author with
-                // whoever pressed the button second, quietly rewriting the
-                // audit trail this whole mechanism exists to keep.
-                if (existing.revokedAt) {
-                    return { partner: existing };
-                }
-
-                const updated = await this.model.update(
-                    { id: validated.id },
-                    {
-                        lifecycleState: LifecycleStatusEnum.INACTIVE,
-                        revokedAt: new Date(),
-                        revokedById: a.id,
-                        revokeReason: validated.reason,
-                        updatedById: a.id
-                    },
-                    ctx?.tx
-                );
-
-                if (!updated) {
-                    throw new ServiceError(
-                        ServiceErrorCode.NOT_FOUND,
-                        `Partner not found: ${validated.id}`
-                    );
-                }
-
-                if (updated.ownerUserId == null) {
-                    // Nobody to write to. Curated partners created by hand in
-                    // the admin belong to no account, and an approved
-                    // application whose applicant never confirmed their email
-                    // provisions one the same way. Logged rather than silent:
-                    // "the partner was not told" is a real outcome an admin may
-                    // need to act on by hand.
-                    this.logger.info(
-                        { partnerId: updated.id },
-                        '[partner] revoked a partner with no owner — nobody was notified'
-                    );
-                } else if (this.revokeNotifier !== null) {
-                    // AFTER the write, and deliberately NOT awaited. The
-                    // revocation is the durable outcome; the email reports it.
-                    // Awaiting would let a slow transport hold an admin's UI
-                    // open, and throwing would surface a delivery problem as a
-                    // failed revocation the admin would then retry — which the
-                    // re-revoke guard turns into a no-op anyway, so the retry
-                    // would not even re-send.
-                    const ownerUserId = updated.ownerUserId;
-                    void this.revokeNotifier
-                        .notifyRevoked({
-                            partnerId: updated.id,
-                            ownerUserId,
-                            partnerName: updated.name,
-                            reason: validated.reason
-                        })
-                        .catch((error: unknown) => {
-                            this.logger.error(
-                                { partnerId: updated.id, error },
-                                '[partner] revocation notice failed to send'
-                            );
-                        });
-                }
-
-                return { partner: updated };
+                // Decision 16: the replaced live logo, or the rejected one.
+                const discardedLogoUrls = resolveDiscardedPartnerLogoUrls({
+                    before: existing,
+                    after: updated
+                });
+                return { partner: updated, discardedLogoUrls };
             }
         });
     }

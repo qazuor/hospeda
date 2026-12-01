@@ -25,7 +25,6 @@ src/templates/
 │   ├── admin-payment-failure.tsx     # Payment failure alert for admins
 │   └── admin-system-event.tsx        # System event notification
 └── components/
-    ├── layout.tsx    # Shared email layout (header, footer, branding)
     ├── heading.tsx   # Reusable heading component
     ├── button.tsx    # CTA button component
     └── info-row.tsx  # Key-value info row
@@ -33,22 +32,20 @@ src/templates/
 
 ## Shared Layout
 
-All templates use `EmailLayout` from `src/templates/components/layout.tsx`. It provides:
+All templates use `EmailLayout` from **`@repo/email`** (HOS-2519). It is the single layout for every Hospeda email, auth mails included; there is no layout inside this package anymore. It has two variants (HOS-2565 PR-4):
 
-- **Header** .. Dark background with "Hospeda" logo and "Turismo en el Litoral" tagline
-- **Content area** .. White background, padded container
-- **Footer** .. Company info with optional unsubscribe link
-- **Spanish language** .. `<html lang="es">`
+- **`variant="user"`** (default) .. The owner-approved design: wave header with the live "hospeda" wordmark and the "Descubrí el Litoral" tagline, the first title (the shared `Heading`, rendered through `EmailTitle`) with a section bar above it and the declared illustration to its right, and the rich footer (help, FAQ only for account holders, channels, trust strip, social, small print with "Elegí qué correos recibís" and the D16 account link). Supports dark mode through one media block in its own `<style>`; tag a light tinted box with `EMAIL_TINTED_BOX_CLASS` so it darkens too
+- **`variant="staff"`** .. The HOS-2519 layout, frozen. The 13 staff templates (admin, contact/feedback, AI cost alert, billing ops, `listing-fix-reported`) pass it
+- **Email-client-safe** .. `<html lang="es">`, inline styles with `emailPalette` hex colors, no flexbox/grid/CSS variables/SVG
+
+Per-send layout data is declared in the catalog, not in templates: `src/catalog/layout-declarations.ts` maps each domain (and, when it does not fit, each key) to an illustration and 3-4 help article ids. The transport and the previewer pass it through `renderEmailBodies({ layout })`. `SendEmailInput.recipientVerticals` picks the D16 account link; without it the footer says "Gestioná tu cuenta".
 
 ```tsx
-import { EmailLayout } from '../components/layout';
+import { EmailLayout } from '@repo/email';
 
 export function MyTemplate({ recipientName }: MyTemplateProps) {
   return (
-    <EmailLayout
-      previewText="Preview text for email client"
-      showUnsubscribe={true}  // Shows for reminder emails
-    >
+    <EmailLayout previewText="Preview text for email client">
       <Heading>Hola {recipientName}</Heading>
       <Text>Email content here</Text>
     </EmailLayout>
@@ -56,24 +53,41 @@ export function MyTemplate({ recipientName }: MyTemplateProps) {
 }
 ```
 
+Full reference: [`packages/email/CLAUDE.md`](../../../email/CLAUDE.md).
+
 ## Shared Components
 
 ### EmailLayout
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `previewText` | `string` | Required | Preview text shown in email client inbox |
+| `previewText` | `string` | Optional | Preview text shown in email client inbox (every template in this package sets it) |
 | `children` | `ReactNode` | Required | Main email content |
-| `showUnsubscribe` | `boolean` | `false` | Show unsubscribe link in footer |
+| `variant` | `'user' \| 'staff'` | `'user'` | Staff mails pass `'staff'` |
+| `footerLink` | `'preferences' \| 'none'` | `'preferences'` (user), `'none'` (staff) | User `'none'` hides the preferences and account links |
 
-### Button (CTA)
+Readers who may have no account pass `footerLink="none"`: the 2 auth mails, the 5 anonymous conversation mails, the 3 newsletter mails, `alliance_claim_invite`, `partner-claim-notice` and `partner-application-rejected` (HOS-2565 §8.3, frozen by `email-catalog-layout.test.ts`). Every other user mail keeps the default. Never ship a `{{placeholder}}` href: nothing substitutes it.
+
+For a section title after the first, `Heading accent="teal" | "orange"` draws the section bar. `OptionCard` (`@repo/email`) is the "Opción 1/2" card; today only `plan_downgrade_limit_warning` uses it.
+
+### Button (CTA) and Callout
+
+`Button` and `Callout` live in `@repo/email` (HOS-2565). Never hand-roll a callout box
+(`borderLeft`, hex `backgroundColor`) or import `Button` from `@react-email/components`: the
+`email-components.guard.test.ts` guard fails the build.
 
 ```tsx
-import { EmailButton } from '../components/button';
+import { Button, Callout } from '@repo/email';
 
-<EmailButton href="https://hospeda.com.ar/upgrade">
-  Upgrade Now
-</EmailButton>
+// Content width on desktop, full width below 480px. It wraps itself in a centered block
+// with vertical spacing, so do not add your own container.
+<Button href="https://hospeda.com.ar/upgrade">Ver planes</Button>
+<Button href={url} variant="secondary">Ver detalle</Button>
+
+// tone: 'info' | 'success' | 'warning' | 'danger'. Tinted background plus a 4px left border.
+<Callout tone="warning" title="Tu pago no se pudo procesar">
+  Actualizá tu medio de pago antes del 12/12.
+</Callout>
 ```
 
 ### InfoRow
@@ -115,9 +129,8 @@ Fallback subject: `Notificacion de Hospeda`
 ```tsx
 // src/templates/feature/feature-announcement.tsx
 import { Text, Link } from '@react-email/components';
-import { EmailLayout } from '../components/layout';
+import { Button, EmailLayout } from '@repo/email';
 import { EmailHeading } from '../components/heading';
-import { EmailButton } from '../components/button';
 
 export interface FeatureAnnouncementProps {
   recipientName: string;
@@ -133,17 +146,14 @@ export function FeatureAnnouncement({
   learnMoreUrl
 }: FeatureAnnouncementProps) {
   return (
-    <EmailLayout
-      previewText={`Nueva funcion: ${featureName}`}
-      showUnsubscribe={true}
-    >
+    <EmailLayout previewText={`Nueva funcion: ${featureName}`}>
       <EmailHeading>Nueva funcion disponible</EmailHeading>
       <Text>Hola {recipientName},</Text>
       <Text>
         Tenemos el placer de anunciarte: <strong>{featureName}</strong>
       </Text>
       <Text>{description}</Text>
-      <EmailButton href={learnMoreUrl}>Mas informacion</EmailButton>
+      <Button href={learnMoreUrl}>Mas informacion</Button>
     </EmailLayout>
   );
 }
@@ -208,16 +218,9 @@ interface SendEmailInput {
 
 Two implementations are provided:
 
-- **ResendEmailTransport** .. Production delivery via Resend API
+- **BrevoEmailTransport** (`resend-transport.ts`, legacy file name) .. Production delivery via the Brevo API, rendering HTML + text through `renderEmailBodies` from `@repo/email`
 - **MockEmailTransport** .. In-memory mock for testing (records sent emails)
 
 ## Previewing Templates
 
-To preview email templates during development, use React Email's dev server:
-
-```bash
-cd packages/notifications
-npx email dev
-```
-
-This opens a browser with live previews of all templates.
+Every template has an entry in the email catalog (`src/catalog/`) with sample scenarios. The admin previewer renders them through the real pipeline (subject, HTML and text), and `apps/api/test/services/email-preview/` renders every scenario in CI, including the layout checks (one `<html lang="es">`, logo, footer, no unsafe CSS, no `{{`, text part, size under 90 KB). Add a catalog entry when you add a template.

@@ -1,0 +1,108 @@
+/* PlanChangeOffer.module.css — shared layout of the subscription action
+   islands (pause, plan change, resume, checkout pending). Buttons, fields and
+   notices are kit components; this file only stacks them. Tokens only. */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.root h4,
+.root p {
+    margin: 0;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    inline-size: 100%;
+}
+
+.panel ul {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+}
+
+.field {
+    inline-size: 100%;
+    max-inline-size: 28rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.choices {
+    inline-size: 100%;
+}
+
+/* HOS-2713: the plan cards under the period selector. */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-3);
+    padding-block-start: var(--space-3);
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+}
+
+.card[data-current="true"] {
+    border-color: var(--core-foreground);
+}
+
+.cardHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.cardName {
+    margin: 0;
+    font: var(--app-section);
+    color: var(--core-foreground);
+}
+
+.cardPrice {
+    color: var(--core-foreground);
+}
+
+.cardPrice strong {
+    font: var(--app-section);
+}
+
+.cardPrice span {
+    color: var(--core-muted-foreground);
+}
+
+.cardIncludes {
+    color: var(--core-muted-foreground);
+}
+
+.items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+}
+
+.card > button {
+    margin-block-start: auto;
+    align-self: flex-start;
+}

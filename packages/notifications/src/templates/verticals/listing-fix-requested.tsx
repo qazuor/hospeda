@@ -1,7 +1,6 @@
 import { Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Button, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
-import { EmailLayout } from '../components/layout.js';
 import { formatDate } from '../utils/index.js';
 
 /** Props of {@link ListingFixRequested}. */

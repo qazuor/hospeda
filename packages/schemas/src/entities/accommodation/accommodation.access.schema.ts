@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { I18nTextSchema } from '../../common/i18n.schema.js';
 import { ApproximateLocationSchema } from '../../common/location.schema.js';
+import { LocationExceptionOwnerViewSchema } from '../../common/location-rule.schema.js';
 import { BaseMediaObjectSchema } from '../../common/media.schema.js';
 import {
     AmenityAvailabilityEnumSchema,
@@ -73,14 +74,15 @@ const AccommodationContactInfoReadSchema = z.object({
 });
 
 /**
- * PUBLIC contactInfo shape (H-118) — only `mobilePhone`/`personalEmail`/
- * `website`, the three fields the host contact form actually collects
+ * PUBLIC contactInfo shape (H-118) — only `mobilePhone`/`workPhone`/
+ * `personalEmail`/`website` (`workPhone` is the optional landline, HOS-2042),
+ * the fields the host contact form actually collects
  * (`ContactForm.client.tsx`'s `OWN_FIELDS`: phone/whatsapp/email/website +
  * socials) and that the owner approved for public display alongside the
  * existing WhatsApp button and social links (owner decision, H-118).
  *
  * Deliberately EXCLUDES the rest of {@link AccommodationContactInfoReadSchema}:
- * - `workEmail`/`workPhone`/`homePhone`: not collected by the current contact
+ * - `workEmail`/`homePhone`: not collected by the current contact
  *   form, so a value here can only come from another write path (admin edit,
  *   an import) the host never reviewed for public exposure. Stays
  *   protected/admin-only.
@@ -96,6 +98,8 @@ const AccommodationContactInfoReadSchema = z.object({
  */
 const AccommodationPublicContactInfoSchema = AccommodationContactInfoReadSchema.pick({
     mobilePhone: true,
+    // HOS-2042: the owner-declared landline, published next to the mobile phone.
+    workPhone: true,
     personalEmail: true,
     website: true
 });
@@ -431,6 +435,14 @@ export const AccommodationPublicSchema = AccommodationSchema.pick({
      */
     hasAiChat: z.boolean().optional(),
     /**
+     * HOS-2589 D-6: the accommodation has at least one active «Para todos» owner
+     * promotion (the «Promo» search badge). Presence only, the same for every
+     * reader, so it stays in the cacheable list. Resolved at the list route.
+     */
+    hasFreePromotion: z.boolean().optional(),
+    /** HOS-2589 D-6: at least one active «Solo VIP» owner promotion (the «VIP» badge). */
+    hasVipPromotion: z.boolean().optional(),
+    /**
      * Whether this accommodation carries a WhatsApp contact number
      * (`contactInfo.whatsapp`). This is a cache-safe, OWNER-derived boolean —
      * the number itself is NEVER exposed on this public payload because the
@@ -651,7 +663,19 @@ export const AccommodationProtectedSchema = AccommodationSchema.pick({
     /** Features linked through r_accommodation_feature (protected tier). Same overlay rationale. */
     features: z.array(AccommodationFeatureReadSchema).optional(),
     /** SPEC-097 — Approximate location preview ("how a public visitor sees this"). */
-    approximateLocation: ApproximateLocationSchema.optional()
+    approximateLocation: ApproximateLocationSchema.optional(),
+    /**
+     * HOS-1810 — `true` when another PUBLISHED listing of the SAME owner occupies
+     * this listing's address (the draft warning). A flag only: it never carries
+     * the other listing's id, and a duplicate of another owner never sets it.
+     */
+    locationDuplicate: z.boolean().optional(),
+    /**
+     * HOS-2192 — the owner's side of the location exception: whether one is in
+     * force and the latest request for the address the listing has now. Never
+     * carries another listing's id.
+     */
+    locationException: LocationExceptionOwnerViewSchema.optional()
 });
 
 export type AccommodationProtected = z.infer<typeof AccommodationProtectedSchema>;

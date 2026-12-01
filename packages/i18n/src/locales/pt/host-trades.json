@@ -7,12 +7,35 @@
             "retry": "Tentar de novo"
         }
     },
+    "detail": {
+        "dataTitle": "Dados do prestador",
+        "benefitTitle": "Benefício para anfitriões",
+        "schedule": "Horário",
+        "contact": "Contato",
+        "contactDialogTitle": "Contatar {{name}}",
+        "contactDialogDescription": "Estes são os dados de contato informados pelo prestador.",
+        "channel": {
+            "phone": "Ligar",
+            "whatsapp": "Escrever no WhatsApp",
+            "email": "Enviar um e-mail",
+            "web": "Abrir o link"
+        },
+        "notFound": {
+            "title": "Não encontramos este prestador",
+            "body": "O link pode estar desatualizado ou o prestador pode não estar mais listado. Volte ao diretório para ver os disponíveis."
+        }
+    },
     "filter": {
-        "all": "Todos"
+        "all": "Todos",
+        "label": "Filtrar por categoria",
+        "clear": "Limpar filtros"
     },
     "emptyState": {
         "noAccommodations": "Você precisa ter acomodações registradas para ver este diretório.",
-        "noTrades": "Não há fornecedores disponíveis para seus destinos por enquanto."
+        "noTrades": "Não há fornecedores disponíveis para seus destinos por enquanto.",
+        "filteredTitle": "Nenhum prestador nessas categorias",
+        "titleNoTrades": "Ainda não há prestadores",
+        "titleNoAccommodations": "Primeiro registre uma hospedagem"
     },
     "accessDenied": {
         "title": "Esta seção é exclusiva para anfitriões",
@@ -23,6 +46,8 @@
         "is24h": "Disponível 24h",
         "benefit": "Benefício para anfitriões",
         "contact": "Contatar",
+        "categoriesLabel": "Categorias",
+        "moreCategories": "mais {{count}} categorias",
         "stats": {
             "ratingLabel": "{{rating}} de 5 estrelas",
             "reviews_one": "{{count}} avaliação",
@@ -33,22 +58,8 @@
             "hosts_other": "{{count}} anfitriões"
         }
     },
-    "categories": {
-        "CERRAJERIA": "Chaveiro",
-        "PLOMERIA": "Encanamento",
-        "ELECTRICIDAD": "Elétrica",
-        "GAS": "Gás",
-        "CLIMATIZACION": "Climatização",
-        "LIMPIEZA": "Limpeza",
-        "FLETES": "Fretes",
-        "VIDRIERIA": "Vidraçaria",
-        "CARPINTERIA": "Carpintaria",
-        "PILETA_JARDIN": "Piscina e Jardim",
-        "PLAGAS": "Controle de pragas",
-        "INTERNET": "Internet / TV",
-        "ALBANILERIA": "Alvenaria"
-    },
     "registerUsage": {
+        "backToProvider": "Voltar à ficha do fornecedor",
         "title": "Registrar uso do benefício",
         "subtitle": "Registre que você usou o benefício de {{name}}. Vamos pedir que confirme.",
         "subtitleFallback": "Registro de uso de um benefício do diretório de fornecedores.",
@@ -65,7 +76,8 @@
             },
             "submit": "Registrar o uso",
             "submitting": "Registrando…",
-            "footnote": "Vamos pedir a {{name}} que confirme. Até que confirme, o registro fica pendente."
+            "footnote": "Vamos pedir a {{name}} que confirme. Até que confirme, o registro fica pendente.",
+            "title": "Registrar o uso"
         },
         "errors": {
             "dateRequired": "Escolha o dia do serviço.",
@@ -96,13 +108,16 @@
         "subtitle": "Confirme os usos que os fornecedores registram e consulte seu histórico.",
         "pending": {
             "title": "Aguardam sua confirmação",
-            "empty": "Você não tem usos pendentes de confirmação."
+            "empty": "Você não tem usos pendentes de confirmação.",
+            "countLabel": "Aguardando sua confirmação: {{count}}",
+            "emptyDescription": "Quando um prestador registrar um serviço para o seu anúncio, você poderá confirmá-lo por aqui."
         },
         "history": {
             "title": "Histórico",
             "empty": "Ainda não há usos registrados.",
             "loadMore": "Ver mais",
-            "filterLabel": "Filtrar por status"
+            "filterLabel": "Filtrar por status",
+            "emptyDescription": "Os usos que você confirmar ou rejeitar ficam registrados neste histórico."
         },
         "filters": {
             "ALL": "Todos",
@@ -210,7 +225,8 @@
                 "title": "Usos registrados",
                 "empty": "Você ainda não registrou nenhum uso do benefício.",
                 "declaredByYou": "Você registrou",
-                "declaredByHost": "O anfitrião registrou"
+                "declaredByHost": "O anfitrião registrou",
+                "declaredByHostNamed": "Registrado por {{name}}"
             },
             "suspended": {
                 "title": "Você não pode registrar usos por enquanto",
@@ -226,7 +242,8 @@
             "pending": {
                 "title": "Aguardam a sua confirmação",
                 "empty": "Você não tem usos pendentes de confirmação.",
-                "declaredByHost": "O anfitrião registrou este uso. Confirme para que conte nos seus números."
+                "declaredByHost": "O anfitrião registrou este uso. Confirme para que conte nos seus números.",
+                "declaredByHostNamed": "{{name}} registrou este uso. Confirme para que conte nos seus números."
             },
             "counterpart": "o anfitrião"
         },
@@ -267,7 +284,7 @@
             "title": "Seu código QR",
             "help": "Imprima ou mostre no celular. O anfitrião escaneia com a câmera e registra o uso sozinho: você não precisa pedir dados nem registrar por ele.",
             "alt": "Código QR que leva à página para registrar um uso do seu benefício",
-            "encodes": "Leva a: {{url}}",
+            "targetLabel": "Destino do código QR",
             "download": "Baixar o QR",
             "downloaded": "Pronto, baixamos como SVG."
         }

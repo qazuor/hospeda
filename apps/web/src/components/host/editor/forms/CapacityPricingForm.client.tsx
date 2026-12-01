@@ -9,12 +9,13 @@
 
 import { PublicationStatusEnum } from '@repo/schemas';
 import { useCallback } from 'react';
+import { EditorSaveBar } from '@/components/account/editor-shell/EditorSaveBar';
 import type { AccommodationEditData } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildListingPoliciesPatch, setListingPolicy } from '@/lib/listing/listing-policies';
-import { ActionBar } from '../ActionBar.client';
 import { AccommodationCapacityPricingSchema } from '../accommodation-edit-form.schema';
 import { CapacitySection } from '../CapacitySection.client';
+import { ACCOMMODATION_FIELD_ID_SUFFIXES, ACCOMMODATION_FIELD_PREFIX } from '../field-ids';
 import { PricingSection } from '../PricingSection.client';
 import { PublishReadyDialog } from '../PublishReadyDialog.client';
 import { useAccommodationSectionForm } from '../use-accommodation-section-form';
@@ -148,43 +149,34 @@ export function CapacityPricingForm({
             onSubmit={form.handleSubmit}
             noValidate
         >
-            <div className={styles.card}>
-                <CapacitySection
-                    locale={locale}
-                    data={form.values}
-                    errors={form.fieldErrors}
-                    onFieldChange={(field, value) => form.setValue(field, value)}
-                    onPolicyChange={(key, value) =>
-                        form.setValue(
-                            'policies',
-                            setListingPolicy({ policies: form.values.policies, key, value })
-                        )
-                    }
-                />
-            </div>
-
-            <div className={styles.card}>
-                <PricingSection
-                    locale={locale}
-                    data={form.values}
-                    errors={form.fieldErrors}
-                    onFieldChange={(field, value) => form.setValue(field, value)}
-                />
-            </div>
-
-            {form.formError && (
-                <div
-                    className={styles.error}
-                    role="alert"
-                >
-                    {form.formError}
-                </div>
-            )}
-
-            <ActionBar
+            <CapacitySection
                 locale={locale}
-                isSaving={form.isSaving}
-                onCancel={form.handleCancel}
+                data={form.values}
+                errors={form.fieldErrors}
+                onFieldChange={(field, value) => form.setValue(field, value)}
+                onPolicyChange={(key, value) =>
+                    form.setValue(
+                        'policies',
+                        setListingPolicy({ policies: form.values.policies, key, value })
+                    )
+                }
+            />
+
+            <PricingSection
+                locale={locale}
+                data={form.values}
+                errors={form.fieldErrors}
+                onFieldChange={(field, value) => form.setValue(field, value)}
+            />
+
+            <EditorSaveBar
+                locale={locale}
+                errorMessage={form.formError}
+                isDirty={form.isDirty}
+                onSave={form.save}
+                onDiscard={form.discard}
+                idPrefix={ACCOMMODATION_FIELD_PREFIX}
+                suffixes={ACCOMMODATION_FIELD_ID_SUFFIXES}
             />
 
             <PublishReadyDialog

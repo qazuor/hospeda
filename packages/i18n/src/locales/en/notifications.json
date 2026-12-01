@@ -15,5 +15,53 @@
             "cta": "View accommodation",
             "manageAlerts": "Manage my alerts"
         }
+    },
+    "partnerApplication": {
+        "claimNotice": {
+            "subject": "Claim the Partner {{partnerName}} on Hospeda",
+            "preview": "We approved {{partnerName}}'s application",
+            "heading": "We approved {{partnerName}}'s application",
+            "body": "To manage it, open the link below and sign in with the account associated with this email. That account will own the Partner.",
+            "singleUse": "This personal link can only be used once. If we sent you an earlier one, it no longer works. Do not forward it.",
+            "ignore": "If you did not apply to become a Hospeda Partner, you can ignore this email.",
+            "cta": "Claim the Partner"
+        },
+        "claimNoticeDirect": {
+            "preview": "The Hospeda team created the Partner {{partnerName}}",
+            "heading": "The Hospeda team created the Partner {{partnerName}}",
+            "body": "To manage it, claim it: open the link below and sign in with the account associated with this email. That account will own the Partner.",
+            "ignore": "If you were not expecting this email, you do not need to do anything."
+        },
+        "rejected": {
+            "subject": "Your Hospeda Partner application",
+            "preview": "We reviewed your application",
+            "heading": "We reviewed your application",
+            "body": "We are unable to approve it this time.",
+            "reapply": "You can apply again starting {{date}}."
+        }
+    },
+    "manualInstallmentOpened": {
+        "subject": "You have an installment to pay on Hospeda",
+        "heading": "Your installment is ready to pay",
+        "introFirst": "We set up your Partner subscription. Here are the details of your first installment.",
+        "introRenewal": "The installment for a new period of your Partner subscription is open.",
+        "cta": "View my installment"
+    },
+    "latePaymentRefunded": {
+        "subject": "We refunded a payment that arrived late",
+        "heading": "We refunded your payment",
+        "intro": "Your payment for {{product}} reached us after the purchase had already closed, so the add-on was not activated.",
+        "refunded": "We refunded {{amount}}.",
+        "timing": "Depending on your payment method, it may take a few days to show up.",
+        "closing": "If you still want the add-on, you can buy it again from your account."
+    },
+    "oneTimeAddonActivated": {
+        "subject": "Your boost is active",
+        "heading": "Your boost is active",
+        "intro": "{{product}} is now active on {{listing}}.",
+        "introWithoutListing": "{{product}} is now active.",
+        "endsAt": "It ends on {{date}}.",
+        "closing": "You can see your add-ons and their status from your account.",
+        "cta": "See my add-ons"
     }
 }

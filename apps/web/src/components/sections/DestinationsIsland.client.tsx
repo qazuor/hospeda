@@ -10,7 +10,7 @@
  * - Mobile: Only the carousel column (map is hidden via CSS)
  */
 
-import { LocationIcon, StarIcon } from '@repo/icons';
+import { ArrowLeftIcon, ArrowRightIcon, LocationIcon, StarIcon } from '@repo/icons';
 import useEmblaCarousel from 'embla-carousel-react';
 import { type ReactElement, useCallback, useEffect, useState } from 'react';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
@@ -262,11 +262,6 @@ function DestinationsIslandInner({ destinations, locale }: DestinationsIslandPro
                                         name: destination.name
                                     }
                                 );
-                                const cardAriaLabel = t(
-                                    'destinations.carousel.viewDestination',
-                                    'Ver destino {{name}}',
-                                    { name: destination.name }
-                                );
 
                                 return (
                                     <article
@@ -284,7 +279,6 @@ function DestinationsIslandInner({ destinations, locale }: DestinationsIslandPro
                                             )}
                                             aria-current={isActive ? 'true' : undefined}
                                             tabIndex={isActive ? 0 : -1}
-                                            aria-label={cardAriaLabel}
                                             onClick={(e) => {
                                                 if (!isActive) {
                                                     e.preventDefault();
@@ -410,7 +404,10 @@ function DestinationsIslandInner({ destinations, locale }: DestinationsIslandPro
                         onClick={scrollPrev}
                         aria-label={t('destinations.carousel.previous', 'Previous destination')}
                     >
-                        ←
+                        <ArrowLeftIcon
+                            size={20}
+                            aria-hidden="true"
+                        />
                     </button>
 
                     <span
@@ -433,7 +430,10 @@ function DestinationsIslandInner({ destinations, locale }: DestinationsIslandPro
                         onClick={scrollNext}
                         aria-label={t('destinations.carousel.next', 'Next destination')}
                     >
-                        →
+                        <ArrowRightIcon
+                            size={20}
+                            aria-hidden="true"
+                        />
                     </button>
                 </nav>
 

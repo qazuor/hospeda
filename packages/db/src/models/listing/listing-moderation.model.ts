@@ -6,7 +6,8 @@ import type { DrizzleClient } from '../../types.ts';
 import { domainEventModel } from '../domain-event/domain-event.model.ts';
 import type { ListingVertical } from './listing-publication.model.ts';
 
-const TABLES: Record<ListingVertical, string> = {
+/** Listing table names keyed by the listing-owning vertical. */
+export const TABLES: Record<ListingVertical, string> = {
     accommodation: 'accommodations',
     venue: 'venues',
     experience: 'experiences'
@@ -49,7 +50,7 @@ export const listingModerationModel = {
                     sql`EXISTS (SELECT 1 FROM ${sql.identifier(tableName)} WHERE id = ${args.listingId}::uuid)`
                 )
             )
-            .orderBy(desc(domainEvent.occurredAt), desc(domainEvent.id))
+            .orderBy(desc(domainEvent.occurredAt), desc(domainEvent.seq))
             .limit(1);
         const event = rows[0];
         if (!event) return null;

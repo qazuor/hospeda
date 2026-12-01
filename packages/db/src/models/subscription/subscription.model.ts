@@ -1,5 +1,19 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, isNotNull, isNull, lte, ne, notInArray, or } from 'drizzle-orm';
+import {
+    and,
+    desc,
+    eq,
+    gt,
+    inArray,
+    isNotNull,
+    isNull,
+    lt,
+    lte,
+    ne,
+    notInArray,
+    or,
+    sql
+} from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
     type COURTESY_CLOSE_REASONS,
@@ -15,6 +29,7 @@ import {
     providerLinks,
     type SelectProviderLink
 } from '../../schemas/vertical/provider-link.dbschema.ts';
+import { subscriptionScheduledChanges } from '../../schemas/vertical/scheduled-change.dbschema.ts';
 import {
     LIVE_SUBSCRIPTION_STATUSES,
     type SelectSubscription,
@@ -118,6 +133,12 @@ export interface PendingAuthorizationTransitionInput {
     readonly subscriptionId: string;
     readonly now: Date;
     readonly tx?: DrizzleClient;
+    /**
+     * HOS-2223: the provider's next payment date from the re-read that authorized S2.
+     * Written only forward (`GREATEST`), so it never undoes a later date P1 already wrote.
+     * Omitted or null leaves the column untouched.
+     */
+    readonly nextChargeAt?: Date | null;
 }
 
 /** Input for S39/S40's conditional close of a pending card signup attempt. */
@@ -125,6 +146,7 @@ export interface AbandonReplacedPendingAuthorizationInput {
     readonly subscriptionId: string;
     readonly now: Date;
     readonly tx: DrizzleClient;
+    readonly predecessorId?: string;
 }
 
 /** Provider result persisted after the external authorization call. */
@@ -303,14 +325,23 @@ export class SubscriptionModel {
             .limit(input.limit);
     }
 
-    /** S2 persistence: activates only a still-pending row, returning false when another actor moved it. */
+    /** S2 persistence: activates only a still-pending row, returning false when another actor moved it; copies the provider's next charge date forward when given (HOS-2223). */
     async activatePendingAuthorization(
         input: PendingAuthorizationTransitionInput
     ): Promise<boolean> {
         const db = input.tx ?? getDb();
         const rows = await db
             .update(subscriptions)
-            .set({ status: 'ACTIVE', updatedAt: input.now })
+            .set({
+                status: 'ACTIVE',
+                updatedAt: input.now,
+                ...(input.nextChargeAt
+                    ? {
+                          // GREATEST ignores NULL: a missing date takes the provider's.
+                          nextChargeAt: sql`greatest(${subscriptions.nextChargeAt}, ${input.nextChargeAt.toISOString()}::timestamptz)`
+                      }
+                    : {})
+            })
             .where(
                 and(
                     eq(subscriptions.id, input.subscriptionId),
@@ -324,26 +355,57 @@ export class SubscriptionModel {
     /**
      * HOS-1685: the sweep's copy of the provider's next payment date; a conditional write that
      * never moves a row out of `ACTIVE` and never rewrites an equal value (B11.md:250).
+     *
+     * HOS-2223: it never writes a stale read either, meaning a provider date that is EARLIER
+     * than the stored one AND already elapsed (`<= now`). Right after the first charge the
+     * provider can still report the first-charge instant (PA-3), and copying it would undo the
+     * date P1 advanced. A later date, or an earlier one still in the future (the provider
+     * correcting its own anchor), keeps winning: the sweep still aligns the row with MP.
+     *
+     * HOS-2310: when the sweep writes, a not-yet-due migration-born queued change
+     * (`plan_migration_subscription_id` set, `effective_at > now`) is realigned to the new
+     * next charge date inside the same transaction, so it still applies at the new charge
+     * instant. Elapsed changes and client-initiated changes stay untouched, and when the
+     * write loses the race the queue is left exactly as it was.
      */
     async syncNextChargeAt(input: SyncNextChargeAtInput): Promise<boolean> {
-        const db = input.tx ?? getDb();
-        const rows = await db
-            .update(subscriptions)
-            // Same shape as the other writers here; the global updated_at trigger
-            // (extras/002) replaces the value with NOW() on every real write.
-            .set({ nextChargeAt: input.nextChargeAt, updatedAt: input.now })
-            .where(
-                and(
-                    eq(subscriptions.id, input.subscriptionId),
-                    eq(subscriptions.status, 'ACTIVE'),
-                    or(
-                        isNull(subscriptions.nextChargeAt),
-                        ne(subscriptions.nextChargeAt, input.nextChargeAt)
+        const write = async (db: DrizzleClient): Promise<boolean> => {
+            const providerDateIsFuture = input.nextChargeAt.getTime() > input.now.getTime();
+            const rows = await db
+                .update(subscriptions)
+                // Same shape as the other writers here; the global updated_at trigger
+                // (extras/002) replaces the value with NOW() on every real write.
+                .set({ nextChargeAt: input.nextChargeAt, updatedAt: input.now })
+                .where(
+                    and(
+                        eq(subscriptions.id, input.subscriptionId),
+                        eq(subscriptions.status, 'ACTIVE'),
+                        or(
+                            isNull(subscriptions.nextChargeAt),
+                            providerDateIsFuture
+                                ? ne(subscriptions.nextChargeAt, input.nextChargeAt)
+                                : lt(subscriptions.nextChargeAt, input.nextChargeAt)
+                        )
                     )
                 )
-            )
-            .returning({ id: subscriptions.id });
-        return rows.length > 0;
+                .returning({ id: subscriptions.id });
+            if (rows.length === 0) return false;
+            // Realignment only after the row actually moved: only migration-born changes
+            // that are still ahead of `now` and currently anchored to another instant.
+            await db
+                .update(subscriptionScheduledChanges)
+                .set({ effectiveAt: input.nextChargeAt })
+                .where(
+                    and(
+                        eq(subscriptionScheduledChanges.subscriptionId, input.subscriptionId),
+                        isNotNull(subscriptionScheduledChanges.planMigrationSubscriptionId),
+                        gt(subscriptionScheduledChanges.effectiveAt, input.now),
+                        ne(subscriptionScheduledChanges.effectiveAt, input.nextChargeAt)
+                    )
+                );
+            return true;
+        };
+        return input.tx ? write(input.tx) : getDb().transaction(write);
     }
 
     /** S3 persistence: abandons only a pending row, closes its awaiting manual payment, and closes a deferred courtesy in the same transaction. */
@@ -409,8 +471,8 @@ export class SubscriptionModel {
 
     /**
      * S39 closes a replaced pending card signup; S40 closes one cancelled by
-     * the person. Neither closes courtesy balances or manual installments:
-     * both apply only to a card signup that is not a successor.
+     * the person. S39 also replaces an unapplied successor of the just-admitted
+     * predecessor (HOS-2218). Neither transition closes courtesy balances or installments.
      */
     async abandonReplacedPendingAuthorization(
         input: AbandonReplacedPendingAuthorizationInput
@@ -423,7 +485,9 @@ export class SubscriptionModel {
                     eq(subscriptions.id, input.subscriptionId),
                     eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
                     eq(subscriptions.class, 'PRINCIPAL'),
-                    isNull(subscriptions.succeedsId)
+                    input.predecessorId === undefined
+                        ? isNull(subscriptions.succeedsId)
+                        : eq(subscriptions.succeedsId, input.predecessorId)
                 )
             )
             .returning({ id: subscriptions.id });

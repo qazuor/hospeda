@@ -119,6 +119,20 @@ export function requirePricingUnlessOnRequest(
     requirePriceFromUnlessOnRequest(value, ctx);
 }
 
+/** Owner drafts may omit pricing; a supplied price still needs its billing unit. */
+export function requirePriceUnitWhenPriced(
+    value: {
+        readonly priceFrom?: number | null;
+        readonly priceUnit?: string | null;
+        readonly isPriceOnRequest?: boolean;
+    },
+    ctx: z.RefinementCtx
+): void {
+    if (value.priceFrom !== null && value.priceFrom !== undefined) {
+        requirePriceUnitUnlessOnRequest(value, ctx);
+    }
+}
+
 // ============================================================================
 // ADMIN CREATE SCHEMAS
 // ============================================================================
@@ -139,6 +153,8 @@ export function requirePricingUnlessOnRequest(
  * These are **write-only inputs** and do not appear in read responses.
  */
 export const ExperienceAdminCreateInputSchema = ExperienceSchema.omit({
+    // Written only by writeTranslationPairs (HOS-2658).
+    translationMeta: true,
     id: true,
     createdAt: true,
     updatedAt: true,
@@ -217,6 +233,16 @@ export const ExperienceAdminCreateInputCheckedSchema = ExperienceAdminCreateInpu
 /** TypeScript type for {@link ExperienceAdminCreateInputSchema}. */
 export type ExperienceAdminCreateInput = z.infer<typeof ExperienceAdminCreateInputSchema>;
 
+/** Owner draft persistence permits unfinished content; admin create stays strict. */
+export const ExperienceDraftCreateInputSchema = ExperienceAdminCreateInputSchema.extend({
+    description: z.string().max(2000, { message: 'zodError.listing.description.max' }),
+    priceFrom: ExperienceSchema.shape.priceFrom.default(null),
+    priceUnit: ExperienceSchema.shape.priceUnit.default(null)
+}).superRefine(requirePriceUnitWhenPriced);
+
+/** TypeScript type for owner draft persistence. */
+export type ExperienceDraftCreateInput = z.infer<typeof ExperienceDraftCreateInputSchema>;
+
 /**
  * Schema for the admin create response.
  * Returns the complete experience object.
@@ -263,10 +289,11 @@ export type ExperienceAdminCreateOutput = z.infer<typeof ExperienceAdminCreateOu
  * - `priceFrom`        — starting price in integer centavos (experience-only;
  *                        `null` when `isPriceOnRequest` is true, HOS-1943)
  * - `priceUnit`        — billing unit (per_day/per_hour/per_person/per_group)
- * - `nameI18n`         — localized name translations (SPEC-212 pattern)
- * - `summaryI18n`      — localized summary translations
- * - `descriptionI18n`  — localized description translations
- * - `richDescriptionI18n` — localized rich-text translations
+ *
+ * **Translations are NOT part of this PATCH (HOS-2658 DL-4, AC-22):**
+ * `nameI18n`, `summaryI18n`, `descriptionI18n` and `richDescriptionI18n` are
+ * written per pair through `PUT /experiences/{id}/translations` only. Any of
+ * these keys in an owner PATCH body is silently stripped.
  *
  * Previously-permitted operational sections (unchanged):
  * - `openingHours`    — schedule (gated by `the vertical's EDIT_OWN`)
@@ -340,11 +367,7 @@ export const ExperienceOwnerUpdateInputSchema = z
                 // HOS-2060: structured house rules. Owner-declared, no
                 // entitlement, validated whole by `ExperiencePoliciesSchema`.
                 policies: true,
-                richDescription: true,
-                nameI18n: true,
-                summaryI18n: true,
-                descriptionI18n: true,
-                richDescriptionI18n: true
+                richDescription: true
             }).shape
         )
     )
@@ -398,8 +421,9 @@ export type ExperienceOwnerUpdateInput = z.infer<typeof ExperienceOwnerUpdateInp
  *   the PB publication transitions move it (HOS-1641).
  * - `reviewsCount`, `averageRating`, `rating` — server-computed aggregates.
  *
- * `destinationId` stays `.optional()` (mirrors the admin create schema) —
- * publish-readiness is a separate gate (`resolveListingCompleteness`, §6.6).
+ * Description and pricing may be omitted for a draft and filled in the editor.
+ * Supplied descriptions retain their normal limits. `destinationId` stays optional
+ * here; the web form and draft persistence require it. Publish-readiness is separate.
  */
 export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
     id: true,
@@ -453,6 +477,8 @@ export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
     media: true,
     meetingPointDirections: true
 }).extend({
+    description: ExperienceSchema.shape.description.optional(),
+    priceFrom: ExperienceSchema.shape.priceFrom.optional(),
     businessLines: z
         .array(z.enum(['standard'], { error: 'zodError.venue.businessLines.invalid' }), {
             error: 'zodError.venue.businessLines.invalidType'
@@ -478,7 +504,7 @@ export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
 
 /**
  * {@link ExperienceOwnerCreateInputSchema} plus the cross-field pricing rule
- * (see {@link requirePriceUnitUnlessOnRequest}). The owner create route
+ * (see {@link requirePriceUnitWhenPriced}). The owner create route
  * validates against THIS one.
  *
  * The plain schema above must stay refinement-free: `ListingCreateForm`
@@ -486,7 +512,7 @@ export const ExperienceOwnerCreateInputSchema = ExperienceSchema.omit({
  * object schema.
  */
 export const ExperienceOwnerCreateInputCheckedSchema = ExperienceOwnerCreateInputSchema.superRefine(
-    requirePricingUnlessOnRequest
+    requirePriceUnitWhenPriced
 );
 
 /** TypeScript type for {@link ExperienceOwnerCreateInputSchema}. */
@@ -523,6 +549,8 @@ export const ExperienceUpdateInputSchema = z
         // PATCH semantics. See `stripShapeDefaults`.
         stripShapeDefaults(
             ExperienceSchema.omit({
+                // Written only by writeTranslationPairs (HOS-2658).
+                translationMeta: true,
                 id: true,
                 createdAt: true,
                 updatedAt: true,
