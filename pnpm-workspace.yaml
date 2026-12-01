@@ -250,6 +250,10 @@ overrides:
   # 0.0.33 and 0.1.0 both reach the arbitrary-write and path-traversal
   # advisories. Only reachable through external-editor (CLI prompt tooling).
   tmp: ">=0.2.6"
+  # GHSA-ghv9-86vm-4v8m (critical, 2026-12): 7.0.x allows command injection on
+  # Windows when spawning batch files. Patched in 7.1.0. Bounded below 8 so no
+  # consumer is force-upgraded across a major.
+  "cross-spawn@>=7.0.0 <7.1.0": ">=7.1.0 <8"
   # 2.7.1 is installed alongside an already-patched 2.9.0; scope the bump to the
   # 2.x line so a hypothetical 1.x consumer is not force-upgraded across a major.
   "yaml@>=2.0.0 <2.8.3": ">=2.8.3"
