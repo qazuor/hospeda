@@ -1,4 +1,9 @@
-import { buildEmailTemplateTag, renderEmailBodies } from '@repo/email';
+import {
+    buildEmailTemplateTag,
+    partitionRecipients,
+    renderEmailBodies,
+    resolveRecipientAllowlist
+} from '@repo/email';
 import { createLogger } from '@repo/logger';
 import { findEmailCatalogEntry } from '../../catalog/catalog.js';
 import { buildEmailCatalogLayout } from '../../catalog/layout-declarations.js';
@@ -105,6 +110,17 @@ export class BrevoEmailTransport implements EmailTransport {
      * @throws {Error} If Brevo returns any other error response or `fetch` rejects
      */
     async send(input: SendEmailInput): Promise<SendEmailResult> {
+        // Recipient allowlist (HOS-2751): a refused recipient is a handled outcome, never sent.
+        const { allowed } = partitionRecipients({
+            emails: [input.to],
+            allowlist: resolveRecipientAllowlist({
+                override: this.client.recipientAllowlist
+            })
+        });
+        if (allowed.length === 0) {
+            return { skipped: true, reason: 'recipient_not_allowlisted' };
+        }
+
         try {
             // HOS-1990: HTML-only mail scores worse with spam filters and is unreadable in
             // text clients; Brevo takes the plain part as `textContent`.

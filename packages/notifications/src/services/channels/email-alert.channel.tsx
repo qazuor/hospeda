@@ -104,6 +104,11 @@ export class EmailAlertChannel implements NotificationChannel {
             tags: [{ name: 'notification_type', value: 'alerts_digest' }]
         });
 
+        if (result.skipped) {
+            logger.info({ userId: payload.userId }, 'Alert digest skipped by recipient allowlist');
+            return;
+        }
+
         logger.info(
             { userId: payload.userId, messageId: result.messageId },
             'Alert digest email sent'

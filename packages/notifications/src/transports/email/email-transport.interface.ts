@@ -54,10 +54,21 @@ export interface SendEmailInput {
 /**
  * Result from sending an email
  */
-export interface SendEmailResult {
-    /** Provider message ID */
-    messageId: string;
-}
+export type SendEmailResult =
+    | {
+          /** Provider message ID */
+          messageId: string;
+          skipped?: false;
+      }
+    | {
+          /**
+           * The recipient allowlist (HOS-2751) refused the recipient, so nothing
+           * was sent. A handled outcome, not a failure: callers must not retry.
+           */
+          skipped: true;
+          reason: 'recipient_not_allowlisted';
+          messageId?: undefined;
+      };
 
 /**
  * Abstract email transport interface for testability

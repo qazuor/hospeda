@@ -107,6 +107,8 @@ export interface DeliveryBatchOutcome {
     readonly email: string;
     readonly messageId?: string;
     readonly error?: string;
+    /** The recipient allowlist (HOS-2751) dropped this recipient: nothing was sent. */
+    readonly skipped?: boolean;
 }
 
 /**
@@ -831,6 +833,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 const deliveredIds: string[] = [];
                 const deliveredMessageIds = new Map<string, string>();
                 const failedIds: string[] = [];
+                const allowlistSkippedIds: string[] = [];
 
                 for (let i = 0; i < eligibleDeliveries.length; i++) {
                     const delivery = eligibleDeliveries[i];
@@ -839,6 +842,8 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
 
                     if (outcome.error) {
                         failedIds.push(delivery.id);
+                    } else if (outcome.skipped) {
+                        allowlistSkippedIds.push(delivery.id);
                     } else {
                         deliveredIds.push(delivery.id);
                         if (outcome.messageId) {
@@ -866,6 +871,11 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     await this._bulkUpdateStatus(db, failedIds, 'failed', now);
                 }
 
+                // HOS-2751: recipients the allowlist dropped were never sent, so they are skipped.
+                if (allowlistSkippedIds.length > 0) {
+                    await this._bulkUpdateStatus(db, allowlistSkippedIds, 'skipped', now);
+                }
+
                 // Bulk-skip inactive-subscriber deliveries
                 if (inactiveDeliveries.length > 0) {
                     await this._bulkUpdateStatus(
@@ -878,6 +888,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
 
                 const totalSkipped =
                     preSkippedCount +
+                    allowlistSkippedIds.length +
                     inactiveDeliveries.length +
                     (validated.deliveryIds.length - deliveryRows.length);
 
