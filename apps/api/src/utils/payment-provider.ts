@@ -2,6 +2,7 @@ import type { Clock } from '@repo/billing-verticals-contract';
 import { MercadoPagoPaymentProvider, type PaymentProvider } from '@repo/payments';
 import {
     CHARGE_SNAPSHOT_PROVIDER,
+    createAuthorizationForReference,
     createChargeSnapshotRecordingProvider,
     createDbChargeSnapshotRecorder
 } from '@repo/service-core';
@@ -30,6 +31,11 @@ export function defaultPaymentProvider(input: { readonly clock: Clock }): Paymen
         // alone does not keep production on https: the API image does, by pinning
         // `ENV NODE_ENV=production` in its runner stage (apps/api/Dockerfile).
         allowLocalHttpReturnUrl: env.NODE_ENV === 'development' || env.NODE_ENV === 'test',
+        // HOS-2748: a first charge no longer names its authorization; the adapter links it
+        // through our subscription id (its reference) and confirms it with the charge records.
+        authorizationForReference: createAuthorizationForReference({
+            provider: CHARGE_SNAPSHOT_PROVIDER
+        }),
         ...(governor ? { governor } : {})
     });
 }

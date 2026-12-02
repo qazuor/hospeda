@@ -145,6 +145,7 @@ export {
     type RetentionSummary
 } from './billing/notification/notification-retention.service.js';
 export * from './billing/payment/apply-executed-refund.service.js';
+export * from './billing/payment/authorization-for-reference.js';
 export * from './billing/payment/credit-payment.service.js';
 export * from './billing/payment/expire-lapsed-payments.service.js';
 export * from './billing/payment/fail-payment.service.js';
