@@ -173,14 +173,22 @@ export function getNewsletterDeliveryService(): NewsletterDeliveryService | null
             // HOS-2359: the test-send transport forwards the campaign attribution
             // to `renderEmailBodies`.
             emailTransport: {
-                send: (input) =>
-                    emailTransport.send({
+                send: async (input) => {
+                    const result = await emailTransport.send({
                         ...input,
                         // TYPE-WORKAROUND: service-core declares OpaqueReactElement on its DI seam so it never imports react; the runtime value IS a real React element.
                         react: input.react as unknown as Parameters<
                             BrevoEmailTransport['send']
                         >[0]['react']
-                    })
+                    });
+                    if (result.skipped) {
+                        // HOS-2751: an explicit admin test send must say why nothing arrived.
+                        throw new Error(
+                            'Recipient is not in the email allowlist (HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST)'
+                        );
+                    }
+                    return { messageId: result.messageId };
+                }
             },
             sendBatchFn: sendBatch,
             renderTiptapEmailFn: ({ content }) =>

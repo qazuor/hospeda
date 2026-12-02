@@ -2,6 +2,7 @@ import { createLogger } from '@repo/logger';
 import type { ReactElement } from 'react';
 import type { EmailAttribution } from './attribution.js';
 import type { EmailClient } from './client.js';
+import { partitionRecipients, resolveRecipientAllowlist } from './recipient-allowlist.js';
 import { renderEmailBodies } from './render.js';
 import { buildEmailTemplateTag } from './template-tag.js';
 import type { EmailLayoutContextValue } from './templates/email-layout-context.js';
@@ -106,6 +107,13 @@ export interface SendEmailResult {
      * Error message (on failure).
      */
     readonly error?: string;
+
+    /**
+     * `true` when the recipient allowlist dropped every recipient, so nothing
+     * was sent. A handled outcome: `success` is `true`, there is no message ID,
+     * and callers must not retry.
+     */
+    readonly skipped?: boolean;
 }
 
 /**
@@ -153,6 +161,15 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         replyTo
     } = input;
 
+    // Recipient allowlist (HOS-2751): enforced before rendering or any provider call.
+    const { allowed } = partitionRecipients({
+        emails: Array.isArray(to) ? to : [to],
+        allowlist: resolveRecipientAllowlist({ override: client.recipientAllowlist })
+    });
+    if (allowed.length === 0) {
+        return { success: true, skipped: true };
+    }
+
     try {
         // HOS-2107: send a text/plain alternative rendered from the same component.
         // HTML-only mail is flagged by spam filters (MIME_HTML_ONLY) and is
@@ -163,7 +180,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
             ...(layout ? { layout } : {})
         });
 
-        const recipients = (Array.isArray(to) ? to : [to]).map((email) => ({ email }));
+        const recipients = allowed.map((email) => ({ email }));
 
         const body: Record<string, unknown> = {
             sender: { email: fromEmail, name: fromName },
