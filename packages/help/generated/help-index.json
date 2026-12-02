@@ -1,5 +1,5 @@
 {
-  "contentHash": "20e2fb5beddd34232c79df8a4e70095293f68e7eb08dee7aab71ee8373a9c890",
+  "contentHash": "04bea689fdfac7c9d817ad3fa99a44a09d599ee997c24cb1e66de2f63e2b09d4",
   "locales": {
     "es": [
       {
@@ -194,7 +194,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-11-25",
+        "reviewedAt": "2026-12-02",
         "sections": {
           "canDo": "Tildar los servicios que ofrecés en {{link:section:accommodation:servicios|Servicios y comodidades}} (alojamientos) o en {{link:section:venue:servicios|Servicios del comercio}} y {{link:section:experience:servicios|Servicios de la experiencia}}.",
           "expect": "- En alojamientos el catálogo está agrupado por categorías y cada comodidad tiene su detalle.\n- Un asistente agrega o quita servicios de una categoría por vez (mirá {{article:ai-assistants|cómo conectarlo}}).",
