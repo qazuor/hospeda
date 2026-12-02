@@ -9,7 +9,7 @@ import {
     type VerticalEnum
 } from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
-import { getPlanName } from '@/lib/billing/plan-name';
+import { getPlanDisplayName } from '@/lib/billing/plan-name';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrlWithParams } from '@/lib/urls';
@@ -27,13 +27,16 @@ export function resolveDeclaredPayerEmail({
 /** Localized plan name for the checkout; falls back to the stored name when the notice has no slug. */
 export function resolveSignupPlanName({
     plan,
+    vertical,
     t
 }: {
     readonly plan: Pick<SignupPlanSummary, 'name' | 'slug'>;
+    /** Vertical of the plan; the tourist plan reads as "Turista VIP" (HOS-2752). */
+    readonly vertical?: string | null;
     readonly t: (key: string, fallback?: string) => string;
 }): string {
     if (!plan.slug) return plan.name;
-    return getPlanName({ plan: { slug: plan.slug, name: plan.name }, t });
+    return getPlanDisplayName({ plan: { slug: plan.slug, name: plan.name }, vertical, t });
 }
 
 /** Trial state rendered before an explicit signup confirmation. */

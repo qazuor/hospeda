@@ -1,5 +1,6 @@
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
+import { capitalizeLabel } from '@/lib/billing/plan-name';
 import {
     resolveSignupPlanName,
     SIGNUP_CYCLE_LABEL_KEY,
@@ -35,16 +36,19 @@ export function SignupCheckoutSummary({
                         {
                             key: 'plan',
                             label: t('billing.checkout.signup.summary.plan'),
-                            value: resolveSignupPlanName({ plan, t })
+                            value: resolveSignupPlanName({ plan, vertical, t })
                         },
                         {
                             key: 'vertical',
                             label: t('billing.checkout.signup.summary.vertical'),
-                            value: t(
-                                vertical
-                                    ? SIGNUP_VERTICAL_LABEL_KEY[vertical]
-                                    : 'billing.checkout.signup.vertical.unknown'
-                            )
+                            value: capitalizeLabel({
+                                label: t(
+                                    vertical
+                                        ? SIGNUP_VERTICAL_LABEL_KEY[vertical]
+                                        : 'billing.checkout.signup.vertical.unknown'
+                                ),
+                                locale
+                            })
                         },
                         {
                             key: 'cycle',

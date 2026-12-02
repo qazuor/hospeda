@@ -9,7 +9,7 @@ import {
 } from '../../../src/lib/billing/my-subscription-summary';
 import { formatSelfCancelDate } from '../../../src/lib/billing/self-cancel';
 import { formatPrice } from '../../../src/lib/format-utils';
-import type { TranslationFn } from '../../../src/lib/i18n';
+import { createTranslations, type TranslationFn } from '../../../src/lib/i18n';
 
 const fallbackT: TranslationFn = (key, fallback, params) =>
     `${fallback ?? key}${params ? ` ${JSON.stringify(params)}` : ''}`;
@@ -42,6 +42,26 @@ describe('resolveMySubscriptionSummary — TEST:1755:5', () => {
                 t: fallbackT
             }).title
         ).toBe('Basic');
+    });
+});
+
+describe('resolveMySubscriptionSummary tourist plan name — HOS-2752', () => {
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('shows "Turista VIP", not the bare catalog "VIP", in %s', (locale) => {
+        const t = createTranslations(locale).t;
+        const tourist = row({
+            vertical: 'tourist',
+            plan: { ...row().plan, slug: 'tourist-vip', name: 'VIP' }
+        });
+        expect(resolveMySubscriptionSummary({ row: tourist, locale, t }).title).toBe('Turista VIP');
+    });
+
+    it('keeps the catalog name for every other vertical', () => {
+        const t = createTranslations('es').t;
+        expect(resolveMySubscriptionSummary({ row: row(), locale: 'es', t }).title).toBe('Básico');
     });
 });
 

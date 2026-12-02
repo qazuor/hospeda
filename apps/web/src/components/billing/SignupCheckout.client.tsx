@@ -235,6 +235,7 @@ export function SignupCheckout({
                 <PendingAttemptPanel
                     attempt={activePendingAttempt}
                     locale={locale}
+                    vertical={vertical}
                     busy={cancelling}
                     onCancel={() => void cancelPendingAttempt()}
                 />
