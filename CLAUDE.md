@@ -322,6 +322,13 @@ root.
   schema does not map it (`mercadopago-payment-provider.ts:92-119`). A payment read's
   `payer.email` is not mapped either, so do not build anything on a "confirmed" email
   from the provider.
+- **A first charge names no preapproval since 2026-12-01 (HOS-2748, lie M15).**
+  A `regular_payment` comes with `metadata: {}` and no `point_of_interaction`;
+  renewals still carry both. The adapter links a charge by the OR of every source
+  (metadata, POI, then our subscription id in `external_reference` confirmed by the
+  preapproval's `/authorized_payments`), and `subscription_authorized_payment`
+  notices decode to the charge they name. Never drop a source: MP changed it once
+  without notice.
 - **MercadoPago sends `null` for absent fields.** One example is
   `summarized.charged_quantity` on a never-charged preapproval. Read schemas wrap such
   fields in `nullAsAbsent` (`mercadopago-null-as-absent.ts`, HOS-1724).
@@ -334,8 +341,8 @@ root.
   (`frequency_type: 'months'`; anything else is rejected on read). MercadoPago rejects
   `years`.
 - **`charge` is deliberately unsupported by the adapter.** Recurring charges run on
-  MercadoPago's schedule. `decodeNotice` accepts only `subscription_preapproval` and
-  `payment` (`packages/payments/README.md`).
+  MercadoPago's schedule. `decodeNotice` accepts only `subscription_preapproval`,
+  `payment` and `subscription_authorized_payment` (`packages/payments/README.md`).
 
 #### Crons
 
