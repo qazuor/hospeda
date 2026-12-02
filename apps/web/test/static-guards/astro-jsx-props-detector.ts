@@ -110,7 +110,7 @@ function collectNonAstroNames({ frontmatter }: { readonly frontmatter: string })
 /** Blanks `<style>`, `<script>` and HTML comments, keeping offsets stable. */
 function blankNonMarkup({ template }: { readonly template: string }): string {
     return template.replace(
-        /<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g,
+        /<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script\s*>/gi,
         (s) => s.replace(/[^\n]/g, ' ')
     );
 }

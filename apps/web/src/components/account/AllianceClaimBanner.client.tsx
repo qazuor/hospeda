@@ -89,6 +89,7 @@ export function AllianceClaimBanner({ locale }: AllianceClaimBannerProps) {
         if (!claim) return;
 
         let cancelled = false;
+        let reloadTimer: ReturnType<typeof setTimeout> | undefined;
         setState('working');
 
         // Spend the token from the address bar immediately, before the request
@@ -111,7 +112,9 @@ export function AllianceClaimBanner({ locale }: AllianceClaimBannerProps) {
                     // The applications list is server-rendered, so the freshly
                     // linked application is not in this document. Re-render it
                     // once, after the banner has painted its confirmation.
-                    window.setTimeout(() => window.location.reload(), 1200);
+                    reloadTimer = setTimeout(() => {
+                        if (typeof window !== 'undefined') window.location.reload();
+                    }, 1200);
                 }
             })
             .catch(() => {
@@ -120,6 +123,7 @@ export function AllianceClaimBanner({ locale }: AllianceClaimBannerProps) {
 
         return () => {
             cancelled = true;
+            if (reloadTimer !== undefined) clearTimeout(reloadTimer);
         };
     }, []);
 
