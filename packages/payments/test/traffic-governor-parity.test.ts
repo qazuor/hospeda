@@ -12,7 +12,10 @@ async function inventory(args: { readonly withGovernor: boolean }) {
     const fake = new FakePaymentProvider({
         clock,
         idNamespace: 'governor-parity',
-        honestAbout: [{ lie: 'M8', why: 'the parity case needs immediate charge reads' }],
+        honestAbout: [
+            { lie: 'M8', why: 'the parity case needs immediate charge reads' },
+            { lie: 'M15', why: 'the parity count assumes every charge names its authorization' }
+        ],
         withoutBehaviour: [
             { behaviour: 'RP12', why: 'the parity case creates twelve charge records' }
         ]

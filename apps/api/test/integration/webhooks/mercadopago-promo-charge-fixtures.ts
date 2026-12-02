@@ -21,7 +21,11 @@ export async function startPromoChargeFixture() {
         idNamespace: randomUUID(),
         honestAbout: [
             { lie: 'M1', why: 'the webhook fixture requires an authorization to be created' },
-            { lie: 'M8', why: 'the promo counter scenario requires an approved charge' }
+            { lie: 'M8', why: 'the promo counter scenario requires an approved charge' },
+            {
+                lie: 'M15',
+                why: 'this adapter has no reference lookup; HOS-2748 is defended in service-core and e2e'
+            }
         ],
         withoutBehaviour: [
             { behaviour: 'RP12', why: 'the fixture isolates one charge on a subscription' }

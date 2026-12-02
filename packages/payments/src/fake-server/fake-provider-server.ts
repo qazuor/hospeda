@@ -376,8 +376,16 @@ export async function startFakeProviderServer(
             const paymentMatch = /^\/v1\/payments\/([^/?]+)$/.exec(path);
             const paymentId = paymentMatch?.[1];
             if (paymentId && method === 'GET') {
-                const read = await provider.readCharge({ chargeId: decodeURIComponent(paymentId) });
-                sendJson(response, 200, serializeCharge({ snapshot: read.snapshot }));
+                const chargeId = decodeURIComponent(paymentId);
+                const read = await provider.readCharge({ chargeId });
+                sendJson(
+                    response,
+                    200,
+                    serializeCharge({
+                        snapshot: read.snapshot,
+                        linkHidden: provider.chargeLinkHiddenInPayload({ chargeId })
+                    })
+                );
                 return;
             }
             sendJson(response, 404, {

@@ -181,7 +181,9 @@ export async function recordCreditedCycle(args: {
     await args.fakeServer.provider.charge({
         authorizationId: args.authorizationId,
         amount,
-        reference: `b7-${randomUUID()}`
+        // HOS-2748: a Mercado Pago payment carries its preapproval's reference (our subscription
+        // id); a first charge is linked only through it (lie M15).
+        reference: authorization.snapshot.reference
     });
     await deliverNotices({ fakeServer: args.fakeServer, advanceMs: FAKE_NOTICE_DELAY_MS });
     const deadline = Date.now() + 30_000;

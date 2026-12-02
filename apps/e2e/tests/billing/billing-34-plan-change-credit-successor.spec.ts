@@ -237,7 +237,8 @@ test.describe('TEST:2159:1 TEST:2159:2 TEST:2159:3 TEST:2159:4 plan change credi
         await world.fakeServer.provider.charge({
             authorizationId: current.authorizationId,
             amount: oldAuthorization.snapshot.amount,
-            reference: `hos2159-${randomUUID()}`
+            // HOS-2748: a Mercado Pago payment carries its preapproval's reference (lie M15).
+            reference: oldAuthorization.snapshot.reference
         });
         await deliverNotices({ fakeServer: world.fakeServer, advanceMs: FAKE_NOTICE_DELAY_MS });
         await expect

@@ -26,7 +26,16 @@ import { testDb } from '../../e2e/setup/test-database';
 
 const webhookSecret = 'mercadopago-test-webhook-secret';
 const clock = createAdjustableClock({ start: new Date('2026-10-12T12:00:00.000Z') });
-const fake = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
+const fake = new FakePaymentProvider({
+    clock,
+    idNamespace: crypto.randomUUID(),
+    honestAbout: [
+        {
+            lie: 'M15',
+            why: 'this adapter has no reference lookup; HOS-2748 is defended in service-core and e2e'
+        }
+    ]
+});
 let server: FakeProviderServer;
 let serverClosed = false;
 let app: ReturnType<typeof initApp>;
