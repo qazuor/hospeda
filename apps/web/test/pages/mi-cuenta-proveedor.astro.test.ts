@@ -46,9 +46,9 @@ describe('mi-cuenta/proveedor/index.astro (HOS-278 §8 provider self-service)', 
 
     it('empty-state CTA points at the public /sumate/proveedor landing, not at its own section (HOS-2450)', () => {
         const emptyState = source.slice(source.indexOf('trade === null'));
-        // HOS-2505: the CTA is a kit LinkButton inside the EmptyState.
+        // HOS-2749: the CTA is plain data (`actionLink`) the React EmptyState turns into a LinkButton.
         const ctaHref = emptyState.match(
-            /<LinkButton href=\{buildUrl\(\{ locale, path: '([^']+)' \}\)\}>/
+            /actionLink=\{\{\s*href: buildUrl\(\{ locale, path: '([^']+)' \}\)/
         );
         expect(ctaHref?.[1]).toBe('sumate/proveedor');
         expect(
