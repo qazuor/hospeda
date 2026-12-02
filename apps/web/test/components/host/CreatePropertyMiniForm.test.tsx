@@ -443,24 +443,13 @@ vi.mock('../../../src/lib/api/endpoints', () => ({
 }));
 
 /**
- * Mock the protected API. The mini-form must not call it at all since the old
- * billing's trial-eligibility lookup was removed (HOS-1637, AC:B13a:22); the
- * mock exists only so the "calls nothing" assertion has something to observe.
+ * Mock the protected API. The mini-form reads exactly one endpoint, the publish
+ * destination, to decide whether the trial box is shown (HOS-2747).
  */
-const { mockProtectedApiAccess } = vi.hoisted(() => ({ mockProtectedApiAccess: vi.fn() }));
-vi.mock(
-    '../../../src/lib/api/endpoints-protected',
-    () =>
-        new Proxy(
-            {},
-            {
-                get: (_target, prop) => {
-                    mockProtectedApiAccess(prop);
-                    return undefined;
-                }
-            }
-        )
-);
+const { mockSubscribeDestination } = vi.hoisted(() => ({ mockSubscribeDestination: vi.fn() }));
+vi.mock('../../../src/lib/api/endpoints-protected', () => ({
+    publishApi: { subscribeDestination: mockSubscribeDestination }
+}));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -1452,18 +1441,63 @@ describe('CreatePropertyMiniForm — import analytics (SPEC-258 A7)', () => {
     });
 });
 
-describe('CreatePropertyMiniForm — trial callout (HOS-1637)', () => {
-    it('shows the trial callout with the interpolated trial length, with no eligibility lookup', async () => {
-        // The NOSPEC eligibility swap read the old billing
-        // (`GET /protected/billing/trial-eligibility`), a route the API no
-        // longer registers; it always failed on this branch, which rendered the
-        // default callout. The lookup was removed and the default kept.
+describe('CreatePropertyMiniForm — trial callout (HOS-2747)', () => {
+    const TRIAL_TITLE = '21 días gratis en tu primera suscripción';
+
+    beforeEach(() => {
+        mockSubscribeDestination.mockReset();
+    });
+
+    it('shows the trial box with the interpolated length when publishing starts a trial (PUBLISH)', async () => {
+        mockSubscribeDestination.mockResolvedValue({
+            ok: true,
+            data: { destination: 'PUBLISH', trialDays: 30 }
+        });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
-        expect(
-            await screen.findByText('21 días gratis en tu primera suscripción')
-        ).toBeInTheDocument();
-        expect(screen.queryByText('Armá tu propiedad')).not.toBeInTheDocument();
-        expect(mockProtectedApiAccess).not.toHaveBeenCalledWith('billingApi');
+        expect(await screen.findByText(TRIAL_TITLE)).toBeInTheDocument();
+        expect(mockSubscribeDestination).toHaveBeenCalledWith({ vertical: 'accommodation' });
+    });
+
+    it('hides the trial box when the account is no longer eligible (CHECKOUT)', async () => {
+        mockSubscribeDestination.mockResolvedValue({
+            ok: true,
+            data: { destination: 'CHECKOUT', reason: 'EMAIL_PSEUDONYM_ALREADY_USED' }
+        });
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        await waitFor(() => expect(mockSubscribeDestination).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 0));
+        expect(screen.queryByText(TRIAL_TITLE)).not.toBeInTheDocument();
+    });
+
+    it('hides the trial box for an owner already covered (COVERED)', async () => {
+        mockSubscribeDestination.mockResolvedValue({ ok: true, data: { destination: 'COVERED' } });
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        await waitFor(() => expect(mockSubscribeDestination).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 0));
+        expect(screen.queryByText(TRIAL_TITLE)).not.toBeInTheDocument();
+    });
+
+    it('fails open when the read is unresolved (signed out or failed), like the hero callout', async () => {
+        mockSubscribeDestination.mockResolvedValue({ ok: false, error: { message: '401' } });
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        expect(await screen.findByText(TRIAL_TITLE)).toBeInTheDocument();
+    });
+
+    it('fails open when the request throws', async () => {
+        mockSubscribeDestination.mockRejectedValue(new Error('network'));
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        expect(await screen.findByText(TRIAL_TITLE)).toBeInTheDocument();
+    });
+
+    it('does not show the box before the read settles', () => {
+        mockSubscribeDestination.mockReturnValue(new Promise(() => {}));
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        expect(screen.queryByText(TRIAL_TITLE)).not.toBeInTheDocument();
     });
 });
