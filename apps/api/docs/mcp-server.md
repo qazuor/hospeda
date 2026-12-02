@@ -33,6 +33,7 @@ They apply to the API only.
 |---|---|---|---|
 | `HOSPEDA_MCP_ENABLED` | boolean | `false` | Master switch. Off: `/mcp` and the OAuth discovery routes answer the normal 404, and Better Auth is built without the OAuth plugins. |
 | `HOSPEDA_MCP_RESOURCE_URL` | url | none | Canonical public MCP URL, for example `https://api.hospeda.com.ar/mcp`. It is the token audience and the `resource` in the discovery document. **Required** when the flag is on (the env schema refuses the combination otherwise). |
+| `HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN` | string | none | Domain-verification token the OpenAI portal shows when submitting the server to the ChatGPT directory. `GET /.well-known/openai-apps-challenge` returns it byte for byte as `text/plain` (`Cache-Control: no-store`); the route answers 404 while it is unset or empty. Independent of `HOSPEDA_MCP_ENABLED`. A public token, not a secret. |
 | `HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS` | number | `60000` | Rate-limit window. |
 | `HOSPEDA_MCP_RATE_LIMIT_MAX` | number | `60` | Tool calls allowed per window. |
 | `HOSPEDA_MCP_IP_RATE_LIMIT_WINDOW_MS` / `_MAX` | number | `900000` / `10000` | Per-IP safety ceiling of `/mcp` and `/.well-known/*` (see [Rate limit](#rate-limit)). |
