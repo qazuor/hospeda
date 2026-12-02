@@ -182,6 +182,7 @@ describe('/mcp get_listing_stats (end to end)', () => {
             annotations: {
                 title: 'Estadísticas de la publicación',
                 readOnlyHint: true,
+                destructiveHint: false,
                 openWorldHint: false
             },
             inputSchema: { type: 'object', required: ['vertical', 'listingId'] }

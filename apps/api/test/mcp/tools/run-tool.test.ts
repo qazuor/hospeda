@@ -19,7 +19,7 @@ vi.mock('../../../src/utils/logger', () => ({
 }));
 
 import { executeTool, parseToolInput, runTool } from '../../../src/mcp/tools/run-tool';
-import { defineTool, type ToolDefinition } from '../../../src/mcp/tools/tool-definition';
+import { defineTool, type ToolDefinitionBase } from '../../../src/mcp/tools/tool-definition';
 import {
     TOOL_NOT_FOUND_MESSAGE,
     TOOL_UNEXPECTED_ERROR_MESSAGE
@@ -36,16 +36,23 @@ const inputSchema = z.object({ listingId: z.string().uuid() }).strict();
 const LISTING_ID = '9a1f5c2e-6b7d-4e8f-a0b1-c2d3e4f5a6b7';
 
 /** A tool whose handler is a spy. */
-function makeTool(overrides: Partial<ToolDefinition<typeof inputSchema, { ok: true }>> = {}) {
+function makeTool(
+    overrides: Partial<ToolDefinitionBase<typeof inputSchema, { ok: true }>> & {
+        readonly isWrite?: boolean;
+    } = {}
+) {
     const handler = vi.fn(async () => ({ data: { ok: true as const } }));
+    const { isWrite = true, ...rest } = overrides;
     const definition = defineTool({
         name: 'probe_tool',
         title: 'Probe',
         description: 'Probe',
         inputSchema,
-        isWrite: true,
         handler,
-        ...overrides
+        ...rest,
+        ...(isWrite
+            ? { isWrite: true as const, hints: { destructiveHint: false } }
+            : { isWrite: false as const })
     });
     return { definition, handler };
 }

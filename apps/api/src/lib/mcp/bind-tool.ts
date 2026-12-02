@@ -81,8 +81,11 @@ export function buildToolReauthChallenge({ apiUrl }: { readonly apiUrl: string }
 
 /**
  * Translates a definition's kind and hints into MCP annotations.
- * `readOnlyHint` always mirrors `isWrite`; write-only hints are dropped on
- * read tools, where the MCP spec gives them no meaning.
+ * `readOnlyHint`, `destructiveHint` and `openWorldHint` are ALWAYS emitted
+ * explicitly (the ChatGPT directory rejects tools that omit any of them):
+ * `readOnlyHint` mirrors `isWrite`, a read tool is never destructive, and a
+ * write tool carries the `destructiveHint` it is required to declare.
+ * `idempotentHint` is emitted only for write tools that declare it.
  *
  * @param args - The definition
  * @returns The MCP tool annotations
@@ -96,10 +99,8 @@ export function buildToolAnnotations({
     return {
         title,
         readOnlyHint: !isWrite,
+        destructiveHint: isWrite ? (hints?.destructiveHint ?? true) : false,
         openWorldHint: hints?.openWorldHint ?? false,
-        ...(isWrite && hints?.destructiveHint !== undefined
-            ? { destructiveHint: hints.destructiveHint }
-            : {}),
         ...(isWrite && hints?.idempotentHint !== undefined
             ? { idempotentHint: hints.idempotentHint }
             : {})

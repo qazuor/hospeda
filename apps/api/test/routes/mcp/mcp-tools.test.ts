@@ -203,7 +203,12 @@ describe('/mcp tools (T-012 binding, end to end)', () => {
             expect.objectContaining({
                 name: 'dummy_read',
                 title: 'Dummy read',
-                annotations: { title: 'Dummy read', readOnlyHint: true, openWorldHint: false },
+                annotations: {
+                    title: 'Dummy read',
+                    readOnlyHint: true,
+                    destructiveHint: false,
+                    openWorldHint: false
+                },
                 inputSchema: expect.objectContaining({ type: 'object', required: ['q'] })
             }),
             expect.objectContaining({
