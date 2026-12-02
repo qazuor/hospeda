@@ -10,6 +10,8 @@ import {
 } from './mercadopago-payment-link';
 import {
     type AuthorizationForReference,
+    assertMercadoPagoLinkAgreesWithReference,
+    type MercadoPagoWarn,
     resolveMercadoPagoLinkByReference
 } from './mercadopago-reference-link';
 
@@ -81,14 +83,20 @@ function toChargeStatus({
  *
  * 3 and 4 run only when 1 and 2 name nothing and the payment does not say it is something else
  * (a one-time page payment or a card validation): those keep reading `authorizationId: null`.
+ * When 1 or 2 do name a link and the reference is one of ours holding a DIFFERENT authorization,
+ * the read fails closed like 1 and 2 disagreeing (`assertMercadoPagoLinkAgreesWithReference`).
  *
+ * @param args.now - The current instant, from the injected clock (bounds the source 3 deferral)
  * @param args.authorizationForReference - Our lookup for sources 3 and 4; absent, they are skipped
+ * @param args.warn - Where adapter warnings go; absent, they are dropped
  */
 export async function readMercadoPagoCharge(args: {
     readonly chargeId: string;
     readonly send: MercadoPagoSend;
+    readonly now: Date;
     readonly sleep?: (ms: number) => Promise<void>;
     readonly authorizationForReference?: AuthorizationForReference;
+    readonly warn?: MercadoPagoWarn;
 }): Promise<ChargeSnapshot> {
     const response = await args.send({
         capability: 'read',
@@ -96,13 +104,23 @@ export async function readMercadoPagoCharge(args: {
         method: 'GET'
     });
     const parsed = await parseResponse(ReadChargeResponseSchema, response, 'read');
+    const ownLink = readMercadoPagoAuthorizationLink(parsed);
+    if (ownLink !== null)
+        await assertMercadoPagoLinkAgreesWithReference({
+            link: ownLink,
+            reference: parsed.external_reference ?? null,
+            authorizationForReference: args.authorizationForReference
+        });
     const authorizationId =
-        readMercadoPagoAuthorizationLink(parsed) ??
+        ownLink ??
         (parsed.transaction_amount > 0 && isMercadoPagoPaymentLinkableByReference(parsed)
             ? await resolveMercadoPagoLinkByReference({
                   chargeId: parsed.id,
                   reference: parsed.external_reference ?? null,
+                  paymentCreatedAt: parsed.date_created,
+                  now: args.now,
                   authorizationForReference: args.authorizationForReference,
+                  ...(args.warn ? { warn: args.warn } : {}),
                   send: args.send,
                   ...(args.sleep ? { sleep: args.sleep } : {})
               })

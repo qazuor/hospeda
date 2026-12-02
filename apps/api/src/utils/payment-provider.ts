@@ -7,6 +7,7 @@ import {
     createDbChargeSnapshotRecorder
 } from '@repo/service-core';
 import { env } from './env';
+import { apiLogger } from './logger';
 import { getMercadoPagoTrafficGovernor } from './mp-traffic-governor';
 
 let injectedProvider: PaymentProvider | undefined;
@@ -36,6 +37,9 @@ export function defaultPaymentProvider(input: { readonly clock: Clock }): Paymen
         authorizationForReference: createAuthorizationForReference({
             provider: CHARGE_SNAPSHOT_PROVIDER
         }),
+        // HOS-2748: e.g. a charge linked only by our reference that its authorization never
+        // listed past the deferral window. The context carries ids only, never personal data.
+        warn: ({ message, context }) => apiLogger.warn({ message, ...context }),
         ...(governor ? { governor } : {})
     });
 }

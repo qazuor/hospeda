@@ -45,7 +45,12 @@ gateway (DEC-ARCH-004, HOS-1352 unit B1).
     `card_validation`, or a zero amount). A reference that is not ours stays
     unlinked (a one-time page purchase routes as before). Our reference whose
     records do not list the payment fails the read with `incompleteRead`, so the
-    notice is answered `DEFERRED` and redelivered instead of being dropped.
+    notice is answered `DEFERRED` and redelivered instead of being dropped, but
+    only while the payment is younger than `REFERENCE_LINK_DEFERRAL_WINDOW_MS`
+    (24 h, by the injected clock). Past it the payment reads unlinked, as before
+    HOS-2748, and the adapter raises a `warn` with the payment and subscription ids.
+    When 1 or 2 name a link and the reference is one of ours holding a DIFFERENT
+    authorization, the read fails closed exactly like 1 and 2 disagreeing.
 - **Capability support, declared per provider** (`capabilitySupport`): for each
   capability, `full`, `partial` with every gap and whether our side emulates,
   degrades or blocks it, or `none`. Mercado Pago's three half-capabilities

@@ -15,7 +15,11 @@
  */
 export { MERCADOPAGO_CAPABILITY_SUPPORT } from './adapters/mercadopago/mercadopago-capability-support';
 export { MercadoPagoPaymentProvider } from './adapters/mercadopago/mercadopago-payment-provider';
-export type { AuthorizationForReference } from './adapters/mercadopago/mercadopago-reference-link';
+export {
+    type AuthorizationForReference,
+    type MercadoPagoWarn,
+    REFERENCE_LINK_DEFERRAL_WINDOW_MS
+} from './adapters/mercadopago/mercadopago-reference-link';
 // HOS-1512 provider watch battery (appended to keep composition changes conflict-light).
 export * from './battery/index';
 export {

@@ -6,102 +6,23 @@
  * HOS-2748 (payment 191621639421, preapproval 9e4a7d5b…, authorized payment 7034505049), with
  * the fields the adapter does not read left out.
  */
-import { createAdjustableClock } from '@repo/test-clock';
-import { describe, expect, it, vi } from 'vitest';
-import { MercadoPagoPaymentProvider } from '../src/adapters/mercadopago/mercadopago-payment-provider';
-import type { AuthorizationForReference } from '../src/index';
+import { describe, expect, it } from 'vitest';
 import { PaymentProviderError } from '../src/provider/errors';
-
-const SUBSCRIPTION = 'a79cbb4c-4ba6-413b-92d5-e28f25b2be25';
-const PREAPPROVAL = '9e4a7d5b1a78425db6477698a90c86ae';
-const OTHER_PREAPPROVAL = 'ffffffffffffffffffffffffffffffff';
-const PAYMENT = '191621639421';
-const RECORD = '7034505049';
-const CREATED = '2026-12-01T15:39:58.000-03:00';
-
-const clock = createAdjustableClock({ start: new Date('2026-12-01T18:40:00.000Z') });
-
-/** The lost first charge, as measured: no metadata link, no point of interaction. */
-function firstChargeWithoutLink(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-    return {
-        id: Number(PAYMENT),
-        date_created: CREATED,
-        external_reference: SUBSCRIPTION,
-        metadata: {},
-        operation_type: 'regular_payment',
-        status: 'approved',
-        status_detail: 'accredited',
-        transaction_amount: 15000,
-        transaction_amount_refunded: 0,
-        currency_id: 'ARS',
-        refunds: [],
-        ...overrides
-    };
-}
-
-/** The charge record of the payment, as `/authorized_payments` returns it. */
-function chargeRecord(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-    return {
-        id: Number(RECORD),
-        date_created: CREATED,
-        external_reference: SUBSCRIPTION,
-        preapproval_id: PREAPPROVAL,
-        status: 'processed',
-        payment: { id: Number(PAYMENT), status: 'approved', status_detail: 'accredited' },
-        ...overrides
-    };
-}
-
-/**
- * An adapter over a stubbed Mercado Pago: the payment, the records of each preapproval and one
- * record by id. Every request path is kept.
- */
-function adapterFor(args: {
-    readonly payment?: Record<string, unknown>;
-    readonly recordsByAuthorization?: Readonly<Record<string, readonly Record<string, unknown>[]>>;
-    readonly recordById?: Record<string, unknown>;
-    readonly authorizationForReference?: AuthorizationForReference;
-}) {
-    const paths: string[] = [];
-    const adapter = new MercadoPagoPaymentProvider({
-        clock,
-        accessToken: 'test-token',
-        ...(args.authorizationForReference
-            ? { authorizationForReference: args.authorizationForReference }
-            : {}),
-        fetch: async (input) => {
-            const url = new URL(String(input));
-            paths.push(url.pathname);
-            const json = (body: unknown) =>
-                new Response(JSON.stringify(body), {
-                    status: 200,
-                    headers: { 'content-type': 'application/json' }
-                });
-            if (url.pathname === '/authorized_payments/search') {
-                const results =
-                    args.recordsByAuthorization?.[url.searchParams.get('preapproval_id') ?? ''] ??
-                    [];
-                return json({ paging: { total: results.length }, results });
-            }
-            if (url.pathname === `/authorized_payments/${RECORD}`)
-                return json(args.recordById ?? chargeRecord());
-            if (url.pathname === `/v1/payments/${PAYMENT}`)
-                return json(args.payment ?? firstChargeWithoutLink());
-            return new Response('{}', { status: 404 });
-        }
-    });
-    return { adapter, paths };
-}
-
-/** Our lookup: the subscription of HOS-2748 holds the measured preapproval. */
-function ourLookup(answer: string | null = PREAPPROVAL) {
-    return vi.fn<AuthorizationForReference>(async () => answer);
-}
-
-const RECORDS = { [PREAPPROVAL]: [chargeRecord()] } as const;
+import {
+    adapterFor,
+    chargeRecord,
+    firstChargeWithoutLink,
+    OTHER_PREAPPROVAL,
+    ourLookup,
+    PAYMENT,
+    PREAPPROVAL,
+    RECORD,
+    RECORDS,
+    SUBSCRIPTION
+} from './helpers/mercadopago-charge-link-harness';
 
 describe('TEST:HOS2748:1 the authorization link of a payment is the OR of every source', () => {
-    it('source 1 alone: metadata.preapproval_id links it, without asking our lookup', async () => {
+    it('source 1 alone: metadata.preapproval_id links it when our reference agrees', async () => {
         // Arrange
         const lookup = ourLookup();
         const { adapter } = adapterFor({
@@ -115,7 +36,7 @@ describe('TEST:HOS2748:1 the authorization link of a payment is the OR of every 
 
         // Assert
         expect(snapshot.authorizationId).toBe(PREAPPROVAL);
-        expect(lookup).not.toHaveBeenCalled();
+        expect(lookup).toHaveBeenCalledWith({ reference: SUBSCRIPTION });
     });
 
     it('source 2 alone: the point of interaction links it (the shape before 2026-12-01)', async () => {
@@ -137,7 +58,7 @@ describe('TEST:HOS2748:1 the authorization link of a payment is the OR of every 
 
         // Assert
         expect(snapshot.authorizationId).toBe(PREAPPROVAL);
-        expect(lookup).not.toHaveBeenCalled();
+        expect(lookup).toHaveBeenCalledWith({ reference: SUBSCRIPTION });
     });
 
     it('a renewal with both sources (recurring_payment) still links it', async () => {
