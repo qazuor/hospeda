@@ -32,7 +32,8 @@
  * @rendering SSR (prerender = false — requires an authenticated host)
  */
 
-import { EmptyState, LinkButton, PageHeader, Section } from '@/components/account/ui';
+import { PageHeader, Section } from '@/components/account/ui';
+import { HostTradesEmptyState } from '@/components/host/host-trades/HostTradesEmptyState';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { DirectoryReviewsList } from '@/components/host/host-trades/DirectoryReviewsList.client';
 import HostTradesAccessDenied from '@/components/host/host-trades/HostTradesAccessDenied.astro';
@@ -206,7 +207,7 @@ const backToDirectory = t('host-trades.registerUsage.backToDirectory', 'Volver a
     ) : outcome === 'error' ? (
         <ProviderLoadError client:load locale={locale} />
     ) : (
-        <EmptyState
+        <HostTradesEmptyState
             title={
                 outcome === 'revoked'
                     ? t(
@@ -223,7 +224,7 @@ const backToDirectory = t('host-trades.registerUsage.backToDirectory', 'Volver a
                       )
                     : t('host-trades.detail.notFound.body')
             }
-            action={<LinkButton href={directoryHref}>{backToDirectory}</LinkButton>}
+            action={{ href: directoryHref, label: backToDirectory }}
             helpId="section:hosttrade.detalle"
         />
     )}

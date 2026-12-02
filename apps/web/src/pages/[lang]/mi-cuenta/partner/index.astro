@@ -44,7 +44,7 @@
  */
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import { Alert, EmptyState, LinkButton, PageHeader, Section, StatusPill, type StatusTone } from '@/components/account/ui';
+import { Alert, EmptyState, PageHeader, Section, StatusPill, type StatusTone } from '@/components/account/ui';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { PartnerEditForm } from '@/components/account/PartnerEditForm.client';
 import { PartnerStatsGrid } from '@/components/account/dashboard/PartnerStatsGrid.client';
@@ -194,11 +194,10 @@ try {
                 helpId="section:partner.empty"
                 title={t('account.partner.empty.title')}
                 description={t('account.partner.empty.text')}
-                action={
-                    <LinkButton href={buildUrl({ locale, path: 'sumate/partner' })}>
-                        {t('account.partner.empty.cta')}
-                    </LinkButton>
-                }
+                actionLink={{
+                    href: buildUrl({ locale, path: 'sumate/partner' }),
+                    label: t('account.partner.empty.cta')
+                }}
             />
         ) : (
             <>

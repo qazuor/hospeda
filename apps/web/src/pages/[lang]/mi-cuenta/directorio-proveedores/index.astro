@@ -32,12 +32,12 @@ import { hostTradeCategoryApi } from '@/lib/api/endpoints';
 import { getApiUrl } from '@/lib/env';
 import { webLogger as logger } from '@/lib/logger';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import { EmptyState, PageHeader } from '@/components/account/ui';
+import { PageHeader } from '@/components/account/ui';
+import { HostTradesEmptyState } from '@/components/host/host-trades/HostTradesEmptyState';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { SectionLoadError } from '@/components/account/SectionLoadError';
 import HostTradesAccessDenied from '@/components/host/host-trades/HostTradesAccessDenied.astro';
 import { TradesDirectory } from '@/components/host/host-trades/TradesDirectory.client';
-import { BuildingIcon } from '@repo/icons';
 
 import { guardPublisherArea } from '@/lib/account/publisher-access';
 
@@ -204,8 +204,8 @@ const emptyDescription =
         />
     ) : (
         /* Empty state: disambiguated by the secondary accommodations fetch */
-        <EmptyState
-            icon={<BuildingIcon size={28} aria-hidden={true} />}
+        <HostTradesEmptyState
+            icon="building"
             title={emptyTitle}
             description={emptyDescription}
         />
