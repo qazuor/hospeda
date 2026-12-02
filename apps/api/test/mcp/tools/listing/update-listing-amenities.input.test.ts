@@ -198,7 +198,7 @@ describe('update_listing_amenities', () => {
             expect(entry.annotations).toMatchObject({
                 readOnlyHint: false,
                 idempotentHint: true,
-                destructiveHint: false
+                destructiveHint: true
             });
         });
 
