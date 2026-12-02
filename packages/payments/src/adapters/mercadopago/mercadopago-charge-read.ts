@@ -4,9 +4,14 @@ import { readMercadoPagoChargeWindow } from './mercadopago-charge-window';
 import { type MercadoPagoSend, parseResponse, providerError } from './mercadopago-http';
 import { nullAsAbsent } from './mercadopago-null-as-absent';
 import {
+    isMercadoPagoPaymentLinkableByReference,
     MercadoPagoPaymentLinkFieldsSchema,
     readMercadoPagoAuthorizationLink
 } from './mercadopago-payment-link';
+import {
+    type AuthorizationForReference,
+    resolveMercadoPagoLinkByReference
+} from './mercadopago-reference-link';
 
 const ReadChargeResponseSchema = z.object({
     id: z.union([z.string(), z.number()]).transform(String),
@@ -63,11 +68,27 @@ function toChargeStatus({
     return status;
 }
 
-/** Reads a Mercado Pago payment by id into the domain charge snapshot. */
+/**
+ * Reads a Mercado Pago payment by id into the domain charge snapshot.
+ *
+ * Its authorization link is the OR of every source we know, in order (HOS-2748). None is ever
+ * dropped, so the read keeps working whichever field Mercado Pago sends tomorrow:
+ *
+ * 1. `metadata.preapproval_id`;
+ * 2. `point_of_interaction.transaction_data.subscription_id` (1 and 2 must agree);
+ * 3. + 4. the payment's reference is one of ours with an authorization we hold, AND that
+ *    authorization's charge records list the payment (`resolveMercadoPagoLinkByReference`).
+ *
+ * 3 and 4 run only when 1 and 2 name nothing and the payment does not say it is something else
+ * (a one-time page payment or a card validation): those keep reading `authorizationId: null`.
+ *
+ * @param args.authorizationForReference - Our lookup for sources 3 and 4; absent, they are skipped
+ */
 export async function readMercadoPagoCharge(args: {
     readonly chargeId: string;
     readonly send: MercadoPagoSend;
     readonly sleep?: (ms: number) => Promise<void>;
+    readonly authorizationForReference?: AuthorizationForReference;
 }): Promise<ChargeSnapshot> {
     const response = await args.send({
         capability: 'read',
@@ -75,7 +96,17 @@ export async function readMercadoPagoCharge(args: {
         method: 'GET'
     });
     const parsed = await parseResponse(ReadChargeResponseSchema, response, 'read');
-    const authorizationId = readMercadoPagoAuthorizationLink(parsed);
+    const authorizationId =
+        readMercadoPagoAuthorizationLink(parsed) ??
+        (parsed.transaction_amount > 0 && isMercadoPagoPaymentLinkableByReference(parsed)
+            ? await resolveMercadoPagoLinkByReference({
+                  chargeId: parsed.id,
+                  reference: parsed.external_reference ?? null,
+                  authorizationForReference: args.authorizationForReference,
+                  send: args.send,
+                  ...(args.sleep ? { sleep: args.sleep } : {})
+              })
+            : null);
     const status = toChargeStatus({ status: parsed.status });
     const refundedAmount = parsed.transaction_amount_refunded;
     if (

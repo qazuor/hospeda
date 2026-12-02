@@ -84,6 +84,7 @@ import {
     parseRetryAfterMs,
     sendWithReadRetry
 } from './mercadopago-read-retry';
+import type { AuthorizationForReference } from './mercadopago-reference-link';
 import { searchMercadoPagoAuthorizations } from './mercadopago-search';
 
 const MercadoPagoOptionsSchema = z.strictObject({
@@ -101,7 +102,10 @@ const MercadoPagoOptionsSchema = z.strictObject({
     governor: z
         .custom<ProviderTrafficGovernor>((value) => value instanceof ProviderTrafficGovernor)
         .optional(),
-    allowLocalHttpReturnUrl: z.boolean().optional().default(false)
+    allowLocalHttpReturnUrl: z.boolean().optional().default(false),
+    authorizationForReference: z
+        .custom<AuthorizationForReference>((value) => typeof value === 'function')
+        .optional()
 });
 
 function isReadRetryPolicy(value: unknown): value is MercadoPagoReadRetryPolicy {
@@ -132,6 +136,7 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
     private readonly sleep: (ms: number) => Promise<void>;
     private readonly governor: ProviderTrafficGovernor | undefined;
     private readonly oneTimePaymentSchema: z.ZodType<OneTimePaymentInput>;
+    private readonly authorizationForReference: AuthorizationForReference | undefined;
 
     private async send(args: {
         readonly capability: PaymentCapability;
@@ -242,6 +247,13 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
          * composition root sets it only outside production; omitted, it is https only.
          */
         readonly allowLocalHttpReturnUrl?: boolean;
+        /**
+         * Our own lookup from one of our references to the authorization we hold for it
+         * (HOS-2748). It lets a charge that names no authorization be linked through its
+         * reference, confirmed by the authorization's charge records. Omitted, such a charge
+         * reads unlinked, as before.
+         */
+        readonly authorizationForReference?: AuthorizationForReference;
     }) {
         const parsed = MercadoPagoOptionsSchema.parse(options);
         this.clock = PaymentProviderOptionsSchema.parse({ clock: parsed.clock }).clock;
@@ -256,6 +268,7 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
         this.oneTimePaymentSchema = oneTimePaymentInputSchemaFor({
             allowLocalHttpReturnUrl: parsed.allowLocalHttpReturnUrl
         });
+        this.authorizationForReference = parsed.authorizationForReference;
     }
 
     /** Capability 1 · authorize. */
@@ -388,7 +401,10 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
             snapshot: await readMercadoPagoCharge({
                 chargeId: input.chargeId,
                 send: (args) => this.send(args),
-                sleep: this.sleep
+                sleep: this.sleep,
+                ...(this.authorizationForReference
+                    ? { authorizationForReference: this.authorizationForReference }
+                    : {})
             })
         });
     }
@@ -431,6 +447,9 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
     /** Capability 8 · decode a delivery into a notice. */
     async decodeNotice(input: NoticeDelivery): Promise<ProviderNotice> {
         parseProviderInput({ schema: NoticeDeliverySchema, input, capability: 'notify' });
-        return decodeMercadoPagoNotice({ body: input.body });
+        return await decodeMercadoPagoNotice({
+            body: input.body,
+            send: (args) => this.send(args)
+        });
     }
 }
