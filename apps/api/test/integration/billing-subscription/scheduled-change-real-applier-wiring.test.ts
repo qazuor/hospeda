@@ -137,7 +137,11 @@ describe('TEST:B8b:24 real S38 composition', () => {
                 clock: cardClock,
                 honestAbout: [
                     { lie: 'M1', why: 'the fixture needs a created authorization' },
-                    { lie: 'M8', why: 'the fixture needs an approved first charge' }
+                    { lie: 'M8', why: 'the fixture needs an approved first charge' },
+                    {
+                        lie: 'M15',
+                        why: 'this adapter has no reference lookup; HOS-2748 is defended in service-core and e2e'
+                    }
                 ],
                 withoutBehaviour: [{ behaviour: 'RP12', why: 'subscription billing fixture' }]
             });

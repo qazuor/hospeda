@@ -60,7 +60,13 @@ async function startChargebackSuccessionFixture() {
     const fake = new FakePaymentProvider({
         clock,
         idNamespace: crypto.randomUUID(),
-        honestAbout: [{ lie: 'M1', why: 'the successor authorization must land as requested' }]
+        honestAbout: [
+            { lie: 'M1', why: 'the successor authorization must land as requested' },
+            {
+                lie: 'M15',
+                why: 'this adapter has no reference lookup; HOS-2748 is defended in service-core and e2e'
+            }
+        ]
     });
     const subjects = createSubjects();
     const server = await startFakeProviderServer({ provider: fake, clock });
