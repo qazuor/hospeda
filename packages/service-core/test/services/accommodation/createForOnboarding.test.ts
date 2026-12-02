@@ -57,6 +57,13 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
 });
 
+// HOS-2745: the real advisory-lock + lookup needs a database; the concurrency
+// behaviour is covered by the real-DB integration suite. Here it is a stub.
+const findRecentDraftMock = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock('../../../src/services/accommodation/accommodation.onboarding-dedupe', () => ({
+    acquireOnboardingLockAndFindRecentDraftId: findRecentDraftMock
+}));
+
 vi.mock('../../../src/utils/transaction.js', () => ({
     /**
      * Drop-in stub for `withServiceTransaction`. Runs the callback synchronously
@@ -669,6 +676,44 @@ describe('AccommodationService.createForOnboarding', () => {
             // Required forced fields are still set
             expect(payload).not.toHaveProperty('publicationStatus');
             expect(payload.ownerId).toBe('user-minimal');
+        });
+    });
+
+    describe('idempotency (HOS-2745)', () => {
+        it('marks a fresh insert as not deduplicated', async () => {
+            const actor = createActor({ id: 'user-fresh' });
+            (accommodationModel.create as Mock).mockResolvedValue(
+                createMockAccommodation({ id: 'acc-fresh', ownerId: 'user-fresh' })
+            );
+
+            const result = await service.createForOnboarding(actor, VALID_DRAFT_INPUT);
+
+            expect(result.data?.deduplicated).toBe(false);
+        });
+
+        it('returns the recent identical draft without inserting or granting again', async () => {
+            // Arrange
+            const actor = createActor({ id: 'user-dup' });
+            const existing = createMockAccommodation({ id: 'acc-existing', ownerId: 'user-dup' });
+            findRecentDraftMock.mockResolvedValueOnce('acc-existing');
+            (accommodationModel.findOne as Mock).mockResolvedValue(existing);
+
+            // Act
+            const result = await service.createForOnboarding(actor, VALID_DRAFT_INPUT);
+
+            // Assert
+            expect(result.error).toBeUndefined();
+            expect(result.data?.accommodation.id).toBe('acc-existing');
+            expect(result.data?.deduplicated).toBe(true);
+            expect(accommodationModel.create).not.toHaveBeenCalled();
+            expect(grantRoleMock).not.toHaveBeenCalled();
+            expect(findRecentDraftMock).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    ownerId: 'user-dup',
+                    name: VALID_DRAFT_INPUT.name,
+                    destinationId: VALID_DRAFT_INPUT.destinationId
+                })
+            );
         });
     });
 });

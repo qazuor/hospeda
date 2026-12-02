@@ -156,7 +156,16 @@ export function publishEligibilityStartsLocalTrial(eligibility: PublishEligibili
  * already `HOST` (or higher) the role promotion is a no-op but a new DRAFT is
  * still created so they don't lose their input.
  */
-export type HostOnboardingResult = { status: 'created'; accommodation: Accommodation };
+export type HostOnboardingResult = {
+    status: 'created';
+    accommodation: Accommodation;
+    /**
+     * `true` when an identical DRAFT created seconds earlier by the same owner was
+     * returned instead of inserting a new one (HOS-2745). Callers must not re-fire
+     * creation side effects (analytics) for it.
+     */
+    deduplicated: boolean;
+};
 
 /**
  * Per-request hook state for AccommodationService lifecycle hooks.
