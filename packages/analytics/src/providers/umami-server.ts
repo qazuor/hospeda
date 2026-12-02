@@ -9,9 +9,14 @@
  * - HTTP 200 is not success: the body reports `{ size, processed, errors, details }`;
  * - the body limit is ~10 MB (12 MB answers 400), hence the byte-based chunking.
  *
- * There are no retries on purpose: analytics are lossy by contract, a retry
- * queue adds memory pressure and duplicate-event risk (Umami has no
- * idempotency key), and the next flush carries fresh data anyway.
+ * Transient failures (abort/timeout, network error, HTTP 5xx/408/429) are
+ * retried a bounded number of times with exponential backoff (HOS-2746, a
+ * prod sign-up lost its events to "This operation was aborted"). Retries run
+ * inside the background flush, never on the caller's request path, and stop
+ * as soon as shutdown hits its deadline. There is no persistent retry queue:
+ * after the last attempt the chunk is dropped and logged once. Umami has no
+ * idempotency key, so a request that was processed but answered too late can
+ * be delivered twice. That is accepted: a rare duplicate beats a lost event.
  */
 import { z } from 'zod';
 import type { ServerAnalyticsClient } from '../server.js';
@@ -55,6 +60,13 @@ export interface CreateUmamiServerClientOptions {
      * shutdown deadline (3_000) so a stuck request is aborted before shutdown gives up.
      */
     readonly timeoutMs?: number;
+    /**
+     * Total delivery attempts per chunk for transient failures (abort/timeout,
+     * network error, HTTP 5xx/408/429). Default 3 (two retries). `1` disables retries.
+     */
+    readonly maxAttempts?: number;
+    /** Backoff before retry N is `retryBackoffMs * 2^(N-1)` ms. Default 250. */
+    readonly retryBackoffMs?: number;
     /** Max items per request. Default 500. */
     readonly maxBatchItems?: number;
     /** Max request body bytes. Default 9 MB (Umami rejects ~10 MB). */
@@ -149,6 +161,8 @@ export function createUmamiServerClient(
     const doFetch = options.fetch ?? fetch;
     const logger = options.logger ?? SILENT_LOGGER;
     const timeoutMs = options.timeoutMs ?? 2_500;
+    const maxAttempts = Math.max(1, Math.floor(options.maxAttempts ?? 3));
+    const retryBackoffMs = Math.max(0, options.retryBackoffMs ?? 250);
     const maxItems = options.maxBatchItems ?? 500;
     const maxBytes = options.maxBatchBytes ?? 9 * 1024 * 1024;
     const maxQueue = Math.max(1, options.maxQueueItems ?? 1_000);
@@ -196,8 +210,13 @@ export function createUmamiServerClient(
         requests.clear();
     }
 
-    /** Sends one chunk; returns problem descriptions (empty when clean). */
-    async function sendChunk(chunk: readonly QueueEntry[]): Promise<string[]> {
+    /**
+     * One delivery attempt. `problems` is empty when clean; `retryable` marks a
+     * transient failure worth another attempt.
+     */
+    async function attemptChunk(
+        chunk: readonly QueueEntry[]
+    ): Promise<{ problems: string[]; retryable: boolean }> {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         timer.unref?.();
@@ -214,30 +233,64 @@ export function createUmamiServerClient(
             });
             if (!response.ok) {
                 await response.body?.cancel().catch(() => {});
-                return [`HTTP ${response.status} for ${chunk.length} event(s), chunk dropped`];
+                return {
+                    problems: [
+                        `HTTP ${response.status} for ${chunk.length} event(s), chunk dropped`
+                    ],
+                    retryable:
+                        response.status >= 500 || response.status === 408 || response.status === 429
+                };
             }
             let parsed: z.infer<typeof BatchResponseSchema>;
             try {
                 parsed = BatchResponseSchema.parse(JSON.parse(await response.text()));
             } catch {
-                return [
-                    `HTTP ${response.status} with an unparseable body for ${chunk.length} event(s)`
-                ];
+                return {
+                    problems: [
+                        `HTTP ${response.status} with an unparseable body for ${chunk.length} event(s)`
+                    ],
+                    retryable: false
+                };
             }
             const details = parsed.details ?? [];
             if (parsed.processed < parsed.size || parsed.errors > 0 || details.length > 0) {
-                return [
-                    `Partial failure: size=${parsed.size} processed=${parsed.processed} errors=${parsed.errors} details=${JSON.stringify(redactVisitorFields(details.slice(0, MAX_DETAILS_LOGGED)))}`
-                ];
+                return {
+                    problems: [
+                        `Partial failure: size=${parsed.size} processed=${parsed.processed} errors=${parsed.errors} details=${JSON.stringify(redactVisitorFields(details.slice(0, MAX_DETAILS_LOGGED)))}`
+                    ],
+                    retryable: false
+                };
             }
-            return [];
+            return { problems: [], retryable: false };
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
-            return [`Request failed for ${chunk.length} event(s): ${reason}`];
+            return {
+                problems: [`Request failed for ${chunk.length} event(s): ${reason}`],
+                retryable: true
+            };
         } finally {
             clearTimeout(timer);
             requests.delete(controller);
         }
+    }
+
+    /**
+     * Sends one chunk with bounded retries on transient failures. Returns the
+     * problems of the FINAL attempt only (empty when it eventually succeeded), so
+     * a recovered blip is silent and a give-up is logged exactly once.
+     */
+    async function sendChunk(chunk: readonly QueueEntry[]): Promise<string[]> {
+        let result = await attemptChunk(chunk);
+        for (let attempt = 1; attempt < maxAttempts; attempt++) {
+            if (result.problems.length === 0 || !result.retryable || hardStop) break;
+            await new Promise<void>((resolve) => {
+                const timer = setTimeout(resolve, retryBackoffMs * 2 ** (attempt - 1));
+                timer.unref?.();
+            });
+            if (hardStop) break;
+            result = await attemptChunk(chunk);
+        }
+        return result.problems;
     }
 
     function toChunks(entries: readonly QueueEntry[]): QueueEntry[][] {
