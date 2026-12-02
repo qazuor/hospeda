@@ -176,7 +176,8 @@ describe('TEST:B11:27 (support) the adapter reads a chargeback and a refunded ch
     async function approvedCharge() {
         const context = await setup({
             honestAbout: [
-                { lie: 'M8', why: 'these cases read a charge approved the moment it is asked' }
+                { lie: 'M8', why: 'these cases read a charge approved the moment it is asked' },
+                { lie: 'M15', why: 'these cases compare the whole snapshot, link included' }
             ],
             withoutBehaviour: [
                 { behaviour: 'RP12', why: 'these cases exercise regular charge behaviour' }

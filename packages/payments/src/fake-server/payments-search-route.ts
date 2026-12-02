@@ -45,9 +45,13 @@ export async function handlePaymentsSearchRoute(args: {
             left.snapshot.createdAt.localeCompare(right.snapshot.createdAt) ||
             left.chargeId.localeCompare(right.chargeId)
     );
-    const results = filtered
-        .slice(0, 50)
-        .map(({ snapshot }) => ({ ...serializeCharge({ snapshot }), shipping_cost: 0 }));
+    const results = filtered.slice(0, 50).map(({ chargeId, snapshot }) => ({
+        ...serializeCharge({
+            snapshot,
+            linkHidden: args.provider.chargeLinkHiddenInPayload({ chargeId })
+        }),
+        shipping_cost: 0
+    }));
     return {
         status: 200,
         body: { results, paging: { total: filtered.length, offset: 0, limit: 50 } }

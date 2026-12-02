@@ -37,7 +37,15 @@ afterEach(async () => {
     server = undefined;
 });
 async function setup() {
-    const instance = new FakePaymentProvider({ clock });
+    const instance = new FakePaymentProvider({
+        clock,
+        honestAbout: [
+            {
+                lie: 'M15',
+                why: 'the round trip compares the opening link; M15 is defended by TEST:HOS2748:1'
+            }
+        ]
+    });
     server = await startFakeProviderServer({ provider: instance, clock });
     const adapter = new MercadoPagoPaymentProvider({
         clock,

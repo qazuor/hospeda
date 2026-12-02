@@ -1,11 +1,23 @@
 import type { ChargeSnapshot } from '../provider/payment-provider';
 
-/** Serializes a domain charge read into the Mercado Pago payments API shape. */
+/**
+ * Serializes a domain charge read into the Mercado Pago payments API shape.
+ *
+ * With `linkHidden` (lie M15, HOS-2748, measured 2026-12-01), the payment is a first charge
+ * that names no preapproval: `metadata: {}`, no `point_of_interaction`, `operation_type:
+ * regular_payment`. Only its `external_reference` and the preapproval's authorized payments tie it.
+ */
 export function serializeCharge({
-    snapshot
+    snapshot,
+    linkHidden = false
 }: {
     readonly snapshot: ChargeSnapshot;
+    readonly linkHidden?: boolean;
 }): Readonly<Record<string, unknown>> {
+    if (linkHidden && snapshot.authorizationId !== null) {
+        const { point_of_interaction: _hidden, ...rest } = serializeCharge({ snapshot });
+        return { ...rest, metadata: {}, operation_type: 'regular_payment' };
+    }
     return {
         id: snapshot.chargeId,
         date_created: snapshot.createdAt,

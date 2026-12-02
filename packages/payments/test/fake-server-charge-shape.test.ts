@@ -36,7 +36,13 @@ const capture = JSON.parse(
 async function setup() {
     const provider = new FakePaymentProvider({
         clock,
-        honestAbout: [{ lie: 'M13', why: 'the round trip includes a partial refund' }]
+        honestAbout: [
+            { lie: 'M13', why: 'the round trip includes a partial refund' },
+            {
+                lie: 'M15',
+                why: 'the round trip compares every link field; M15 is defended by TEST:HOS2748:1'
+            }
+        ]
     });
     const server = await startFakeProviderServer({ provider, clock });
     const adapter = new MercadoPagoPaymentProvider({
