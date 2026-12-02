@@ -15,9 +15,12 @@
  * `max_accommodations`):
  *  1. Posting `/host-onboarding/start` for a freshly-signed-up user returns
  *     `status='created'` with a non-null accommodationId.
- *  2. Posting the same payload a second time (the owner still has quota via
+ *  2. Posting a DIFFERENT draft a second time (the owner still has quota via
  *     the pre-seeded owner-premium plan) returns `status='created'` and
- *     inserts a SECOND draft — no auto-resume.
+ *     inserts a SECOND draft — no auto-resume. (HOS-2745: an IDENTICAL
+ *     payload within 30s is a replay and returns the first draft instead;
+ *     that is covered by the service-core real-DB integration suite, so each
+ *     call here carries its own name.)
  *  3. Demoting the user back to USER (simulating legacy data) and posting a
  *     third time returns `status='created'`, inserts a THIRD draft, and
  *     re-promotes the user to HOST (defense-in-depth).
@@ -61,13 +64,15 @@ test.describe('HOST-07a: onboarding create-always + re-promotion @p0 @host @onbo
 
         const cityId = await getAnyCityDestinationId();
 
-        const payload = {
+        // HOS-2745: identical drafts within 30s are deduplicated, so every call
+        // is a distinct deliberate creation (own name).
+        const payloadFor = (name: string) => ({
             sessionCookie: user.sessionCookie,
-            name: 'HOST-07a Casa',
+            name,
             summary: 'Create-always test accommodation',
             type: 'house',
             cityDestinationId: cityId
-        };
+        });
 
         // ── Call 1: created ────────────────────────────────────────────────
         // In local dev (NODE_ENV !== 'test'), the rate limiter may fire 429 after
@@ -77,7 +82,9 @@ test.describe('HOST-07a: onboarding create-always + re-promotion @p0 @host @onbo
         // validated in CI where the API starts fresh with NODE_ENV=test.
         let first: Awaited<ReturnType<typeof startHostOnboarding>>;
         try {
-            first = await startHostOnboarding(payload, { apiBaseUrl: API_URL });
+            first = await startHostOnboarding(payloadFor('HOST-07a Casa uno'), {
+                apiBaseUrl: API_URL
+            });
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             if (msg.includes('429') || msg.includes('RATE_LIMIT_EXCEEDED')) {
@@ -113,7 +120,9 @@ test.describe('HOST-07a: onboarding create-always + re-promotion @p0 @host @onbo
         let secondCallRateLimited = false;
         let second: { status: string; accommodationId: string | null } | null = null;
         try {
-            second = await startHostOnboarding(payload, { apiBaseUrl: API_URL });
+            second = await startHostOnboarding(payloadFor('HOST-07a Casa dos'), {
+                apiBaseUrl: API_URL
+            });
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             if (msg.includes('429') || msg.includes('RATE_LIMIT_EXCEEDED')) {
@@ -157,7 +166,9 @@ test.describe('HOST-07a: onboarding create-always + re-promotion @p0 @host @onbo
         let thirdCallRateLimited = false;
         let third: { status: string; accommodationId: string | null } | null = null;
         try {
-            third = await startHostOnboarding(payload, { apiBaseUrl: API_URL });
+            third = await startHostOnboarding(payloadFor('HOST-07a Casa tres'), {
+                apiBaseUrl: API_URL
+            });
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             if (msg.includes('429') || msg.includes('RATE_LIMIT_EXCEEDED')) {
