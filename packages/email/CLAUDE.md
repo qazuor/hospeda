@@ -181,3 +181,12 @@ Most templates belong in `@repo/notifications` (`src/templates/<domain>/`), not 
 - All copy is Spanish (Argentina market).
 - `sendEmail` never throws; email failures must not block user flows.
 - The env var is `HOSPEDA_EMAIL_API_KEY` (Brevo), read by the host app, not by this package.
+
+## Recipient allowlist (HOS-2751)
+
+`HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST` (comma-separated addresses or domains, case-insensitive, exact domain match) keeps non-production environments from mailing invented seed addresses (`*@local.test`) that bounce and damage the shared sender reputation. **Unset or empty = no filtering (production).**
+
+- `src/recipient-allowlist.ts` is the single matcher (`parseRecipientAllowlist`, `isRecipientAllowed`, `partitionRecipients`, `resolveRecipientAllowlist`). It is the ONE place that reads the variable, so a new send path must call it, never re-implement it.
+- It is enforced at every code path that calls the Brevo `smtp/email` endpoint: `sendEmail` (here), `BrevoEmailTransport.send` and `sendBatch` (`@repo/notifications`). A client created by `createEmailClient` honours it with no extra wiring; `createEmailClient({ recipientAllowlist })` overrides it (tests).
+- A refused recipient is NOT sent, is logged once at `warn` with the DOMAIN only, and is a handled outcome: `sendEmail` returns `{ success: true, skipped: true }`, the transport returns `{ skipped: true, reason: 'recipient_not_allowlisted' }`, and the outbox closes the row as `suppressed:recipient_not_allowlisted` (no attempt counted, no retry).
+- Set it only on staging. A value on production would silently drop real customer mail.

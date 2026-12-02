@@ -46,6 +46,15 @@ export {
     resolveEmailIsotipoUrl,
     resolveEmailSiteOrigin
 } from './email-assets.js';
+// Recipient allowlist (HOS-2751)
+export type { RecipientAllowlist, RecipientAllowlistEntry } from './recipient-allowlist.js';
+export {
+    isRecipientAllowed,
+    parseRecipientAllowlist,
+    partitionRecipients,
+    RECIPIENT_ALLOWLIST_ENV_VAR,
+    resolveRecipientAllowlist
+} from './recipient-allowlist.js';
 export type { RenderEmailBodiesInput, RenderedEmailBodies } from './render.js';
 // Rendering
 export { renderEmailBodies } from './render.js';
