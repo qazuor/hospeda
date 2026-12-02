@@ -1,5 +1,5 @@
 {
-  "contentHash": "d30698e0821604e3124fe64d9a35990e5ee2308c242ea2f5eb2e604297ba6997",
+  "contentHash": "20e2fb5beddd34232c79df8a4e70095293f68e7eb08dee7aab71ee8373a9c890",
   "locales": {
     "es": [
       {
@@ -861,7 +861,7 @@
           "ai-assistants",
           "calendar"
         ],
-        "reviewedAt": "2026-11-25",
+        "reviewedAt": "2026-12-02",
         "sections": {
           "canDo": "Leer y responder las conversaciones de tus alojamientos en {{link:inquiries|Mensajes de huéspedes}}.",
           "expect": "- Las conversaciones con mensajes sin leer tienen una marca.\n- Un asistente redacta la respuesta y te la muestra antes de enviarla (mirá {{article:ai-assistants|cómo conectarlo}}).",
