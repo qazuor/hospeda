@@ -32,8 +32,8 @@
  * @rendering SSR (prerender = false — requires an authenticated host)
  */
 
-import { LockIcon } from '@repo/icons';
-import { EmptyState, KeyValueList, LinkButton, PageHeader, Section } from '@/components/account/ui';
+import { KeyValueList, LinkButton, PageHeader, Section } from '@/components/account/ui';
+import { HostTradesEmptyState } from '@/components/host/host-trades/HostTradesEmptyState';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import HostTradesAccessDenied from '@/components/host/host-trades/HostTradesAccessDenied.astro';
 import { RegisterUsageForm } from '@/components/host/host-trades/RegisterUsageForm.client';
@@ -193,8 +193,8 @@ const backToDirectory = t('host-trades.registerUsage.backToDirectory', 'Volver a
         <HostTradesAccessDenied locale={locale} />
     ) : (
         <div role="alert">
-            <EmptyState
-                icon={<LockIcon size={28} aria-hidden={true} />}
+            <HostTradesEmptyState
+                icon="lock"
                 title={
                     outcome === 'revoked'
                         ? t(
@@ -228,13 +228,12 @@ const backToDirectory = t('host-trades.registerUsage.backToDirectory', 'Volver a
                             )
                 }
                 action={
-                    outcome === 'error' ? (
-                        <LinkButton href={Astro.url.pathname}>
-                            {t('host-trades.registerUsage.loadError.retry', 'Reintentar')}
-                        </LinkButton>
-                    ) : (
-                        <LinkButton href={directoryHref} variant="secondary">{backToDirectory}</LinkButton>
-                    )
+                    outcome === 'error'
+                        ? {
+                              href: Astro.url.pathname,
+                              label: t('host-trades.registerUsage.loadError.retry', 'Reintentar')
+                          }
+                        : { href: directoryHref, label: backToDirectory, variant: 'secondary' }
                 }
             />
         </div>

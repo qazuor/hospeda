@@ -1,9 +1,9 @@
 import type { OwnSubscriptionsResponseSchema, VerticalEnum } from '@repo/schemas';
 import type { z } from 'zod';
 import { isNextChargeDiscounted } from '@/lib/billing/next-charge-discount';
+import { getPlanDisplayName } from '@/lib/billing/plan-name';
 import { formatSelfCancelDate, type OwnSubscriptionStatus } from '@/lib/billing/self-cancel';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
-import { getPlanName } from '@/lib/billing-i18n';
 import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
 
@@ -91,8 +91,9 @@ export function resolveMySubscriptionSummary({
         readonly after: string;
     } | null;
 } {
-    const title = getPlanName({
+    const title = getPlanDisplayName({
         plan: { slug: row.plan.slug, name: row.plan.name, description: '' },
+        vertical: row.vertical,
         t
     });
     const discount = isNextChargeDiscounted({ row });

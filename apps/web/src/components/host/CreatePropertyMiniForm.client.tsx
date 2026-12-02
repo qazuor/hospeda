@@ -58,6 +58,7 @@ import { rankCitySuggestions } from '@/lib/rank-city-suggestions';
 import { buildUrl, buildUrlWithParams } from '@/lib/urls';
 import { addToast } from '@/store/toast-store';
 import styles from './CreatePropertyMiniForm.module.css';
+import { usePublishTrialEligibility } from './use-publish-trial-eligibility';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -299,13 +300,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     const [extras, setExtras] = useState<ImportedExtras>({});
     const [extrasOpen, setExtrasOpen] = useState(true);
 
-    // The onboarding callout used to swap to no-trial copy for a user the old
-    // billing reported as trial-ineligible (HOS-217 / HOS-226). That lookup
-    // targeted a route the API no longer registers and was removed with the
-    // old billing client (HOS-1637, AC:B13a:22); it always failed on this
-    // branch, which rendered the default copy — the copy kept here. The
-    // eligibility read comes back with the leaf that builds this surface on
-    // the new billing.
+    // HOS-2747: the trial box is only promised to an owner publishing WOULD grant a
+    // trial to (`subscribe-destination` answers `PUBLISH`), the same rule as the
+    // `/publicar/` hero callout. Read client-side so the page stays session-blind.
+    const showTrialCallout = usePublishTrialEligibility();
 
     // Items for the accommodation type picker. Memoized so the dropdown
     // doesn't re-allocate on every render. Each item carries the matching
@@ -1774,25 +1772,29 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     'Vamos a crear un borrador con estos datos. Después te llevamos al panel para completar fotos, precios y demás.'
                 )}
             </p>
-            <aside
-                className="form-trial-callout"
-                role="note"
-            >
-                <span
-                    className="form-trial-callout__icon"
-                    aria-hidden="true"
+            {showTrialCallout ? (
+                <aside
+                    className="form-trial-callout"
+                    role="note"
                 >
-                    🎁
-                </span>
-                <div className="form-trial-callout__body">
-                    <p className="form-trial-callout__title">
-                        {tPlural('host.pages.nueva.trialCalloutTitle', trialDays, { trialDays })}
-                    </p>
-                    <p className="form-trial-callout__text">
-                        {tPlural('host.pages.nueva.trialNote', trialDays, { trialDays })}
-                    </p>
-                </div>
-            </aside>
+                    <span
+                        className="form-trial-callout__icon"
+                        aria-hidden="true"
+                    >
+                        🎁
+                    </span>
+                    <div className="form-trial-callout__body">
+                        <p className="form-trial-callout__title">
+                            {tPlural('host.pages.nueva.trialCalloutTitle', trialDays, {
+                                trialDays
+                            })}
+                        </p>
+                        <p className="form-trial-callout__text">
+                            {tPlural('host.pages.nueva.trialNote', trialDays, { trialDays })}
+                        </p>
+                    </div>
+                </aside>
+            ) : null}
         </form>
     );
 }

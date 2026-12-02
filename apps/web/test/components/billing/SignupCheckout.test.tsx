@@ -116,6 +116,58 @@ describe('SignupCheckout — B3 UI (B3.md:1045-1053)', () => {
         expect(screen.getByTestId('signup-checkout-plan-summary')).toHaveTextContent('Básico');
     });
 
+    it.each([
+        ['es', 'Alojamiento'],
+        ['en', 'Accommodation'],
+        ['pt', 'Hospedagem']
+    ] as const)('HOS-2752 capitalizes the category row in %s', (locale, expected) => {
+        render(
+            <SignupCheckout
+                {...props}
+                locale={locale}
+                vertical="accommodation"
+                planSummary={{
+                    slug: 'owner-basico',
+                    name: 'Basic',
+                    amount: 1500000,
+                    currency: 'ARS',
+                    cycle: 'monthly'
+                }}
+            />
+        );
+        const values = [
+            ...screen.getByTestId('signup-checkout-plan-summary').querySelectorAll('dd')
+        ].map((dd) => dd.textContent);
+        expect(values).toContain(expected);
+        expect(values).not.toContain(expected.toLowerCase());
+    });
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('HOS-2752 names the tourist plan "Turista VIP", never a bare "VIP", in %s', (locale) => {
+        render(
+            <SignupCheckout
+                {...props}
+                locale={locale}
+                vertical="tourist"
+                planSummary={{
+                    slug: 'tourist-vip',
+                    name: 'Turista VIP',
+                    amount: 500000,
+                    currency: 'ARS',
+                    cycle: 'monthly'
+                }}
+            />
+        );
+        const values = [
+            ...screen.getByTestId('signup-checkout-plan-summary').querySelectorAll('dd')
+        ].map((dd) => dd.textContent);
+        expect(values[0]).toBe('Turista VIP');
+        expect(values).not.toContain('VIP');
+    });
+
     it('TEST:1723:7 shows the selected plan summary before confirmation when available', () => {
         render(
             <SignupCheckout
