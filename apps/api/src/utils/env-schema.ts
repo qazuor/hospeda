@@ -542,6 +542,12 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_EMAIL_API_KEY: z.string().optional(),
     HOSPEDA_EMAIL_FROM_EMAIL: z.string().email().optional(),
     HOSPEDA_EMAIL_FROM_NAME: z.string().optional(),
+    /**
+     * Recipient allowlist for outgoing email (HOS-2751): comma-separated addresses or
+     * domains. Unset or empty = no filtering. Read by `@repo/email` at the Brevo send
+     * chokepoints; declared here so the value is validated and documented.
+     */
+    HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST: z.string().optional(),
     /** Sender of admin direct emails (HOS-2685). Unset falls back to HOSPEDA_EMAIL_FROM_EMAIL. */
     HOSPEDA_DIRECT_EMAIL_FROM_EMAIL: z.string().email().optional(),
     /** Comma-separated list of admin emails for system notifications */

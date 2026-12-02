@@ -636,6 +636,21 @@
       "howToObtainEs": "Nombre amigable que aparece al lado del email (ej: \"Hospeda\", \"Hospeda Notificaciones\"). Texto libre; elegí lo que quieras que vean los destinatarios."
     },
     {
+      "name": "HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST",
+      "description": "Recipient allowlist for outgoing email (HOS-2751). Comma-separated entries, each a full address (qa@gmail.com) or a domain (@hospeda.com.ar or hospeda.com.ar), case-insensitive. A recipient outside the list is NOT sent to (logged by domain, treated as handled, never retried). Unset or empty = no filtering (production behaviour).",
+      "descriptionEs": "Allowlist de destinatarios para el email saliente (HOS-2751). Entradas separadas por coma, cada una una dirección completa (qa@gmail.com) o un dominio (@hospeda.com.ar o hospeda.com.ar), sin distinguir mayúsculas. Un destinatario fuera de la lista NO recibe el mail (se loguea por dominio, se trata como resuelto, nunca se reintenta). Sin setear o vacía = sin filtro (comportamiento de producción).",
+      "type": "string",
+      "required": false,
+      "secret": false,
+      "exampleValue": "@hospeda.com.ar,qa.tester@gmail.com",
+      "apps": [
+        "api"
+      ],
+      "category": "email",
+      "howToObtain": "Set it ONLY on non-production environments (staging) so seed addresses like *@local.test never reach the provider and bounce. Leave it unset on production: any value there would silently drop real customer mail.",
+      "howToObtainEs": "Setéala SOLO en entornos no productivos (staging) para que direcciones del seed como *@local.test nunca lleguen al proveedor y reboten. Dejala sin setear en producción: cualquier valor ahí descartaría en silencio mails de clientes reales."
+    },
+    {
       "name": "HOSPEDA_DIRECT_EMAIL_FROM_EMAIL",
       "description": "Sender email address for admin direct emails (HOS-2685). Intended to live on a dedicated subdomain so cold mail does not hurt the reputation of transactional and newsletter mail. Unset falls back to HOSPEDA_EMAIL_FROM_EMAIL.",
       "descriptionEs": "Dirección de email del remitente de los correos directos del admin (HOS-2685). Pensada para un subdominio propio, así un correo en frío marcado como spam no daña la reputación del transaccional y el newsletter. Sin setear usa HOSPEDA_EMAIL_FROM_EMAIL.",
