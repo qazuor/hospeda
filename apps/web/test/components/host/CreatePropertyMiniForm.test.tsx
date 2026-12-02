@@ -19,7 +19,7 @@
  */
 
 import type { AccommodationImportResponse } from '@repo/schemas';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreatePropertyMiniForm } from '../../../src/components/host/CreatePropertyMiniForm.client';
@@ -1465,5 +1465,86 @@ describe('CreatePropertyMiniForm — trial callout (HOS-1637)', () => {
         ).toBeInTheDocument();
         expect(screen.queryByText('Armá tu propiedad')).not.toBeInTheDocument();
         expect(mockProtectedApiAccess).not.toHaveBeenCalledWith('billingApi');
+    });
+});
+
+describe('CreatePropertyMiniForm — double submit guard (HOS-2745)', () => {
+    const startCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+        fetchMock.mock.calls.filter(([url]) => String(url).includes('/host-onboarding/start'));
+
+    const createdResponse = () =>
+        buildFetchResponse({
+            ok: true,
+            body: {
+                data: { status: 'created', accommodationId: 'abc-123', accommodationSlug: 's' }
+            }
+        });
+
+    it('sends ONE start request when several submit events fire before the next render', async () => {
+        // Arrange: a start request that never settles keeps the form mid-flight
+        const fetchMock = vi.fn().mockImplementation(() => new Promise(() => {}));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        const { container } = render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await fillAllFields(user);
+        const form = container.querySelector('form') as HTMLFormElement;
+
+        // Act: 4 submits dispatched synchronously, i.e. from the same closure
+        act(() => {
+            for (let i = 0; i < 4; i++) fireEvent.submit(form);
+        });
+
+        // Assert
+        expect(startCalls(fetchMock)).toHaveLength(1);
+    });
+
+    it('keeps the submit button busy after success while the browser navigates', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(createdResponse())
+            .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        const { container } = render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await fillAllFields(user);
+
+        await act(async () => {
+            await user.click(getSubmitButton());
+        });
+        await waitFor(() => {
+            expect(window.location.href).toBe('/es/mi-cuenta/propiedades/abc-123/editar/');
+        });
+        await act(async () => {
+            fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+        });
+
+        // The label changes while pending, so look the button up by its type.
+        expect(container.querySelector('button[type="submit"]')).toHaveAttribute(
+            'aria-busy',
+            'true'
+        );
+        expect(startCalls(fetchMock)).toHaveLength(1);
+    });
+
+    it('releases the lock after a failed request so the host can retry', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(buildFetchResponse({ ok: false, status: 500, body: {} }))
+            .mockResolvedValueOnce(createdResponse())
+            .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await fillAllFields(user);
+
+        await act(async () => {
+            await user.click(getSubmitButton());
+        });
+        await waitFor(() => expect(getSubmitButton()).not.toHaveAttribute('aria-busy', 'true'));
+        await act(async () => {
+            await user.click(getSubmitButton());
+        });
+
+        await waitFor(() => expect(startCalls(fetchMock)).toHaveLength(2));
     });
 });

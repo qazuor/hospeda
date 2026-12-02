@@ -35,7 +35,7 @@
 
 import type { AccommodationImportResponse, DestinationPublic, FieldSource } from '@repo/schemas';
 import { AccommodationCreateDraftHttpSchema, AccommodationTypeEnum } from '@repo/schemas';
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import type { SelectableItem } from '@/components/form/SearchableSelect.client';
 import { SearchableSelect } from '@/components/form/SearchableSelect.client';
@@ -282,6 +282,11 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     });
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // HOS-2745: synchronous double-submit lock. `isSubmitting` is React state: two
+    // submit events dispatched before the next render both read `false` from the
+    // same closure and both reach the API (prod: 4 drafts from one click). A ref
+    // flips immediately, so only the first event proceeds.
+    const submitLockRef = useRef(false);
 
     // Import section state
     const [importOpen, setImportOpen] = useState(false);
@@ -635,7 +640,12 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
-        if (isSubmitting) return;
+        if (submitLockRef.current) return;
+        submitLockRef.current = true;
+        // True once the browser is being sent to the editor: the lock then stays
+        // held so a click during the (possibly slow) navigation cannot create a
+        // second draft.
+        let navigating = false;
 
         setSubmitError(null);
 
@@ -698,7 +708,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
         // Full-payload validation (all ~15 fields, not just the 4 previously
         // checked by hand) against the same schema the API validates with.
         const parsed = validate(payload);
-        if (!parsed.success) return;
+        if (!parsed.success) {
+            submitLockRef.current = false;
+            return;
+        }
 
         setIsSubmitting(true);
         try {
@@ -801,6 +814,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             // HOS-801: straight into the editor of the listing just created,
             // for every actor. Built from the ID — the editor route resolves
             // by ID and a slug is silently redirected back to the list.
+            navigating = true;
             window.location.href = buildUrl({
                 locale,
                 path: `mi-cuenta/propiedades/${data.accommodationId}/editar`
@@ -813,7 +827,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                 )
             );
         } finally {
-            setIsSubmitting(false);
+            if (!navigating) {
+                submitLockRef.current = false;
+                setIsSubmitting(false);
+            }
         }
     }
 
