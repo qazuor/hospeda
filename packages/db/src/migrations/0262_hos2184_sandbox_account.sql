@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "is_sandbox_account" boolean DEFAULT false NOT NULL;

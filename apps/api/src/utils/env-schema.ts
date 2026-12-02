@@ -353,6 +353,12 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_MCP_ENABLED: boolEnv(false),
     /** Canonical public MCP URL (token audience). Required when HOSPEDA_MCP_ENABLED is true */
     HOSPEDA_MCP_RESOURCE_URL: z.string().url('Must be a valid MCP resource URL').optional(),
+    /**
+     * OpenAI apps domain-verification token (ChatGPT directory). Public, served as
+     * plain text at `/.well-known/openai-apps-challenge`; the route 404s when unset
+     * or empty. Trimmed, so a token pasted with a stray newline still matches.
+     */
+    HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN: z.string().trim().optional(),
     /** MCP rate-limit window in milliseconds */
     HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
     /** Max MCP requests per rate-limit window */

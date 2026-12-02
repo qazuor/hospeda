@@ -2402,6 +2402,23 @@ export const HOSPEDA_ENV_VARS = [
             'La URL accesible desde afuera del endpoint MCP, ej: https://api.hospeda.com.ar/mcp. Debe ser una URL absoluta válida.'
     },
     {
+        name: 'HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN',
+        description:
+            'Domain-verification token the OpenAI portal shows when submitting the MCP server to the ChatGPT directory. Served verbatim as plain text at GET /.well-known/openai-apps-challenge; the route answers 404 while it is unset or empty. It is a public token, not a secret.',
+        descriptionEs:
+            'Token de verificación de dominio que muestra el portal de OpenAI al enviar el servidor MCP al directorio de ChatGPT. Se sirve tal cual, como texto plano, en GET /.well-known/openai-apps-challenge; la ruta responde 404 mientras no esté seteado o esté vacío. Es un token público, no un secreto.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: 'paste-the-token-shown-in-the-openai-portal',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Copy the exact token string from the OpenAI apps portal domain-verification step. Leave unset when not submitting to the ChatGPT directory.',
+        howToObtainEs:
+            'Copiá el token exacto del paso de verificación de dominio del portal de apps de OpenAI. Dejalo sin setear si no se está enviando al directorio de ChatGPT.'
+    },
+    {
         name: 'HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS',
         description: 'MCP endpoint rate-limit window duration in milliseconds',
         descriptionEs: 'Duración de la ventana del rate-limit del endpoint MCP, en milisegundos',

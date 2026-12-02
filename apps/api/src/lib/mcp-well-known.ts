@@ -40,6 +40,12 @@ export const MCP_PROTECTED_RESOURCE_PATH = '/.well-known/oauth-protected-resourc
 /** Path-inserted alias of the protected-resource document for the `/mcp` resource. */
 export const MCP_PROTECTED_RESOURCE_ALIAS_PATH = `${MCP_PROTECTED_RESOURCE_PATH}${MCP_ENDPOINT_PATH}`;
 
+/**
+ * Path OpenAI fetches to verify domain ownership when the MCP server is
+ * submitted to the ChatGPT directory. Served by `routes/well-known`.
+ */
+export const OPENAI_APPS_CHALLENGE_PATH = '/.well-known/openai-apps-challenge';
+
 /** Path of the RFC 8414 authorization-server metadata document. */
 export const MCP_AUTH_SERVER_METADATA_PATH = '/.well-known/oauth-authorization-server';
 

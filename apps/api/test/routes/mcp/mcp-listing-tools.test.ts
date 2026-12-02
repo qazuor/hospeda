@@ -208,6 +208,7 @@ describe('/mcp listing tools (end to end)', () => {
                     annotations: {
                         title: 'Mis publicaciones',
                         readOnlyHint: true,
+                        destructiveHint: false,
                         openWorldHint: false
                     }
                 }),
@@ -216,6 +217,7 @@ describe('/mcp listing tools (end to end)', () => {
                     annotations: {
                         title: 'Ver publicación',
                         readOnlyHint: true,
+                        destructiveHint: false,
                         openWorldHint: false
                     },
                     inputSchema: expect.objectContaining({ required: ['vertical', 'id'] })

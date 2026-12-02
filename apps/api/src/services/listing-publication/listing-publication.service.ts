@@ -136,11 +136,24 @@ export class ListingPublicationService {
         }
 
         const [owner] = await db
-            .select({ id: users.id, email: users.email })
+            .select({
+                id: users.id,
+                email: users.email,
+                isSandboxAccount: users.isSandboxAccount
+            })
             .from(users)
             .where(eq(users.id, ownerId))
             .limit(1);
         if (!owner) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing owner not found');
+        // HOS-2184: a sandbox (demo) account's listing is never published,
+        // whoever asks (HTTP, MCP, admin). Refused here with a clear code, before
+        // a trial could start; `setPublicationStatus` refuses it again in SQL as
+        // the backstop for every other path into PUBLISHED.
+        if (owner.isSandboxAccount)
+            throw new ServiceError(
+                ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY,
+                'Listings of a sandbox account cannot be published'
+            );
         const email = computeTrialEmailPseudonym({ email: owner.email });
         if (!email.ok)
             throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Invalid owner email');

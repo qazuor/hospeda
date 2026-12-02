@@ -26,6 +26,13 @@ export const TOOL_NOT_FOUND_MESSAGE =
 export const TOOL_UNEXPECTED_ERROR_MESSAGE =
     'Ocurrió un error inesperado en Hospeda. Probá de nuevo en unos minutos.';
 
+/**
+ * Message for a write refused because the account is a sandbox (demo) account
+ * (HOS-2184). States that nothing changed, so the model does not retry.
+ */
+export const TOOL_SANDBOX_ACCOUNT_MESSAGE =
+    'Esta es una cuenta de demostración: esta acción está deshabilitada. No se hizo ningún cambio.';
+
 /** Base message for invalid input; field details are appended. */
 export const TOOL_VALIDATION_MESSAGE = 'Los datos enviados no son válidos';
 
@@ -106,6 +113,10 @@ const CODE_MAPPINGS: Readonly<Partial<Record<ToolErrorCode, CodeMapping>>> = {
     },
     [ServiceErrorCode.LIMIT_REACHED]: {
         message: 'Llegaste al límite de tu plan para esta acción.',
+        kind: 'denied'
+    },
+    [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: {
+        message: TOOL_SANDBOX_ACCOUNT_MESSAGE,
         kind: 'denied'
     },
     [ServiceErrorCode.QUOTA_EXCEEDED]: RATE_LIMIT_MAPPING,

@@ -39,7 +39,10 @@ const CreateMessageInputSchema = z.object({
     conversationId: z.string().uuid(),
     senderType: z.nativeEnum(MessageSenderTypeEnum),
     body: z.string().min(1),
-    userId: z.string().uuid().optional()
+    userId: z.string().uuid().optional(),
+    // HOS-2184: a reply from a sandbox (demo) account is stored but must never
+    // notify the other side. Server-set only: no HTTP schema carries it.
+    suppressRecipientNotification: z.boolean().optional()
 });
 
 const CreateSystemMessageInputSchema = z.object({
@@ -311,7 +314,11 @@ export class MessageService extends BaseService {
      * 8. Schedule/cancel notifications (skipped for SYSTEM senderType).
      *
      * @param actor - Actor performing the action (must hold CONVERSATION_REPLY_OWN or higher).
-     * @param input - `{ conversationId, senderType, body, userId? }`.
+     * @param input - `{ conversationId, senderType, body, userId?, suppressRecipientNotification? }`.
+     *   `suppressRecipientNotification` (HOS-2184) skips step 8's recipient
+     *   schedule, so the message is stored and nobody is emailed about it; the
+     *   sender's own pending notification is still cancelled. Set only for a
+     *   sandbox (demo) account's reply.
      * @param ctx - Optional service context for callers that already own a transaction.
      * @returns ServiceOutput wrapping the newly inserted message row.
      *
@@ -332,6 +339,7 @@ export class MessageService extends BaseService {
             senderType: MessageSenderTypeEnum;
             body: string;
             userId?: string;
+            suppressRecipientNotification?: boolean;
         },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<SelectMessage>> {
@@ -504,12 +512,16 @@ export class MessageService extends BaseService {
                             ? NotificationRecipientSideEnum.GUEST
                             : NotificationRecipientSideEnum.OWNER;
 
-                        // Upsert schedule for the recipient (they have new unread messages)
-                        await this.notificationScheduleSvc.upsertForMessage(
-                            validatedActor,
-                            { conversationId, recipientSide },
-                            txCtx
-                        );
+                        // Upsert schedule for the recipient (they have new unread
+                        // messages), unless the caller suppressed it (HOS-2184:
+                        // a sandbox account's reply reaches nobody).
+                        if (validated.suppressRecipientNotification !== true) {
+                            await this.notificationScheduleSvc.upsertForMessage(
+                                validatedActor,
+                                { conversationId, recipientSide },
+                                txCtx
+                            );
+                        }
 
                         // Cancel sender's pending notification (they just took action)
                         await this.notificationScheduleSvc.cancelForRecipient(

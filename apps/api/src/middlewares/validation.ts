@@ -58,6 +58,9 @@ export const createValidationMiddleware = (options: ValidationMiddlewareOptions 
                 '/.well-known/openid-configuration',
                 '/.well-known/openid-configuration/api/auth',
                 '/api/auth/.well-known/openid-configuration',
+                // OpenAI domain-verification challenge (ChatGPT directory): fetched
+                // by OpenAI's verifier with its own Accept / User-Agent.
+                '/.well-known/openai-apps-challenge',
                 // OAuth machine endpoints (HOS-2184 T-029). Called server to server
                 // by the AI client's backend, not by a browser: RFC 6749 section 3.2
                 // makes the token endpoint (and RFC 7009 / 7662 the revoke and

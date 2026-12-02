@@ -80,6 +80,7 @@ function writeTool(
         description: 'Probe',
         inputSchema,
         isWrite: true,
+        hints: { destructiveHint: false },
         auditTarget: ({ input }) => ({ type: 'accommodation', id: input.listingId }),
         auditContentLength: ({ input }) => input.text?.length,
         handler
@@ -107,6 +108,7 @@ describe('handleMcpToolCall', () => {
             description: 'Probe',
             inputSchema,
             isWrite: true,
+            hints: { destructiveHint: false },
             auditDetails: ({ input: parsed }) => ({ step: parsed.text ? 'send' : 'preview' }),
             handler: async () => ({ data: { done: true } })
         });
@@ -190,6 +192,7 @@ describe('handleMcpToolCall', () => {
             description: 'Probe',
             inputSchema,
             isWrite: true,
+            hints: { destructiveHint: false },
             reasonMessages: { LISTING_INCOMPLETE: 'Faltan datos obligatorios.' },
             handler: async () => ({
                 error: {
@@ -285,6 +288,7 @@ describe('handleMcpToolCall', () => {
             ...writeTool(async () => ({ data: { done: true } })),
             name: 'probe_read',
             isWrite: false,
+            hints: {},
             emailUnverifiedOperation: 'READ_OWN',
             auditDetails: () => ({ step: 'preview' }),
             auditResultTarget: () => ({ type: 'accommodation', id: 'created' })
@@ -455,6 +459,7 @@ describe('handleMcpToolCall', () => {
             description: 'Probe',
             inputSchema,
             isWrite: true,
+            hints: { destructiveHint: false },
             auditTarget: ({ input: parsed }) => ({ type: 'accommodation', id: parsed.listingId }),
             auditResultTarget: ({ data }) => ({
                 type: 'accommodation',
@@ -488,19 +493,33 @@ describe('buildToolReauthChallenge', () => {
 });
 
 describe('buildToolAnnotations', () => {
-    it('marks a read tool read-only and drops write-only hints', () => {
+    it('marks a read tool read-only, never destructive, and always emits all three hints', () => {
+        expect(buildToolAnnotations({ definition: { title: 'Leer', isWrite: false } })).toEqual({
+            title: 'Leer',
+            readOnlyHint: true,
+            destructiveHint: false,
+            openWorldHint: false
+        });
+    });
+
+    it('keeps a read tool openWorldHint and drops its idempotentHint', () => {
         expect(
             buildToolAnnotations({
                 definition: {
                     title: 'Leer',
                     isWrite: false,
-                    hints: { destructiveHint: true, idempotentHint: true }
+                    hints: { openWorldHint: true, idempotentHint: true }
                 }
             })
-        ).toEqual({ title: 'Leer', readOnlyHint: true, openWorldHint: false });
+        ).toEqual({
+            title: 'Leer',
+            readOnlyHint: true,
+            destructiveHint: false,
+            openWorldHint: true
+        });
     });
 
-    it('marks a write tool with its hints', () => {
+    it('marks a write tool with its declared destructiveHint and all three hints', () => {
         expect(
             buildToolAnnotations({
                 definition: { title: 'Pausar', isWrite: true, hints: { destructiveHint: true } }
@@ -508,8 +527,73 @@ describe('buildToolAnnotations', () => {
         ).toEqual({
             title: 'Pausar',
             readOnlyHint: false,
-            openWorldHint: false,
-            destructiveHint: true
+            destructiveHint: true,
+            openWorldHint: false
         });
+    });
+
+    it('emits destructiveHint false explicitly for a non-destructive write tool', () => {
+        expect(
+            buildToolAnnotations({
+                definition: {
+                    title: 'Crear',
+                    isWrite: true,
+                    hints: { destructiveHint: false, idempotentHint: false, openWorldHint: true }
+                }
+            })
+        ).toEqual({
+            title: 'Crear',
+            readOnlyHint: false,
+            destructiveHint: false,
+            openWorldHint: true,
+            idempotentHint: false
+        });
+    });
+
+    it('fails safe to destructive when a write definition reaches runtime without hints', () => {
+        // Arrange: the type forbids this; a JS caller or a cast could still do it.
+        const definition = {
+            title: 'Escribir',
+            isWrite: true
+        } as unknown as Parameters<typeof buildToolAnnotations>[0]['definition'];
+
+        // Act
+        const annotations = buildToolAnnotations({ definition });
+
+        // Assert
+        expect(annotations.destructiveHint).toBe(true);
+    });
+});
+
+describe('ToolDefinition write-tool typing', () => {
+    it('requires destructiveHint on a write tool and forbids it on a read tool', () => {
+        // Arrange / Act / Assert: compile-time checks, enforced by `pnpm typecheck`.
+        defineTool({
+            name: 'type_probe_write_ok',
+            title: 'Probe',
+            description: 'Probe',
+            inputSchema,
+            isWrite: true,
+            hints: { destructiveHint: false },
+            handler: async () => ({ data: { done: true } })
+        });
+        // @ts-expect-error a write tool must declare hints.destructiveHint
+        defineTool({
+            name: 'type_probe_write_missing',
+            title: 'Probe',
+            description: 'Probe',
+            inputSchema,
+            isWrite: true,
+            handler: async () => ({ data: { done: true } })
+        });
+        defineTool({
+            name: 'type_probe_read_ok',
+            title: 'Probe',
+            description: 'Probe',
+            inputSchema,
+            isWrite: false,
+            handler: async () => ({ data: { done: true } })
+        });
+        expect(true).toBe(true);
     });
 });

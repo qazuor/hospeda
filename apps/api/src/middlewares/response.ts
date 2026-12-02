@@ -68,7 +68,9 @@ const ERROR_CODE_TO_HTTP: Record<ServiceErrorCode, number> = {
     // Provider trade catalog: deleting a group/category still in use (HOS-919)
     [ServiceErrorCode.CATEGORY_IN_USE]: 409,
     // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
-    [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409
+    [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
+    // Sandbox (demo) account refused a write (HOS-2184)
+    [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
 };
 
 /**

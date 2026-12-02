@@ -23,6 +23,10 @@
         },
         {
             "method": "GET",
+            "path": "/.well-known/openai-apps-challenge"
+        },
+        {
+            "method": "GET",
             "path": "/.well-known/openid-configuration"
         },
         {

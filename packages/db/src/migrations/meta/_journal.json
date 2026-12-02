@@ -1835,6 +1835,13 @@
       "when": 1795908097034,
       "tag": "0261_hos2685_direct_email",
       "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1796240704705,
+      "tag": "0262_hos2184_sandbox_account",
+      "breakpoints": true
     }
   ]
 }

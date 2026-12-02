@@ -1833,6 +1833,7 @@ export function createDbMock() {
             pauseVipPromotions: async () => []
         }),
         venues: VENUE_TABLE_COLUMNS,
+        experiences: EXPERIENCE_TABLE_COLUMNS,
         venueReviewModel: new GenericMockModel(),
         rVenueAmenityModel: new GenericMockModel(),
         rVenueFeatureModel: new GenericMockModel(),

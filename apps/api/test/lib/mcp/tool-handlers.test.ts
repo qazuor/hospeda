@@ -199,7 +199,12 @@ describe('registerMcpToolHandlers', () => {
                     title: 'Probe read',
                     description: 'Reads a probe.',
                     inputSchema: buildToolInputJsonSchema({ definition: readTool }),
-                    annotations: { title: 'Probe read', readOnlyHint: true, openWorldHint: false }
+                    annotations: {
+                        title: 'Probe read',
+                        readOnlyHint: true,
+                        destructiveHint: false,
+                        openWorldHint: false
+                    }
                 },
                 expect.objectContaining({
                     name: 'probe_write',
