@@ -32,8 +32,9 @@ const ChargeRecordReadSchema = z.object({
  *   (`send`) to learn its payment id. The notice still carries only kind, id and version: the
  *   charge's state comes, as for a `payment` notice, from a fresh `readCharge` (GUARD:G17), and the
  *   payment row is written once whichever of the two notices arrives first (`uq_payment_provider_fact`).
- *   A record that names no payment yet decodes as `INVALID_NOTICE`: there is no charge to read, and
- *   the `payment` notice (or a later record notice) brings it.
+ *   A record that names no payment yet, or that our account cannot find (404), decodes as
+ *   `INVALID_NOTICE`: there is no charge to read, and the `payment` notice (or a later record
+ *   notice) brings it. Any other read failure propagates, so the delivery is retried.
  *
  * @param args.body - The delivery body
  * @param args.send - The adapter's request function; needed only for charge-record notices
@@ -98,7 +99,16 @@ async function readChargeRecordPaymentId(args: {
         method: 'GET',
         path: `/authorized_payments/${encodeURIComponent(args.recordId)}`
     });
-    const record = await parseResponse(ChargeRecordReadSchema, response, 'read');
+    let record: z.infer<typeof ChargeRecordReadSchema>;
+    try {
+        record = await parseResponse(ChargeRecordReadSchema, response, 'read');
+    } catch (error) {
+        // A record our account cannot find names no charge we could read either: acknowledged,
+        // like any other notice we do not process. The `payment` notice still brings the charge.
+        if (error instanceof PaymentProviderError && error.code === 'NOT_FOUND')
+            throw invalidNotice({ type: `${AUTHORIZED_PAYMENT_NOTICE} for an unknown record` });
+        throw error;
+    }
     const paymentId = record.payment?.id;
     if (paymentId === undefined || paymentId.length === 0)
         throw invalidNotice({ type: `${AUTHORIZED_PAYMENT_NOTICE} without a payment` });

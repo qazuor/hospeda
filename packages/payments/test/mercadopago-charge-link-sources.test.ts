@@ -411,6 +411,21 @@ describe('TEST:HOS2748:1 a subscription_authorized_payment notice names the char
         expect(new Set(notices.map((notice) => JSON.stringify(notice))).size).toBe(1);
     });
 
+    it('a record our account cannot find (404) is not a charge either: INVALID_NOTICE', async () => {
+        // Arrange
+        const { adapter } = adapterFor({});
+        const unknown = JSON.stringify({
+            type: 'subscription_authorized_payment',
+            data: { id: 'unknown-record' }
+        });
+
+        // Act + Assert
+        await expect(adapter.decodeNotice({ headers: {}, body: unknown })).rejects.toMatchObject({
+            code: 'INVALID_NOTICE',
+            capability: 'notify'
+        });
+    });
+
     it.each([
         ['no payment', chargeRecord({ payment: undefined })],
         ['a null payment', chargeRecord({ payment: null })],
