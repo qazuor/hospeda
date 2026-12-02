@@ -56,10 +56,12 @@ import { isUserSoftDeleted } from './auth-deleted-user-guard';
 import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
+import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
 import { captureSignupCompleted, resolveSignInVisitor } from './auth-signup-analytics';
 import { grantBaselineUserRole } from './auth-signup-baseline-role';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
 import { AUTH_BASE_PATH } from './mcp-well-known';
+import { readSandboxAccountFlag } from './sandbox-account';
 import { resolveSessionAuthMethod } from './session-auth-method';
 import { resolveVerificationUrl } from './verification-callback';
 
@@ -624,6 +626,13 @@ function buildAuth() {
              * @see apps/mobile/docs/auth-spike.md — SPEC-243 T-003 auth spike doc
              */
             expo(),
+            /**
+             * HOS-2184: a sandbox (demo) session cannot change the account
+             * through Better Auth even if the HTTP guard saw a guest (the auth
+             * middleware swallows a `getSession` failure). See
+             * `./auth-sandbox-guard.ts`.
+             */
+            createSandboxAccountAuthGuard({ readSandboxFlag: readSandboxAccountFlag }),
             /**
              * HOS-2184: `jwt`, `oauthProvider` and `cimd`, only when
              * HOSPEDA_MCP_ENABLED is on. See `./auth-mcp-oauth.ts`.

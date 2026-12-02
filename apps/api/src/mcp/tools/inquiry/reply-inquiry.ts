@@ -51,6 +51,7 @@ import {
 } from '@repo/schemas';
 import { type Actor, entityNotFoundError } from '@repo/service-core';
 import { z } from 'zod';
+import { isSandboxActor, readSandboxAccountFlag } from '../../../lib/sandbox-account';
 import { SYSTEM_ACTOR } from '../../../routes/conversations/protected/owner/system-actor';
 import { apiLogger } from '../../../utils/logger';
 import { defineTool, type ToolHandlerResult } from '../tool-definition';
@@ -165,6 +166,42 @@ function notFound(): ToolHandlerResult<never> {
     return { error: { code: error.code, message: error.message } };
 }
 
+/**
+ * Whether the conversation's guest is itself a sandbox (demo) account
+ * (HOS-2184). An anonymous guest, a regular account, a missing user row or an
+ * unreadable flag all answer `false`, so the sandbox owner is refused: it
+ * fails closed.
+ */
+async function isSandboxGuest({
+    conversation
+}: {
+    readonly conversation: { readonly id: string; readonly userId: string | null };
+}): Promise<boolean> {
+    if (!conversation.userId) return false;
+    try {
+        return await readSandboxAccountFlag({ userId: conversation.userId });
+    } catch (error) {
+        apiLogger.warn(
+            {
+                conversationId: conversation.id,
+                error: error instanceof Error ? error.message : String(error)
+            },
+            'reply_inquiry could not read the guest sandbox flag; refusing the sandbox owner'
+        );
+        return false;
+    }
+}
+
+/** A sandbox owner replying to a guest who is not a sandbox account. Nothing was sent. */
+function sandboxGuestRefusal(): ToolHandlerResult<never> {
+    return {
+        error: {
+            code: ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY,
+            message: 'Sandbox account: replies are limited to sandbox guests'
+        }
+    };
+}
+
 /** The error answered when the token store cannot be used. Nothing was sent. */
 function storeUnavailable(): ToolHandlerResult<never> {
     return {
@@ -238,6 +275,12 @@ export const replyInquiryTool = defineTool({
             return notFound();
         }
         const conversation = owned.data;
+        // HOS-2184: a sandbox (demo) owner may only talk to a sandbox guest.
+        // The reply would otherwise be visible to a real guest in their inbox
+        // even with the email suppressed. Checked on both steps.
+        if (isSandboxActor({ actor }) && !(await isSandboxGuest({ conversation }))) {
+            return sandboxGuestRefusal();
+        }
         const binding = { userId: actor.id, clientId, conversationId: conversation.id, text };
 
         if (confirmationToken === undefined) {
@@ -300,11 +343,14 @@ export const replyInquiryTool = defineTool({
         }
 
         // Moderation runs again inside `createMessage` (authoritative).
+        // HOS-2184: a sandbox (demo) account's reply is stored so the reviewer
+        // sees it in the thread, but the guest is never notified.
         const created = await getInquiryMessageService().createMessage(SYSTEM_ACTOR, {
             conversationId: conversation.id,
             senderType: MessageSenderTypeEnum.OWNER,
             body: text,
-            userId: actor.id
+            userId: actor.id,
+            ...(isSandboxActor({ actor }) ? { suppressRecipientNotification: true } : {})
         });
         if (created.error) {
             return { error: created.error };

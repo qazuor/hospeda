@@ -14,6 +14,7 @@ import { rateLimitMiddleware } from '../middlewares/rate-limit';
 import { requestContextMiddleware } from '../middlewares/request-context';
 import { createErrorHandler, responseFormattingMiddleware } from '../middlewares/response';
 import { responseValidatorMiddleware } from '../middlewares/response-validator';
+import { sandboxAccountGuard } from '../middlewares/sandbox-account-guard';
 import { originVerificationMiddleware, securityHeadersMiddleware } from '../middlewares/security';
 import { sentryMiddleware } from '../middlewares/sentry';
 import { trafficClassMiddleware } from '../middlewares/traffic-class';
@@ -160,8 +161,12 @@ export function createApp() {
         app.use(wrapMiddleware(lazyMockAuthMiddleware));
     }
 
-    // Authentication and authorization
-    app.use(wrapMiddleware(authMiddleware())).use(wrapMiddleware(actorMiddleware()));
+    // Authentication and authorization. The sandbox guard (HOS-2184) runs right
+    // after the actor exists: account state is step 2 of the error contract,
+    // before any route permission, input shape or existence check.
+    app.use(wrapMiddleware(authMiddleware()))
+        .use(wrapMiddleware(actorMiddleware()))
+        .use(wrapMiddleware(sandboxAccountGuard()));
 
     app.notFound(notFound);
 

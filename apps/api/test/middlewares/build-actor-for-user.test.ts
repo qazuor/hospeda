@@ -11,8 +11,14 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/service-core')>();
     return { ...actual, getUserRoles: vi.fn() };
 });
+vi.mock('../../src/lib/sandbox-account', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../src/lib/sandbox-account')>()),
+    resolveSandboxAccountFlag: vi.fn()
+}));
 
 import { getUserRoles } from '@repo/service-core';
+import { HTTPException } from 'hono/http-exception';
+import { resolveSandboxAccountFlag } from '../../src/lib/sandbox-account';
 import { buildActorForUser } from '../../src/middlewares/actor';
 import { getPermissionsForRoles } from '../../src/utils/role-permissions-cache';
 import { getUserPermissionsWithEffect } from '../../src/utils/user-permissions-cache';
@@ -20,6 +26,7 @@ import { getUserPermissionsWithEffect } from '../../src/utils/user-permissions-c
 const mockGetUserRoles = vi.mocked(getUserRoles);
 const mockGetPermissionsForRoles = vi.mocked(getPermissionsForRoles);
 const mockGetUserPermissionsWithEffect = vi.mocked(getUserPermissionsWithEffect);
+const mockResolveSandboxAccountFlag = vi.mocked(resolveSandboxAccountFlag);
 
 const USER_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 
@@ -32,6 +39,7 @@ describe('buildActorForUser', () => {
             grants: [PermissionEnum.USER_UPDATE_PROFILE],
             denies: []
         });
+        mockResolveSandboxAccountFlag.mockResolvedValue(false);
     });
 
     it('builds an actor with roles, effective permissions and profile fields', async () => {
@@ -100,6 +108,39 @@ describe('buildActorForUser', () => {
         // Assert
         expect(actor.roles).toEqual([RoleEnum.GUEST]);
         expect(mockGetUserRoles).not.toHaveBeenCalled();
+    });
+
+    it('HOS-2184: carries isSandboxAccount read from the user row, never from the session user', async () => {
+        // Arrange: the session user claims NOT to be a sandbox; the row says it is.
+        mockResolveSandboxAccountFlag.mockResolvedValue(true);
+        const user = { id: USER_ID, isSandboxAccount: false } as const;
+
+        // Act
+        const actor = await buildActorForUser({ user });
+
+        // Assert
+        expect(actor.isSandboxAccount).toBe(true);
+        expect(mockResolveSandboxAccountFlag).toHaveBeenCalledWith({ userId: USER_ID });
+    });
+
+    it('HOS-2184: a regular account carries isSandboxAccount false', async () => {
+        // Act
+        const actor = await buildActorForUser({ user: { id: USER_ID } });
+
+        // Assert
+        expect(actor.isSandboxAccount).toBe(false);
+    });
+
+    it('HOS-2184: fails closed with a 503 when the sandbox flag cannot be read', async () => {
+        // Arrange
+        mockResolveSandboxAccountFlag.mockRejectedValue(
+            new HTTPException(503, { message: 'Service temporarily unavailable' })
+        );
+
+        // Act + Assert
+        await expect(buildActorForUser({ user: { id: USER_ID } })).rejects.toMatchObject({
+            status: 503
+        });
     });
 
     it('throws a 503 when the user holds no roles', async () => {

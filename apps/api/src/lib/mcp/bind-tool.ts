@@ -17,6 +17,10 @@
  *    server answers `tools/call` itself instead of through
  *    `McpServer.registerTool`, whose built-in English validation error
  *    bypassed both this message and the audit;
+ * 3b. runs the sandbox (demo) account gate (`sandbox-tool-gate.ts`,
+ *    HOS-2184): a sandbox caller's write tool outside its allowlist is
+ *    answered with `SANDBOX_ACCOUNT_READ_ONLY`, audited, and never run,
+ *    even when its input is malformed (account state before input shape);
  * 4. on a well-formed call, runs the `ai_assistant_access` plan gate
  *    (`ai-assistant-gate.ts`, T-040, MCP channel only): a refused or
  *    undecidable call is answered with its failure, audited, and never run;
@@ -55,6 +59,7 @@ import { apiLogger } from '../../utils/logger';
 import { checkAiAssistantGate } from './ai-assistant-gate';
 import { getMcpCaller, type McpCaller, type McpCallerSource } from './caller';
 import { recordMcpToolCall } from './record-tool-call';
+import { checkSandboxToolGate } from './sandbox-tool-gate';
 import { consumeMcpToolCall } from './tool-rate-limit';
 
 /** `_meta` key ChatGPT reads to start the OAuth linking UI. */
@@ -338,15 +343,22 @@ export async function handleMcpToolCall<TSchema extends z.ZodObject, TData>({
         const locale = await resolveRecipientLocale({ userId: actor.id });
 
         const parsed = parseToolInput({ definition, input: rawInput, locale });
+        // The sandbox gate (HOS-2184) is account state, step 2 of the error
+        // contract: it wins over a malformed input (step 4). The input is still
+        // parsed so a refused well-formed call is audited with its target.
+        const sandboxFailure = checkSandboxToolGate({ definition, actor });
         // The plan gate (T-040) runs on a well-formed call only, so a malformed
         // one answers VALIDATION_ERROR first (error contract: input shape before
         // business rules). A refused call never reaches the handler and is
         // audited like any other refusal, with its validated target.
-        const gateFailure = parsed.ok
-            ? await checkAiAssistantGate({ definition, userId: actor.id, locale })
-            : undefined;
+        const gateFailure =
+            parsed.ok && !sandboxFailure
+                ? await checkAiAssistantGate({ definition, userId: actor.id, locale })
+                : undefined;
         let outcome: ToolRunOutcome<TData>;
-        if (!parsed.ok) {
+        if (sandboxFailure) {
+            outcome = { ok: false, failure: sandboxFailure };
+        } else if (!parsed.ok) {
             outcome = parsed;
         } else if (gateFailure) {
             outcome = { ok: false, failure: gateFailure };
