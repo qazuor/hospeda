@@ -349,7 +349,7 @@ Twenty-two tools. `readOnlyHint` is derived from `isWrite`, so the two cannot di
 | `get_inquiry` | read | read-only | Never marks the inquiry read. |
 | `update_listing_basic` | write | idempotent, **destructive** (overwrites stored values) | Accommodation, venue, experience. |
 | `update_listing_amenities` | write | idempotent, **destructive** (a removal drops items) | Adds or removes the items of ONE category; the rest of the set is untouched. No confirmation token. |
-| `set_listing_publication` | write | **destructive**, not idempotent | `pause` or `resume`. |
+| `set_listing_publication` | write | open-world (the listing appears on or leaves the public site), **destructive**, not idempotent | `pause` or `resume`. |
 | `create_listing` | write | open-world, not destructive, not idempotent | Creates a DRAFT, two-step, see below. |
 | `reply_inquiry` | write | open-world, not destructive, not idempotent | Two-step, see below. |
 | `search_providers` | read | read-only | The host's provider directory, the same rows as the portal. Filters: `query`, `category` (catalog slug), `destinationId`, paging. Provider texts are untrusted text. |
