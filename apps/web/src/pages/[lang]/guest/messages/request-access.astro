@@ -11,6 +11,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
+import { getApiUrl } from '@/lib/env';
 
 export const prerender = false;
 
@@ -19,6 +20,10 @@ const { t } = createTranslations(locale);
 
 const pageTitle = t('conversations.form.requestAccessTitle');
 const pageDescription = t('conversations.form.requestAccessBody');
+
+// HOS-2769: the API lives on its own origin. A relative `/api/v1/...` fetch hit
+// the web host, which answers 301, so no access link was ever sent.
+const requestAccessEndpoint = `${getApiUrl()}/api/v1/public/conversations/request-access`;
 ---
 
 <BaseLayout locale={locale} title={pageTitle} description={pageDescription}>
@@ -30,6 +35,7 @@ const pageDescription = t('conversations.form.requestAccessBody');
             <form
                 class="request-access__form"
                 id="request-access-form"
+                data-endpoint={requestAccessEndpoint}
                 novalidate
             >
                 <div class="request-access__field">
@@ -74,7 +80,8 @@ const pageDescription = t('conversations.form.requestAccessBody');
   which made its content differ per render — so its CSP hash could not be
   pre-computed into the soft-nav union, and it was blocked whenever the page
   was reached by <ClientRouter /> navigation. The copy now travels in
-  `data-sent-message`, the script is static, and the build hashes it. It stays
+  `data-sent-message` (and the API endpoint in the form's `data-endpoint`,
+  HOS-2769), the script is static, and the build hashes it. It stays
   an IIFE: an inline classic script re-runs on every soft visit, and a
   top-level `const` would throw "already declared" on the second one.
 */}
@@ -100,7 +107,7 @@ const pageDescription = t('conversations.form.requestAccessBody');
                 }
 
                 try {
-                    await fetch('/api/v1/public/conversations/request-access', {
+                    await fetch(form.dataset.endpoint ?? '', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ email })
