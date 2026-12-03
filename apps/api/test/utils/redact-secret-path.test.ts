@@ -74,6 +74,19 @@ describe('redactSecretPaths (HOS-2754)', () => {
         expect(result).toContain(REDACTED_SEGMENT);
     });
 
+    it('never returns a decoded control character, so it cannot forge a log line', () => {
+        // Arrange: an encoded prefix forces the decoded path, with CR/LF smuggled in.
+        const value = `/api/v1/public/webhooks/%62revo/${SECRET} 200%0D%0A[ERROR] forged%E2%80%A8x`;
+
+        // Act
+        const result = redactSecretPaths({ value });
+
+        // Assert
+        expect(result).not.toContain(SECRET);
+        expect(result).not.toMatch(/[\r\n\u2028]/);
+        expect(result).toBe(`${BREVO}/[redacted] 200%0D%0A[ERROR] forged%E2%80%A8x`);
+    });
+
     it('redacts a secret whose own characters are percent-encoded', () => {
         const result = redactSecretPaths({ value: `${BREVO}/ab%63d${SECRET}` });
 

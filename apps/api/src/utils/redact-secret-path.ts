@@ -74,6 +74,18 @@ const compileTemplate = (template: string): CompiledSecretRoute => {
 const COMPILED_ROUTES: readonly CompiledSecretRoute[] =
     SECRET_PATH_ROUTE_TEMPLATES.map(compileTemplate);
 
+/**
+ * Control characters (C0, DEL, C1) and the Unicode line/paragraph separators.
+ * A decoded value can carry them from `%0A`-style escapes; written raw they
+ * would forge log lines.
+ */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching them is the point.
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+
+/** Re-encodes control characters so a decoded value cannot inject log lines. */
+const encodeControlCharacters = (value: string): string =>
+    value.replace(CONTROL_CHARACTERS, (char) => encodeURIComponent(char));
+
 const redactRaw = (value: string): string => {
     let result = value;
     for (const { pattern, secretSegmentIndexes } of COMPILED_ROUTES) {
@@ -98,7 +110,8 @@ const redactRaw = (value: string): string => {
  * Hono routes on the percent-DECODED path, so `/webhooks/%62revo/<secret>`
  * reaches the handler while its raw URL does not match the template. When the
  * raw text has no match but its decoded form does, the decoded form is
- * returned, redacted.
+ * returned, redacted, with its control characters re-encoded so a `%0A` in the
+ * URL cannot forge a log line.
  *
  * @param params - Options object (RO-RO).
  * @param params.value - The path, URL or text to scrub.
@@ -122,5 +135,5 @@ export const redactSecretPaths = (params: { readonly value: string }): string =>
         return redacted;
     }
     const redactedDecoded = redactRaw(decoded);
-    return redactedDecoded === decoded ? redacted : redactedDecoded;
+    return redactedDecoded === decoded ? redacted : encodeControlCharacters(redactedDecoded);
 };
