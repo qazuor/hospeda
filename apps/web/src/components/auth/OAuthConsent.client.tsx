@@ -23,7 +23,9 @@
  *
  * Client metadata is registered by third parties (CIMD documents and dynamic
  * registration), so it is untrusted: names render as React text only, and the
- * website and logo are used only when they are `https:` URLs.
+ * website and logo are used only when they are `https:` URLs. A logo that
+ * fails to load (its host is not in the CSP `img-src` allowlist of
+ * `lib/middleware-helpers.ts`) is hidden instead of rendering broken.
  */
 
 import { ExternalLinkIcon, ShieldAlertIcon, ShieldIcon } from '@repo/icons';
@@ -112,6 +114,9 @@ export function OAuthConsent({ locale }: OAuthConsentProps) {
     const [request, setRequest] = useState<ConsentRequest | null>(null);
     const [account, setAccount] = useState<AccountView | null>(null);
     const [switching, setSwitching] = useState(false);
+    // A logo whose host is outside the CSP img-src allowlist (or that is just
+    // gone) fires `error`; hide it rather than render a broken image.
+    const [logoFailed, setLogoFailed] = useState(false);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount; `locale` never changes for a mounted island.
     useEffect(() => {
@@ -321,7 +326,7 @@ export function OAuthConsent({ locale }: OAuthConsentProps) {
                         weight="duotone"
                     />
                 </span>
-                {logoUrl && (
+                {logoUrl && !logoFailed && (
                     <img
                         className={styles.logo}
                         src={logoUrl}
@@ -330,6 +335,7 @@ export function OAuthConsent({ locale }: OAuthConsentProps) {
                         height={48}
                         referrerPolicy="no-referrer"
                         loading="lazy"
+                        onError={() => setLogoFailed(true)}
                     />
                 )}
                 <h1

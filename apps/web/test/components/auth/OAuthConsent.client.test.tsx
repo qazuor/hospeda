@@ -160,6 +160,25 @@ describe('OAuthConsent', () => {
         expect(container.querySelector('img')).toBeNull();
     });
 
+    it('hides a logo that fails to load instead of showing a broken image', async () => {
+        // Arrange: a host outside the CSP img-src allowlist makes the browser
+        // fire `error` on the image (HOS-2184: ChatGPT's logo was blocked).
+        fetchMock.mockResolvedValue(
+            clientResponse({ client_name: 'Unknown', logo_uri: 'https://logos.example/x.png' })
+        );
+        const { container } = render(<OAuthConsent locale="es" />);
+        await screen.findByRole('heading', { level: 1 });
+        const logo = container.querySelector('img');
+        expect(logo).not.toBeNull();
+
+        // Act
+        fireEvent.error(logo as HTMLImageElement);
+
+        // Assert
+        expect(container.querySelector('img')).toBeNull();
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Unknown');
+    });
+
     it('allow posts accept=true with the signed query and follows the returned URL', async () => {
         // Arrange
         fetchMock
