@@ -28,6 +28,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { CONVERSATION_EMAIL_KEYS } from '../../utils/email-attribution';
 import { env } from '../../utils/env.js';
 import type { CronJobContext } from '../types.js';
+import { buildConversationEmailUrl } from './conversation-email-urls.js';
 
 /** Maximum number of recent message excerpts included in the email body. */
 const MAX_MESSAGE_EXCERPTS = 3;
@@ -137,13 +138,23 @@ export async function resolveNotification(
             const user = await userModel.findById(conversation.userId);
             recipientEmail = user?.email ?? null;
             guestIdentity = user?.displayName ?? user?.email ?? 'Invitado';
-            ctaUrl = `${env.HOSPEDA_SITE_URL}/es/mensajes/${schedule.conversationId}`;
+            ctaUrl = buildConversationEmailUrl({
+                siteUrl: env.HOSPEDA_SITE_URL,
+                locale: conversation.locale,
+                audience: 'registered-guest',
+                conversationId: schedule.conversationId
+            }).url;
         } else if (conversation.anonymousEmail) {
             // Anonymous guest
             isAnonymous = true;
             recipientEmail = conversation.anonymousEmail;
             guestIdentity = conversation.anonymousName ?? conversation.anonymousEmail;
-            ctaUrl = `${env.HOSPEDA_SITE_URL}/guest/messages/${schedule.conversationId}`;
+            ctaUrl = buildConversationEmailUrl({
+                siteUrl: env.HOSPEDA_SITE_URL,
+                locale: conversation.locale,
+                audience: 'anonymous-guest',
+                conversationId: schedule.conversationId
+            }).url;
         } else {
             logger.warn('Anonymous guest has no email — skipping schedule', { scheduleId });
             return null;
@@ -161,7 +172,12 @@ export async function resolveNotification(
         const owner = await userModel.findById(ownerId);
         recipientEmail = owner?.email ?? null;
         guestIdentity = conversation.anonymousName ?? conversation.anonymousEmail ?? 'Huésped';
-        ctaUrl = `${env.HOSPEDA_SITE_URL}/es/mensajes/${schedule.conversationId}`;
+        ctaUrl = buildConversationEmailUrl({
+            siteUrl: env.HOSPEDA_SITE_URL,
+            locale: conversation.locale,
+            audience: 'owner',
+            conversationId: schedule.conversationId
+        }).url;
     }
 
     if (!recipientEmail) {

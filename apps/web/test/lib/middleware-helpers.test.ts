@@ -610,6 +610,15 @@ describe('buildCspHeader', () => {
         expect(imgSrc).toContain('https://img.youtube.com');
     });
 
+    // HOS-2184: the OAuth consent page renders the AI assistant's own
+    // `logo_uri` as a plain <img>. ChatGPT serves it from
+    // persistent.oaistatic.com; without the host the logo shows broken.
+    it('should allowlist the ChatGPT client-logo host in img-src (HOS-2184)', () => {
+        const header = buildCspHeader({ ...NO_HASHES });
+        const imgSrc = header.split('; ').find((d) => d.startsWith('img-src ')) ?? '';
+        expect(imgSrc.split(' ')).toContain('https://persistent.oaistatic.com');
+    });
+
     it('should use exact cloudinary hostname, not a wildcard', () => {
         const header = buildCspHeader({ ...NO_HASHES });
         expect(header).not.toContain('https://*.cloudinary.com');

@@ -170,7 +170,7 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         domain: 'conversation',
         audience: 'user',
         scenarios: newMessageScenarios(
-            `${SAMPLE_SITE_URL}/es/mensajes/00000000-0000-4000-8000-0000000000c1`
+            `${SAMPLE_SITE_URL}/es/mi-cuenta/consultas-propietario/00000000-0000-4000-8000-0000000000c1/`
         ),
         render: ({ scenario }) => ({
             subject: buildConversationNewMessageSubject({
@@ -186,7 +186,7 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         name: 'Nuevo mensaje (huésped anónimo)',
         domain: 'conversation',
         audience: 'user',
-        scenarios: newMessageScenarios(`${SAMPLE_SITE_URL}/guest/messages/token-de-ejemplo-789`),
+        scenarios: newMessageScenarios(`${SAMPLE_SITE_URL}/es/guest/messages/request-access/`),
         render: ({ scenario }) => ({
             subject: buildConversationNewMessageSubject({
                 accommodationName: scenario.accommodationName

@@ -32,11 +32,13 @@ export interface ConversationNewMessageAnonProps {
      */
     messages: AnonMessageExcerpt[];
     /**
-     * Token-based URL for accessing the conversation.
-     * Format: /guest/messages/[token]
+     * Absolute URL the main button opens. The cron cannot link to the token
+     * thread (the raw token is never persisted), so it sends the guest to
+     * `/{lang}/guest/messages/request-access/` to get a fresh magic link
+     * (HOS-2769). Its origin is also the base of the sign-up link.
      */
     ctaUrl: string;
-    /** Email locale — does not alter copy but included for caller parity */
+    /** Email locale. Copy stays Spanish; the locale only selects the sign-up page. */
     locale: 'es' | 'en' | 'pt';
 }
 
@@ -55,8 +57,10 @@ export function ConversationNewMessageAnon({
     accommodationName,
     guestIdentity,
     messages,
-    ctaUrl
+    ctaUrl,
+    locale
 }: ConversationNewMessageAnonProps) {
+    const signupUrl = `${new URL(ctaUrl).origin}/${locale}/auth/signup/`;
     const visibleMessages = messages.slice(0, MAX_EXCERPTS).map((m) => ({
         ...m,
         excerpt:
@@ -97,7 +101,7 @@ export function ConversationNewMessageAnon({
                     solo lugar, sin necesidad de enlaces de acceso temporales.
                 </Text>
                 <Button
-                    href={`${ctaUrl.split('/guest/')[0]}/es/registro`}
+                    href={signupUrl}
                     variant="secondary"
                 >
                     Crear cuenta gratis
@@ -105,7 +109,8 @@ export function ConversationNewMessageAnon({
             </Callout>
 
             <Text style={styles.footerNote}>
-                Tu enlace de acceso es personal. No lo compartas con nadie.
+                Para ver la conversación te vamos a pedir tu email y te enviaremos un enlace de
+                acceso personal.
             </Text>
         </EmailLayout>
     );
