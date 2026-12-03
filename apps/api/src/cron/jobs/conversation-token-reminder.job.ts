@@ -95,6 +95,7 @@ import { sendAppEmail } from '../../utils/email-sender.js';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
 import type { CronJobContext, CronJobDefinition } from '../types.js';
+import { buildConversationEmailUrl } from './conversation-email-urls.js';
 import { resolveTokenContext } from './conversation-token-reminder.resolve.js';
 
 // ---------------------------------------------------------------------------
@@ -375,7 +376,12 @@ export const conversationTokenReminderJob: CronJobDefinition = {
                         }
 
                         const { recipientEmail, accommodationName, locale } = resolved;
-                        const renewUrl = `${env.HOSPEDA_SITE_URL}/guest/messages/${token.conversationId}`;
+                        const renewUrl = buildConversationEmailUrl({
+                            siteUrl: env.HOSPEDA_SITE_URL,
+                            locale,
+                            audience: 'anonymous-guest',
+                            conversationId: token.conversationId
+                        }).url;
                         const expiryDate = token.expiresAt.toLocaleDateString('es-AR', {
                             year: 'numeric',
                             month: 'long',
