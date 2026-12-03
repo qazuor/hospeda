@@ -68,7 +68,8 @@ describe('ACCOUNT_NAV_GROUPS (config shape)', () => {
         expect(venues?.items.map((item) => [item.id, item.href])).toEqual([
             ['venueDashboard', 'mi-cuenta/tablero-locales'],
             ['venue-listings', 'mi-cuenta/comercio?vertical=venue'],
-            ['venuePromotions', 'mi-cuenta/promociones']
+            // HOS-2770: the venue's own promos, never the accommodation promos page.
+            ['venuePromotions', 'mi-cuenta/comercio/promociones']
         ]);
         expect(experiences?.items.map((item) => [item.id, item.href])).toEqual([
             ['experienceDashboard', 'mi-cuenta/tablero-experiencias'],

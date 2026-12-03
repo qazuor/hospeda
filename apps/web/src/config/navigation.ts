@@ -47,7 +47,7 @@ import type { PermissionEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { PUBLISHER_ACCESS } from '@/lib/account/publisher-access';
 import { OWNER_LIST_LABEL_KEYS, ownerListPath } from '@/lib/listing/owner-list-vertical';
-import { AI_ASSISTANTS_PATH } from '@/lib/routes';
+import { AI_ASSISTANTS_PATH, VENUE_PROMOTIONS_ENTRY_PATH } from '@/lib/routes';
 
 /**
  * The three surfaces that can render a subset of the account navigation:
@@ -343,16 +343,17 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 tourTarget: 'comercio-listings-venue'
             },
             {
-                // Same page as the host group's `promotions` (one `/mi-cuenta/promociones/`
-                // for both verticals). Both entries share the section key, so on
-                // that page every group that lists it is highlighted and opened.
+                // HOS-2770: NOT the host group's `/mi-cuenta/promociones/` — that page
+                // holds the accommodation promos and showed a paying venue owner the
+                // accommodation plans upsell. Venue promos live in each venue's editor;
+                // the entry route redirects there (or to the venue list).
                 id: 'venuePromotions',
                 requiredAllOf: [
                     PUBLISHER_ACCESS.venue.requiredPermissions,
                     PUBLISHER_ACCESS.promotions.requiredPermissions
                 ],
                 i18nKey: 'account.nav.promotions',
-                href: 'mi-cuenta/promociones',
+                href: VENUE_PROMOTIONS_ENTRY_PATH,
                 icon: MegaphoneIcon,
                 surfaces: FULL_SURFACES
             }
