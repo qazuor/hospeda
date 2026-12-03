@@ -22,7 +22,7 @@ describe('ConversationNewMessageAnon', () => {
             },
             { excerpt: 'También me interesa saber si tienen estacionamiento.', timestamp: '9:05' }
         ],
-        ctaUrl: 'https://hospeda.com.ar/guest/messages/token-xyz789',
+        ctaUrl: 'https://hospeda.com.ar/es/guest/messages/request-access/',
         locale: 'es'
     };
 
@@ -34,12 +34,24 @@ describe('ConversationNewMessageAnon', () => {
         expect(render).not.toThrow();
     });
 
-    it('should include the token-based CTA URL', () => {
+    it('should include the CTA URL', () => {
         // Arrange & Act
         const html = renderToStaticMarkup(ConversationNewMessageAnon(validProps));
 
         // Assert
-        expect(html).toContain('https://hospeda.com.ar/guest/messages/token-xyz789');
+        expect(html).toContain('https://hospeda.com.ar/es/guest/messages/request-access/');
+    });
+
+    it('links sign-up to the existing auth page in the email locale (HOS-2769)', () => {
+        // Arrange
+        const props = { ...validProps, locale: 'pt' as const };
+
+        // Act
+        const html = renderToStaticMarkup(ConversationNewMessageAnon(props));
+
+        // Assert
+        expect(html).toContain('https://hospeda.com.ar/pt/auth/signup/');
+        expect(html).not.toContain('/registro');
     });
 
     it('should include accommodation name and sender identity', () => {
