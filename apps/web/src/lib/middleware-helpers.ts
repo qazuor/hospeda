@@ -980,6 +980,16 @@ export function buildCspHeader({
     // round-trip would give one), so only YouTube's poster host is added here.
     const videoPosterImgHosts = 'https://img.youtube.com';
 
+    // HOS-2184: logo hosts of the AI assistants that connect over OAuth. The
+    // consent page (`OAuthConsent.client.tsx`) renders the client's own
+    // `logo_uri` as a plain `<img>`, never fetched server-side, so like the
+    // hosts above it stays out of `ALLOWED_REMOTE_HOSTS`. Only hosts confirmed
+    // from a client's published metadata are listed:
+    //   - persistent.oaistatic.com → ChatGPT (`https://chatgpt.com/oauth/client.json`)
+    // Any other client's logo is blocked here, and the consent page hides an
+    // image that fails to load, so it never renders broken.
+    const assistantClientLogoHosts = 'https://persistent.oaistatic.com';
+
     // HOS-2119: Umami is served from its own first-party subdomain (not a relay
     // path), so `'self'` does not cover it. The browser loads `<origin>/app.js`
     // (script-src) and the tracker POSTs to `<origin>/api/v` (connect-src). The
@@ -1043,7 +1053,7 @@ export function buildCspHeader({
         // directive and must not depend on what `style-src` allows.
         "style-src-attr 'unsafe-inline'",
         "font-src 'self' https://fonts.gstatic.com",
-        `img-src 'self' data: blob: ${remoteImgHosts} ${oauthAvatarHosts} ${videoPosterImgHosts} https://cdn.simpleicons.org https://*.tile.openstreetmap.org https://*.openstreetmap.org${validApiUrl ? ` ${new URL(validApiUrl).origin}` : ''}`,
+        `img-src 'self' data: blob: ${remoteImgHosts} ${oauthAvatarHosts} ${videoPosterImgHosts} ${assistantClientLogoHosts} https://cdn.simpleicons.org https://*.tile.openstreetmap.org https://*.openstreetmap.org${validApiUrl ? ` ${new URL(validApiUrl).origin}` : ''}`,
         `connect-src 'self'${validApiUrl ? ` ${validApiUrl}` : ''}${sentryConnectSrc} https://*.tile.openstreetmap.org https://cloudflareinsights.com${umamiSource}`,
         "worker-src 'self' blob:",
         'child-src blob:',
