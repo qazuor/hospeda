@@ -65,6 +65,7 @@ const EXPECTED_ALLOWLIST: readonly string[] = [
     'POST /api/auth/sign-out',
     'POST /api/v1/public/auth/signout',
     'POST /api/auth/oauth2/consent',
+    'POST /api/auth/oauth2/authorize',
     'POST /api/auth/oauth2/token',
     'POST /api/auth/oauth2/register',
     'POST /api/auth/oauth2/revoke',

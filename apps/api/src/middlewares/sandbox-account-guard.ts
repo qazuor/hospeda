@@ -111,6 +111,11 @@ export const SANDBOX_WRITE_ALLOWLIST: readonly SandboxWriteAllowlistEntry[] = [
     },
     {
         method: 'POST',
+        path: '/api/auth/oauth2/authorize',
+        why: 'Better Auth resumes the authorization INTERNALLY after an accepted consent, calling its authorize endpoint with the consent POST still attached, so the Better Auth hook sees this method and path. Mints the OAuth code for the own account only.'
+    },
+    {
+        method: 'POST',
         path: '/api/auth/oauth2/token',
         why: 'OAuth code exchange and refresh. Normally sent by the assistant backend without a cookie.'
     },
