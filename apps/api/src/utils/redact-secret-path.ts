@@ -37,7 +37,8 @@ export const SECRET_PATH_ROUTE_TEMPLATES: readonly string[] = [
  * A parameter segment ends at the next path separator, query, fragment, or any
  * character that cannot appear unencoded in a URL path (whitespace, quotes,
  * angle brackets). That keeps a match inside one path segment even when the
- * path is embedded in a longer log message.
+ * path is embedded in a longer log message. `:` is legal inside a segment, so a
+ * colon glued to the secret is redacted with it: over-redacting beats leaking.
  */
 const PARAM_SEGMENT_PATTERN = '[^/?#\\s"\'`<>]+';
 
@@ -45,10 +46,16 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 
 interface CompiledSecretRoute {
     readonly pattern: RegExp;
-    /** Index (in the `/`-split match) of every segment to redact. */
+    /** Index (in the template's `/`-split segments) of every segment to redact. */
     readonly secretSegmentIndexes: readonly number[];
 }
 
+/**
+ * Compiles a template into a case-insensitive pattern that tolerates repeated
+ * slashes between segments. Neither form routes to the handler, but a request
+ * sent with them (a typo in the provider's dashboard, say) still carries the
+ * secret into the access log, so it is redacted too.
+ */
 const compileTemplate = (template: string): CompiledSecretRoute => {
     const segments = template.split('/');
     const secretSegmentIndexes: number[] = [];
@@ -60,18 +67,38 @@ const compileTemplate = (template: string): CompiledSecretRoute => {
             }
             return escapeRegExp(segment);
         })
-        .join('/');
-    return { pattern: new RegExp(source, 'g'), secretSegmentIndexes };
+        .join('/+');
+    return { pattern: new RegExp(source, 'gi'), secretSegmentIndexes };
 };
 
 const COMPILED_ROUTES: readonly CompiledSecretRoute[] =
     SECRET_PATH_ROUTE_TEMPLATES.map(compileTemplate);
+
+const redactRaw = (value: string): string => {
+    let result = value;
+    for (const { pattern, secretSegmentIndexes } of COMPILED_ROUTES) {
+        result = result.replace(pattern, (match) => {
+            // Splitting on the separators (kept) puts template segment `i` at `2 * i`.
+            const tokens = match.split(/(\/+)/);
+            for (const index of secretSegmentIndexes) {
+                tokens[2 * index] = REDACTED_SEGMENT;
+            }
+            return tokens.join('');
+        });
+    }
+    return result;
+};
 
 /**
  * Replaces the secret segments of every registered secret-bearing route found
  * in `value` with {@link REDACTED_SEGMENT}. Accepts a bare path, a full URL, or
  * any text that embeds one (a log line, a Sentry transaction name). Text that
  * contains no registered route is returned unchanged.
+ *
+ * Hono routes on the percent-DECODED path, so `/webhooks/%62revo/<secret>`
+ * reaches the handler while its raw URL does not match the template. When the
+ * raw text has no match but its decoded form does, the decoded form is
+ * returned, redacted.
  *
  * @param params - Options object (RO-RO).
  * @param params.value - The path, URL or text to scrub.
@@ -84,15 +111,16 @@ const COMPILED_ROUTES: readonly CompiledSecretRoute[] =
  * ```
  */
 export const redactSecretPaths = (params: { readonly value: string }): string => {
-    let result = params.value;
-    for (const { pattern, secretSegmentIndexes } of COMPILED_ROUTES) {
-        result = result.replace(pattern, (match) => {
-            const segments = match.split('/');
-            for (const index of secretSegmentIndexes) {
-                segments[index] = REDACTED_SEGMENT;
-            }
-            return segments.join('/');
-        });
+    const redacted = redactRaw(params.value);
+    if (!params.value.includes('%')) {
+        return redacted;
     }
-    return result;
+    let decoded: string;
+    try {
+        decoded = decodeURIComponent(redacted);
+    } catch {
+        return redacted;
+    }
+    const redactedDecoded = redactRaw(decoded);
+    return redactedDecoded === decoded ? redacted : redactedDecoded;
 };

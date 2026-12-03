@@ -57,6 +57,30 @@ describe('redactSecretPaths (HOS-2754)', () => {
     });
 
     it.each([
+        [
+            'a percent-encoded prefix (Hono routes on the decoded path)',
+            `/api/v1/public/webhooks/%62revo/${SECRET}`
+        ],
+        ['an upper-case route', `/API/V1/PUBLIC/WEBHOOKS/BREVO/${SECRET}`],
+        ['repeated slashes', `/api/v1/public/webhooks//brevo//${SECRET}`],
+        [
+            'a full URL with an encoded prefix',
+            `https://x.test/api/v1/public/webhooks/%62revo/${SECRET}?a=1`
+        ]
+    ])('redacts the secret behind %s', (_label, value) => {
+        const result = redactSecretPaths({ value });
+
+        expect(result).not.toContain(SECRET);
+        expect(result).toContain(REDACTED_SEGMENT);
+    });
+
+    it('redacts a secret whose own characters are percent-encoded', () => {
+        const result = redactSecretPaths({ value: `${BREVO}/ab%63d${SECRET}` });
+
+        expect(result).toBe(`${BREVO}/[redacted]`);
+    });
+
+    it.each([
         ['the webhooks prefix without a token', `${BREVO}`],
         ['the webhooks prefix with a trailing slash', `${BREVO}/`],
         ['the Mercado Pago webhook', '/api/v1/webhooks/mercadopago/abc123'],
@@ -66,7 +90,8 @@ describe('redactSecretPaths (HOS-2754)', () => {
             '/api/v1/public/accommodations/0f8fad5b-d9cb-469f-a165-70867728950e'
         ],
         ['a lookalike route segment', '/api/v1/public/webhooks/brevox/abc123'],
-        ['a different prefix', '/api/v2/public/webhooks/brevo-other/abc123']
+        ['a different prefix', '/api/v2/public/webhooks/brevo-other/abc123'],
+        ['an unrelated encoded path', '/api/v1/public/posts/caf%C3%A9']
     ])('leaves %s untouched', (_label, value) => {
         expect(redactSecretPaths({ value })).toBe(value);
     });
