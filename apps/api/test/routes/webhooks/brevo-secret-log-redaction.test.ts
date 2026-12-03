@@ -10,6 +10,7 @@
  * Mutation: dropping `redactSecretPaths` from `middlewares/logger.ts` or from
  * `middlewares/request-context.ts` turns the "no trace" cases red.
  */
+import { readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,7 +29,9 @@ const mocks = vi.hoisted(() => {
         env: {
             HOSPEDA_BREVO_WEBHOOK_SECRET: secret,
             API_LOG_LEVEL: 'info' as string,
-            API_ENABLE_REQUEST_LOGGING: true
+            API_ENABLE_REQUEST_LOGGING: true,
+            API_METRICS_SLOW_AUTH_THRESHOLD_MS: 60_000,
+            API_METRICS_SLOW_REQUEST_THRESHOLD_MS: 60_000
         }
     };
 });
@@ -61,8 +64,18 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 
 import { getRequestContext } from '../../../src/lib/request-context';
 import { loggerMiddleware } from '../../../src/middlewares/logger';
+import {
+    createMetricsMiddleware,
+    getMetrics,
+    getPrometheusMetrics,
+    resetMetrics
+} from '../../../src/middlewares/metrics';
 import { requestContextMiddleware } from '../../../src/middlewares/request-context';
 import { _resetBrevoWebhookCache, brevoWebhookRoutes } from '../../../src/routes/webhooks/brevo';
+import { SECRET_PATH_ROUTE_TEMPLATES } from '../../../src/utils/redact-secret-path';
+
+/** Where `routes/index.ts` mounts the Brevo router. Checked against the source below. */
+const MOUNT_PREFIX = '/api/v1/public/webhooks';
 
 const SECRET = mocks.secret;
 const REDACTED_URL = 'http://localhost/api/v1/public/webhooks/brevo/[redacted]';
@@ -72,12 +85,13 @@ let contextPath: string | undefined;
 
 const app = new Hono()
     .use(requestContextMiddleware())
+    .use(createMetricsMiddleware())
     .use(loggerMiddleware)
     .use(async (_c, next) => {
         contextPath = getRequestContext()?.path;
         await next();
     })
-    .route('/api/v1/public/webhooks', brevoWebhookRoutes);
+    .route(MOUNT_PREFIX, brevoWebhookRoutes);
 
 const post = (token: string) =>
     app.request(`http://localhost/api/v1/public/webhooks/brevo/${token}`, {
@@ -98,6 +112,7 @@ describe('Brevo webhook: the secret never reaches the logs (HOS-2754)', () => {
         vi.clearAllMocks();
         _resetBrevoWebhookCache();
         contextPath = undefined;
+        resetMetrics();
         mocks.env.API_LOG_LEVEL = 'info';
         mocks.env.HOSPEDA_BREVO_WEBHOOK_SECRET = SECRET;
         mocks.processBrevoWebhookEvent.mockResolvedValue({
@@ -117,6 +132,15 @@ describe('Brevo webhook: the secret never reaches the logs (HOS-2754)', () => {
             'SUCCESS'
         );
         expect(allLoggedText()).not.toContain(SECRET);
+    });
+
+    it('keeps the secret out of the metrics the /metrics endpoint exposes', async () => {
+        await post(SECRET);
+        await post(`${SECRET}x`);
+
+        const exposed = `${JSON.stringify(getMetrics())}\n${getPrometheusMetrics()}`;
+        expect(exposed).toContain('/api/v1/public/webhooks/brevo/[redacted]');
+        expect(exposed).not.toContain(SECRET);
     });
 
     it('keeps the secret out of the request context every log line carries', async () => {
@@ -181,5 +205,21 @@ describe('Brevo webhook: the secret never reaches the logs (HOS-2754)', () => {
         expect(response.status).toBe(401);
         expect(mocks.processBrevoWebhookEvent).not.toHaveBeenCalled();
         expect(allLoggedText()).not.toContain(SECRET);
+    });
+});
+
+describe('Brevo webhook: the redaction template matches the real route (HOS-2754)', () => {
+    it('registers exactly the mount prefix plus the router path', () => {
+        // Arrange: the router path comes from the router itself, the prefix from routes/index.ts.
+        const routerPaths = new Hono().route('', brevoWebhookRoutes).routes.map((r) => r.path);
+        const routesIndex = readFileSync(
+            new URL('../../../src/routes/index.ts', import.meta.url),
+            'utf8'
+        );
+
+        // Assert
+        expect(routesIndex).toContain(`app.route('${MOUNT_PREFIX}', brevoWebhookRoutes)`);
+        expect(routerPaths).toContain('/brevo/:token');
+        expect(SECRET_PATH_ROUTE_TEMPLATES).toContain(`${MOUNT_PREFIX}/brevo/:token`);
     });
 });

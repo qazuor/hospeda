@@ -500,7 +500,9 @@ export const createPerRouteRateLimitMiddleware = ({
 
         const baseRateLimitConfig = getBaseRateLimitConfig();
         const clientIp = getClientIp({ c });
-        const path = c.req.path;
+        // HOS-2754: the path is part of the store key (a Redis key name); a webhook
+        // secret in it must not be stored. Every token shares one bucket per IP.
+        const path = redactSecretPaths({ value: c.req.path });
         const method = c.req.method.toUpperCase();
         const store = getStore();
         const now = Date.now();
