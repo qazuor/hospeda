@@ -347,8 +347,8 @@ Twenty-two tools. `readOnlyHint` is derived from `isWrite`, so the two cannot di
 | `get_listing_creation_guide` | read | read-only | Steps, field limits (read from the create schemas), labelled types, city destinations, venue business lines, the user's open drafts and an informational publish quota. |
 | `list_inquiries` | read | read-only | Filters: `status`, `listingId`, paging. Accommodations only. |
 | `get_inquiry` | read | read-only | Never marks the inquiry read. |
-| `update_listing_basic` | write | idempotent, not destructive | Accommodation, venue, experience. |
-| `update_listing_amenities` | write | idempotent, not destructive | Adds or removes the items of ONE category; the rest of the set is untouched. No confirmation token. |
+| `update_listing_basic` | write | idempotent, **destructive** (overwrites stored values) | Accommodation, venue, experience. |
+| `update_listing_amenities` | write | idempotent, **destructive** (a removal drops items) | Adds or removes the items of ONE category; the rest of the set is untouched. No confirmation token. |
 | `set_listing_publication` | write | **destructive**, not idempotent | `pause` or `resume`. |
 | `create_listing` | write | open-world, not destructive, not idempotent | Creates a DRAFT, two-step, see below. |
 | `reply_inquiry` | write | open-world, not destructive, not idempotent | Two-step, see below. |

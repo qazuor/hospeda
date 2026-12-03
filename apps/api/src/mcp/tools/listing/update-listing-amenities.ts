@@ -248,6 +248,7 @@ function patchFor(args: { readonly kind: CatalogKind; readonly ids: string[] }) 
 /**
  * `update_listing_amenities`: a write that changes one category of the owner's
  * amenities or features; repeating it with the same input changes nothing more.
+ * Destructive: a removal drops items the listing already had.
  */
 export const updateListingAmenitiesTool = defineTool({
     name: 'update_listing_amenities',
@@ -256,7 +257,7 @@ export const updateListingAmenitiesTool = defineTool({
         'Adds or removes the amenities or features of ONE category on a listing the connected Hospeda user owns, leaving every other category as it is (unlike update_listing_basic, which replaces the whole set). Take vertical and id from list_my_listings and call get_listing_amenities first: it lists each category with its items and which ones the listing already has. Send kind (amenity or feature), the category value as get_listing_amenities returns it, and add and/or remove with item ids of that category. An id from another category, or one that does not apply to the listing vertical, is rejected naming it and nothing is saved. To guide the user: go through the categories one at a time, show the items with the selected ones marked, ask what to add or remove, and call this tool once per category the user confirms. Repeating a call changes nothing more. A listing that does not exist or belongs to someone else is reported as not found. Answers with the category as stored after the change.',
     inputSchema: UpdateListingAmenitiesInputSchema,
     isWrite: true,
-    hints: { destructiveHint: false, idempotentHint: true },
+    hints: { destructiveHint: true, idempotentHint: true },
     refusalAction: refusalActionFor,
     auditTarget: ({ input }) => ({ type: input.vertical, id: input.id }),
     auditDetails: ({ input }) => ({
