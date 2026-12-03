@@ -60,6 +60,27 @@ describe('scrubSecretPathsFromEvent (HOS-2754)', () => {
         expect(scrubbed.contexts?.trace?.trace_id).toBe('t');
     });
 
+    it('scrubs nested values: request headers, exception values, extra and tags', () => {
+        // Arrange
+        const event = {
+            exception: { values: [{ type: 'Error', value: `failed on ${RAW_PATH}` }] },
+            contexts: { request: { headers: { referer: RAW_URL, accept: 'application/json' } } },
+            extra: { attempts: [{ url: RAW_URL }], count: 2 },
+            tags: { route: RAW_PATH }
+        } as unknown as Event;
+
+        // Act
+        const scrubbed = scrubSecretPathsFromEvent(event);
+
+        // Assert
+        expect(JSON.stringify(scrubbed)).not.toContain(SECRET);
+        expect(scrubbed.exception?.values?.[0]?.value).toBe(`failed on ${REDACTED_PATH}`);
+        expect(scrubbed.extra).toEqual({
+            attempts: [{ url: `https://api.hospeda.com.ar${REDACTED_PATH}` }],
+            count: 2
+        });
+    });
+
     it('scrubs the message of an error event', () => {
         const event = { message: `Caught error in POST ${RAW_PATH} [Error] boom` } as Event;
 

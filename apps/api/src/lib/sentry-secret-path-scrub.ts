@@ -18,77 +18,66 @@ import { redactSecretPaths } from '../utils/redact-secret-path';
 const scrubString = (value: string): string => redactSecretPaths({ value });
 
 /**
- * Returns a copy of `record` whose top-level string values are scrubbed. Non
- * string values are kept as they are; secrets in a URL are always strings.
+ * Deepest nesting walked. Sentry events are plain JSON a handful of levels
+ * deep; the bound only guards against a pathological payload.
  */
-const scrubRecord = <T extends Record<string, unknown>>(record: T): T => {
-    const scrubbed: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(record)) {
-        scrubbed[key] = typeof value === 'string' ? scrubString(value) : value;
+const MAX_SCRUB_DEPTH = 12;
+
+/**
+ * Scrubs every string reachable from `value`, in place for objects and arrays.
+ * Non-plain objects (Dates, class instances) are left as they are.
+ */
+const scrubDeep = (value: unknown, depth: number, seen: WeakSet<object>): unknown => {
+    if (typeof value === 'string') {
+        return scrubString(value);
     }
-    return scrubbed as T;
+    if (value === null || typeof value !== 'object' || depth > MAX_SCRUB_DEPTH) {
+        return value;
+    }
+    if (seen.has(value)) {
+        return value;
+    }
+    seen.add(value);
+    if (Array.isArray(value)) {
+        for (let index = 0; index < value.length; index += 1) {
+            value[index] = scrubDeep(value[index], depth + 1, seen);
+        }
+        return value;
+    }
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+        return value;
+    }
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+        record[key] = scrubDeep(record[key], depth + 1, seen);
+    }
+    return value;
 };
 
 /**
- * Scrubs secret path segments from one breadcrumb (its message and the string
- * values of its data, where HTTP breadcrumbs keep the URL).
+ * Scrubs secret path segments from one breadcrumb: its message and every string
+ * in its data, where HTTP breadcrumbs keep the URL.
  *
  * @param breadcrumb - The breadcrumb to scrub. Mutated and returned.
  * @returns The same breadcrumb, scrubbed.
  */
 export function scrubSecretPathsFromBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
-    if (typeof breadcrumb.message === 'string') {
-        breadcrumb.message = scrubString(breadcrumb.message);
-    }
-    if (breadcrumb.data) {
-        breadcrumb.data = scrubRecord(breadcrumb.data);
-    }
-    return breadcrumb;
+    return scrubDeep(breadcrumb, 0, new WeakSet()) as Breadcrumb;
 }
 
 /**
- * Scrubs secret path segments from a Sentry error or transaction event: the
- * transaction name, the message, the request URL, the breadcrumbs, the spans
- * (description and data) and the string values of every context.
+ * Scrubs secret path segments from every string of a Sentry error or
+ * transaction event: transaction name, message, request, exception values,
+ * breadcrumbs, spans, contexts, tags and extra, at any nesting depth.
+ *
+ * Wired as `beforeSend` (through `applyBeforeSend`) and `beforeSendTransaction`.
+ * If span streaming is ever enabled, `beforeSendTransaction` stops running and
+ * a `beforeSendSpan` hook must apply the same scrub.
  *
  * @param event - The event to scrub. Mutated and returned.
  * @returns The same event, scrubbed.
  */
 export function scrubSecretPathsFromEvent<T extends Event>(event: T): T {
-    if (typeof event.transaction === 'string') {
-        event.transaction = scrubString(event.transaction);
-    }
-    if (typeof event.message === 'string') {
-        event.message = scrubString(event.message);
-    }
-    if (event.request && typeof event.request.url === 'string') {
-        event.request.url = scrubString(event.request.url);
-    }
-    if (event.breadcrumbs) {
-        event.breadcrumbs = event.breadcrumbs.map(scrubSecretPathsFromBreadcrumb);
-    }
-    if (event.spans) {
-        for (const span of event.spans) {
-            if (typeof span.description === 'string') {
-                span.description = scrubString(span.description);
-            }
-            if (span.data) {
-                span.data = scrubRecord(span.data);
-            }
-        }
-    }
-    if (event.contexts) {
-        for (const [name, context] of Object.entries(event.contexts)) {
-            if (!context) continue;
-            const scrubbedContext = scrubRecord(context);
-            const data = (context as { data?: unknown }).data;
-            if (data && typeof data === 'object') {
-                (scrubbedContext as { data?: unknown }).data = scrubRecord(
-                    data as Record<string, unknown>
-                );
-            }
-            event.contexts[name] = scrubbedContext;
-        }
-    }
-    return event;
+    return scrubDeep(event, 0, new WeakSet()) as T;
 }
