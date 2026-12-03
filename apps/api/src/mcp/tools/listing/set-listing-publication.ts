@@ -366,7 +366,7 @@ function summarize(input: {
 
 /**
  * `set_listing_publication`: a write that can hide a listing (`pause`), so it
- * is destructive for the client. Not idempotent: `resume` on an archived
+ * is destructive for the client, and open-world because publishing or pausing\n * puts the listing on or takes it off the public site. Not idempotent: `resume` on an archived
  * listing first returns it to draft, and repeating it then publishes it.
  */
 export const setListingPublicationTool = defineTool({
@@ -376,7 +376,7 @@ export const setListingPublicationTool = defineTool({
         'Pauses or resumes one listing the connected Hospeda user owns. pause hides a published listing from the public site (it becomes a draft); pausing a listing that is not online changes nothing. resume puts a draft listing, or one paused for lack of payment, back online; resuming a listing that is already online changes nothing. An archived listing returns to draft on the first resume and goes online on a second one. Going online needs an active plan or the free trial and a free slot in the plan; when Hospeda refuses, the answer explains why. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings. Answers with the state before and after and the public URL when the listing is online.',
     inputSchema: SetListingPublicationInputSchema,
     isWrite: true,
-    hints: { destructiveHint: true, idempotentHint: false },
+    hints: { destructiveHint: true, idempotentHint: false, openWorldHint: true },
     reasonMessages: SET_LISTING_PUBLICATION_REASON_MESSAGES,
     refusalAction: ({ error, input }) => {
         const ref = readListingRef({ input });

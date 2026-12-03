@@ -530,12 +530,12 @@ describe('set_listing_publication', () => {
             });
         });
 
-        it('is a destructive, non-idempotent write', () => {
+        it('is an open-world, destructive, non-idempotent write', () => {
             // Assert
             expect(entry.annotations).toEqual({
                 title: 'Pausar o reanudar una publicación',
                 readOnlyHint: false,
-                openWorldHint: false,
+                openWorldHint: true,
                 destructiveHint: true,
                 idempotentHint: false
             });
