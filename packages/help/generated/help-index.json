@@ -1,5 +1,5 @@
 {
-  "contentHash": "68b0cf9091ee9c771d9dd62f12df2143853f65a0f5a07552e5a78fccd54648cb",
+  "contentHash": "3ff7b5b1069790270e9f607cb05ad36438d085355ca61a8fd18e1406433f076e",
   "locales": {
     "es": [
       {
@@ -559,6 +559,9 @@
           "agregar alojamiento",
           "agregar comercio",
           "agregar experiencia",
+          "publicar alojamiento",
+          "publicar comercio",
+          "publicar experiencia",
           "empezar a publicar",
           "borrador"
         ],
@@ -789,7 +792,9 @@
           "signo de pregunta",
           "pestanas",
           "articulo de ayuda",
-          "no encuentro"
+          "no encuentro",
+          "que puedo hacer",
+          "que se puede hacer"
         ],
         "locale": "es",
         "public": false,

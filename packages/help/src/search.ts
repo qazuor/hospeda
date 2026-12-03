@@ -17,7 +17,11 @@
  *
  * A topic matches with one keyword hit, or with {@link HELP_MIN_TITLE_SCORE}
  * title words: a single title word is too common ("publicación") to mean
- * anything on its own. The best {@link HELP_MAX_TOPICS} win by total score; ties
+ * anything on its own. A question with no content word at all ("¿qué puedo
+ * hacer?") matches only a keyword phrase of {@link MIN_PHRASE_WORDS} words or
+ * more, and the words of a keyword phrase match across Spanish inflections
+ * (`publico` / `publicar`, HOS-2771); a single-word keyword and the title do
+ * not, because a lone verb is too broad. The best {@link HELP_MAX_TOPICS} win by total score; ties
  * keep the catalog order (the index sorts articles by id). Pure: the catalog is
  * an argument, and any object with the fields of {@link HelpSearchable} can be
  * searched.
@@ -48,6 +52,15 @@ export const HELP_MIN_TITLE_SCORE = 2;
 
 /** Words shorter than this are ignored in the question and in titles. */
 const MIN_WORD_LENGTH = 3;
+
+/**
+ * Fewest words a keyword needs to match a question that has no content word,
+ * only stop words (HOS-2771).
+ */
+const MIN_PHRASE_WORDS = 3;
+
+/** Fewest words a keyword needs for its words to match across inflections (HOS-2771). */
+const MIN_INFLECTED_PHRASE_WORDS = 2;
 
 /** Shortest word whose prefix may stand for a longer form (`foto` for `fotos`). */
 const MIN_STEM_LENGTH = 4;
@@ -114,10 +127,70 @@ export function contentWordsOf({ text }: { readonly text: string }): readonly st
 }
 
 /**
- * Whether two normalized words are the same word, or a stem and its longer form.
- * Stop words match only themselves.
+ * Spanish inflection endings stripped by {@link stemHelpWord}, longest first.
+ * Already normalized (no accents).
  */
-function wordsMatch({ a, b }: { readonly a: string; readonly b: string }): boolean {
+const INFLECTION_SUFFIXES: readonly string[] = [
+    'aciones',
+    'acion',
+    'iendo',
+    'ando',
+    'amos',
+    'emos',
+    'imos',
+    'ar',
+    'er',
+    'ir',
+    'as',
+    'es',
+    'os',
+    'an',
+    'en',
+    'o',
+    'a',
+    'e',
+    's'
+];
+
+/**
+ * The stem of a normalized word: the word without its Spanish inflection
+ * ending, so a conjugated verb meets its infinitive (`publico` and `publicar`
+ * both give `public`, HOS-2771) and a plural meets its singular. A stem shorter
+ * than `MIN_STEM_LENGTH` is too ambiguous (`fot`, `com`), so the word is kept
+ * whole then.
+ *
+ * @param args.word - A normalized word
+ * @returns Its stem, or the word itself when no safe stem exists
+ */
+export function stemHelpWord({ word }: { readonly word: string }): string {
+    for (const suffix of INFLECTION_SUFFIXES) {
+        if (word.endsWith(suffix) && word.length - suffix.length >= MIN_STEM_LENGTH) {
+            return word.slice(0, -suffix.length);
+        }
+    }
+    return word;
+}
+
+/** Whether the shorter of two words is a long enough prefix of the longer. */
+function isPrefixStem({ a, b }: { readonly a: string; readonly b: string }): boolean {
+    const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+    return shorter.length >= MIN_STEM_LENGTH && longer.startsWith(shorter);
+}
+
+/**
+ * Whether two normalized words are the same word or a stem and its longer form.
+ * With `inflect`, two inflections of one stem match too (`publico` /
+ * `publicar`, HOS-2771). Stop words match only themselves.
+ */
+function wordsMatch({
+    a,
+    b,
+    inflect
+}: {
+    readonly a: string;
+    readonly b: string;
+    readonly inflect: boolean;
+}): boolean {
     if (a === b) {
         return true;
     }
@@ -125,19 +198,23 @@ function wordsMatch({ a, b }: { readonly a: string; readonly b: string }): boole
     if (STOP_WORDS.has(a) || STOP_WORDS.has(b)) {
         return false;
     }
-    const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
-    return shorter.length >= MIN_STEM_LENGTH && longer.startsWith(shorter);
+    if (isPrefixStem({ a, b })) {
+        return true;
+    }
+    return inflect && isPrefixStem({ a: stemHelpWord({ word: a }), b: stemHelpWord({ word: b }) });
 }
 
 /** Whether the question has a word that matches `word`. */
 function questionHasWord({
     questionWords,
-    word
+    word,
+    inflect
 }: {
     readonly questionWords: readonly string[];
     readonly word: string;
+    readonly inflect: boolean;
 }): boolean {
-    return questionWords.some((candidate) => wordsMatch({ a: candidate, b: word }));
+    return questionWords.some((candidate) => wordsMatch({ a: candidate, b: word, inflect }));
 }
 
 /** How well a topic fits a question: keyword points and title-word points. */
@@ -166,7 +243,14 @@ export function scoreHelpTopic({
     let keywordScore = 0;
     for (const keyword of topic.keywords) {
         const words = tokenizeHelpText({ text: keyword });
-        if (words.length > 0 && words.every((word) => questionHasWord({ questionWords, word }))) {
+        // Inflections count only inside a PHRASE (HOS-2771): `publicar alojamiento`
+        // answers "cómo publico mi alojamiento", but a lone verb is too broad —
+        // "cómo publico un evento" must not land on the listing topics.
+        const inflect = words.length >= MIN_INFLECTED_PHRASE_WORDS;
+        if (
+            words.length > 0 &&
+            words.every((word) => questionHasWord({ questionWords, word, inflect }))
+        ) {
             keywordScore += words.length;
         }
     }
@@ -181,7 +265,7 @@ export function scoreHelpTopic({
     let titleScore = 0;
     for (const questionWord of new Set(contentWords)) {
         for (const titleWord of titleWords) {
-            if (wordsMatch({ a: questionWord, b: titleWord })) {
+            if (wordsMatch({ a: questionWord, b: titleWord, inflect: false })) {
                 titleScore += 1;
                 break;
             }
@@ -246,12 +330,25 @@ export function searchOwnerHelp<T extends HelpSearchable>({
     const hasContent = questionWords.some(
         (word) => word.length >= MIN_WORD_LENGTH && !STOP_WORDS.has(word)
     );
-    if (!hasContent) {
-        return [];
-    }
+    // A question made only of stop words ("¿qué puedo hacer en Hospeda?") can
+    // still name a topic through a whole PHRASE keyword such as
+    // `que puedo hacer` (HOS-2771). A single stop word ("ayuda") never does.
+    const searchable = (topic: T): HelpSearchable =>
+        hasContent
+            ? topic
+            : {
+                  ...topic,
+                  keywords: topic.keywords.filter(
+                      (keyword) => tokenizeHelpText({ text: keyword }).length >= MIN_PHRASE_WORDS
+                  )
+              };
     return topics
         .filter((topic) => topicServesAudience({ topic, audience }))
-        .map((topic, order) => ({ topic, order, score: scoreHelpTopic({ questionWords, topic }) }))
+        .map((topic, order) => ({
+            topic,
+            order,
+            score: scoreHelpTopic({ questionWords, topic: searchable(topic) })
+        }))
         .filter((entry) => isMatch({ score: entry.score }))
         .sort(
             (x, y) =>
