@@ -47,8 +47,11 @@
  * processing errors per-event are warns; we still return 200 to Brevo so
  * it does not retry the entire batch forever.
  *
- * Security trade-off: the secret appears in upstream proxy logs
- * (Cloudflare, Traefik) since it lives in the URL. Rotate the secret
+ * Security trade-off: the secret lives in the URL. The API's own sinks (access
+ * log, request context, error logs, metrics, Sentry) redact it through
+ * `utils/redact-secret-path.ts` (HOS-2754), where this route is registered; a
+ * new route with a secret in its path must be registered there too. Upstream
+ * proxy logs (Cloudflare, Traefik) still record it. Rotate the secret
  * periodically — and ALWAYS after any suspected leak — by generating a
  * new value (`openssl rand -hex 32`), updating
  * `HOSPEDA_BREVO_WEBHOOK_SECRET` in Coolify, and updating the webhook URL
