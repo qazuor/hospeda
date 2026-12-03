@@ -8,6 +8,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { PUBLISHER_ACCESS } from '@/lib/account/publisher-access';
+import { ACCOUNT_PUBLISH_HUB_PATH } from '@/lib/publish/publish-page-paths';
 import { ACCOUNT_DISCOVERY_DOORS } from '../../src/config/discovery-doors';
 import { ACCOUNT_NAV_GROUPS } from '../../src/config/navigation';
 
@@ -102,7 +103,10 @@ describe('ACCOUNT_DISCOVERY_DOORS (config shape, HOS-131 §6.2/§6.3)', () => {
     it('routes each door to its internal hub page (OQ-1)', () => {
         const listing = ACCOUNT_DISCOVERY_DOORS.find((door) => door.id === 'listing');
         const partner = ACCOUNT_DISCOVERY_DOORS.find((door) => door.id === 'partner');
-        expect(listing?.href).toBe('planes');
+        // HOS-2764: the sidebar «Publicar» leads to the publish hub, the same three
+        // options as the header's «Publicar», never to the plans page.
+        expect(listing?.href).toBe(ACCOUNT_PUBLISH_HUB_PATH);
+        expect(listing?.href).not.toBe('planes');
         expect(partner?.href).toBe('mi-cuenta/aliados');
     });
 
