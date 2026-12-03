@@ -129,7 +129,12 @@
     top: calc(100% + 8px);
     right: 0;
     width: min(24rem, calc(100vw - var(--space-8)));
-    overflow: hidden;
+    /* HOS-2757: never taller than the viewport below the trigger
+       (`--user-menu-top`, set by `useMenuViewportFit`); the rest scrolls inside. */
+    max-height: calc(100dvh - var(--user-menu-top, 4.5rem) - var(--space-4));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     animation: menu-in 0.15s ease-out;
 }
 
