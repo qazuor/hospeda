@@ -40,6 +40,7 @@ const direct = 'href' in action ? action : undefined;
             target={direct.kind === 'menu' ? '_blank' : undefined}
             rel={direct.kind === 'menu' ? 'noopener noreferrer' : undefined}
             data-contact-channel={direct.kind}
+            data-interaction-kind={direct.interactionKind}
             data-listing-id={listingId}
             data-vertical={vertical}
             data-contact-origin="summary"
