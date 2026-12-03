@@ -8,7 +8,7 @@
  */
 
 import { render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AllianceClaimBanner } from '../../../src/components/account/AllianceClaimBanner.client';
 
 const LEAD_ID = '00000000-0000-4000-a000-000000000002';
@@ -29,6 +29,10 @@ beforeEach(() => {
     // non-configurable, so `vi.spyOn` throws "Cannot redefine property". It
     // does not need stubbing either — the reload sits behind a 1200ms timeout
     // and these tests never advance timers, so it cannot fire inside one.
+});
+
+afterEach(() => {
+    vi.useRealTimers();
 });
 
 describe('AllianceClaimBanner', () => {
@@ -137,6 +141,27 @@ describe('AllianceClaimBanner', () => {
             vi.mocked(global.fetch).mockResolvedValue({ ok: false, status: 404 } as Response);
             renderBanner();
             expect(await screen.findByRole('alert')).toHaveAttribute('data-tone', 'danger');
+        });
+
+        it('does not reload when unmounted before the reload timer fires', async () => {
+            // jsdom reports an attempted navigation as a "not implemented"
+            // console error, which is how a reload becomes observable.
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            vi.mocked(global.fetch).mockResolvedValue({ ok: true } as Response);
+
+            const { unmount } = renderBanner();
+            await screen.findByText(/vinculamos la postulación/i);
+            unmount();
+
+            // The reload timer must be cancelled by the unmount itself.
+            expect(vi.getTimerCount()).toBe(0);
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(errorSpy).not.toHaveBeenCalledWith(
+                expect.stringContaining('navigation'),
+                expect.anything()
+            );
+            errorSpy.mockRestore();
         });
     });
 });

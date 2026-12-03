@@ -38,7 +38,7 @@ describe('short account pages', () => {
 
     it('uses an actionable partner empty state and regular-sized discovery CTAs', () => {
         const partner = read('pages/[lang]/mi-cuenta/partner/index.astro');
-        expect(partner).toMatch(/<EmptyState[\s\S]*?action=\{\s*<LinkButton/);
+        expect(partner).toMatch(/<EmptyState[\s\S]*?actionLink=\{\{/);
         expect(read('components/account/DiscoveryDoorHub.astro')).not.toContain('size="sm"');
     });
 });

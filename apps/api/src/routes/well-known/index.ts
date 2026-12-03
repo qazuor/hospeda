@@ -11,8 +11,13 @@
  * - path-inserted aliases for the issuer path (`/api/auth`) of the last two, and
  *   `GET /api/auth/.well-known/openid-configuration`
  *
- * Every route answers the normal 404 while `HOSPEDA_MCP_ENABLED` is not
+ * Every route above answers the normal 404 while `HOSPEDA_MCP_ENABLED` is not
  * `true` (an unset flag counts as off). The flag is read per request.
+ *
+ * `GET /.well-known/openai-apps-challenge` is independent of that flag: it
+ * serves `HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN` as plain text (ChatGPT directory
+ * domain verification) and answers the normal 404 while the token is unset or
+ * empty.
  */
 
 import type { Context } from 'hono';
@@ -27,6 +32,7 @@ import {
     MCP_OPENID_CONFIGURATION_UNDER_ISSUER_PATH,
     MCP_PROTECTED_RESOURCE_ALIAS_PATH,
     MCP_PROTECTED_RESOURCE_PATH,
+    OPENAI_APPS_CHALLENGE_PATH,
     protectedResourceMetadataResponse
 } from '../../lib/mcp-well-known';
 import { createRouter } from '../../utils/create-app';
@@ -74,5 +80,26 @@ wellKnownRoutes.get(MCP_OPENID_CONFIGURATION_PATH, openIdConfigHandler);
 wellKnownRoutes.get(MCP_OPENID_CONFIGURATION_ISSUER_PATH, openIdConfigHandler);
 // Registered before the Better Auth catch-all at /api/auth, which would 404 it.
 wellKnownRoutes.get(MCP_OPENID_CONFIGURATION_UNDER_ISSUER_PATH, openIdConfigHandler);
+
+/**
+ * GET handler of the OpenAI domain-verification challenge. Returns the
+ * configured token byte for byte (no trailing newline) as `text/plain`, never
+ * cached. The env var is read per request.
+ */
+const openAiAppsChallengeHandler = (ctx: Context): Response | Promise<Response> => {
+    const token = env.HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN;
+    if (!token) {
+        return ctx.notFound();
+    }
+    return new Response(token, {
+        status: 200,
+        headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store'
+        }
+    });
+};
+
+wellKnownRoutes.get(OPENAI_APPS_CHALLENGE_PATH, openAiAppsChallengeHandler);
 
 export { wellKnownRoutes };

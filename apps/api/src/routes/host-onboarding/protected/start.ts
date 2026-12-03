@@ -104,25 +104,29 @@ export async function startHostOnboardingDraft(input: {
         );
     }
 
-    captureServerAnalyticsEvent({
-        distinctId: actor.id,
-        name: AnalyticsEvents.onboardingStarted,
-        properties: {
-            onboarding_type: 'host_accommodation',
-            draft_source: source
-        },
-        ...(visitor ? { visitor } : {})
-    });
+    // HOS-2745: a deduplicated replay returns the draft that already fired these
+    // events; firing them again would inflate the funnel.
+    if (!data.deduplicated) {
+        captureServerAnalyticsEvent({
+            distinctId: actor.id,
+            name: AnalyticsEvents.onboardingStarted,
+            properties: {
+                onboarding_type: 'host_accommodation',
+                draft_source: source
+            },
+            ...(visitor ? { visitor } : {})
+        });
 
-    captureServerAnalyticsEvent({
-        distinctId: actor.id,
-        name: AnalyticsEvents.accommodationDraftSaved,
-        properties: {
-            accommodation_id: data.accommodation.id,
-            creation_source: source
-        },
-        ...(visitor ? { visitor } : {})
-    });
+        captureServerAnalyticsEvent({
+            distinctId: actor.id,
+            name: AnalyticsEvents.accommodationDraftSaved,
+            properties: {
+                accommodation_id: data.accommodation.id,
+                creation_source: source
+            },
+            ...(visitor ? { visitor } : {})
+        });
+    }
 
     return {
         status: data.status,

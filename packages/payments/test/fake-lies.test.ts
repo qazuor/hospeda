@@ -111,10 +111,11 @@ async function noticesOf({
 }
 
 describe('TEST:B1:13 the closed list of measured lies', () => {
-    it('holds thirteen rows, M1 to M13, each with its three data (M14 retired by HOS-2179 T-7)', () => {
-        expect(FAKE_LIES.map((row) => row.id)).toEqual(
-            Array.from({ length: 13 }, (_, i) => `M${i + 1}`)
-        );
+    it('holds fourteen rows, M1 to M13 and M15, each with its three data (M14 retired by HOS-2179 T-7)', () => {
+        expect(FAKE_LIES.map((row) => row.id)).toEqual([
+            ...Array.from({ length: 13 }, (_, i) => `M${i + 1}`),
+            'M15'
+        ]);
         for (const row of FAKE_LIES) {
             expect(row.name.trim(), row.id).not.toBe('');
             expect(row.measured.length, row.id).toBeGreaterThan(0);
@@ -547,5 +548,53 @@ describe('TEST:B1:13 M13: a refundable charge said not refundable', () => {
         const chargeId = await chargedOn({ fake });
         await fake.refund({ chargeId, amount: ARS(500), reference: 'r-1' });
         expect((await fake.readCharge({ chargeId })).snapshot.refundedAmount).toEqual(ARS(500));
+    });
+});
+
+describe('TEST:B1:13 M15: a first charge does not name its authorization (HOS-2748)', () => {
+    it('hides the link of the first charge only, by default; defended by TEST:HOS2748:1', async () => {
+        // Arrange
+        const fake = new FakePaymentProvider({
+            clock,
+            honestAbout: [{ lie: 'M8', why: 'charges land at once' }]
+        });
+        const authorizationId = await activeOn({ fake });
+
+        // Act
+        const first = await fake.charge({
+            authorizationId,
+            amount: ARS(1_800_000),
+            reference: 'a'
+        });
+        clock.advance({ ms: 60_000 });
+        const renewal = await fake.charge({
+            authorizationId,
+            amount: ARS(1_800_000),
+            reference: 'b'
+        });
+
+        // Assert
+        expect(fake.chargeLinkHiddenInPayload({ chargeId: first.chargeId })).toBe(true);
+        expect(fake.chargeLinkHiddenInPayload({ chargeId: renewal.chargeId })).toBe(false);
+        // The domain read keeps the link: recovering it is the adapter's job.
+        expect((await fake.readCharge(first)).snapshot.authorizationId).toBe(authorizationId);
+        expect(defenseOf({ lie: 'M15' })).toBe('TEST:HOS2748:1');
+    });
+
+    it('with M15 turned off by name, the first charge names its authorization', async () => {
+        const fake = new FakePaymentProvider({
+            clock,
+            honestAbout: [
+                { lie: 'M8', why: 'charges land at once' },
+                { lie: 'M15', why: 'the honest path: every charge names its authorization' }
+            ]
+        });
+        const authorizationId = await activeOn({ fake });
+        const first = await fake.charge({
+            authorizationId,
+            amount: ARS(1_800_000),
+            reference: 'a'
+        });
+        expect(fake.chargeLinkHiddenInPayload({ chargeId: first.chargeId })).toBe(false);
     });
 });

@@ -16,6 +16,7 @@ import type { MiddlewareHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { setRequestContextActor } from '../lib/request-context';
+import { resolveSandboxAccountFlag } from '../lib/sandbox-account';
 import { createGuestActor } from '../utils/actor';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
@@ -268,8 +269,18 @@ export async function buildActorForUser(input: {
     // TEST-ONLY short-circuit: when the mock-auth middleware
     // fabricated the session user it also fabricated its hats,
     // because that user has no `user_role` rows to read.
-    const userRoles: readonly RoleEnum[] =
-        input.mockRoles ?? (await resolveHeldRoles({ userId: user.id }));
+    //
+    // HOS-2184: the sandbox flag is read alongside, from the user row and
+    // never from the session object (see `lib/sandbox-account.ts`). The
+    // mock-auth user exists in no database, so its flag is fabricated with
+    // its hats: `false`, the only value such a user could ever carry.
+    const [userRoles, isSandboxAccount]: readonly [readonly RoleEnum[], boolean] =
+        input.mockRoles === undefined
+            ? await Promise.all([
+                  resolveHeldRoles({ userId: user.id }),
+                  resolveSandboxAccountFlag({ userId: user.id })
+              ])
+            : [input.mockRoles, false];
 
     // Better Auth maps its virtual `name` field to `display_name`
     // (see apps/api/src/lib/auth.ts: user.fields.name = 'displayName')
@@ -320,7 +331,8 @@ export async function buildActorForUser(input: {
         email: userEmail,
         emailVerified: userEmailVerified,
         image: userImage,
-        mustChangePassword: userMustChangePassword
+        mustChangePassword: userMustChangePassword,
+        isSandboxAccount
     };
 }
 

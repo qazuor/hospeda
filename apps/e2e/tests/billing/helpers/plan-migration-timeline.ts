@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { FAKE_NOTICE_DELAY_MS } from '@repo/payments/fake';
 import type { FakeProviderRequest } from '@repo/payments/fake-server';
 import { getLocalDateString } from '@repo/utils';
@@ -110,7 +109,8 @@ async function creditRenewal(args: {
     await args.world.fakeServer.provider.charge({
         authorizationId: args.payer.authorizationId,
         amount: snapshot.amount,
-        reference: `b12-${randomUUID()}`
+        // HOS-2748: a Mercado Pago payment carries its preapproval's reference (lie M15).
+        reference: snapshot.reference
     });
     await deliverNotices({ fakeServer: args.world.fakeServer, advanceMs: FAKE_NOTICE_DELAY_MS });
     const deadline = Date.now() + 30_000;

@@ -35,7 +35,7 @@
 
 import type { AccommodationImportResponse, DestinationPublic, FieldSource } from '@repo/schemas';
 import { AccommodationCreateDraftHttpSchema, AccommodationTypeEnum } from '@repo/schemas';
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
 import type { SelectableItem } from '@/components/form/SearchableSelect.client';
 import { SearchableSelect } from '@/components/form/SearchableSelect.client';
@@ -58,6 +58,7 @@ import { rankCitySuggestions } from '@/lib/rank-city-suggestions';
 import { buildUrl, buildUrlWithParams } from '@/lib/urls';
 import { addToast } from '@/store/toast-store';
 import styles from './CreatePropertyMiniForm.module.css';
+import { usePublishTrialEligibility } from './use-publish-trial-eligibility';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -282,6 +283,11 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     });
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // HOS-2745: synchronous double-submit lock. `isSubmitting` is React state: two
+    // submit events dispatched before the next render both read `false` from the
+    // same closure and both reach the API (prod: 4 drafts from one click). A ref
+    // flips immediately, so only the first event proceeds.
+    const submitLockRef = useRef(false);
 
     // Import section state
     const [importOpen, setImportOpen] = useState(false);
@@ -294,13 +300,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     const [extras, setExtras] = useState<ImportedExtras>({});
     const [extrasOpen, setExtrasOpen] = useState(true);
 
-    // The onboarding callout used to swap to no-trial copy for a user the old
-    // billing reported as trial-ineligible (HOS-217 / HOS-226). That lookup
-    // targeted a route the API no longer registers and was removed with the
-    // old billing client (HOS-1637, AC:B13a:22); it always failed on this
-    // branch, which rendered the default copy — the copy kept here. The
-    // eligibility read comes back with the leaf that builds this surface on
-    // the new billing.
+    // HOS-2747: the trial box is only promised to an owner publishing WOULD grant a
+    // trial to (`subscribe-destination` answers `PUBLISH`), the same rule as the
+    // `/publicar/` hero callout. Read client-side so the page stays session-blind.
+    const showTrialCallout = usePublishTrialEligibility();
 
     // Items for the accommodation type picker. Memoized so the dropdown
     // doesn't re-allocate on every render. Each item carries the matching
@@ -635,7 +638,12 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
-        if (isSubmitting) return;
+        if (submitLockRef.current) return;
+        submitLockRef.current = true;
+        // True once the browser is being sent to the editor: the lock then stays
+        // held so a click during the (possibly slow) navigation cannot create a
+        // second draft.
+        let navigating = false;
 
         setSubmitError(null);
 
@@ -698,7 +706,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
         // Full-payload validation (all ~15 fields, not just the 4 previously
         // checked by hand) against the same schema the API validates with.
         const parsed = validate(payload);
-        if (!parsed.success) return;
+        if (!parsed.success) {
+            submitLockRef.current = false;
+            return;
+        }
 
         setIsSubmitting(true);
         try {
@@ -801,6 +812,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             // HOS-801: straight into the editor of the listing just created,
             // for every actor. Built from the ID — the editor route resolves
             // by ID and a slug is silently redirected back to the list.
+            navigating = true;
             window.location.href = buildUrl({
                 locale,
                 path: `mi-cuenta/propiedades/${data.accommodationId}/editar`
@@ -813,7 +825,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                 )
             );
         } finally {
-            setIsSubmitting(false);
+            if (!navigating) {
+                submitLockRef.current = false;
+                setIsSubmitting(false);
+            }
         }
     }
 
@@ -1757,25 +1772,29 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     'Vamos a crear un borrador con estos datos. Después te llevamos al panel para completar fotos, precios y demás.'
                 )}
             </p>
-            <aside
-                className="form-trial-callout"
-                role="note"
-            >
-                <span
-                    className="form-trial-callout__icon"
-                    aria-hidden="true"
+            {showTrialCallout ? (
+                <aside
+                    className="form-trial-callout"
+                    role="note"
                 >
-                    🎁
-                </span>
-                <div className="form-trial-callout__body">
-                    <p className="form-trial-callout__title">
-                        {tPlural('host.pages.nueva.trialCalloutTitle', trialDays, { trialDays })}
-                    </p>
-                    <p className="form-trial-callout__text">
-                        {tPlural('host.pages.nueva.trialNote', trialDays, { trialDays })}
-                    </p>
-                </div>
-            </aside>
+                    <span
+                        className="form-trial-callout__icon"
+                        aria-hidden="true"
+                    >
+                        🎁
+                    </span>
+                    <div className="form-trial-callout__body">
+                        <p className="form-trial-callout__title">
+                            {tPlural('host.pages.nueva.trialCalloutTitle', trialDays, {
+                                trialDays
+                            })}
+                        </p>
+                        <p className="form-trial-callout__text">
+                            {tPlural('host.pages.nueva.trialNote', trialDays, { trialDays })}
+                        </p>
+                    </div>
+                </aside>
+            ) : null}
         </form>
     );
 }

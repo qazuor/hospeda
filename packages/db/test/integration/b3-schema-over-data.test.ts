@@ -45,10 +45,11 @@ async function fingerprints(): Promise<Record<string, Fingerprint>> {
         // with the catalog work, and `users.role` is the nullable better-auth placeholder
         // re-added by 0182 (HOS-1932), so both are excluded from the fingerprint. So is
         // `plan_version.payment_methods`, added by 0255 (HOS-2196), and
-        // `users.last_successful_payer_email`, added by 0257 (HOS-2616).
+        // `users.last_successful_payer_email`, added by 0257 (HOS-2616), and
+        // `users.is_sandbox_account`, added by 0262 (HOS-2184).
         const row =
             table === 'users'
-                ? "(row_to_json(t)::jsonb - 'role' - 'last_successful_payer_email')::text"
+                ? "(row_to_json(t)::jsonb - 'role' - 'last_successful_payer_email' - 'is_sandbox_account')::text"
                 : table === 'plan'
                   ? "(row_to_json(t)::jsonb - 'role')::text"
                   : table === 'plan_version'

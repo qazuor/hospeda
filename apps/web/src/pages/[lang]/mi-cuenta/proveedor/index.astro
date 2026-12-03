@@ -33,7 +33,7 @@
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
-import { Alert, EmptyState, LinkButton, NavTabs, PageHeader, Section } from '@/components/account/ui';
+import { Alert, EmptyState, NavTabs, PageHeader, Section } from '@/components/account/ui';
 import { HostTradeEditForm } from '@/components/account/HostTradeEditForm.client';
 import { ProviderQrPanel } from '@/components/host/host-trades/ProviderQrPanel.client';
 import { ProviderReviewsPanel } from '@/components/host/host-trades/ProviderReviewsPanel.client';
@@ -250,11 +250,10 @@ const panelError = t(
                     'account.provider.empty.text',
                     'Todavía no tenés una ficha de proveedor. Postulate desde "Sumate como aliado" y, una vez aprobada tu solicitud, tu ficha va a aparecer acá.'
                 )}
-                action={
-                    <LinkButton href={buildUrl({ locale, path: 'sumate/proveedor' })}>
-                        {t('account.provider.empty.cta', 'Ir a Sumate como aliado')}
-                    </LinkButton>
-                }
+                actionLink={{
+                    href: buildUrl({ locale, path: 'sumate/proveedor' }),
+                    label: t('account.provider.empty.cta', 'Ir a Sumate como aliado')
+                }}
             />
         ) : isRevoked ? (
             <Alert

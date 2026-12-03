@@ -681,6 +681,23 @@ export const HOSPEDA_ENV_VARS = [
             'Nombre amigable que aparece al lado del email (ej: "Hospeda", "Hospeda Notificaciones"). Texto libre; elegí lo que quieras que vean los destinatarios.'
     },
     {
+        name: 'HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST',
+        description:
+            'Recipient allowlist for outgoing email (HOS-2751). Comma-separated entries, each a full address (qa@gmail.com) or a domain (@hospeda.com.ar or hospeda.com.ar), case-insensitive. A recipient outside the list is NOT sent to (logged by domain, treated as handled, never retried). Unset or empty = no filtering (production behaviour).',
+        descriptionEs:
+            'Allowlist de destinatarios para el email saliente (HOS-2751). Entradas separadas por coma, cada una una dirección completa (qa@gmail.com) o un dominio (@hospeda.com.ar o hospeda.com.ar), sin distinguir mayúsculas. Un destinatario fuera de la lista NO recibe el mail (se loguea por dominio, se trata como resuelto, nunca se reintenta). Sin setear o vacía = sin filtro (comportamiento de producción).',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: '@hospeda.com.ar,qa.tester@gmail.com',
+        apps: ['api'],
+        category: 'email',
+        howToObtain:
+            'Set it ONLY on non-production environments (staging) so seed addresses like *@local.test never reach the provider and bounce. Leave it unset on production: any value there would silently drop real customer mail.',
+        howToObtainEs:
+            'Setéala SOLO en entornos no productivos (staging) para que direcciones del seed como *@local.test nunca lleguen al proveedor y reboten. Dejala sin setear en producción: cualquier valor ahí descartaría en silencio mails de clientes reales.'
+    },
+    {
         name: 'HOSPEDA_DIRECT_EMAIL_FROM_EMAIL',
         description:
             'Sender email address for admin direct emails (HOS-2685). Intended to live on a dedicated subdomain so cold mail does not hurt the reputation of transactional and newsletter mail. Unset falls back to HOSPEDA_EMAIL_FROM_EMAIL.',
@@ -2383,6 +2400,23 @@ export const HOSPEDA_ENV_VARS = [
             'The externally reachable URL of the MCP endpoint, e.g. https://api.hospeda.com.ar/mcp. Must be a valid absolute URL.',
         howToObtainEs:
             'La URL accesible desde afuera del endpoint MCP, ej: https://api.hospeda.com.ar/mcp. Debe ser una URL absoluta válida.'
+    },
+    {
+        name: 'HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN',
+        description:
+            'Domain-verification token the OpenAI portal shows when submitting the MCP server to the ChatGPT directory. Served verbatim as plain text at GET /.well-known/openai-apps-challenge; the route answers 404 while it is unset or empty. It is a public token, not a secret.',
+        descriptionEs:
+            'Token de verificación de dominio que muestra el portal de OpenAI al enviar el servidor MCP al directorio de ChatGPT. Se sirve tal cual, como texto plano, en GET /.well-known/openai-apps-challenge; la ruta responde 404 mientras no esté seteado o esté vacío. Es un token público, no un secreto.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: 'paste-the-token-shown-in-the-openai-portal',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Copy the exact token string from the OpenAI apps portal domain-verification step. Leave unset when not submitting to the ChatGPT directory.',
+        howToObtainEs:
+            'Copiá el token exacto del paso de verificación de dominio del portal de apps de OpenAI. Dejalo sin setear si no se está enviando al directorio de ChatGPT.'
     },
     {
         name: 'HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS',

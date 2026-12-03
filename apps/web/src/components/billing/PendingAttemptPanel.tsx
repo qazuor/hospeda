@@ -14,10 +14,13 @@ import { formatSignupAmount, SignupPromoLine } from './SignupPromoLine';
 export function PendingAttemptPanel({
     attempt,
     locale,
+    vertical = null,
     busy,
     onCancel
 }: {
     readonly attempt: SignupPendingAttempt;
+    /** Vertical of the plan, so the tourist plan reads as "Turista VIP" (HOS-2752). */
+    readonly vertical?: string | null;
     readonly locale: SupportedLocale;
     readonly busy: boolean;
     readonly onCancel: () => void;
@@ -51,7 +54,7 @@ export function PendingAttemptPanel({
             <h1>{t('billing.checkout.signup.pendingAttempt.title')}</h1>
             <p>
                 {t('billing.checkout.signup.pendingAttempt.body', undefined, {
-                    plan: resolveSignupPlanName({ plan: attempt.plan, t }),
+                    plan: resolveSignupPlanName({ plan: attempt.plan, vertical, t }),
                     amount,
                     cycle,
                     date

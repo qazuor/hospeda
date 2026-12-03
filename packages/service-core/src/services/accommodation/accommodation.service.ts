@@ -178,6 +178,7 @@ import {
     normalizeUpdateInput,
     normalizeViewInput
 } from './accommodation.normalizers';
+import { acquireOnboardingLockAndFindRecentDraftId } from './accommodation.onboarding-dedupe';
 import {
     checkAction15CanUpdate,
     checkCanAdminList,
@@ -1565,8 +1566,30 @@ export class AccommodationService extends BaseCrudService<
                 // away (manage own accommodations, upload media, etc.) — NOT for
                 // admin panel access, which HOST does not have. The trial
                 // subscription is still deferred to the first publish (PB1).
-                const result = await withServiceTransaction(
+                const outcome = await withServiceTransaction(
                     async (txCtx) => {
+                        // HOS-2745: idempotency. Serialise this owner's onboarding
+                        // creates and, when an identical DRAFT was created seconds
+                        // ago (double click, client re-send), answer with it instead
+                        // of inserting a duplicate.
+                        if (txCtx.tx) {
+                            const existingId = await acquireOnboardingLockAndFindRecentDraftId({
+                                tx: txCtx.tx,
+                                ownerId: validatedActor.id as string,
+                                name: domainInput.name as string,
+                                type: String(domainInput.type),
+                                destinationId: domainInput.destinationId as string
+                            });
+                            if (existingId) {
+                                const existing = await this.model.findOne(
+                                    { id: existingId },
+                                    txCtx.tx
+                                );
+                                if (existing) {
+                                    return { accommodation: existing, deduplicated: true };
+                                }
+                            }
+                        }
                         // Run _beforeCreate inside the tx so that hookState mutations
                         // (pendingAmenityIds, pendingFeatureIds, slug) are visible to
                         // _afterCreate which runs in the same txCtx.
@@ -1618,13 +1641,17 @@ export class AccommodationService extends BaseCrudService<
                         // are all atomic. If any step throws, the whole tx rolls
                         // back (FIX 2, SPEC-204; extended by SPEC-258 B-API).
                         const after = await this._afterCreate(next, validatedActor, txCtx);
-                        return after;
+                        return { accommodation: after, deduplicated: false };
                     },
                     undefined,
                     { timeoutMs: 5000 }
                 );
 
-                return { status: 'created', accommodation: result };
+                return {
+                    status: 'created',
+                    accommodation: outcome.accommodation,
+                    deduplicated: outcome.deduplicated
+                };
             }
         });
     }

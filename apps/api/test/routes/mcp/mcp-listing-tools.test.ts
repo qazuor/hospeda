@@ -208,6 +208,7 @@ describe('/mcp listing tools (end to end)', () => {
                     annotations: {
                         title: 'Mis publicaciones',
                         readOnlyHint: true,
+                        destructiveHint: false,
                         openWorldHint: false
                     }
                 }),
@@ -216,6 +217,7 @@ describe('/mcp listing tools (end to end)', () => {
                     annotations: {
                         title: 'Ver publicación',
                         readOnlyHint: true,
+                        destructiveHint: false,
                         openWorldHint: false
                     },
                     inputSchema: expect.objectContaining({ required: ['vertical', 'id'] })
@@ -385,7 +387,7 @@ describe('/mcp listing tools (end to end)', () => {
             ]
         });
     });
-    it('lists update_listing_basic as a non-destructive idempotent write', async () => {
+    it('lists update_listing_basic as a destructive idempotent write', async () => {
         // Act
         const message = await rpc('tools/list', {});
 
@@ -394,7 +396,7 @@ describe('/mcp listing tools (end to end)', () => {
         expect(entry).toMatchObject({
             annotations: {
                 readOnlyHint: false,
-                destructiveHint: false,
+                destructiveHint: true,
                 idempotentHint: true
             },
             inputSchema: { type: 'object', required: ['vertical', 'id'] }

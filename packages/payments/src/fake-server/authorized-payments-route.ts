@@ -10,7 +10,10 @@ export async function handleAuthorizedPaymentsRoute(args: {
     readonly headers: IncomingHttpHeaders;
     readonly now: Date;
 }): Promise<{ readonly status: number; readonly body: unknown } | null> {
-    if (args.method !== 'GET' || args.url.pathname !== '/authorized_payments/search') return null;
+    if (args.method !== 'GET') return null;
+    const single = /^\/authorized_payments\/ap-([^/]+)$/.exec(args.url.pathname);
+    if (single?.[1] !== undefined) return await readOneRecord({ ...args, chargeId: single[1] });
+    if (args.url.pathname !== '/authorized_payments/search') return null;
     const authorizationId = args.url.searchParams.get('preapproval_id');
     if (!authorizationId)
         return { status: 400, body: { message: 'Search parameters are required' } };
@@ -30,30 +33,7 @@ export async function handleAuthorizedPaymentsRoute(args: {
         return { status: 200, body: { paging: { total: 0, limit, offset }, results: [] } };
     }
     const records = await Promise.all(
-        chargeIds.map(async (chargeId) => {
-            const { snapshot } = await args.provider.readCharge({ chargeId });
-            return {
-                id: `ap-${chargeId}`,
-                preapproval_id: snapshot.authorizationId,
-                external_reference: snapshot.reference,
-                date_created: snapshot.createdAt,
-                ...(snapshot.expiresAt === null ? {} : { expire_date: snapshot.expiresAt }),
-                status: snapshot.status === 'pending' ? 'scheduled' : 'processed',
-                retry_attempt: 1,
-                transaction_amount: snapshot.amount.amountMinor / 100,
-                currency_id: snapshot.amount.currency,
-                payment:
-                    snapshot.status === 'rejected' &&
-                    snapshot.expiresAt !== null &&
-                    Date.parse(snapshot.expiresAt) <= args.now.getTime()
-                        ? { status: snapshot.status, status_detail: snapshot.declineReason }
-                        : {
-                              id: chargeId,
-                              status: snapshot.status,
-                              status_detail: snapshot.declineReason
-                          }
-            };
-        })
+        chargeIds.map(async (chargeId) => await serializeRecord({ ...args, chargeId }))
     );
     return {
         status: 200,
@@ -61,5 +41,54 @@ export async function handleAuthorizedPaymentsRoute(args: {
             paging: { total: records.length, limit, offset },
             results: records.slice(offset, offset + limit)
         }
+    };
+}
+
+/** Serves one charge record by id (`GET /authorized_payments/{id}`, HOS-2748). */
+async function readOneRecord(args: {
+    readonly provider: FakePaymentProvider;
+    readonly chargeId: string;
+    readonly now: Date;
+}): Promise<{ readonly status: number; readonly body: unknown }> {
+    const chargeId = decodeURIComponent(args.chargeId);
+    try {
+        const { snapshot } = await args.provider.readCharge({ chargeId });
+        if (snapshot.authorizationId === null)
+            return { status: 404, body: { message: 'authorized payment not found' } };
+    } catch (error) {
+        if (!(error instanceof PaymentProviderError) || error.code !== 'NOT_FOUND') throw error;
+        return { status: 404, body: { message: 'authorized payment not found' } };
+    }
+    return { status: 200, body: await serializeRecord({ ...args, chargeId }) };
+}
+
+/** One charge record in the measured shape: the record names its preapproval and its payment. */
+async function serializeRecord(args: {
+    readonly provider: FakePaymentProvider;
+    readonly chargeId: string;
+    readonly now: Date;
+}): Promise<Readonly<Record<string, unknown>>> {
+    const { chargeId } = args;
+    const { snapshot } = await args.provider.readCharge({ chargeId });
+    return {
+        id: `ap-${chargeId}`,
+        preapproval_id: snapshot.authorizationId,
+        external_reference: snapshot.reference,
+        date_created: snapshot.createdAt,
+        ...(snapshot.expiresAt === null ? {} : { expire_date: snapshot.expiresAt }),
+        status: snapshot.status === 'pending' ? 'scheduled' : 'processed',
+        retry_attempt: 1,
+        transaction_amount: snapshot.amount.amountMinor / 100,
+        currency_id: snapshot.amount.currency,
+        payment:
+            snapshot.status === 'rejected' &&
+            snapshot.expiresAt !== null &&
+            Date.parse(snapshot.expiresAt) <= args.now.getTime()
+                ? { status: snapshot.status, status_detail: snapshot.declineReason }
+                : {
+                      id: chargeId,
+                      status: snapshot.status,
+                      status_detail: snapshot.declineReason
+                  }
     };
 }

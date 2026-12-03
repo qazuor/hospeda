@@ -353,6 +353,12 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_MCP_ENABLED: boolEnv(false),
     /** Canonical public MCP URL (token audience). Required when HOSPEDA_MCP_ENABLED is true */
     HOSPEDA_MCP_RESOURCE_URL: z.string().url('Must be a valid MCP resource URL').optional(),
+    /**
+     * OpenAI apps domain-verification token (ChatGPT directory). Public, served as
+     * plain text at `/.well-known/openai-apps-challenge`; the route 404s when unset
+     * or empty. Trimmed, so a token pasted with a stray newline still matches.
+     */
+    HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN: z.string().trim().optional(),
     /** MCP rate-limit window in milliseconds */
     HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
     /** Max MCP requests per rate-limit window */
@@ -542,6 +548,12 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_EMAIL_API_KEY: z.string().optional(),
     HOSPEDA_EMAIL_FROM_EMAIL: z.string().email().optional(),
     HOSPEDA_EMAIL_FROM_NAME: z.string().optional(),
+    /**
+     * Recipient allowlist for outgoing email (HOS-2751): comma-separated addresses or
+     * domains. Unset or empty = no filtering. Read by `@repo/email` at the Brevo send
+     * chokepoints; declared here so the value is validated and documented.
+     */
+    HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST: z.string().optional(),
     /** Sender of admin direct emails (HOS-2685). Unset falls back to HOSPEDA_EMAIL_FROM_EMAIL. */
     HOSPEDA_DIRECT_EMAIL_FROM_EMAIL: z.string().email().optional(),
     /** Comma-separated list of admin emails for system notifications */

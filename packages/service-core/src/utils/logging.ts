@@ -49,6 +49,9 @@ export const resolveErrorLogLevel = (code: ServiceErrorCode | undefined): ErrorL
         // freeze is on, every visitor who clicks "Contratar" produces one.
         case ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN:
         case ServiceErrorCode.ADDON_PURCHASES_FROZEN:
+        // A sandbox (demo) account refused a write: expected, every write a
+        // reviewer tries produces one (HOS-2184).
+        case ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY:
             return 'warn';
         default:
             return 'error';

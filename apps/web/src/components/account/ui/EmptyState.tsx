@@ -13,6 +13,7 @@
 import type { ReactNode } from 'react';
 import { cx } from './cx';
 import { type HelpAnchor, helpAttr } from './help-anchor';
+import { LinkButton } from './LinkButton';
 import styles from './Skeleton.module.css';
 
 /** Props of {@link EmptyState}. */
@@ -23,8 +24,18 @@ export interface EmptyStateProps {
     readonly description?: ReactNode;
     /** Decorative icon (an `@repo/icons` element with `aria-hidden`). */
     readonly icon?: ReactNode;
-    /** Optional action, usually a LinkButton or Button. */
+    /** Optional action, usually a LinkButton or Button. Takes a React element, so a `.astro` page must use `actionLink` instead. */
     readonly action?: ReactNode;
+    /**
+     * Link action as plain data, for `.astro` callers: JSX written inside Astro is
+     * not a React element and crashes the SSR when passed as `action` (HOS-2749).
+     * Ignored when `action` is set.
+     */
+    readonly actionLink?: {
+        readonly href: string;
+        readonly label: string;
+        readonly variant?: 'primary' | 'secondary';
+    };
     /** `compact` for inside a Section body or a narrow column. @default 'default' */
     readonly variant?: 'default' | 'compact';
     /** Extra class from the caller (layout only). */
@@ -44,6 +55,7 @@ export function EmptyState({
     description,
     icon,
     action,
+    actionLink,
     variant = 'default',
     className,
     helpId
@@ -64,7 +76,15 @@ export function EmptyState({
             <div className={styles.emptyBody}>
                 <h3 className={styles.emptyTitle}>{title}</h3>
                 {description ? <p className={styles.emptyDescription}>{description}</p> : null}
-                {action}
+                {action ??
+                    (actionLink ? (
+                        <LinkButton
+                            href={actionLink.href}
+                            variant={actionLink.variant}
+                        >
+                            {actionLink.label}
+                        </LinkButton>
+                    ) : null)}
             </div>
         </div>
     );

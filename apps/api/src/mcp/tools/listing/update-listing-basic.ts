@@ -322,6 +322,7 @@ function refusalActionFor(args: {
 /**
  * `update_listing_basic`: a write that changes only what the owner PATCH
  * changes; repeating it with the same input changes nothing more.
+ * Destructive: it overwrites stored values, and `[]` clears a whole set.
  */
 export const updateListingBasicTool = defineTool({
     name: 'update_listing_basic',
@@ -330,7 +331,7 @@ export const updateListingBasicTool = defineTool({
         'Changes the basic data of one listing the connected Hospeda user owns. Accommodations accept summary, description, phone, website, amenityIds and featureIds (they have no opening hours). Venues and experiences accept description, openingHours, contactInfo, amenityIds and featureIds. Send only the fields to change, with at least one; any other field is rejected. amenityIds and featureIds REPLACE the whole set (not a delta; [] clears it) and are for replacing it as a whole: to add or remove items of one category use update_listing_amenities, which leaves the rest alone. If you do replace the set, send the listing current ids plus the changes, taken from get_listing, and look up valid ids with list_amenities_and_features. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings, and read the current values with get_listing first. Answers with the listing as stored after the change.',
     inputSchema: UpdateListingBasicInputSchema,
     isWrite: true,
-    hints: { destructiveHint: false, idempotentHint: true },
+    hints: { destructiveHint: true, idempotentHint: true },
     reasonMessages: UPDATE_LISTING_BASIC_REASON_MESSAGES,
     refusalAction: refusalActionFor,
     auditTarget: ({ input }) => ({ type: input.vertical, id: input.id }),

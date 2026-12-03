@@ -52,7 +52,16 @@ import {
 
 const DAY = 24 * 60 * 60 * 1000;
 const clock = createAdjustableClock({ start: new Date('2026-10-12T12:00:00.000Z') });
-const fake = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
+const fake = new FakePaymentProvider({
+    clock,
+    idNamespace: crypto.randomUUID(),
+    honestAbout: [
+        {
+            lie: 'M15',
+            why: 'this adapter has no reference lookup; HOS-2748 is defended in service-core and e2e'
+        }
+    ]
+});
 const subjects = createSubjects();
 let server: FakeProviderServer;
 let app: ReturnType<typeof initApp>;

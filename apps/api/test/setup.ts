@@ -412,6 +412,21 @@ vi.mock('../src/mcp/access/ai-assistant-access', async (importOriginal) => ({
     resolveAiAssistantAccess: async () => ({ kind: 'NOT_GATED', hasAccess: true })
 }));
 
+// The sandbox flag (HOS-2184) is read from `users` on every actor build, and
+// the global `@repo/db` mock answers that read with no row, which the reader
+// treats as an outage (503). Suites that build a real actor test roles and
+// permissions, not the flag, so it answers "not a sandbox" by default. Both
+// exports are replaced: `resolveSandboxAccountFlag` calls the reader inside its
+// own module, where a mock of the reader alone would not reach. The flag's own
+// suites (`test/lib/sandbox-account.test.ts`) read the real module with
+// `vi.importActual`. Plain functions, not `vi.fn`: `vi.resetAllMocks()` must
+// not turn them off.
+vi.mock('../src/lib/sandbox-account', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../src/lib/sandbox-account')>()),
+    readSandboxAccountFlag: async () => false,
+    resolveSandboxAccountFlag: async () => false
+}));
+
 // Global test cleanup
 afterAll(async () => {
     // Cleanup test environment

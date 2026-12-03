@@ -402,6 +402,58 @@ describe('MessageService', () => {
     // State machine transitions
     // -----------------------------------------------------------------------
 
+    describe('createMessage — suppressRecipientNotification (HOS-2184 sandbox account)', () => {
+        const arrangeOwnerReply = () => {
+            const conversation = makeConversation({
+                status: 'PENDING_OWNER' as SelectConversation['status']
+            });
+            asMock(conversationModelMock.findById).mockResolvedValue(conversation);
+            asMock(accommodationModelMock.findById).mockResolvedValue(makeAccommodation());
+            asMock(messageModelMock.create).mockResolvedValue(makeMessage({ senderType: 'OWNER' }));
+            asMock(conversationModelMock.update).mockResolvedValue(conversation);
+        };
+
+        it('stores the reply and schedules NO notification for the guest when suppressed', async () => {
+            // Arrange
+            arrangeOwnerReply();
+
+            // Act
+            const result = await service.createMessage(ADMIN_ACTOR, {
+                conversationId: CONVERSATION_ID,
+                senderType: MessageSenderTypeEnum.OWNER,
+                body: 'Demo reply',
+                suppressRecipientNotification: true
+            });
+
+            // Assert
+            expectSuccess(result);
+            expect(asMock(messageModelMock.create)).toHaveBeenCalledTimes(1);
+            expect(asMock(notificationScheduleMock.upsertForMessage)).not.toHaveBeenCalled();
+            expect(asMock(notificationScheduleMock.cancelForRecipient)).toHaveBeenCalledTimes(1);
+        });
+
+        it('still schedules the guest notification for a regular reply (positive control)', async () => {
+            // Arrange
+            arrangeOwnerReply();
+
+            // Act
+            const result = await service.createMessage(ADMIN_ACTOR, {
+                conversationId: CONVERSATION_ID,
+                senderType: MessageSenderTypeEnum.OWNER,
+                body: 'Real reply'
+            });
+
+            // Assert
+            expectSuccess(result);
+            expect(asMock(notificationScheduleMock.upsertForMessage)).toHaveBeenCalledTimes(1);
+            const upsertCall = asMock(notificationScheduleMock.upsertForMessage).mock.calls[0] as [
+                unknown,
+                { recipientSide: string }
+            ];
+            expect(upsertCall[1].recipientSide).toBe(NotificationRecipientSideEnum.GUEST);
+        });
+    });
+
     describe('createMessage — state machine', () => {
         it('GUEST message in PENDING_GUEST → PENDING_OWNER', async () => {
             const conversation = makeConversation({

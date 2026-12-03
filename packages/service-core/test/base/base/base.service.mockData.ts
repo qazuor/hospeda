@@ -53,6 +53,7 @@ export const mockUser: InferredUser = {
     setPasswordPrompted: false,
     // HOS-375 platform/service-account flag
     isSystemAccount: false,
+    isSandboxAccount: false,
     // HOS-2616 remembered payer email
     lastSuccessfulPayerEmail: null
 };

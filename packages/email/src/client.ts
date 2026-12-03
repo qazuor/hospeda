@@ -9,6 +9,11 @@ export interface EmailClient {
     readonly apiKey: string;
     /** Provider base URL (e.g. `https://api.brevo.com/v3`). */
     readonly baseUrl: string;
+    /**
+     * Raw recipient allowlist override. When undefined the send path reads
+     * the allowlist environment variable (see `recipient-allowlist.ts`).
+     */
+    readonly recipientAllowlist?: string;
 }
 
 /**
@@ -22,6 +27,8 @@ export interface CreateEmailClientInput {
      * a fake server. Defaults to Brevo production.
      */
     readonly baseUrl?: string;
+    /** Raw recipient allowlist override (tests). Defaults to the environment variable. */
+    readonly recipientAllowlist?: string;
 }
 
 const DEFAULT_BASE_URL = 'https://api.brevo.com/v3';
@@ -50,9 +57,14 @@ const DEFAULT_BASE_URL = 'https://api.brevo.com/v3';
  * });
  * ```
  */
-export function createEmailClient({ apiKey, baseUrl }: CreateEmailClientInput): EmailClient {
+export function createEmailClient({
+    apiKey,
+    baseUrl,
+    recipientAllowlist
+}: CreateEmailClientInput): EmailClient {
     return {
         apiKey,
-        baseUrl: baseUrl ?? DEFAULT_BASE_URL
+        baseUrl: baseUrl ?? DEFAULT_BASE_URL,
+        ...(recipientAllowlist === undefined ? {} : { recipientAllowlist })
     };
 }

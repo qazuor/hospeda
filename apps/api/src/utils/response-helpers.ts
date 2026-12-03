@@ -669,6 +669,8 @@ export const handleRouteError = (error: unknown, c: Context) => {
             case ServiceErrorCode.NO_CONFIRMED_USAGE:
             case ServiceErrorCode.SELF_REVIEW_FORBIDDEN:
             case ServiceErrorCode.SELF_USAGE_FORBIDDEN:
+            // Sandbox (demo) account refused a write (HOS-2184)
+            case ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY:
                 statusCode = 403;
                 break;
             case ServiceErrorCode.PROVIDER_REVOKED:
@@ -921,7 +923,9 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 // Provider trade catalog: deleting a group/category still in use (HOS-919)
                 [ServiceErrorCode.CATEGORY_IN_USE]: 409,
                 // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
-                [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409
+                [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
+                // Sandbox (demo) account refused a write (HOS-2184)
+                [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
             };
 
             const statusCode = statusCodeMap[code] ?? 500;

@@ -694,6 +694,33 @@ export class FakePaymentProvider implements PaymentProvider {
         return stampProviderRead({ snapshot, clock: this.clock });
     }
 
+    /**
+     * Fake-server hook, not a PaymentProvider method (HOS-2748, lie M15): whether the provider's
+     * wire payload of this charge leaves out every field that names its authorization. The real
+     * provider does so for the FIRST charge of an authorization since 2026-12-01; renewals still
+     * name it. The domain read (`readCharge`) is unchanged: recovering the link from the reference
+     * and the charge records is the adapter's job, and the fake server is what makes it do it.
+     *
+     * @param input.chargeId - A charge the fake holds
+     * @returns True when the payload must name no authorization
+     */
+    chargeLinkHiddenInPayload(input: ChargeRef): boolean {
+        const { value } = parseProviderInput({
+            schema: ChargeRefSchema,
+            input,
+            capability: 'read'
+        });
+        const { authorizationId } = this.ledger.chargeOrThrow({
+            id: value.chargeId,
+            capability: 'read'
+        }).snapshot;
+        if (authorizationId === null || !this.lying({ lie: 'M15' })) return false;
+        const [first] = [...this.ledger.charges.values()]
+            .filter((c) => c.snapshot.authorizationId === authorizationId)
+            .sort((a, b) => a.snapshot.createdAt.localeCompare(b.snapshot.createdAt));
+        return first?.snapshot.chargeId === value.chargeId;
+    }
+
     /** Capability 8 · decode one of the fake's own deliveries, in either format, into a notice. */
     async decodeNotice(input: NoticeDelivery): Promise<ProviderNotice> {
         const { value } = parseProviderInput({

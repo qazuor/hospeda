@@ -152,6 +152,18 @@ export type Actor = {
      * "no rotation required" (fail-open, matching the pre-existing gate).
      */
     mustChangePassword?: boolean;
+    /**
+     * Whether the actor is a sandbox (demo) account — mirrors
+     * `users.is_sandbox_account` (HOS-2184). The API refuses its writes with
+     * `SANDBOX_ACCOUNT_READ_ONLY` except a minimal allowlist, and nothing it
+     * does may become public or reach a third party.
+     *
+     * Set by `buildActorForUser` from a fresh, uncached read of the user row,
+     * on every credential path (session and MCP bearer). Optional only because
+     * guests and system actors have no account row; for a real user the API
+     * always sets a boolean.
+     */
+    isSandboxAccount?: boolean;
     /** Flag indicating this is a system actor, not a real user */
     _isSystemActor?: boolean;
     /** Identifier of the job that built this system actor; only `createSystemActor` writes it. */

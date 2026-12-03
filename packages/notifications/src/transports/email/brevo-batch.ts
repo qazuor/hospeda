@@ -22,6 +22,8 @@
  *   for the single-recipient transport that uses the same API key header idiom.
  */
 
+import { partitionRecipients, resolveRecipientAllowlist } from '@repo/email';
+
 const BREVO_SMTP_URL = 'https://api.brevo.com/v3/smtp/email';
 
 // ---------------------------------------------------------------------------
@@ -107,6 +109,8 @@ export interface BatchRecipientOutcome {
     readonly messageId?: string;
     /** Error description from Brevo for this recipient, if rejected. */
     readonly error?: string;
+    /** `true` when the recipient allowlist (HOS-2751) dropped this recipient; nothing was sent. */
+    readonly skipped?: boolean;
 }
 
 /**
@@ -260,12 +264,35 @@ function normaliseBatchResponse(
  * ```
  */
 export async function sendBatch({
-    payload,
-    apiKey
+    payload: fullPayload,
+    apiKey,
+    recipientAllowlist
 }: {
     readonly payload: BrevoBatchPayload;
     readonly apiKey: string;
+    /** Raw allowlist override (tests). Defaults to the environment variable. */
+    readonly recipientAllowlist?: string;
 }): Promise<SendBatchResult> {
+    // Recipient allowlist (HOS-2751): drop refused recipients; no provider call if none remain.
+    const { allowed } = partitionRecipients({
+        emails: fullPayload.messageVersions.map((r) => r.to.email),
+        allowlist: resolveRecipientAllowlist({ override: recipientAllowlist })
+    });
+    const allowedSet = new Set(allowed);
+    const payload: BrevoBatchPayload = {
+        ...fullPayload,
+        messageVersions: fullPayload.messageVersions.filter((r) => allowedSet.has(r.to.email))
+    };
+    if (payload.messageVersions.length === 0) {
+        return {
+            messageIds: fullPayload.messageVersions.map((r) => ({
+                email: r.to.email,
+                skipped: true
+            })),
+            statusCode: 0
+        };
+    }
+
     const requestBody: Record<string, unknown> = {
         sender: payload.sender,
         subject: payload.subject,
@@ -324,7 +351,14 @@ export async function sendBatch({
     }
 
     const body = (await response.json()) as BrevoSuccessResponse;
-    const messageIds = normaliseBatchResponse(body, payload.messageVersions);
+    const sentOutcomes = normaliseBatchResponse(body, payload.messageVersions);
+    // Restore one outcome per input recipient, in input order; dropped ones are marked skipped.
+    const sentQueue = [...sentOutcomes];
+    const messageIds = fullPayload.messageVersions.map((r) =>
+        allowedSet.has(r.to.email)
+            ? (sentQueue.shift() as BatchRecipientOutcome)
+            : { email: r.to.email, skipped: true }
+    );
 
     return { messageIds, statusCode: response.status };
 }

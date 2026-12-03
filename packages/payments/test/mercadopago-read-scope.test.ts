@@ -12,7 +12,16 @@ afterEach(async () => Promise.all(servers.splice(0).map((server) => server.close
 describe('Mercado Pago provider read scope', () => {
     it('shares authorization records across listing and charge reads while stamping each read live', async () => {
         const clock = createAdjustableClock({ start: new Date('2026-10-01T03:00:00Z') });
-        const fake = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
+        const fake = new FakePaymentProvider({
+            clock,
+            idNamespace: crypto.randomUUID(),
+            honestAbout: [
+                {
+                    lie: 'M15',
+                    why: 'counts the record reads of linked charges; M15 is defended by TEST:HOS2748:1'
+                }
+            ]
+        });
         const server = await startFakeProviderServer({ provider: fake, clock });
         servers.push(server);
         const provider = new MercadoPagoPaymentProvider({

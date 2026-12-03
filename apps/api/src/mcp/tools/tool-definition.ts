@@ -124,18 +124,50 @@ export type ToolAuditDetails = Readonly<Record<string, string | number | boolean
 
 /**
  * Behaviour hints for the client (MCP tool annotations). `readOnlyHint` is
- * not here: it is derived from {@link ToolDefinition.isWrite} so the two can
- * never disagree. `destructiveHint` and `idempotentHint` only mean something
- * on write tools.
+ * not here: it is derived from the definition's `isWrite` so the two can
+ * never disagree.
  */
 export interface ToolHints {
-    /** The call may irreversibly hide or remove something (e.g. pausing a listing). */
-    readonly destructiveHint?: boolean;
-    /** Repeating the call with the same input has no further effect. */
+    /** Repeating the call with the same input has no further effect. Write tools only. */
     readonly idempotentHint?: boolean;
     /** The tool reaches outside Hospeda. Defaults to `false`. */
     readonly openWorldHint?: boolean;
 }
+
+/**
+ * Hints of a read tool. A read tool never destroys anything, so
+ * `destructiveHint` is not declarable: the MCP annotations always publish it
+ * as `false` (ChatGPT directory submission requires all three hints explicit).
+ */
+export interface ReadToolHints extends ToolHints {
+    readonly destructiveHint?: never;
+}
+
+/**
+ * Hints of a write tool. `destructiveHint` is REQUIRED so a new write tool
+ * cannot ship without deciding it: `true` when the call can overwrite or
+ * replace existing user data or perform an irreversible, externally visible
+ * action; `false` when it is purely additive and reversible.
+ */
+export interface WriteToolHints extends ToolHints {
+    /** Whether the call may overwrite existing data or do something irreversible. */
+    readonly destructiveHint: boolean;
+}
+
+/** Read/write kind of a definition: a write tool must declare `destructiveHint`. */
+export type ToolKind =
+    | {
+          /** `true` when the call changes data. Drives `readOnlyHint` and auditing. */
+          readonly isWrite: false;
+          /** Extra client hints. */
+          readonly hints?: ReadToolHints;
+      }
+    | {
+          /** `true` when the call changes data. Drives `readOnlyHint` and auditing. */
+          readonly isWrite: true;
+          /** Client hints; `destructiveHint` is mandatory on a write tool. */
+          readonly hints: WriteToolHints;
+      };
 
 /**
  * A Hospeda assistant tool.
@@ -147,7 +179,7 @@ export interface ToolHints {
  * @template TSchema - Zod object schema of the input
  * @template TData - Success payload
  */
-export interface ToolDefinition<TSchema extends z.ZodObject = z.ZodObject, TData = unknown> {
+export interface ToolDefinitionBase<TSchema extends z.ZodObject = z.ZodObject, TData = unknown> {
     /** Stable tool name (`snake_case`), e.g. `list_my_listings`. */
     readonly name: string;
     /** Short human title. */
@@ -159,10 +191,6 @@ export interface ToolDefinition<TSchema extends z.ZodObject = z.ZodObject, TData
     readonly description: string;
     /** Input schema. Reuse `@repo/schemas` (`.pick()`), never a new shape. */
     readonly inputSchema: TSchema;
-    /** `true` when the call changes data. Drives `readOnlyHint` and auditing. */
-    readonly isWrite: boolean;
-    /** Extra client hints. */
-    readonly hints?: ToolHints;
     /**
      * The operation this tool performs in the email-verification allow-list
      * (`EMAIL_UNVERIFIED_ALLOWED_OPERATIONS`, `@repo/verticals`), exactly like
@@ -241,6 +269,19 @@ export interface ToolDefinition<TSchema extends z.ZodObject = z.ZodObject, TData
         readonly context: ToolContext;
     }): Promise<ToolHandlerResult<TData>>;
 }
+
+/**
+ * A Hospeda assistant tool: the shared {@link ToolDefinitionBase} plus the
+ * read/write {@link ToolKind}, which makes `destructiveHint` mandatory on
+ * write tools.
+ *
+ * @template TSchema - Zod object schema of the input
+ * @template TData - Success payload
+ */
+export type ToolDefinition<
+    TSchema extends z.ZodObject = z.ZodObject,
+    TData = unknown
+> = ToolDefinitionBase<TSchema, TData> & ToolKind;
 
 /**
  * Identity helper that infers a definition's generics from its schema and

@@ -26,8 +26,31 @@ gateway (DEC-ARCH-004, HOS-1352 unit B1).
     the charge search by reference (`searchCharges`) call Mercado Pago over native
     `fetch`. `charge` is deliberately rejected because recurring charges run
     on Mercado Pago's schedule. `decodeNotice` reads Mercado Pago Webhooks
-    (`subscription_preapproval` and `payment`; other types are `INVALID_NOTICE`).
+    (`subscription_preapproval`, `payment` and, since HOS-2748,
+    `subscription_authorized_payment`; other types are `INVALID_NOTICE`). An
+    authorized-payment notice names only the charge record, so the decoder reads
+    `GET /authorized_payments/{id}` and answers a `charge` notice for the payment
+    the record names: the same notice the `payment` delivery decodes to, so the
+    payment row is written once whichever arrives first. A record that names no
+    payment yet is `INVALID_NOTICE`.
     The API route verifies the Webhooks signature. No SDK is installed.
+  - **A charge's authorization link is the OR of every source** (HOS-2748):
+    1. `metadata.preapproval_id`; 2. `point_of_interaction.transaction_data.subscription_id`
+    (1 and 2 must agree, or the read fails closed); 3 + 4. the payment's
+    `external_reference` is one of OUR subscriptions with a provider link
+    (`authorizationForReference`, injected by the composition root) AND that
+    preapproval's charge records (`/authorized_payments/search`) list the payment.
+    3 + 4 run only when 1 and 2 name nothing and the payment does not say it is
+    something else (`point_of_interaction.type` `CHECKOUT`, `operation_type`
+    `card_validation`, or a zero amount). A reference that is not ours stays
+    unlinked (a one-time page purchase routes as before). Our reference whose
+    records do not list the payment fails the read with `incompleteRead`, so the
+    notice is answered `DEFERRED` and redelivered instead of being dropped, but
+    only while the payment is younger than `REFERENCE_LINK_DEFERRAL_WINDOW_MS`
+    (24 h, by the injected clock). Past it the payment reads unlinked, as before
+    HOS-2748, and the adapter raises a `warn` with the payment and subscription ids.
+    When 1 or 2 name a link and the reference is one of ours holding a DIFFERENT
+    authorization, the read fails closed exactly like 1 and 2 disagreeing.
 - **Capability support, declared per provider** (`capabilitySupport`): for each
   capability, `full`, `partial` with every gap and whether our side emulates,
   degrades or blocks it, or `none`. Mercado Pago's three half-capabilities
@@ -63,7 +86,7 @@ The fake does not simulate a reasonable provider: it reproduces what the real
 one was MEASURED doing (DEC-TEST-003). `src/fake/fake-lists.json` holds two
 closed lists and one apart, validated at load (`FAKE_LISTS`):
 
-- **`lies`, M1..M13**: each row has its name, the matrix rows it comes from
+- **`lies`, M1..M13 and M15**: each row has its name, the matrix rows it comes from
   (date and account) and the test that proves our code resists it
   (`defenseTest`).
 - **`rules`, RP1..RP12 and RP17..RP20**: provider rules and measured behaviour.
@@ -90,7 +113,10 @@ payment interface carries, M3 (a duplicate per equal request), M5 (no notice of
 an amount change), M6 (notices late, repeated or never; a refund in three
 deliveries and two formats; a charge once per channel), M8 (a charge lands at
 minute :02 of the next hour), M10 (the broken link), M11 (an open link never
-expires), M13 (the first partial refund refused as not refundable), M1 on
+expires), M13 (the first partial refund refused as not refundable), M15 (over
+HTTP only: the first charge of an authorization is served with `metadata: {}`,
+no `point_of_interaction` and `operation_type: regular_payment`, as measured on
+2026-12-01; renewals still name it; the domain `readCharge` keeps the link), M1 on
 creation and M9 on a future first charge; and RP1 to RP9 and RP11 (RP7, RP8 and RP11 are switchable by name).
 One-time payment pages (HOS-2179) follow RP18 (a page takes more than one
 approved payment until it expires), RP19 (an expired page takes no payment, and
