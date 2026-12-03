@@ -1,0 +1,98 @@
+/**
+ * Redaction of credentials that travel inside a request path (HOS-2754).
+ *
+ * Some third-party webhooks cannot send an auth header, so their shared secret
+ * lives in the URL itself (Brevo's free plan: `POST /api/v1/public/webhooks/brevo/<secret>`).
+ * Every sink that writes the request path or URL (the access log, error logs,
+ * the request-context store that feeds `app_log_entries`, the metrics store and
+ * Sentry) must pass it through {@link redactSecretPaths} first, or the secret
+ * lands in plain text wherever those sinks end up.
+ *
+ * Matching is anchored on the route TEMPLATE, segment by segment: a value is
+ * only rewritten where the literal segments of a registered route appear in
+ * order, and only the parameter segments of that route are replaced. A generic
+ * "long hex segment" regex would also swallow ids and slugs of unrelated paths.
+ *
+ * What this cannot reach: the Coolify/Traefik proxy and Cloudflare log the URL
+ * before the request gets here.
+ *
+ * @module utils/redact-secret-path
+ */
+
+/** The text that replaces a secret path segment. */
+export const REDACTED_SEGMENT = '[redacted]' as const;
+
+/**
+ * Full route templates whose `:param` segments carry a credential. EVERY
+ * parameter of a template listed here is treated as secret and redacted.
+ *
+ * Add a route here when it authenticates with a secret in its path.
+ */
+export const SECRET_PATH_ROUTE_TEMPLATES: readonly string[] = [
+    /** Brevo newsletter/transactional event webhook (`routes/webhooks/brevo.ts`). */
+    '/api/v1/public/webhooks/brevo/:token'
+] as const;
+
+/**
+ * A parameter segment ends at the next path separator, query, fragment, or any
+ * character that cannot appear unencoded in a URL path (whitespace, quotes,
+ * angle brackets). That keeps a match inside one path segment even when the
+ * path is embedded in a longer log message.
+ */
+const PARAM_SEGMENT_PATTERN = '[^/?#\\s"\'`<>]+';
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+interface CompiledSecretRoute {
+    readonly pattern: RegExp;
+    /** Index (in the `/`-split match) of every segment to redact. */
+    readonly secretSegmentIndexes: readonly number[];
+}
+
+const compileTemplate = (template: string): CompiledSecretRoute => {
+    const segments = template.split('/');
+    const secretSegmentIndexes: number[] = [];
+    const source = segments
+        .map((segment, index) => {
+            if (segment.startsWith(':')) {
+                secretSegmentIndexes.push(index);
+                return PARAM_SEGMENT_PATTERN;
+            }
+            return escapeRegExp(segment);
+        })
+        .join('/');
+    return { pattern: new RegExp(source, 'g'), secretSegmentIndexes };
+};
+
+const COMPILED_ROUTES: readonly CompiledSecretRoute[] =
+    SECRET_PATH_ROUTE_TEMPLATES.map(compileTemplate);
+
+/**
+ * Replaces the secret segments of every registered secret-bearing route found
+ * in `value` with {@link REDACTED_SEGMENT}. Accepts a bare path, a full URL, or
+ * any text that embeds one (a log line, a Sentry transaction name). Text that
+ * contains no registered route is returned unchanged.
+ *
+ * @param params - Options object (RO-RO).
+ * @param params.value - The path, URL or text to scrub.
+ * @returns The same text with every secret path segment replaced.
+ *
+ * @example
+ * ```ts
+ * redactSecretPaths({ value: 'POST https://api.example/api/v1/public/webhooks/brevo/abc123?x=1' });
+ * // => 'POST https://api.example/api/v1/public/webhooks/brevo/[redacted]?x=1'
+ * ```
+ */
+export const redactSecretPaths = (params: { readonly value: string }): string => {
+    let result = params.value;
+    for (const { pattern, secretSegmentIndexes } of COMPILED_ROUTES) {
+        result = result.replace(pattern, (match) => {
+            const segments = match.split('/');
+            for (const index of secretSegmentIndexes) {
+                segments[index] = REDACTED_SEGMENT;
+            }
+            return segments.join('/');
+        });
+    }
+    return result;
+};
