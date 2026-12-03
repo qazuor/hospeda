@@ -7,6 +7,7 @@ import { getConnInfo } from '@hono/node-server/conninfo';
 import type { Context, Next } from 'hono';
 import { env, getRateLimitConfig as getBaseRateLimitConfig } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 import { getRedisClient } from '../utils/redis';
 
 /** Rate limit entry stored in-memory or serialized to Redis */
@@ -1704,7 +1705,7 @@ export function createSlidingWindowPerUserRateLimit(
                 {
                     event: 'rate_limit.exceeded',
                     identity,
-                    path: c.req.path,
+                    path: redactSecretPaths({ value: c.req.path }),
                     keyPrefix,
                     count: currentCount,
                     max

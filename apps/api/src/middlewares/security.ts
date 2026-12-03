@@ -6,6 +6,7 @@ import type { Context, Next } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { env, getCorsConfig, getSecurityConfig } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /**
  * Security headers middleware that applies consistent security headers
@@ -214,7 +215,7 @@ export const originVerificationMiddleware = async (c: Context, next: Next) => {
             message: 'Origin verification failed',
             origin: requestOrigin,
             method,
-            path: c.req.path,
+            path: redactSecretPaths({ value: c.req.path }),
             allowedOrigins
         });
 

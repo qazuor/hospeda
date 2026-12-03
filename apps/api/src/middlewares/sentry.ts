@@ -10,6 +10,7 @@
 import type { Context, Next } from 'hono';
 import { Sentry, setUserFromContext } from '../lib/sentry';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /**
  * Sentry middleware for error tracking and performance monitoring
@@ -29,7 +30,8 @@ export function sentryMiddleware() {
             return next();
         }
 
-        const requestPath = c.req.path;
+        // HOS-2754: a webhook secret can travel in the path; never ship it raw.
+        const requestPath = redactSecretPaths({ value: c.req.path });
         const requestMethod = c.req.method;
 
         // Add request context
