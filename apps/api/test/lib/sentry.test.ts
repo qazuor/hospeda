@@ -157,6 +157,30 @@ describe('Sentry Configuration', () => {
                 expect(options.integrations).toHaveLength(1);
             });
 
+            it('should scrub secret path segments from transactions and breadcrumbs (HOS-2754)', () => {
+                envRecord().NODE_ENV = 'production';
+                const options = initOptions();
+                const secretPath =
+                    '/api/v1/public/webhooks/brevo/brevo-path-secret-never-log-me-42';
+                const beforeSendTransaction = options.beforeSendTransaction as (
+                    event: Record<string, unknown>
+                ) => Record<string, unknown>;
+                const beforeBreadcrumb = options.beforeBreadcrumb as (
+                    breadcrumb: Record<string, unknown>
+                ) => Record<string, unknown> | null;
+
+                const transaction = beforeSendTransaction({ transaction: `POST ${secretPath}` });
+                const breadcrumb = beforeBreadcrumb({
+                    category: 'http',
+                    data: { url: secretPath }
+                });
+
+                expect(transaction.transaction).toBe(
+                    'POST /api/v1/public/webhooks/brevo/[redacted]'
+                );
+                expect(JSON.stringify(breadcrumb)).not.toContain('never-log-me');
+            });
+
             it('should never use the removed profilesSampleRate option', () => {
                 envRecord().NODE_ENV = 'production';
 
@@ -487,6 +511,24 @@ function makeEvent(overrides: Partial<ErrorEvent> = {}): ErrorEvent {
 }
 
 describe('applyBeforeSend', () => {
+    it('should scrub a webhook secret from the request URL and transaction (HOS-2754)', () => {
+        // Arrange
+        const secretPath = '/api/v1/public/webhooks/brevo/brevo-path-secret-never-log-me-42';
+        const event = makeEvent({
+            transaction: `POST ${secretPath}`,
+            request: { url: `https://api.hospeda.com.ar${secretPath}` }
+        });
+
+        // Act
+        const result = applyBeforeSend(event);
+
+        // Assert
+        expect(result?.request?.url).toBe(
+            'https://api.hospeda.com.ar/api/v1/public/webhooks/brevo/[redacted]'
+        );
+        expect(JSON.stringify(result)).not.toContain('never-log-me');
+    });
+
     describe('expected_error:true tag — drop', () => {
         it('should drop events tagged expected_error=true', () => {
             // Arrange
