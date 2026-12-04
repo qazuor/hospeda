@@ -52,7 +52,7 @@
         "astro": "^7.4.7",
         "better-auth": "1.7.25",
         "clsx": "^2.1.1",
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.0",
         "driver.js": "1.8.0",
         "embla-carousel-autoplay": "^8.6.0",
         "embla-carousel-react": "^8.6.0",
