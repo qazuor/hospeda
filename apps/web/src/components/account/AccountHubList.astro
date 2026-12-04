@@ -10,6 +10,7 @@ import { ChevronRightIcon } from '@repo/icons';
 import type { HubRow } from '@/lib/account/hub-pages';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
+import { SubscriptionPlanName } from '@/components/account/SubscriptionPlanName.client';
 import { WhatsNewCountPill } from '@/components/shared/whats-new/WhatsNewCountPill.client';
 import { buildUrl } from '@/lib/urls';
 import styles from './AccountHub.module.css';
@@ -20,9 +21,11 @@ interface Props {
 	/** Translated heading; omit for a headerless group. */
 	readonly title?: string;
 	readonly sectionId: string;
+	/** Signed-in user id; needed only by the row whose subtitle is the plan name. */
+	readonly userId?: string;
 }
 
-const { locale, rows, title, sectionId } = Astro.props;
+const { locale, rows, title, sectionId, userId } = Astro.props;
 const { t } = createTranslations(locale);
 const headingId = `hub-${sectionId}`;
 ---
@@ -46,6 +49,9 @@ const headingId = `hub-${sectionId}`;
 							<span class={styles.text}>
 								<span class={styles.label}>{row.label ?? t(row.labelKey)}</span>
 								{row.descriptionKey && <span class={styles.description}>{t(row.descriptionKey)}</span>}
+								{row.descriptionIsland === 'planName' && userId && (
+									<span class={styles.description}><SubscriptionPlanName account={userId} client:idle /></span>
+								)}
 							</span>
 							{row.trailing === 'whatsNew' && <WhatsNewCountPill locale={locale} client:idle />}
 							<span class={styles.chevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>

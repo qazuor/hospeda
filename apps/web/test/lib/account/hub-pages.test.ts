@@ -96,6 +96,16 @@ describe('buildProfileHubSections', () => {
         expect(section(sections, 'help')?.rows[0]?.trailing).toBe('whatsNew');
     });
 
+    it('asks the plan-name island to fill the subscription subtitle, and no other row', () => {
+        const sections = buildProfileHubSections({ ...base, navModel: modelFor({}) });
+        const rows = section(sections, 'data')?.rows ?? [];
+
+        expect(rows.find((row) => row.id === 'subscription')?.descriptionIsland).toBe('planName');
+        expect(rows.filter((row) => row.descriptionIsland).map((row) => row.id)).toEqual([
+            'subscription'
+        ]);
+    });
+
     it('adds Asistentes de IA only for a real client with MCP on, and Complementos only with billing presence', () => {
         const client = [P.ACCOMMODATION_CREATE];
         const without = buildProfileHubSections({

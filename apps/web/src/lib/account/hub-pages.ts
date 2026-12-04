@@ -34,6 +34,8 @@ export interface HubRow {
     readonly icon: ComponentType<IconProps>;
     /** Which island renders at the end of the row, when one does. */
     readonly trailing?: 'whatsNew';
+    /** Island that fills the subtitle line at runtime (the current plan name). */
+    readonly descriptionIsland?: 'planName';
 }
 
 /** A titled group of rows. */
@@ -124,7 +126,8 @@ export function buildProfileHubSections({
                 descriptionKey: DESCRIPTION_KEYS[id],
                 path: found.item.href,
                 icon: found.item.icon,
-                ...(id === 'whatsNew' ? { trailing: 'whatsNew' as const } : {})
+                ...(id === 'whatsNew' ? { trailing: 'whatsNew' as const } : {}),
+                ...(id === 'subscription' ? { descriptionIsland: 'planName' as const } : {})
             };
             return [row];
         });
