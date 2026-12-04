@@ -52,6 +52,11 @@ describe('EditorHub.astro — structure (AC-4)', () => {
         expect(CODE).not.toContain('AccountSectionCard');
     });
 
+    it('should give the hub hook to the section list only, never to the meter part (e2e strict mode)', () => {
+        expect(CODE).toContain("showList ? 'editor-hub' : 'editor-hub-meter'");
+        expect(CODE).toContain("data-editor-hub={showList ? '' : undefined}");
+    });
+
     it('should show the completeness meter fed by the page (HOS-2499)', () => {
         expect(CODE).toContain('<CompletenessMeter');
         expect(CODE).toContain('buildEditorSectionUrl({ locale, registry, entityId, section })');

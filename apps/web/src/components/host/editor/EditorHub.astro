@@ -107,7 +107,16 @@ const missingItems = (completeness?.missing ?? []).map((sectionId) => {
 });
 ---
 
-<div class="editor-hub" data-editor-hub>
+<!--
+	Exactly one element per page carries `.editor-hub` / `data-editor-hub`: the
+	section list. The meter-only part gets its own hook, so a listing hub that
+	draws both parts does not resolve the e2e locator to two elements.
+-->
+<div
+	class={showList ? 'editor-hub' : 'editor-hub-meter'}
+	data-editor-hub={showList ? '' : undefined}
+	data-editor-hub-meter={showList ? undefined : ''}
+>
 	{
 		showMeter && meter && (
 			<CompletenessMeter
@@ -165,7 +174,8 @@ const missingItems = (completeness?.missing ?? []).map((sectionId) => {
 </div>
 
 <style>
-	.editor-hub {
+	.editor-hub,
+	.editor-hub-meter {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
