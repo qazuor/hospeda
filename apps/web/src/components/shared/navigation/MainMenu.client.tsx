@@ -54,7 +54,16 @@ export interface MainMenuProps {
     readonly initialUser: AuthMeUser | null;
     /** SSR role-set hint, forwarded to `useAccountPermissions`. */
     readonly initialRoles?: readonly string[];
+    /**
+     * Media query from which the trigger is hidden by its header. The open
+     * drawer closes when the viewport enters it. Defaults to the public header's
+     * `(min-width: 1025px)`; the account header passes `(min-width: 80rem)`.
+     */
+    readonly desktopQuery?: string;
 }
+
+/** The public header hides the trigger from 1025px. */
+const DEFAULT_DESKTOP_QUERY = '(min-width: 1025px)';
 
 /** What the island knows about the user's pending items. */
 interface PendingState {
@@ -78,7 +87,8 @@ export function MainMenu({
     navItems,
     currentPath,
     initialUser,
-    initialRoles
+    initialRoles,
+    desktopQuery = DEFAULT_DESKTOP_QUERY
 }: MainMenuProps) {
     const { t, tPlural } = createTranslations(locale);
     const { user: resolvedUser, isResolved } = useAccountPermissions({
@@ -110,6 +120,18 @@ export function MainMenu({
     useEffect(() => {
         if (pendingState.status === 'unauthorized') setSessionEnded(true);
     }, [pendingState.status]);
+
+    // The trigger is hidden at desktop widths: an open drawer must not outlive it.
+    useEffect(() => {
+        if (!open) return;
+        const media = window.matchMedia(desktopQuery);
+        const onChange = (event: MediaQueryListEvent) => {
+            if (event.matches) setOpen(false);
+        };
+        if (media.matches) setOpen(false);
+        media.addEventListener('change', onChange);
+        return () => media.removeEventListener('change', onChange);
+    }, [open, desktopQuery]);
 
     // Sibling fixed UI (dock, compare bar, feedback FAB) already hides on this hook.
     useEffect(() => {

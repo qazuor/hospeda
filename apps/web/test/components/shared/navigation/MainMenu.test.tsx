@@ -5,7 +5,7 @@
  * handling, the 401 fallback and the pending-items cache.
  */
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     MainMenu,
@@ -364,6 +364,63 @@ describe('MainMenu', () => {
             openMenu();
 
             expect(mocks.getPending).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('desktop breakpoint', () => {
+        function stubMedia() {
+            const listeners = new Set<(event: MediaQueryListEvent) => void>();
+            const queries: string[] = [];
+            vi.spyOn(window, 'matchMedia').mockImplementation(
+                (query: string) =>
+                    ({
+                        matches: false,
+                        media: query,
+                        addEventListener: (_: string, fn: (event: MediaQueryListEvent) => void) => {
+                            queries.push(query);
+                            listeners.add(fn);
+                        },
+                        removeEventListener: (
+                            _: string,
+                            fn: (event: MediaQueryListEvent) => void
+                        ) => listeners.delete(fn)
+                    }) as unknown as MediaQueryList
+            );
+            return { listeners, queries };
+        }
+
+        it('closes the open drawer when the viewport reaches the desktop query', async () => {
+            const { listeners, queries } = stubMedia();
+            renderMenu();
+            openMenu();
+            expect(queries).toContain('(min-width: 1025px)');
+
+            act(() => {
+                for (const fn of listeners) fn({ matches: true } as MediaQueryListEvent);
+            });
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        });
+
+        it('honours a custom query and removes the listener when closed', async () => {
+            const { listeners, queries } = stubMedia();
+            mocks.user = null;
+            render(
+                <MainMenu
+                    locale="es"
+                    navItems={NAV_ITEMS}
+                    currentPath="/es/"
+                    initialUser={null}
+                    desktopQuery="(min-width: 80rem)"
+                />
+            );
+            openMenu();
+            expect(queries).toContain('(min-width: 80rem)');
+            expect(listeners.size).toBe(1);
+
+            fireEvent.keyDown(document, { key: 'Escape' });
+
+            await waitFor(() => expect(listeners.size).toBe(0));
         });
     });
 
