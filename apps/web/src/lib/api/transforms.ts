@@ -1962,6 +1962,7 @@ export function transformAccommodationEdit({
         id: String(item.id ?? ''),
         slug: String(item.slug ?? ''),
         publicationStatus: String(item.publicationStatus ?? 'DRAFT'),
+        ownerId: String(item.ownerId ?? ''),
         name: String(item.name ?? ''),
         summary: String(item.summary ?? ''),
         description: String(item.description ?? ''),
