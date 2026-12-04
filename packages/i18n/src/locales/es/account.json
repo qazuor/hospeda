@@ -32,6 +32,25 @@
         "loading": "Cargando tu límite de fotos…",
         "readFailed": "No pudimos cargar tu límite de fotos. Probá recargar la página."
     },
+    "hub": {
+        "toAttend": "Para atender",
+        "nothingPending": "Nada pendiente en esta ficha",
+        "messages": "Mensajes de huéspedes",
+        "editListing": "Editar la ficha",
+        "allSections_one": "Ver todas las secciones ({{count}})",
+        "allSections_other": "Ver todas las secciones ({{count}})",
+        "tools": "Herramientas",
+        "viewAsTourist": "Ver la ficha como la ven los turistas",
+        "opensInNewTab": "se abre en una pestaña nueva",
+        "notPublishedYet": "Vas a poder ver tu ficha cuando la publiques.",
+        "tool": {
+            "qr": "Código QR",
+            "promotions": "Promociones",
+            "hostPanel": "Panel del anfitrión",
+            "venueBoard": "Tablero de locales",
+            "experienceBoard": "Tablero de experiencias"
+        }
+    },
     "editorHub": {
         "publicationStatus": "Estado de publicación",
         "publicationUnavailable": "Estado de publicación no disponible",

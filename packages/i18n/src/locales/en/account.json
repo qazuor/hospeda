@@ -32,6 +32,25 @@
         "loading": "Loading your photo limit…",
         "readFailed": "We couldn't load your photo limit. Try reloading the page."
     },
+    "hub": {
+        "toAttend": "To attend to",
+        "nothingPending": "Nothing pending on this listing",
+        "messages": "Guest messages",
+        "editListing": "Edit the listing",
+        "allSections_one": "See all sections ({{count}})",
+        "allSections_other": "See all sections ({{count}})",
+        "tools": "Tools",
+        "viewAsTourist": "See the listing as tourists see it",
+        "opensInNewTab": "opens in a new tab",
+        "notPublishedYet": "You will be able to see your listing once you publish it.",
+        "tool": {
+            "qr": "QR code",
+            "promotions": "Promotions",
+            "hostPanel": "Host panel",
+            "venueBoard": "Venues board",
+            "experienceBoard": "Experiences board"
+        }
+    },
     "editorHub": {
         "publicationStatus": "Publication status",
         "publicationUnavailable": "Publication status unavailable",

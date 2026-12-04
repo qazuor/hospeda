@@ -32,6 +32,25 @@
         "loading": "Carregando seu limite de fotos…",
         "readFailed": "Não foi possível carregar seu limite de fotos. Tente recarregar a página."
     },
+    "hub": {
+        "toAttend": "Para atender",
+        "nothingPending": "Nada pendente neste anúncio",
+        "messages": "Mensagens de hóspedes",
+        "editListing": "Editar o anúncio",
+        "allSections_one": "Ver todas as seções ({{count}})",
+        "allSections_other": "Ver todas as seções ({{count}})",
+        "tools": "Ferramentas",
+        "viewAsTourist": "Ver o anúncio como os turistas veem",
+        "opensInNewTab": "abre em uma nova aba",
+        "notPublishedYet": "Você poderá ver o seu anúncio depois de publicá-lo.",
+        "tool": {
+            "qr": "Código QR",
+            "promotions": "Promoções",
+            "hostPanel": "Painel do anfitrião",
+            "venueBoard": "Painel de locais",
+            "experienceBoard": "Painel de experiências"
+        }
+    },
     "editorHub": {
         "publicationStatus": "Estado de publicação",
         "publicationUnavailable": "Estado de publicação indisponível",
