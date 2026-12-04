@@ -84,5 +84,21 @@
     "experiences": "Experiências",
     "language": "Idioma",
     "theme": "Tema",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "mainMenu": {
+        "label": "Menu",
+        "open": "Abrir menu",
+        "openWithCount_one": "Abrir menu, você tem {{count}} coisa para resolver",
+        "openWithCount_other": "Abrir menu, você tem {{count}} coisas para resolver",
+        "close": "Fechar menu",
+        "welcome": "Bem-vindo",
+        "goToAccount": "Ir para minha conta",
+        "pendingSummary_one": "Você tem {{count}} coisa para resolver",
+        "pendingSummary_other": "Você tem {{count}} coisas para resolver",
+        "allClear": "Tudo em dia",
+        "siteSection": "O site",
+        "publishSection": "Publicar",
+        "signIn": "Entrar",
+        "signUp": "Criar conta"
+    }
 }
