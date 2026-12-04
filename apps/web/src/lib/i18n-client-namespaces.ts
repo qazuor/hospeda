@@ -97,6 +97,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'account.ownerDashboard',
     'account.partner',
     'account.partnerStats',
+    'account.pending',
     'account.preferences',
     'account.profileCompletion',
     'account.provider',
