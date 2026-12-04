@@ -23,6 +23,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { VenueContactMode } from '@/lib/listing-contact/listing-channels';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
+import { EntityInteractionKindEnum } from '@repo/schemas';
 
 interface Props {
     readonly listingId: string;
@@ -46,7 +47,9 @@ const primary = resolvePriceCardAction({
     menuHref: contactMode.kind === 'menu' ? contactMode.href : undefined,
     phoneHref,
     email,
-    canInquire: contactMode.kind === 'panel'
+    canInquire: contactMode.kind === 'panel',
+    // HOS-2768: the «Llamar» of the card is counted like the other phone links.
+    interactionKinds: { phone: EntityInteractionKindEnum.PHONE_CLICK }
 });
 ---
 

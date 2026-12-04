@@ -20,7 +20,7 @@ describe('exclusive account discovery doors', () => {
         ).toBe(VenueIcon);
     });
     it.each([
-        { permissions: [], expected: 'listing', href: 'planes' },
+        { permissions: [], expected: 'listing', href: 'mi-cuenta/publica' },
         { permissions: [P.ACCOMMODATION_CREATE], expected: 'partner', href: 'mi-cuenta/aliados' },
         { permissions: [], ownsPartner: true, expected: 'partner', href: 'mi-cuenta/aliados' },
         {

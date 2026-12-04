@@ -14,6 +14,7 @@
  * the bar, the in-page contact block and the events CTA cannot disagree.
  */
 
+import { type EntityInteractionKind, EntityInteractionKindEnum } from '@repo/schemas';
 import type { ExperienceContactInfo, VenueSocialNetworks } from '@/data/types';
 import { resolveExperiencePriceDisplay } from '@/lib/experience/price-display';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
@@ -32,7 +33,20 @@ export interface ListingChannel {
     readonly network?: keyof VenueSocialNetworks;
     /** Whether the link leaves the site and must open in a new tab. */
     readonly external: boolean;
+    /** `data-interaction-kind` for the venue owner-panel counters (HOS-2768). */
+    readonly interactionKind?: EntityInteractionKind;
 }
+
+/**
+ * The venue socials the owner panel counts, the same pair the venue contact
+ * block counts (`VENUE_SOCIAL_INTERACTION_KINDS` in `listing-contact-block.ts`).
+ */
+const VENUE_CHANNEL_INTERACTION_KINDS: Partial<
+    Record<keyof VenueSocialNetworks, EntityInteractionKind>
+> = {
+    website: EntityInteractionKindEnum.WEBSITE_CLICK,
+    instagram: EntityInteractionKindEnum.INSTAGRAM_CLICK
+};
 
 const clean = (value: string | null | undefined): string | undefined => {
     if (typeof value !== 'string') return undefined;
@@ -107,7 +121,15 @@ export function buildVenueChannels({
     for (const { key, name } of SOCIAL_NETWORKS) {
         const href = resolveSafeExternalUrl(socialNetworks[key]);
         if (href) {
-            channels.push({ kind: 'social', href, text: name, network: key, external: true });
+            const interactionKind = VENUE_CHANNEL_INTERACTION_KINDS[key];
+            channels.push({
+                kind: 'social',
+                href,
+                text: name,
+                network: key,
+                external: true,
+                ...(interactionKind ? { interactionKind } : {})
+            });
         }
     }
     return channels;

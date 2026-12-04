@@ -276,6 +276,7 @@
         "publish": {
             "title": "Publicá en Hospeda",
             "subtitle": "Elegí qué vertical querés sumar a Hospeda y seguí los pasos para publicar.",
+            "seePlans": "¿Querés comparar antes? Ver los planes",
             "options": {
                 "accommodation": {
                     "title": "Alojamiento",

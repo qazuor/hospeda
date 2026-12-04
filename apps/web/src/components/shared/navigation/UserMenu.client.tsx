@@ -53,6 +53,7 @@ import { signOutFromNavigation } from '@/lib/navigation/sign-out';
 import { buildUrl } from '@/lib/urls';
 import styles from './UserMenu.module.css';
 import { UserMenuAdminLinks, UserMenuQuickLinks } from './UserMenuQuickLinks';
+import { useMenuViewportFit } from './use-menu-viewport-fit';
 import { useTouristMenuPlan } from './use-tourist-menu-plan';
 
 // ---------------------------------------------------------------------------
@@ -299,6 +300,9 @@ export function UserMenu({
             document.removeEventListener('keydown', handle);
         };
     }, [isOpen]);
+
+    // ── Fit to the viewport + keyboard reach (HOS-2757) ─────────────────
+    useMenuViewportFit({ isOpen, menuRef, triggerRef });
 
     // ── Sign out handler ────────────────────────────────────────────────
     const handleSignOut = useCallback(async () => {

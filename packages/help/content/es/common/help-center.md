@@ -19,6 +19,7 @@ keywords:
   - "pestanas"
   - "articulo de ayuda"
   - "no encuentro"
+  - "que puedo hacer"
 destinations:
   - kind: helpLanding
     label: "Ayuda"
