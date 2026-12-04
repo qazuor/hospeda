@@ -26,6 +26,7 @@
 import { randomUUID } from 'node:crypto';
 import type { MiddlewareHandler } from 'hono';
 import { runWithRequestContext } from '../lib/request-context';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /** Header that carries the correlation id, in both directions. */
 export const CORRELATION_ID_HEADER = 'X-Correlation-ID';
@@ -72,7 +73,9 @@ export function requestContextMiddleware(): MiddlewareHandler {
     return async (c, next) => {
         const requestId = c.get('requestId') ?? 'unknown';
         const method = c.req.method;
-        const path = c.req.path;
+        // HOS-2754: this path is attached to every log line of the request and to
+        // `app_log_entries`; a webhook secret in it must never reach either.
+        const path = redactSecretPaths({ value: c.req.path });
         const { correlationId } = resolveCorrelationId({
             header: c.req.header(CORRELATION_ID_HEADER)
         });

@@ -21,6 +21,7 @@ import { env, getResponseConfig } from '../utils/env';
 import { resolveErrorCodeForStatus } from '../utils/http-error-codes';
 import { resolveHttpStatusLogLevel } from '../utils/http-status-log-level';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 import { RefinedBodyValidationError } from '../utils/refined-body';
 import { maskServerErrorPayload, shouldMaskServerError } from '../utils/server-error-masking';
 
@@ -383,7 +384,7 @@ export const createErrorHandler = () => {
                 ? resolveHttpStatusLogLevel(error.status)
                 : resolveErrorLogLevel(undefined);
         apiLogger[logLevel](
-            `Caught error in ${c.req.method} ${c.req.path}: [${error.name}] ${error.message}`
+            `Caught error in ${c.req.method} ${redactSecretPaths({ value: c.req.path })}: [${error.name}] ${error.message}`
         );
         if (logLevel === 'error' && error.stack) {
             apiLogger.error(`📋 Stack: ${error.stack}`);

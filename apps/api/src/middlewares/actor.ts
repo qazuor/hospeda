@@ -20,6 +20,7 @@ import { resolveSandboxAccountFlag } from '../lib/sandbox-account';
 import { createGuestActor } from '../utils/actor';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 import {
     getPermissionsForRoles,
     readPermissionsForRolesUncached
@@ -536,7 +537,7 @@ export const actorMiddleware = (): MiddlewareHandler => {
                 // no-ops for a guest-only actor.
                 if (actorIsOptionalFor({ path: c.req.path })) {
                     apiLogger.error(
-                        `Error building user actor on an actor-optional route (${c.req.path}); continuing as guest: ${detail}`
+                        `Error building user actor on an actor-optional route (${redactSecretPaths({ value: c.req.path })}); continuing as guest: ${detail}`
                     );
                     actor = createGuestActor();
                 } else {

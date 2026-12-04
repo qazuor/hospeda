@@ -856,7 +856,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/webhooks', webhookHealthRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
-        // (X-Sib-Webhook-Token matched against HOSPEDA_BREVO_WEBHOOK_SECRET).
+        // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and
+        // redacted from every log sink, HOS-2754).
         app.route('/api/v1/public/webhooks', brevoWebhookRoutes);
     } catch (error) {
         apiLogger.debug('❌ Failed to register routes:', String(error));

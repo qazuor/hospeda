@@ -15,6 +15,7 @@ import type { Actor } from '@repo/service-core';
 import type { MiddlewareHandler } from 'hono';
 import { isGuestActor } from '../utils/actor';
 import { AuditEventType, auditLog } from '../utils/audit-logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /** HTTP methods that represent state-changing operations. */
 const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -136,7 +137,7 @@ export const auditMiddleware = (config: AuditMiddlewareConfig = {}): MiddlewareH
             actorId,
             actorRole,
             method,
-            path,
+            path: redactSecretPaths({ value: path }),
             statusCode,
             ...(requestBody === undefined ? {} : { requestBody })
         });

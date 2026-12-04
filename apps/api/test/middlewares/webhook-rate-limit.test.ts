@@ -210,3 +210,35 @@ describe('MercadoPago webhook per-route rate limit (SPEC-064 T-049/T-050)', () =
         expect(res.headers.get('Retry-After')).toBeTruthy();
     });
 });
+
+describe('Brevo webhook per-route rate limit key (HOS-2754)', () => {
+    beforeEach(async () => {
+        await clearRateLimitStore();
+    });
+
+    afterEach(async () => {
+        await clearRateLimitStore();
+    });
+
+    it('keys the bucket on the redacted path, so the secret never lands in a store key', async () => {
+        // Arrange: one request per window. If the raw path (secret included) were
+        // the key, each token would get its own bucket and both requests would pass.
+        const app = new Hono();
+        app.use('*', createPerRouteRateLimitMiddleware({ requests: 1, windowMs: 60_000 }));
+        app.post('/api/v1/public/webhooks/brevo/:token', (c) => c.json({ ok: true }));
+        const send = (token: string) =>
+            app.request(`/api/v1/public/webhooks/brevo/${token}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.9' },
+                body: '{}'
+            });
+
+        // Act
+        const first = await send('first-secret-value');
+        const second = await send('second-secret-value');
+
+        // Assert
+        expect(first.status).toBe(200);
+        expect(second.status).toBe(429);
+    });
+});
