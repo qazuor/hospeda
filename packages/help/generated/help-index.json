@@ -1,5 +1,5 @@
 {
-  "contentHash": "3ff7b5b1069790270e9f607cb05ad36438d085355ca61a8fd18e1406433f076e",
+  "contentHash": "2ac59dec38d36f408a076c47ab382583b6a4d54d959b213923aff10b7964cc6f",
   "locales": {
     "es": [
       {
@@ -793,8 +793,7 @@
           "pestanas",
           "articulo de ayuda",
           "no encuentro",
-          "que puedo hacer",
-          "que se puede hacer"
+          "que puedo hacer"
         ],
         "locale": "es",
         "public": false,

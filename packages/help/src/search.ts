@@ -293,6 +293,19 @@ export function topicServesAudience({
     return audience === undefined || topic.audiences.includes(audience);
 }
 
+/**
+ * Whether a keyword is a generic PHRASE: {@link MIN_PHRASE_WORDS} words or more,
+ * every one a stop word or shorter than `MIN_WORD_LENGTH` (`que puedo hacer`).
+ * A single stop-word keyword (`ayuda`) is not one: it keeps matching as before.
+ */
+function isGenericKeyword({ keyword }: { readonly keyword: string }): boolean {
+    const words = tokenizeHelpText({ text: keyword });
+    return (
+        words.length >= MIN_PHRASE_WORDS &&
+        words.every((word) => word.length < MIN_WORD_LENGTH || STOP_WORDS.has(word))
+    );
+}
+
 /** Arguments for {@link searchOwnerHelp}. RO-RO. */
 export interface SearchOwnerHelpArgs<T extends HelpSearchable> {
     /** The catalog. */
@@ -333,15 +346,17 @@ export function searchOwnerHelp<T extends HelpSearchable>({
     // A question made only of stop words ("¿qué puedo hacer en Hospeda?") can
     // still name a topic through a whole PHRASE keyword such as
     // `que puedo hacer` (HOS-2771). A single stop word ("ayuda") never does.
-    const searchable = (topic: T): HelpSearchable =>
-        hasContent
-            ? topic
-            : {
-                  ...topic,
-                  keywords: topic.keywords.filter(
-                      (keyword) => tokenizeHelpText({ text: keyword }).length >= MIN_PHRASE_WORDS
-                  )
-              };
+    // A keyword made only of stop words is the reverse case: it may answer the
+    // stop-words-only question, never outrank a real topic in a question that
+    // names one ("¿qué puedo hacer con mis fotos?" is about photos).
+    const searchable = (topic: T): HelpSearchable => ({
+        ...topic,
+        keywords: topic.keywords.filter((keyword) =>
+            hasContent
+                ? !isGenericKeyword({ keyword })
+                : tokenizeHelpText({ text: keyword }).length >= MIN_PHRASE_WORDS
+        )
+    });
     return topics
         .filter((topic) => topicServesAudience({ topic, audience }))
         .map((topic, order) => ({

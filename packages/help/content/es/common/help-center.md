@@ -20,7 +20,6 @@ keywords:
   - "articulo de ayuda"
   - "no encuentro"
   - "que puedo hacer"
-  - "que se puede hacer"
 destinations:
   - kind: helpLanding
     label: "Ayuda"

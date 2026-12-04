@@ -140,6 +140,11 @@ describe('searchOwnerHelp answers the questions of the prod smoke (HOS-2771)', (
         expect(found).toEqual(['help-center']);
     });
 
+    it('lets the topic a mixed question names win over the generic phrase', () => {
+        expect(ids('¿Qué puedo hacer con mis fotos?')).toEqual(['photos']);
+        expect(ids('que puedo hacer con mi plan')).toEqual(['change-plan']);
+    });
+
     it('still answers nothing to a lone stop word, which names no topic', () => {
         expect(ids('ayuda')).toEqual([]);
         expect(ids('¿cómo?')).toEqual([]);
