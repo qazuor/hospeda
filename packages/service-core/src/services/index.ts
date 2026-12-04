@@ -437,6 +437,8 @@ export * from './partner/partner-mention.service';
 export * from './partner/partner-stats.service';
 // Partner type catalog (HOS-2336)
 export * from './partner-type';
+// Pending items for the mobile Menú (HOS-2756)
+export * from './pending-items/index.js';
 export * from './permission/permission.effects';
 export * from './permission/permission.service';
 export * from './plan-catalog/addon-version-creation.service.js';
