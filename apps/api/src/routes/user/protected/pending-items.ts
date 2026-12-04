@@ -1,14 +1,8 @@
-import {
-    PendingItemsResponseSchema,
-    PermissionEnum,
-    ServiceErrorCode,
-    VerticalEnum
-} from '@repo/schemas';
+import { PendingItemsResponseSchema, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import {
     AccommodationReviewReplyService,
     ConversationService,
     createPendingSources,
-    createSystemActor,
     HostTradeUsageService,
     PendingItemsService,
     ServiceError
@@ -17,17 +11,9 @@ import { getActorFromContext, isGuestActor } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
+import { PENDING_ITEMS_CONVERSATION_ACTOR } from '../../../utils/pending-items-conversation-actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { listOwnerInboxAccommodationIds } from '../../conversations/protected/owner/owner-inbox-accommodation-ids';
-
-/**
- * System actor the conversation unread counts run as. Same grants as the two
- * existing count routes; every query is scoped to the caller's own id.
- */
-const CONVERSATION_COUNT_ACTOR = createSystemActor({
-    jobId: 'user.protected.pending-items',
-    permissions: [PermissionEnum.CONVERSATION_VIEW_OWN, PermissionEnum.CONVERSATION_VIEW_ANY]
-});
 
 let cachedService: PendingItemsService | undefined;
 
@@ -47,7 +33,7 @@ function getPendingItemsService(): PendingItemsService {
         sources: createPendingSources({
             conversations: {
                 getUnreadCount: (input) =>
-                    conversations.getUnreadCount(CONVERSATION_COUNT_ACTOR, input)
+                    conversations.getUnreadCount(PENDING_ITEMS_CONVERSATION_ACTOR, input)
             },
             accommodations: {
                 findInboxAccommodationIds: (ownerId) => listOwnerInboxAccommodationIds(ownerId)

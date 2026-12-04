@@ -46,7 +46,9 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
     // declares READ_OWN and gates on BILLING_VIEW_OWN, also already in the six.
     // HOS-2674 added one more, `user/protected/ai-usage.ts` (45): it declares READ_OWN and reads
     // only the actor's own data, no PermissionEnum value, so the six permissions hold.
-    it('instruments the current 45 declarations and six route-read permissions', () => {
+    // HOS-2756 added one more, `user/protected/pending-items.ts` (46): READ_OWN, own data only; its
+    // conversation system actor lives in `utils/`, so no PermissionEnum value is read in the route.
+    it('instruments the current 46 declarations and six route-read permissions', () => {
         const permissions = [
             ...new Set(
                 closedListRows.flatMap(({ text }) =>
@@ -56,7 +58,7 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
                 )
             )
         ].sort();
-        expect(closedListRows).toHaveLength(45);
+        expect(closedListRows).toHaveLength(46);
         expect(closedListRows.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',
