@@ -31,7 +31,6 @@ import type { EditorSectionStatus, EditorStatusTone } from '@/lib/editor/editor-
 import {
 	buildEditorSectionUrl,
 	type EditorRegistry,
-	type EditorSectionVisibility,
 	getVisibleEditorSections,
 } from '@/lib/editor/editor-registry';
 import { createTranslations } from '@/lib/i18n';
@@ -42,8 +41,6 @@ interface Props {
 	/** The vertical's section registry. */
 	readonly registry: EditorRegistry;
 	readonly entityId: string;
-	/** Runtime answers to the registry's visibility keys. */
-	readonly visibility?: EditorSectionVisibility;
 	/** Status lines keyed by section id. A missing key renders no pill. */
 	readonly statuses: Readonly<Record<string, EditorSectionStatus>>;
 	/** What the listing still needs, by section. Omitted: no meter. */
@@ -51,14 +48,14 @@ interface Props {
 	/**
 	 * Which part to draw (HOS-2756 P4): the listing hub shows the meter up front
 	 * and the full section list inside its expandable block, so it asks for each
-	 * part on its own. Default `all`.
+	 * part on its own. The registry it is given is already filtered by the model.
 	 */
-	readonly part?: 'all' | 'meter' | 'list';
+	readonly part: 'meter' | 'list';
 }
 
-const { locale, registry, entityId, visibility = {}, statuses, completeness, part = 'all' } = Astro.props;
-const showMeter = part !== 'list';
-const showList = part !== 'meter';
+const { locale, registry, entityId, statuses, completeness, part } = Astro.props;
+const showMeter = part === 'meter';
+const showList = part === 'list';
 const { t, tPlural } = createTranslations(locale);
 const presentation = completeness ? resolveEditorHubPresentation({ completeness, statuses }) : null;
 const rowStatuses = presentation?.statuses ?? statuses;
@@ -72,7 +69,7 @@ const PILL_TONE: Readonly<Record<EditorStatusTone, StatusTone>> = {
 	locked: 'plan',
 };
 
-const visible = getVisibleEditorSections({ registry, visibility });
+const visible = getVisibleEditorSections({ registry, visibility: {} });
 
 const groups = registry.groups
 	.map((group) => ({

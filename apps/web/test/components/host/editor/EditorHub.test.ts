@@ -24,7 +24,7 @@ describe('EditorHub.astro — structure (AC-4)', () => {
         // HOS-1080: the registry is a PROP now, not an import. That is what lets
         // venue and experience render the same hub — and it is why an
         // import of the accommodation registry here would be a regression.
-        expect(CODE).toContain('getVisibleEditorSections({ registry, visibility })');
+        expect(CODE).toContain('getVisibleEditorSections({ registry, visibility: {} })');
         expect(CODE).not.toContain('ACCOMMODATION_EDITOR_SECTIONS');
     });
 
@@ -70,9 +70,12 @@ describe('EditorHub.astro — status lines', () => {
         expect(CODE).not.toContain('endpoints-protected');
     });
     it('draws the meter and the section list as separate parts the listing hub asks for', () => {
-        expect(CODE).toContain("part = 'all'");
-        expect(CODE).toContain("part !== 'list'");
-        expect(CODE).toContain("part !== 'meter'");
+        expect(CODE).toContain("readonly part: 'meter' | 'list'");
+        expect(CODE).toContain("part === 'meter'");
+        expect(CODE).toContain("part === 'list'");
+        // The unused `all` mode and the `visibility` prop are gone (nobody passed them).
+        expect(CODE).not.toContain("'all'");
+        expect(CODE).not.toContain('readonly visibility');
     });
     it('derives meter and row states together and distinguishes recommendations with repo icons', () => {
         expect(CODE).toContain('resolveEditorHubPresentation');
