@@ -1,0 +1,90 @@
+/* AccountTabBar.module.css — the account bottom tab bar (HOS-2756 section 6.4).
+   Shown below 64rem only: from 64rem the sidebar is the account navigation.
+   It sits on `--bottom-safe-inset` so it rises above the cookie banner, the same
+   mechanism the public MobileDock uses, and adds the device safe area as its own
+   bottom padding. The height token is shared with the shell, which reserves the
+   same room under the content. */
+
+.bar {
+    --account-tab-bar-height: 4rem;
+
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: var(--bottom-safe-inset, 0px);
+    z-index: var(--z-nav);
+    box-sizing: border-box;
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    background-color: var(--core-card);
+    border-block-start: 1px solid var(--border);
+    box-shadow: var(--shadow-sticky);
+}
+
+.list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item {
+    display: flex;
+}
+
+.tab {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    min-block-size: var(--account-tab-bar-height);
+    min-inline-size: 3rem;
+    padding: var(--space-1) var(--space-1);
+    color: var(--core-muted-foreground);
+    font-size: var(--text-meta);
+    font-weight: 500;
+    line-height: 1.15;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.tab:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+
+.tab[aria-current="page"] {
+    color: var(--brand-primary-text);
+    font-weight: 700;
+}
+
+/* The active tab also carries a bar on top, so it never relies on color alone. */
+.tab[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: var(--space-3);
+    block-size: 3px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-primary);
+}
+
+.icon {
+    position: relative;
+    display: inline-flex;
+}
+
+.label {
+    display: block;
+}
+
+@media (min-width: 64rem) {
+    .bar {
+        display: none;
+    }
+}

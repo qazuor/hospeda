@@ -191,7 +191,7 @@ const profileStatus = await parseProfileStatus({
 const hasPassword = profileStatus ? profileStatus.hasCredentialAccount : true;
 ---
 
-<AccountLayout locale={locale} title={title} activeSection="editar">
+<AccountLayout hideTabBar locale={locale} title={title} activeSection="editar">
 	<PageHeader title={title} locale={locale}>
 	    <PageHelpLink slot="help" locale={locale} />
 	</PageHeader>

@@ -37,6 +37,8 @@ import {
 import { BenefitUsagesCountPill } from '@/components/host/host-trades/BenefitUsagesCountPill.client';
 import { AccountFooter } from '@/components/account/ui/AccountFooter';
 import { AccountToastRegion } from '@/components/account/ui/AccountToastRegion';
+import AccountTabBar from '@/components/account/AccountTabBar.astro';
+import type { AccountTab, AccountTabId } from '@/lib/account-nav-tabs';
 import AccountHeader from './AccountHeader.astro';
 import BaseLayout from './BaseLayout.astro';
 import styles from './AccountShell.module.css';
@@ -48,9 +50,19 @@ interface Props {
 	readonly title?: string;
 	readonly description?: string;
 	readonly template?: AccountShellTemplate;
+	/** The bottom-bar tabs, built by `AccountLayout` from the session (HOS-2756). */
+	readonly tabs?: readonly AccountTab[];
+	/** The tab that stays highlighted for this page. */
+	readonly activeTab?: AccountTabId;
+	/**
+	 * Hides the bottom tab bar. The editor pages set it: `StickySaveBar` owns the
+	 * bottom there and the two never coexist (HOS-2756 AC-20).
+	 */
+	readonly hideTabBar?: boolean;
 }
 
-const { locale, navModel, title, description, template } = Astro.props;
+const { locale, navModel, title, description, template, tabs = [], activeTab = 'home', hideTabBar = false } = Astro.props;
+const showTabBar = !hideTabBar && tabs.length > 0;
 
 const { t } = createTranslations(locale);
 const canonicalUrl = new URL(Astro.url.pathname, getSiteUrl()).href;
@@ -77,6 +89,9 @@ try {
 		year={new Date().getFullYear()}
 		logoSrc={footerLogoSrc}
 	/>
+	{/* Room under the footer for the fixed bottom bar, so the last row of the footer
+	    is never hidden behind it (HOS-2756). Same slot as the footer: slots concatenate. */}
+	{showTabBar && <div slot="chrome-footer" class={styles.tabBarSpacer} aria-hidden="true" data-tab-bar-spacer />}
 	<AccountToastRegion slot="chrome-toasts" client:idle locale={locale} />
 	<slot name="head-early" slot="head-early" />
 	<SEOHead
@@ -87,6 +102,8 @@ try {
 		canonical={canonicalUrl}
 		noindex={true}
 	/>
+
+	{showTabBar && <AccountTabBar locale={locale} tabs={tabs} activeTab={activeTab} />}
 
 	<div class={styles.shell} data-account-shell>
 		<div class={styles.bar}>

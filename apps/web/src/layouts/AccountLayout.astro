@@ -18,6 +18,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import AccountShell from './AccountShell.astro';
 import { buildAccountNavModel } from '@/lib/account-nav-model';
+import { buildAccountTabs, resolveActiveTab } from '@/lib/account-nav-tabs';
 import type { AccountShellTemplate } from '@/components/account/ui/account-shell-template';
 import { getConfiguredMcpUrl } from '@/lib/mcp-discovery';
 import { hasBillingPresence } from '@/lib/account-billing-presence';
@@ -29,6 +30,8 @@ interface Props {
 	readonly activeSection?: string;
 	/** Page template of the account shell (`list`, `form`, `dashboard`, `reading`, `editor`). */
 	readonly template?: AccountShellTemplate;
+	/** Hides the bottom tab bar (editor pages, where `StickySaveBar` owns the bottom). */
+	readonly hideTabBar?: boolean;
 }
 
 const {
@@ -37,6 +40,7 @@ const {
 	description,
 	activeSection = 'mi-cuenta',
 	template,
+	hideTabBar = false,
 } = Astro.props;
 
 const { t } = createTranslations(locale);
@@ -99,6 +103,11 @@ const navModel = buildAccountNavModel({
 	mcpEnabled,
 	activeSection,
 });
+
+// HOS-2756: the bottom bar's tabs come from the groups and permissions the model
+// already gated, never from a role.
+const tabs = buildAccountTabs({ groups: navModel.groups, permissions: userPermissions, ownsPartner });
+const activeTab = resolveActiveTab({ activeSection });
 ---
 
 <AccountShell
@@ -107,6 +116,9 @@ const navModel = buildAccountNavModel({
 	title={resolvedTitle}
 	description={resolvedDescription}
 	template={template}
+	tabs={tabs}
+	activeTab={activeTab}
+	hideTabBar={hideTabBar}
 >
 	<slot name="head-early" slot="head-early" />
 	<slot />
