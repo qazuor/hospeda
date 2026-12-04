@@ -935,9 +935,11 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
         return;
     }
 
-    // HOS-2754: redacted, because `path` reaches the warn logs below. A secret
-    // segment never changes the route prefix `getEndpointType` matches on.
-    const path = redactSecretPaths({ value: c.req.path });
+    const path = c.req.path;
+    // HOS-2754: the warn logs below get a redacted copy. Classification and the
+    // healthcheck bypass keep the raw path, so redaction can never move a request
+    // to another tier.
+    const logPath = redactSecretPaths({ value: path });
     const method = c.req.method.toUpperCase();
     const endpointType = getEndpointType(path, method);
     const config = getRateLimitConfig(endpointType);
@@ -967,7 +969,7 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
         apiLogger.warn(
             {
                 event: 'rate_limit.unknown_source',
-                path,
+                path: logPath,
                 method,
                 hasCfConnectingIp: c.req.header('cf-connecting-ip') !== undefined,
                 hasForwardedFor: c.req.header('x-forwarded-for') !== undefined,
@@ -1065,7 +1067,7 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
         apiLogger.warn({
             message: `Rate limit approaching for ${endpointType} endpoint`,
             clientIp,
-            path,
+            path: logPath,
             endpointType,
             count: count + 1,
             limit: config.maxRequests,
