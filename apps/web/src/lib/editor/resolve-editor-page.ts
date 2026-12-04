@@ -33,9 +33,9 @@ export type EditorPageResolution =
           readonly sectionId: string | null;
           /**
            * The signed-in viewer, so a page never reads `Astro.locals.user`
-           * itself (HOS-2756 AC-31). `ownsListing` is always `true` here: the
-           * protected accommodation read answers only for its owner, anyone else
-           * got the in-layout 404 above.
+           * itself (HOS-2756 AC-31). `ownsListing` compares the listing's owner
+           * with the viewer: the protected read also answers for staff, so it is
+           * NOT always `true`.
            */
           readonly viewer: EditorViewer;
       };
@@ -127,7 +127,9 @@ export async function resolveEditorPage({
         viewer: {
             id: astro.locals.user.id,
             permissions: astro.locals.user.permissions,
-            ownsListing: true
+            ownsListing:
+                result.data.accommodation.ownerId !== '' &&
+                result.data.accommodation.ownerId === astro.locals.user.id
         }
     };
 }

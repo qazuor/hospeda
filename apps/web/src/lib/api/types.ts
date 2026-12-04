@@ -242,6 +242,8 @@ export interface AccommodationEditData {
     readonly slug: string;
     /** The listing's publication state (`PublicationStatusEnum`, HOS-1641). */
     readonly publicationStatus: string;
+    /** Owner's user id; lets the editor tell the owner from staff. Empty when absent. */
+    readonly ownerId: string;
     readonly name: string;
     readonly summary: string;
     readonly description: string;

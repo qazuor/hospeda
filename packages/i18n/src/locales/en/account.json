@@ -2275,7 +2275,7 @@
         "signingOut": "Signing out…",
         "signOutError": "We could not sign you out. Please try again."
     },
-    "title": "Mi cuenta",
+    "title": "My account",
     "changePassword": {
         "title": "Change password",
         "subtitle": "For security reasons, you need to update your password before continuing.",

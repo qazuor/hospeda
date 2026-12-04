@@ -22,7 +22,7 @@ const COOKIE = 'better-auth.session_token=abc123';
 
 function okEditorData() {
     return {
-        accommodation: { name: 'Casa del Sol' },
+        accommodation: { name: 'Casa del Sol', ownerId: 'user-1' },
         destinations: [],
         amenities: [],
         features: [],
@@ -103,6 +103,30 @@ describe('resolveEditorPage', () => {
             permissions: ['accommodation.update.own'],
             ownsListing: true
         });
+    });
+
+    it('reports ownsListing=false when the viewer is staff editing another owner listing', async () => {
+        const { astro } = createAstro({
+            user: { id: 'editor-9', permissions: ['accommodation.update.own'] }
+        });
+
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+
+        expect(result.viewer?.ownsListing).toBe(false);
+    });
+
+    it('reports ownsListing=false when the listing carries no owner id', async () => {
+        loadAccommodationEditorData.mockResolvedValue({
+            status: 'ok',
+            data: { ...okEditorData(), accommodation: { name: 'Casa del Sol', ownerId: '' } }
+        });
+        const { astro } = createAstro({
+            user: { id: '', permissions: ['accommodation.update.own'] }
+        });
+
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+
+        expect(result.viewer?.ownsListing).toBe(false);
     });
 
     it('denies create-only authority before any accommodation load', async () => {
