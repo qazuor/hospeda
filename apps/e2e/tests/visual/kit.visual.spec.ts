@@ -39,8 +39,9 @@ const OVERLAYS = ['dialog', 'confirm', 'drawer-bottom', 'drawer-right'] as const
  * fixed to the bottom edge. Element screenshots scroll their target into view and
  * would capture the bar on top of it, so every kit baseline would change with the
  * shell. The bar is the shell's, not the kit's: it is covered by
- * `account-shell.visual.spec.ts`, and hidden here so a kit baseline moves only when
- * a kit component does.
+ * `account-shell.visual.spec.ts`, and hidden for the element screenshots so a kit
+ * baseline moves only when a kit component does. The full-page overlay screenshots
+ * keep it: a dialog opened over the shell is exactly what the user sees.
  */
 async function hideShellTabBar({ page }: { readonly page: Page }): Promise<void> {
     await page.addStyleTag({ content: '[data-account-tab-bar]{display:none !important}' });
@@ -77,7 +78,6 @@ test.describe('VISUAL-KIT: Mi Cuenta kit gallery @visual @account', () => {
             test(`overlay ${overlay} — ${theme} ${viewport}`, async ({ page, context }) => {
                 await prepareVisualPage({ page, context, theme, viewport });
                 await settleVisualPage({ page, path: `${KIT_PATH}?open=${overlay}`, theme });
-                await hideShellTabBar({ page });
                 await expect(
                     page.getByRole(overlay === 'confirm' ? 'alertdialog' : 'dialog')
                 ).toBeVisible();
