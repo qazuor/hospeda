@@ -35,6 +35,8 @@ const denied = guardPublisherArea({ astro: Astro, area: 'host' });
 if (denied) return denied;
 
 const { t } = createTranslations(locale);
+// The pending item «reseñas por responder» links here with ?filtro=sin-responder.
+const initialFilter = Astro.url.searchParams.get('filtro') === 'sin-responder' ? 'unanswered' : 'all';
 const title = t('account.pages.receivedReviews.title', 'Reseñas recibidas');
 ---
 
@@ -43,5 +45,5 @@ const title = t('account.pages.receivedReviews.title', 'Reseñas recibidas');
 		<PageHelpLink slot="help" locale={locale} />
 	</PageHeader>
 
-	<ReceivedReviewsPanel client:load locale={locale} />
+	<ReceivedReviewsPanel client:load locale={locale} initialFilter={initialFilter} />
 </AccountLayout>
