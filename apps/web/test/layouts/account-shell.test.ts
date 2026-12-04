@@ -43,7 +43,7 @@ describe('resolveShellTemplate', () => {
 });
 
 describe('AccountShell.astro', () => {
-    it('passes the «Tus negocios» block into the sidebar slot and keeps the sidebar return link', () => {
+    it('passes the «Mis negocios» block into the sidebar slot and keeps the sidebar return link', () => {
         expect(shell).toContain('<AccountBusinessesBlock slot="businesses"');
         expect(shell).toContain('links={navModel.shell.zoneLinks}');
         expect(shell.indexOf('<AccountBusinessesBlock')).toBeGreaterThan(

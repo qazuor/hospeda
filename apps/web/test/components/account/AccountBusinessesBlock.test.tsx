@@ -15,9 +15,9 @@ const LINKS: readonly AccountZoneLink[] = [
 
 describe('AccountBusinessesBlock', () => {
     it.each([
-        ['es', 'Tus negocios', ['Mis alojamientos', 'Mis locales', 'Mi ficha de proveedor']],
-        ['en', 'Your businesses', ['My accommodations', 'My venues', 'My provider listing']],
-        ['pt', 'Seus negócios', ['Meus alojamentos', 'Meus locais', 'Minha ficha de fornecedor']]
+        ['es', 'Mis negocios', ['Mis alojamientos', 'Mis locales', 'Mi ficha de proveedor']],
+        ['en', 'My businesses', ['My accommodations', 'My venues', 'My provider listing']],
+        ['pt', 'Meus negócios', ['Meus alojamentos', 'Meus locais', 'Minha ficha de fornecedor']]
     ] as const)('renders a titled, named list in %s', (locale, title, labels) => {
         render(
             <AccountBusinessesBlock
