@@ -102,8 +102,14 @@ describe('CARD-164: tour enquiry audience', () => {
         const messages = buildGeneralDashboardLinks({ permissions }).find(
             (row) => row.id === 'messages'
         );
+        // HOS-2756 AC-14: an accommodation owner reads enquiries in the owner inbox, so
+        // the dashboard row names the listing audience for them too, while the tour copy
+        // (whose audience is venue/experience owners) is unchanged.
+        const isAccommodationOwner = (permissions as ReadonlyArray<string>).includes(
+            P.ACCOMMODATION_CREATE
+        );
         expect(messages?.descriptionKey?.endsWith('myMessagesListingDesc')).toBe(
-            expected.endsWith('ownerBody')
+            expected.endsWith('ownerBody') || isAccommodationOwner
         );
     });
 });
