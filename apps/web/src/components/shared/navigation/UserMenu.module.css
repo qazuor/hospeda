@@ -129,9 +129,11 @@
     top: calc(100% + 8px);
     right: 0;
     width: min(24rem, calc(100vw - var(--space-8)));
-    /* HOS-2757: never taller than the viewport below the trigger
-       (`--user-menu-top`, set by `useMenuViewportFit`); the rest scrolls inside. */
-    max-height: calc(100dvh - var(--user-menu-top, 4.5rem) - var(--space-4));
+    /* HOS-2757: never taller than the viewport below the trigger; the rest
+       scrolls inside. `useMenuViewportFit` overrides this default inline with
+       the trigger's real bottom edge. */
+    --user-menu-top: 4.5rem;
+    max-height: calc(100dvh - var(--user-menu-top) - var(--space-4));
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
