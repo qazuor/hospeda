@@ -47,6 +47,36 @@ export interface AdminReplyRow {
     readonly reviewerName: string | null;
 }
 
+/** Joins a review to its LIVE (not soft-deleted) reply, shared by the list and the count. */
+const LIVE_REPLY_JOIN = and(
+    eq(accommodationReviewReplies.reviewId, accommodationReviews.id),
+    isNull(accommodationReviewReplies.deletedAt)
+);
+
+/**
+ * The WHERE of the reviews an owner has received: publicly visible reviews
+ * (APPROVED + ACTIVE, not deleted, listing not purged) on accommodations the
+ * owner owns. Private and shared by `findReceivedByOwner` and
+ * `countReceivedByOwner`, so the list and its count can never drift.
+ */
+function receivedByOwnerConditions(input: {
+    readonly ownerId: string;
+    readonly unanswered: boolean;
+    readonly accommodationId?: string;
+}): SQL | undefined {
+    const conditions: SQL[] = [
+        eq(accommodations.ownerId, input.ownerId),
+        isNull(accommodations.deletedAt),
+        listingReviewsShownCondition({ vertical: VerticalEnum.ACCOMMODATION }),
+        isNull(accommodationReviews.deletedAt),
+        eq(accommodationReviews.lifecycleState, 'ACTIVE'),
+        eq(accommodationReviews.moderationState, 'APPROVED')
+    ];
+    if (input.accommodationId) conditions.push(eq(accommodations.id, input.accommodationId));
+    if (input.unanswered) conditions.push(isNull(accommodationReviewReplies.id));
+    return and(...conditions);
+}
+
 /**
  * Model for the `accommodation_review_replies` table (HOS-2199).
  *
@@ -87,25 +117,11 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
         tx?: DrizzleClient
     ): Promise<{ items: ReceivedReviewRow[]; total: number }> {
         const db = this.getClient(tx);
-        const conditions: SQL[] = [
-            eq(accommodations.ownerId, input.ownerId),
-            isNull(accommodations.deletedAt),
-            listingReviewsShownCondition({ vertical: VerticalEnum.ACCOMMODATION }),
-            isNull(accommodationReviews.deletedAt),
-            eq(accommodationReviews.lifecycleState, 'ACTIVE'),
-            eq(accommodationReviews.moderationState, 'APPROVED')
-        ];
-        if (input.accommodationId) {
-            conditions.push(eq(accommodations.id, input.accommodationId));
-        }
-        if (input.unanswered) {
-            conditions.push(isNull(accommodationReviewReplies.id));
-        }
-        const where = and(...conditions);
-        const liveReplyJoin = and(
-            eq(accommodationReviewReplies.reviewId, accommodationReviews.id),
-            isNull(accommodationReviewReplies.deletedAt)
-        );
+        const where = receivedByOwnerConditions({
+            ownerId: input.ownerId,
+            unanswered: input.unanswered,
+            accommodationId: input.accommodationId
+        });
         try {
             const [items, totals] = await Promise.all([
                 db
@@ -133,7 +149,7 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
                         eq(accommodations.id, accommodationReviews.accommodationId)
                     )
                     .leftJoin(users, eq(users.id, accommodationReviews.userId))
-                    .leftJoin(accommodationReviewReplies, liveReplyJoin)
+                    .leftJoin(accommodationReviewReplies, LIVE_REPLY_JOIN)
                     .where(where)
                     .orderBy(desc(accommodationReviews.createdAt), desc(accommodationReviews.id))
                     .limit(input.pageSize)
@@ -145,7 +161,7 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
                         accommodations,
                         eq(accommodations.id, accommodationReviews.accommodationId)
                     )
-                    .leftJoin(accommodationReviewReplies, liveReplyJoin)
+                    .leftJoin(accommodationReviewReplies, LIVE_REPLY_JOIN)
                     .where(where)
             ]);
             return { items: items as ReceivedReviewRow[], total: Number(totals[0]?.value ?? 0) };
@@ -158,7 +174,8 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
     /**
      * Counts the reviews received by an owner, optionally only the unanswered ones.
      *
-     * Same filter as {@link findReceivedByOwner} (publicly visible reviews on
+     * Same filter as {@link findReceivedByOwner}, built by the one shared
+     * `receivedByOwnerConditions` so the two cannot drift (publicly visible reviews on
      * accommodations the owner owns, soft-deleted rows excluded), as ONE
      * `count(*)` query with no row fetch.
      *
@@ -172,17 +189,10 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
         tx?: DrizzleClient
     ): Promise<number> {
         const db = this.getClient(tx);
-        const conditions: SQL[] = [
-            eq(accommodations.ownerId, input.ownerId),
-            isNull(accommodations.deletedAt),
-            listingReviewsShownCondition({ vertical: VerticalEnum.ACCOMMODATION }),
-            isNull(accommodationReviews.deletedAt),
-            eq(accommodationReviews.lifecycleState, 'ACTIVE'),
-            eq(accommodationReviews.moderationState, 'APPROVED')
-        ];
-        if (input.unanswered) {
-            conditions.push(isNull(accommodationReviewReplies.id));
-        }
+        const where = receivedByOwnerConditions({
+            ownerId: input.ownerId,
+            unanswered: input.unanswered
+        });
         try {
             const rows = await db
                 .select({ value: count() })
@@ -191,14 +201,8 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
                     accommodations,
                     eq(accommodations.id, accommodationReviews.accommodationId)
                 )
-                .leftJoin(
-                    accommodationReviewReplies,
-                    and(
-                        eq(accommodationReviewReplies.reviewId, accommodationReviews.id),
-                        isNull(accommodationReviewReplies.deletedAt)
-                    )
-                )
-                .where(and(...conditions));
+                .leftJoin(accommodationReviewReplies, LIVE_REPLY_JOIN)
+                .where(where);
             return Number(rows[0]?.value ?? 0);
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
