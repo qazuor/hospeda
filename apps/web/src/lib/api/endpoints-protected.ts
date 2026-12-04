@@ -35,6 +35,7 @@ import type {
     ListingTrafficStatsWindow,
     OccupancySourceEnum,
     PendingAttemptCancellationResponseSchema,
+    PendingItemsResponse,
     PriceAlertResponse,
     PricingSituationResponse,
     PricingSituationVertical,
@@ -1036,6 +1037,25 @@ export interface HostDashboardPlanInfo {
     readonly status: 'active' | 'trial' | 'cancelled' | 'expired' | 'past_due';
     readonly isTrial: boolean;
 }
+
+// --- Pending items (Protected — HOS-2756) ---
+
+/**
+ * Pending items API (HOS-2756): everything waiting on the signed-in user,
+ * aggregated by the API so the Menú counter and Inicio read one source.
+ */
+export const pendingItemsApi = {
+    /**
+     * Get the signed-in user's pending items (unread messages, benefit usages
+     * to confirm, reviews to answer), ordered by severity. Zero counts are
+     * omitted; `partial` is true when the API could not check every source.
+     *
+     * @returns Total, items and the partial flag. 401 for a guest.
+     */
+    get(): Promise<ApiResult<PendingItemsResponse>> {
+        return apiClient.getProtected({ path: `${PROTECTED}/users/me/pending` });
+    }
+};
 
 /** Property counts returned by the host dashboard endpoint */
 export interface HostDashboardProperties {
