@@ -59,7 +59,7 @@
  *
  * Selection rule: the islands the shared chrome of the HTML shells mounts
  * (`BaseLayout`, `AuthLayout`, `ErrorLayout`, `Header`, `Footer`,
- * `MobileMenuIsland`) — they are on every page, above the fold or reachable
+ * `MainMenu`) — they are on every page, above the fold or reachable
  * immediately, and their keys are few. A page-level island (an editor, a form,
  * a carousel) is gated: it waits for `DOMContentLoaded`, never for a key.
  *
@@ -74,7 +74,7 @@ export const EARLY_HYDRATION_ISLANDS = [
     'FeedbackHeadlessHost',
     'GuestPreferenceNudge',
     'LanguageSwitcher',
-    'MobileMenu',
+    'MainMenu',
     'NewsletterForm',
     'PaginationLoading',
     'PublishMenu',
@@ -105,11 +105,10 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     'account.nav',
     'account.pages.dashboard',
     'account.profileCompletion.fields',
-    'account.title',
     'account.ui.cancel',
     'account.ui.confirmError',
     'account.ui.dialogClose',
-    'auth.signUp.submit',
+    'account.ui.drawerClose',
     'common.cancel',
     // UserMenu plan line (HOS-2649).
     'common.card.currentPlan',
@@ -132,17 +131,16 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     // `CLIENT_I18N_KEY_PREFIXES`). They match no key, so they cost nothing.
     'experience.editOwn',
     'footer.newsletter',
-    'nav.closeMenu',
-    'nav.goHome',
+    // HOS-2756 — the «Menú» island (MainMenu.client.tsx). The whole group, not leaf
+    // by leaf: a prefix covers `.`-children only, so the `_one`/`_other` plural
+    // leaves (`openWithCount`, `pendingSummary`) need their parent.
+    'nav.mainMenu',
     'nav.language',
     'nav.mainNavigation',
-    'nav.mobileMenu',
     'nav.publishCta',
     'nav.publishCtaAria',
-    'nav.signIn',
     'nav.theme',
     'nav.userMenu.preferences',
-    'nav.userMenu.signOut',
     'ui.accessibility.closeToast',
     'venue.editOwn'
 ] as const;

@@ -57,7 +57,6 @@ const FIXED_POSITION_FILES: Readonly<Record<string, FixedPositionCategory>> = Ob
     'components/auth/AuthRequiredPopover.module.css': 'overlay',
     'components/presentacion/PresentationThemeToggle.astro': 'top',
     'components/shared/dock/MobileDock.astro': 'dock',
-    'components/shared/navigation/MobileMenu.module.css': 'overlay',
     'components/shared/navigation/ScrollToTop.astro': 'dock',
     'components/shared/navigation/SkipToContent.astro': 'top',
     'components/account/ui/PhoneCountryPicker.module.css': 'overlay',

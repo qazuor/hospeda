@@ -51,10 +51,9 @@ describe('AccountShell.astro', () => {
         );
         expect(shell).not.toContain('backLink: null');
         expect(shell).toContain('<AccountSidebar view={view}');
-        expect(shell).toContain('mcpEnabled={mcpEnabled}');
+        // HOS-2756: the header carries one «Menú» island, no avatar sheet and no flags.
         const header = read('layouts/AccountHeader.astro');
-        expect(header.match(/<AccountSheet\b/g)).toHaveLength(1);
-        expect(header).toContain('mcpEnabled={mcpEnabled}');
+        expect(header.match(/<MainMenu\b/g)).toHaveLength(1);
     });
     it('applies the remembered nav state before paint with a static inline script (HOS-2549)', () => {
         expect(shell).toContain('<script is:inline data-astro-rerun>');

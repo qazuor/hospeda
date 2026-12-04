@@ -48,12 +48,9 @@ interface Props {
 	readonly title?: string;
 	readonly description?: string;
 	readonly template?: AccountShellTemplate;
-	readonly mcpEnabled?: boolean;
-	/** D5b: a subscription or active add-on gates Complementos in the account sheet. */
-	readonly billingPresence?: boolean;
 }
 
-const { locale, navModel, title, description, template, mcpEnabled = false, billingPresence = false } = Astro.props;
+const { locale, navModel, title, description, template } = Astro.props;
 
 const { t } = createTranslations(locale);
 const canonicalUrl = new URL(Astro.url.pathname, getSiteUrl()).href;
@@ -73,7 +70,7 @@ try {
 ---
 
 <BaseLayout locale={locale} title={resolvedTitle} description={resolvedDescription}>
-	<AccountHeader slot="chrome-header" locale={locale} mcpEnabled={mcpEnabled} billingPresence={billingPresence} />
+	<AccountHeader slot="chrome-header" locale={locale} />
 	<AccountFooter
 		slot="chrome-footer"
 		locale={locale}
