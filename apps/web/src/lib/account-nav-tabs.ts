@@ -52,6 +52,41 @@ export interface BuildAccountTabsInput {
     readonly ownsPartner?: boolean;
 }
 
+/** What the business tab of an account is made of. */
+export interface BusinessTabKind {
+    /** True when the actor has a business group, a partner page or `ACCESS_PANEL_ADMIN`. */
+    readonly hasBusiness: boolean;
+    /** True when the actor has the editorial group. */
+    readonly hasEditorial: boolean;
+    /** i18n key of the tab word AND of the business page title («Mis negocios» / «Mi contenido»). */
+    readonly labelKey: 'account.tabs.business' | 'account.tabs.content';
+}
+
+/**
+ * Decides whether an account has the business tab and what it is called. The
+ * tab bar and the `/mi-cuenta/negocios` page title both read this, so the two
+ * can never disagree.
+ *
+ * @param input - See {@link BuildAccountTabsInput}.
+ * @returns The facts behind the tab; `hasBusiness || hasEditorial` is «the tab exists».
+ */
+export function resolveBusinessTabKind({
+    groups,
+    permissions = [],
+    ownsPartner = false
+}: BuildAccountTabsInput): BusinessTabKind {
+    const groupIds = new Set(groups.map((entry) => entry.group.id));
+    const hasBusiness =
+        ownsPartner ||
+        permissions.includes(PermissionEnum.ACCESS_PANEL_ADMIN) ||
+        [...groupIds].some((id) => BUSINESS_GROUP_IDS_FOR_TAB.has(id));
+    return {
+        hasBusiness,
+        hasEditorial: groupIds.has(EDITORIAL_GROUP_ID),
+        labelKey: hasBusiness ? 'account.tabs.business' : 'account.tabs.content'
+    };
+}
+
 /**
  * Builds the tabs for an account: Inicio, the business tab when it applies,
  * Mis viajes and Mi perfil. A pure tourist gets three.
@@ -59,25 +94,12 @@ export interface BuildAccountTabsInput {
  * @param input - See {@link BuildAccountTabsInput}.
  * @returns The tabs in display order.
  */
-export function buildAccountTabs({
-    groups,
-    permissions = [],
-    ownsPartner = false
-}: BuildAccountTabsInput): readonly AccountTab[] {
-    const groupIds = new Set(groups.map((entry) => entry.group.id));
-    const hasBusiness =
-        ownsPartner ||
-        permissions.includes(PermissionEnum.ACCESS_PANEL_ADMIN) ||
-        [...groupIds].some((id) => BUSINESS_GROUP_IDS_FOR_TAB.has(id));
-    const hasEditorial = groupIds.has(EDITORIAL_GROUP_ID);
+export function buildAccountTabs(input: BuildAccountTabsInput): readonly AccountTab[] {
+    const { hasBusiness, hasEditorial, labelKey } = resolveBusinessTabKind(input);
 
     const tabs: AccountTab[] = [{ id: 'home', labelKey: 'account.tabs.home', path: 'mi-cuenta' }];
     if (hasBusiness || hasEditorial) {
-        tabs.push({
-            id: 'business',
-            labelKey: hasBusiness ? 'account.tabs.business' : 'account.tabs.content',
-            path: 'mi-cuenta/negocios'
-        });
+        tabs.push({ id: 'business', labelKey, path: 'mi-cuenta/negocios' });
     }
     tabs.push(
         { id: 'trips', labelKey: 'account.tabs.trips', path: 'mi-cuenta/viajes' },
