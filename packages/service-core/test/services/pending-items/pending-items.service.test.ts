@@ -213,7 +213,7 @@ describe('pending source registry', () => {
         const unused = vi.fn();
         sources = createPendingSources({
             conversations: { getUnreadCount: unused },
-            accommodations: { findIdsByOwnerId: unused },
+            accommodations: { findInboxAccommodationIds: unused },
             benefitUsages: { countPendingForHost: unused },
             reviews: { countUnansweredReceived: unused },
             canRespondToReviews: unused

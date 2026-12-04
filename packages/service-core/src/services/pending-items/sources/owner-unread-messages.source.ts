@@ -11,9 +11,15 @@ export interface OwnerUnreadPort {
     }): Promise<ServiceOutput<{ count: number }>>;
 }
 
-/** Reads the ids of the accommodations an owner has (soft-deleted excluded). */
+/**
+ * Reads the ids of the accommodations in an owner's conversation inbox: every
+ * accommodation with that `ownerId`, soft-deleted ones INCLUDED, exactly what
+ * the inbox and `GET /protected/conversations/owner/unread-count` scope by. Do
+ * not back it with `AccommodationModel.findIdsByOwnerId`, which excludes
+ * soft-deleted rows and would make the badge undercount the inbox.
+ */
 export interface OwnedAccommodationIdsPort {
-    findIdsByOwnerId(ownerId: string): Promise<string[]>;
+    findInboxAccommodationIds(ownerId: string): Promise<string[]>;
 }
 
 /**
@@ -22,7 +28,7 @@ export interface OwnedAccommodationIdsPort {
  * `CONVERSATION_VIEW_OWN` gate. An actor who owns nothing answers 0.
  *
  * @param input.conversations - Port over `ConversationService.getUnreadCount`.
- * @param input.accommodations - Port over `AccommodationModel.findIdsByOwnerId`.
+ * @param input.accommodations - Port over the inbox's accommodation scope (soft-deleted included).
  */
 export function createOwnerUnreadMessagesSource(input: {
     readonly conversations: OwnerUnreadPort;
@@ -34,7 +40,7 @@ export function createOwnerUnreadMessagesSource(input: {
         severity: 'warning',
         appliesTo: ({ actor }) => actor.permissions.includes(PermissionEnum.CONVERSATION_VIEW_OWN),
         count: async ({ actor }) => {
-            const accommodationIds = await input.accommodations.findIdsByOwnerId(actor.id);
+            const accommodationIds = await input.accommodations.findInboxAccommodationIds(actor.id);
             if (accommodationIds.length === 0) return { count: 0 };
             const result = await input.conversations.getUnreadCount({
                 actorId: actor.id,

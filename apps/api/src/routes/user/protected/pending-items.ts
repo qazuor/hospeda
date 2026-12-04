@@ -1,4 +1,3 @@
-import { AccommodationModel } from '@repo/db';
 import {
     PendingItemsResponseSchema,
     PermissionEnum,
@@ -19,6 +18,7 @@ import { env } from '../../../utils/env';
 import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { listOwnerInboxAccommodationIds } from '../../conversations/protected/owner/owner-inbox-accommodation-ids';
 
 /**
  * System actor the conversation unread counts run as. Same grants as the two
@@ -41,7 +41,6 @@ function getPendingItemsService(): PendingItemsService {
         { logger: apiLogger },
         { authSecret: env.HOSPEDA_BETTER_AUTH_SECRET, siteUrl: env.HOSPEDA_SITE_URL }
     );
-    const accommodationModel = new AccommodationModel();
     const usages = new HostTradeUsageService({ logger: apiLogger });
     const reviews = new AccommodationReviewReplyService({ logger: apiLogger });
     cachedService = new PendingItemsService({
@@ -51,7 +50,7 @@ function getPendingItemsService(): PendingItemsService {
                     conversations.getUnreadCount(CONVERSATION_COUNT_ACTOR, input)
             },
             accommodations: {
-                findIdsByOwnerId: (ownerId) => accommodationModel.findIdsByOwnerId(ownerId)
+                findInboxAccommodationIds: (ownerId) => listOwnerInboxAccommodationIds(ownerId)
             },
             benefitUsages: { countPendingForHost: (actor) => usages.countPendingForHost(actor) },
             reviews: { countUnansweredReceived: (input) => reviews.countUnansweredReceived(input) },

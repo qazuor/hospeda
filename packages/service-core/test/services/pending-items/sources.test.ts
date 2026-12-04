@@ -46,7 +46,7 @@ describe('owner_unread_messages source', () => {
     it('applies only with the CONVERSATION_VIEW_OWN permission', () => {
         const source = createOwnerUnreadMessagesSource({
             conversations: { getUnreadCount: vi.fn() },
-            accommodations: { findIdsByOwnerId: vi.fn() }
+            accommodations: { findInboxAccommodationIds: vi.fn() }
         });
 
         expect(
@@ -61,7 +61,7 @@ describe('owner_unread_messages source', () => {
         const getUnreadCount = vi.fn(ok(9));
         const source = createOwnerUnreadMessagesSource({
             conversations: { getUnreadCount },
-            accommodations: { findIdsByOwnerId: vi.fn(async () => []) }
+            accommodations: { findInboxAccommodationIds: vi.fn(async () => []) }
         });
 
         await expect(source.count({ actor: createActor() })).resolves.toEqual({ count: 0 });
@@ -72,7 +72,7 @@ describe('owner_unread_messages source', () => {
         const getUnreadCount = vi.fn(ok(2));
         const source = createOwnerUnreadMessagesSource({
             conversations: { getUnreadCount },
-            accommodations: { findIdsByOwnerId: vi.fn(async () => ['a-1', 'a-2']) }
+            accommodations: { findInboxAccommodationIds: vi.fn(async () => ['a-1', 'a-2']) }
         });
         const actor = createActor();
 
