@@ -70,6 +70,10 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Anual: ['pt'],
     Trimestral: ['pt'],
     Semestral: ['pt'],
+    // HOS-2756 listing hub: «Publicada» (publication state) and «Para atender»
+    // (the hub's pending block) are correct Brazilian Portuguese as they stand.
+    Publicada: ['pt'],
+    'Para atender': ['pt'],
     // HOS-2727 billing-period adverbs: identical spelling in Brazilian Portuguese.
     anualmente: ['pt'],
     trimestralmente: ['pt'],

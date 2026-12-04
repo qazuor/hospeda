@@ -33,7 +33,7 @@
         "readFailed": "We couldn't load your photo limit. Try reloading the page."
     },
     "hub": {
-        "toAttend": "To attend to",
+        "toAttend": "Needs attention",
         "nothingPending": "Nothing pending on this listing",
         "messages": "Guest messages",
         "reviewsToAnswer": "Reviews to answer",
