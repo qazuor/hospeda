@@ -241,9 +241,9 @@
         "manageEditorial": "Manage editorial content",
         "managePartner": "Manage partner listing",
         "manageProvider": "Manage provider listing",
-        "dashboard": "My account",
+        "dashboard": "Home",
         "editProfile": "Edit profile",
-        "subscription": "Subscription",
+        "subscription": "My subscription",
         "preferences": "Preferences",
         "newsletter": "Email newsletter",
         "whatsNew": "Hospeda updates",
@@ -1428,6 +1428,20 @@
             "title": "Received reviews",
             "description": "See and answer the reviews your accommodations received on Hospeda",
             "headingDesc": "Answer the guests who reviewed your accommodations."
+        },
+        "trips": {
+            "title": "My trips",
+            "description": "Your favorites, searches, alerts, reviews and inquiries."
+        },
+        "profile": {
+            "title": "My profile",
+            "description": "Your details, your subscription and Hospeda help.",
+            "dataTitle": "My details",
+            "helpTitle": "Help",
+            "discoverTitle": "Discover more",
+            "preferencesDescription": "Language, theme and notices",
+            "adminPanel": "Admin panel",
+            "signOut": "Sign out"
         }
     },
     "newsletter": {
@@ -2703,6 +2717,48 @@
             "alreadyReplied": "This review already has a reply.",
             "notFound": "We could not find this review.",
             "noEntitlement": "Your current plan does not include replying to reviews."
+        }
+    },
+    "tabs": {
+        "navLabel": "Your account navigation",
+        "home": "Home",
+        "business": "My businesses",
+        "content": "My content",
+        "trips": "My trips",
+        "profile": "My profile"
+    },
+    "pending": {
+        "title": "To take care of",
+        "allClear": "All caught up",
+        "partialMessage": "We could not check everything that is pending. Please try again in a moment.",
+        "retry": "Try again",
+        "badgeLabel_one": "{{count}} thing to take care of",
+        "badgeLabel_other": "{{count}} things to take care of",
+        "countLabel_one": "{{count}} pending",
+        "countLabel_other": "{{count}} pending",
+        "guest_unread_messages": {
+            "label": "Replies to your inquiries",
+            "description": "Unread messages from hosts"
+        },
+        "owner_unread_messages": {
+            "label": "Guest messages",
+            "description": "Unread inquiries about your accommodations"
+        },
+        "benefit_usages_to_confirm": {
+            "label": "Benefit uses",
+            "description": "Uses waiting for your confirmation"
+        },
+        "reviews_to_answer": {
+            "label": "Reviews without a reply",
+            "description": "Reviews waiting for your answer"
+        },
+        "plan_payment_overdue": {
+            "label": "Plan payment pending",
+            "description": "Settle your subscription so you do not lose your benefits"
+        },
+        "draft_missing_publish_data": {
+            "label": "Unfinished listing",
+            "description": "Fill in the missing details to publish it"
         }
     }
 }
