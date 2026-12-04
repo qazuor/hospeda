@@ -225,7 +225,7 @@
     padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 48rem) {
     .tiles {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
