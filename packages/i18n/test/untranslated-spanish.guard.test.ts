@@ -31,6 +31,9 @@ type TargetLocale = (typeof TARGET_LOCALES)[number];
  * Brand names and words that are spelled the same in English / Brazilian Portuguese.
  */
 const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = {
+    // HOS-2756 menu labels: identical spelling in Brazilian Portuguese.
+    Idioma: ['pt'],
+    Tema: ['pt'],
     Chat: ['en', 'pt'], // HOS-2651: the same short dock label in all three locales.
     IA: ['pt'], // HOS-2651: Spanish and Portuguese share the same AI abbreviation.
     Email: ['en', 'pt'],
