@@ -162,6 +162,7 @@ export function buildListingHubModel({
     statuses,
     completeness,
     permissions,
+    viewerOwnsListing,
     publicationStatus,
     slug,
     hasNotices
@@ -176,6 +177,12 @@ export function buildListingHubModel({
     readonly completeness?: EditorCompleteness;
     /** Effective permissions of the signed-in user. */
     readonly permissions: readonly string[];
+    /**
+     * The viewer owns this listing. The owner-only rows of «Para atender» (the
+     * inbox) are the owner's inbox, so staff editing someone else's listing
+     * must not see them. The QR tile stays: it is this listing's QR.
+     */
+    readonly viewerOwnsListing: boolean;
     readonly publicationStatus?: string | null;
     readonly slug?: string | null;
     /** The listing has notices or support edits to show above the rows. */
@@ -209,7 +216,9 @@ export function buildListingHubModel({
     });
 
     const toAttendRows: ListingHubRow[] =
-        config.hasInbox && canAccessPublisherArea({ area: 'inbox', permissions })
+        viewerOwnsListing &&
+        config.hasInbox &&
+        canAccessPublisherArea({ area: 'inbox', permissions })
             ? [
                   {
                       id: 'ownerMessages',

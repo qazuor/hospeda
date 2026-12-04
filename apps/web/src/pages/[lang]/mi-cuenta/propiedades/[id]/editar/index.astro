@@ -126,6 +126,7 @@ const hubModel = buildListingHubModel({
 	statuses,
 	completeness,
 	permissions: viewer.permissions,
+	viewerOwnsListing: viewer.ownsListing,
 	publicationStatus: accommodation.publicationStatus,
 	slug: accommodation.slug,
 	hasNotices: hasListingNotices || supportEdits.items.length > 0,

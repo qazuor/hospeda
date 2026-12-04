@@ -37,6 +37,7 @@ const base = {
     entityId: 'abc',
     statuses: {},
     permissions: OWNER_PERMISSIONS,
+    viewerOwnsListing: true,
     hasNotices: false
 } as const;
 
@@ -134,6 +135,13 @@ describe('buildListingHubModel: Para atender (AC-30)', () => {
 
     it('hides the inbox row from someone who cannot open the inbox', () => {
         expect(accommodation({ permissions: [] }).toAttend.rows).toEqual([]);
+    });
+
+    it('hides the owner-only rows from staff editing a listing they do not own', () => {
+        const model = accommodation({ viewerOwnsListing: false });
+        expect(model.toAttend.rows).toEqual([]);
+        // The QR is this listing's QR, whoever is editing it.
+        expect(model.tools.map((row) => row.id)).toContain('qr');
     });
 
     it('is empty only when there is neither a row nor a notice', () => {
