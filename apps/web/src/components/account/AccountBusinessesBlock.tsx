@@ -1,5 +1,5 @@
 /**
- * The «Tus negocios» block of the personal-zone sidebar: one row per business
+ * The «Mis negocios» block of the personal-zone sidebar: one row per business
  * vertical the person has, each a door to that vertical's panel. Rendered by
  * `AccountSidebar` after the personal groups (it is passed in as a slot).
  *
@@ -25,7 +25,7 @@ export interface AccountBusinessesBlockProps {
 }
 
 /**
- * Renders the titled «Tus negocios» block, or nothing when the person has none.
+ * Renders the titled «Mis negocios» block, or nothing when the person has none.
  *
  * @param props - See {@link AccountBusinessesBlockProps}.
  * @returns The block, or `null` without links.

@@ -23,6 +23,12 @@
     display: none;
 }
 
+/* Reserves the height of the fixed bottom tab bar (HOS-2756) under the footer.
+   The cookie banner's own room is already added to the body by global.css. */
+.tabBarSpacer {
+    block-size: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+
 .content {
     display: flex;
     flex-direction: column;
@@ -64,6 +70,10 @@
 }
 
 @media (min-width: 64rem) {
+    .tabBarSpacer {
+        display: none;
+    }
+
     .shell {
         display: grid;
         grid-template-columns: var(--sidebar-w) minmax(0, 1fr);

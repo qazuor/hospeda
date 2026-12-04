@@ -93,6 +93,18 @@ describe('resolveEditorPage', () => {
         });
     });
 
+    it('hands the viewer to the page so it never reads Astro.locals.user (AC-31)', async () => {
+        const { astro } = createAstro();
+
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+
+        expect(result.viewer).toEqual({
+            id: 'user-1',
+            permissions: ['accommodation.update.own'],
+            ownsListing: true
+        });
+    });
+
     it('denies create-only authority before any accommodation load', async () => {
         const { astro } = createAstro({
             user: { id: 'user-1', permissions: ['accommodation.create'] }

@@ -169,11 +169,10 @@ import {
     WEB_SRC
 } from './billing-import-detector';
 
-const MOBILE_MENU = 'components/shared/navigation/MobileMenu.client.tsx';
 const NAV_AVATAR = 'lib/nav-avatar.ts';
 /** An island with no billing import at all: the clean baseline for the type-only edge tests. */
 const PLAIN_ISLAND = 'components/shared/preferences/ThemeControl.client.tsx';
-/** Island that imports `nav-avatar` directly (MobileMenu no longer does, HOS-2622). */
+/** Island that imports `nav-avatar` directly (the mobile menu no longer does, HOS-2622, HOS-2756). */
 const USER_MENU = 'components/shared/navigation/UserMenu.client.tsx';
 const abs = (relative: string) => path.join(WEB_SRC, relative);
 
@@ -626,8 +625,8 @@ describe('HOS-360 static guard — @repo/billing never enters the web client gra
         // A resolver that dropped the `@/` alias branch (which carries most of
         // the closure) would still satisfy a bare `visited > entrypoints`
         // count. These pin a concrete chain instead:
-        // MobileMenu.client.tsx -> @/lib/nav-avatar -> its own imports.
-        expect(visited.has(abs(MOBILE_MENU))).toBe(true);
+        // UserMenu.client.tsx -> @/lib/nav-avatar -> its own imports.
+        expect(visited.has(abs(USER_MENU))).toBe(true);
         expect(visited.has(abs(NAV_AVATAR))).toBe(true);
         expect(visited.has(abs('config/navigation.ts'))).toBe(true);
         expect(visited.has(abs('lib/nav-gating.ts'))).toBe(true);

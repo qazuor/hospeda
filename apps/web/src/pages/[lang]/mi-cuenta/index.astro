@@ -28,6 +28,7 @@ import AccountLayout from '@/layouts/AccountLayout.astro';
 import { GeneralDashboardHeader } from '@/components/account/dashboard/GeneralDashboardHeader';
 import { GeneralDashboardStats } from '@/components/account/dashboard/GeneralDashboardStats.client';
 import { DashboardLinksSection } from '@/components/account/dashboard/DashboardLinksSection';
+import { PendingItemsBlock } from '@/components/account/PendingItemsBlock.client';
 import { DashboardController } from '@/components/account/DashboardController.client';
 import styles from '@/components/account/dashboard/Dashboard.module.css';
 
@@ -53,6 +54,8 @@ const links = buildGeneralDashboardLinks({ permissions: user.permissions, ownsHo
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="mi-cuenta" template="dashboard">
     <div class={styles.page} id="account-dashboard">
+        <PendingItemsBlock locale={locale} client:load />
+
         <GeneralDashboardHeader locale={locale} name={user.name} email={user.email} image={user.image} />
 
         <GeneralDashboardStats locale={locale} planNames={planNames} client:visible />

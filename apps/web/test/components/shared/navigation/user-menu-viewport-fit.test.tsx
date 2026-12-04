@@ -38,9 +38,9 @@ describe('avatar menu panel fits the viewport (HOS-2757)', () => {
         expect(menuRule).not.toMatch(/overflow:\s*hidden/);
     });
 
-    it('is wired into the user menu, not into the mobile account sheet', () => {
+    it('is wired into the user menu, not into the mobile «Menú» sheet', () => {
         const userMenu = readFileSync(resolve(NAV, 'UserMenu.client.tsx'), 'utf8');
-        const sheet = readFileSync(resolve(NAV, 'AccountSheet.client.tsx'), 'utf8');
+        const sheet = readFileSync(resolve(NAV, 'MainMenu.client.tsx'), 'utf8');
         expect(userMenu).toContain('useMenuViewportFit({ isOpen, menuRef, triggerRef })');
         expect(sheet).not.toContain('useMenuViewportFit');
     });

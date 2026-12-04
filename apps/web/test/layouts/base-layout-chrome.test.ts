@@ -55,12 +55,12 @@ describe('AccountShell fills the chrome slots (HOS-2413)', () => {
     });
 });
 
-describe('AccountHeader.astro (HOS-2413, HOS-2550)', () => {
+describe('AccountHeader.astro (HOS-2413, HOS-2550, HOS-2756)', () => {
     it('is 64px tall and composes the existing islands instead of copying them', () => {
         expect(header).toContain('block-size: 4rem;');
         expect(header).toContain('UserMenu');
         expect(header).toContain('PublishMenu');
-        expect(header).toContain('MobileMenuIsland');
+        expect(header).toContain('<MainMenu');
     });
 
     it('renders the 36px logo and the site nav from the chrome model', () => {
@@ -70,17 +70,26 @@ describe('AccountHeader.astro (HOS-2413, HOS-2550)', () => {
         expect(header).toContain("aria-label={t('account.ui.chrome.siteNav')}");
     });
 
-    it('shows the inline nav and hides the hamburger only from 80rem', () => {
+    it('shows the inline nav and hides «Menú» only from 80rem', () => {
         const wide = header.slice(header.indexOf('@media (min-width: 80rem)'));
         expect(header).toMatch(/\.account-header__nav \{\s*display: none;/);
         expect(wide).toMatch(/\.account-header__nav \{\s*display: block;/);
-        expect(wide).toMatch(/:global\(\.account-header__hamburger\)\s*\{\s*display: none;/);
+        expect(wide).toMatch(/\.account-header__main-menu \{\s*display: none;/);
     });
 
-    it('wires its own hamburger, with an attribute the site header listener ignores', () => {
-        expect(header).toContain("data={{ 'account-mobile-toggle': '' }}");
-        expect(header).not.toContain("'mobile-toggle'");
-        expect(header).toContain('wireAccountMenuToggle({ doc: document });');
+    it('mounts «Menú» in place of the avatar sheet and the hamburger (HOS-2756, AC-9)', () => {
+        expect(header.match(/<MainMenu\b/g)).toHaveLength(1);
+        expect(header).not.toContain('AccountSheet');
+        expect(header).not.toContain('HamburgerIcon');
+        expect(header).not.toContain('mobile-toggle');
+        expect(header).not.toContain('MobileMenuIsland');
+        expect(header).not.toContain('wireAccountMenuToggle');
+    });
+
+    it('keeps «Menú» next to the desktop UserMenu between 64rem and 80rem', () => {
+        // Below 80rem it is the only route to the site nav (the inline nav starts at 80rem).
+        expect(header).toMatch(/\.account-header__main-menu \{ display: flex;/);
+        expect(header).not.toMatch(/min-width: 64rem\) \{[^}]*\.account-header__main-menu/);
     });
 
     it('carries labelled help and what-s-new icons, the badge as a client island', () => {

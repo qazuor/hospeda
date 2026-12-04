@@ -32,6 +32,27 @@
         "loading": "Cargando tu límite de fotos…",
         "readFailed": "No pudimos cargar tu límite de fotos. Probá recargar la página."
     },
+    "hub": {
+        "toAttend": "Para atender",
+        "nothingPending": "Nada pendiente en esta ficha",
+        "messages": "Mensajes de huéspedes",
+        "reviewsToAnswer": "Reseñas para responder",
+        "noInboxNote": "Hoy los mensajes y las reseñas existen sólo para alojamientos.",
+        "editListing": "Editar la ficha",
+        "allSections_one": "Ver todas las secciones ({{count}})",
+        "allSections_other": "Ver todas las secciones ({{count}})",
+        "tools": "Herramientas",
+        "viewAsTourist": "Ver la ficha como la ven los turistas",
+        "opensInNewTab": "se abre en una pestaña nueva",
+        "notPublishedYet": "Vas a poder ver tu ficha cuando la publiques.",
+        "tool": {
+            "qr": "Código QR",
+            "promotions": "Promociones",
+            "hostPanel": "Panel del anfitrión",
+            "venueBoard": "Tablero de locales",
+            "experienceBoard": "Tablero de experiencias"
+        }
+    },
     "editorHub": {
         "publicationStatus": "Estado de publicación",
         "publicationUnavailable": "Estado de publicación no disponible",
@@ -220,7 +241,7 @@
     },
     "sections": "Secciones de cuenta",
     "nav": {
-        "businessesTitle": "Tus negocios",
+        "businessesTitle": "Mis negocios",
         "groupAccount": "Mi cuenta",
         "groupTourist": "Área turista",
         "groupHost": "Área anfitrión",
@@ -241,9 +262,9 @@
         "manageEditorial": "Administrar contenido editorial",
         "managePartner": "Administrar ficha de aliado",
         "manageProvider": "Administrar ficha de proveedor",
-        "dashboard": "Mi cuenta",
+        "dashboard": "Inicio",
         "editProfile": "Editar perfil",
-        "subscription": "Suscripción",
+        "subscription": "Mi suscripción",
         "preferences": "Preferencias",
         "newsletter": "Newsletter por mail",
         "whatsNew": "Novedades de Hospeda",
@@ -1428,6 +1449,46 @@
             "title": "Reseñas recibidas",
             "description": "Mirá y respondé las reseñas que recibieron tus alojamientos en Hospeda",
             "headingDesc": "Respondé a los huéspedes que reseñaron tus alojamientos."
+        },
+        "trips": {
+            "title": "Mis viajes",
+            "description": "Tus favoritos, búsquedas, alertas, reseñas y consultas."
+        },
+        "profile": {
+            "title": "Mi perfil",
+            "description": "Tus datos, tu suscripción y la ayuda de Hospeda.",
+            "dataTitle": "Mis datos",
+            "helpTitle": "Ayuda",
+            "discoverTitle": "Descubrí más",
+            "preferencesDescription": "Idioma, tema y avisos",
+            "adminPanel": "Panel de administración",
+            "signOut": "Cerrar sesión"
+        },
+        "business": {
+            "description": "Tus fichas, tus paneles y lo que publicás en Hospeda.",
+            "contentDescription": "Tus publicaciones y tus eventos.",
+            "adminTitle": "Administración",
+            "adminPanel": "Panel de administración",
+            "listingsTitle": "Mis fichas",
+            "areasTitle": "Paneles y listados",
+            "hostsTitle": "Para anfitriones",
+            "contentTitle": "Contenido",
+            "ownerAccessTitle": "Accesos de dueño",
+            "empty": "Todavía no tenés fichas publicadas. Cuando crees la primera, la vas a ver acá.",
+            "publish": "Publicar una ficha",
+            "loadFailedTitle": "No pudimos cargar tus fichas",
+            "loadFailedDescription": "Tus fichas siguen guardadas. Probá de nuevo en un rato.",
+            "verticals": {
+                "accommodation": "Alojamiento",
+                "venue": "Comer y salir",
+                "experience": "Experiencia",
+                "partner": "Aliado"
+            },
+            "partnerStatus": {
+                "PUBLISHED": "Publicada",
+                "DRAFT": "Sin publicar",
+                "REVOKED": "Dada de baja"
+            }
         }
     },
     "newsletter": {
@@ -2703,6 +2764,48 @@
             "alreadyReplied": "Esta reseña ya tiene una respuesta.",
             "notFound": "No encontramos esta reseña.",
             "noEntitlement": "Tu plan actual no incluye responder reseñas."
+        }
+    },
+    "tabs": {
+        "navLabel": "Navegación de tu cuenta",
+        "home": "Inicio",
+        "business": "Mis negocios",
+        "content": "Mi contenido",
+        "trips": "Mis viajes",
+        "profile": "Mi perfil"
+    },
+    "pending": {
+        "title": "Para atender",
+        "allClear": "Todo al día",
+        "partialMessage": "No pudimos revisar todo lo pendiente. Probá de nuevo en un rato.",
+        "retry": "Reintentar",
+        "badgeLabel_one": "{{count}} cosa para atender",
+        "badgeLabel_other": "{{count}} cosas para atender",
+        "countLabel_one": "{{count}} pendiente",
+        "countLabel_other": "{{count}} pendientes",
+        "guest_unread_messages": {
+            "label": "Respuestas a tus consultas",
+            "description": "Mensajes sin leer de los anfitriones"
+        },
+        "owner_unread_messages": {
+            "label": "Mensajes de huéspedes",
+            "description": "Consultas sin leer sobre tus alojamientos"
+        },
+        "benefit_usages_to_confirm": {
+            "label": "Usos del beneficio",
+            "description": "Usos que te piden confirmar"
+        },
+        "reviews_to_answer": {
+            "label": "Reseñas sin responder",
+            "description": "Reseñas que esperan tu respuesta"
+        },
+        "plan_payment_overdue": {
+            "label": "Pago del plan pendiente",
+            "description": "Regularizá tu suscripción para no perder tus beneficios"
+        },
+        "draft_missing_publish_data": {
+            "label": "Ficha sin terminar",
+            "description": "Completá los datos que faltan para publicarla"
         }
     }
 }

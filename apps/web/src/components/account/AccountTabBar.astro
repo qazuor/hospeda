@@ -1,0 +1,70 @@
+---
+/**
+ * @file AccountTabBar.astro
+ * @description The account bottom tab bar (HOS-2756 section 6.4). Static `<nav>`
+ * markup: every tab is a plain link with an icon and a word, so it needs no
+ * island. Only the pending counter on Inicio is hydrated
+ * (`AccountTabBarBadge`).
+ *
+ * The buttons never change by context (G-2): `tabs` comes from
+ * `buildAccountTabs`, and `activeTab` keeps the parent tab highlighted deep
+ * inside its section: `aria-current="page"` on the tab's own page,
+ * `"location"` on a deeper page of that section. Shown below 64rem only (CSS).
+ *
+ * Session-blind: `AccountLayout` reads the session and hands in the tabs.
+ */
+
+import { BriefcaseIcon, CompassIcon, HomeIcon, UserIcon } from '@repo/icons';
+import type { AccountTab, AccountTabId } from '@/lib/account-nav-tabs';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
+import { AccountTabBarBadge } from './AccountTabBarBadge.client';
+import styles from './AccountTabBar.module.css';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	readonly tabs: readonly AccountTab[];
+	readonly activeTab: AccountTabId;
+	/** True when the page is the active tab's own page; false on a deeper page of its section. */
+	readonly activeTabIsRoot?: boolean;
+}
+
+const { locale, tabs, activeTab, activeTabIsRoot = true } = Astro.props;
+const { t } = createTranslations(locale);
+
+const ICONS = {
+	home: HomeIcon,
+	business: BriefcaseIcon,
+	trips: CompassIcon,
+	profile: UserIcon,
+} as const;
+---
+
+<nav class={styles.bar} aria-label={t('account.tabs.navLabel')} data-account-tab-bar>
+	<ul class={styles.list}>
+		{
+			tabs.map((tab) => {
+				const Icon = ICONS[tab.id];
+				return (
+					<li class={styles.item}>
+						<a
+							class={styles.tab}
+							href={buildUrl({ locale, path: tab.path })}
+							data-tab={tab.id}
+							aria-current={tab.id === activeTab ? (activeTabIsRoot ? 'page' : 'location') : undefined}
+						>
+							<span class={styles.icon}>
+								<span aria-hidden="true">
+									<Icon size={26} weight={tab.id === activeTab ? 'fill' : 'regular'} />
+								</span>
+								{tab.id === 'home' && <AccountTabBarBadge client:idle locale={locale} />}
+							</span>
+							<span class={styles.label}>{t(tab.labelKey)}</span>
+						</a>
+					</li>
+				);
+			})
+		}
+	</ul>
+</nav>

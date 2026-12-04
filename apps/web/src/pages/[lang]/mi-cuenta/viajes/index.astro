@@ -1,0 +1,44 @@
+---
+/**
+ * @file mi-cuenta/viajes/index.astro
+ * @description «Mis viajes» hub (HOS-2756 section 6.4): one big row per former
+ * tourist page the account may see (favoritos, historial, alertas, ...). The rows
+ * come from the nav model, so the gating is the sidebar's, never a copy.
+ * @route /{lang}/mi-cuenta/viajes/
+ * @rendering SSR
+ */
+
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import AccountHubList from '@/components/account/AccountHubList.astro';
+import { PageHeader } from '@/components/account/ui';
+import { buildTripsHubRows } from '@/lib/account/hub-pages';
+import { resolveHubNavModel } from '@/lib/account/hub-nav-model';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import styles from '@/components/account/AccountHub.module.css';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const user = Astro.locals.user;
+if (!user) {
+	return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+const { t } = createTranslations(locale);
+const title = t('account.pages.trips.title');
+const description = t('account.pages.trips.description');
+
+const navModel = await resolveHubNavModel({
+	user,
+	cookieHeader: Astro.request.headers.get('cookie') ?? undefined,
+	activeSection: 'viajes',
+});
+const rows = buildTripsHubRows({ navModel });
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection="viajes">
+	<PageHeader title={title} description={description} locale={locale} />
+	<div class={styles.hub} data-account-hub="trips">
+		<AccountHubList locale={locale} rows={rows} sectionId="trips" />
+	</div>
+</AccountLayout>

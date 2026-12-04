@@ -9,31 +9,28 @@
  *
  * - from 80rem (1280px), the compact site nav (Alojamientos, Destinos, Comer y
  *   salir, Experiencias; Eventos is deliberately not inline);
- * - below 80rem, the hamburger, which opens the site menu with every entry
- *   (Eventos, Blog and Contacto included). From 80rem it is not shown;
+ * - below 80rem, «Menú» (HOS-2756), the one button that opens the site menu with
+ *   every entry (Eventos, Blog and Contacto included) plus the account entry and
+ *   the pending counter. From 80rem it is not shown. Between 64rem and 80rem it
+ *   sits NEXT TO the desktop `UserMenu`, because below 80rem it is the only route
+ *   to the site nav there (the inline nav starts at 80rem); from 64rem up the
+ *   desktop `UserMenu` is otherwise unchanged;
  * - «Qué hay de nuevo» as an icon with the unseen-count badge, and «Ayuda» as
  *   a «?» icon to the help center (HOS-2546: the page's own article is the «?»
  *   next to its title, in the kit `PageHeader`). Both icons show at every width,
  *   so they stay reachable on a phone now that the sidebar no longer lists them.
  *
- * The hamburger carries `data-account-mobile-toggle`, NOT the site header's
- * `data-mobile-toggle`: this file wires its own click (the site header's
- * listener only exists on pages that render `Header.astro`, which is why the
- * button did nothing here), and a distinct attribute keeps the two listeners
- * from both toggling the same click after a ClientRouter navigation.
- *
  * It COMPOSES the islands the site header owns (logo, «Publicar», user menu,
- * the site menu) instead of copying them, so `Header.astro` stays untouched.
+ * the «Menú» island) instead of copying them, so `Header.astro` stays untouched.
  * Session-blind: the badge count is fetched by its island in the browser.
  */
 
 import { getImage } from 'astro:assets';
 import { BrandWordmark } from '@/components/shared/brand/BrandWordmark';
-import { FaqsIcon, HamburgerIcon, SparkleIcon } from '@repo/icons';
-import MobileMenuIsland from '@/components/shared/navigation/MobileMenuIsland.astro';
+import { FaqsIcon, SparkleIcon } from '@repo/icons';
+import { MainMenu } from '@/components/shared/navigation/MainMenu.client';
 import { PublishMenu } from '@/components/shared/navigation/PublishMenu.client';
 import { UserMenu } from '@/components/shared/navigation/UserMenu.client';
-import { AccountSheet } from '@/components/shared/navigation/AccountSheet.client';
 import { WhatsNewCountPill } from '@/components/shared/whats-new/WhatsNewCountPill.client';
 import IconButton from '@/components/shared/ui/IconButton.astro';
 import {
@@ -48,12 +45,9 @@ import logoSrc from '@/assets/images/logo.webp';
 
 interface Props {
 	readonly locale: SupportedLocale;
-	readonly mcpEnabled?: boolean;
-	/** D5b: a subscription or active add-on gates Complementos in the account sheet. */
-	readonly billingPresence?: boolean;
 }
 
-const { locale, mcpEnabled = false, billingPresence = false } = Astro.props;
+const { locale } = Astro.props;
 const { t } = createTranslations(locale);
 
 let menuLogoSrc = logoSrc.src;
@@ -148,45 +142,22 @@ const adminPanelUrl = getAdminUrl();
 					adminPanelUrl={adminPanelUrl}
 				/>
 			</div>
-			<div class="account-header__mobile-user">
-				<AccountSheet
+			<!-- «Menú» (below 80rem): the one entry point that replaced the avatar sheet
+			     and the hamburger (HOS-2756). The island refines the SSR hint itself. -->
+			<div class="account-header__main-menu">
+				<MainMenu
 					client:load
 					locale={locale}
-					mcpEnabled={mcpEnabled}
-					billingPresence={billingPresence}
-					adminPanelUrl={adminPanelUrl}
+					navItems={siteNav.menu}
+					currentPath={currentPath}
+					initialUser={initialUser}
+					initialRoles={serverUser?.roles ?? []}
+					desktopQuery="(min-width: 80rem)"
 				/>
 			</div>
-			<IconButton
-				ariaLabel={t('nav.openMenu', 'Open navigation menu')}
-				variant="ghost"
-				size="md"
-				class="account-header__hamburger"
-				data={{ 'account-mobile-toggle': '' }}
-				aria={{ expanded: false }}
-			>
-				<HamburgerIcon size={24} aria-hidden="true" />
-			</IconButton>
 		</div>
 	</div>
 </header>
-
-<MobileMenuIsland
-	locale={locale}
-	navItems={siteNav.menu}
-	currentPath={currentPath}
-	logoSrc={menuLogoSrc}
-	homeHref={buildUrl({ locale, path: '/' })}
-	initialUser={initialUser}
-	initialRoles={serverUser?.roles ?? []}
-	adminPanelUrl={adminPanelUrl}
-/>
-
-<script>
-	import { wireAccountMenuToggle } from '@/lib/account-menu-toggle';
-
-	wireAccountMenuToggle({ doc: document });
-</script>
 
 <style>
 	.account-header {
@@ -222,7 +193,7 @@ const adminPanelUrl = getAdminUrl();
 		outline-offset: 2px;
 	}
 
-	/* The inline site nav exists from 80rem only; below it the hamburger holds it. */
+	/* The inline site nav exists from 80rem only; below it «Menú» holds it. */
 	.account-header__nav {
 		display: none;
 	}
@@ -258,13 +229,14 @@ const adminPanelUrl = getAdminUrl();
 		margin-inline-start: auto;
 	}
 
-	/* The account zone switches at the closed 64rem breakpoint (HOS-2469):
-	   below it the avatar opens the account sheet, from it the desktop menu. */
+	/* The account zone switches at the closed 64rem breakpoint (HOS-2469): below it
+	   «Menú» is the only account control, from it the desktop menu shows. «Menú»
+	   stays up to 80rem NEXT TO the desktop menu, because it is the only route to
+	   the site nav until the inline nav starts at 80rem. */
 	.account-header__desktop-user { display: none; }
-	.account-header__mobile-user { display: contents; }
+	.account-header__main-menu { display: flex; align-items: center; }
 	@media (min-width: 64rem) {
 		.account-header__desktop-user { display: block; }
-		.account-header__mobile-user { display: none; }
 	}
 
 	.account-header__right :global(.account-header__icon) {
@@ -302,7 +274,7 @@ const adminPanelUrl = getAdminUrl();
 			margin-inline-start: var(--space-6);
 		}
 
-		.account-header__right :global(.account-header__hamburger) {
+		.account-header__main-menu {
 			display: none;
 		}
 	}

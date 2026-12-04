@@ -4,8 +4,10 @@
 .region {
     position: fixed;
     inset-inline: var(--space-4);
-    inset-block-end: 6rem;
-    z-index: 30;
+    /* 6rem clears the StickySaveBar and the 4rem account tab bar (HOS-2756), which
+       also adds the safe area and the cookie banner's inset. */
+    inset-block-end: calc(6rem + env(safe-area-inset-bottom, 0px) + var(--bottom-safe-inset, 0px));
+    z-index: var(--z-toast);
     display: flex;
     flex-direction: column;
     gap: var(--space-2);

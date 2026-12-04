@@ -53,11 +53,12 @@ const FIXED_POSITION_FILES: Readonly<Record<string, FixedPositionCategory>> = Ob
     // HOS-2413 account kit: the save bar and the toast region sit at the bottom edge.
     'components/account/ui/StickySaveBar.module.css': 'bottom-bar',
     'components/account/ui/Toast.module.css': 'bottom-bar',
+    // HOS-2756 account tab bar: rests on `--bottom-safe-inset` like the public dock, below 64rem.
+    'components/account/AccountTabBar.module.css': 'bottom-bar',
     'components/shared/ai-assistants/AiResetReviewPrompt.module.css': 'bottom-bar',
     'components/auth/AuthRequiredPopover.module.css': 'overlay',
     'components/presentacion/PresentationThemeToggle.astro': 'top',
     'components/shared/dock/MobileDock.astro': 'dock',
-    'components/shared/navigation/MobileMenu.module.css': 'overlay',
     'components/shared/navigation/ScrollToTop.astro': 'dock',
     'components/shared/navigation/SkipToContent.astro': 'top',
     'components/account/ui/PhoneCountryPicker.module.css': 'overlay',

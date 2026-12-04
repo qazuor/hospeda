@@ -27,3 +27,4 @@ export {
 } from './response/base-response.schema.js';
 export * from './result.schema.js'; // Result schemas (success, delete, restore, assignment, removal)
 export * from './system/system.schema.js';
+export * from './user/pending-items.schema.js'; // Pending items for the mobile Menú (HOS-2756)

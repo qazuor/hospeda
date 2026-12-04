@@ -112,6 +112,8 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
         'only the venue builder sets it (`lib/listing-location/build-location-section.ts`), from `buildVenueMapUrl`, which composes `https://www.openstreetmap.org/` from two `Number()`-parsed coordinates; non-finite values yield null, so the scheme and host are our literal',
     'components/listing/contact/ListingPriceCard.astro#{direct.href}':
         '`resolvePriceCardAction` sanitizes menu URLs and emits only validated tel: or encoded mailto: destinations for other direct channels',
+    'components/host/editor/ListingHub.astro#{model.header.publicUrl}':
+        "HOS-2756: composed by `resolveEditorPublicationStatus` (lib/editor/editor-publication-status.ts) as `buildUrl` of this site's own public detail path plus the `encodeURIComponent`-ed slug, only for a published listing; no stored URL reaches it",
     'components/ShareButtons.client.tsx#{link.href}':
         'share intents composed by lib/share-intents.ts from literal provider bases (wa.me, facebook.com/sharer, twitter.com/intent, t.me)',
     'components/presentacion/PresentationShareRow.client.tsx#{buildShareIntentUrl({ network: action.network, url: shortUrl(action.network), title: presentation.headline })}':
@@ -128,8 +130,6 @@ const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
         '`buildWhatsAppLink` composes `https://wa.me/<digits>`; a non-dialable number yields null, not a URL',
     'components/venue/VenueWhatsAppButton.client.tsx#{url}':
         '`buildWhatsAppLink` composes `https://wa.me/<digits>` from the venue number (HOS-2256); a non-dialable number yields null, not a URL, and the number never reaches an href as a raw string',
-    'components/shared/navigation/AccountSheet.client.tsx#{admin.href}':
-        '`buildAdminPanelItem` over the same admin origin',
     'components/shared/navigation/UserMenu.client.tsx#{adminPanelItem.href}':
         '`buildAdminPanelItem` over the same admin origin',
     'components/account/ui/Menu.tsx#{item.href}':

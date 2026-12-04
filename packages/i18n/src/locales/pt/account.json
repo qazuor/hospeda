@@ -32,6 +32,27 @@
         "loading": "Carregando seu limite de fotos…",
         "readFailed": "Não foi possível carregar seu limite de fotos. Tente recarregar a página."
     },
+    "hub": {
+        "toAttend": "Para atender",
+        "nothingPending": "Nada pendente neste anúncio",
+        "messages": "Mensagens de hóspedes",
+        "reviewsToAnswer": "Avaliações para responder",
+        "noInboxNote": "Por enquanto, mensagens e avaliações existem só para hospedagens.",
+        "editListing": "Editar o anúncio",
+        "allSections_one": "Ver todas as seções ({{count}})",
+        "allSections_other": "Ver todas as seções ({{count}})",
+        "tools": "Ferramentas",
+        "viewAsTourist": "Ver o anúncio como os turistas veem",
+        "opensInNewTab": "abre em uma nova aba",
+        "notPublishedYet": "Você poderá ver o seu anúncio depois de publicá-lo.",
+        "tool": {
+            "qr": "Código QR",
+            "promotions": "Promoções",
+            "hostPanel": "Painel do anfitrião",
+            "venueBoard": "Painel de locais",
+            "experienceBoard": "Painel de experiências"
+        }
+    },
     "editorHub": {
         "publicationStatus": "Estado de publicação",
         "publicationUnavailable": "Estado de publicação indisponível",
@@ -220,7 +241,7 @@
     },
     "sections": "Seções da conta",
     "nav": {
-        "businessesTitle": "Seus negócios",
+        "businessesTitle": "Meus negócios",
         "groupAccount": "Minha conta",
         "groupTourist": "Área do turista",
         "groupHost": "Área do anfitrião",
@@ -241,9 +262,9 @@
         "manageEditorial": "Gerenciar conteúdo editorial",
         "managePartner": "Gerenciar ficha de parceiro",
         "manageProvider": "Gerenciar ficha de fornecedor",
-        "dashboard": "Minha conta",
+        "dashboard": "Início",
         "editProfile": "Editar perfil",
-        "subscription": "Assinatura",
+        "subscription": "Minha assinatura",
         "preferences": "Preferências",
         "newsletter": "Newsletter por e-mail",
         "whatsNew": "Novidades do Hospeda",
@@ -1428,6 +1449,46 @@
             "title": "Avaliações recebidas",
             "description": "Veja e responda às avaliações que suas acomodações receberam na Hospeda",
             "headingDesc": "Responda aos hóspedes que avaliaram suas acomodações."
+        },
+        "trips": {
+            "title": "Minhas viagens",
+            "description": "Seus favoritos, buscas, alertas, avaliações e consultas."
+        },
+        "profile": {
+            "title": "Meu perfil",
+            "description": "Seus dados, sua assinatura e a ajuda do Hospeda.",
+            "dataTitle": "Meus dados",
+            "helpTitle": "Ajuda",
+            "discoverTitle": "Descubra mais",
+            "preferencesDescription": "Idioma, tema e avisos",
+            "adminPanel": "Painel de administração",
+            "signOut": "Sair"
+        },
+        "business": {
+            "description": "Suas fichas, seus painéis e o que você publica na Hospeda.",
+            "contentDescription": "Suas publicações e seus eventos.",
+            "adminTitle": "Administração",
+            "adminPanel": "Painel de administração",
+            "listingsTitle": "Minhas fichas",
+            "areasTitle": "Painéis e listas",
+            "hostsTitle": "Para anfitriões",
+            "contentTitle": "Conteúdo",
+            "ownerAccessTitle": "Acessos de dono",
+            "empty": "Você ainda não tem fichas. Quando criar a primeira, ela aparecerá aqui.",
+            "publish": "Publicar uma ficha",
+            "loadFailedTitle": "Não conseguimos carregar suas fichas",
+            "loadFailedDescription": "Suas fichas continuam salvas. Tente novamente daqui a pouco.",
+            "verticals": {
+                "accommodation": "Hospedagem",
+                "venue": "Comer e sair",
+                "experience": "Experiência",
+                "partner": "Parceiro"
+            },
+            "partnerStatus": {
+                "PUBLISHED": "Publicada",
+                "DRAFT": "Não publicada",
+                "REVOKED": "Desativada"
+            }
         }
     },
     "newsletter": {
@@ -2703,6 +2764,48 @@
             "alreadyReplied": "Esta avaliação já tem uma resposta.",
             "notFound": "Não encontramos esta avaliação.",
             "noEntitlement": "Seu plano atual não inclui responder avaliações."
+        }
+    },
+    "tabs": {
+        "navLabel": "Navegação da sua conta",
+        "home": "Início",
+        "business": "Meus negócios",
+        "content": "Meu conteúdo",
+        "trips": "Minhas viagens",
+        "profile": "Meu perfil"
+    },
+    "pending": {
+        "title": "Para resolver",
+        "allClear": "Tudo em dia",
+        "partialMessage": "Não conseguimos verificar tudo o que está pendente. Tente novamente em instantes.",
+        "retry": "Tentar de novo",
+        "badgeLabel_one": "{{count}} coisa para resolver",
+        "badgeLabel_other": "{{count}} coisas para resolver",
+        "countLabel_one": "{{count}} pendente",
+        "countLabel_other": "{{count}} pendentes",
+        "guest_unread_messages": {
+            "label": "Respostas às suas consultas",
+            "description": "Mensagens não lidas dos anfitriões"
+        },
+        "owner_unread_messages": {
+            "label": "Mensagens de hóspedes",
+            "description": "Consultas não lidas sobre suas acomodações"
+        },
+        "benefit_usages_to_confirm": {
+            "label": "Usos do benefício",
+            "description": "Usos que pedem a sua confirmação"
+        },
+        "reviews_to_answer": {
+            "label": "Avaliações sem resposta",
+            "description": "Avaliações que esperam a sua resposta"
+        },
+        "plan_payment_overdue": {
+            "label": "Pagamento do plano pendente",
+            "description": "Regularize sua assinatura para não perder seus benefícios"
+        },
+        "draft_missing_publish_data": {
+            "label": "Ficha inacabada",
+            "description": "Complete os dados que faltam para publicá-la"
         }
     }
 }

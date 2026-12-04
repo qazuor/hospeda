@@ -17,9 +17,9 @@ import { GET, prerender } from '../../src/pages/i18n/[file].js';
 
 /** `vi.hoisted` — the mock factory below runs before any plain declaration. */
 const FIXTURES = vi.hoisted<Record<string, Record<string, string>>>(() => ({
-    es: { 'nav.signIn': 'Inicio' },
-    en: { 'nav.signIn': 'Home' },
-    pt: { 'nav.signIn': 'Início' }
+    es: { 'nav.language': 'Inicio' },
+    en: { 'nav.language': 'Home' },
+    pt: { 'nav.language': 'Início' }
 }));
 
 vi.mock('@/lib/i18n', async (importOriginal) => {
@@ -88,21 +88,21 @@ describe('GET /i18n/[file].js', () => {
     });
 
     it('serves the part the filename names', async () => {
-        // `nav.signIn` is a critical key: it ships in the critical part only,
+        // `nav.language` is a critical key: it ships in the critical part only,
         // and only that part carries the hydration gate.
         const critical = await (await get(param('es', 'critical'))).text();
         const rest = await (await get(param('es', 'rest'))).text();
 
-        expect(critical).toContain('"nav.signIn":"Inicio"');
+        expect(critical).toContain('"nav.language":"Inicio"');
         expect(critical).toContain('__HOSPEDA_HYDRATION_GATE__');
-        expect(rest).not.toContain('nav.signIn');
+        expect(rest).not.toContain('nav.language');
         expect(rest).not.toContain('__HOSPEDA_HYDRATION_GATE__');
     });
 
     it('serves the locale the filename names, not a default one', async () => {
         const response = await get(param('pt', 'critical'));
 
-        expect(await response.text()).toContain('"nav.signIn":"Início"');
+        expect(await response.text()).toContain('"nav.language":"Início"');
     });
 
     it('declares an executable JavaScript content type', async () => {

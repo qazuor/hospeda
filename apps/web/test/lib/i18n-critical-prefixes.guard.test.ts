@@ -149,9 +149,11 @@ describe('HOS-2572 — critical key prefixes', () => {
             'account.profileCompletion.fields.themeDark',
             'account.profileCompletion.fields.themeLight',
             'account.profileCompletion.fields.themeSystem',
-            'auth.signUp.submit',
-            'nav.userMenu.preferences',
-            'nav.userMenu.signOut'
+            'nav.mainMenu.goToAccount',
+            'nav.mainMenu.label',
+            'nav.mainMenu.openWithCount_other',
+            'nav.mainMenu.signIn',
+            'nav.userMenu.preferences'
         ];
 
         const { critical: body } = buildI18nAssetBodies({ locale, messages: trans[locale] });

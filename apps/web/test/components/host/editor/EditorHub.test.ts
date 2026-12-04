@@ -24,7 +24,7 @@ describe('EditorHub.astro — structure (AC-4)', () => {
         // HOS-1080: the registry is a PROP now, not an import. That is what lets
         // venue and experience render the same hub — and it is why an
         // import of the accommodation registry here would be a regression.
-        expect(CODE).toContain('getVisibleEditorSections({ registry, visibility })');
+        expect(CODE).toContain('getVisibleEditorSections({ registry, visibility: {} })');
         expect(CODE).not.toContain('ACCOMMODATION_EDITOR_SECTIONS');
     });
 
@@ -52,6 +52,11 @@ describe('EditorHub.astro — structure (AC-4)', () => {
         expect(CODE).not.toContain('AccountSectionCard');
     });
 
+    it('should give the hub hook to the section list only, never to the meter part (e2e strict mode)', () => {
+        expect(CODE).toContain("showList ? 'editor-hub' : 'editor-hub-meter'");
+        expect(CODE).toContain("data-editor-hub={showList ? '' : undefined}");
+    });
+
     it('should show the completeness meter fed by the page (HOS-2499)', () => {
         expect(CODE).toContain('<CompletenessMeter');
         expect(CODE).toContain('buildEditorSectionUrl({ locale, registry, entityId, section })');
@@ -59,10 +64,18 @@ describe('EditorHub.astro — structure (AC-4)', () => {
 });
 
 describe('EditorHub.astro — status lines', () => {
-    it('composes existing publication facts without making API reads', () => {
-        expect(CODE).toContain('EditorPublicationStatus');
-        expect(CODE).toContain('publicationStatus={publicationStatus}');
+    it('makes no API reads and leaves the publication state to the hub header card', () => {
+        // HOS-2756 P4: the pill and the public link moved to `ListingHub`.
+        expect(CODE).not.toContain('EditorPublicationStatus');
         expect(CODE).not.toContain('endpoints-protected');
+    });
+    it('draws the meter and the section list as separate parts the listing hub asks for', () => {
+        expect(CODE).toContain("readonly part: 'meter' | 'list'");
+        expect(CODE).toContain("part === 'meter'");
+        expect(CODE).toContain("part === 'list'");
+        // The unused `all` mode and the `visibility` prop are gone (nobody passed them).
+        expect(CODE).not.toContain("'all'");
+        expect(CODE).not.toContain('readonly visibility');
     });
     it('derives meter and row states together and distinguishes recommendations with repo icons', () => {
         expect(CODE).toContain('resolveEditorHubPresentation');

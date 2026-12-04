@@ -63,6 +63,35 @@ describe('ReceivedReviewsPanel', () => {
         );
     });
 
+    it('opens on «Sin responder» when initialFilter is unanswered (pending item link)', async () => {
+        api.listReceived.mockResolvedValue(page([REVIEW]));
+
+        render(
+            <ReceivedReviewsPanel
+                locale="es"
+                initialFilter="unanswered"
+            />
+        );
+        await screen.findByText('Muy buen lugar.');
+
+        expect(api.listReceived).toHaveBeenCalledWith(
+            expect.objectContaining({ unanswered: true })
+        );
+        expect(api.listReceived).not.toHaveBeenCalledWith(
+            expect.objectContaining({ unanswered: false })
+        );
+    });
+
+    it('asks for every review by default', async () => {
+        api.listReceived.mockResolvedValue(page([REVIEW]));
+        render(<ReceivedReviewsPanel locale="es" />);
+        await screen.findByText('Muy buen lugar.');
+
+        expect(api.listReceived).toHaveBeenCalledWith(
+            expect.objectContaining({ unanswered: false })
+        );
+    });
+
     it('asks only for unanswered reviews when the filter is chosen', async () => {
         api.listReceived.mockResolvedValue(page([REVIEW]));
         render(<ReceivedReviewsPanel locale="es" />);

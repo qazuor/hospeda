@@ -1,0 +1,232 @@
+/* ListingHub.module.css — the listing hub template (HOS-2756 section 6.6).
+   Same look as the account hubs: big rows and tiles, body text of at least
+   17px, targets of at least 3rem, icon plus word, light and dark tokens only. */
+
+.hub {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    max-inline-size: var(--form-max);
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background-color: var(--core-card);
+}
+
+.photo,
+.photoFallback {
+    flex-shrink: 0;
+    inline-size: 5rem;
+    block-size: 5rem;
+    border-radius: var(--radius-surface);
+    object-fit: cover;
+}
+
+.photoFallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--surface-warm);
+    color: var(--brand-primary-text);
+}
+
+.identity {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.name {
+    margin: 0;
+    font-size: var(--text-body-lg);
+    font-weight: 700;
+    color: var(--core-foreground);
+    overflow-wrap: anywhere;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body);
+}
+
+.viewLink,
+.hint {
+    flex-basis: 100%;
+    font-size: var(--text-body-lg);
+}
+
+.hint {
+    margin: 0;
+    color: var(--core-muted-foreground);
+}
+
+.viewLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-block-size: 3rem;
+    color: var(--brand-primary-text);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.blockTitle {
+    margin: 0;
+    font: var(--app-section);
+    color: var(--core-foreground);
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-block-size: 3.5rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+    font-size: var(--text-body-lg);
+    text-decoration: none;
+}
+
+.row:focus-visible,
+.tile:focus-visible,
+.viewLink:focus-visible,
+.summary:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--brand-primary-text);
+}
+
+.label {
+    flex: 1;
+    min-inline-size: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--core-muted-foreground);
+}
+
+.empty {
+    margin: 0;
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body-lg);
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    block-size: 100%;
+    min-block-size: 7rem;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+    font-size: var(--text-body-lg);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.tileLabel {
+    overflow-wrap: anywhere;
+}
+
+/* The one expandable list, big and labelled (board C-host-4). */
+.all {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background-color: var(--core-card);
+}
+
+.summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-block-size: 3.5rem;
+    padding: var(--space-3) var(--space-4);
+    color: var(--core-foreground);
+    font-size: var(--text-body-lg);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.summaryChevron {
+    display: inline-flex;
+    color: var(--core-muted-foreground);
+}
+
+.all[open] .summaryChevron {
+    transform: rotate(90deg);
+}
+
+.allBody {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+@media (min-width: 48rem) {
+    .tiles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

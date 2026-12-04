@@ -117,7 +117,7 @@ const saveModel = isHub
 	: registry.sections.find((section) => section.id === currentSectionId)?.saveModel;
 ---
 
-<AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>
+<AccountLayout locale={locale} title={title} description={description} activeSection={accountSection} hideTabBar={!isHub}>
 	<PageHeader title={title} description={subtitle} breadcrumbs={breadcrumbs} locale={locale}>
 		<PageHelpLink slot="help" anchor={helpAnchor} locale={locale} />
 		{(saveModel === 'auto' || saveModel === 'bar') && <EditorAutoSaveChip slot="actions" client:idle locale={locale} saveModel={saveModel} />}

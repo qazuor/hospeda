@@ -78,15 +78,6 @@ describe('HOS-2667 comparison', async () => {
 });
 
 describe('HOS-2667 navigation and buttons', () => {
-    it('draws a chevron, not an ellipsis, on the mobile «Publicar» button', () => {
-        const menu = source('components/shared/navigation/MobileMenuAccountSection.client.tsx');
-        expect(menu).not.toContain('>…</span>');
-        expect(menu).toContain('<ChevronDownIcon');
-        expect(source('components/shared/navigation/MobileMenu.module.css')).toMatch(
-            /\.ctaChevronOpen \{[^}]*rotate\(180deg\)/
-        );
-    });
-
     it('does not paint the partner «Sitio web» button with the link colour', () => {
         const page = source('pages/[lang]/partners/[slug].astro');
         expect(page).not.toMatch(/\.partner__website a[,\s{]/);
