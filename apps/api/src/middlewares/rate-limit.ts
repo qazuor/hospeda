@@ -935,7 +935,9 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
         return;
     }
 
-    const path = c.req.path;
+    // HOS-2754: redacted, because `path` reaches the warn logs below. A secret
+    // segment never changes the route prefix `getEndpointType` matches on.
+    const path = redactSecretPaths({ value: c.req.path });
     const method = c.req.method.toUpperCase();
     const endpointType = getEndpointType(path, method);
     const config = getRateLimitConfig(endpointType);
