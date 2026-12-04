@@ -77,6 +77,8 @@ export interface DialogProps {
     readonly className?: string;
     /** Optional extra class on the overlay. */
     readonly overlayClassName?: string;
+    /** Optional DOM id of the dialog panel, so a trigger can point `aria-controls` at it. */
+    readonly id?: string;
     /**
      * Whether the back gesture should close this dialog instead of navigating
      * (HOS-310). Default: `true`.
@@ -113,6 +115,7 @@ export function Dialog({
     closeOnOverlayClick = true,
     className,
     overlayClassName,
+    id,
     claimHistoryEntry = true,
     role = 'dialog'
 }: DialogProps): JSX.Element | null {
@@ -216,6 +219,7 @@ export function Dialog({
             {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: `role` is `dialog` or `alertdialog`, and both support `aria-modal`; the rule cannot resolve the prop. */}
             <div
                 ref={panelRef}
+                id={id}
                 className={cn(styles.panel, 'dialog-panel', className)}
                 data-size={variant === 'sheet' ? 'md' : size}
                 data-variant={variant}

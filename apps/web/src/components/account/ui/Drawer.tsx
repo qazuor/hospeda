@@ -45,6 +45,10 @@ export interface DrawerProps {
      * the entry BEFORE navigating (HOS-2541). @default true
      */
     readonly claimHistoryEntry?: boolean;
+    /** DOM id of the panel, so a trigger can point `aria-controls` at it. */
+    readonly id?: string;
+    /** Extra class for the overlay, e.g. to lift it onto another z-index token. */
+    readonly overlayClassName?: string;
     /** Drawer body. */
     readonly children?: ReactNode;
 }
@@ -64,6 +68,8 @@ export function Drawer({
     footer,
     helpId,
     claimHistoryEntry = true,
+    id,
+    overlayClassName,
     children
 }: DrawerProps) {
     const titleId = useId();
@@ -74,11 +80,13 @@ export function Drawer({
             onClose={() => onOpenChange(false)}
             ariaLabelledBy={titleId}
             claimHistoryEntry={claimHistoryEntry}
+            id={id}
             size="md"
             className={cx(styles.panel, side === 'bottom' ? styles.bottom : styles.right)}
             overlayClassName={cx(
                 styles.overlay,
-                side === 'bottom' ? styles.overlayBottom : styles.overlayRight
+                side === 'bottom' ? styles.overlayBottom : styles.overlayRight,
+                overlayClassName
             )}
         >
             {side === 'bottom' ? (
