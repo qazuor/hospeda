@@ -9,6 +9,8 @@
  * navigation; on desktop it doubles as the listing's status summary, which is
  * why it is a real page and not a redirect to the first section.
  *
+ * - The publication state and the public link live in the listing hub's header
+ *   card (HOS-2756 P4), not here.
  * - `CompletenessMeter` on top, fed by the completeness each editor already
  *   computes (`resolveAccommodationCompleteness` /
  *   `resolveListingEditorCompleteness`). Its missing items link to their
@@ -23,7 +25,6 @@
 import { AlertCircleIcon, CheckCircleIcon, InfoIcon, LockIcon } from '@repo/icons';
 import { Alert, CompletenessMeter, StatusPill } from '@/components/account/ui';
 import { resolveEditorHubPresentation } from '@/lib/editor/editor-hub-presentation';
-import EditorPublicationStatus from '@/components/account/editor/EditorPublicationStatus.astro';
 import type { StatusTone } from '@/components/account/ui/status-tone';
 import type { EditorCompleteness } from '@/lib/editor/editor-completeness';
 import type { EditorSectionStatus, EditorStatusTone } from '@/lib/editor/editor-hub-status-model';
@@ -37,8 +38,6 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 
 interface Props {
-    readonly publicationStatus?: string | null;
-    readonly slug?: string | null;
 	readonly locale: SupportedLocale;
 	/** The vertical's section registry. */
 	readonly registry: EditorRegistry;
@@ -49,9 +48,17 @@ interface Props {
 	readonly statuses: Readonly<Record<string, EditorSectionStatus>>;
 	/** What the listing still needs, by section. Omitted: no meter. */
 	readonly completeness?: EditorCompleteness;
+	/**
+	 * Which part to draw (HOS-2756 P4): the listing hub shows the meter up front
+	 * and the full section list inside its expandable block, so it asks for each
+	 * part on its own. Default `all`.
+	 */
+	readonly part?: 'all' | 'meter' | 'list';
 }
 
-const { locale, registry, entityId, visibility = {}, statuses, completeness, publicationStatus, slug } = Astro.props;
+const { locale, registry, entityId, visibility = {}, statuses, completeness, part = 'all' } = Astro.props;
+const showMeter = part !== 'list';
+const showList = part !== 'meter';
 const { t, tPlural } = createTranslations(locale);
 const presentation = completeness ? resolveEditorHubPresentation({ completeness, statuses }) : null;
 const rowStatuses = presentation?.statuses ?? statuses;
@@ -101,9 +108,8 @@ const missingItems = (completeness?.missing ?? []).map((sectionId) => {
 ---
 
 <div class="editor-hub" data-editor-hub>
-    <EditorPublicationStatus locale={locale} vertical={registry.id} publicationStatus={publicationStatus} slug={slug} />
 	{
-		meter && (
+		showMeter && meter && (
 			<CompletenessMeter
 				done={meter.done}
 				total={meter.total}
@@ -112,7 +118,7 @@ const missingItems = (completeness?.missing ?? []).map((sectionId) => {
 			/>
 		)
 	}
-	{presentation && (
+	{showMeter && presentation && (
 		<Alert locale={locale} tone="info">
 			{t(meter?.missing.length === 0 && presentation.recommendedCount > 0
 				? 'account.editorHub.readyWithRecommendations'
@@ -120,7 +126,7 @@ const missingItems = (completeness?.missing ?? []).map((sectionId) => {
 		</Alert>
 	)}
 
-	{groups.map((entry) => (
+	{showList && groups.map((entry) => (
 		<section class="editor-hub__group" aria-labelledby={`editor-hub-${entry.group}`}>
 			<h2 class="editor-hub__heading" id={`editor-hub-${entry.group}`}>{t(entry.headingKey)}</h2>
 			<ul class="editor-hub__list">

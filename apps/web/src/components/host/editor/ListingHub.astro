@@ -1,0 +1,190 @@
+---
+/**
+ * @file ListingHub.astro
+ * @description The listing hub template used by accommodation, venue and
+ * experience (HOS-2756 section 6.6, boards `C-host-4`, `C-hv-3`).
+ *
+ * Header card, then three blocks in a fixed order: «Para atender», «Editar la
+ * ficha» (six big tiles plus one expandable list with every section) and
+ * «Herramientas». What each block holds comes from `buildListingHubModel`; this
+ * file only renders. The one `<details>` is the approved exception to the
+ * no-accordions rule: it is big, labelled, and needs no JavaScript.
+ *
+ * Zero JavaScript of its own (the optional slots may hold islands).
+ */
+
+import { BuildingIcon, ChevronRightIcon, ExternalLinkIcon } from '@repo/icons';
+import { getMediaUrl } from '@repo/media';
+import { StatusPill } from '@/components/account/ui';
+import EditorHub from '@/components/host/editor/EditorHub.astro';
+import type { EditorCompleteness } from '@/lib/editor/editor-completeness';
+import type { EditorSectionStatus } from '@/lib/editor/editor-hub-status-model';
+import type { EditorRegistry, EditorSectionVisibility } from '@/lib/editor/editor-registry';
+import type { ListingHubModel } from '@/lib/editor/listing-hub-model';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import styles from './ListingHub.module.css';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	readonly model: ListingHubModel;
+	readonly name: string;
+	/** Original photo URL; the hub resizes it. Omitted: the vertical icon shows. */
+	readonly photoUrl?: string | null;
+	readonly registry: EditorRegistry;
+	readonly entityId: string;
+	readonly visibility?: EditorSectionVisibility;
+	readonly statuses: Readonly<Record<string, EditorSectionStatus>>;
+	readonly completeness?: EditorCompleteness;
+}
+
+const { locale, model, name, photoUrl, registry, entityId, visibility = {}, statuses, completeness } = Astro.props;
+const { t, tPlural } = createTranslations(locale);
+const photoSrc = photoUrl ? getMediaUrl(photoUrl, { preset: 'card', height: 160 }) : undefined;
+const blockTitleIds = {
+	toAttend: 'listing-hub-to-attend',
+	editListing: 'listing-hub-edit',
+	tools: 'listing-hub-tools',
+} as const;
+---
+
+<div class={styles.hub} data-listing-hub>
+	<section class={styles.header} data-hub-header aria-label={name}>
+		{
+			photoSrc ? (
+				<img class={styles.photo} src={photoSrc} alt="" width="80" height="80" loading="lazy" />
+			) : (
+				<span class={styles.photoFallback} aria-hidden="true">
+					<BuildingIcon size={32} />
+				</span>
+			)
+		}
+		<div class={styles.identity}>
+			<p class={styles.name}>{name}</p>
+			<div class={styles.meta}>
+				<span>{t(model.header.verticalLabelKey)}</span>
+				<StatusPill tone={model.header.statusTone}>{t(model.header.statusLabelKey)}</StatusPill>
+			</div>
+		</div>
+		{
+			model.header.publicUrl ? (
+				<a
+					class={styles.viewLink}
+					href={model.header.publicUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+					data-hub-view-public
+				>
+					<ExternalLinkIcon size={20} aria-hidden="true" />
+					{t('account.hub.viewAsTourist')}
+					<span class="sr-only"> ({t('account.hub.opensInNewTab')})</span>
+				</a>
+			) : (
+				<p class={styles.hint}>{t('account.hub.notPublishedYet')}</p>
+			)
+		}
+	</section>
+
+	{
+		model.blockOrder.map((blockId) => {
+			if (blockId === 'toAttend') {
+				return (
+					<section class={styles.block} aria-labelledby={blockTitleIds.toAttend} data-hub-block="toAttend">
+						<h2 class={styles.blockTitle} id={blockTitleIds.toAttend}>{t('account.hub.toAttend')}</h2>
+						<div class={styles.stack}>
+							<slot name="attend" />
+						</div>
+						{model.toAttend.isEmpty && <p class={styles.empty} data-hub-empty>{t('account.hub.nothingPending')}</p>}
+						{model.toAttend.rows.length > 0 && (
+							<ul class={styles.list}>
+								{model.toAttend.rows.map((row) => {
+									const Icon = row.icon;
+									return (
+										<li>
+											<a class={styles.row} href={row.href} data-hub-row={row.id}>
+												<span class={styles.icon} aria-hidden="true"><Icon size={28} /></span>
+												<span class={styles.label}>{t(row.labelKey)}</span>
+												<span class={styles.chevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>
+											</a>
+										</li>
+									);
+								})}
+							</ul>
+						)}
+					</section>
+				);
+			}
+			if (blockId === 'editListing') {
+				return (
+					<section class={styles.block} aria-labelledby={blockTitleIds.editListing} data-hub-block="editListing">
+						<h2 class={styles.blockTitle} id={blockTitleIds.editListing}>{t('account.hub.editListing')}</h2>
+						<EditorHub
+							part="meter"
+							locale={locale}
+							registry={registry}
+							entityId={entityId}
+							visibility={visibility}
+							statuses={statuses}
+							completeness={completeness}
+						/>
+						<ul class={styles.tiles} data-hub-tiles>
+							{model.editListing.tiles.map((tile) => {
+								const Icon = tile.icon;
+								return (
+									<li>
+										<a class={styles.tile} href={tile.href} data-hub-tile={tile.sectionId}>
+											<span class={styles.icon} aria-hidden="true"><Icon size={32} /></span>
+											<span class={styles.tileLabel}>{t(tile.labelKey)}</span>
+											{tile.status && tile.status !== 'locked' && (
+												<StatusPill tone={tile.status === 'complete' ? 'success' : 'danger'}>
+													{t(`account.editorHub.${tile.status}`)}
+												</StatusPill>
+											)}
+										</a>
+									</li>
+								);
+							})}
+						</ul>
+						<details class={styles.all} data-hub-all-sections>
+							<summary class={styles.summary}>
+								<span>{tPlural('account.hub.allSections', model.editListing.sectionCount)}</span>
+								<span class={styles.summaryChevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>
+							</summary>
+							<div class={styles.allBody}>
+								<EditorHub
+									part="list"
+									locale={locale}
+									registry={registry}
+									entityId={entityId}
+									visibility={visibility}
+									statuses={statuses}
+									completeness={completeness}
+								/>
+							</div>
+						</details>
+						<slot name="after-sections" />
+					</section>
+				);
+			}
+			return (
+				<section class={styles.block} aria-labelledby={blockTitleIds.tools} data-hub-block="tools">
+					<h2 class={styles.blockTitle} id={blockTitleIds.tools}>{t('account.hub.tools')}</h2>
+					<ul class={styles.list}>
+						{model.tools.map((row) => {
+							const Icon = row.icon;
+							return (
+								<li>
+									<a class={styles.row} href={row.href} data-hub-row={row.id}>
+										<span class={styles.icon} aria-hidden="true"><Icon size={28} /></span>
+										<span class={styles.label}>{t(row.labelKey)}</span>
+										<span class={styles.chevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+				</section>
+			);
+		})
+	}
+</div>

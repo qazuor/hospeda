@@ -59,10 +59,15 @@ describe('EditorHub.astro — structure (AC-4)', () => {
 });
 
 describe('EditorHub.astro — status lines', () => {
-    it('composes existing publication facts without making API reads', () => {
-        expect(CODE).toContain('EditorPublicationStatus');
-        expect(CODE).toContain('publicationStatus={publicationStatus}');
+    it('makes no API reads and leaves the publication state to the hub header card', () => {
+        // HOS-2756 P4: the pill and the public link moved to `ListingHub`.
+        expect(CODE).not.toContain('EditorPublicationStatus');
         expect(CODE).not.toContain('endpoints-protected');
+    });
+    it('draws the meter and the section list as separate parts the listing hub asks for', () => {
+        expect(CODE).toContain("part = 'all'");
+        expect(CODE).toContain("part !== 'list'");
+        expect(CODE).toContain("part !== 'meter'");
     });
     it('derives meter and row states together and distinguishes recommendations with repo icons', () => {
         expect(CODE).toContain('resolveEditorHubPresentation');
