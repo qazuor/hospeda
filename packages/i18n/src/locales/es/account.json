@@ -36,6 +36,8 @@
         "toAttend": "Para atender",
         "nothingPending": "Nada pendiente en esta ficha",
         "messages": "Mensajes de huéspedes",
+        "reviewsToAnswer": "Reseñas para responder",
+        "noInboxNote": "Hoy los mensajes y las reseñas existen sólo para alojamientos.",
         "editListing": "Editar la ficha",
         "allSections_one": "Ver todas las secciones ({{count}})",
         "allSections_other": "Ver todas las secciones ({{count}})",

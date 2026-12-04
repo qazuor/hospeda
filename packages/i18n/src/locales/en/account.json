@@ -36,6 +36,8 @@
         "toAttend": "To attend to",
         "nothingPending": "Nothing pending on this listing",
         "messages": "Guest messages",
+        "reviewsToAnswer": "Reviews to answer",
+        "noInboxNote": "For now, messages and reviews exist only for accommodations.",
         "editListing": "Edit the listing",
         "allSections_one": "See all sections ({{count}})",
         "allSections_other": "See all sections ({{count}})",

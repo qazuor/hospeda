@@ -19,7 +19,7 @@
  */
 
 import type { IconProps } from '@repo/icons';
-import { ChatIcon, DashboardIcon, MegaphoneIcon, QrCodeIcon } from '@repo/icons';
+import { ChatIcon, DashboardIcon, MegaphoneIcon, QrCodeIcon, StarIcon } from '@repo/icons';
 import type { ComponentType } from 'react';
 import type { StatusTone } from '@/components/account/ui/status-tone';
 import { VERTICAL_LABEL_KEYS } from '@/lib/account/business-page';
@@ -48,6 +48,10 @@ export type ListingHubBlockId = (typeof LISTING_HUB_BLOCK_ORDER)[number];
 
 /** Owner inbox page: where «Mensajes de huéspedes» leads. */
 export const LISTING_HUB_INBOX_PATH = 'mi-cuenta/consultas-propietario';
+
+/** Received reviews page, filtered to the ones still waiting for a reply. */
+export const LISTING_HUB_REVIEWS_TO_ANSWER_PATH =
+    'mi-cuenta/resenas-recibidas?filtro=sin-responder';
 
 /** How one vertical's hub differs: its inbox, its promotions and its dashboard. */
 interface ListingHubVerticalConfig {
@@ -130,6 +134,12 @@ export interface ListingHubModel {
     readonly blockOrder: typeof LISTING_HUB_BLOCK_ORDER;
     readonly toAttend: {
         readonly rows: readonly ListingHubRow[];
+        /**
+         * i18n key of a short note, for a vertical with no inbox and no reviews
+         * to answer (board `C-hv-3`). It is information, not a pending item, so
+         * it does not count against `isEmpty`.
+         */
+        readonly noteKey?: string;
         /** Nothing to attend: no row and no notice. */
         readonly isEmpty: boolean;
     };
@@ -215,19 +225,27 @@ export function buildListingHubModel({
         ];
     });
 
-    const toAttendRows: ListingHubRow[] =
-        viewerOwnsListing &&
-        config.hasInbox &&
-        canAccessPublisherArea({ area: 'inbox', permissions })
-            ? [
-                  {
-                      id: 'ownerMessages',
-                      labelKey: 'account.hub.messages',
-                      href: buildUrl({ locale, path: LISTING_HUB_INBOX_PATH }),
-                      icon: ChatIcon
-                  }
-              ]
-            : [];
+    const toAttendRows: ListingHubRow[] = [];
+    if (viewerOwnsListing && config.hasInbox) {
+        if (canAccessPublisherArea({ area: 'inbox', permissions })) {
+            toAttendRows.push({
+                id: 'ownerMessages',
+                labelKey: 'account.hub.messages',
+                href: buildUrl({ locale, path: LISTING_HUB_INBOX_PATH }),
+                icon: ChatIcon
+            });
+        }
+        // Same gate as the «Reseñas recibidas» nav entry (the host area). No
+        // count: the pending number is account-wide, never per listing.
+        if (canAccessPublisherArea({ area: 'host', permissions })) {
+            toAttendRows.push({
+                id: 'reviewsToAnswer',
+                labelKey: 'account.hub.reviewsToAnswer',
+                href: buildUrl({ locale, path: LISTING_HUB_REVIEWS_TO_ANSWER_PATH }),
+                icon: StarIcon
+            });
+        }
+    }
 
     const tools: ListingHubRow[] = [
         {
@@ -280,7 +298,11 @@ export function buildListingHubModel({
             ...(publication.href ? { publicUrl: publication.href } : {})
         },
         blockOrder: LISTING_HUB_BLOCK_ORDER,
-        toAttend: { rows: toAttendRows, isEmpty: toAttendRows.length === 0 && !hasNotices },
+        toAttend: {
+            rows: toAttendRows,
+            ...(config.hasInbox ? {} : { noteKey: 'account.hub.noInboxNote' }),
+            isEmpty: toAttendRows.length === 0 && !hasNotices
+        },
         editListing: {
             listRegistry: {
                 ...registry,

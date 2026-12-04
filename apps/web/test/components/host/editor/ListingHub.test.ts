@@ -39,6 +39,10 @@ describe('ListingHub.astro', () => {
         expect(SOURCE).toContain('account.hub.nothingPending');
     });
 
+    it('renders the no-inbox note only from the model', () => {
+        expect(SOURCE).toContain('model.toAttend.noteKey');
+    });
+
     it('keeps big targets and readable text', () => {
         expect(CSS).toContain('min-block-size: 3.5rem');
         expect(CSS).toContain('var(--text-body-lg)');

@@ -36,6 +36,8 @@
         "toAttend": "A atender",
         "nothingPending": "Nada pendente neste anúncio",
         "messages": "Mensagens de hóspedes",
+        "reviewsToAnswer": "Avaliações para responder",
+        "noInboxNote": "Por enquanto, mensagens e avaliações existem só para hospedagens.",
         "editListing": "Editar o anúncio",
         "allSections_one": "Ver todas as seções ({{count}})",
         "allSections_other": "Ver todas as seções ({{count}})",

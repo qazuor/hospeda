@@ -93,6 +93,7 @@ const blockTitleIds = {
 							<slot name="attend" />
 						</div>
 						{model.toAttend.isEmpty && <p class={styles.empty} data-hub-empty>{t('account.hub.nothingPending')}</p>}
+						{model.toAttend.noteKey && <p class={styles.empty} data-hub-note>{t(model.toAttend.noteKey)}</p>}
 						{model.toAttend.rows.length > 0 && (
 							<ul class={styles.list}>
 								{model.toAttend.rows.map((row) => {

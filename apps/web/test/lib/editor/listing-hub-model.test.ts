@@ -121,11 +121,26 @@ describe('buildListingHubModel: section count N (AC-29)', () => {
 });
 
 describe('buildListingHubModel: Para atender (AC-30)', () => {
-    it('shows the inbox row, without a count, for an accommodation owner', () => {
+    it('shows the inbox and unanswered-reviews rows, without a count, for an accommodation owner', () => {
         const rows = accommodation().toAttend.rows;
-        expect(rows).toHaveLength(1);
+        expect(rows.map((row) => row.id)).toEqual(['ownerMessages', 'reviewsToAnswer']);
         expect(rows[0]?.href).toContain(LISTING_HUB_INBOX_PATH);
-        expect(Object.keys(rows[0] ?? {})).not.toContain('count');
+        expect(rows[1]?.href).toBe('/es/mi-cuenta/resenas-recibidas/?filtro=sin-responder');
+        for (const row of rows) expect(Object.keys(row)).not.toContain('count');
+    });
+
+    it('gates the reviews row like the received-reviews nav entry, not like the inbox', () => {
+        const ids = (permissions: readonly string[]) =>
+            accommodation({ permissions }).toAttend.rows.map((row) => row.id);
+        expect(ids([P.CONVERSATION_VIEW_OWN])).toEqual(['ownerMessages']);
+        expect(ids([P.ACCOMMODATION_CREATE])).toEqual(['reviewsToAnswer']);
+    });
+
+    it('gives venue and experience the no-inbox note instead of rows (board C-hv-3)', () => {
+        for (const model of [venue(), experience()]) {
+            expect(model.toAttend.noteKey).toBe('account.hub.noInboxNote');
+        }
+        expect(accommodation().toAttend.noteKey).toBeUndefined();
     });
 
     it('shows no inbox row for a venue or an experience (NG-3)', () => {
