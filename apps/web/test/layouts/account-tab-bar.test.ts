@@ -26,7 +26,9 @@ const layout = read('layouts/AccountLayout.astro');
 describe('AccountTabBar.astro', () => {
     it('AC-18: is a labelled <nav> of links with aria-current on the active tab only', () => {
         expect(bar).toContain("<nav class={styles.bar} aria-label={t('account.tabs.navLabel')}");
-        expect(bar).toContain("aria-current={tab.id === activeTab ? 'page' : undefined}");
+        expect(bar).toContain(
+            "aria-current={tab.id === activeTab ? (activeTabIsRoot ? 'page' : 'location') : undefined}"
+        );
         expect(bar).toContain('<a');
         expect(bar).not.toMatch(/<button/);
     });
@@ -92,7 +94,7 @@ describe('AccountShell wiring', () => {
         expect(shell).toContain('readonly hideTabBar?: boolean;');
         expect(shell).toContain('const showTabBar = !hideTabBar && tabs.length > 0;');
         expect(shell).toContain(
-            '{showTabBar && <AccountTabBar locale={locale} tabs={tabs} activeTab={activeTab} />}'
+            '{showTabBar && <AccountTabBar locale={locale} tabs={tabs} activeTab={activeTab} activeTabIsRoot={activeTabIsRoot} />}'
         );
         expect(shell).toContain('data-tab-bar-spacer');
         expect(shellCss).toContain('.tabBarSpacer');

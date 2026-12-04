@@ -54,6 +54,8 @@ interface Props {
 	readonly tabs?: readonly AccountTab[];
 	/** The tab that stays highlighted for this page. */
 	readonly activeTab?: AccountTabId;
+	/** True when the page is the active tab's own page (not a deeper page of its section). */
+	readonly activeTabIsRoot?: boolean;
 	/**
 	 * Hides the bottom tab bar. The editor pages set it: `StickySaveBar` owns the
 	 * bottom there and the two never coexist (HOS-2756 AC-20).
@@ -61,7 +63,7 @@ interface Props {
 	readonly hideTabBar?: boolean;
 }
 
-const { locale, navModel, title, description, template, tabs = [], activeTab = 'home', hideTabBar = false } = Astro.props;
+const { locale, navModel, title, description, template, tabs = [], activeTab = 'home', activeTabIsRoot = true, hideTabBar = false } = Astro.props;
 const showTabBar = !hideTabBar && tabs.length > 0;
 
 const { t } = createTranslations(locale);
@@ -103,7 +105,7 @@ try {
 		noindex={true}
 	/>
 
-	{showTabBar && <AccountTabBar locale={locale} tabs={tabs} activeTab={activeTab} />}
+	{showTabBar && <AccountTabBar locale={locale} tabs={tabs} activeTab={activeTab} activeTabIsRoot={activeTabIsRoot} />}
 
 	<div class={styles.shell} data-account-shell>
 		<div class={styles.bar}>

@@ -15,6 +15,7 @@ import { buildAccountNavModel, getActiveSectionKey } from '../../src/lib/account
 import {
     ACCOUNT_TAB_FOR_SECTION,
     buildAccountTabs,
+    isActiveTabRoot,
     resolveActiveTab
 } from '../../src/lib/account-nav-tabs';
 import {
@@ -188,5 +189,29 @@ describe('ACCOUNT_TAB_FOR_SECTION', () => {
 
     it('falls back to Inicio for an unknown key', () => {
         expect(resolveActiveTab({ activeSection: 'does-not-exist' })).toBe('home');
+    });
+});
+
+describe('isActiveTabRoot', () => {
+    it.each([
+        'mi-cuenta',
+        'negocios',
+        'viajes',
+        'perfil'
+    ])('%s is the root of its tab', (section) => {
+        expect(isActiveTabRoot({ activeSection: section })).toBe(true);
+    });
+
+    it.each([
+        'favoritos',
+        'propiedades',
+        'suscripcion',
+        'resenas-recibidas'
+    ])('%s is a deeper page of its tab', (section) => {
+        expect(isActiveTabRoot({ activeSection: section })).toBe(false);
+    });
+
+    it('treats an unmapped section as Inicio, which is not its root', () => {
+        expect(isActiveTabRoot({ activeSection: 'does-not-exist' })).toBe(false);
     });
 });

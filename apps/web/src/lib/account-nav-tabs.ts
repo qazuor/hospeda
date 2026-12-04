@@ -165,6 +165,28 @@ export const ACCOUNT_TAB_FOR_SECTION: Readonly<Record<string, AccountTabId>> = {
     aliados: 'profile'
 };
 
+/** The section key of each tab's own page (the tab root). Deeper pages are not roots. */
+export const ACCOUNT_TAB_ROOT_SECTION: Readonly<Record<AccountTabId, string>> = {
+    home: 'mi-cuenta',
+    business: 'negocios',
+    trips: 'viajes',
+    profile: 'perfil'
+};
+
+/**
+ * Tells whether a page IS the root page of its tab, as opposed to a deeper page
+ * of that section. The bar uses it to pick `aria-current="page"` (the root) or
+ * `"location"` (somewhere inside the section).
+ *
+ * @param input - Options object.
+ * @param input.activeSection - The page's `activeSection` prop.
+ * @returns `true` when the page is the tab's own page.
+ */
+export function isActiveTabRoot({ activeSection }: { readonly activeSection: string }): boolean {
+    const tab = resolveActiveTab({ activeSection });
+    return ACCOUNT_TAB_ROOT_SECTION[tab] === activeSection;
+}
+
 /**
  * Resolves the tab that stays highlighted for a page.
  *
