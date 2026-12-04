@@ -3,9 +3,10 @@
  * @file mi-cuenta/comercio/[vertical]/[id]/editar/index.astro
  * @description The venue/experience editor hub (HOS-1080, closing HOS-892).
  *
- * Lists every section as a row with a status line. Rendered on BOTH viewports:
- * on mobile it IS the navigation, on desktop it doubles as a status summary of
- * the listing.
+ * The listing hub template (HOS-2756 P4): header card, «Para atender», «Editar
+ * la ficha» (six tiles plus the full section list with its status lines) and
+ * «Herramientas». Rendered on BOTH viewports: on mobile it IS the navigation, on
+ * desktop it doubles as a status summary of the listing.
  *
  * It deliberately does NOT redirect to the first section, for the reason
  * HOS-318 D-8 recorded on the accommodation side: a redirect traps the back
@@ -17,18 +18,18 @@
  * @rendering SSR (prerender = false — authenticated, owner-scoped data)
  */
 
-import { StatusPill } from '@/components/account/ui';
-import EditorHub from '@/components/host/editor/EditorHub.astro';
+import ListingHub from '@/components/host/editor/ListingHub.astro';
 import { HiddenByBusinessLinesSummary } from '@/components/listing/HiddenByBusinessLinesSummary.client';
 import ListingNotices from '@/components/listing/ListingNotices.astro';
 import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { resolveListingEditorCompleteness } from '@/lib/editor/editor-completeness';
 import { resolveListingEditorSectionStatuses } from '@/lib/editor/listing-editor-hub-status-model';
+import { buildListingHubModel } from '@/lib/editor/listing-hub-model';
 import { LISTING_SECTION_PRESENTATION } from '@/lib/editor/listing-section-presentation';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
 import { createTranslations } from '@/lib/i18n';
-import { readListingEditorHubFacts } from '@/lib/listing/listing-editor-detail';
+import { readListingEditorHubFacts, readListingMedia } from '@/lib/listing/listing-editor-detail';
 import {
 	readAbsentSectionCounts,
 	readLockedSectionCounts,
@@ -129,7 +130,18 @@ const statuses = resolveListingEditorSectionStatuses({
 
 const completeness = resolveListingEditorCompleteness({ vertical, listing: facts.listing });
 
-const verticalLabel = t(`listing.owner.list.badge.${vertical}`, vertical);
+const hubModel = buildListingHubModel({
+	vertical,
+	locale,
+	registry,
+	entityId: listingId,
+	statuses,
+	completeness,
+	permissions: Astro.locals.user?.permissions ?? [],
+	publicationStatus: detail.publicationStatus,
+	slug: detail.slug,
+	hasNotices: hasListingNotices || supportEdits.items.length > 0,
+});
 ---
 
 <ListingEditorSectionLayout
@@ -143,57 +155,42 @@ const verticalLabel = t(`listing.owner.list.badge.${vertical}`, vertical);
 	subtitle={t('listing.owner.editor.hub.subtitle', 'Elegí qué querés editar')}
 	description={t('listing.owner.editor.pageDescription', 'Editar la información de tu ficha')}
 >
-	<div class="listing-hub__identity">
-		<StatusPill tone="neutral">{verticalLabel}</StatusPill>
-		<code class="listing-hub__slug">{detail.slug}</code>
-	</div>
-
-	{hasListingNotices && (
-		<div class="listing-hub__notices" data-testid="editor-hub-listing-notices">
-			<ListingNotices
-				locale={locale}
-				vertical={vertical}
-				listingId={listingId}
-				item={listingNotices.item}
-			/>
-		</div>
-	)}
-
-	<SupportEditNotice locale={locale} items={supportEdits.items} />
-
-	<HiddenByBusinessLinesSummary
-		client:load
+	<ListingHub
 		locale={locale}
-		listingId={listingId}
-		sections={hiddenSections}
-		canEmpty={canEmptyHiddenSections}
-	/>
-
-	<EditorHub
-		locale={locale}
+		model={hubModel}
+		name={detail.name}
+		photoUrl={readListingMedia({ detail }).featuredImage?.url}
 		registry={registry}
 		entityId={listingId}
 		statuses={statuses}
 		completeness={completeness}
-        publicationStatus={detail.publicationStatus}
-        slug={detail.slug}
-	/>
+	>
+		<Fragment slot="attend">
+			{hasListingNotices && (
+				<div class="listing-hub__notices" data-testid="editor-hub-listing-notices">
+					<ListingNotices
+						locale={locale}
+						vertical={vertical}
+						listingId={listingId}
+						item={listingNotices.item}
+					/>
+				</div>
+			)}
+			<SupportEditNotice locale={locale} items={supportEdits.items} />
+		</Fragment>
+		<Fragment slot="after-sections">
+			<HiddenByBusinessLinesSummary
+				client:load
+				locale={locale}
+				listingId={listingId}
+				sections={hiddenSections}
+				canEmpty={canEmptyHiddenSections}
+			/>
+		</Fragment>
+	</ListingHub>
 </ListingEditorSectionLayout>
 
 <style>
-	.listing-hub__identity {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3, 1rem);
-		flex-wrap: wrap;
-		margin-bottom: var(--space-5, 1.5rem);
-	}
-
-	.listing-hub__slug {
-		font: var(--app-meta);
-		color: var(--core-muted-foreground);
-	}
-
 	.listing-hub__notices {
 		display: flex;
 		flex-direction: column;

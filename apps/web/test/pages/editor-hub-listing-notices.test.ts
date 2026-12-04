@@ -72,14 +72,15 @@ describe('TEST:1762:2 accommodation editor hub — the listing notices above the
         expect(ACCOMMODATION_HUB).not.toContain('await loadSupportEdits({');
     });
 
-    it('renders the conditional container above the support notice and the hub', () => {
+    it('renders the conditional container in the hub «Para atender» slot, above the support notice', () => {
         expect(ACCOMMODATION_HUB).toContain('data-testid="editor-hub-listing-notices"');
         expect(ACCOMMODATION_HUB).toContain('<ListingNotices');
+        const hub = ACCOMMODATION_HUB.indexOf('<ListingHub');
         const notices = ACCOMMODATION_HUB.indexOf('editor-hub-listing-notices');
+        expect(hub).toBeGreaterThanOrEqual(0);
+        expect(ACCOMMODATION_HUB).toContain('<Fragment slot="attend">');
+        expect(hub).toBeLessThan(notices);
         expect(notices).toBeLessThan(ACCOMMODATION_HUB.indexOf('<SupportEditNotice'));
-        expect(ACCOMMODATION_HUB.indexOf('<SupportEditNotice')).toBeLessThan(
-            ACCOMMODATION_HUB.indexOf('<EditorHub')
-        );
         expect(ACCOMMODATION_HUB).toContain('notices.length > 0');
     });
 
@@ -123,17 +124,15 @@ describe('TEST:1762:3 venue/experience editor hub — the listing notices above 
         expect(LISTING_HUB).not.toContain('await loadSupportEdits({');
     });
 
-    it('renders the conditional container below the identity and above the support notice and the hub', () => {
+    it('renders the conditional container in the hub «Para atender» slot, above the support notice', () => {
         expect(LISTING_HUB).toContain('data-testid="editor-hub-listing-notices"');
         expect(LISTING_HUB).toContain('<ListingNotices');
-        expect(LISTING_HUB.indexOf('listing-hub__identity')).toBeLessThan(
-            LISTING_HUB.indexOf('editor-hub-listing-notices')
-        );
+        const hub = LISTING_HUB.indexOf('<ListingHub');
         const notices = LISTING_HUB.indexOf('editor-hub-listing-notices');
+        expect(hub).toBeGreaterThanOrEqual(0);
+        expect(LISTING_HUB).toContain('<Fragment slot="attend">');
+        expect(hub).toBeLessThan(notices);
         expect(notices).toBeLessThan(LISTING_HUB.indexOf('<SupportEditNotice'));
-        expect(LISTING_HUB.indexOf('<SupportEditNotice')).toBeLessThan(
-            LISTING_HUB.indexOf('<EditorHub')
-        );
         expect(LISTING_HUB).toContain('notices.length > 0');
     });
 
