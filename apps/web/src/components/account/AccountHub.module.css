@@ -99,3 +99,21 @@
     opacity: 0.7;
     cursor: progress;
 }
+
+/* «Mis fichas» (HOS-2756 section 6.5): one big row per owned listing, with the
+   vertical and the state under the name. */
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body);
+}
+
+.emptyText {
+    margin: 0;
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body-lg);
+}
