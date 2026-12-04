@@ -134,6 +134,12 @@ export interface ListingHubModel {
         readonly isEmpty: boolean;
     };
     readonly editListing: {
+        /**
+         * The registry the full section list renders from: only the visible
+         * sections, with their visibility keys already answered, so the
+         * template needs no visibility map of its own.
+         */
+        readonly listRegistry: EditorRegistry;
         readonly tiles: readonly ListingHubTileModel[];
         /** N of «Ver todas las secciones (N)»: every visible section of the vertical. */
         readonly sectionCount: number;
@@ -152,7 +158,7 @@ export function buildListingHubModel({
     locale,
     registry,
     entityId,
-    visibility = {},
+    visibilityAnswers = {},
     statuses,
     completeness,
     permissions,
@@ -164,7 +170,8 @@ export function buildListingHubModel({
     readonly locale: SupportedLocale;
     readonly registry: EditorRegistry;
     readonly entityId: string;
-    readonly visibility?: EditorSectionVisibility;
+    /** Runtime answers to the registry's visibility keys. */
+    readonly visibilityAnswers?: EditorSectionVisibility;
     readonly statuses: Readonly<Record<string, EditorSectionStatus>>;
     readonly completeness?: EditorCompleteness;
     /** Effective permissions of the signed-in user. */
@@ -175,7 +182,7 @@ export function buildListingHubModel({
     readonly hasNotices: boolean;
 }): ListingHubModel {
     const config = LISTING_HUB_CONFIG[vertical];
-    const visible = getVisibleEditorSections({ registry, visibility });
+    const visible = getVisibleEditorSections({ registry, visibility: visibilityAnswers });
     const publication = resolveEditorPublicationStatus({
         vertical,
         locale,
@@ -265,7 +272,14 @@ export function buildListingHubModel({
         },
         blockOrder: LISTING_HUB_BLOCK_ORDER,
         toAttend: { rows: toAttendRows, isEmpty: toAttendRows.length === 0 && !hasNotices },
-        editListing: { tiles, sectionCount: visible.length },
+        editListing: {
+            listRegistry: {
+                ...registry,
+                sections: visible.map(({ visibilityKey: _answered, ...section }) => section)
+            },
+            tiles,
+            sectionCount: visible.length
+        },
         tools
     };
 }

@@ -19,7 +19,6 @@ import { StatusPill } from '@/components/account/ui';
 import EditorHub from '@/components/host/editor/EditorHub.astro';
 import type { EditorCompleteness } from '@/lib/editor/editor-completeness';
 import type { EditorSectionStatus } from '@/lib/editor/editor-hub-status-model';
-import type { EditorRegistry, EditorSectionVisibility } from '@/lib/editor/editor-registry';
 import type { ListingHubModel } from '@/lib/editor/listing-hub-model';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -31,14 +30,13 @@ interface Props {
 	readonly name: string;
 	/** Original photo URL; the hub resizes it. Omitted: the vertical icon shows. */
 	readonly photoUrl?: string | null;
-	readonly registry: EditorRegistry;
 	readonly entityId: string;
-	readonly visibility?: EditorSectionVisibility;
 	readonly statuses: Readonly<Record<string, EditorSectionStatus>>;
 	readonly completeness?: EditorCompleteness;
 }
 
-const { locale, model, name, photoUrl, registry, entityId, visibility = {}, statuses, completeness } = Astro.props;
+const { locale, model, name, photoUrl, entityId, statuses, completeness } = Astro.props;
+const registry = model.editListing.listRegistry;
 const { t, tPlural } = createTranslations(locale);
 const photoSrc = photoUrl ? getMediaUrl(photoUrl, { preset: 'card', height: 160 }) : undefined;
 const blockTitleIds = {
@@ -123,7 +121,6 @@ const blockTitleIds = {
 							locale={locale}
 							registry={registry}
 							entityId={entityId}
-							visibility={visibility}
 							statuses={statuses}
 							completeness={completeness}
 						/>
@@ -156,8 +153,7 @@ const blockTitleIds = {
 									locale={locale}
 									registry={registry}
 									entityId={entityId}
-									visibility={visibility}
-									statuses={statuses}
+											statuses={statuses}
 									completeness={completeness}
 								/>
 							</div>

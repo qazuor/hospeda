@@ -122,7 +122,7 @@ const hubModel = buildListingHubModel({
 	locale,
 	registry: ACCOMMODATION_EDITOR_REGISTRY,
 	entityId: accommodationId,
-	visibility: hubVisibility,
+	visibilityAnswers: hubVisibility,
 	statuses,
 	completeness,
 	permissions: Astro.locals.user?.permissions ?? [],
@@ -148,9 +148,7 @@ const hubModel = buildListingHubModel({
 		model={hubModel}
 		name={accommodation.name}
 		photoUrl={data.featuredImage?.url ?? data.gallery[0]?.url}
-		registry={ACCOMMODATION_EDITOR_REGISTRY}
 		entityId={accommodationId}
-		visibility={hubVisibility}
 		statuses={statuses}
 		completeness={completeness}
 	>

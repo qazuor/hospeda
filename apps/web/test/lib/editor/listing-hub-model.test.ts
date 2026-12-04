@@ -45,7 +45,7 @@ const accommodation = (over: Partial<Parameters<typeof buildListingHubModel>[0]>
         ...base,
         vertical: 'accommodation',
         registry: ACCOMMODATION_EDITOR_REGISTRY,
-        visibility: buildAccommodationEditorVisibility({ hasTranslations: true }),
+        visibilityAnswers: buildAccommodationEditorVisibility({ hasTranslations: true }),
         ...over
     });
 const venue = (over: Partial<Parameters<typeof buildListingHubModel>[0]> = {}) =>
@@ -90,9 +90,17 @@ describe('buildListingHubModel: section count N (AC-29)', () => {
         expect(experience().editListing.sectionCount).toBe(experienceRegistry.sections.length);
     });
 
+    it('hands the full list a registry with the same N sections and no unanswered keys', () => {
+        const { listRegistry, sectionCount } = accommodation().editListing;
+        expect(listRegistry.sections).toHaveLength(sectionCount);
+        expect(listRegistry.sections.every((section) => section.visibilityKey === undefined)).toBe(
+            true
+        );
+    });
+
     it('leaves out a conditional section whose condition does not hold', () => {
         const without = accommodation({
-            visibility: buildAccommodationEditorVisibility({ hasTranslations: false })
+            visibilityAnswers: buildAccommodationEditorVisibility({ hasTranslations: false })
         });
         expect(without.editListing.sectionCount).toBe(
             ACCOMMODATION_EDITOR_REGISTRY.sections.length - 1
