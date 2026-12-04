@@ -33,7 +33,7 @@
         "readFailed": "Não foi possível carregar seu limite de fotos. Tente recarregar a página."
     },
     "hub": {
-        "toAttend": "Para atender",
+        "toAttend": "A atender",
         "nothingPending": "Nada pendente neste anúncio",
         "messages": "Mensagens de hóspedes",
         "editListing": "Editar o anúncio",
@@ -1483,7 +1483,7 @@
                 "partner": "Parceiro"
             },
             "partnerStatus": {
-                "PUBLISHED": "Publicada",
+                "PUBLISHED": "No ar",
                 "DRAFT": "Não publicada",
                 "REVOKED": "Desativada"
             }
