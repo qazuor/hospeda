@@ -1,0 +1,163 @@
+/**
+ * @file listing-hub-model.test.ts
+ * @description HOS-2756 AC-28 (block order), AC-29 (N) and AC-30 (no inbox row
+ * for a venue) over the pure listing hub model.
+ */
+
+import { PermissionEnum } from '@repo/schemas';
+import { describe, expect, it } from 'vitest';
+import {
+    ACCOMMODATION_EDITOR_REGISTRY,
+    buildAccommodationEditorVisibility
+} from '@/lib/editor/accommodation-editor-sections';
+import { buildListingEditorRegistry } from '@/lib/editor/listing-editor-registry';
+import {
+    buildListingHubModel,
+    LISTING_HUB_BLOCK_ORDER,
+    LISTING_HUB_INBOX_PATH
+} from '@/lib/editor/listing-hub-model';
+
+const P = PermissionEnum;
+const venueRegistry = buildListingEditorRegistry({ vertical: 'venue', sectionStates: {} });
+const experienceRegistry = buildListingEditorRegistry({
+    vertical: 'experience',
+    sectionStates: {}
+});
+
+const OWNER_PERMISSIONS = [
+    P.CONVERSATION_VIEW_OWN,
+    P.OWNER_PROMOTION_VIEW_OWN,
+    P.ACCOMMODATION_CREATE,
+    P.VENUE_EDIT_OWN,
+    P.EXPERIENCE_EDIT_OWN
+];
+
+const base = {
+    locale: 'es',
+    entityId: 'abc',
+    statuses: {},
+    permissions: OWNER_PERMISSIONS,
+    hasNotices: false
+} as const;
+
+const accommodation = (over: Partial<Parameters<typeof buildListingHubModel>[0]> = {}) =>
+    buildListingHubModel({
+        ...base,
+        vertical: 'accommodation',
+        registry: ACCOMMODATION_EDITOR_REGISTRY,
+        visibility: buildAccommodationEditorVisibility({ hasTranslations: true }),
+        ...over
+    });
+const venue = (over: Partial<Parameters<typeof buildListingHubModel>[0]> = {}) =>
+    buildListingHubModel({ ...base, vertical: 'venue', registry: venueRegistry, ...over });
+const experience = (over: Partial<Parameters<typeof buildListingHubModel>[0]> = {}) =>
+    buildListingHubModel({
+        ...base,
+        vertical: 'experience',
+        registry: experienceRegistry,
+        ...over
+    });
+
+describe('buildListingHubModel: block order (AC-28)', () => {
+    it('renders the three blocks in order for every vertical', () => {
+        for (const model of [accommodation(), venue(), experience()]) {
+            expect(model.blockOrder).toEqual(['toAttend', 'editListing', 'tools']);
+        }
+        expect(LISTING_HUB_BLOCK_ORDER).toEqual(['toAttend', 'editListing', 'tools']);
+    });
+
+    it('offers six tiles per vertical and a link to the public page once published', () => {
+        const published = { publicationStatus: 'PUBLISHED', slug: 'mi-ficha' } as const;
+        for (const model of [accommodation(published), venue(published), experience(published)]) {
+            expect(model.editListing.tiles).toHaveLength(6);
+            expect(model.header.publicUrl).toContain('mi-ficha');
+        }
+    });
+
+    it('gives no public link to a listing that is not published', () => {
+        expect(
+            accommodation({ publicationStatus: 'DRAFT', slug: 'x' }).header.publicUrl
+        ).toBeUndefined();
+    });
+});
+
+describe('buildListingHubModel: section count N (AC-29)', () => {
+    it('equals the number of sections the vertical offers', () => {
+        expect(accommodation().editListing.sectionCount).toBe(
+            ACCOMMODATION_EDITOR_REGISTRY.sections.length
+        );
+        expect(venue().editListing.sectionCount).toBe(venueRegistry.sections.length);
+        expect(experience().editListing.sectionCount).toBe(experienceRegistry.sections.length);
+    });
+
+    it('leaves out a conditional section whose condition does not hold', () => {
+        const without = accommodation({
+            visibility: buildAccommodationEditorVisibility({ hasTranslations: false })
+        });
+        expect(without.editListing.sectionCount).toBe(
+            ACCOMMODATION_EDITOR_REGISTRY.sections.length - 1
+        );
+    });
+
+    it('drops a tile whose section the registry does not offer, instead of linking it', () => {
+        const hidden = buildListingEditorRegistry({
+            vertical: 'venue',
+            sectionStates: { menu: { state: 'absent' } }
+        });
+        const model = venue({ registry: hidden });
+        expect(model.editListing.tiles.map((tile) => tile.sectionId)).not.toContain('menu');
+        expect(model.editListing.tiles).toHaveLength(5);
+        expect(model.editListing.sectionCount).toBe(hidden.sections.length);
+    });
+});
+
+describe('buildListingHubModel: Para atender (AC-30)', () => {
+    it('shows the inbox row, without a count, for an accommodation owner', () => {
+        const rows = accommodation().toAttend.rows;
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.href).toContain(LISTING_HUB_INBOX_PATH);
+        expect(Object.keys(rows[0] ?? {})).not.toContain('count');
+    });
+
+    it('shows no inbox row for a venue or an experience (NG-3)', () => {
+        expect(venue().toAttend.rows).toEqual([]);
+        expect(experience().toAttend.rows).toEqual([]);
+    });
+
+    it('hides the inbox row from someone who cannot open the inbox', () => {
+        expect(accommodation({ permissions: [] }).toAttend.rows).toEqual([]);
+    });
+
+    it('is empty only when there is neither a row nor a notice', () => {
+        expect(venue().toAttend.isEmpty).toBe(true);
+        expect(venue({ hasNotices: true }).toAttend.isEmpty).toBe(false);
+        expect(accommodation().toAttend.isEmpty).toBe(false);
+    });
+});
+
+describe('buildListingHubModel: Herramientas', () => {
+    const ids = (model: ReturnType<typeof accommodation>) => model.tools.map((tool) => tool.id);
+
+    it('lists QR, promotions and the host panel for an accommodation', () => {
+        const model = accommodation();
+        expect(ids(model)).toEqual(['qr', 'promotions', 'dashboard']);
+        expect(model.tools[0]?.href).toContain('/mi-cuenta/propiedades/abc/codigo-qr');
+    });
+
+    it('points a venue to its own promotions section and its board', () => {
+        const model = venue();
+        expect(ids(model)).toEqual(['qr', 'promotions', 'dashboard']);
+        expect(model.tools[1]?.href).toContain('/mi-cuenta/comercio/venue/abc/editar/promociones');
+        expect(model.tools[2]?.href).toContain('tablero-locales');
+    });
+
+    it('gives an experience no promotions', () => {
+        const model = experience();
+        expect(ids(model)).toEqual(['qr', 'dashboard']);
+        expect(model.tools[1]?.href).toContain('tablero-experiencias');
+    });
+
+    it('drops the tools the person has no permission for, keeping the QR', () => {
+        expect(ids(accommodation({ permissions: [] }))).toEqual(['qr']);
+    });
+});

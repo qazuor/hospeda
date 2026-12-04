@@ -116,7 +116,7 @@ const AREA_LIST_ITEM_IDS = [
 export const PARTNER_PAGE_PATH = 'mi-cuenta/partner';
 
 /** i18n key of each vertical word. */
-const VERTICAL_LABEL_KEYS: Readonly<Record<BusinessListingVertical, string>> = {
+export const VERTICAL_LABEL_KEYS: Readonly<Record<BusinessListingVertical, string>> = {
     accommodation: 'account.pages.business.verticals.accommodation',
     venue: 'account.pages.business.verticals.venue',
     experience: 'account.pages.business.verticals.experience',

@@ -1,0 +1,271 @@
+/**
+ * @file listing-hub-model.ts
+ * @description Pure section model of the listing hub, shared by accommodation,
+ * venue and experience (HOS-2756 section 6.6).
+ *
+ * The hub renders four things in a fixed order: the header card, then three
+ * blocks, «Para atender», «Editar la ficha» and «Herramientas» (AC-28). This
+ * module decides what each block holds so `ListingHub.astro` only renders:
+ *
+ * - tiles resolve through the vertical's editor registry, never through a route
+ *   written here, and a tile whose section the registry does not offer (hidden
+ *   by business lines, not released) is dropped, not linked;
+ * - the inbox row exists only for a vertical with an inbox (venue and
+ *   experience have none, NG-3, AC-30) and only for someone who may open it;
+ *   it carries no count because no per-listing count exists today;
+ * - decisions come from permissions, never from roles.
+ *
+ * @module lib/editor/listing-hub-model
+ */
+
+import type { IconProps } from '@repo/icons';
+import { ChatIcon, DashboardIcon, MegaphoneIcon, QrCodeIcon } from '@repo/icons';
+import type { ComponentType } from 'react';
+import type { StatusTone } from '@/components/account/ui/status-tone';
+import { VERTICAL_LABEL_KEYS } from '@/lib/account/business-page';
+import { canAccessPublisherArea, type PublisherArea } from '@/lib/account/publisher-access';
+import type { EditorCompleteness } from '@/lib/editor/editor-completeness';
+import { resolveEditorHubPresentation } from '@/lib/editor/editor-hub-presentation';
+import type { EditorSectionStatus } from '@/lib/editor/editor-hub-status-model';
+import { resolveEditorPublicationStatus } from '@/lib/editor/editor-publication-status';
+import {
+    buildEditorSectionUrl,
+    type EditorRegistry,
+    type EditorSectionVisibility,
+    getVisibleEditorSections
+} from '@/lib/editor/editor-registry';
+import { type EditorNavStatus, toEditorNavStatus } from '@/lib/editor/editor-route-nav-model';
+import { LISTING_HUB_TILES, type ListingHubVertical } from '@/lib/editor/listing-hub-tiles';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildListingQrPagePath } from '@/lib/listing/listing-qr-page';
+import { buildUrl } from '@/lib/urls';
+
+/** The order the three blocks render in (AC-28). */
+export const LISTING_HUB_BLOCK_ORDER = ['toAttend', 'editListing', 'tools'] as const;
+
+/** Id of one hub block. */
+export type ListingHubBlockId = (typeof LISTING_HUB_BLOCK_ORDER)[number];
+
+/** Owner inbox page: where «Mensajes de huéspedes» leads. */
+export const LISTING_HUB_INBOX_PATH = 'mi-cuenta/consultas-propietario';
+
+/** How one vertical's hub differs: its inbox, its promotions and its dashboard. */
+interface ListingHubVerticalConfig {
+    /** The vertical has an owner inbox. Venue and experience do not (NG-3). */
+    readonly hasInbox: boolean;
+    /**
+     * Where «Promociones» leads: an account page (gated by an area), a section
+     * of this listing's editor, or `null` when the vertical has none.
+     */
+    readonly promotions:
+        | { readonly kind: 'page'; readonly path: string; readonly area: PublisherArea }
+        | { readonly kind: 'section'; readonly sectionId: string }
+        | null;
+    /** The area dashboard. */
+    readonly dashboard: {
+        readonly path: string;
+        readonly area: PublisherArea;
+        readonly labelKey: string;
+    };
+}
+
+/** Per-vertical hub configuration. */
+export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubVerticalConfig>> = {
+    accommodation: {
+        hasInbox: true,
+        promotions: { kind: 'page', path: 'mi-cuenta/promociones', area: 'promotions' },
+        dashboard: {
+            path: 'mi-cuenta/host-dashboard',
+            area: 'host',
+            labelKey: 'account.hub.tool.hostPanel'
+        }
+    },
+    venue: {
+        hasInbox: false,
+        promotions: { kind: 'section', sectionId: 'promotions' },
+        dashboard: {
+            path: 'mi-cuenta/tablero-locales',
+            area: 'venue',
+            labelKey: 'account.hub.tool.venueBoard'
+        }
+    },
+    experience: {
+        hasInbox: false,
+        promotions: null,
+        dashboard: {
+            path: 'mi-cuenta/tablero-experiencias',
+            area: 'experience',
+            labelKey: 'account.hub.tool.experienceBoard'
+        }
+    }
+};
+
+/** One big row of «Para atender» or «Herramientas». */
+export interface ListingHubRow {
+    readonly id: string;
+    readonly labelKey: string;
+    readonly href: string;
+    readonly icon: ComponentType<IconProps>;
+}
+
+/** One big tile of «Editar la ficha». */
+export interface ListingHubTileModel {
+    readonly sectionId: string;
+    readonly labelKey: string;
+    readonly href: string;
+    readonly icon: ComponentType<IconProps>;
+    /** Required-section state; absent for a section that is not measured. */
+    readonly status?: EditorNavStatus;
+}
+
+/** What the hub renders. */
+export interface ListingHubModel {
+    readonly header: {
+        readonly verticalLabelKey: string;
+        readonly statusLabelKey: string;
+        readonly statusTone: StatusTone;
+        /** Public URL; only a published listing has one. */
+        readonly publicUrl?: string;
+    };
+    readonly blockOrder: typeof LISTING_HUB_BLOCK_ORDER;
+    readonly toAttend: {
+        readonly rows: readonly ListingHubRow[];
+        /** Nothing to attend: no row and no notice. */
+        readonly isEmpty: boolean;
+    };
+    readonly editListing: {
+        readonly tiles: readonly ListingHubTileModel[];
+        /** N of «Ver todas las secciones (N)»: every visible section of the vertical. */
+        readonly sectionCount: number;
+    };
+    readonly tools: readonly ListingHubRow[];
+}
+
+/**
+ * Builds the hub model for one listing.
+ *
+ * @param params - The vertical, the registry and the facts the hub page loaded.
+ * @returns The ordered blocks, ready to render.
+ */
+export function buildListingHubModel({
+    vertical,
+    locale,
+    registry,
+    entityId,
+    visibility = {},
+    statuses,
+    completeness,
+    permissions,
+    publicationStatus,
+    slug,
+    hasNotices
+}: {
+    readonly vertical: ListingHubVertical;
+    readonly locale: SupportedLocale;
+    readonly registry: EditorRegistry;
+    readonly entityId: string;
+    readonly visibility?: EditorSectionVisibility;
+    readonly statuses: Readonly<Record<string, EditorSectionStatus>>;
+    readonly completeness?: EditorCompleteness;
+    /** Effective permissions of the signed-in user. */
+    readonly permissions: readonly string[];
+    readonly publicationStatus?: string | null;
+    readonly slug?: string | null;
+    /** The listing has notices or support edits to show above the rows. */
+    readonly hasNotices: boolean;
+}): ListingHubModel {
+    const config = LISTING_HUB_CONFIG[vertical];
+    const visible = getVisibleEditorSections({ registry, visibility });
+    const publication = resolveEditorPublicationStatus({
+        vertical,
+        locale,
+        publicationStatus,
+        slug
+    });
+    const rowStatuses = completeness
+        ? resolveEditorHubPresentation({ completeness, statuses }).statuses
+        : statuses;
+
+    const tiles = LISTING_HUB_TILES[vertical].flatMap((tile): ListingHubTileModel[] => {
+        const section = visible.find((entry) => entry.id === tile.sectionId);
+        if (!section) return [];
+        const status = toEditorNavStatus({ status: rowStatuses[section.id] });
+        return [
+            {
+                sectionId: section.id,
+                labelKey: section.labelKey,
+                href: buildEditorSectionUrl({ locale, registry, entityId, section }),
+                icon: tile.icon,
+                ...(status === undefined ? {} : { status })
+            }
+        ];
+    });
+
+    const toAttendRows: ListingHubRow[] =
+        config.hasInbox && canAccessPublisherArea({ area: 'inbox', permissions })
+            ? [
+                  {
+                      id: 'ownerMessages',
+                      labelKey: 'account.hub.messages',
+                      href: buildUrl({ locale, path: LISTING_HUB_INBOX_PATH }),
+                      icon: ChatIcon
+                  }
+              ]
+            : [];
+
+    const tools: ListingHubRow[] = [
+        {
+            id: 'qr',
+            labelKey: 'account.hub.tool.qr',
+            href: buildUrl({
+                locale,
+                path: buildListingQrPagePath({ vertical, listingId: entityId })
+            }),
+            icon: QrCodeIcon
+        }
+    ];
+    const promotions = config.promotions;
+    if (
+        promotions?.kind === 'page' &&
+        canAccessPublisherArea({ area: promotions.area, permissions })
+    ) {
+        tools.push({
+            id: 'promotions',
+            labelKey: 'account.hub.tool.promotions',
+            href: buildUrl({ locale, path: promotions.path }),
+            icon: MegaphoneIcon
+        });
+    }
+    if (promotions?.kind === 'section') {
+        const section = visible.find((entry) => entry.id === promotions.sectionId);
+        if (section) {
+            tools.push({
+                id: 'promotions',
+                labelKey: 'account.hub.tool.promotions',
+                href: buildEditorSectionUrl({ locale, registry, entityId, section }),
+                icon: MegaphoneIcon
+            });
+        }
+    }
+    if (canAccessPublisherArea({ area: config.dashboard.area, permissions })) {
+        tools.push({
+            id: 'dashboard',
+            labelKey: config.dashboard.labelKey,
+            href: buildUrl({ locale, path: config.dashboard.path }),
+            icon: DashboardIcon
+        });
+    }
+
+    return {
+        header: {
+            verticalLabelKey: VERTICAL_LABEL_KEYS[vertical],
+            statusLabelKey: publication.labelKey,
+            statusTone: publication.tone,
+            ...(publication.href ? { publicUrl: publication.href } : {})
+        },
+        blockOrder: LISTING_HUB_BLOCK_ORDER,
+        toAttend: { rows: toAttendRows, isEmpty: toAttendRows.length === 0 && !hasNotices },
+        editListing: { tiles, sectionCount: visible.length },
+        tools
+    };
+}
