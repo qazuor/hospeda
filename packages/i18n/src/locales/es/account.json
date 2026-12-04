@@ -220,7 +220,7 @@
     },
     "sections": "Secciones de cuenta",
     "nav": {
-        "businessesTitle": "Tus negocios",
+        "businessesTitle": "Mis negocios",
         "groupAccount": "Mi cuenta",
         "groupTourist": "Área turista",
         "groupHost": "Área anfitrión",
@@ -1442,6 +1442,32 @@
             "preferencesDescription": "Idioma, tema y avisos",
             "adminPanel": "Panel de administración",
             "signOut": "Cerrar sesión"
+        },
+        "business": {
+            "description": "Tus fichas, tus paneles y lo que publicás en Hospeda.",
+            "contentDescription": "Tus publicaciones y tus eventos.",
+            "adminTitle": "Administración",
+            "adminPanel": "Panel de administración",
+            "listingsTitle": "Mis fichas",
+            "areasTitle": "Paneles y listados",
+            "hostsTitle": "Para anfitriones",
+            "contentTitle": "Contenido",
+            "ownerAccessTitle": "Accesos de dueño",
+            "empty": "Todavía no tenés fichas publicadas. Cuando crees la primera, la vas a ver acá.",
+            "publish": "Publicar una ficha",
+            "loadFailedTitle": "No pudimos cargar tus fichas",
+            "loadFailedDescription": "Tus fichas siguen guardadas. Probá de nuevo en un rato.",
+            "verticals": {
+                "accommodation": "Alojamiento",
+                "venue": "Comer y salir",
+                "experience": "Experiencia",
+                "partner": "Aliado"
+            },
+            "partnerStatus": {
+                "PUBLISHED": "Publicada",
+                "DRAFT": "Sin publicar",
+                "REVOKED": "Dada de baja"
+            }
         }
     },
     "newsletter": {

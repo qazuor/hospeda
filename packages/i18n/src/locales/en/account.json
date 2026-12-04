@@ -220,7 +220,7 @@
     },
     "sections": "Account sections",
     "nav": {
-        "businessesTitle": "Your businesses",
+        "businessesTitle": "My businesses",
         "groupAccount": "My account",
         "groupTourist": "Traveler area",
         "groupHost": "Host area",
@@ -1442,6 +1442,32 @@
             "preferencesDescription": "Language, theme and notices",
             "adminPanel": "Admin panel",
             "signOut": "Sign out"
+        },
+        "business": {
+            "description": "Your listings, your panels and what you publish on Hospeda.",
+            "contentDescription": "Your posts and your events.",
+            "adminTitle": "Administration",
+            "adminPanel": "Admin panel",
+            "listingsTitle": "My listings",
+            "areasTitle": "Panels and lists",
+            "hostsTitle": "For hosts",
+            "contentTitle": "Content",
+            "ownerAccessTitle": "Owner shortcuts",
+            "empty": "You have no listings yet. When you create the first one, you will see it here.",
+            "publish": "Publish a listing",
+            "loadFailedTitle": "We could not load your listings",
+            "loadFailedDescription": "Your listings are still saved. Try again in a little while.",
+            "verticals": {
+                "accommodation": "Accommodation",
+                "venue": "Eat and go out",
+                "experience": "Experience",
+                "partner": "Partner"
+            },
+            "partnerStatus": {
+                "PUBLISHED": "Published",
+                "DRAFT": "Not published",
+                "REVOKED": "Taken down"
+            }
         }
     },
     "newsletter": {
