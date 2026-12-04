@@ -99,7 +99,7 @@ async function fetchAccommodations({
  * @param input.cookieHeader - The request cookies.
  * @returns The listings, or `null` when the read failed.
  */
-async function fetchCommerce({
+async function fetchVerticalListings({
     vertical,
     cookieHeader
 }: {
@@ -161,8 +161,8 @@ export async function fetchBusinessListings({
 
     const [accommodations, venues, experiences, partner] = await Promise.all([
         can('host') ? fetchAccommodations({ cookieHeader }) : none,
-        can('venue') ? fetchCommerce({ vertical: 'venue', cookieHeader }) : none,
-        can('experience') ? fetchCommerce({ vertical: 'experience', cookieHeader }) : none,
+        can('venue') ? fetchVerticalListings({ vertical: 'venue', cookieHeader }) : none,
+        can('experience') ? fetchVerticalListings({ vertical: 'experience', cookieHeader }) : none,
         can('partner') ? fetchPartner({ cookieHeader }) : none
     ]);
 
