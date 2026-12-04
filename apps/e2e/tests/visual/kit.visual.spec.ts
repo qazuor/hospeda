@@ -21,7 +21,7 @@
  * Tags: @visual @account
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import {
     prepareVisualPage,
     settleVisualPage,
@@ -34,12 +34,25 @@ const KIT_PATH = '/es/mi-cuenta/kit/';
 /** Overlays the gallery opens statically through `?open=` (KitGalleryFeedback). */
 const OVERLAYS = ['dialog', 'confirm', 'drawer-bottom', 'drawer-right'] as const;
 
+/**
+ * The kit gallery lives inside the account shell, whose mobile tab bar (HOS-2756) is
+ * fixed to the bottom edge. Element screenshots scroll their target into view and
+ * would capture the bar on top of it, so every kit baseline would change with the
+ * shell. The bar is the shell's, not the kit's: it is covered by
+ * `account-shell.visual.spec.ts`, and hidden here so a kit baseline moves only when
+ * a kit component does.
+ */
+async function hideShellTabBar({ page }: { readonly page: Page }): Promise<void> {
+    await page.addStyleTag({ content: '[data-account-tab-bar]{display:none !important}' });
+}
+
 test.describe('VISUAL-KIT: Mi Cuenta kit gallery @visual @account', () => {
     for (const { theme, viewport } of VISUAL_MATRIX) {
         test(`every kit state — ${theme} ${viewport}`, async ({ page, context }) => {
             await prepareVisualPage({ page, context, theme, viewport });
             const status = await settleVisualPage({ page, path: KIT_PATH, theme });
             expect(status, 'the kit gallery must be enabled for the visual run').toBe(200);
+            await hideShellTabBar({ page });
 
             const names = await page
                 .locator('[data-visual]')
@@ -64,6 +77,7 @@ test.describe('VISUAL-KIT: Mi Cuenta kit gallery @visual @account', () => {
             test(`overlay ${overlay} — ${theme} ${viewport}`, async ({ page, context }) => {
                 await prepareVisualPage({ page, context, theme, viewport });
                 await settleVisualPage({ page, path: `${KIT_PATH}?open=${overlay}`, theme });
+                await hideShellTabBar({ page });
                 await expect(
                     page.getByRole(overlay === 'confirm' ? 'alertdialog' : 'dialog')
                 ).toBeVisible();
