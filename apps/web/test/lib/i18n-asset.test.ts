@@ -28,7 +28,7 @@ import {
 /**
  * Distinct per locale, and carrying a `<` that must survive as an escape.
  *
- *  - `nav.signIn`, `nav.mobileMenu.label` — under CRITICAL prefixes.
+ *  - `nav.language`, `nav.mainMenu.label` — under CRITICAL prefixes.
  *  - `billing.addonPurchase.chooseOffer` — a client prefix that is NOT critical,
  *    so it must land in the rest part.
  *  - `faq.q1` — no client module names `faq`, so it must land in neither.
@@ -38,20 +38,20 @@ import {
  */
 const FIXTURES = vi.hoisted<Record<string, Record<string, string>>>(() => ({
     es: {
-        'nav.signIn': 'Inicio',
-        'nav.mobileMenu.label': 'Ver <b>términos</b>',
+        'nav.language': 'Inicio',
+        'nav.mainMenu.label': 'Ver <b>términos</b>',
         'billing.addonPurchase.chooseOffer': 'Elegí un complemento',
         'faq.q1': 'Pregunta'
     },
     en: {
-        'nav.signIn': 'Home',
-        'nav.mobileMenu.label': 'See <b>terms</b>',
+        'nav.language': 'Home',
+        'nav.mainMenu.label': 'See <b>terms</b>',
         'billing.addonPurchase.chooseOffer': 'Choose an add-on',
         'faq.q1': 'Question'
     },
     pt: {
-        'nav.signIn': 'Início',
-        'nav.mobileMenu.label': 'Ver <b>termos</b>',
+        'nav.language': 'Início',
+        'nav.mainMenu.label': 'Ver <b>termos</b>',
         'billing.addonPurchase.chooseOffer': 'Escolha um complemento',
         'faq.q1': 'Pergunta'
     }
@@ -157,10 +157,10 @@ describe('getI18nAssetBody', () => {
         const critical = getI18nAssetBody({ locale: 'en', part: 'critical' });
         const rest = getI18nAssetBody({ locale: 'en', part: 'rest' });
 
-        expect(critical).toContain('"nav.signIn":"Home"');
+        expect(critical).toContain('"nav.language":"Home"');
         expect(critical).not.toContain('billing.addonPurchase');
         expect(rest).toContain('"billing.addonPurchase.chooseOffer":"Choose an add-on"');
-        expect(rest, 'a key was shipped twice').not.toContain('nav.signIn');
+        expect(rest, 'a key was shipped twice').not.toContain('nav.language');
     });
 
     it('only the critical part carries the hydration gate', () => {
@@ -200,8 +200,8 @@ describe('buildI18nAssetBodies', () => {
         });
         const expected = {
             pt: {
-                'nav.signIn': 'Início',
-                'nav.mobileMenu.label': 'Ver <b>termos</b>',
+                'nav.language': 'Início',
+                'nav.mainMenu.label': 'Ver <b>termos</b>',
                 'billing.addonPurchase.chooseOffer': 'Escolha um complemento'
             }
         };
@@ -216,7 +216,7 @@ describe('buildI18nAssetBodies', () => {
         const { critical } = buildI18nAssetBodies({ locale: 'es', messages: FIXTURES.es ?? {} });
 
         expect(runBodies([critical])).toEqual({
-            es: { 'nav.signIn': 'Inicio', 'nav.mobileMenu.label': 'Ver <b>términos</b>' }
+            es: { 'nav.language': 'Inicio', 'nav.mainMenu.label': 'Ver <b>términos</b>' }
         });
     });
 });
