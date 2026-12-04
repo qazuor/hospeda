@@ -335,11 +335,13 @@ function SignedInHeader({
 }) {
     const { t, tPlural } = createTranslations(locale);
     const name = getAvatarDisplayName({ name: user.name }) || user.email;
-    // A partial answer with nothing found is never an alarm: it reads as «Todo al día».
-    const summary =
-        pending && pending.total > 0
+    // No data (loading or failed) shows no summary. «Todo al día» needs a loaded
+    // answer with total 0; a partial answer with nothing found is not an alarm.
+    const summary = pending
+        ? pending.total > 0
             ? tPlural('nav.mainMenu.pendingSummary', pending.total)
-            : t('nav.mainMenu.allClear', 'All caught up');
+            : t('nav.mainMenu.allClear', 'All caught up')
+        : null;
     return (
         <section className={styles.identityBlock}>
             <div className={styles.identity}>
@@ -359,12 +361,14 @@ function SignedInHeader({
                 )}
                 <div className={styles.identityText}>
                     <strong className={styles.identityName}>{name}</strong>
-                    <p
-                        className={styles.identitySummary}
-                        data-main-menu-summary=""
-                    >
-                        {summary}
-                    </p>
+                    {summary ? (
+                        <p
+                            className={styles.identitySummary}
+                            data-main-menu-summary=""
+                        >
+                            {summary}
+                        </p>
+                    ) : null}
                 </div>
             </div>
             <a

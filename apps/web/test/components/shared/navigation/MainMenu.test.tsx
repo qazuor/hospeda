@@ -264,6 +264,35 @@ describe('MainMenu', () => {
             expect(within(openMenu()).getByText('Todo al día')).toBeInTheDocument();
         });
 
+        it('shows no summary, and no «Todo al día», while the data is loading', async () => {
+            let release: (value: unknown) => void = () => {};
+            mocks.getPending.mockReturnValue(new Promise((resolve) => (release = resolve)));
+            renderMenu({ user: ANA });
+            const dialog = within(openMenu());
+
+            expect(dialog.getByText('Ana García')).toBeInTheDocument();
+            expect(dialog.queryByText('Todo al día')).toBeNull();
+            expect(document.querySelector('[data-main-menu-summary]')).toBeNull();
+            // The hook shares one in-flight request across tests: let it settle.
+            release(pendingResponse({ total: 0 }));
+            await waitFor(() =>
+                expect(document.querySelector('[data-main-menu-summary]')).not.toBeNull()
+            );
+        });
+
+        it('shows no summary, and no «Todo al día», when the request failed', async () => {
+            mocks.getPending.mockResolvedValue({
+                ok: false,
+                error: { status: 500, message: 'boom' }
+            });
+            renderMenu({ user: ANA });
+            await waitFor(() => expect(mocks.getPending).toHaveBeenCalled());
+            const dialog = within(openMenu());
+
+            expect(dialog.queryByText('Todo al día')).toBeNull();
+            expect(document.querySelector('[data-main-menu-summary]')).toBeNull();
+        });
+
         it('says «Todo al día», not an alarm, for partial with total 0', async () => {
             mocks.getPending.mockResolvedValue(pendingResponse({ total: 0, partial: true }));
             renderMenu({ user: ANA });
