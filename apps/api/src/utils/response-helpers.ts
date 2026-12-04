@@ -27,6 +27,7 @@ import { env } from './env';
 import { resolveErrorCodeForStatus } from './http-error-codes';
 import { resolveHttpStatusLogLevel } from './http-status-log-level';
 import { apiLogger } from './logger';
+import { redactSecretPaths } from './redact-secret-path';
 import { RefinedBodyValidationError } from './refined-body';
 import { maskServerErrorPayload } from './server-error-masking';
 
@@ -246,7 +247,7 @@ const logStripFailure = (issues: readonly ZodIssue[], c?: Context): void => {
             summary,
             issuesJson,
             method: c?.req.method,
-            path: c?.req.path,
+            path: c ? redactSecretPaths({ value: c.req.path }) : undefined,
             requestId: (c?.get('requestId') as string | undefined) ?? 'unknown'
         },
         'Response schema stripping failed',
@@ -387,7 +388,7 @@ const dropInvalidItems = (items: unknown[], responseSchema: ZodTypeAny, c?: Cont
             summary,
             issuesJson: JSON.stringify(firstIssues).slice(0, STRIP_FAIL_ISSUES_MAX_BYTES),
             method: c?.req.method,
-            path: c?.req.path,
+            path: c ? redactSecretPaths({ value: c.req.path }) : undefined,
             requestId: (c?.get('requestId') as string | undefined) ?? 'unknown'
         },
         kept.length === 0

@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { paginationMetadataSchema } from '../schemas/response-schemas';
 import { env, validateApiEnv } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 validateApiEnv();
 
@@ -182,7 +183,7 @@ export const createResponseValidatorMiddleware = (
             if (!validation.valid && config.logWarnings) {
                 apiLogger.warn({
                     message: 'Response validation failed',
-                    path: c.req.path,
+                    path: redactSecretPaths({ value: c.req.path }),
                     method: c.req.method,
                     status,
                     errors: validation.errors,

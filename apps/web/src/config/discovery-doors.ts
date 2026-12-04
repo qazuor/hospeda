@@ -20,7 +20,10 @@ import {
 import { PermissionEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { ownerListPath } from '@/lib/listing/owner-list-vertical';
-import { PUBLISH_PAGE_PATH_BY_VERTICAL } from '@/lib/publish/publish-page-paths';
+import {
+    ACCOUNT_PUBLISH_HUB_PATH,
+    PUBLISH_PAGE_PATH_BY_VERTICAL
+} from '@/lib/publish/publish-page-paths';
 
 /**
  * A single acquirable option inside a `DiscoveryDoor` hub page (spec §6.2/§6.3).
@@ -132,7 +135,11 @@ export const ACCOUNT_DISCOVERY_DOORS: readonly DiscoveryDoor[] = [
         i18nKey: 'account.doors.publish.title',
         subtitleI18nKey: 'account.doors.publish.subtitle',
         kind: 'listing',
-        href: 'planes',
+        // HOS-2764: the sidebar «Publicar» opens the publish hub, the same three
+        // options as the header's «Publicar» (`PUBLISH_CTA_OPTIONS`). It used to
+        // point at `/planes/`, which put a sales wall in front of someone who
+        // only wanted to publish; the hub offers the plans as a secondary link.
+        href: ACCOUNT_PUBLISH_HUB_PATH,
         icon: BuildingIcon,
         options: [
             {

@@ -169,6 +169,13 @@ export const CHANGE_PASSWORD_SEGMENT = 'cambiar-contrasena' as const;
 export const AI_ASSISTANTS_PATH = 'mi-cuenta/asistentes-ia' as const;
 
 /**
+ * Entry of «Mis promociones» in the «Comer y salir» area (HOS-2770): a page
+ * that redirects to the promos section of the owner's venue editor, or to the
+ * venue list. See `lib/venue/venue-promotions-entry.ts`.
+ */
+export const VENUE_PROMOTIONS_ENTRY_PATH = 'mi-cuenta/comercio/promociones' as const;
+
+/**
  * Role values that skip the profile completion + set-password checks.
  * Admins and super-admins bypass the flow per spec §3.5.
  */

@@ -63,6 +63,7 @@ import { ServiceErrorCode } from '@repo/schemas';
 import type { MiddlewareHandler } from 'hono';
 import { isSandboxActor } from '../lib/sandbox-account';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /** Methods that never change state, so a sandbox actor may always use them. */
 export const SANDBOX_SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -192,7 +193,11 @@ export const sandboxAccountGuard = (): MiddlewareHandler => {
             return;
         }
         apiLogger.warn(
-            { actorId: actor?.id, method: c.req.method, path: c.req.path },
+            {
+                actorId: actor?.id,
+                method: c.req.method,
+                path: redactSecretPaths({ value: c.req.path })
+            },
             '[sandbox-account] Refusing a write from a sandbox account'
         );
         return c.json(

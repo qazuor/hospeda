@@ -1,8 +1,11 @@
 import { PermissionEnum as P } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { buildAccountNavModel } from '../../src/lib/account-nav-model';
+import { VENUE_PROMOTIONS_ENTRY_PATH } from '../../src/lib/routes';
 
 const PROMOTIONS_HREF = 'mi-cuenta/promociones';
+/** HOS-2770: the venue item opens the venue's own promotions, never the host page. */
+const PROMOTIONS_HREFS: readonly string[] = [PROMOTIONS_HREF, VENUE_PROMOTIONS_ENTRY_PATH];
 
 const shellOf = ({
     permissions,
@@ -25,7 +28,9 @@ const groupItems = (shell: ReturnType<typeof shellOf>, groupId: string) =>
 
 const promoHrefs = (shell: ReturnType<typeof shellOf>) =>
     shell.groups.flatMap((entry) =>
-        entry.items.filter((it) => it.item.href === PROMOTIONS_HREF).map(() => entry.group.id)
+        entry.items
+            .filter((it) => PROMOTIONS_HREFS.includes(it.item.href))
+            .map(() => entry.group.id)
     );
 
 describe('promotions live under each vertical that supports them', () => {
@@ -56,16 +61,18 @@ describe('promotions live under each vertical that supports them', () => {
         expect(hostLink?.i18nKey).toBe('account.nav.properties');
     });
 
-    it('host plus venue sees promotions in both groups, both highlighted, row to host dashboard', () => {
+    it('host plus venue sees promotions in both groups, only the host one highlighted on the host page, row to host dashboard', () => {
         const permissions = [P.ACCOMMODATION_CREATE, P.VENUE_EDIT_OWN, P.OWNER_PROMOTION_VIEW_OWN];
         const business = shellOf({ permissions, activeSection: 'promociones' });
         expect(promoHrefs(business)).toEqual(['anfitrion', 'comercio-venue']);
+        // HOS-2770: the venue item no longer points at the host promotions page,
+        // so standing on that page highlights only the host group.
         expect(
             business.groups.filter((entry) => entry.containsActive).map((entry) => entry.group.id)
-        ).toEqual(['anfitrion', 'comercio-venue']);
+        ).toEqual(['anfitrion']);
         expect(
             business.groups.filter((entry) => entry.shellDefaultOpen).map((entry) => entry.group.id)
-        ).toEqual(['anfitrion', 'comercio-venue']);
+        ).toEqual(['anfitrion']);
 
         const links = shellOf({ permissions }).zoneLinks;
         expect(links.find((link) => link.id === 'anfitrion')?.href).toBe(

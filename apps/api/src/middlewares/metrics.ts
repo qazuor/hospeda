@@ -5,6 +5,7 @@ import { logger } from '@repo/logger';
  */
 import type { Context, MiddlewareHandler } from 'hono';
 import { env } from '../utils/env';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /**
  * Configuration for metrics optimization
@@ -350,7 +351,8 @@ export const createMetricsMiddleware = (): MiddlewareHandler => {
     return async (c: Context, next) => {
         const startTime = Date.now();
         const method = c.req.method;
-        const path = c.req.path;
+        // HOS-2754: the endpoint key is exposed by /metrics and logged on slow requests.
+        const path = redactSecretPaths({ value: c.req.path });
         const endpoint = getEndpointKey(path, method);
 
         // Track request start

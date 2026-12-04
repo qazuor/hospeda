@@ -14,7 +14,7 @@ import { ACCOUNT_DISCOVERY_DOORS } from '@/config/discovery-doors';
 import DiscoveryDoorHub from '@/components/account/DiscoveryDoorHub.astro';
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
-import { PageHeader } from '@/components/account/ui';
+import { LinkButton, PageHeader } from '@/components/account/ui';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
@@ -39,6 +39,8 @@ if (!door) {
 const { t } = createTranslations(locale);
 const title = t(door.i18nKey);
 const description = t(door.subtitleI18nKey);
+// HOS-2764: the plans are a secondary option here, never a step before publishing.
+const plansHref = buildUrl({ locale, path: 'planes' });
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="publica">
@@ -46,4 +48,15 @@ const description = t(door.subtitleI18nKey);
         <PageHelpLink slot="help" locale={locale} />
     </PageHeader>
     <DiscoveryDoorHub locale={locale} door={door} permissions={user.permissions} adminUrl={getAdminUrl()} />
+    <p class="publish-hub__plans">
+        <LinkButton variant="secondary" href={plansHref}>{t('account.doors.publish.seePlans')}</LinkButton>
+    </p>
 </AccountLayout>
+
+<style>
+    .publish-hub__plans {
+        display: flex;
+        justify-content: center;
+        margin-top: var(--space-6);
+    }
+</style>
