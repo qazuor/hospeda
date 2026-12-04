@@ -18,6 +18,7 @@ import { pendingItemsApi } from '@/lib/api/endpoints-protected';
 import { clearCachedAuthMe } from '@/lib/auth-cache';
 import {
     clearCachedPendingItems,
+    clearPendingItemsWhenVisited,
     readCachedPendingItems,
     writeCachedPendingItems
 } from '@/lib/pending-items-cache';
@@ -52,6 +53,8 @@ export type PendingItemsState =
           readonly items: PendingItemsResponse['items'];
           /** True when the API could not check every source, or the request failed. */
           readonly partial: boolean;
+          /** True only when the request itself failed (not when the API answered partially). */
+          readonly failed: boolean;
       };
 
 /** What {@link usePendingItems} returns. */
@@ -61,24 +64,44 @@ export interface UsePendingItemsResult {
     readonly retry: () => void;
 }
 
+/** Options of {@link usePendingItems}. */
+export interface UsePendingItemsOptions {
+    /**
+     * When `false` the hook neither reads the cache nor calls the API and stays
+     * `loading` (the Menú uses it until it knows the visitor is signed in).
+     * Defaults to `true`.
+     */
+    readonly enabled?: boolean;
+}
+
 /**
- * Loads the pending items, cache first.
+ * Loads the pending items, cache first. Visiting an item's page invalidates the
+ * snapshot before it is read, so every island shows fresh data there.
  *
+ * @param options - See {@link UsePendingItemsOptions}.
  * @returns The state and a `retry` function.
  */
-export function usePendingItems(): UsePendingItemsResult {
+export function usePendingItems({
+    enabled = true
+}: UsePendingItemsOptions = {}): UsePendingItemsResult {
     const [state, setState] = useState<PendingItemsState>({ status: 'loading' });
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
+        if (!enabled) {
+            setState({ status: 'loading' });
+            return;
+        }
         let cancelled = false;
+        if (attempt === 0) clearPendingItemsWhenVisited({ pathname: window.location.pathname });
         const cached = attempt === 0 ? readCachedPendingItems() : null;
         if (cached) {
             setState({
                 status: 'ready',
                 total: cached.total,
                 items: cached.items,
-                partial: cached.partial
+                partial: cached.partial,
+                failed: false
             });
             return;
         }
@@ -92,7 +115,8 @@ export function usePendingItems(): UsePendingItemsResult {
                     status: 'ready',
                     total: result.data.total,
                     items: result.data.items,
-                    partial: result.data.partial
+                    partial: result.data.partial,
+                    failed: false
                 });
                 return;
             }
@@ -103,13 +127,13 @@ export function usePendingItems(): UsePendingItemsResult {
                 return;
             }
             // A failed read is never shown as «all clear»: report it as partial.
-            setState({ status: 'ready', total: 0, items: [], partial: true });
+            setState({ status: 'ready', total: 0, items: [], partial: true, failed: true });
         };
         void load();
         return () => {
             cancelled = true;
         };
-    }, [attempt]);
+    }, [attempt, enabled]);
 
     const retry = useCallback(() => {
         clearCachedPendingItems();

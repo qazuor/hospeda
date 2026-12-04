@@ -26,16 +26,10 @@ import { ThemeControl } from '@/components/shared/preferences/ThemeControl.clien
 import { PUBLISH_CTA_OPTIONS } from '@/config/discovery-doors';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useNavigationDialog } from '@/hooks/use-navigation-dialog';
-import { pendingItemsApi } from '@/lib/api/endpoints-protected';
-import { type AuthMeUser, clearCachedAuthMe } from '@/lib/auth-cache';
+import { usePendingItems } from '@/hooks/use-pending-items';
+import type { AuthMeUser } from '@/lib/auth-cache';
 import { getAvatarDisplayName, getInitials } from '@/lib/avatar-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
-import {
-    clearCachedPendingItems,
-    clearPendingItemsWhenVisited,
-    readCachedPendingItems,
-    writeCachedPendingItems
-} from '@/lib/pending-items-cache';
 import { buildUrl } from '@/lib/urls';
 import styles from './MainMenu.module.css';
 
@@ -93,7 +87,6 @@ export function MainMenu({
         syncAuthenticatedAttribute: false
     });
     const [open, setOpen] = useState(false);
-    const [pending, setPending] = useState<PendingState | null>(null);
     const [sessionEnded, setSessionEnded] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const panelId = useId();
@@ -107,40 +100,16 @@ export function MainMenu({
     const userId = user?.id ?? null;
     const signedIn = user !== null;
 
-    // Pending items: only for a user the island knows is signed in. The cache
-    // absorbs repeat page views; visiting an item's page invalidates it first.
+    // Pending items: only for a user the island knows is signed in. The shared
+    // hook owns the cache, the in-flight dedupe and the visited-page invalidation.
+    const { state: pendingState } = usePendingItems({ enabled: userId !== null });
+    const pending: PendingState | null =
+        pendingState.status === 'ready' && !pendingState.failed
+            ? { total: pendingState.total, partial: pendingState.partial }
+            : null;
     useEffect(() => {
-        if (userId === null) {
-            setPending(null);
-            return;
-        }
-        let cancelled = false;
-        clearPendingItemsWhenVisited({ pathname: window.location.pathname });
-        const cached = readCachedPendingItems();
-        if (cached) {
-            setPending({ total: cached.total, partial: cached.partial });
-            return;
-        }
-        const load = async () => {
-            const result = await pendingItemsApi.get();
-            if (cancelled) return;
-            if (result.ok) {
-                writeCachedPendingItems({ response: result.data });
-                setPending({ total: result.data.total, partial: result.data.partial });
-                return;
-            }
-            if (result.error.status === 401) {
-                clearCachedPendingItems();
-                clearCachedAuthMe();
-                setSessionEnded(true);
-                setPending(null);
-            }
-        };
-        void load();
-        return () => {
-            cancelled = true;
-        };
-    }, [userId]);
+        if (pendingState.status === 'unauthorized') setSessionEnded(true);
+    }, [pendingState.status]);
 
     // Sibling fixed UI (dock, compare bar, feedback FAB) already hides on this hook.
     useEffect(() => {
