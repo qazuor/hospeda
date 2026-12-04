@@ -127,6 +127,24 @@ describe('resolveListingEditorPage — an absent section slug fails to the hub',
         expect(result.redirect).toBeUndefined();
         expect(fetchOwnerListingDetail).toHaveBeenCalled();
         expect(getListingSectionStates).toHaveBeenCalled();
+        // Staff editing someone else's listing is not its owner (AC-31).
+        expect(result.viewer).toEqual({
+            id: 'user-1',
+            permissions: ['venue.editAll'],
+            ownsListing: false
+        });
+    });
+
+    it('reports the owner as owning the listing', async () => {
+        const result = await resolveListingEditorPage({
+            astro: createAstro() as never,
+            sectionSlug: null
+        });
+        expect(result.viewer).toEqual({
+            id: 'user-1',
+            permissions: ['venue.editOwn'],
+            ownsListing: true
+        });
     });
 
     it('renders the direct URL for a locked section and keeps it in the registry', async () => {

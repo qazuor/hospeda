@@ -48,7 +48,7 @@ const resolution = await resolveListingEditorPage({ astro: Astro, sectionSlug: n
 if (resolution.redirect) return resolution.redirect;
 if (resolution.error) return resolution.error;
 
-const { detail, locale, vertical, listingId, registry, sectionStates } = resolution;
+const { detail, locale, vertical, listingId, registry, sectionStates, viewer } = resolution;
 const { t } = createTranslations(locale);
 
 const facts = readListingEditorHubFacts({ detail });
@@ -115,7 +115,7 @@ const hiddenSections = Object.entries(absentCounts).flatMap(([sectionId, count])
 			]
 		: [],
 );
-const canEmptyHiddenSections = detail.ownerId === Astro.locals.user?.id;
+const canEmptyHiddenSections = viewer.ownsListing;
 
 const statuses = resolveListingEditorSectionStatuses({
 	input: {
@@ -137,7 +137,7 @@ const hubModel = buildListingHubModel({
 	entityId: listingId,
 	statuses,
 	completeness,
-	permissions: Astro.locals.user?.permissions ?? [],
+	permissions: viewer.permissions,
 	publicationStatus: detail.publicationStatus,
 	slug: detail.slug,
 	hasNotices: hasListingNotices || supportEdits.items.length > 0,

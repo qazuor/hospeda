@@ -46,7 +46,7 @@ const resolution = await resolveEditorPage({
 
 if (resolution.redirect) return resolution.redirect;
 
-const { data, locale, accommodationId } = resolution;
+const { data, locale, accommodationId, viewer } = resolution;
 const { t } = createTranslations(locale);
 const accommodation = data.accommodation;
 
@@ -125,7 +125,7 @@ const hubModel = buildListingHubModel({
 	visibilityAnswers: hubVisibility,
 	statuses,
 	completeness,
-	permissions: Astro.locals.user?.permissions ?? [],
+	permissions: viewer.permissions,
 	publicationStatus: accommodation.publicationStatus,
 	slug: accommodation.slug,
 	hasNotices: hasListingNotices || supportEdits.items.length > 0,
