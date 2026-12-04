@@ -120,10 +120,13 @@ export function buildGeneralDashboardLinks({
             id: 'messages',
             labelKey: 'account.pages.dashboard.nav.myMessages',
             // The merchant RECEIVES enquiries; the tourist copy names the other party.
-            descriptionKey: isOwner
-                ? 'account.pages.dashboard.nav.myMessagesListingDesc'
-                : 'account.pages.dashboard.nav.myMessagesDesc',
-            path: 'mi-cuenta/consultas',
+            descriptionKey:
+                isHost || isOwner
+                    ? 'account.pages.dashboard.nav.myMessagesListingDesc'
+                    : 'account.pages.dashboard.nav.myMessagesDesc',
+            // HOS-2756 AC-14: only accommodations have an inbox (conversations link to
+            // them alone), so an accommodation owner reads enquiries in the owner inbox.
+            path: isHost ? 'mi-cuenta/consultas-propietario' : 'mi-cuenta/consultas',
             icon: 'chat'
         },
         {
