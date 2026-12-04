@@ -15,7 +15,9 @@ export interface AccountBarProps {
 export function AccountBar({ view, locale, pageTitle }: AccountBarProps) {
     const t = createT(locale);
     const accountLabel = t('account.title');
-    const current = view.activeLabel === t('account.menu') ? pageTitle : view.activeLabel;
+    // The account home («Inicio», HOS-2756) is the root itself, not a page under it.
+    const rootLabels = [t('account.menu'), t('account.nav.dashboard')];
+    const current = rootLabels.includes(view.activeLabel) ? pageTitle : view.activeLabel;
     return (
         <div
             className={styles.bar}

@@ -155,15 +155,15 @@ describe('UserMenu — authenticated render', () => {
         renderMenu({});
         await waitFor(() => expect(global.fetch).toHaveBeenCalled());
         open();
-        expect(screen.getByRole('menuitem', { name: /^mi cuenta$/i })).toHaveAttribute(
+        expect(screen.getByRole('menuitem', { name: /^inicio$/i })).toHaveAttribute(
             'href',
             '/es/mi-cuenta/'
         );
         expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
-            'Mi cuenta',
+            'Inicio',
             'Editar perfil',
             'Favoritos',
-            'Suscripción',
+            'Mi suscripción',
             'Cerrar sesión'
         ]);
         expect(screen.queryByText('Administración')).not.toBeInTheDocument();
@@ -248,7 +248,7 @@ describe('UserMenu — permission-gated items', () => {
                 .getAllByRole('menuitem')
                 .slice(0, 4)
                 .map((item) => item.textContent?.trim())
-        ).toEqual(['Mi cuenta', 'Editar perfil', 'Favoritos', 'Suscripción']);
+        ).toEqual(['Inicio', 'Editar perfil', 'Favoritos', 'Mi suscripción']);
         const links = [...group.querySelectorAll('a')].map((link) => [
             link.textContent?.trim(),
             link.getAttribute('href')
