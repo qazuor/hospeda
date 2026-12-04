@@ -1,0 +1,101 @@
+/* AccountHub.module.css — the big-row hubs «Mis viajes» and «Mi perfil»
+   (HOS-2756 section 6.4). Flat lists grouped by a heading, no accordions: body
+   text of at least 17px and rows of at least 3.5rem for an older audience. */
+
+.hub {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.title {
+    margin: 0;
+    font: var(--app-section);
+    color: var(--core-foreground);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-block-size: 3.5rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+    font-size: var(--text-body-lg);
+    text-decoration: none;
+}
+
+.row:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--brand-primary-text);
+}
+
+.text {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.label {
+    display: block;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.description {
+    display: block;
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body);
+    overflow-wrap: anywhere;
+}
+
+.chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--core-muted-foreground);
+}
+
+/* Sign-out: a full-width red row at the bottom of Mi perfil. */
+.signOut {
+    inline-size: 100%;
+    border-color: var(--destructive);
+    background-color: var(--destructive);
+    color: var(--destructive-foreground);
+    font: inherit;
+    font-size: var(--text-body-lg);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.signOut .icon {
+    color: inherit;
+}
+
+.signOut:disabled {
+    opacity: 0.7;
+    cursor: progress;
+}
