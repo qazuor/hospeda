@@ -65,13 +65,13 @@ test.describe('AC:6:13 home food-events tile and venue menu collections @p0 @ver
 
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(`${WEB_URL}/es/`);
-        await page.locator('[data-mobile-toggle]').click();
+        // HOS-2756: the one «Menú» button replaced the hamburger and the avatar sheet.
+        await page.locator('[data-main-menu-trigger]').click();
         // Scoped to the open mobile dialog: `nav.last()` is the footer's nav.
         const mobileDialog = page.locator('[role="dialog"][aria-modal="true"]');
-        await expect(mobileDialog).toHaveAttribute('aria-hidden', 'false');
+        await expect(mobileDialog).toBeVisible();
         const mobileMenu = mobileDialog.locator('nav');
-        // Nested links live in a collapsed native disclosure since HOS-2648 (CARD-004).
-        await mobileMenu.locator('summary', { hasText: 'Comer y salir' }).click();
+        // The sections are flat rows now: no disclosure to open first.
         for (const href of collectionHrefs)
             await expect(mobileMenu.locator(`a[href="${href}"]`)).toBeVisible();
     });
