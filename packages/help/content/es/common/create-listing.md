@@ -19,6 +19,9 @@ keywords:
   - "agregar alojamiento"
   - "agregar comercio"
   - "agregar experiencia"
+  - "publicar alojamiento"
+  - "publicar comercio"
+  - "publicar experiencia"
   - "empezar a publicar"
   - "borrador"
 destinations:

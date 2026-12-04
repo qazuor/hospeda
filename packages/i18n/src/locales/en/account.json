@@ -276,6 +276,7 @@
         "publish": {
             "title": "List on Hospeda",
             "subtitle": "Choose which vertical you want to add to Hospeda and follow the steps to publish.",
+            "seePlans": "Want to compare first? See the plans",
             "options": {
                 "accommodation": {
                     "title": "Accommodation",

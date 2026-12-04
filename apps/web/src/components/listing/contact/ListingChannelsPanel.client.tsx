@@ -166,6 +166,7 @@ export function ListingChannelsPanel({
                                 className={styles.channel}
                                 href={channel.href}
                                 data-contact-channel={channel.kind}
+                                data-interaction-kind={channel.interactionKind}
                                 data-listing-id={listingId}
                                 data-vertical={vertical}
                                 data-contact-origin="panel"
