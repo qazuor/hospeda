@@ -267,13 +267,6 @@
             "reason": "The provider reply keeps its own moderationState."
         },
         {
-            "file": "apps/web/src/pages/[lang]/mi-cuenta/propiedades/[id]/editar/index.astro",
-            "name": "visibility",
-            "count": 1,
-            "table": "none (editor sections)",
-            "reason": "Editor section visibility prop, not a listing column."
-        },
-        {
             "file": "apps/web/test/components/host/PropertyCard.test.ts",
             "name": "lifecycleState",
             "count": 1,
