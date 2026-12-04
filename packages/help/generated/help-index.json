@@ -1,5 +1,5 @@
 {
-  "contentHash": "33f7fd407bf67c3fda00b4502ae4b4ad340df45fcb9d67624b4af9677f1855dc",
+  "contentHash": "6177c328a896e71049f534100ac9e60f6b8761c99418a3aaf08d5339b3d50778",
   "locales": {
     "es": [
       {
@@ -1332,7 +1332,7 @@
           "ai-assistants",
           "inquiries"
         ],
-        "reviewedAt": "2026-11-26",
+        "reviewedAt": "2026-12-04",
         "sections": {
           "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha o estado.",
           "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
