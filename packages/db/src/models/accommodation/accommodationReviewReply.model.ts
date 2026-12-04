@@ -156,6 +156,57 @@ export class AccommodationReviewReplyModel extends BaseModelImpl<AccommodationRe
     }
 
     /**
+     * Counts the reviews received by an owner, optionally only the unanswered ones.
+     *
+     * Same filter as {@link findReceivedByOwner} (publicly visible reviews on
+     * accommodations the owner owns, soft-deleted rows excluded), as ONE
+     * `count(*)` query with no row fetch.
+     *
+     * @param input.ownerId - The accommodation owner.
+     * @param input.unanswered - Count only reviews with no live reply.
+     * @param tx - Optional transaction client.
+     * @returns The number of matching reviews.
+     */
+    async countReceivedByOwner(
+        input: { readonly ownerId: string; readonly unanswered: boolean },
+        tx?: DrizzleClient
+    ): Promise<number> {
+        const db = this.getClient(tx);
+        const conditions: SQL[] = [
+            eq(accommodations.ownerId, input.ownerId),
+            isNull(accommodations.deletedAt),
+            listingReviewsShownCondition({ vertical: VerticalEnum.ACCOMMODATION }),
+            isNull(accommodationReviews.deletedAt),
+            eq(accommodationReviews.lifecycleState, 'ACTIVE'),
+            eq(accommodationReviews.moderationState, 'APPROVED')
+        ];
+        if (input.unanswered) {
+            conditions.push(isNull(accommodationReviewReplies.id));
+        }
+        try {
+            const rows = await db
+                .select({ value: count() })
+                .from(accommodationReviews)
+                .innerJoin(
+                    accommodations,
+                    eq(accommodations.id, accommodationReviews.accommodationId)
+                )
+                .leftJoin(
+                    accommodationReviewReplies,
+                    and(
+                        eq(accommodationReviewReplies.reviewId, accommodationReviews.id),
+                        isNull(accommodationReviewReplies.deletedAt)
+                    )
+                )
+                .where(and(...conditions));
+            return Number(rows[0]?.value ?? 0);
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            throw new DbError(this.entityName, 'countReceivedByOwner', input, err.message, err);
+        }
+    }
+
+    /**
      * Live host replies for the admin moderation queue, newest first.
      *
      * Joins each reply to its review, beating accommodation and reviewer so the
