@@ -320,6 +320,32 @@ export class AccommodationReviewReplyService extends BaseService {
     }
 
     /**
+     * Counts the reviews received on the actor's accommodations that have no live
+     * reply yet. Same filter as `listReceived({ unanswered: true })`, answered by
+     * one `count(*)` query that excludes soft-deleted rows.
+     *
+     * @param input.actor - The accommodation owner. Ownership is enforced in the SQL.
+     * @returns The number of unanswered received reviews (0 when the actor owns none).
+     */
+    public async countUnansweredReceived(
+        input: { readonly actor: Actor },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ count: number }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'countUnansweredReceived',
+            input,
+            schema: z.object({}),
+            ctx,
+            execute: async (_validated, actor) => ({
+                count: await this.model.countReceivedByOwner(
+                    { ownerId: actor.id, unanswered: true },
+                    ctx?.tx
+                )
+            })
+        });
+    }
+
+    /**
      * The replies the public page may show, keyed by review id. PENDING,
      * REJECTED and deleted replies are never returned.
      *
