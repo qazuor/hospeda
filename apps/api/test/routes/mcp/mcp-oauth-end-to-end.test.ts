@@ -374,6 +374,17 @@ describe('OAuth + MCP, end to end', () => {
             ['Claude (claude.com)', ['https://claude.com/api/mcp/auth_callback']],
             ['ChatGPT', ['https://chatgpt.com/connector_platform_oauth_redirect']],
             [
+                // HOS-2184: Gemini registers with Google's six redirects at once.
+                'Gemini',
+                ['oauth-redirect', 'oauth-redirect-sandbox', 'oauth-redirect-test'].flatMap(
+                    (host) =>
+                        ['r', 'a'].map(
+                            (kind) =>
+                                `https://${host}.googleusercontent.com/${kind}/user_bound_custom-mcp-1234567890-api_hospeda_com_ar`
+                        )
+                )
+            ],
+            [
                 'several allowed at once',
                 ['https://claude.ai/api/mcp/auth_callback', 'http://localhost:33418/callback']
             ]

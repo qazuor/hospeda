@@ -83,6 +83,12 @@ The allowlist (`isAllowedMcpRedirectUri`) is:
 - `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`
 - `https://chatgpt.com/connector_platform_oauth_redirect`
 - `https://chatgpt.com/connector/oauth/<callback_id>`
+- Gemini (Google connected apps): `https://oauth-redirect.googleusercontent.com`,
+  `https://oauth-redirect-sandbox.googleusercontent.com` and
+  `https://oauth-redirect-test.googleusercontent.com`, each under `/r/<id>` or
+  `/a/<id>` (one path segment). Gemini registers through DCR with all six at
+  once, so dropping one refuses the whole registration
+  ([Google's guide](https://developers.google.com/connected-apps/mcp/oauth)).
 - `http://localhost` or `http://127.0.0.1` on any port and path (CLI clients). No
   credentials and no fragment.
 
