@@ -25,6 +25,7 @@ import { reactivateSuspendedOnCreditedPayment } from '../../../src/services/bill
 import { suspendForArrears } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
 import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 afterAll(closeServiceTestPool);
 
@@ -43,7 +44,7 @@ afterEach(async () => {
             .where(inArray(successionRetainedPayments.subscriptionId, subscriptionIds));
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: userId }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, subscriptionIds),

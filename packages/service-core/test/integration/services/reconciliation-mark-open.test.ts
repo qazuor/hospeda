@@ -28,7 +28,8 @@ afterEach(async () => {
                 markId: mark.id,
                 expectedVersion: mark.version,
                 liftedBy: fixture.userId,
-                now: new Date()
+                now: new Date(),
+                ...(mark.reason === 'CONTRACARGO' ? { chargebackOutcome: 'UPHELD' as const } : {})
             });
         }
         await db

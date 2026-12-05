@@ -11,6 +11,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';
 import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 afterAll(closeServiceTestPool);
 const seeded: Array<{ subscriptionId: string; userId: string }> = [];
@@ -20,7 +21,7 @@ afterEach(async () => {
     for (const row of seeded.splice(0)) {
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: row.userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: row.userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, row.subscriptionId),

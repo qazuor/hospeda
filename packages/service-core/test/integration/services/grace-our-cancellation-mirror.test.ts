@@ -38,6 +38,7 @@ import {
 import { orphanPorts } from './support/addon-orphan-fixtures.js';
 import { recordingCoverageNotices } from './support/coverage-notice-fixtures.js';
 import { graceFixture, graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
 import { paymentFixture } from './support/payment-fixtures.js';
 import { authorizationDelivery } from './support/succession-retention-fixtures.js';
@@ -82,7 +83,7 @@ afterEach(async () => {
             .where(eq(coverageLosses.userId, item.userId));
         await getServiceTestDb()
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: item.userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: item.userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, item.subscriptionId),

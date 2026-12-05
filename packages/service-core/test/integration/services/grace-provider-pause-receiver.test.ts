@@ -23,6 +23,7 @@ import {
     seedCommittedOrphans
 } from './support/addon-orphan-fixtures.js';
 import { graceFixture, graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
 import { providerPauseFixture } from './support/provider-pause-fixtures.js';
 import {
@@ -51,7 +52,7 @@ afterEach(async () => {
     for (const orphan of orphaned.splice(0))
         await getServiceTestDb()
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: orphan.userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: orphan.userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, orphan.subscriptionId),

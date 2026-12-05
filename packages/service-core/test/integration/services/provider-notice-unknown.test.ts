@@ -34,6 +34,7 @@ import {
     tombstoneRows,
     unknownCharge
 } from './reconciliation-tombstone-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 /**
  * The receiver exposes no `probeManifest` port, so the probe case goes through the handler's
@@ -89,7 +90,7 @@ afterEach(async () => {
                 );
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: lifterId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: lifterId }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, ids),
