@@ -27,11 +27,12 @@
 
 export type {
     AiProvider,
+    AiProviderWithRunAgent,
     EmbedInput,
     EmbedOutput,
     StreamTextResult
 } from './ai-provider.interface.js';
-export { NotImplementedError } from './ai-provider.interface.js';
+export { NotImplementedError, providerSupportsRunAgent } from './ai-provider.interface.js';
 export type {
     ListProviderModelsInput,
     ListProviderModelsResult,
@@ -47,6 +48,15 @@ export {
     resolveProviderFamily
 } from './list-models.js';
 export { StubProvider } from './stub.provider.js';
+export type {
+    AiStepUsage,
+    AiToolCallRecord,
+    AiToolDefinition,
+    AiToolExecuteInput,
+    AiToolExecuteOutput,
+    RunAgentRequest,
+    RunAgentResponse
+} from './tool-calling.types.js';
 export type { AnthropicAdapterOptions } from './vercel-anthropic.adapter.js';
 export { AnthropicAdapter } from './vercel-anthropic.adapter.js';
 export type { OpenAiAdapterOptions } from './vercel-openai.adapter.js';
