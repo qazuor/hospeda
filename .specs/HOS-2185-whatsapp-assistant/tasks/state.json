@@ -1830,7 +1830,7 @@
         {
             "id": "T-050",
             "title": "Add the staff pilot cost report (LLM + Meta per person)",
-            "description": "Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer): an admin endpoint gated by the existing `PermissionEnum.AI_SETTINGS_MANAGE` (covers usage reports, packages/schemas/src/enums/permission.enum.ts:900), so no new permission and no permission seed data-migration. If a new permission is preferred, that is seed data → dual-write.\n\nFiles:\n- apps/api/src/whatsapp/reporting/cost-report.ts (new): per person for a month: interactions (`whatsapp_assistant` rows), LLM cost (sum `cost_estimate_micro_usd` of `whatsapp_assistant_step`), delivered service messages (outbound `delivered|read`), summed limit (T-045 is optional here, include if cheap), cost per interaction. Meta per-message price is NOT hard-coded (G7): accept it as a query parameter or leave the Meta cost column as a count until OQ-4 rates are read manually.\n- apps/api/src/routes/whatsapp-assistant/admin/cost-report.ts (`GET /api/v1/admin/whatsapp-assistant/cost-report?month=YYYY-MM`, `createAdminListRoute` uses page+pageSize).\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/cost-report.test.ts: 403 without permission (permission gate before lookup); aggregates for two users; step rows count as cost, not as interactions.\n\nDONE (2026-12-05, 242bf1396b). OPEN OWNER QUESTIONS: Meta service-message price (OQ-4, ARS→micro-USD conversion; passed as a query param, never hard-coded); whether to apply the 1,000 free service messages per number per month (not applied: Meta cost is an upper bound); whether to show name/email next to userId.\n\nOWNER DECISION (2026-12-05): Meta price stays a query parameter (metaMessagePriceMicroUsd), no stored setting.\n\nOWNER DECISION (2026-12-05): do NOT apply Meta's free service tier. Report keeps the gross Meta cost and must ADD the month's total delivered service messages across all users plus a note that Meta cost is an upper bound (free tier is per number, not applied). FOLLOW-UP to implement.\n\nOWNER DECISION (2026-12-05): add name and email per row (one batched users read per page; deleted users stay grouped under userId null with no personal data). FOLLOW-UP to implement together with the month-total + upper-bound note.",
+            "description": "Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer): an admin endpoint gated by the existing `PermissionEnum.AI_SETTINGS_MANAGE` (covers usage reports, packages/schemas/src/enums/permission.enum.ts:900), so no new permission and no permission seed data-migration. If a new permission is preferred, that is seed data → dual-write.\n\nFiles:\n- apps/api/src/whatsapp/reporting/cost-report.ts (new): per person for a month: interactions (`whatsapp_assistant` rows), LLM cost (sum `cost_estimate_micro_usd` of `whatsapp_assistant_step`), delivered service messages (outbound `delivered|read`), summed limit (T-045 is optional here, include if cheap), cost per interaction. Meta per-message price is NOT hard-coded (G7): accept it as a query parameter or leave the Meta cost column as a count until OQ-4 rates are read manually.\n- apps/api/src/routes/whatsapp-assistant/admin/cost-report.ts (`GET /api/v1/admin/whatsapp-assistant/cost-report?month=YYYY-MM`, `createAdminListRoute` uses page+pageSize).\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/cost-report.test.ts: 403 without permission (permission gate before lookup); aggregates for two users; step rows count as cost, not as interactions.\n\nDONE (2026-12-05, 242bf1396b). OPEN OWNER QUESTIONS: Meta service-message price (OQ-4, ARS→micro-USD conversion; passed as a query param, never hard-coded); whether to apply the 1,000 free service messages per number per month (not applied: Meta cost is an upper bound); whether to show name/email next to userId.\n\nOWNER DECISION (2026-12-05): Meta price stays a query parameter (metaMessagePriceMicroUsd), no stored setting.\n\nOWNER DECISION (2026-12-05): do NOT apply Meta's free service tier. Report keeps the gross Meta cost and must ADD the month's total delivered service messages across all users plus a note that Meta cost is an upper bound (free tier is per number, not applied). FOLLOW-UP to implement.\n\nOWNER DECISION (2026-12-05): add name and email per row (one batched users read per page; deleted users stay grouped under userId null with no personal data). FOLLOW-UP to implement together with the month-total + upper-bound note.\n\nFOLLOW-UP DONE (2026-12-05, 3dd759ac05/32c47fa578/91230f794a): summary {totalDeliveredServiceMessages, metaCostIsUpperBound, metaCostNote}; name+email via one batched read. Route moved to createAdminRoute (unknown query params no longer 400).",
             "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-015", "T-010"],
@@ -2205,39 +2205,39 @@
             "id": "T-060",
             "title": "Document the WhatsApp assistant (architecture, runbook, routes, crons)",
             "description": "Files:\n- apps/api/docs/whatsapp-assistant.md (new): architecture (webhook → inbound table → processor → agent → outbound), OQ-1/3/5/6 resolutions, linking flow, confirmation flow, cross-vertical quota rule, metering features, Meta setup runbook (webhook URL, verify token, app secret, Graph API version pin and how to bump), AR phone normalization and the observed wa_id format, flag behaviour, pilot report.\n- apps/api/docs/route-architecture.md: the webhook, protected and admin routes.\n- apps/api/docs/cron-system.md: whatsapp-inbound-recovery and whatsapp-message-retention.\n- apps/api/docs/mcp-server.md: note that the tool layer has a second channel.\nNo tests (docs only); docs validation workflow must pass.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-048", "T-030"],
             "blocks": [],
             "subtasks": [
                 {
                     "title": "whatsapp-assistant.md",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "route-architecture",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "cron-system",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "mcp-server note",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["docs", "api"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T22:05:01Z",
+                "completed": "2026-12-05T22:05:01Z"
             }
         },
         {

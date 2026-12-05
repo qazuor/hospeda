@@ -325,7 +325,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
 
 ### Docs Phase
 
-- [ ] **T-060** (complexity: 2) - Document the WhatsApp assistant (architecture, runbook, routes, crons)
+- [x] **T-060** (complexity: 2) - Document the WhatsApp assistant (architecture, runbook, routes, crons)
   - Files: - apps/api/docs/whatsapp-assistant.md (new): architecture (webhook → inbound table → processo...
   - Blocked by: T-048, T-030
   - Blocks: none
