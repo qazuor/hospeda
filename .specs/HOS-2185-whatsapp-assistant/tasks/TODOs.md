@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 28/62 tasks (45%)
+## Progress: 31/62 tasks (50%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -179,7 +179,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: none
   - Blocks: T-040, T-043, T-044
 
-- [ ] **T-040** (complexity: 2) - Generate the catalog SQL migration for the new keys (G18)
+- [x] **T-040** (complexity: 2) - Generate the catalog SQL migration for the new keys (G18)
   - Spec §7 ('Generated SQL (G18)'), AC-16. Precedent: packages/db/src/migrations/0252_hos2184_ai_assist...
   - Blocked by: T-039, T-014
   - Blocks: T-041, T-042, T-051
@@ -194,7 +194,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-040
   - Blocks: T-058
 
-- [ ] **T-044** (complexity: 1) - Map whatsapp_assistant in the AI quota catalog
+- [x] **T-044** (complexity: 1) - Map whatsapp_assistant in the AI quota catalog
   - Spec §6.7. File: apps/api/src/utils/listing-access/ai-quota-catalog.ts: `AI_ENTITLEMENT_KEY_BY_FEATU...
   - Blocked by: T-039, T-010
   - Blocks: T-045
@@ -261,7 +261,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-028
   - Blocks: T-049, T-054, T-060
 
-- [ ] **T-043** (complexity: 2) - Add billing labels for the new keys (es/en/pt) and the add-on category
+- [x] **T-043** (complexity: 2) - Add billing labels for the new keys (es/en/pt) and the add-on category
   - Every catalog key shown in plan/add-on UIs needs a label. Precedent: `ai_assistant_access` at packag...
   - Blocked by: T-039
   - Blocks: T-058

@@ -1456,36 +1456,36 @@
         {
             "id": "T-040",
             "title": "Generate the catalog SQL migration for the new keys (G18)",
-            "description": "Spec §7 ('Generated SQL (G18)'), AC-16. Precedent: packages/db/src/migrations/0252_hos2184_ai_assistant_access_catalog.sql.\n\nFiles:\n- Run `scripts/generate-catalog-sql.ts` → packages/db/src/migrations/NNNN_hos2185_whatsapp_catalog.sql (+ journal entry) inserting the two `catalog_key` rows. Number it AFTER the T-014 migration.\n- scripts/__tests__/check-catalog-sql.test.ts: register the new migration like 0252 (lines ~38, ~72, ~98).\n\nTests: `scripts/check-catalog-sql.ts` (G18) and `check-catalog-key-usage` (G3) green; scripts/__tests__/check-catalog-sql.test.ts green; packages/db/test/integration/vertical-catalog-from-empty.test.ts green (and actually executed).",
-            "status": "pending",
+            "description": "Spec §7 ('Generated SQL (G18)'), AC-16. Precedent: packages/db/src/migrations/0252_hos2184_ai_assistant_access_catalog.sql.\n\nFiles:\n- Run `scripts/generate-catalog-sql.ts` → packages/db/src/migrations/NNNN_hos2185_whatsapp_catalog.sql (+ journal entry) inserting the two `catalog_key` rows. Number it AFTER the T-014 migration.\n- scripts/__tests__/check-catalog-sql.test.ts: register the new migration like 0252 (lines ~38, ~72, ~98).\n\nTests: `scripts/check-catalog-sql.ts` (G18) and `check-catalog-key-usage` (G3) green; scripts/__tests__/check-catalog-sql.test.ts green; packages/db/test/integration/vertical-catalog-from-empty.test.ts green (and actually executed).\n\nDONE INSIDE T-039 (commit 93c077da81): migration 0265_hos2185_whatsapp_catalog_keys.sql, billing labels (es/en/pt, calendar-month window stated) and addon-category mapping.",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-039", "T-014"],
             "blocks": ["T-041", "T-042", "T-051"],
             "subtasks": [
                 {
                     "title": "Generate SQL",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Register in check-catalog-sql test",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Run G18/G3",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["db", "migration", "catalog", "guards"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:23:53Z",
+                "completed": "2026-12-05T16:23:53Z"
             }
         },
         {
@@ -1577,67 +1577,67 @@
         {
             "id": "T-043",
             "title": "Add billing labels for the new keys (es/en/pt) and the add-on category",
-            "description": "Every catalog key shown in plan/add-on UIs needs a label. Precedent: `ai_assistant_access` at packages/i18n/src/locales/es/billing.json:666 and `max_ai_chat_per_month` (lines ~440, ~822, ~850).\n\nFiles:\n- packages/i18n/src/locales/{es,en,pt}/billing.json: label for `whatsapp_assistant_access`; label + help text for `max_whatsapp_interactions_per_month` (state the counting window honestly: AR calendar month until HOS-2783 says otherwise).\n- apps/web/src/lib/billing/addon-category.ts: map `whatsapp_assistant_access` (line ~64 precedent).\n\nTests: i18n structure guards (all three locales have the keys) green; apps/web test for addon-category mapping updated. Note i18n guards check structure, not content: review en/pt text by hand.",
-            "status": "pending",
+            "description": "Every catalog key shown in plan/add-on UIs needs a label. Precedent: `ai_assistant_access` at packages/i18n/src/locales/es/billing.json:666 and `max_ai_chat_per_month` (lines ~440, ~822, ~850).\n\nFiles:\n- packages/i18n/src/locales/{es,en,pt}/billing.json: label for `whatsapp_assistant_access`; label + help text for `max_whatsapp_interactions_per_month` (state the counting window honestly: AR calendar month until HOS-2783 says otherwise).\n- apps/web/src/lib/billing/addon-category.ts: map `whatsapp_assistant_access` (line ~64 precedent).\n\nTests: i18n structure guards (all three locales have the keys) green; apps/web test for addon-category mapping updated. Note i18n guards check structure, not content: review en/pt text by hand.\n\nDONE INSIDE T-039 (commit 93c077da81): migration 0265_hos2185_whatsapp_catalog_keys.sql, billing labels (es/en/pt, calendar-month window stated) and addon-category mapping.",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-039"],
             "blocks": ["T-058"],
             "subtasks": [
                 {
                     "title": "es/en/pt billing labels",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Addon category",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Guards + tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["i18n", "billing", "web"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:23:53Z",
+                "completed": "2026-12-05T16:23:53Z"
             }
         },
         {
             "id": "T-044",
             "title": "Map whatsapp_assistant in the AI quota catalog",
             "description": "Spec §6.7. File: apps/api/src/utils/listing-access/ai-quota-catalog.ts: `AI_ENTITLEMENT_KEY_BY_FEATURE.whatsapp_assistant = 'whatsapp_assistant_access'`, `AI_LIMIT_KEY_BY_FEATURE.whatsapp_assistant = 'max_whatsapp_interactions_per_month'`. The step feature is NOT quota-mapped (steps are metered, not limited).\n\nTests (AAA): apps/api/test/utils/listing-access/ai-quota-catalog.test.ts: both mappings; `whatsapp_assistant_step` absent from the limit map.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-039", "T-010"],
             "blocks": ["T-045"],
             "subtasks": [
                 {
                     "title": "Mappings",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Test",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "quota", "catalog"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:23:53Z",
+                "completed": "2026-12-05T16:23:53Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 32,
+        "pending": 29,
         "inProgress": 0,
-        "completed": 28,
+        "completed": 31,
         "blocked": 2,
         "averageComplexity": 2.4
     }
