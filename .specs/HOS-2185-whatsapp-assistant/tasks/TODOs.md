@@ -189,7 +189,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-040
   - Blocks: T-058
 
-- [ ] **T-042** (complexity: 3) - Add the WhatsApp assistant add-on to the commercial catalog
+- [x] **T-042** (complexity: 3) - Add the WhatsApp assistant add-on to the commercial catalog
   - Spec §7 ('one add-on, scope USER, compatible with the three verticals, granting the key and the limi...
   - Blocked by: T-040
   - Blocks: T-058
@@ -271,7 +271,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-007, T-034, T-036, T-037, T-038, T-046
   - Blocks: T-048
 
-- [ ] **T-048** (complexity: 2) - Wire the conversation handler into the inbound processor
+- [x] **T-048** (complexity: 2) - Wire the conversation handler into the inbound processor
   - Spec §6.5 step 1 (flag off → ignore, no reply) and the composition root.  Files: - apps/api/src/what...
   - Blocked by: T-047, T-029
   - Blocks: T-057, T-060

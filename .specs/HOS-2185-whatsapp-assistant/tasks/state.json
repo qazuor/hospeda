@@ -1534,44 +1534,44 @@
         {
             "id": "T-042",
             "title": "Add the WhatsApp assistant add-on to the commercial catalog",
-            "description": "Spec §7 ('one add-on, scope USER, compatible with the three verticals, granting the key and the limit for Básico and Pro; price as a catalog value (G7), set after the pilot'). Add-ons travel as generated SQL from scripts/production-catalog/commercial-catalog.ts (`addon`, `addon_version` + `addon_version_entitlement` / `addon_version_limit`, `addon_product` with price), see migration 0176_production_catalog_prices_addons.sql.\n\nFiles:\n- scripts/production-catalog/commercial-catalog.ts: add-on `whatsapp-assistant` (scope `USER`, `compatible_verticals` accommodation/venue/experience, grants `whatsapp_assistant_access` + `max_whatsapp_interactions_per_month`).\n- Regenerate with scripts/generate-catalog-sql.ts into the T-040 migration (if not yet merged) or a new one; G18 green.\n- If local seed fixtures carry add-ons, mirror there and add a data-migration (seed dual-write); otherwise record why the generated migration alone is the carrier.\n\nOWNER DECISION NEEDED (do not decide): `addon_product.price` is NOT NULL (packages/db/src/schemas/vertical/addon-product.dbschema.ts:47) but the price is 'set after the pilot'. Options: (1) ship `addon` + `addon_version` (grants) WITHOUT an `addon_product` row, so it is not sellable until priced; (2) ship a product row with `retired_at` set; (3) ship a provisional price. Also the add-on's limit value is not in the spec.\n\nTests (AAA):\n- `scripts/check-addon-compatible-verticals.ts`, `check:commercial-values` (G7), G18 green.\n- Existing commercial catalog tests (scripts/__tests__/) updated for the new add-on.\n\nOWNER DECISION (2026-12-05): option 1 — ship `addon` + `addon_version` (entitlement + limit grants) WITHOUT an `addon_product` row, so it is not sellable until priced after the pilot. Pricing it later = one more migration adding the product row. Add-on limit value: pending owner answer.\n\nOWNER DECISION (2026-12-05): add-on limit max_whatsapp_interactions_per_month = 300 (same as Premium).",
-            "status": "pending",
+            "description": "Spec §7 ('one add-on, scope USER, compatible with the three verticals, granting the key and the limit for Básico and Pro; price as a catalog value (G7), set after the pilot'). Add-ons travel as generated SQL from scripts/production-catalog/commercial-catalog.ts (`addon`, `addon_version` + `addon_version_entitlement` / `addon_version_limit`, `addon_product` with price), see migration 0176_production_catalog_prices_addons.sql.\n\nFiles:\n- scripts/production-catalog/commercial-catalog.ts: add-on `whatsapp-assistant` (scope `USER`, `compatible_verticals` accommodation/venue/experience, grants `whatsapp_assistant_access` + `max_whatsapp_interactions_per_month`).\n- Regenerate with scripts/generate-catalog-sql.ts into the T-040 migration (if not yet merged) or a new one; G18 green.\n- If local seed fixtures carry add-ons, mirror there and add a data-migration (seed dual-write); otherwise record why the generated migration alone is the carrier.\n\nOWNER DECISION NEEDED (do not decide): `addon_product.price` is NOT NULL (packages/db/src/schemas/vertical/addon-product.dbschema.ts:47) but the price is 'set after the pilot'. Options: (1) ship `addon` + `addon_version` (grants) WITHOUT an `addon_product` row, so it is not sellable until priced; (2) ship a product row with `retired_at` set; (3) ship a provisional price. Also the add-on's limit value is not in the spec.\n\nTests (AAA):\n- `scripts/check-addon-compatible-verticals.ts`, `check:commercial-values` (G7), G18 green.\n- Existing commercial catalog tests (scripts/__tests__/) updated for the new add-on.\n\nOWNER DECISION (2026-12-05): option 1 — ship `addon` + `addon_version` (entitlement + limit grants) WITHOUT an `addon_product` row, so it is not sellable until priced after the pilot. Pricing it later = one more migration adding the product row. Add-on limit value: pending owner answer.\n\nOWNER DECISION (2026-12-05): add-on limit max_whatsapp_interactions_per_month = 300 (same as Premium).\n\nDONE (2026-12-05, d835bb833f, migration 0266). FOLLOW-UPS: (1) compatible_verticals lives only on addon_product, so the add-on's vertical reach is not stored until the pricing migration adds the product row (price + compatible_verticals + PERIODICO monthly). (2) apps/api/src/services/cutover-v6/verify-catalog.ts:320 fails on a product-less add-on (cutover script only). (3) vertical-catalog-from-empty integration assertion not run (no scratch DB).",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-040"],
             "blocks": ["T-058"],
             "subtasks": [
                 {
                     "title": "Add-on in commercial-catalog.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Regenerate SQL",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Seed fixture check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Guards",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Owner: price and limit value",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["catalog", "billing", "addon"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T21:10:57Z",
+                "completed": "2026-12-05T21:10:57Z"
             }
         },
         {
@@ -1761,35 +1761,35 @@
             "id": "T-048",
             "title": "Wire the conversation handler into the inbound processor",
             "description": "Spec §6.5 step 1 (flag off → ignore, no reply) and the composition root.\n\nFiles:\n- apps/api/src/whatsapp/processing/inbound-processor.ts + apps/api/src/whatsapp/processing/compose.ts (new): real deps (client from env, models, aiService, Redis) built once; the processor calls `linking.tryHandle` then `handleLinkedMessage` for active links; flag off → mark ignored, no reply.\n- Used by both the webhook (T-025) and the recovery cron (T-026).\n\nTests (AAA):\n- apps/api/test/whatsapp/processing/compose.test.ts: linked sender reaches the handler; unlinked reaches the linking port only; flag off → ignored, zero outbound rows (AC-1).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-047", "T-029"],
             "blocks": ["T-057", "T-060"],
             "subtasks": [
                 {
                     "title": "Composition root",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Flag check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Wiring tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "wiring"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T21:10:57Z",
+                "completed": "2026-12-05T21:10:57Z"
             }
         },
         {
