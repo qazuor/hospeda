@@ -131,7 +131,7 @@ export const restricted = defineTool({
     handler: oneStepHandler
 });
 
-const definitions: readonly ToolDefinition[] = [replyInquiry, pauseListing, restricted];
+export const definitions: readonly ToolDefinition[] = [replyInquiry, pauseListing, restricted];
 
 export function setup(rows: Row[], extra: Partial<ConfirmationResolverDeps> = {}) {
     const deps: ConfirmationResolverDeps = {
