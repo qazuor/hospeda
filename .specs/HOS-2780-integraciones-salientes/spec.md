@@ -369,9 +369,10 @@ cannot be produced; if one appears anyway, the translator refuses it with
 `REFUND_WITHOUT_EXECUTION_INSTANT`) instead of falling back to `capturedAt`.
 Successions closed and refunds executed before migrations 0265 / 0266 carry an
 **approximate** date: the predecessor's `updated_at` and the refund's
-`created_at` at migration time. The successor plan of a succession is still
-read as of the capture instant (`readAnchorAt`); the S38 `effectiveAt` already
-came from the recorded scheduled change.
+`created_at` at migration time. The successor plan of a succession (`to`) is
+read as of that same `succeeded_at` (`readAnchorAt`), not the capture instant,
+so the backfill rebuilds the same `to`; the S38 `effectiveAt` already came from
+the recorded scheduled change.
 
 **Account closure**: when the user is closed at translation time, the
 translator drops personal fields from any event for that user (7.12 covers past events).
