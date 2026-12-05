@@ -1,0 +1,192 @@
+/**
+ * @file check-integration-outbox-writers.ts
+ * @description HOS-2780 AC-20: the outbound integrations outbox has exactly the
+ * writers the design allows.
+ *
+ * - `integration_event` is written ONLY by the integration service
+ *   (`packages/service-core/src/services/integration/`), whose
+ *   `insertIntegrationEvents` takes the relay advisory lock and assigns
+ *   `seq = nextval(...)`. Any other writer would break the commit-order guarantee
+ *   of `seq` (D-1). Retention and pseudonymisation arrive in that same folder.
+ * - `integration_fact` is written ONLY by the capture trigger (D-2,
+ *   `packages/db/src/migrations/extras/061-*.sql`). No TypeScript inserts or updates
+ *   it; the translate step in the integration service is the one place that deletes
+ *   the facts it consumed.
+ *
+ * ## The predicate (what a red proves, and nothing more)
+ *
+ * A production code file (`apps/*\/src/**` or `packages/*\/src/**`, extensions
+ * `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; test files and `test`/`__tests__`
+ * folders excluded), with its comments blanked out, fails when it spells:
+ * - a Drizzle write: `.insert(integrationEvents`, `.update(integrationEvents`,
+ *   `.delete(integrationEvents` (same for `integrationFacts`);
+ * - or a raw SQL write: `INSERT INTO`, `UPDATE`, `DELETE FROM` followed by
+ *   `integration_event` / `integration_fact` (optionally quoted or
+ *   `public.`-qualified, never `integration_event_seq`) or by an interpolated
+ *   `${integrationEvents}` / `${integrationFacts}`.
+ *
+ * Event writes and fact deletes are allowed inside the integration service folder;
+ * fact inserts and updates are allowed nowhere.
+ *
+ * NOT seen, on purpose: a table name built at runtime, a write through a variable
+ * holding the table object, and SQL files (the capture trigger IS the fact writer).
+ *
+ * ## Fails loud
+ *
+ * A tree without the integration service folder or without any production code
+ * file is a moved package or a wrong cwd, never a clean tree.
+ *
+ * ## Positive control
+ *
+ * `run({ root })` takes any tree: `scripts/__tests__/check-integration-outbox-writers.test.ts`
+ * breaks it on purpose over throwaway git trees and sees it red.
+ *
+ * Exit codes: 0 = clean; 1 = a forbidden writer, or a check that cannot be enforced.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { withoutComments } from './check-billing-verticals-boundary.js';
+
+const CODE_FILE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const PRODUCTION_FILE = /^(?:apps|packages)\/[^/]+\/src\//;
+const TEST_FILE = /(?:^|\/)(?:test|tests|__tests__|__mocks__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
+
+/** The only folder allowed to write `integration_event` and delete `integration_fact`. */
+export const INTEGRATION_SERVICE_DIR = 'packages/service-core/src/services/integration/';
+
+type Table = 'integration_event' | 'integration_fact';
+type Verb = 'insert' | 'update' | 'delete';
+
+/** One forbidden write. */
+export interface OutboxWrite {
+    readonly file: string;
+    readonly line: number;
+    readonly table: Table;
+    readonly verb: Verb;
+}
+
+const IDENTIFIER: Readonly<Record<Table, string>> = {
+    integration_event: 'integrationEvents',
+    integration_fact: 'integrationFacts'
+};
+
+/** Builds the write patterns of one table; group 1 (Drizzle) or 2 (SQL) holds the verb. */
+function writePattern(table: Table): RegExp {
+    const id = IDENTIFIER[table];
+    const sqlName = `(?:"?public"?\\.)?"?${table}(?![\\w])"?`;
+    return new RegExp(
+        `\\.(insert|update|delete)\\(\\s*${id}\\b|\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:${sqlName}|\\$\\{\\s*${id}\\s*\\})`,
+        'gi'
+    );
+}
+
+const PATTERNS: Readonly<Record<Table, RegExp>> = {
+    integration_event: writePattern('integration_event'),
+    integration_fact: writePattern('integration_fact')
+};
+
+function verbOf(match: RegExpExecArray): Verb {
+    const raw = (match[1] ?? match[2] ?? '').toLowerCase();
+    if (raw.startsWith('insert')) return 'insert';
+    if (raw.startsWith('update')) return 'update';
+    return 'delete';
+}
+
+/** Whether `file` may perform `verb` on `table`. */
+function isAllowed(args: { readonly file: string; readonly table: Table; readonly verb: Verb }) {
+    const inService = args.file.startsWith(INTEGRATION_SERVICE_DIR);
+    if (args.table === 'integration_event') return inService;
+    return inService && args.verb === 'delete';
+}
+
+/**
+ * The forbidden outbox writes in one file's source.
+ *
+ * @returns Every forbidden write with its line, empty when the file is clean
+ */
+export function findOutboxWrites(args: {
+    readonly file: string;
+    readonly source: string;
+}): readonly OutboxWrite[] {
+    const code = withoutComments(args.source);
+    const found: OutboxWrite[] = [];
+    for (const table of Object.keys(PATTERNS) as Table[]) {
+        const pattern = new RegExp(PATTERNS[table].source, PATTERNS[table].flags);
+        for (let match = pattern.exec(code); match; match = pattern.exec(code)) {
+            const verb = verbOf(match);
+            if (isAllowed({ file: args.file, table, verb })) continue;
+            found.push({
+                file: args.file,
+                line: code.slice(0, match.index).split('\n').length,
+                table,
+                verb
+            });
+        }
+    }
+    return found;
+}
+
+/** The files git sees under `root`. */
+function listFiles({ root }: { readonly root: string }): readonly string[] {
+    const out = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
+        cwd: root,
+        encoding: 'utf8',
+        maxBuffer: 256 * 1024 * 1024
+    });
+    return out
+        .split('\0')
+        .filter((file) => file !== '' && !/(^|\/)(node_modules|dist)\//.test(file));
+}
+
+/**
+ * Runs the check and renders its report.
+ *
+ * @param args.root - Repo root (defaults to the cwd)
+ * @returns The exit code and the report text
+ */
+export function run(args: { readonly root?: string } = {}): {
+    readonly exitCode: 0 | 1;
+    readonly output: string;
+} {
+    const root = resolve(args.root ?? process.cwd());
+    const lines = ['=== HOS-2780 AC-20 — integration outbox writers ==='];
+    const fail = (message: string) => {
+        lines.push(`ERROR: ${message}`);
+        return { exitCode: 1 as const, output: lines.join('\n') };
+    };
+
+    const files = listFiles({ root }).filter(
+        (file) => CODE_FILE.test(file) && PRODUCTION_FILE.test(file) && !TEST_FILE.test(file)
+    );
+    if (!files.some((file) => file.startsWith(INTEGRATION_SERVICE_DIR))) {
+        return fail(
+            `no code file under ${INTEGRATION_SERVICE_DIR} in ${root}. Fix the guard or the cwd; a moved writer is not a clean tree.`
+        );
+    }
+
+    const writes = files.flatMap((file) =>
+        findOutboxWrites({ file, source: readFileSync(join(root, file), 'utf8') })
+    );
+    if (writes.length > 0) {
+        lines.push(
+            `FAIL: ${writes.length} forbidden outbox write(s). integration_event is written only through ` +
+                `insertIntegrationEvents (${INTEGRATION_SERVICE_DIR}); integration_fact is written only by the ` +
+                'capture trigger, and deleted only by the translate step.'
+        );
+        for (const w of writes) lines.push(`  ${w.file}:${w.line}  ${w.verb} ${w.table}`);
+        return { exitCode: 1, output: lines.join('\n') };
+    }
+
+    lines.push(
+        `OK: ${files.length} production code file(s) scanned; only ${INTEGRATION_SERVICE_DIR} writes the integration outbox.`
+    );
+    return { exitCode: 0, output: lines.join('\n') };
+}
+
+if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+    const { exitCode, output } = run();
+    (exitCode === 0 ? console.log : console.error)(output);
+    process.exit(exitCode);
+}

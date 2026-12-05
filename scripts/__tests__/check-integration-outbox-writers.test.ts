@@ -1,0 +1,140 @@
+/**
+ * @fileoverview
+ * HOS-2780 AC-20: only the integration service writes `integration_event`, and
+ * nothing in TypeScript writes `integration_fact` (the translate step may delete).
+ * Green on the branch, and broken on purpose over throwaway git trees: each case
+ * applies ONE mutation to a green tree.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { run } from '../check-integration-outbox-writers.js';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const SERVICE = 'packages/service-core/src/services/integration';
+
+const tempDirs: string[] = [];
+
+afterEach(() => {
+    for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+/** Writes `files` (repo-relative path → content) into a fresh git tree. */
+function makeTree({ files }: { readonly files: Readonly<Record<string, string>> }): string {
+    const root = mkdtempSync(path.join(tmpdir(), 'ac-20-'));
+    tempDirs.push(root);
+    execFileSync('git', ['init', '-q'], { cwd: root, stdio: 'pipe' });
+    for (const [file, content] of Object.entries(files)) {
+        mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+        writeFileSync(path.join(root, file), content);
+    }
+    return root;
+}
+
+/** A green tree: the service writes events and deletes facts; others only read. */
+const GREEN: Readonly<Record<string, string>> = {
+    [`${SERVICE}/insert.ts`]:
+        'export const w = (tx, rows) => tx.insert(integrationEvents).values(rows);\nexport const d = (tx) => tx.delete(integrationFacts);\n',
+    'packages/db/src/models/integration/fact.ts':
+        "export const r = (db) => db.select().from(integrationFacts);\nexport const s = sql`SELECT nextval('integration_event_seq')`;\n",
+    'apps/api/src/cron/relay.ts':
+        "// tx.insert(integrationEvents) in a comment is not a write\nexport const q = 'SELECT * FROM integration_event';\n",
+    'packages/db/test/integration/capture.test.ts':
+        "await client.query('UPDATE integration_event SET seq = 1');\nawait client.query('INSERT INTO integration_fact (op) VALUES (1)');\n"
+};
+
+const guardOver = (overrides: Readonly<Record<string, string>> = {}) =>
+    run({ root: makeTree({ files: { ...GREEN, ...overrides } }) });
+
+describe('AC-20 on the branch', () => {
+    it('is green over the repo', () => {
+        const { exitCode, output } = run({ root: REPO_ROOT });
+        expect(output).toContain('OK:');
+        expect(exitCode).toBe(0);
+    });
+
+    it('is green over a tree where only the service writes', () => {
+        const { exitCode, output } = guardOver();
+        expect(output).toContain('OK:');
+        expect(exitCode).toBe(0);
+    });
+});
+
+describe('AC-20 broken on purpose', () => {
+    it.each([
+        [
+            'a Drizzle event insert',
+            'tx.insert(integrationEvents).values(r)',
+            'insert integration_event'
+        ],
+        [
+            'a Drizzle event update',
+            'tx.update( integrationEvents ).set(x)',
+            'update integration_event'
+        ],
+        ['a Drizzle event delete', 'tx.delete(integrationEvents)', 'delete integration_event'],
+        [
+            'a raw event insert',
+            'sql`INSERT INTO integration_event (seq) VALUES (1)`',
+            'insert integration_event'
+        ],
+        [
+            'a quoted, qualified event update',
+            'q(\'update public."integration_event" set x=1\')',
+            'update integration_event'
+        ],
+        [
+            'an interpolated event delete',
+            // The guard reads source text: this is the interpolation spelled in code.
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            'sql`DELETE FROM ${integrationEvents}`',
+            'delete integration_event'
+        ],
+        [
+            'a raw fact insert',
+            "q('INSERT INTO integration_fact (op) VALUES (1)')",
+            'insert integration_fact'
+        ],
+        ['a Drizzle fact update', 'tx.update(integrationFacts).set(x)', 'update integration_fact'],
+        [
+            'a fact delete outside the service',
+            'tx.delete(integrationFacts)',
+            'delete integration_fact'
+        ]
+    ])('is red on %s in another package', (_name, code, expected) => {
+        const { exitCode, output } = guardOver({
+            'apps/api/src/rogue.ts': `export const x = ${code};\n`
+        });
+        expect(output).toContain('apps/api/src/rogue.ts:1');
+        expect(output).toContain(expected);
+        expect(exitCode).toBe(1);
+    });
+
+    it('is red on a fact insert even inside the integration service', () => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/rogue.ts`]:
+                'export const x = (tx) => tx.insert(integrationFacts).values({});\n'
+        });
+        expect(output).toContain(`${SERVICE}/rogue.ts:1  insert integration_fact`);
+        expect(exitCode).toBe(1);
+    });
+
+    it('reports the line of the write', () => {
+        const { output } = guardOver({
+            'packages/schemas/src/x.ts':
+                "const a = 1;\n\nexport const w = sql`UPDATE integration_fact SET op = 'x'`;\n"
+        });
+        expect(output).toContain('packages/schemas/src/x.ts:3  update integration_fact');
+    });
+
+    it('fails loud when the integration service folder is gone', () => {
+        const files = { ...GREEN };
+        delete (files as Record<string, string>)[`${SERVICE}/insert.ts`];
+        const { exitCode, output } = run({ root: makeTree({ files }) });
+        expect(output).toContain('ERROR:');
+        expect(exitCode).toBe(1);
+    });
+});
