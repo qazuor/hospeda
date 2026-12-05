@@ -126,6 +126,8 @@ export const INTEGRATION_CAPTURED_TABLES = {
     },
     reconciliation_mark: {
         keys: ['id', 'subscription_id', 'addon_instance_id', 'reason', 'placed_at'],
+        // TODO(HOS-2780 PR 3): add 'chargeback_outcome' here and in extras/061.
+        // Empty on purpose until that column exists (AC-4 asserts it).
         watched: []
     },
     billing_option: {
