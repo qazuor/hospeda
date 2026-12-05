@@ -52,6 +52,7 @@ not at insert (6.2).
 | D-1 | 2026-12-04 | `seq` is assigned after commit by the relay, in commit-safe order (OQ-2, section 6.2). |
 | D-2 | 2026-12-04 | **One capture mechanism, one logic language.** A single generic trigger captures row changes with no business logic; TypeScript translators build every event. Mixing TS emitters and per-event triggers was rejected ("two paths for the same kind of thing") (OQ-3, section 6.3). |
 | D-3 | 2026-12-04 | The relay runs **every minute**. An idle run is one query on an empty partial index; event-driven wake-up (`LISTEN/NOTIFY`) was not needed (section 6.1). |
+| D-4 | 2026-12-04 | `kind: 'proration'`: investigate first, and if a prorated credit path exists add an explicit `covered_period.credit_kind` set by each insert site. Never infer it heuristically. Investigation found none, so v1 emits `period` only and billing is untouched (section 7.5, OQ-8). |
 
 ## 3. Problem
 
@@ -318,8 +319,23 @@ Hospeda computes it because only Hospeda knows the chain.
     its new position, once.
   - After a succession (upgrade), the successor continues the predecessor's
     count.
-- **`kind = 'proration'`**: pending owner decision (OQ-8). Today nothing in
-  `covered_period` says how a period was credited.
+- **`kind`** (D-4): every credit is `period` in v1. Investigation on
+  2026-12-04 found no prorated credit path:
+  - The 4 `covered_period` insert sites credit either a full provider charge
+    of the subscription (`credit-payment.service.ts:196`, `periodStart =
+    chargeCreatedAt`) or a registered manual installment.
+  - An upgrade creates a successor subscription whose first charge is
+    scheduled at the end of the predecessor's paid window
+    (`successor-window-credit.ts`, HOS-2223). There is no delta charge.
+  - `proratedAmount` in `packages/schemas/src/api/billing/plan-change.schema.ts`
+    has no producer outside schemas and i18n.
+  - `succession_retained_payment` moves an existing payment, and it inserts no
+    `covered_period`.
+
+  `proration` stays in the schema, unused. A tripwire test pins the 4 insert
+  sites (AC-11b). A fifth credit path fails it and forces a review: if that
+  path credits a prorated charge, add `covered_period.credit_kind` as decided
+  in D-4.
 - `periodEnd = periodStart + cycleMonths` (from the period's billing option).
 
 Concurrency is not an issue: one relay translates at a time (7.2), in commit
@@ -612,7 +628,9 @@ Translators (unit tests with a fake `read`, one per transition)
   period's billing option amount.
 - **AC-11** `sequence` cases from 7.5 each have a test: first monthly, first
   annual, renewal, release + re-credit, pause, late manual reimputation,
-  upgrade succession (and proration per OQ-8).
+  upgrade succession.
+- **AC-11b** Tripwire: a test fails if `covered_period` gains an insert site
+  beyond the 4 listed in 7.5, naming D-4 in its message.
 - **AC-12** A repeated MercadoPago webhook for the same payment produces one
   `payment.credited`.
 - **AC-13a** Partner subscriptions and payments emit normally; partners emit
@@ -704,9 +722,7 @@ Each has a recommendation, and the spec is written assuming it.
   scopes is the auth HOS-2686 can reuse if it picks "Hospeda as source".
 - **OQ-7 Pool timeouts.** Recommended: open a separate issue to evaluate
   `idle_in_transaction_session_timeout` on the API pool; not in this spec.
-- **OQ-8 `kind: 'proration'`.** Nothing in `covered_period` records how a
-  period was credited, so neither a trigger nor a translator can tell. Next
-  decision to take.
+- **OQ-8** Decided: D-4.
 
 ## 13. Implementation notes
 
