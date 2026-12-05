@@ -42,8 +42,10 @@ const setup = (input?: {
                 if (input?.claimError) throw input.claimError;
                 return claimed;
             }),
-            markDone: vi.fn(async () => true)
+            markDone: vi.fn(async () => true),
+            markIgnored: vi.fn(async () => true)
         } as unknown as InboundProcessorDeps['inbound'],
+        isEnabled: () => true,
         markAsRead: vi.fn(async () => {
             calls.push('markAsRead');
             if (input?.markReadError) throw input.markReadError;

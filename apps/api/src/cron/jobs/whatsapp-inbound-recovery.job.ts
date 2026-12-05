@@ -151,7 +151,7 @@ export async function recoverWhatsAppInbound(input: {
         const { outcome } = await deps.processInbound({ inboundId: row.id });
         if (outcome === 'done') counters.recovered += 1;
         else if (outcome === 'lost_claim') counters.lostClaims += 1;
-        else counters.errors += 1;
+        else if (outcome !== 'ignored') counters.errors += 1;
     }
 
     return counters;

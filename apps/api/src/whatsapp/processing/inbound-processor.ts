@@ -5,7 +5,13 @@
  * read, then dispatches it. Non-text, non-button messages get the `non_text`
  * copy. Everything else goes to the injected ports in order: `linking`
  * (T-029) and, when linking did not handle it, `conversation` (T-047: gate,
- * button resolution or the agent). Both are composed in `defaultDeps`.
+ * button resolution or the agent). Both are composed in `defaultDeps`, built
+ * once per process and shared by the webhook (T-025) and the recovery cron
+ * (T-026).
+ *
+ * Flag off (spec 6.5 step 1, AC-1): the row is marked `ignored` before it is
+ * claimed, nothing is marked read, nothing is sent. The webhook and the cron
+ * already stop earlier; this covers a row stored while the flag was on.
  *
  * Failure model: the processor NEVER throws. A lost claim does nothing. A
  * thrown port error is logged and the row is left `processing`: the lease
@@ -22,6 +28,7 @@ import {
     type WhatsappInboundMessageModel,
     whatsappInboundMessageModel
 } from '@repo/db';
+import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 import { createDefaultConversationPort } from '../agent/conversation-deps';
 import type { InboundDispatch } from '../channel/ingest';
@@ -57,7 +64,12 @@ export interface ConversationPort {
 
 /** Everything the processor depends on. */
 export interface InboundProcessorDeps {
-    readonly inbound: Pick<WhatsappInboundMessageModel, 'claimForProcessing' | 'markDone'>;
+    readonly inbound: Pick<
+        WhatsappInboundMessageModel,
+        'claimForProcessing' | 'markDone' | 'markIgnored'
+    >;
+    /** Whether the assistant is enabled (`HOSPEDA_WHATSAPP_ASSISTANT_ENABLED`), read per message. */
+    readonly isEnabled: () => boolean;
     /** Marks the inbound message as read on WhatsApp. Best effort. */
     readonly markAsRead: (input: { readonly wamid: string }) => Promise<void>;
     /** Sends a fixed-copy text reply to the sender. */
@@ -74,11 +86,11 @@ export interface InboundProcessorDeps {
 
 /** What happened to one inbound row. */
 export interface ProcessInboundResult {
-    readonly outcome: 'done' | 'lost_claim' | 'error';
+    readonly outcome: 'done' | 'ignored' | 'lost_claim' | 'error';
 }
 
-/** Real dependencies, resolved lazily so importing this module needs no DB. */
-const defaultDeps = (): InboundProcessorDeps => {
+/** Real dependencies, built on first use so importing this module needs no DB. */
+const buildDefaultDeps = (): InboundProcessorDeps => {
     const sendReply: InboundProcessorDeps['sendReply'] = async (input) => {
         const result = await sendWhatsAppMessage({
             userId: input.userId,
@@ -91,6 +103,8 @@ const defaultDeps = (): InboundProcessorDeps => {
     };
     return {
         inbound: whatsappInboundMessageModel,
+        // Read lazily: `env` is a live binding.
+        isEnabled: () => Boolean(env?.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED),
         markAsRead: async ({ wamid }) => {
             const client = createDefaultWhatsAppClient();
             if (!client) return;
@@ -101,6 +115,14 @@ const defaultDeps = (): InboundProcessorDeps => {
         linking: createLinkingPort({ sendReply }),
         conversation: createDefaultConversationPort({ sendReply })
     };
+};
+
+let cachedDefaultDeps: InboundProcessorDeps | undefined;
+
+/** The real dependencies, built once per process. */
+const defaultDeps = (): InboundProcessorDeps => {
+    cachedDefaultDeps ??= buildDefaultDeps();
+    return cachedDefaultDeps;
 };
 
 /** Text and button replies are processable; everything else is `non_text`. */
@@ -134,7 +156,7 @@ async function dispatchRow(input: {
  * Processes one inbound row. Never throws.
  *
  * @param input - The row id and optional injected dependencies.
- * @returns `done`, `lost_claim` (another worker owns it) or `error` (left for retry).
+ * @returns `done`, `ignored` (flag off), `lost_claim` (another worker owns it) or `error` (left for retry).
  */
 export async function processInbound(input: {
     readonly inboundId: string;
@@ -143,6 +165,10 @@ export async function processInbound(input: {
     const { inboundId } = input;
     try {
         const deps = input.deps ?? defaultDeps();
+        if (!deps.isEnabled()) {
+            await deps.inbound.markIgnored({ id: inboundId });
+            return { outcome: 'ignored' };
+        }
         const row = await deps.inbound.claimForProcessing({
             id: inboundId,
             leaseMs: INBOUND_LEASE_MS

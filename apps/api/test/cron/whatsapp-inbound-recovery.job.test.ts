@@ -264,6 +264,19 @@ describe('recoverWhatsAppInbound', () => {
         expect(result).toMatchObject({ recovered: 1, lostClaims: 1, errors: 1 });
     });
 
+    it('does not count an ignored row (flag turned off meanwhile) as an error', async () => {
+        // Arrange
+        const { deps } = setup([row({ id: 'in-1' })], {
+            process: async () => ({ outcome: 'ignored' })
+        });
+
+        // Act
+        const result = await recoverWhatsAppInbound({ now: NOW, deps });
+
+        // Assert
+        expect(result).toMatchObject({ recovered: 0, lostClaims: 0, errors: 0 });
+    });
+
     it('stops starting new rows once the run is aborted', async () => {
         // Arrange
         const controller = new AbortController();
