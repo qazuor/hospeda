@@ -19,7 +19,12 @@ import { getClock } from '../../../utils/clock';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 
-type RejectionAnswer = { readonly status: 403 | 404 | 409 | 422; readonly code: ServiceErrorCode };
+type RejectionAnswer = {
+    readonly status: 400 | 403 | 404 | 409 | 422;
+    readonly code: ServiceErrorCode;
+};
+/** HOS-2780 D-6: a chargeback outcome missing or sent for another reason is an invalid body. */
+const INVALID_BODY: RejectionAnswer = { status: 400, code: ServiceErrorCode.VALIDATION_ERROR };
 const CONFLICT: RejectionAnswer = { status: 409, code: ServiceErrorCode.ALREADY_EXISTS };
 const ROUTE_REJECTIONS: readonly string[] = LIFT_RECONCILIATION_MARK_REJECTIONS;
 const REJECTION_ANSWERS: Readonly<Record<LiftReconciliationMarkRejection, RejectionAnswer>> = {
@@ -29,7 +34,9 @@ const REJECTION_ANSWERS: Readonly<Record<LiftReconciliationMarkRejection, Reject
     MARK_VERSION_CONFLICT: CONFLICT,
     MARK_HAS_UNRESOLVED_PAYMENTS: CONFLICT,
     MARK_CLOSES_ONLY_BY_REFUND: CONFLICT,
-    MARK_PAYMENT_NOT_HUNG: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR }
+    MARK_PAYMENT_NOT_HUNG: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR },
+    CHARGEBACK_OUTCOME_REQUIRED: INVALID_BODY,
+    CHARGEBACK_OUTCOME_NOT_ALLOWED: INVALID_BODY
 };
 
 function isLiftRejection(reason: string | undefined): reason is LiftReconciliationMarkRejection {
@@ -46,7 +53,7 @@ export const adminLiftReconciliationMarkRoute = createAdminRoute({
     path: '/marks/{markId}/lift',
     summary: 'Lift one reconciliation mark (ACC:7, S15)',
     description:
-        'Administrative action 7: lifts one open reconciliation mark (S15) at the version the person read, resolving without refund only the hung payments the request names. Requires billing.liftReconciliationMark; evaluated on the owner of the mark row as subject.',
+        'Administrative action 7: lifts one open reconciliation mark (S15) at the version the person read, resolving without refund only the hung payments the request names. A CONTRACARGO mark requires chargebackOutcome (UPHELD or REVERSED); any other reason refuses it (400). Requires billing.liftReconciliationMark; evaluated on the owner of the mark row as subject.',
     tags: ['Billing reconciliation', 'Admin'],
     requiredPermissions: [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK],
     requestParams: ReconciliationMarkParamsSchema.shape,
@@ -71,7 +78,10 @@ export const adminLiftReconciliationMarkRoute = createAdminRoute({
                             source,
                             id: paymentId
                         })
-                    )
+                    ),
+                    ...(input.chargebackOutcome === undefined
+                        ? {}
+                        : { chargebackOutcome: input.chargebackOutcome })
                 },
                 { clock: getClock().clock }
             );
@@ -93,6 +103,9 @@ export const adminLiftReconciliationMarkRoute = createAdminRoute({
                     expectedVersion: input.expectedVersion,
                     version: result.version,
                     resolvedWithoutRefund,
+                    ...(result.chargebackOutcome
+                        ? { chargebackOutcome: result.chargebackOutcome }
+                        : {}),
                     ...(input.note ? { note: input.note } : {})
                 }
             });
@@ -102,7 +115,8 @@ export const adminLiftReconciliationMarkRoute = createAdminRoute({
                 liftedAt: result.liftedAt.toISOString(),
                 liftedBy: result.liftedBy,
                 version: result.version,
-                resolvedWithoutRefund
+                resolvedWithoutRefund,
+                chargebackOutcome: result.chargebackOutcome
             };
             return response;
         } catch (error) {

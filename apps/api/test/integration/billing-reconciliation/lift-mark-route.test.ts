@@ -33,10 +33,13 @@ let actorId: string;
 let subject: Awaited<ReturnType<typeof seedPaidSubscription>>;
 const markIds: string[] = [];
 
-async function markWithPayment(includePayment = true) {
+async function markWithPayment(
+    includePayment = true,
+    reason: 'DIVERGENCIA_DE_MONTO' | 'CONTRACARGO' = 'DIVERGENCIA_DE_MONTO'
+) {
     const opened = await openReconciliationMark({
         subject: { kind: 'SUBSCRIPTION', subscriptionId: subject.subscriptionId },
-        reason: 'DIVERGENCIA_DE_MONTO',
+        reason,
         actor: { type: 'admin', id: actorId },
         correlationId: crypto.randomUUID()
     });
@@ -97,7 +100,8 @@ describe('TEST:1697:10 AC:1697:1 AC:1697:2 action 7 lift route', () => {
             liftedAt: expect.any(String),
             liftedBy: actorId,
             version: mark.version + 1,
-            resolvedWithoutRefund: []
+            resolvedWithoutRefund: [],
+            chargebackOutcome: null
         });
         const [stored] = await getDb()
             .select()
@@ -260,5 +264,100 @@ describe('TEST:1697:10 AC:1697:1 AC:1697:2 action 7 lift route', () => {
                 })
             ).status
         ).toBe(200);
+    });
+
+    describe('HOS-2780 D-6 AC-13b the chargeback outcome', () => {
+        it('(j) refuses a CONTRACARGO lift without an outcome (400) and writes nothing', async () => {
+            // Arrange
+            const mark = await markWithPayment(false, 'CONTRACARGO');
+
+            // Act
+            const response = await post(mark.id, { expectedVersion: mark.version });
+
+            // Assert
+            expect(response.status).toBe(400);
+            expect(await response.json()).toMatchObject({
+                error: { code: 'VALIDATION_ERROR', reason: 'CHARGEBACK_OUTCOME_REQUIRED' }
+            });
+            const [stored] = await getDb()
+                .select()
+                .from(reconciliationMarks)
+                .where(eq(reconciliationMarks.id, mark.id));
+            expect(stored).toMatchObject({
+                liftedAt: null,
+                chargebackOutcome: null,
+                version: mark.version
+            });
+            expect(audit).not.toHaveBeenCalledWith(
+                expect.objectContaining({ auditEvent: AuditEventType.BILLING_MUTATION })
+            );
+        });
+
+        for (const outcome of ['UPHELD', 'REVERSED'] as const) {
+            it(`(k) lifts a CONTRACARGO mark as ${outcome}, stores and audits it`, async () => {
+                // Arrange
+                const mark = await markWithPayment(false, 'CONTRACARGO');
+
+                // Act
+                const response = await post(mark.id, {
+                    expectedVersion: mark.version,
+                    chargebackOutcome: outcome
+                });
+
+                // Assert
+                expect(response.status).toBe(200);
+                const parsed = ReconciliationMarkLiftResponseSchema.parse(
+                    (await response.json()).data
+                );
+                expect(parsed.chargebackOutcome).toBe(outcome);
+                const [stored] = await getDb()
+                    .select()
+                    .from(reconciliationMarks)
+                    .where(eq(reconciliationMarks.id, mark.id));
+                expect(stored?.liftedAt).not.toBeNull();
+                expect(stored?.chargebackOutcome).toBe(outcome);
+                expect(audit).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        metadata: expect.objectContaining({ chargebackOutcome: outcome })
+                    })
+                );
+            });
+        }
+
+        it('(l) refuses an outcome on a mark of another reason (400)', async () => {
+            // Arrange
+            const mark = await markWithPayment(false);
+
+            // Act
+            const response = await post(mark.id, {
+                expectedVersion: mark.version,
+                chargebackOutcome: 'UPHELD'
+            });
+
+            // Assert
+            expect(response.status).toBe(400);
+            expect(await response.json()).toMatchObject({
+                error: { code: 'VALIDATION_ERROR', reason: 'CHARGEBACK_OUTCOME_NOT_ALLOWED' }
+            });
+            const [stored] = await getDb()
+                .select()
+                .from(reconciliationMarks)
+                .where(eq(reconciliationMarks.id, mark.id));
+            expect(stored).toMatchObject({ liftedAt: null, chargebackOutcome: null });
+        });
+
+        it('(m) refuses an outcome outside the closed values (400)', async () => {
+            // Arrange
+            const mark = await markWithPayment(false, 'CONTRACARGO');
+
+            // Act
+            const response = await post(mark.id, {
+                expectedVersion: mark.version,
+                chargebackOutcome: 'WON'
+            });
+
+            // Assert
+            expect(response.status).toBe(400);
+        });
     });
 });
