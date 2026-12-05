@@ -190,11 +190,15 @@ describe('hub pages', () => {
 });
 
 describe('Inicio', () => {
-    it('AC-22: mounts the «Para atender» island above the rest of the dashboard', () => {
+    it('AC-22: mounts «Para atender» right under the identity header, above the rest', () => {
         const home = read('pages/[lang]/mi-cuenta/index.astro');
         expect(home).toContain('<PendingItemsBlock locale={locale} client:load />');
+        // Owner decision (visual review): avatar, name, email and «Editar perfil» come first.
+        expect(home.indexOf('<GeneralDashboardHeader')).toBeLessThan(
+            home.indexOf('<PendingItemsBlock')
+        );
         expect(home.indexOf('<PendingItemsBlock')).toBeLessThan(
-            home.indexOf('<GeneralDashboardHeader')
+            home.indexOf('<GeneralDashboardStats')
         );
         expect(home).toContain('<GeneralDashboardStats');
         expect(home).toContain('<DashboardLinksSection');
