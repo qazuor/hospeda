@@ -89,6 +89,12 @@
         "support": {
             "monthlyCalls": 0
         },
+        "whatsapp_assistant": {
+            "monthlyCalls": 0
+        },
+        "whatsapp_assistant_step": {
+            "monthlyCalls": 0
+        },
         "chat_answer_classifier": {
             "monthlyCalls": 12
         }
