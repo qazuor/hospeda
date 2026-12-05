@@ -15,12 +15,12 @@
     overflow-wrap: anywhere;
     font: var(--app-control);
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 1.5rem;
+    font-size: var(--app-stat-size);
     letter-spacing: 0.08em;
     color: var(--core-foreground);
     background: var(--core-muted, transparent);
     border: 1px solid var(--core-border, currentcolor);
-    border-radius: var(--radius-md, 8px);
+    border-radius: var(--radius-md);
     user-select: all;
 }
 

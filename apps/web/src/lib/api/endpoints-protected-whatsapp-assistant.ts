@@ -17,8 +17,6 @@ import type { ZodType } from 'zod';
 import { apiClient } from './client';
 import type { ApiError, ApiResult } from './types';
 
-const PATH = '/api/v1/protected/whatsapp-assistant';
-
 /**
  * Why a call failed, in the terms the panel acts on:
  *
@@ -101,7 +99,7 @@ export const whatsappAssistantApi = {
      */
     async createLinkCode(): Promise<WhatsAppAssistantResult<WhatsAppLinkCodeResponse>> {
         const result: ApiResult<unknown> = await apiClient.postProtected<unknown>({
-            path: `${PATH}/link-code`
+            path: '/api/v1/protected/whatsapp-assistant/link-code'
         });
         if (!result.ok) return toFailure({ error: result.error, notFoundKind: 'disabled' });
         return parseWith({
@@ -125,7 +123,7 @@ export const whatsappAssistantApi = {
         readonly cookieHeader?: string;
     }): Promise<WhatsAppAssistantResult<WhatsAppLinkStatusResponse>> {
         const result: ApiResult<unknown> = await apiClient.getProtected<unknown>({
-            path: `${PATH}/link`,
+            path: '/api/v1/protected/whatsapp-assistant/link',
             cookieHeader
         });
         if (!result.ok) return toFailure({ error: result.error, notFoundKind: 'disabled' });
@@ -144,7 +142,7 @@ export const whatsappAssistantApi = {
      */
     async unlink(): Promise<WhatsAppAssistantResult<undefined>> {
         const result: ApiResult<unknown> = await apiClient.delete<unknown>({
-            path: `${PATH}/link`
+            path: '/api/v1/protected/whatsapp-assistant/link'
         });
         if (!result.ok) return toFailure({ error: result.error, notFoundKind: 'not-linked' });
         return { ok: true, data: undefined };
