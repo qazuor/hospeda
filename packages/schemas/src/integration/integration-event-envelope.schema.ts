@@ -107,11 +107,12 @@ export const IntegrationEventSchema = IntegrationEventEnvelopeSchema.superRefine
     }
     const parsed = INTEGRATION_EVENT_DATA_SCHEMAS[event.type].safeParse(event.data);
     if (!parsed.success) {
+        // Re-raised with their own code (not as `custom`), so a quarantine reason built
+        // from paths and codes still says what was wrong without quoting values.
         for (const issue of parsed.error.issues) {
             ctx.addIssue({
-                code: 'custom',
-                path: ['data', ...issue.path.map((segment) => String(segment))],
-                message: issue.message
+                ...issue,
+                path: ['data', ...issue.path.map((segment) => String(segment))]
             });
         }
     }

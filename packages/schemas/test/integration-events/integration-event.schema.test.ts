@@ -210,7 +210,11 @@ describe('IntegrationEventSchema', () => {
             envelope(type, { data: { ...VALID_DATA[type], leaked: 'x' } })
         );
         expect(result.success).toBe(false);
-        expect(result.error?.issues.some((issue) => issue.path[0] === 'data')).toBe(true);
+        expect(
+            result.error?.issues.some(
+                (issue) => issue.path[0] === 'data' && issue.code === 'unrecognized_keys'
+            )
+        ).toBe(true);
     });
 
     it('rejects an undeclared envelope field', () => {
