@@ -114,6 +114,23 @@ describe('WhatsApp webhook POST signature gate', () => {
         expect(onSignedBody).not.toHaveBeenCalled();
     });
 
+    it('answers 200 and stores nothing with the flag off and no app secret, so Meta does not retry (AC-1)', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        mockEnv.HOSPEDA_WHATSAPP_APP_SECRET = undefined;
+        const { app, onSignedBody } = setup();
+        const res = await post(app, { 'x-hub-signature-256': sign(BODY) });
+        expect(res.status).toBe(200);
+        expect(onSignedBody).not.toHaveBeenCalled();
+    });
+
+    it('still verifies the signature with the flag off when the app secret is set', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        const { app, onSignedBody } = setup();
+        const res = await post(app, { 'x-hub-signature-256': sign(BODY, 'other-secret') });
+        expect(res.status).toBe(401);
+        expect(onSignedBody).not.toHaveBeenCalled();
+    });
+
     it('answers 401 and stores nothing for a bad signature (AC-2)', async () => {
         const { app, onSignedBody } = setup();
         const res = await post(app, { 'x-hub-signature-256': sign(BODY, 'other-secret') });

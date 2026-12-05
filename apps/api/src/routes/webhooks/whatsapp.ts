@@ -11,8 +11,9 @@
  *
  * POST reads the RAW body with `c.req.text()` before anything parses it, then
  * verifies `X-Hub-Signature-256` over those exact bytes. App secret unset
- * answers 500, a bad or missing signature answers 401, and in both cases
- * nothing reaches the ingestion seam, so nothing is stored (AC-2).
+ * answers 500 (but 200 with the assistant flag off, AC-1: nothing is processed
+ * and Meta must not retry), a bad or missing signature answers 401, and in
+ * every case nothing reaches the ingestion seam, so nothing is stored (AC-2).
  *
  * Ingestion: {@link CreateWhatsAppWebhookRoutesInput.onSignedBody} receives the
  * verified raw body. The mounted instance uses `createWhatsAppSignedBodyHandler`
@@ -81,6 +82,11 @@ export function createWhatsAppWebhookRoutes(input: CreateWhatsAppWebhookRoutesIn
     router.post('/', async (c) => {
         const appSecret = env?.HOSPEDA_WHATSAPP_APP_SECRET;
         if (!appSecret) {
+            // Flag off (AC-1): nothing is processed anyway, and an error here
+            // would only make Meta retry a delivery nobody wants.
+            if (!env?.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED) {
+                return c.json({ received: true }, 200);
+            }
             apiLogger.error({ message: 'WhatsApp app secret is not configured' });
             return c.json({ received: false }, 500);
         }
