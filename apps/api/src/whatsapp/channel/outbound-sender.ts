@@ -108,7 +108,7 @@ const defaultSleep = (ms: number): Promise<void> =>
     new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Builds the real client from env, or `null` when any credential is missing. */
-const defaultClient = (): WhatsAppClient | null => {
+export const createDefaultWhatsAppClient = (): WhatsAppClient | null => {
     const accessToken = env?.HOSPEDA_WHATSAPP_ACCESS_TOKEN;
     const phoneNumberId = env?.HOSPEDA_WHATSAPP_PHONE_NUMBER_ID;
     const graphVersion = env?.HOSPEDA_WHATSAPP_GRAPH_API_VERSION;
@@ -120,7 +120,7 @@ const defaultClient = (): WhatsAppClient | null => {
 const defaultDeps = (): OutboundSenderDeps => ({
     outbound: whatsappOutboundMessageModel,
     inbound: whatsappInboundMessageModel,
-    client: defaultClient,
+    client: createDefaultWhatsAppClient,
     sleep: defaultSleep,
     now: () => new Date()
 });

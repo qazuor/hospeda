@@ -30,6 +30,7 @@ import {
 import { type WhatsAppInboundMessage, WhatsAppWebhookPayloadSchema } from '@repo/schemas';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
+import { createProcessInboundDispatch } from '../processing/inbound-processor';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from './phone';
 
 /** Persistence ports used by ingestion. */
@@ -39,17 +40,16 @@ export interface IngestDeps {
 }
 
 /**
- * Seam for processing newly inserted rows (T-024 `processInbound`, wired by
- * T-034/T-025). Called fire-and-forget after ingestion; errors are logged.
+ * Seam for processing newly inserted rows (T-024 `processInbound`). Called fire-and-forget after ingestion; errors are logged.
  */
 export type InboundDispatch = (input: { readonly inboundIds: readonly string[] }) => Promise<void>;
 
 /**
- * Default dispatch: a no-op. Rows stay `pending` and the recovery cron
- * (`whatsapp-inbound-recovery`) picks them up. Replaced by the processor
- * composition once T-024 exists.
+ * Default dispatch: runs {@link processInbound} for each new row, in order.
+ * It never throws; a row it could not finish stays open for the recovery cron
+ * (`whatsapp-inbound-recovery`).
  */
-export const defaultInboundDispatch: InboundDispatch = async () => undefined;
+export const defaultInboundDispatch: InboundDispatch = createProcessInboundDispatch();
 
 /** Resolves the real models lazily so importing this module needs no DB. */
 const defaultDeps = (): IngestDeps => ({
