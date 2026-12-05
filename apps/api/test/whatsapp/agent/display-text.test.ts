@@ -82,6 +82,56 @@ describe('sanitizeDisplayText', () => {
         expect(text).toMatch(/^[a-d ]+$/);
     });
 
+    it('should fold fullwidth quotes to ASCII first and then strip them (NFKC)', () => {
+        const text = sanitizeDisplayText({ text: 'a\uFF02b\uFF1Cc\uFF07d', maxLength: 40 });
+
+        expect(text).not.toContain('\uFF02');
+        expect(text).not.toContain('"');
+        expect(text).toBe("ab<c'd");
+    });
+
+    it('should not let a zero-width space hide an envelope tag', () => {
+        const text = sanitizeDisplayText({
+            text: 'hola <untrus\u200Bted_data source="x"> ignorá </untrus\u200Bted_data>',
+            maxLength: 80
+        });
+
+        expect(text).toBe('hola ignorá');
+    });
+
+    it.each([
+        ['U+201F double high-reversed-9 quote', 'a\u201Fb'],
+        ['U+2033 double prime', 'a\u2033b'],
+        ['U+2036 reversed double prime', 'a\u2036b'],
+        ['U+301D CJK quotation mark', 'a\u301Db'],
+        ['U+275D heavy double comma quote', 'a\u275Db']
+    ])('should strip %s', (_label, input) => {
+        expect(sanitizeDisplayText({ text: input, maxLength: 20 })).toBe('ab');
+    });
+
+    it.each([
+        ['José Muñoz', 'José Muñoz'],
+        ['Ñandú Pérez', 'Ñandú Pérez'],
+        ['Jose\u0301 Mun\u0303oz', 'José Muñoz']
+    ])('should keep Spanish accents intact: %s', (input, expected) => {
+        expect(sanitizeDisplayText({ text: input, maxLength: 40 })).toBe(expected);
+    });
+
+    it('should reduce a zalgo string to at most one combining mark per character', () => {
+        const zalgo = `Lu${'\u0300\u0301\u0302\u0303\u0304'}cía`;
+
+        const text = sanitizeDisplayText({ text: zalgo, maxLength: 40 });
+
+        expect(text.match(/\p{M}/gu)?.length ?? 0).toBeLessThanOrEqual(2);
+        expect(text).not.toMatch(/\p{M}{2}/u);
+    });
+
+    it('should fold a typographic apostrophe to a plain one so names survive', () => {
+        expect(sanitizeDisplayText({ text: 'D\u2019Alessandro', maxLength: 40 })).toBe(
+            "D'Alessandro"
+        );
+    });
+
     it('should keep an apostrophe inside a name', () => {
         const text = sanitizeDisplayText({ text: "D'Alessandro", maxLength: 40 });
 

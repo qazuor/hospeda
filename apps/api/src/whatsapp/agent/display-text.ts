@@ -43,13 +43,21 @@ const LINE_BREAK_PATTERN = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
  * Invisible characters: bidi overrides and isolates, zero-width spaces and
  * joiners, the BOM (all `Cf`), and the blank fillers that render as nothing.
  */
-const INVISIBLE_PATTERN = /[\p{Cf}ᅟᅠㅤﾠ⠀]/gu;
+const INVISIBLE_PATTERN = /[\p{Cf}\u115F\u1160\u3164\uFFA0\u2800]/gu;
+
+/** Typographic apostrophes, folded to a plain one before the quotes are stripped. */
+const TYPOGRAPHIC_APOSTROPHE_PATTERN = /[\u2018\u2019\u02BC]/g;
 
 /**
- * Characters that can close a quoted value or imitate the frame: double-quote
- * lookalikes, guillemets, backticks and the WhatsApp formatting markers.
+ * Characters that can close a quoted value or imitate the frame: every Unicode
+ * quotation mark except the plain apostrophe (kept for names like O'Brien),
+ * the primes U+2033 to U+2037, backticks and the WhatsApp formatting markers.
  */
-const FRAME_LOOKALIKE_PATTERN = /["“”„‟«»‹›`*_~]/g;
+const FRAME_LOOKALIKE_PATTERN =
+    /(?!')[\p{Quotation_Mark}\u2032-\u2037\u2057\u275B-\u275E\u276E\u276F\u2E42`*_~]/gu;
+
+/** A combining mark followed by more of them: only the first is kept. */
+const EXTRA_COMBINING_MARKS_PATTERN = /(\p{M})\p{M}+/gu;
 
 /** Caps a text at `maxLength` characters (code points), with an ellipsis. */
 function capText({ text, maxLength }: { readonly text: string; readonly maxLength: number }) {
@@ -65,7 +73,8 @@ function capText({ text, maxLength }: { readonly text: string; readonly maxLengt
  * Turns third-party text into one short, plain line that is safe to show inside
  * a preview frame: unwraps the untrusted-data envelope, removes bidi and
  * zero-width characters, turns every line break into a space, collapses
- * whitespace, strips quote and formatting lookalikes and caps the length.
+ * whitespace, strips quote and formatting lookalikes, limits combining marks
+ * and caps the length. The text is NFKC-normalized first.
  *
  * @param input - The text (`null` and `undefined` give `''`) and the length cap in characters.
  * @returns The sanitized line, `''` when nothing visible is left.
@@ -81,11 +90,18 @@ export function sanitizeDisplayText(input: {
     readonly maxLength: number;
 }): string {
     if (!input.text) return '';
+    // NFKC first: fullwidth and compatibility forms become their ASCII twins
+    // and accents compose, so the patterns below see what the owner will see.
+    // Invisible characters go BEFORE the envelope match, or a zero-width space
+    // inside the tag would hide it.
     const cleaned = input.text
-        .replace(ENVELOPE_TAG_PATTERN, ' ')
+        .normalize('NFKC')
         .replace(LINE_BREAK_PATTERN, ' ')
         .replace(INVISIBLE_PATTERN, '')
+        .replace(ENVELOPE_TAG_PATTERN, ' ')
+        .replace(TYPOGRAPHIC_APOSTROPHE_PATTERN, "'")
         .replace(FRAME_LOOKALIKE_PATTERN, '')
+        .replace(EXTRA_COMBINING_MARKS_PATTERN, '$1')
         .replace(/\s+/g, ' ')
         .trim();
     return capText({ text: cleaned, maxLength: input.maxLength });
