@@ -375,11 +375,12 @@ describe('payments without a covered period (addendum, owner decision 2026-12-05
 describe('SubscriptionPlanChangedDataSchema', () => {
     const data = VALID_DATA['subscription.plan_changed'];
 
-    it('accepts upgrade, downgrade and cycle_change (v1 addendum) and nothing else', () => {
+    it('accepts upgrade, downgrade, cycle_change and plan_migration (v1 addendum) and nothing else', () => {
         expect(INTEGRATION_PLAN_CHANGE_DIRECTIONS).toEqual([
             'upgrade',
             'downgrade',
-            'cycle_change'
+            'cycle_change',
+            'plan_migration'
         ]);
         for (const direction of INTEGRATION_PLAN_CHANGE_DIRECTIONS) {
             expect(

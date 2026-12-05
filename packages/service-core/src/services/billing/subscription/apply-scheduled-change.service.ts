@@ -11,7 +11,10 @@ import {
     subscriptions
 } from '@repo/db';
 import { z } from 'zod';
-import { SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD } from '../reconciliation/sweep/comparisons/applied-change-anchor.js';
+import {
+    SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD,
+    SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD
+} from '../reconciliation/sweep/comparisons/applied-change-anchor.js';
 import type { ScheduledChangeApplier } from './subscription-billing-ports.js';
 
 const inputSchema = z.strictObject({
@@ -142,6 +145,13 @@ export async function applyScheduledChangeInTx(input: {
             {
                 field: SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD,
                 new: queued.effectiveAt.toISOString()
+            },
+            // HOS-2780 D-15: the plan migration participant that queued this change, or
+            // null for a change the subscriber requested. Read from the queue row above,
+            // before its delete; the integration translator reads it as `plan_migration`.
+            {
+                field: SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD,
+                new: queued.planMigrationSubscriptionId ?? null
             }
         ],
         tx

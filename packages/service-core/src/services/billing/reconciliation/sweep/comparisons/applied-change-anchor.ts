@@ -9,6 +9,21 @@ export interface SubscriptionAnchor {
 /** Field the S38 event uses to record the instant the applied change took effect (HOS-2345). */
 export const SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD = 'effective_at';
 
+/**
+ * Field the S38 event uses to record the `plan_migration_subscription` that queued the
+ * applied change, or null for a subscriber-requested change (HOS-2780 D-15). Events
+ * written before it lack the field: they read as null.
+ */
+export const SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD = 'plan_migration_subscription_id';
+
+/** One applied S38 change, as {@link readAppliedChange} reads it from its event. */
+export interface AppliedScheduledChange {
+    /** The instant the new pair governs charges from (see `boundaryOf`). */
+    readonly effectiveAt: Date;
+    /** The plan migration participant that queued it; null for a subscriber's change. */
+    readonly planMigrationSubscriptionId: string | null;
+}
+
 interface EventChange {
     readonly field: string;
     readonly old?: unknown;
@@ -71,24 +86,27 @@ export async function readAnchorInForceAt(input: {
 }
 
 /**
- * HOS-2780 (`subscription.plan_changed` from S38): the boundary of the latest applied
- * change that moved the subscription onto `planVersionId` / `billingOptionId`, read
- * from the same `subscription.scheduled_change_applied` events as
- * {@link readAnchorInForceAt}. The queued `effective_at` the event records, or the
- * instant S38 applied it for events written before HOS-2345.
+ * HOS-2780 (`subscription.plan_changed` from S38): the latest applied change that moved
+ * the subscription onto `planVersionId` / `billingOptionId`, read from the same
+ * `subscription.scheduled_change_applied` events as {@link readAnchorInForceAt}.
+ *
+ * - `effectiveAt`: the queued `effective_at` the event records, or the instant S38
+ *   applied it for events written before HOS-2345.
+ * - `planMigrationSubscriptionId`: the plan migration participant the event records
+ *   (D-15), null for a subscriber's change and for events written before D-15.
  *
  * @param input.subscriptionId - The subscription S38 changed
  * @param input.planVersionId - The pair's new plan version
  * @param input.billingOptionId - The pair's new billing option
  * @param input.executor - The caller's transaction
- * @returns The boundary, or `null` when no applied change has that new pair
+ * @returns The applied change, or `null` when no applied change has that new pair
  */
-export async function readAppliedChangeBoundary(input: {
+export async function readAppliedChange(input: {
     readonly subscriptionId: string;
     readonly planVersionId: string;
     readonly billingOptionId: string;
     readonly executor: DrizzleClient;
-}): Promise<Date | null> {
+}): Promise<AppliedScheduledChange | null> {
     const events = await input.executor
         .select({ occurredAt: domainEvent.occurredAt, changes: domainEvent.changes })
         .from(domainEvent)
@@ -106,5 +124,13 @@ export async function readAppliedChangeBoundary(input: {
             stringChange(event.changes, 'billing_option_id', 'new') === input.billingOptionId
     );
     const latest = matching.at(-1);
-    return latest ? boundaryOf(latest) : null;
+    if (!latest) return null;
+    return {
+        effectiveAt: boundaryOf(latest),
+        planMigrationSubscriptionId: stringChange(
+            latest.changes,
+            SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD,
+            'new'
+        )
+    };
 }

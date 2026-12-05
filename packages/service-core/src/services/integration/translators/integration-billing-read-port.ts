@@ -21,8 +21,9 @@ import {
 } from '@repo/db';
 import { readAddonFactSnapshot } from '../../billing/addon/addon-fact-emit';
 import {
+    type AppliedScheduledChange,
     readAnchorInForceAt,
-    readAppliedChangeBoundary
+    readAppliedChange
 } from '../../billing/reconciliation/sweep/comparisons/applied-change-anchor';
 import { type IntegrationChain, resolveSubscriptionChain } from './billing-values';
 import {
@@ -48,6 +49,9 @@ export interface IntegrationSubscriptionAnchor {
     readonly planVersionId: string;
     readonly billingOptionId: string;
 }
+
+/** One applied S38 change: its `effective_at` and its plan migration participant (D-15). */
+export type IntegrationAppliedChange = AppliedScheduledChange;
 
 /** A billing option with its plan, as a `PlanRef` is built from it. */
 export interface IntegrationPlanOption {
@@ -199,12 +203,17 @@ export interface IntegrationBillingReadPort {
     readonly readMarkOpenedPayment: (input: {
         readonly markId: string;
     }) => Promise<IntegrationPaymentRef | null>;
-    /** When an S38 change onto this pair took effect (its recorded `effective_at`). */
-    readonly readAppliedChangeEffectiveAt: (input: {
+    /**
+     * The latest S38 change onto this pair: when it took effect (its recorded
+     * `effective_at`) and the plan migration participant that queued it, null for a
+     * subscriber's change or an event written before D-15. Null when no S38 event
+     * moved the subscription onto the pair.
+     */
+    readonly readAppliedChange: (input: {
         readonly subscriptionId: string;
         readonly planVersionId: string;
         readonly billingOptionId: string;
-    }) => Promise<Date | null>;
+    }) => Promise<IntegrationAppliedChange | null>;
     /** The direction of a plan change, by the verticals' own verdict (`changeDirection`). */
     readonly readChangeDirection: (input: {
         readonly fromPlanVersionId: string;
@@ -217,7 +226,8 @@ export interface IntegrationBillingDeps {
     /**
      * The verticals' `changeDirection` (`createPlanCatalogInverse`). Required to
      * translate a plan change: without it such a fact fails and waits for a requeue.
-     * A cycle-only change of the same plan (`cycle_change`) never consults it.
+     * A cycle-only change of the same plan (`cycle_change`) and a change applied by a
+     * plan migration (`plan_migration`, D-15) never consult it.
      */
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
     /**
@@ -419,8 +429,7 @@ export function createIntegrationBillingReadPort(input: {
             const paymentId = await readMarkOpenedEventPaymentId({ tx, markId });
             return paymentId ? { paymentId, manualPaymentId: null } : null;
         },
-        readAppliedChangeEffectiveAt: (args) =>
-            readAppliedChangeBoundary({ ...args, executor: tx }),
+        readAppliedChange: (args) => readAppliedChange({ ...args, executor: tx }),
         readChangeDirection: async ({ fromPlanVersionId, toPlanVersionId }) => {
             if (!deps?.changeDirection) {
                 throw Object.assign(new Error('changeDirection is not wired into the relay'), {

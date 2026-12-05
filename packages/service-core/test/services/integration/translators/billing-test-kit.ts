@@ -43,6 +43,11 @@ export interface FakeBillingWorld {
     readonly markOpenedPayments?: Readonly<Record<string, IntegrationPaymentRef>>;
     /** Recorded S38 `effective_at` per subscription. */
     readonly appliedEffectiveAt?: Readonly<Record<string, Date>>;
+    /**
+     * Recorded S38 `plan_migration_subscription_id` per subscription (D-15); absent →
+     * null, as for a subscriber's change or an event written before D-15.
+     */
+    readonly appliedMigrationIds?: Readonly<Record<string, string>>;
     /** Direction per `<fromPlanVersionId>><toPlanVersionId>`. */
     readonly directions?: Readonly<Record<string, 'upgrade' | 'downgrade'>>;
 }
@@ -106,8 +111,16 @@ export function fakeBillingReadPort(
             calls.push(`readMarkOpenedPayment:${markId}`);
             return world.markOpenedPayments?.[markId] ?? null;
         },
-        readAppliedChangeEffectiveAt: async ({ subscriptionId }) =>
-            world.appliedEffectiveAt?.[subscriptionId] ?? null,
+        readAppliedChange: async ({ subscriptionId }) => {
+            const effectiveAt = world.appliedEffectiveAt?.[subscriptionId];
+            return effectiveAt
+                ? {
+                      effectiveAt,
+                      planMigrationSubscriptionId:
+                          world.appliedMigrationIds?.[subscriptionId] ?? null
+                  }
+                : null;
+        },
         readChangeDirection: async ({ fromPlanVersionId, toPlanVersionId }) => {
             const direction = world.directions?.[`${fromPlanVersionId}>${toPlanVersionId}`];
             if (!direction)

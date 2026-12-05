@@ -65,6 +65,10 @@ import {
  *   Since HOS-2345 `changes` also carries `{ field: 'effective_at', new }`, the
  *   queued instant the new pair governs charges from; the reconciliation sweep
  *   reads the old pair to price charges made before it.
+ *   Since HOS-2780 D-15 it also carries `{ field: 'plan_migration_subscription_id',
+ *   new }`: the plan migration participant that queued the change, null for a
+ *   subscriber's change (events written before lack the field); the integration
+ *   translator reads it as `direction: 'plan_migration'`.
  * - `subscription.provider_cancelled_after_rejection`: the `B/03` §10.1 mirror
  *   moved a `GRACE_PERIOD` row to `CANCELLED` because the provider cancelled
  *   its preapproval after a rejected charge (mirror pair `CANCELLED_ON_GRACE`).

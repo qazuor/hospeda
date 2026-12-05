@@ -123,7 +123,9 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 scheduled change a
                 old: seeded.predecessorBillingOptionId,
                 new: seeded.targetBillingOptionId
             },
-            { field: 'effective_at', new: dueAt.toISOString() }
+            { field: 'effective_at', new: dueAt.toISOString() },
+            // HOS-2780 D-15: a subscriber's change records no plan migration.
+            { field: 'plan_migration_subscription_id', new: null }
         ]);
     });
 
@@ -326,6 +328,14 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 scheduled change a
             })
         );
         expect(result).toMatchObject({ outcome: 'APPLIED', motive: reason });
+        // HOS-2780 D-15: the event records the participant, read before the queue delete.
+        const audit = await eventFor(seeded.predecessor.id);
+        expect(audit).toHaveLength(1);
+        expect(audit[0]?.changes).toContainEqual({
+            field: 'plan_migration_subscription_id',
+            new: participant.id
+        });
+        expect(await scheduledChangesOf(seeded.predecessor.id)).toHaveLength(0);
         const [stillPending] = await getServiceTestDb()
             .select({ status: planMigrationSubscriptions.status })
             .from(planMigrationSubscriptions)
