@@ -43,8 +43,9 @@ event types and their `data`) is the owner's document **"Spec 113 — Contrato
 de integración Hospeda → CRM (v1)"**, reproduced in `docs/contract-v1.md` of
 this folder. This spec does not restate it; it says how Hospeda fulfils it.
 The wire contract is unchanged except one additive event type (D-6), one
-additive `direction` value of `subscription.plan_changed` (D-11), and four
-nullable payment fields for payments without a covered period (D-12).
+additive `direction` value of `subscription.plan_changed` (D-11), four
+nullable payment fields for payments without a covered period (D-12), and
+one chargeback event per charged-back payment instead of per mark (D-13).
 Internally, `seq` is assigned after commit, not at insert (7.2).
 
 ## 2. Owner decisions
@@ -61,6 +62,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-8 | 2026-12-05 | No coupling with HOS-2686. `integration_client` with `scopes` is the auth HOS-2686 can reuse (e.g. a future `email-templates:read` scope) if it picks "Hospeda as source"; no template scope is added now (YAGNI). |
 | D-11 | 2026-12-05 | `subscription.plan_changed.data.direction` becomes `'upgrade' \| 'downgrade' \| 'cycle_change'` (additive, `version` stays 1). `cycle_change` = same plan (`from.planId === to.planId`), different cycle (`cycleMonths`), decided by the translator before `changeDirection`. When the plan changes, `direction` stays the verticals' `changeDirection` verdict (section 7.4, contract addendum). |
 | D-12 | 2026-12-05 | A refund or `CONTRACARGO` chargeback of a payment that never had a covered period is **emitted**, not left failed: `payment.refunded` (both kinds) and `payment.chargeback_reversed` carry `creditId`, `subscriptionId`, `chainId` and `sequence` = `null` only when the thing they name does not exist (`subscriptionId` is kept whenever a subscription exists). `subject.userId` is always set. The CRM already accepts null for the four fields (CRM PR #415). Sections 7.4 and 7.13, contract addendum. |
+| D-13 | 2026-12-05 | **One chargeback event per charged-back payment.** A second chargeback accumulated on an open `CONTRACARGO` mark emits its own `payment.refunded` (`kind: 'chargeback'`), and a `REVERSED` lift emits one `payment.chargeback_reversed` per payment of the mark. Source: `reconciliation_mark_payment` INSERT (captured from PR 3); the mark INSERT emits only for the one-time addon path, which hangs no payment. Keys become per (mark, payment) (sections 7.3, 7.13, 8.2, contract addendum). |
 | D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
 | D-10 | 2026-12-05 | Each table's capture trigger is attached in the PR that ships its translator; PR 1 attaches none. Raw facts never wait for a missing translator (spec 7.12). Intermediate changes between PR deploys are not captured; the PR 5 backfill builds the initial state. |
 
@@ -272,7 +274,8 @@ table is attached are not captured; the PR 5 backfill builds the initial state.
 | `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
 | `covered_period` | INSERT; `released_at` | `payment.credited`, `payment.released` |
 | `refund` | `status` | `payment.refunded` (`kind: 'refund'`) |
-| `reconciliation_mark` | INSERT; `chargeback_outcome` | `payment.refunded` (`kind: 'chargeback'`) on INSERT with reason `CONTRACARGO`; `payment.chargeback_reversed` when `chargeback_outcome` becomes `REVERSED` (D-6, 7.13) |
+| `reconciliation_mark` | INSERT; `chargeback_outcome` | `payment.refunded` (`kind: 'chargeback'`) on INSERT of a `CONTRACARGO` mark on a one-time addon instance only (its payment is not hung, 7.13); one `payment.chargeback_reversed` per payment of the mark when `chargeback_outcome` becomes `REVERSED` (D-6, D-13, 7.13) |
+| `reconciliation_mark_payment` | INSERT | `payment.refunded` (`kind: 'chargeback'`) when its mark is `CONTRACARGO`: one per charged-back payment, including a second chargeback accumulated on an open mark (D-13, 7.13) |
 | `billing_option` | `amount`; INSERT | `catalog.changed` (`price_set`), and the price-history read in 7.4 |
 | `plan_version` | `sellable`, `current` | `catalog.changed` (`plan_published` / `plan_retired`) |
 | `addon_product` | INSERT; `retired_at` | `catalog.changed` (`addon_published` / `addon_retired`) |
@@ -552,11 +555,28 @@ reversed it in our favour" from "handled, the chargeback stands".
 - The admin lift dialog shows a required choice for `CONTRACARGO` marks:
   "Contracargo firme" / "Revertido a favor de Hospeda".
 - Events:
-  - mark INSERT with `CONTRACARGO` → `payment.refunded` with `kind:
-    'chargeback'`, `amountMinor` = payment amount, `partial: false`,
-    `refundId: null`, `executedAt` = `placed_at`. The payment comes from
-    `reconciliation_mark_payment`.
-  - `chargeback_outcome` → `REVERSED` → `payment.chargeback_reversed`:
+  - **One event per charged-back payment (D-13).** A second chargeback of
+    another payment of the same subject while the `CONTRACARGO` mark is open
+    does not open a mark: `openReconciliationMark` ACCUMULATES it (bumps the
+    mark's `version`, hangs one more `reconciliation_mark_payment` row). So the
+    event source is the hung row, not the mark:
+    - `reconciliation_mark_payment` INSERT on a `CONTRACARGO` mark →
+      `payment.refunded` with `kind: 'chargeback'` for that row's payment,
+      `amountMinor` = payment amount, `partial: false`, `refundId: null`,
+      `executedAt` = `occurredAt` = the row's `hung_at` (when that chargeback
+      was recorded; the first row is hung in the mark's opening transaction).
+    - mark INSERT with `CONTRACARGO` → nothing for hung payments, so the first
+      payment is emitted once. The one exception is the one-time addon path
+      (`markAddonPaymentChargeback`, HOS-2391), which hangs no payment: that
+      mark's INSERT emits `payment.refunded` for the payment its opening event
+      names, at `placed_at`, unless that payment is also hung (then the hung
+      row emits it). Both paths build the draft in one function
+      (`translators/chargeback-drafts.ts`), so a (mark, payment) pair has one
+      payload and one key.
+  - `chargeback_outcome` → `REVERSED` → one `payment.chargeback_reversed` per
+    payment of the mark (every hung row, plus the opening event's payment of
+    an addon mark), all at `lifted_at`. A lifted mark takes no more payments,
+    so the set is final when the event is built:
     `{ creditId|null; markId; paymentId|null; manualPaymentId|null;
     subscriptionId|null; chainId|null; sequence|null; amountMinor;
     reversedAt; currency: 'ARS' }` (nullable fields: D-12). `creditId` is placed first, mirroring `payment.refunded`.
@@ -587,12 +607,13 @@ reversed it in our favour" from "handled, the chargeback stands".
     until the owner decides (open question, section 12).
   - The amount of an uncredited manual payment is the billing option of its
     own `period_start` (AC-10).
-  - The chargeback's payment is the one hung on the mark
+  - The chargeback's payments are the ones hung on the mark
     (`reconciliation_mark_payment`). The one-time addon path
     (`markAddonPaymentChargeback`, HOS-2391) hangs none: the payment id
     travels only in the `reconciliation.mark_opened` event written in the
-    INSERT's transaction, so the read port takes it from there. A mark with
-    neither fails as `CHARGEBACK_WITHOUT_PAYMENT`.
+    INSERT's transaction, so the read port takes it from there. An addon
+    mark with neither fails as `CHARGEBACK_WITHOUT_PAYMENT`; so does a
+    reversal of a mark with no payment at all.
 - **Contract change.** `payment.chargeback_reversed` is a new event type
   (additive, version 1). It must be added to the owner's contract document
   first. `docs/contract-v1.md` carries it as a proposed addendum until then.
@@ -664,10 +685,16 @@ stays idempotent. Consumers deduplicate by `id`, never by `naturalKey` (contract
 | subscription.plan_changed | `subscription.plan_changed:<toSubscriptionId>:<toPlanVersionId>:<effectiveAt>` |
 | payment.credited | `payment.credited:<covered_period.id>` |
 | payment.released | `payment.released:<covered_period.id>` |
-| payment.refunded | `payment.refunded:<refundId>` / `payment.refunded:chargeback:<markId>` |
-| payment.chargeback_reversed | `payment.chargeback_reversed:<markId>` |
+| payment.refunded | `payment.refunded:<refundId>` / `payment.refunded:chargeback:<markId>:<payment>` |
+| payment.chargeback_reversed | `payment.chargeback_reversed:<markId>:<payment>` |
 | account.closed | `account.closed:<userId>` |
 | catalog.changed | `catalog.changed:<reason>:<entityId>:<txid>:<factId>` |
+
+`<payment>` names the charged-back payment by source: `payment:<payment.id>`
+for a provider payment, `manual_payment:<manual_payment.id>` for a manual
+one (D-13). One mark can carry several payments, so the key is per (mark,
+payment). Nothing had been emitted to production when the per-mark key was
+replaced, so no stored key changes meaning.
 
 A repeated MercadoPago webhook cannot produce two `payment.credited`: the
 second attempt hits the open-period unique index on `covered_period` and
@@ -773,9 +800,11 @@ Translators (unit tests with a fake `read`, one per transition)
   `payment.credited`.
 - **AC-13a** Partner subscriptions and payments emit normally; partners emit
   no `trial.*`.
-- **AC-13b** Opening a `CONTRACARGO` mark emits `payment.refunded` (`kind:
-  'chargeback'`). Lifting it requires an outcome: `UPHELD` emits nothing more
-  and `REVERSED` emits `payment.chargeback_reversed`. Lifting it without an
+- **AC-13b** Every payment charged back on a `CONTRACARGO` mark emits one
+  `payment.refunded` (`kind: 'chargeback'`), including a second chargeback
+  accumulated on the open mark, and never two for the same payment (D-13).
+  Lifting it requires an outcome: `UPHELD` emits nothing more and `REVERSED`
+  emits one `payment.chargeback_reversed` per payment of the mark. Lifting it without an
   outcome is rejected (service and admin UI). Lifting a mark with any other
   reason does not ask for an outcome.
 

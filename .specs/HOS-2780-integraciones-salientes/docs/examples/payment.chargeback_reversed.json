@@ -6,7 +6,7 @@
     "occurredAt": "2027-03-02T09:30:12.640Z",
     "emittedAt": "2027-03-02T09:31:01.114Z",
     "historical": false,
-    "naturalKey": "payment.chargeback_reversed:8192a3b4-c5d6-4be2-9d6e-7f8091a2b3c4",
+    "naturalKey": "payment.chargeback_reversed:8192a3b4-c5d6-4be2-9d6e-7f8091a2b3c4:payment:6f708192-a3b4-4fc0-9b4c-5d6e7f8091a2",
     "subject": {
         "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
         "vertical": "accommodation"
