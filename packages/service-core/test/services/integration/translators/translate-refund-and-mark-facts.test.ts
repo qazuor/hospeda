@@ -22,7 +22,7 @@ import {
     SUBJECT,
     SUBSCRIPTION_ID
 } from './billing-test-kit';
-import { CAPTURED_AT, expectContractValid, fact, fakeReadPort } from './translator-test-kit';
+import { expectContractValid, fact, fakeReadPort } from './translator-test-kit';
 
 const REFUND_ID = 'f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b';
 const MARK_ID = 'e2d3c4b5-a6f7-4a8b-9c0d-1e2f3a4b5c6d';
@@ -108,7 +108,7 @@ describe('translateRefundFact', () => {
         expect(drafts).toHaveLength(1);
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'payment.refunded',
-            occurredAt: CAPTURED_AT,
+            occurredAt: EXECUTED_AT,
             subject: SUBJECT,
             naturalKey: `payment.refunded:${REFUND_ID}`,
             data: {

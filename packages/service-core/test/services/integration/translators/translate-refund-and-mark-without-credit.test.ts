@@ -23,7 +23,7 @@ import {
     SUCCESSOR_ID,
     USER_ID
 } from './billing-test-kit';
-import { CAPTURED_AT, expectContractValid, fact, fakeReadPort } from './translator-test-kit';
+import { expectContractValid, fact, fakeReadPort } from './translator-test-kit';
 
 /** The execution instant the refund row stores; deliberately not the capture instant (D-14). */
 const EXECUTED_AT = new Date('2027-02-14T16:20:05.250Z');
@@ -181,7 +181,7 @@ describe('translateRefundFact: payment without a covered period', () => {
         expect(drafts).toHaveLength(1);
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'payment.refunded',
-            occurredAt: CAPTURED_AT,
+            occurredAt: EXECUTED_AT,
             subject: SUBJECT,
             naturalKey: `payment.refunded:${REFUND_ID}`,
             data: {
@@ -208,7 +208,7 @@ describe('translateRefundFact: payment without a covered period', () => {
         });
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'payment.refunded',
-            occurredAt: CAPTURED_AT,
+            occurredAt: EXECUTED_AT,
             subject: SUBJECT,
             naturalKey: `payment.refunded:${REFUND_ID}`,
             data: {
@@ -235,7 +235,7 @@ describe('translateRefundFact: payment without a covered period', () => {
         });
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'payment.refunded',
-            occurredAt: CAPTURED_AT,
+            occurredAt: EXECUTED_AT,
             subject: { userId: USER_ID, vertical: 'venue' },
             naturalKey: `payment.refunded:${REFUND_ID}`,
             data: {

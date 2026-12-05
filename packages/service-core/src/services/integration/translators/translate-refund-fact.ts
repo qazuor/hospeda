@@ -35,10 +35,10 @@ function factInteger(input: { readonly row: FactRow; readonly column: string }):
  *     requeueable): see `readRefundedPayment`.
  * - `amountMinor` = the refund's amount; `partial` = it is below the payment's amount
  *   (a manual payment's amount is its period's billing option amount).
- * - `executedAt` = the row's `executed_at`, written by the same statement that moved
- *   it to `EXECUTED` (D-14), so the backfill rebuilds the same value from the row. An
- *   executed fact without it is refused (`REFUND_WITHOUT_EXECUTION_INSTANT`), never
- *   dated with the capture instant.
+ * - `executedAt` AND the envelope `occurredAt` = the row's `executed_at`, written by the
+ *   same statement that moved it to `EXECUTED` (D-14), so the backfill rebuilds the
+ *   same values from the row. An executed fact without it is refused
+ *   (`REFUND_WITHOUT_EXECUTION_INSTANT`), never dated with the capture instant.
  */
 export const translateRefundFact: IntegrationTranslator<IntegrationReadPort> = async ({
     fact,
@@ -69,7 +69,7 @@ export const translateRefundFact: IntegrationTranslator<IntegrationReadPort> = a
     return [
         {
             type: 'payment.refunded',
-            occurredAt: fact.capturedAt,
+            occurredAt: executedAt,
             subject: refunded.subject,
             naturalKey: `payment.refunded:${refundId}`,
             data: {
