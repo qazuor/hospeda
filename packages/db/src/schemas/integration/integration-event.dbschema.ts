@@ -19,7 +19,9 @@ import { integrationSqlList } from './integration-sql-list.ts';
 /**
  * The sequence that numbers integration events (HOS-2780 D-1). `nextval` is called
  * only by the relay's insert helper, under the relay advisory lock held until
- * commit, so `seq` grows in commit order and no committed `seq` is filled in later.
+ * commit: the writers are serialised, so no `seq` below one already committed is
+ * filled in later. Within a run `seq` follows the facts' `(txid, id)` order, which
+ * is transaction start order, not commit order.
  */
 export const integrationEventSeq = pgSequence('integration_event_seq', {
     startWith: 1,

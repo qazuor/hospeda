@@ -45,8 +45,10 @@ export type IntegrationFactOp = (typeof INTEGRATION_FACT_OPS)[number];
  *
  * - `txid` is the producing transaction (`pg_current_xact_id()`). The relay reads only
  *   facts with `txid < pg_snapshot_xmin(pg_current_snapshot())`, ordered by
- *   `(txid, id)`: a visible fact below the snapshot's xmin is committed, and a fact
- *   that becomes visible later has a larger txid, so commit order is respected.
+ *   `(txid, id)` (transaction start order, not commit order): a visible fact below
+ *   the snapshot's xmin is committed, and a fact that becomes visible later has a
+ *   txid at or above that xmin, so it is never read after a fact with a larger txid
+ *   has already been served.
  * - `old` / `new` hold only the table's declared key and watched columns
  *   (`INTEGRATION_CAPTURED_TABLES`), never the whole row.
  * - Rows live at most one relay cycle while the relay runs (section 7.12).
