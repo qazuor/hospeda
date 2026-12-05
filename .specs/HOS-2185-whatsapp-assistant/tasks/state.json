@@ -374,144 +374,144 @@
             "id": "T-011",
             "title": "Create Drizzle schemas for whatsapp_inbound_message and whatsapp_outbound_message",
             "description": "Spec §6.3, §6.7, §7. Singular table names.\n\nFiles:\n- packages/db/src/schemas/whatsapp/whatsapp-inbound-message.dbschema.ts (new): `id` uuid, `wamid` varchar UNIQUE, `from_phone` (Meta `from`, raw), `user_id` uuid nullable FK users, `type` varchar (text, interactive, other), `body` text nullable, `button_payload` nullable, `status` (`pending`|`processing`|`done`|`failed`|`ignored`), `attempts` int default 0, `lease_until` timestamptz nullable, `received_at` (Meta timestamp, used for the 24 h window), `created_at`, `updated_at`. Index on (`status`, `lease_until`) for the recovery cron and on `created_at` for retention.\n- packages/db/src/schemas/whatsapp/whatsapp-outbound-message.dbschema.ts (new): `id`, `wamid` unique nullable (set after send), `user_id`, `to_phone`, `kind` (`reply`|`confirmation`|`link_confirmed`|`unlinked_notice`|`not_in_plan`|`quota_warning_80`|`quota_cut_off`|`expired_action`|`non_text`|`apology`), `category` (`service`), `status` (`queued`|`sent`|`delivered`|`read`|`failed`), `inbound_id` FK nullable, timestamps. Index on (`user_id`, `kind`, `created_at`) for the once-per-month notices.\n- packages/db/src/schemas/whatsapp/index.ts + register in packages/db/src/schemas/index.ts.\n\nTests: covered by the migration from-empty integration run (T-014) and model tests (T-015). Typecheck must pass.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-008"],
             "blocks": ["T-014"],
             "subtasks": [
                 {
                     "title": "Inbound schema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Outbound schema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Index exports",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["db", "schema", "whatsapp"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
             }
         },
         {
             "id": "T-012",
             "title": "Create Drizzle schemas for whatsapp_link, whatsapp_link_code and whatsapp_pending_action",
             "description": "Spec §6.4, §6.6, §7, AC-5.\n\nFiles:\n- packages/db/src/schemas/whatsapp/whatsapp-link.dbschema.ts: `id`, `user_id` FK users, `phone_e164`, `linked_at`, `revoked_at` nullable. 'One active link per user and per phone' with history kept on unlink → use PARTIAL unique indexes `WHERE revoked_at IS NULL` on `user_id` and on `phone_e164` (spec says `user_id` unique in v1; a plain unique would make re-linking after unlink impossible; record this reading in the PR).\n- packages/db/src/schemas/whatsapp/whatsapp-link-code.dbschema.ts: `id`, `user_id`, `code_hash` (sha256) unique, `expires_at` (15 min), `used_at` nullable, `created_at`.\n- packages/db/src/schemas/whatsapp/whatsapp-pending-action.dbschema.ts (Postgres per OQ-3 default): `id` uuid (referenced by button ids), `user_id`, `tool_name`, `input` jsonb (validated), `preview_text`, `confirmation_token` nullable (OQ-5, step-1 token of reply_inquiry), `expires_at` (10 min), `resolved_at`, `resolution` (`sent`|`cancelled`|`failed`), timestamps.\n- Export from packages/db/src/schemas/whatsapp/index.ts.\n\nTests: from-empty migration run (T-014); partial-unique behaviour asserted in T-016 model tests.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-008"],
             "blocks": ["T-014"],
             "subtasks": [
                 {
                     "title": "whatsapp_link with partial uniques",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "whatsapp_link_code",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "whatsapp_pending_action",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Exports",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["db", "schema", "whatsapp", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
             }
         },
         {
             "id": "T-013",
             "title": "Add tool-call storage for agent messages (OQ-1)",
             "description": "Spec §6.5 ('Tool calls are stored alongside'), OQ-1. Implement the T-008 decision.\n\nFiles (one of):\n- packages/db/src/schemas/ai/ai_messages.dbschema.ts: nullable `tool_calls` jsonb + `channel` varchar nullable; OR\n- packages/db/src/schemas/ai/ai-message-tool-call.dbschema.ts (new side table: `message_id` FK, `step_index`, `tool_name`, `input` jsonb, `output_summary` jsonb, `error_code`, `created_at`) + export in packages/db/src/schemas/ai/index.ts.\n- Additive and nullable: existing listing-chat writers must not change.\n\nTests: existing ai_messages model/storage tests stay green (regression); new column/table exercised by T-038 tests.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-008"],
             "blocks": ["T-014", "T-038"],
             "subtasks": [
                 {
                     "title": "Implement OQ-1 choice",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Exports",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["db", "schema", "ai"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
             }
         },
         {
             "id": "T-014",
             "title": "Generate the structural migration with pnpm db:generate",
             "description": "Root CLAUDE.md, migrations carril 1. Merge `origin/staging` into the branch FIRST so the migration prefix does not collide (a duplicate prefix only shows up in the merge).\n\nSteps/files:\n- Run `pnpm db:generate` → packages/db/src/migrations/NNNN_<generated>.sql + meta snapshot/journal. Rename the SQL to `NNNN_hos2185_whatsapp_tables.sql` only if the repo convention allows (check recent ones, e.g. 0263_hos2780_integration_outbox.sql, and update the journal tag accordingly).\n- Partial unique indexes from T-012 must appear in the SQL; if drizzle-kit cannot express one, put it in packages/db/src/migrations/extras/ (carril 2, idempotent) and document why.\n- Do not run `db:push` against any VPS.\n\nTests: packages/db/test/integration/vertical-catalog-from-empty.test.ts (or the from-empty migration integration test) passes; the drift guard (schema vs committed migration) is green. Make sure the integration test actually ran (not skipped by `isDbAvailable()`).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-011", "T-012", "T-013"],
             "blocks": ["T-015", "T-016", "T-040"],
             "subtasks": [
                 {
                     "title": "Merge origin/staging",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "db:generate",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Verify SQL incl. partial uniques",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "From-empty migration test",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["db", "migration"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
             }
         },
         {
@@ -596,101 +596,101 @@
             "id": "T-017",
             "title": "Implement X-Hub-Signature-256 verification",
             "description": "Spec §6.3 step 1, G-4, AC-2. Precedent: apps/api/src/routes/webhooks/mercadopago-signature.ts and brevo.ts (`timingSafeEqual`). Unlike MercadoPago, Meta signs the RAW body.\n\nFiles:\n- apps/api/src/whatsapp/channel/whatsapp-signature.ts (new): `verifyWhatsAppSignature({ rawBody, header, appSecret }) → { valid: boolean, reason? }`; HMAC-SHA256 hex, header format `sha256=<hex>`, length check before `timingSafeEqual`, never logs the secret.\n\nTests (AAA):\n- apps/api/test/whatsapp/channel/whatsapp-signature.test.ts: valid signature; missing header; wrong prefix; wrong hex; different length (no throw); body re-serialized (whitespace changed) → invalid (proves raw body is used).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-022"],
             "subtasks": [
                 {
                     "title": "Signature verifier",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Signature tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "security", "webhook"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
             }
         },
         {
             "id": "T-018",
             "title": "Create Zod schemas for the WhatsApp webhook payload",
             "description": "Spec §6.3, NG-4. Source of truth in @repo/schemas.\n\nFiles:\n- packages/schemas/src/entities/whatsapp/whatsapp-webhook.schema.ts (new): `entry[].changes[].value` with `messages[]` (discriminated by `type`: `text` {body}, `interactive` {button_reply {id,title}}, any other type kept as `other`), `statuses[]` (id, status sent|delivered|read|failed, recipient_id, timestamp), `contacts[]` (wa_id). Unknown fields passthrough; Meta may send `null` for absent fields, so wrap optional fields accordingly.\n- packages/schemas/src/entities/whatsapp/index.ts + entities index export.\n\nTests (AAA):\n- packages/schemas/src/entities/whatsapp/__tests__/whatsapp-webhook.schema.test.ts with fixtures from Meta's docs: text message; button reply; image message → `other`; status callback; batch with 2 entries; malformed payload rejected.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-023"],
             "subtasks": [
                 {
                     "title": "Webhook schema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Fixtures + tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["schemas", "whatsapp", "webhook"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
             }
         },
         {
             "id": "T-019",
             "title": "Implement Argentine phone normalization for WhatsApp numbers",
             "description": "Known fact: Meta delivered to `54 + area + 15 + number` while the owner entered `+54 9 …`; the inbound `wa_id` is likely `549…` (UNVERIFIED). Linking and sending must normalize AR numbers to one canonical E.164 form.\n\nFiles:\n- apps/api/src/whatsapp/channel/phone.ts (new): `normalizeWhatsAppPhone({ raw }) → { e164 }` (canonical `+549<area><number>` for AR mobiles; strips the `15` trunk prefix and leading `0`; non-AR numbers pass through as `+<digits>`); `toGraphRecipient({ e164 })` returning the form Meta accepts for sending (keep a single place to adjust once verified).\n\nTests (AAA):\n- apps/api/test/whatsapp/channel/phone.test.ts: `5491123456789`, `541115…` (with 15), `+54 9 11 2345-6789`, `011 15 2345 6789`, interior area codes (e.g. 3442 Concepcion del Uruguay), non-AR (`+598…`) passthrough; idempotency (normalize twice = once).\n\nNOTE for implementer: verify the real `wa_id`/`from` format with the FIRST real webhook on staging (Meta test number and the real number) and adjust `toGraphRecipient` if sending to the canonical form fails. Record the observed format in apps/api/docs/whatsapp-assistant.md (T-060).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-021", "T-028"],
             "subtasks": [
                 {
                     "title": "normalizeWhatsAppPhone",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "toGraphRecipient",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Phone tests",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Note: verify wa_id with first real webhook",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["utils", "phone", "whatsapp"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 55,
+        "pending": 48,
         "inProgress": 0,
-        "completed": 5,
+        "completed": 12,
         "blocked": 2,
         "averageComplexity": 2.4
     }

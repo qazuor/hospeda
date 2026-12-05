@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 0/62 tasks (0%)
+## Progress: 12/62 tasks (19%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -74,22 +74,22 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-006
   - Blocks: T-047
 
-- [ ] **T-011** (complexity: 2) - Create Drizzle schemas for whatsapp_inbound_message and whatsapp_outbound_message
+- [x] **T-011** (complexity: 2) - Create Drizzle schemas for whatsapp_inbound_message and whatsapp_outbound_message
   - Spec §6.3, §6.7, §7. Singular table names.  Files: - packages/db/src/schemas/whatsapp/whatsapp-inbou...
   - Blocked by: T-008
   - Blocks: T-014
 
-- [ ] **T-012** (complexity: 3) - Create Drizzle schemas for whatsapp_link, whatsapp_link_code and whatsapp_pending_action
+- [x] **T-012** (complexity: 3) - Create Drizzle schemas for whatsapp_link, whatsapp_link_code and whatsapp_pending_action
   - Spec §6.4, §6.6, §7, AC-5.  Files: - packages/db/src/schemas/whatsapp/whatsapp-link.dbschema.ts: `id...
   - Blocked by: T-008
   - Blocks: T-014
 
-- [ ] **T-013** (complexity: 2) - Add tool-call storage for agent messages (OQ-1)
+- [x] **T-013** (complexity: 2) - Add tool-call storage for agent messages (OQ-1)
   - Spec §6.5 ('Tool calls are stored alongside'), OQ-1. Implement the T-008 decision.  Files (one of): ...
   - Blocked by: T-008
   - Blocks: T-014, T-038
 
-- [ ] **T-014** (complexity: 2) - Generate the structural migration with pnpm db:generate
+- [x] **T-014** (complexity: 2) - Generate the structural migration with pnpm db:generate
   - Root CLAUDE.md, migrations carril 1. Merge `origin/staging` into the branch FIRST so the migration p...
   - Blocked by: T-011, T-012, T-013
   - Blocks: T-015, T-016, T-040
@@ -104,17 +104,17 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-014
   - Blocks: T-027, T-028, T-033
 
-- [ ] **T-017** (complexity: 2) - Implement X-Hub-Signature-256 verification
+- [x] **T-017** (complexity: 2) - Implement X-Hub-Signature-256 verification
   - Spec §6.3 step 1, G-4, AC-2. Precedent: apps/api/src/routes/webhooks/mercadopago-signature.ts and br...
   - Blocked by: none
   - Blocks: T-022
 
-- [ ] **T-018** (complexity: 2) - Create Zod schemas for the WhatsApp webhook payload
+- [x] **T-018** (complexity: 2) - Create Zod schemas for the WhatsApp webhook payload
   - Spec §6.3, NG-4. Source of truth in @repo/schemas.  Files: - packages/schemas/src/entities/whatsapp/...
   - Blocked by: none
   - Blocks: T-023
 
-- [ ] **T-019** (complexity: 2) - Implement Argentine phone normalization for WhatsApp numbers
+- [x] **T-019** (complexity: 2) - Implement Argentine phone normalization for WhatsApp numbers
   - Known fact: Meta delivered to `54 + area + 15 + number` while the owner entered `+54 9 …`; the inbou...
   - Blocked by: none
   - Blocks: T-021, T-028
