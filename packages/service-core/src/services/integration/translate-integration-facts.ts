@@ -154,7 +154,8 @@ function shouldStop(input: { readonly signal?: AbortSignal; readonly deadlineAt?
  *    holds it, returns `skippedReason: 'lock_held'` and does nothing, so stacked
  *    runs never wait on each other holding pool connections;
  * 2. reads up to `batchSize` readable facts of the registered tables, ordered by
- *    `(txid, id)`. Facts of other tables are never read and wait in place;
+ *    `(txid, id)`. Facts of any other table are never read (by D-10 none should
+ *    exist; a leftover would wait, never be deleted untranslated);
  * 3. for each fact, inside its own savepoint: translates it (with the later facts
  *    of the batch and a read port bound to the savepoint), checks the drafts, and
  *    writes them (`seq = nextval`, still under the lock). Any error there, from the

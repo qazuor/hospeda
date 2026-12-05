@@ -5,6 +5,7 @@
  * `test/integration/services/integration-relay-translate.test.ts`.
  */
 import type { DrizzleClient } from '@repo/db';
+import { INTEGRATION_ACTIVE_CAPTURE_TABLES } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     createIntegrationTranslatorRegistry,
@@ -13,6 +14,7 @@ import {
     type IntegrationFact,
     type IntegrationTranslator,
     insertIntegrationEvents,
+    registeredIntegrationTables,
     translateIntegrationFacts
 } from '../../../src/services/integration';
 
@@ -270,7 +272,7 @@ describe('translateIntegrationFacts', () => {
         expect(calls).not.toContain('insert:1');
     });
 
-    it('reads nothing with the empty PR 1 registry, so every captured fact waits in place', async () => {
+    it('reads nothing with the empty PR 1 registry and never deletes an untranslated fact', async () => {
         // Arrange
         const { registry, buildRead } = createIntegrationTranslatorRegistry();
         const { tx, calls } = fakeTx({ facts: [fact()] });
@@ -516,5 +518,14 @@ describe('insertIntegrationEvents', () => {
             IntegrationEventDraftError
         );
         expect(calls).toEqual([]);
+    });
+});
+
+describe('D-10 capture set', () => {
+    it('captures exactly the tables the production registry translates', () => {
+        const { registry } = createIntegrationTranslatorRegistry();
+        expect(registeredIntegrationTables({ registry })).toEqual(
+            [...INTEGRATION_ACTIVE_CAPTURE_TABLES].sort()
+        );
     });
 });

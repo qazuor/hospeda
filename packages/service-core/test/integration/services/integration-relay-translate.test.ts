@@ -1,6 +1,7 @@
 /**
  * HOS-2780 PR 1: the relay translate step against PostgreSQL, with the capture
- * trigger applied and a fake translator registry.
+ * trigger attached to `users` for this suite only (D-10: PR 1 attaches no table) and
+ * a fake translator registry.
  *
  * - AC-1 (event side): a rolled-back change yields no event.
  * - AC-2: transaction A writes first and commits last. A translate run between the
@@ -26,6 +27,7 @@ import {
     integrationFacts,
     sql
 } from '@repo/db';
+import { INTEGRATION_CAPTURED_TABLES } from '@repo/schemas';
 import type { PoolClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -82,14 +84,23 @@ const buildRead = () => null;
 
 beforeAll(async () => {
     getServiceTestDb();
+    // D-10: no table is captured in PR 1, so this suite attaches `users` with the
+    // extras' own helper for its length (and detaches it in afterAll). A missing
+    // helper means the extras did not apply: a red, never a skip.
+    const spec = INTEGRATION_CAPTURED_TABLES.users;
+    await getServiceTestPool().query('SELECT public.integration_capture_attach($1, $2, $3)', [
+        'users',
+        spec.keys.join(','),
+        spec.watched.join(',')
+    ]);
     const { rows } = await getServiceTestPool().query<{ n: number }>(
         `SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'integration_capture' AND tgrelid = 'users'::regclass`
     );
-    // This suite is about the capture trigger: a missing extra is a red, never a skip.
     expect(rows[0]?.n).toBe(1);
 });
 
 afterAll(async () => {
+    await getServiceTestPool().query('SELECT public.integration_capture_detach($1)', ['users']);
     if (ownedUserIds.size > 0) {
         await getServiceTestPool().query('DELETE FROM users WHERE id = ANY($1::uuid[])', [
             [...ownedUserIds]

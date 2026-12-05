@@ -14,8 +14,9 @@ export type IntegrationReadPort = Readonly<Record<string, never>>;
 /**
  * Builds the production translator registry.
  *
- * EMPTY in PR 1 (spec section 13, item 1): no fact is read, so every captured fact
- * waits in `integration_fact` until its table's translator is registered.
+ * EMPTY in PR 1 (spec section 13, item 1). Its tables must equal
+ * `INTEGRATION_ACTIVE_CAPTURE_TABLES` (D-10: a table is captured only once its
+ * translator ships; a unit test fails on drift), so in PR 1 nothing is captured.
  * Translators for users, listings, partners, trials, account closure and the catalog
  * come in PR 2; subscriptions, covered periods, refunds and chargebacks in PR 3.
  *

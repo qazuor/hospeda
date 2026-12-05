@@ -62,8 +62,8 @@ export type IntegrationTranslator<TRead> = (
 
 /**
  * Captured table → its translator. The translate step reads only the facts of the
- * tables registered here; the facts of any other table wait in place until a
- * translator for it is registered.
+ * tables registered here, which are exactly the tables carrying the capture trigger
+ * (`INTEGRATION_ACTIVE_CAPTURE_TABLES`, D-10).
  */
 export type IntegrationTranslatorRegistry<TRead> = Readonly<
     Partial<Record<IntegrationCapturedTableName, IntegrationTranslator<TRead>>>
