@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 21/62 tasks (33%)
+## Progress: 23/62 tasks (37%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -129,7 +129,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-020, T-015, T-019
   - Blocks: T-024, T-036, T-046
 
-- [ ] **T-028** (complexity: 3) - Implement the link-code service (issue, match, bind)
+- [x] **T-028** (complexity: 3) - Implement the link-code service (issue, match, bind)
   - Spec §6.4 steps 1-4 and 6, G-3, AC-5.  Files: - apps/api/src/whatsapp/linking/link-service.ts (new):...
   - Blocked by: T-016, T-019
   - Blocks: T-029, T-030
@@ -144,7 +144,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-031
   - Blocks: T-035
 
-- [ ] **T-033** (complexity: 2) - Create the pending-action store
+- [x] **T-033** (complexity: 2) - Create the pending-action store
   - Spec §6.6 (pending action with 10-minute TTL, bound to the user), OQ-3 default Postgres.  Files: - a...
   - Blocked by: T-016
   - Blocks: T-034

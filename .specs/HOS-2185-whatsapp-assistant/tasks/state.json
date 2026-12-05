@@ -997,45 +997,45 @@
             "id": "T-028",
             "title": "Implement the link-code service (issue, match, bind)",
             "description": "Spec §6.4 steps 1-4 and 6, G-3, AC-5.\n\nFiles:\n- apps/api/src/whatsapp/linking/link-service.ts (new): `issueLinkCode({ userId, now })` → `{ code: 'HOS-482913', expiresAt }` (crypto random 6 digits, stored as sha256, 15 min, invalidates the user's previous pending code; refuses when the user already has an active link); `parseLinkCode({ text })` (tolerant to case/spaces/missing dash); `bindFromInbound({ text, fromE164, now })` → `linked` | `no_code` | `invalid_code` (expired/used/unknown) | `conflict` (phone or user already linked). Never writes `users.contact_info` (spec §6.4.6).\n\nTests (AAA):\n- apps/api/test/whatsapp/linking/link-service.test.ts: valid code binds the sender number (AC-5); expired, reused and unknown codes do not; second phone for the same user → conflict; same phone for another user → conflict; `contactInfo.mobilePhone` unchanged (regression assertion); code stored only hashed.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-016", "T-019"],
             "blocks": ["T-029", "T-030"],
             "subtasks": [
                 {
                     "title": "issueLinkCode",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "parseLinkCode",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "bindFromInbound",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Service tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "auth", "linking"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:16:43Z",
+                "completed": "2026-12-05T16:16:43Z"
             }
         },
         {
             "id": "T-029",
             "title": "Handle linking messages and unlinked numbers in the processor",
-            "description": "Spec §6.4 steps 3 and 5, AC-5, AC-6.\n\nFiles:\n- apps/api/src/whatsapp/linking/linking-port.ts (new): implements the processor's `linking.tryHandle`: text that parses as a code → `bindFromInbound` → reply `link_confirmed` / invalid-code copy / conflict copy; sender with an active link → not handled (falls to conversation); unlinked or revoked sender with no code → one `unlinked_notice` reply with the panel URL (`HOSPEDA_SITE_URL` + `/es/mi-cuenta/asistentes-ia/`), rate-limited per number (Redis key `wa:unlinked:<e164>`, e.g. 1 per 24 h); later messages in the window get no reply.\n- apps/api/src/whatsapp/copy.ts: link_confirmed, invalid code, conflict, unlinked notice.\n- apps/api/src/whatsapp/processing/inbound-processor.ts: wire the real port in the composition.\n\nTests (AAA):\n- apps/api/test/whatsapp/linking/linking-port.test.ts: code message links and confirms; unlinked number twice in the window → exactly one reply (AC-6); revoked number → notice; linked number → not handled.",
+            "description": "Spec §6.4 steps 3 and 5, AC-5, AC-6.\n\nFiles:\n- apps/api/src/whatsapp/linking/linking-port.ts (new): implements the processor's `linking.tryHandle`: text that parses as a code → `bindFromInbound` → reply `link_confirmed` / invalid-code copy / conflict copy; sender with an active link → not handled (falls to conversation); unlinked or revoked sender with no code → one `unlinked_notice` reply with the panel URL (`HOSPEDA_SITE_URL` + `/es/mi-cuenta/asistentes-ia/`), rate-limited per number (Redis key `wa:unlinked:<e164>`, e.g. 1 per 24 h); later messages in the window get no reply.\n- apps/api/src/whatsapp/copy.ts: link_confirmed, invalid code, conflict, unlinked notice.\n- apps/api/src/whatsapp/processing/inbound-processor.ts: wire the real port in the composition.\n\nTests (AAA):\n- apps/api/test/whatsapp/linking/linking-port.test.ts: code message links and confirms; unlinked number twice in the window → exactly one reply (AC-6); revoked number → notice; linked number → not handled.\n\nSECURITY REQUIREMENT (added 2026-12-05 after T-028 review): link codes are 6 digits (1e6 space shared by every pending code), so an unlinked sender could brute-force someone else's code and bind THEIR phone to that account. The processor MUST cap failed link-code attempts per sender (proposal: 5 invalid_code outcomes per phone per hour, counted from whatsapp_inbound_message rows; past the cap, stop calling bindFromInbound and reply once per window). Test: the 6th wrong code within the hour does not reach bindFromInbound even if it would match. Also: bindFromInbound must catch InvalidWhatsAppPhoneError.",
             "status": "pending",
             "complexity": 3,
             "blockedBy": ["T-024", "T-028"],
@@ -1196,35 +1196,35 @@
             "id": "T-033",
             "title": "Create the pending-action store",
             "description": "Spec §6.6 (pending action with 10-minute TTL, bound to the user), OQ-3 default Postgres.\n\nFiles:\n- apps/api/src/whatsapp/agent/pending-action-store.ts (new): `createPendingAction({ userId, toolName, input, previewText, confirmationToken?, now })` (TTL 10 min) → `{ id }`; `resolvePendingAction({ id, userId, resolution, now })` → `{ action }` | `{ expired: true }` (expired, already resolved, or other user all map to expired so no id leaks); button id helpers `toButtonIds({ id })` → `{ send: 'wa_send:<id>', cancel: 'wa_cancel:<id>' }` and `parseButtonId({ raw })`.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/pending-action-store.test.ts: create + resolve once; second resolve → expired; after 10 min → expired; other user → expired; button id round-trip; malformed button id → null.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-016"],
             "blocks": ["T-034"],
             "subtasks": [
                 {
                     "title": "Store functions",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Button id helpers",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Store tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "whatsapp", "confirmation"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:16:43Z",
+                "completed": "2026-12-05T16:16:43Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 39,
+        "pending": 37,
         "inProgress": 0,
-        "completed": 21,
+        "completed": 23,
         "blocked": 2,
         "averageComplexity": 2.4
     }
