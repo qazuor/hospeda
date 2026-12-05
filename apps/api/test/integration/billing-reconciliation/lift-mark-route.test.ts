@@ -267,7 +267,7 @@ describe('TEST:1697:10 AC:1697:1 AC:1697:2 action 7 lift route', () => {
     });
 
     describe('HOS-2780 D-6 AC-13b the chargeback outcome', () => {
-        it('(j) refuses a CONTRACARGO lift without an outcome (400) and writes nothing', async () => {
+        it('(j) refuses a CONTRACARGO lift without an outcome (422) and writes nothing', async () => {
             // Arrange
             const mark = await markWithPayment(false, 'CONTRACARGO');
 
@@ -275,7 +275,7 @@ describe('TEST:1697:10 AC:1697:1 AC:1697:2 action 7 lift route', () => {
             const response = await post(mark.id, { expectedVersion: mark.version });
 
             // Assert
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(422);
             expect(await response.json()).toMatchObject({
                 error: { code: 'VALIDATION_ERROR', reason: 'CHARGEBACK_OUTCOME_REQUIRED' }
             });
@@ -324,7 +324,7 @@ describe('TEST:1697:10 AC:1697:1 AC:1697:2 action 7 lift route', () => {
             });
         }
 
-        it('(l) refuses an outcome on a mark of another reason (400)', async () => {
+        it('(l) refuses an outcome on a mark of another reason (422)', async () => {
             // Arrange
             const mark = await markWithPayment(false);
 
@@ -335,7 +335,7 @@ describe('TEST:1697:10 AC:1697:1 AC:1697:2 action 7 lift route', () => {
             });
 
             // Assert
-            expect(response.status).toBe(400);
+            expect(response.status).toBe(422);
             expect(await response.json()).toMatchObject({
                 error: { code: 'VALIDATION_ERROR', reason: 'CHARGEBACK_OUTCOME_NOT_ALLOWED' }
             });
