@@ -914,6 +914,10 @@
         "visibility-boost-experience-30d": {
             "name": "Visibility Boost — Experience (30 days)",
             "description": "Your experience appears featured in search results for 30 days."
+        },
+        "whatsapp-assistant": {
+            "name": "WhatsApp Assistant",
+            "description": "Use the Hospeda assistant from WhatsApp: ask about your listings and act on them from chat."
         }
     },
     "addonPurchase": {

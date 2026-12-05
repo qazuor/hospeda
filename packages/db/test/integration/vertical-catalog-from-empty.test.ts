@@ -215,6 +215,28 @@ describe('listing photo packs after db:migrate from empty', () => {
             }))
         );
     });
+
+    it('ships the WhatsApp assistant add-on with its grants and no product (HOS-2185 T-042)', async () => {
+        const { rows } = await scratch.query(`
+            SELECT v.validity, v.scope_type,
+                   (SELECT array_agg(e.key) FROM addon_version_entitlement e WHERE e.addon_version_id = v.id) AS entitlements,
+                   (SELECT array_agg(l.key || '=' || l.value) FROM addon_version_limit l WHERE l.addon_version_id = v.id) AS limits,
+                   (SELECT count(*)::int FROM addon_product p WHERE p.addon_id = a.id) AS products
+            FROM addon a
+            JOIN addon_version v ON v.addon_id = a.id
+            WHERE a.slug = 'whatsapp-assistant'
+        `);
+
+        expect(rows).toEqual([
+            {
+                validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                scope_type: 'USER',
+                entitlements: ['whatsapp_assistant_access'],
+                limits: ['max_whatsapp_interactions_per_month=300'],
+                products: 0
+            }
+        ]);
+    });
 });
 
 // withCleanSlate discards the commercial catalog, so inspect reference offers first.

@@ -1863,6 +1863,13 @@
       "when": 1796487238592,
       "tag": "0265_hos2185_whatsapp_catalog_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1796504884284,
+      "tag": "0266_hos2185_whatsapp_assistant_addon",
+      "breakpoints": true
     }
   ]
 }

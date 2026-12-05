@@ -914,6 +914,10 @@
         "visibility-boost-experience-30d": {
             "name": "Impulso de visibilidade — Experiência (30 dias)",
             "description": "Sua experiência aparece em destaque nos resultados de busca por 30 dias."
+        },
+        "whatsapp-assistant": {
+            "name": "Assistente de WhatsApp",
+            "description": "Use o assistente da Hospeda pelo WhatsApp: consulte seus anúncios e gerencie-os pelo chat."
         }
     },
     "addonPurchase": {
