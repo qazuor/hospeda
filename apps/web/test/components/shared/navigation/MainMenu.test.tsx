@@ -447,4 +447,36 @@ describe('MainMenu', () => {
             );
         });
     });
+
+    describe('visual review (HOS-2756)', () => {
+        it('paints the «Ir a mi cuenta» icon in the button text colour, not the duotone brand blue', async () => {
+            mocks.getPending.mockResolvedValue(pendingResponse({ total: 0 }));
+            renderMenu({ user: ANA });
+            const dialog = within(openMenu());
+
+            const account = dialog.getByRole('link', { name: /Ir a mi cuenta/ });
+            const icon = account.querySelector('svg');
+
+            expect(icon).not.toBeNull();
+            expect(icon).toHaveAttribute('fill', 'currentColor');
+        });
+
+        it('ends the scroll area with a sentinel and a fade that starts hidden', () => {
+            renderMenu();
+            const dialog = openMenu();
+
+            const sentinel = dialog.querySelector('[data-main-menu-end]');
+            const fade = dialog.querySelector('[data-main-menu-fade]');
+
+            expect(sentinel).not.toBeNull();
+            expect(fade).not.toBeNull();
+            expect(fade).toHaveAttribute('aria-hidden', 'true');
+            // No observation yet: the fade never promises content that may not exist.
+            expect(fade).not.toHaveAttribute('data-visible');
+            // The fade comes after the sentinel, so it overlays the last rows.
+            expect(
+                sentinel?.compareDocumentPosition(fade as Node) & Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        });
+    });
 });

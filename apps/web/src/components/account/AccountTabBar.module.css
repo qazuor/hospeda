@@ -3,7 +3,12 @@
    It sits on `--bottom-safe-inset` so it rises above the cookie banner, the same
    mechanism the public MobileDock uses, and adds the device safe area as its own
    bottom padding. The height token is shared with the shell, which reserves the
-   same room under the content. */
+   same room under the content.
+
+   It hides on a scroll down and comes back on a scroll up (owner decision,
+   HOS-2756 visual review): `account-tab-bar-autohide.ts` sets
+   `data-tab-bar-hidden` and publishes `--account-tab-bar-offset`, which the
+   StickySaveBar and the Toast region stack on. */
 
 .bar {
     --account-tab-bar-height: 4rem;
@@ -17,6 +22,18 @@
     background-color: var(--core-card);
     border-block-start: 1px solid var(--border);
     box-shadow: var(--shadow-sticky);
+    transition: transform var(--duration-normal) ease;
+}
+
+/* Slides fully out, past the cookie banner inset it sits on. */
+.bar[data-tab-bar-hidden] {
+    transform: translateY(calc(100% + var(--bottom-safe-inset, 0px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar {
+        transition: none;
+    }
 }
 
 .list {

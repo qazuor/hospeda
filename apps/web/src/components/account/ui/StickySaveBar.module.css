@@ -1,11 +1,17 @@
 /* StickySaveBar.module.css — the explicit-save bar and AutoSaveChip
    (HOS-2413 T-026/T-027). Mobile: fixed to the bottom, safe-area aware.
-   From 64rem: sticky inside the content column. */
+   From 64rem: sticky inside the content column.
+
+   Mobile stacking (HOS-2756 visual review): the bar rides on
+   `--account-tab-bar-offset`, so it sits right above the account tab bar while
+   the bar is shown and drops to the bottom when it hides on scroll; both stay
+   above the cookie banner through `--bottom-safe-inset`. The device safe area
+   is padded only when nothing sits under the bar. */
 
 .bar {
     position: fixed;
     inset-inline: 0;
-    inset-block-end: 0;
+    inset-block-end: calc(var(--bottom-safe-inset, 0px) + var(--account-tab-bar-offset, 0px));
     z-index: 20;
     display: flex;
     flex-wrap: wrap;
@@ -14,10 +20,20 @@
     gap: var(--space-3);
     box-sizing: border-box;
     padding: var(--space-3) var(--space-4);
-    padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));
+    padding-block-end: max(
+        var(--space-3),
+        calc(env(safe-area-inset-bottom, 0px) - var(--account-tab-bar-offset, 0px))
+    );
     border-block-start: 1px solid var(--border);
     background-color: var(--core-card);
     box-shadow: var(--shadow-sticky);
+    transition: inset-block-end var(--duration-normal) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar {
+        transition: none;
+    }
 }
 
 .dirty {
@@ -86,6 +102,8 @@
     .bar {
         position: sticky;
         inset-inline: auto;
+        inset-block-end: 0;
+        transition: none;
         border: 1px solid var(--border);
         border-radius: var(--radius-surface);
         padding-block-end: var(--space-3);

@@ -76,17 +76,52 @@
     z-index: var(--z-mobile-menu);
 }
 
+/* Full height with only the top-start corner rounded: a rounded bottom corner
+   read as «the menu ends here» while more options sat below (visual review). */
+.panel.panel[data-size][data-variant] {
+    block-size: 100%;
+    border-radius: var(--radius-surface) 0 0 0;
+}
+
+/* Zero-height marker after the last item; the fade hides once it is visible. */
+.scrollSentinel {
+    block-size: 1px;
+}
+
+/* «There is more below»: sticks to the bottom of the scroll area and fades the
+   rows under it into the sheet colour. Hidden at the end of the list. */
+.scrollFade {
+    position: sticky;
+    inset-block-end: 0;
+    block-size: var(--space-12);
+    margin-block-start: calc(-1 * var(--space-12) - 1px);
+    background: linear-gradient(to bottom, transparent, var(--popover));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-normal) ease;
+}
+
+.scrollFade[data-visible] {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scrollFade {
+        transition: none;
+    }
+}
+
 .content {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-4);
     color: var(--popover-foreground);
     font-size: var(--text-body-lg);
     overflow-wrap: anywhere;
 }
 
 .sectionTitle {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 var(--space-1);
     color: var(--core-muted-foreground);
     font-size: var(--text-body-lg);
     font-weight: 700;
@@ -160,8 +195,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    min-block-size: 3.5rem;
-    padding: var(--space-3) var(--space-4);
+    min-block-size: 3rem;
+    padding: var(--space-2) var(--space-4);
     border: 2px solid var(--brand-primary);
     border-radius: var(--radius-control);
     font-size: var(--text-body-lg);

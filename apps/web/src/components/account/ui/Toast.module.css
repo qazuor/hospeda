@@ -4,9 +4,16 @@
 .region {
     position: fixed;
     inset-inline: var(--space-4);
-    /* 6rem clears the StickySaveBar and the 4rem account tab bar (HOS-2756), which
-       also adds the safe area and the cookie banner's inset. */
-    inset-block-end: calc(6rem + env(safe-area-inset-bottom, 0px) + var(--bottom-safe-inset, 0px));
+    /* Clears whatever is stacked at the bottom (HOS-2756): the cookie banner's
+       inset, then the account tab bar while shown (its offset already carries the
+       safe area, else the safe area itself), then the StickySaveBar's measured
+       height while it is up, plus a gap. */
+    inset-block-end: calc(
+        var(--space-4) +
+        var(--bottom-safe-inset, 0px) +
+        max(env(safe-area-inset-bottom, 0px), var(--account-tab-bar-offset, 0px)) +
+        var(--account-save-bar-offset, 0px)
+    );
     z-index: var(--z-toast);
     display: flex;
     flex-direction: column;

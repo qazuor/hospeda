@@ -4,7 +4,7 @@
  * @description The general account dashboard (HOS-2473, D19 «tableros separados»).
  *
  * Shows ACCOUNT-level data only: an identity PageHeader with one «Editar
- * perfil» action, a StatGrid of favorites, reviews and plan, and one Section
+ * perfil» action, then the «Para atender» block, a StatGrid of favorites, reviews and plan, and one Section
  * of entry points. Host, venue and experience numbers live on their own
  * dashboards; this page links to them (AC-11: no shared widget).
  *
@@ -54,9 +54,10 @@ const links = buildGeneralDashboardLinks({ permissions: user.permissions, ownsHo
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="mi-cuenta" template="dashboard">
     <div class={styles.page} id="account-dashboard">
-        <PendingItemsBlock locale={locale} client:load />
-
+        {/* Identity first, always; «Para atender» right under it (HOS-2756 visual review). */}
         <GeneralDashboardHeader locale={locale} name={user.name} email={user.email} image={user.image} />
+
+        <PendingItemsBlock locale={locale} client:load />
 
         <GeneralDashboardStats locale={locale} planNames={planNames} client:visible />
 
