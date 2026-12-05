@@ -9,6 +9,7 @@ import {
     sql
 } from '@repo/db';
 import type { IntegrationEventType } from '@repo/schemas';
+import { acquireIntegrationRelayLock } from './insert-integration-events';
 
 /** The user event types: every field but `userId` and `createdAt` is personal. */
 const USER_EVENT_TYPES: readonly IntegrationEventType[] = ['user.created', 'user.updated'];
@@ -45,8 +46,15 @@ export interface PseudonymiseIntegrationEventsResult {
  * and switched back off before returning, so nothing else in the closure can
  * mutate an event.
  *
- * Events the relay writes after this point need no rewrite: the translators read
- * the account as closed and drop those fields (spec 7.4).
+ * It first takes the relay advisory lock, WAITING for it (`pg_advisory_xact_lock`).
+ * A relay run in flight may already have read the account as open and written
+ * personal events this transaction cannot see yet; waiting makes that run commit
+ * first, so the UPDATEs below (READ COMMITTED: a fresh snapshot per statement)
+ * rewrite its rows too. While the lock is held, a new relay run is skipped
+ * (`lock_held`), and every run after the commit reads the account as closed: the
+ * translators drop those fields (spec 7.4), so no later event needs a rewrite.
+ * No deadlock: the relay only TRIES this lock, and while holding it takes no row
+ * lock the closure holds (its reads are plain SELECTs).
  *
  * @param input - `{ tx, userId }`: the closure transaction and the account.
  * @returns How many events of each kind were rewritten.
@@ -57,6 +65,7 @@ export async function pseudonymiseIntegrationEventsOfUser(input: {
 }): Promise<PseudonymiseIntegrationEventsResult> {
     const { tx, userId } = input;
     const { email } = buildAccountEmailPseudonym({ userId });
+    await acquireIntegrationRelayLock({ tx });
     await tx.execute(sql`SELECT set_config('app.integration_pseudonymise', 'on', true)`);
     const userEvents = await tx
         .update(integrationEvents)

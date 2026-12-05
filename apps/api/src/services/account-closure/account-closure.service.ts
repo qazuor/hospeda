@@ -81,8 +81,11 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  *
  * Outbound integrations (HOS-2780 spec 7.12, AC-22): in the same transaction it
  * pseudonymises the account's past `user.*` and `listing.*` integration events.
- * The `users` UPDATE itself is captured and becomes `account.closed`; from then on
- * the translators drop that account's personal fields.
+ * That step waits on the relay advisory lock, so a relay run in flight commits
+ * first and its events are rewritten too (the relay only tries the lock, so this
+ * cannot deadlock). The `users` UPDATE itself is captured and becomes
+ * `account.closed`; from then on the translators drop that account's personal
+ * fields.
  *
  * `canCharge` is the ONLY billing read (H7): no billing table is read here.
  * Residue (H8), still open: the real `canCharge` (B4.3, HOS-1534) reads
