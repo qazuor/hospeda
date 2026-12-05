@@ -34,7 +34,7 @@ function makeTree({ files }: { readonly files: Readonly<Record<string, string>> 
     return root;
 }
 
-/** A green tree: the service writes events and deletes facts; others only read. */
+/** A green tree: the service writes events and deletes/marks facts; the model requeues. */
 const GREEN: Readonly<Record<string, string>> = {
     [`${SERVICE}/insert.ts`]:
         'export const w = (tx, rows) => tx.insert(integrationEvents).values(rows);\nexport const d = (tx) => tx.delete(integrationFacts);\n',
@@ -119,6 +119,25 @@ describe('AC-20 broken on purpose', () => {
                 'export const x = (tx) => tx.insert(integrationFacts).values({});\n'
         });
         expect(output).toContain(`${SERVICE}/rogue.ts:1  insert integration_fact`);
+        expect(exitCode).toBe(1);
+    });
+
+    it('is red on a fact update in another db model file', () => {
+        const { exitCode, output } = guardOver({
+            'packages/db/src/models/integration/integration-event.model.ts':
+                'export const x = (db) => db.update(integrationFacts).set({ failedAt: null });\n'
+        });
+        expect(output).toContain('integration-event.model.ts:1  update integration_fact');
+        expect(exitCode).toBe(1);
+    });
+
+    it('is red on a fact delete or insert in the fact model file', () => {
+        const { exitCode, output } = guardOver({
+            'packages/db/src/models/integration/integration-fact.model.ts':
+                'export const d = (db) => db.delete(integrationFacts);\nexport const i = (db) => db.insert(integrationFacts);\n'
+        });
+        expect(output).toContain('integration-fact.model.ts:1  delete integration_fact');
+        expect(output).toContain('integration-fact.model.ts:2  insert integration_fact');
         expect(exitCode).toBe(1);
     });
 

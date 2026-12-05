@@ -8,10 +8,11 @@
  *   `insertIntegrationEvents` takes the relay advisory lock and assigns
  *   `seq = nextval(...)`. Any other writer would break the commit-order guarantee
  *   of `seq` (D-1). Retention and pseudonymisation arrive in that same folder.
- * - `integration_fact` is written ONLY by the capture trigger (D-2,
- *   `packages/db/src/migrations/extras/061-*.sql`). No TypeScript inserts or updates
- *   it; the translate step in the integration service is the one place that deletes
- *   the facts it consumed.
+ * - `integration_fact` is inserted ONLY by the capture trigger (D-2,
+ *   `packages/db/src/migrations/extras/061-*.sql`); no TypeScript inserts into it.
+ *   The integration service deletes the facts it translated and marks failed ones
+ *   (UPDATE of `failed_at`); `IntegrationFactModel.requeueFailedFacts` (its own file
+ *   in `packages/db`) clears that mark. Nothing else updates or deletes a fact.
  *
  * ## The predicate (what a red proves, and nothing more)
  *
@@ -25,8 +26,9 @@
  *   `public.`-qualified, never `integration_event_seq`) or by an interpolated
  *   `${integrationEvents}` / `${integrationFacts}`.
  *
- * Event writes and fact deletes are allowed inside the integration service folder;
- * fact inserts and updates are allowed nowhere.
+ * Event writes and fact deletes and updates are allowed inside the integration
+ * service folder; a fact update is also allowed in the fact model file; a fact
+ * insert is allowed nowhere.
  *
  * NOT seen, on purpose: a table name built at runtime, a write through a variable
  * holding the table object, and SQL files (the capture trigger IS the fact writer).
@@ -55,6 +57,10 @@ const TEST_FILE = /(?:^|\/)(?:test|tests|__tests__|__mocks__)\/|\.(?:test|spec)\
 
 /** The only folder allowed to write `integration_event` and delete `integration_fact`. */
 export const INTEGRATION_SERVICE_DIR = 'packages/service-core/src/services/integration/';
+
+/** The model whose `requeueFailedFacts` clears a fact's failure mark (UPDATE only). */
+export const INTEGRATION_FACT_MODEL_FILE =
+    'packages/db/src/models/integration/integration-fact.model.ts';
 
 type Table = 'integration_event' | 'integration_fact';
 type Verb = 'insert' | 'update' | 'delete';
@@ -98,7 +104,9 @@ function verbOf(match: RegExpExecArray): Verb {
 function isAllowed(args: { readonly file: string; readonly table: Table; readonly verb: Verb }) {
     const inService = args.file.startsWith(INTEGRATION_SERVICE_DIR);
     if (args.table === 'integration_event') return inService;
-    return inService && args.verb === 'delete';
+    if (args.verb === 'insert') return false;
+    if (inService) return true;
+    return args.verb === 'update' && args.file === INTEGRATION_FACT_MODEL_FILE;
 }
 
 /**
@@ -172,8 +180,9 @@ export function run(args: { readonly root?: string } = {}): {
     if (writes.length > 0) {
         lines.push(
             `FAIL: ${writes.length} forbidden outbox write(s). integration_event is written only through ` +
-                `insertIntegrationEvents (${INTEGRATION_SERVICE_DIR}); integration_fact is written only by the ` +
-                'capture trigger, and deleted only by the translate step.'
+                `insertIntegrationEvents (${INTEGRATION_SERVICE_DIR}); integration_fact is inserted only by the ` +
+                'capture trigger, deleted and marked failed only by the translate step, and requeued only by ' +
+                `${INTEGRATION_FACT_MODEL_FILE}.`
         );
         for (const w of writes) lines.push(`  ${w.file}:${w.line}  ${w.verb} ${w.table}`);
         return { exitCode: 1, output: lines.join('\n') };
