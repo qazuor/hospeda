@@ -154,7 +154,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-001, T-031, T-033
   - Blocks: T-035, T-047
 
-- [ ] **T-035** (complexity: 3) - Build write previews and send the confirmation buttons
+- [x] **T-035** (complexity: 3) - Build write previews and send the confirmation buttons
   - Spec §6.6, §8 (listing name in every write preview), G-2, AC-8, AC-9.  Files: - apps/api/src/whatsap...
   - Blocked by: T-034, T-032
   - Blocks: T-036

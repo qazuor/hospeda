@@ -1270,45 +1270,45 @@
             "id": "T-035",
             "title": "Build write previews and send the confirmation buttons",
             "description": "Spec §6.6, §8 (listing name in every write preview), G-2, AC-8, AC-9.\n\nFiles:\n- apps/api/src/whatsapp/agent/write-preview.ts (new): per write tool, a preview builder that includes the listing name and the exact value (e.g. \"Se va a enviar: '…'\" for reply_inquiry). reply_inquiry: run step 1 (preview + token, T-032) and the moderation pass (`@repo/ai-core` moderation / `engine/moderation-pass.ts`, same contract as HOS-2184 §6.7) at preview; rejection → tell the customer, no pending action. `text` must be the customer's literal words: the preview never paraphrases.\n- apps/api/src/whatsapp/agent/tool-adapter.ts: call the builder when creating the pending action, then send an interactive message with **Enviar** / **Cancelar** via the outbound sender (kind `confirmation`).\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/write-preview.test.ts: preview contains listing name and exact text; moderation rejection → reported, no pending action, no buttons (AC-9); buttons carry the pending action ids; preview for a non-inquiry write tool (e.g. a listing edit) shows the new value.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-034", "T-032"],
             "blocks": ["T-036"],
             "subtasks": [
                 {
                     "title": "Per-tool preview builders",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Moderation at preview",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Send buttons",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Preview tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "agent", "moderation"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T19:21:15Z",
+                "completed": "2026-12-05T19:21:15Z"
             }
         },
         {
             "id": "T-036",
             "title": "Resolve Enviar/Cancelar button replies without the model",
-            "description": "Spec §6.5 step 5, §6.6, AC-8, AC-9.\n\nFiles:\n- apps/api/src/whatsapp/agent/confirmation-resolver.ts (new): `resolveButtonReply({ actor, buttonId, now })`: parse id; `wa_cancel` → resolve as cancelled, short ack; `wa_send` → resolve once, then execute the STORED input with `runTool` exactly as previewed (reply_inquiry: step 2 with the stored token; moderation runs again on send); expired/resolved/foreign → copy 'esa acción venció, pedímela de nuevo' (kind `expired_action`). Never calls the model.\n- apps/api/src/whatsapp/copy.ts: expired action, sent ack, cancelled ack.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/confirmation-resolver.test.ts: Enviar executes exactly the stored input (deep equal) once; second Enviar → expired copy and no second execution; Cancelar executes nothing; expired → nothing executed (AC-8); moderation rejects on send → reported, nothing sent (AC-9); model provider spy never called.",
+            "description": "Spec §6.5 step 5, §6.6, AC-8, AC-9.\n\nFiles:\n- apps/api/src/whatsapp/agent/confirmation-resolver.ts (new): `resolveButtonReply({ actor, buttonId, now })`: parse id; `wa_cancel` → resolve as cancelled, short ack; `wa_send` → resolve once, then execute the STORED input with `runTool` exactly as previewed (reply_inquiry: step 2 with the stored token; moderation runs again on send); expired/resolved/foreign → copy 'esa acción venció, pedímela de nuevo' (kind `expired_action`). Never calls the model.\n- apps/api/src/whatsapp/copy.ts: expired action, sent ack, cancelled ack.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/confirmation-resolver.test.ts: Enviar executes exactly the stored input (deep equal) once; second Enviar → expired copy and no second execution; Cancelar executes nothing; expired → nothing executed (AC-8); moderation rejects on send → reported, nothing sent (AC-9); model provider spy never called.\n\nNOTE from T-035 (2026-12-05): BuildAgentToolsInput now requires `reply` ({ toE164, inboundId }); the processor must supply it. The step-1 confirmation token expires after ~600 s (Redis) while the pending action lives 10 min: treat a rejected token as 'venció' (expired) with its own copy, not as a generic failure. Follow-up: benefit-usage previews show only the usage id (needs an unwrap helper for the untrusted provider name).",
             "status": "pending",
             "complexity": 3,
             "blockedBy": ["T-035", "T-021"],
