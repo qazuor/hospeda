@@ -1,4 +1,5 @@
 import type { AiProviderId, AiUsageStats } from '@repo/schemas';
+import { sumUsage } from './sum-usage.js';
 import type {
     AiStepUsage,
     AiToolCallRecord,
@@ -71,17 +72,6 @@ const runToolCall = async (input: {
     }
 };
 
-/** Sums the usage of every step. */
-const sumUsage = (steps: readonly AiStepUsage[]): AiUsageStats =>
-    steps.reduce<AiUsageStats>(
-        (total, step) => ({
-            promptTokens: total.promptTokens + step.usage.promptTokens,
-            completionTokens: total.completionTokens + step.usage.completionTokens,
-            totalTokens: total.totalTokens + step.usage.totalTokens
-        }),
-        { promptTokens: 0, completionTokens: 0, totalTokens: 0 }
-    );
-
 /**
  * Replays a script of model steps against the caller's tools.
  *
@@ -127,5 +117,6 @@ export const runStubAgent = async (input: RunStubAgentInput): Promise<RunAgentRe
         steps.push({ stepIndex, usage: { ...stepUsage }, finishReason: 'tool-calls' });
     }
 
-    return { text, toolCalls, steps, usage: sumUsage(steps), provider, model, finishReason };
+    const usage = sumUsage({ usages: steps.map((step) => step.usage) });
+    return { text, toolCalls, steps, usage, provider, model, finishReason };
 };
