@@ -199,8 +199,10 @@ function pairOf(
  *     cancels the successor and the predecessor lives on), which is not a plan
  *     change. `effectiveAt` is the predecessor's `succeeded_at`, the close instant
  *     S18 writes in the same UPDATE (D-14), so the backfill rebuilds the same natural
- *     key from the row. A close fact without it is refused
- *     (`SUCCESSION_WITHOUT_CLOSE_INSTANT`), never dated with the capture instant;
+ *     key from the row. The successor's plan (`to`) is the anchor in force at that same
+ *     `succeeded_at` (`readAnchorAt`), never at the capture instant. A close fact without
+ *     it is refused (`SUCCESSION_WITHOUT_CLOSE_INSTANT`), never dated with the capture
+ *     instant;
  *   - a queued change applied by S38 (`plan_version_id` / `billing_option_id` moved
  *     on the same row; downgrades, price-increase and retirement migrations) → from =
  *     to = this row, `effectiveAt` = the change's recorded `effective_at`.
@@ -287,9 +289,11 @@ export const translateSubscriptionFact: IntegrationTranslator<IntegrationReadPor
                 detail: `subscription ${subscriptionId}`
             });
         }
+        // The successor's plan as it stood at the close instant, not at the capture:
+        // the backfill rebuilds the same `to` from the stored `succeeded_at` (D-14).
         const successorPair = await read.readAnchorAt({
             subscriptionId: successorId,
-            at: fact.capturedAt
+            at: succeededAt
         });
         if (!successorPair) {
             throw new IntegrationFactUndecidedError({

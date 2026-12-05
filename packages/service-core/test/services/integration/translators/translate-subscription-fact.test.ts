@@ -398,8 +398,8 @@ describe('translateSubscriptionFact — subscription.plan_changed', () => {
                 effectiveAt: SUCCEEDED_AT.toISOString()
             }
         });
-        // The successor's plan as it stood at the close (a later S38 does not leak in).
-        expect(calls).toContain(`readAnchorAt:${SUCCESSOR_ID}@${CAPTURED_AT.toISOString()}`);
+        // The successor's plan at the stored close instant, never the capture instant.
+        expect(calls).toContain(`readAnchorAt:${SUCCESSOR_ID}@${SUCCEEDED_AT.toISOString()}`);
     });
 
     it('a succession close without succeeded_at fails the fact instead of dating it with the capture instant', async () => {

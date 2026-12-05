@@ -215,7 +215,7 @@ describe('translateSubscriptionFact — an S38 event without a migration id keep
     });
 });
 
-describe('translateSubscriptionFact — a succession is never plan_migration', () => {
+describe('translateSubscriptionFact — a succession is never plan_migration, and reads `to` at succeeded_at', () => {
     it('S18 closes a succession on a subscription whose earlier S38 change was a migration → the verdict', async () => {
         // Arrange: the predecessor's own S38 history names a migration; the succession
         // it now closes is the subscriber's.
@@ -233,6 +233,8 @@ describe('translateSubscriptionFact — a succession is never plan_migration', (
             }
         };
 
+        const read = fakeReadPort({ billing: world });
+
         // Act
         const drafts = await translateSubscriptionFact({
             fact: fact({
@@ -242,7 +244,7 @@ describe('translateSubscriptionFact — a succession is never plan_migration', (
                 old,
                 next: { ...old, succeeded_by_id: SUCCESSOR_ID, succeeded_at: SUCCEEDED_AT }
             }),
-            read: fakeReadPort({ billing: world })
+            read
         });
 
         // Assert
@@ -262,5 +264,10 @@ describe('translateSubscriptionFact — a succession is never plan_migration', (
                 effectiveAt: SUCCEEDED_AT
             }
         });
+        // `to` is the successor's anchor at the stored close instant, the only anchor read
+        // (never the capture instant), so the backfill rebuilds the same `to`.
+        expect(read.calls.filter((call) => call.startsWith('readAnchorAt:'))).toEqual([
+            `readAnchorAt:${SUCCESSOR_ID}@${SUCCEEDED_AT}`
+        ]);
     });
 });
