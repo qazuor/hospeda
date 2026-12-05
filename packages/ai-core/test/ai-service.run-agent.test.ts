@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { AiFeatureNotConfiguredError } from '../src/config/index.js';
 import { createAiService } from '../src/engine/ai-service.js';
-import { AiCeilingHitError } from '../src/engine/errors.js';
+import { AiCeilingHitError, AiMeteringRequiredError } from '../src/engine/errors.js';
 import type { AiProvider, AiToolDefinition } from '../src/index.js';
 import { NotImplementedError, StubProvider } from '../src/providers/index.js';
 
@@ -58,6 +58,13 @@ const SCRIPT = [
     { text: 'Listo.' }
 ] as const;
 
+const buildMetering = () => ({
+    stepFeature: 'whatsapp_assistant_step' as const,
+    now: () => NOW,
+    recordUsage: vi.fn(async () => ({}) as never),
+    checkCeiling: vi.fn(async () => undefined)
+});
+
 const buildRequest = (overrides: Record<string, unknown> = {}) => ({
     feature: 'whatsapp_assistant' as const,
     locale: 'es' as const,
@@ -66,6 +73,7 @@ const buildRequest = (overrides: Record<string, unknown> = {}) => ({
     messages: [{ role: 'user' as const, content: 'Cuantas visitas tuve?' }],
     tools: [statsTool],
     maxSteps: 5,
+    metering: buildMetering(),
     ...overrides
 });
 
@@ -304,5 +312,42 @@ describe('AiService.runAgent', () => {
         expect(result.blocked).toBe(false);
         if (result.blocked) return;
         expect(result.outcome).toBe('ceiling_reached');
+    });
+
+    it('should refuse to run without metering and never resolve or call a provider', async () => {
+        // Arrange
+        const provider = new StubProvider({ agentScript: SCRIPT });
+        const spy = vi.spyOn(provider, 'runAgent');
+        const getProvider = vi.fn(() => provider);
+        const service = createAiService({ getProvider });
+        const unmetered = buildRequest({ metering: undefined });
+
+        // Act + Assert (a JS caller or a cast can bypass the type)
+        await expect(
+            service.runAgent(unmetered as unknown as Parameters<typeof service.runAgent>[0])
+        ).rejects.toThrow(AiMeteringRequiredError);
+        expect(getProvider).not.toHaveBeenCalled();
+        expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should emit a kill_switch event when the feature is disabled', async () => {
+        // Arrange
+        mockResolveFeatureConfig.mockResolvedValue({ ...FEATURE_CONFIG, enabled: false });
+        const recordEvent = vi.fn();
+        const getProvider = vi.fn(() => new StubProvider({ agentScript: SCRIPT }));
+        const service = createAiService({ getProvider, recordEvent });
+
+        // Act
+        await expect(service.runAgent(buildRequest())).rejects.toMatchObject({
+            name: 'AiFeatureDisabledError'
+        });
+
+        // Assert
+        expect(recordEvent).toHaveBeenCalledTimes(1);
+        expect(recordEvent).toHaveBeenCalledWith({
+            type: 'kill_switch',
+            feature: 'whatsapp_assistant'
+        });
+        expect(getProvider).not.toHaveBeenCalled();
     });
 });

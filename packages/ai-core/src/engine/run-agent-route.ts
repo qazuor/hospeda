@@ -21,11 +21,12 @@ import type {
 import { executeRunAgent } from '../capabilities/run-agent.capability.js';
 import { isFeatureKillSwitched, resolveConfig, resolveFeatureConfig } from '../config/resolver.js';
 import type { AiProvider } from '../providers/ai-provider.interface.js';
-import type { ProviderOrderStrategy } from './engine.js';
+import type { AiEngineEvent, ProviderOrderStrategy } from './engine.js';
 import { defaultProviderOrderStrategy } from './engine.js';
 import {
     AiEngineExhaustedError,
     AiFeatureDisabledError,
+    AiMeteringRequiredError,
     AiNoEnabledProviderError
 } from './errors.js';
 
@@ -44,6 +45,8 @@ export interface RouteRunAgentInput {
     }) => Promise<void>;
     /** Clock for `checkCeiling`; the check is skipped when either is absent. */
     readonly getNow?: () => Date;
+    /** Engine event sink; receives `kill_switch` exactly as the engine emits it. */
+    readonly recordEvent?: (event: AiEngineEvent) => void;
 }
 
 /**
@@ -54,6 +57,7 @@ export interface RouteRunAgentInput {
  *
  * @param input - {@link RouteRunAgentInput}
  * @returns The capability outcome (completed, ceiling reached, or blocked).
+ * @throws {AiMeteringRequiredError} If `request.metering` is missing (fail-closed).
  * @throws {AiFeatureNotConfiguredError} If the feature has no config entry.
  * @throws {AiFeatureDisabledError} If the feature kill-switch is active.
  * @throws {AiCeilingHitError} If the pre-loop ceiling check fails.
@@ -66,12 +70,19 @@ export async function routeRunAgent(input: RouteRunAgentInput): Promise<RunAgent
         getProvider,
         selectProviderOrder = defaultProviderOrderStrategy,
         checkCeiling,
-        getNow
+        getNow,
+        recordEvent
     } = input;
     const { feature } = request;
 
+    // Fail closed: an unmetered loop has no per-step usage and no cost ceiling.
+    if (request.metering === undefined) {
+        throw new AiMeteringRequiredError(feature);
+    }
+
     const featureConfig = await resolveFeatureConfig({ feature });
     if (isFeatureKillSwitched(featureConfig)) {
+        recordEvent?.({ type: 'kill_switch', feature });
         throw new AiFeatureDisabledError(feature);
     }
 
