@@ -13,15 +13,14 @@ import {
 } from '@repo/db';
 import type { IntegrationCapturedTableName } from '@repo/schemas';
 import {
-    acquireIntegrationRelayLock,
-    assertIntegrationEventDraftStorable,
     type InsertIntegrationEventsResult,
-    insertIntegrationEvents
+    type QuarantinedIntegrationEvent,
+    tryAcquireIntegrationRelayLock,
+    writeIntegrationEventRows
 } from './insert-integration-events';
 import { INTEGRATION_TRANSLATE_BATCH_SIZE } from './integration-relay.constants';
 import { IntegrationEventDraftError } from './integration-relay.errors';
 import type {
-    IntegrationEventDraft,
     IntegrationFact,
     IntegrationReadPortFactory,
     IntegrationTranslatorRegistry
@@ -40,9 +39,19 @@ export interface TranslateIntegrationFactsInput<TRead> {
     readonly tx?: DrizzleClient;
     /** Instant written as `quarantined_at` and `failed_at`. Defaults to the current time. */
     readonly now?: Date;
+    /** Once aborted, no new fact is picked; the facts already done are committed. */
+    readonly signal?: AbortSignal;
+    /** Past this instant, no new fact is picked; the facts already done are committed. */
+    readonly deadlineAt?: Date;
+    /**
+     * Restricts the run to the facts of these captured rows (`row_id`). For replaying
+     * one entity, and for tests that share a database with other suites. The xmin
+     * filter and the `(txid, id)` order still apply.
+     */
+    readonly rowIds?: readonly string[];
 }
 
-/** A fact whose translator threw: kept, marked failed, skipped by later runs. */
+/** A fact whose translation failed: kept, marked failed, skipped by later runs. */
 export interface FailedIntegrationFact {
     readonly factId: number;
     readonly tableName: string;
@@ -52,31 +61,38 @@ export interface FailedIntegrationFact {
 
 /** Result of {@link translateIntegrationFacts}. */
 export interface TranslateIntegrationFactsResult extends InsertIntegrationEventsResult {
-    /** Facts read in this run (translated plus failed). */
+    /** `lock_held` when another run held the relay lock and this one did nothing. */
+    readonly skippedReason: 'lock_held' | null;
+    /** True when the signal or the deadline stopped the run before the batch ended. */
+    readonly stoppedEarly: boolean;
+    /** Facts read in this run (processed or not). */
     readonly facts: number;
     /** Facts translated and deleted. */
     readonly translated: number;
-    /** Event drafts the translators produced. */
+    /** Event drafts the translators produced for the translated facts. */
     readonly drafts: number;
-    /** Facts whose translator threw, marked failed in this run. */
+    /** Facts whose translation failed, marked failed in this run. */
     readonly failed: readonly FailedIntegrationFact[];
     /** The tables the run reads facts of (the registry's tables). */
     readonly registeredTables: readonly IntegrationCapturedTableName[];
 }
 
 /**
- * Reads the next batch of readable facts in commit-safe order (D-1, spec 7.2).
+ * Reads the next batch of readable facts, ordered by `(txid, id)` (D-1, spec 7.2).
  *
- * `txid < pg_snapshot_xmin(pg_current_snapshot())` means every transaction at or
- * above the xmin may still be running, so nothing at or above it is read now; a
- * fact that becomes visible later has `txid >=` today's xmin and is read by a later
- * run. Only the non-failed facts of registered tables are read, so facts waiting
- * for a translator or a requeue never take a slot of the batch.
+ * `(txid, id)` is transaction START order, not commit order. What makes it safe is
+ * the filter `txid < pg_snapshot_xmin(pg_current_snapshot())`: every transaction at
+ * or above the xmin may still be running, so nothing at or above it is read now; a
+ * fact that becomes visible later has `txid >=` today's xmin and is read, and gets
+ * its `seq`, after everything read today. Only the non-failed facts of registered
+ * tables are read, so facts waiting for a translator or a requeue never take a slot
+ * of the batch.
  */
 async function readCommittedFacts(input: {
     readonly tx: DrizzleClient;
     readonly tables: readonly string[];
     readonly limit: number;
+    readonly rowIds?: readonly string[];
 }): Promise<readonly IntegrationFact[]> {
     const rows = await input.tx
         .select({
@@ -94,7 +110,8 @@ async function readCommittedFacts(input: {
             and(
                 sql`${integrationFacts.txid} < pg_snapshot_xmin(pg_current_snapshot())`,
                 isNull(integrationFacts.failedAt),
-                inArray(integrationFacts.tableName, [...input.tables])
+                inArray(integrationFacts.tableName, [...input.tables]),
+                input.rowIds ? inArray(integrationFacts.rowId, [...input.rowIds]) : undefined
             )
         )
         .orderBy(asc(integrationFacts.txid), asc(integrationFacts.id))
@@ -121,26 +138,40 @@ function failureReasonOf(cause: unknown): string {
     );
 }
 
+/** Whether the run must stop picking new facts. */
+function shouldStop(input: { readonly signal?: AbortSignal; readonly deadlineAt?: Date }): boolean {
+    return (
+        input.signal?.aborted === true ||
+        (input.deadlineAt !== undefined && Date.now() >= input.deadlineAt.getTime())
+    );
+}
+
 /**
  * The relay's translate step (HOS-2780 spec 7.1, 7.2, 7.4; D-1, D-2).
  *
- * In ONE transaction, under the relay advisory lock:
- * 1. reads up to `batchSize` readable facts of the registered tables, ordered by
- *    `(txid, id)`. Facts of other tables are never read and wait in place, so the
- *    deploys between PR 1 and the PRs that register translators need no backfill;
- * 2. translates each fact inside its own savepoint, with the later facts of the
- *    batch and a read port bound to that savepoint. A translator that throws, or a
- *    draft that cannot be stored, rolls back only that savepoint: the fact is kept,
- *    marked `failed_at` / `failure_reason`, and skipped by later runs until
- *    requeued. The other facts go on (delivery is unordered by contract);
- * 3. writes the drafts through {@link insertIntegrationEvents} (`seq = nextval`,
- *    Zod validation, quarantine, natural-key idempotency);
- * 4. deletes the facts it translated.
+ * In ONE transaction:
+ * 1. tries the relay advisory lock (`pg_try_advisory_xact_lock`). When another run
+ *    holds it, returns `skippedReason: 'lock_held'` and does nothing, so stacked
+ *    runs never wait on each other holding pool connections;
+ * 2. reads up to `batchSize` readable facts of the registered tables, ordered by
+ *    `(txid, id)`. Facts of other tables are never read and wait in place;
+ * 3. for each fact, inside its own savepoint: translates it (with the later facts
+ *    of the batch and a read port bound to the savepoint), checks the drafts, and
+ *    writes them (`seq = nextval`, still under the lock). Any error there, from the
+ *    translator, the storability check or the database (a CHECK, 22P05, ...), rolls
+ *    back only that savepoint: the fact is kept, marked `failed_at` /
+ *    `failure_reason`, and skipped by later runs until requeued. The other facts go
+ *    on (delivery is unordered by contract);
+ * 4. stops picking facts once `signal` aborts or `deadlineAt` passes;
+ * 5. deletes the facts it translated, and commits.
  *
- * Holding the lock until commit makes `seq` grow in commit order across relay runs
- * and the backfill.
+ * PR 3 note: the billing-price look-ahead (R-6) must scan the WHOLE batch for the
+ * row it reads, not only `laterFacts`. Facts are in `(txid, id)` order, not commit
+ * order, so the change that moved the live price may sit before the current fact.
+ * Today the translator only receives `laterFacts`; PR 3 must widen that input.
  *
- * @param input - The registry, the read port factory, and optional batch size, transaction and clock.
+ * @param input - The registry, the read port factory, and optional batch size,
+ *   transaction, clock, signal and deadline.
  * @returns Counts of facts, drafts and events, the quarantined drafts and the failed facts.
  */
 export async function translateIntegrationFacts<TRead>(
@@ -149,6 +180,8 @@ export async function translateIntegrationFacts<TRead>(
     const limit = input.batchSize ?? INTEGRATION_TRANSLATE_BATCH_SIZE;
     const registeredTables = registeredIntegrationTables({ registry: input.registry });
     const empty: TranslateIntegrationFactsResult = {
+        skippedReason: null,
+        stoppedEarly: false,
         facts: 0,
         translated: 0,
         drafts: 0,
@@ -158,31 +191,53 @@ export async function translateIntegrationFacts<TRead>(
         skipped: 0,
         quarantined: []
     };
-    if (registeredTables.length === 0) return empty;
+    if (registeredTables.length === 0 || input.rowIds?.length === 0) return empty;
 
     const run = async (tx: DrizzleClient): Promise<TranslateIntegrationFactsResult> => {
         const now = input.now ?? new Date();
-        await acquireIntegrationRelayLock({ tx });
-        const facts = await readCommittedFacts({ tx, tables: registeredTables, limit });
+        if (!(await tryAcquireIntegrationRelayLock({ tx }))) {
+            return { ...empty, skippedReason: 'lock_held' };
+        }
+        const facts = await readCommittedFacts({
+            tx,
+            tables: registeredTables,
+            limit,
+            rowIds: input.rowIds
+        });
         if (facts.length === 0) return empty;
 
-        const drafts: IntegrationEventDraft[] = [];
         const translatedIds: number[] = [];
         const failed: FailedIntegrationFact[] = [];
+        const quarantined: QuarantinedIntegrationEvent[] = [];
+        let drafts = 0;
+        let inserted = 0;
+        let skipped = 0;
+        let stoppedEarly = false;
         for (const [index, fact] of facts.entries()) {
+            if (shouldStop(input)) {
+                stoppedEarly = true;
+                break;
+            }
             const translate = input.registry[fact.tableName as IntegrationCapturedTableName];
             if (!translate) continue;
             try {
-                const factDrafts = await tx.transaction(async (savepoint) => {
+                const outcome = await tx.transaction(async (savepoint) => {
                     const produced = await translate({
                         fact,
                         laterFacts: facts.slice(index + 1),
                         read: input.buildRead({ tx: savepoint })
                     });
-                    for (const draft of produced) assertIntegrationEventDraftStorable(draft);
-                    return produced;
+                    const written = await writeIntegrationEventRows({
+                        tx: savepoint,
+                        drafts: produced,
+                        now
+                    });
+                    return { produced: produced.length, written };
                 });
-                drafts.push(...factDrafts);
+                drafts += outcome.produced;
+                inserted += outcome.written.inserted;
+                skipped += outcome.written.skipped;
+                quarantined.push(...outcome.written.quarantined);
                 translatedIds.push(fact.id);
             } catch (cause) {
                 const reason = failureReasonOf(cause);
@@ -194,17 +249,20 @@ export async function translateIntegrationFacts<TRead>(
             }
         }
 
-        const written = await insertIntegrationEvents({ tx, drafts, now });
         if (translatedIds.length > 0) {
             await tx.delete(integrationFacts).where(inArray(integrationFacts.id, translatedIds));
         }
         return {
+            skippedReason: null,
+            stoppedEarly,
             facts: facts.length,
             translated: translatedIds.length,
-            drafts: drafts.length,
+            drafts,
             failed,
             registeredTables,
-            ...written
+            inserted,
+            skipped,
+            quarantined
         };
     };
 

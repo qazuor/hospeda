@@ -29,6 +29,7 @@ import {
 import type { PoolClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+    INTEGRATION_RELAY_LOCK_KEY,
     type IntegrationEventDraft,
     type IntegrationTranslator,
     translateIntegrationFacts
@@ -44,9 +45,13 @@ const ownedUserIds = new Set<string>();
 const throwingUserIds = new Set<string>();
 const attempts = new Map<string, number>();
 
-/** Translates an owned `users` INSERT into `user.created`; anything else into nothing. */
+/**
+ * Translates an owned `users` INSERT into `user.created`. Every run is restricted to
+ * this file's rows (`rowIds`), so facts written by other suites are never read,
+ * translated or deleted here.
+ */
 const usersTranslator: IntegrationTranslator<null> = async ({ fact }) => {
-    if (fact.op !== 'INSERT' || !ownedUserIds.has(fact.rowId)) return [];
+    if (fact.op !== 'INSERT') return [];
     attempts.set(fact.rowId, (attempts.get(fact.rowId) ?? 0) + 1);
     if (throwingUserIds.has(fact.rowId)) throw new Error(`translator bug on ${fact.rowId}`);
     const email = String(fact.new.email ?? '');
@@ -107,7 +112,7 @@ async function insertUser(client: PoolClient, emailPrefix = 'relay'): Promise<st
 
 /** Runs one translate step on its own transaction. */
 async function translateOnce() {
-    return translateIntegrationFacts({ registry: REGISTRY, buildRead });
+    return translateIntegrationFacts({ registry: REGISTRY, buildRead, rowIds: [...ownedUserIds] });
 }
 
 async function eventOf(userId: string) {
@@ -193,7 +198,7 @@ describe('AC-2 commit-safe ordering', () => {
             expect(await eventOf(userA)).toBeNull();
             expect(await eventOf(userB)).toBeNull();
             expect(await factCount(getServiceTestDb(), userB)).toBe(1);
-            expect(between.inserted).toBeGreaterThanOrEqual(0);
+            expect(between.facts).toBe(0);
 
             // Act 2: A commits last.
             await clientA.query('COMMIT');
@@ -258,7 +263,7 @@ describe('facts of a table without a translator', () => {
         const id = await withClient((client) => insertUser(client));
 
         // Act 1: the empty PR 1 registry.
-        const empty = await translateIntegrationFacts({ registry: {}, buildRead });
+        const empty = await translateIntegrationFacts({ registry: {}, buildRead, rowIds: [id] });
 
         // Assert 1: nothing read, the fact is still there.
         expect(empty.facts).toBe(0);
@@ -308,5 +313,30 @@ describe('a throwing translator', () => {
         expect(requeued.requeued).toBe(1);
         expect(await eventOf(bad)).not.toBeNull();
         expect(await factCount(getServiceTestDb(), bad)).toBe(0);
+    });
+});
+
+describe('relay lock', () => {
+    it('skips the run, without waiting, while another transaction holds the relay lock', async () => {
+        // Arrange
+        const id = await withClient((client) => insertUser(client));
+        const holder = await getServiceTestPool().connect();
+        try {
+            await holder.query('BEGIN');
+            await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+                INTEGRATION_RELAY_LOCK_KEY
+            ]);
+
+            // Act
+            const result = await translateOnce();
+
+            // Assert
+            expect(result.skippedReason).toBe('lock_held');
+            expect(await factCount(getServiceTestDb(), id)).toBe(1);
+        } finally {
+            await holder.query('ROLLBACK');
+            holder.release();
+        }
+        await translateUntilEvents([id]);
     });
 });

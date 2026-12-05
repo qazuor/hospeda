@@ -55,8 +55,10 @@ const QUARANTINE_REASON_MAX_LENGTH = 1000;
 const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000000';
 
 /**
- * Takes the relay advisory lock for the current transaction (D-1). Re-entrant: a
- * caller that already holds it (the translate step) takes it again at no cost.
+ * Takes the relay advisory lock for the current transaction, waiting for it (D-1).
+ * Re-entrant: a caller that already holds it takes it again at no cost. For writers
+ * that must not skip (the backfill); the relay uses
+ * {@link tryAcquireIntegrationRelayLock}.
  *
  * @param input - `{ tx }`, the transaction to lock in.
  */
@@ -66,6 +68,22 @@ export async function acquireIntegrationRelayLock(input: {
     await input.tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${INTEGRATION_RELAY_LOCK_KEY}, 0))`
     );
+}
+
+/**
+ * Tries the relay advisory lock for the current transaction without waiting. A run
+ * that does not get it is skipped: another run holds it and will translate.
+ *
+ * @param input - `{ tx }`, the transaction to lock in.
+ * @returns Whether the lock is now held by this transaction.
+ */
+export async function tryAcquireIntegrationRelayLock(input: {
+    readonly tx: DrizzleClient;
+}): Promise<boolean> {
+    const result = await input.tx.execute<{ locked: boolean }>(
+        sql`SELECT pg_try_advisory_xact_lock(hashtextextended(${INTEGRATION_RELAY_LOCK_KEY}, 0)) AS locked`
+    );
+    return result.rows[0]?.locked === true;
 }
 
 /**
@@ -110,7 +128,8 @@ function quarantineReason(input: {
 
 /**
  * Rejects a draft that cannot be stored even as quarantined: a type outside the
- * catalog, an invalid `occurredAt` or an empty natural key. The translate step runs
+ * catalog, an invalid `occurredAt`, an empty natural key, or a `data` that is not a
+ * JSON object (the `integration_event_data_object_check` CHECK). The translate step runs
  * it inside each fact's savepoint, so such a draft fails only its own fact.
  *
  * @param draft - The draft to check.
@@ -135,6 +154,13 @@ export function assertIntegrationEventDraftStorable(draft: IntegrationEventDraft
             reason: 'naturalKey is empty'
         });
     }
+    const data: unknown = draft.data;
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+        throw new IntegrationEventDraftError({
+            naturalKey: draft.naturalKey,
+            reason: 'data is not a JSON object'
+        });
+    }
 }
 
 /** A subject column value that the uuid / varchar(16) columns can hold, or null. */
@@ -154,6 +180,79 @@ function storableSubject(draft: IntegrationEventDraft): {
     };
 }
 
+/** Input of {@link writeIntegrationEventRows}. */
+export interface WriteIntegrationEventRowsInput {
+    /** A transaction that ALREADY holds the relay advisory lock. */
+    readonly tx: DrizzleClient;
+    readonly drafts: readonly IntegrationEventDraft[];
+    /** Instant written as `quarantined_at`. */
+    readonly now: Date;
+}
+
+/**
+ * Writes drafts as `integration_event` rows, for a caller that already holds the
+ * relay advisory lock in `tx` (the translate step takes it once per run, then calls
+ * this inside each fact's savepoint). Everyone else calls
+ * {@link insertIntegrationEvents}, which takes the lock itself.
+ *
+ * Drafts sharing a `natural_key` are deduplicated (first one wins) before the rows
+ * are built, so a quarantined entry is reported only for the row actually written.
+ *
+ * @param input - The locked transaction, the drafts and the quarantine instant.
+ * @returns How many rows were written, how many were skipped, and the quarantined drafts.
+ * @throws IntegrationEventDraftError when a draft cannot be stored at all.
+ */
+export async function writeIntegrationEventRows(
+    input: WriteIntegrationEventRowsInput
+): Promise<InsertIntegrationEventsResult> {
+    for (const draft of input.drafts) assertIntegrationEventDraftStorable(draft);
+    const firstByKey = new Map<string, IntegrationEventDraft>();
+    for (const draft of input.drafts) {
+        if (!firstByKey.has(draft.naturalKey)) firstByKey.set(draft.naturalKey, draft);
+    }
+    const drafts = [...firstByKey.values()];
+    if (drafts.length === 0) return { inserted: 0, skipped: 0, quarantined: [] };
+
+    const quarantined = new Map<string, QuarantinedIntegrationEvent>();
+    const rows = drafts.map((draft) => {
+        const reason = quarantineReason({ draft, now: input.now });
+        if (reason !== null) {
+            quarantined.set(draft.naturalKey, {
+                naturalKey: draft.naturalKey,
+                type: draft.type,
+                reason
+            });
+        }
+        return {
+            seq: sql<number>`nextval('integration_event_seq')`,
+            type: draft.type,
+            version: INTEGRATION_EVENT_VERSION,
+            occurredAt: draft.occurredAt,
+            ...storableSubject(draft),
+            naturalKey: draft.naturalKey,
+            data: draft.data as Readonly<Record<string, unknown>>,
+            historical: draft.historical ?? false,
+            quarantinedAt: reason === null ? null : input.now,
+            quarantineReason: reason
+        };
+    });
+
+    const writtenKeys = new Set<string>();
+    for (let start = 0; start < rows.length; start += INTEGRATION_EVENT_INSERT_CHUNK_SIZE) {
+        const written = await input.tx
+            .insert(integrationEvents)
+            .values(rows.slice(start, start + INTEGRATION_EVENT_INSERT_CHUNK_SIZE))
+            .onConflictDoNothing({ target: integrationEvents.naturalKey })
+            .returning({ naturalKey: integrationEvents.naturalKey });
+        for (const row of written) writtenKeys.add(row.naturalKey);
+    }
+    return {
+        inserted: writtenKeys.size,
+        skipped: input.drafts.length - writtenKeys.size,
+        quarantined: [...quarantined.values()].filter((entry) => writtenKeys.has(entry.naturalKey))
+    };
+}
+
 /**
  * THE writer of `integration_event` (HOS-2780 spec 7.1, 7.4, 7.11; AC-20).
  *
@@ -165,58 +264,23 @@ function storableSubject(draft: IntegrationEventDraft): {
  * exists is skipped (`ON CONFLICT DO NOTHING`), which is what makes live translation
  * and backfill idempotent in either order.
  *
- * The relay's translate step and the backfill both write through this function;
+ * The relay's translate step and the backfill both write through this file;
  * `scripts/check-integration-outbox-writers.ts` fails CI on any other writer.
  *
  * @param input - The drafts, an optional transaction and the quarantine instant.
  * @returns How many rows were written, how many were skipped, and the quarantined drafts.
  * @throws IntegrationEventDraftError when a draft cannot be stored at all (type
- *   outside the catalog, invalid `occurredAt`, empty natural key).
+ *   outside the catalog, invalid `occurredAt`, empty natural key, non-object data).
  */
 export async function insertIntegrationEvents(
     input: InsertIntegrationEventsInput
 ): Promise<InsertIntegrationEventsResult> {
     for (const draft of input.drafts) assertIntegrationEventDraftStorable(draft);
     if (input.drafts.length === 0) return { inserted: 0, skipped: 0, quarantined: [] };
-
     const now = input.now ?? new Date();
-    const quarantined: QuarantinedIntegrationEvent[] = [];
-    const rows = input.drafts.map((draft) => {
-        const reason = quarantineReason({ draft, now });
-        if (reason !== null) {
-            quarantined.push({ naturalKey: draft.naturalKey, type: draft.type, reason });
-        }
-        return {
-            seq: sql<number>`nextval('integration_event_seq')`,
-            type: draft.type,
-            version: INTEGRATION_EVENT_VERSION,
-            occurredAt: draft.occurredAt,
-            ...storableSubject(draft),
-            naturalKey: draft.naturalKey,
-            data: draft.data as Readonly<Record<string, unknown>>,
-            historical: draft.historical ?? false,
-            quarantinedAt: reason === null ? null : now,
-            quarantineReason: reason
-        };
-    });
-
     const run = async (tx: DrizzleClient): Promise<InsertIntegrationEventsResult> => {
         await acquireIntegrationRelayLock({ tx });
-        const writtenKeys = new Set<string>();
-        for (let start = 0; start < rows.length; start += INTEGRATION_EVENT_INSERT_CHUNK_SIZE) {
-            const written = await tx
-                .insert(integrationEvents)
-                .values(rows.slice(start, start + INTEGRATION_EVENT_INSERT_CHUNK_SIZE))
-                .onConflictDoNothing({ target: integrationEvents.naturalKey })
-                .returning({ naturalKey: integrationEvents.naturalKey });
-            for (const row of written) writtenKeys.add(row.naturalKey);
-        }
-        return {
-            inserted: writtenKeys.size,
-            skipped: rows.length - writtenKeys.size,
-            quarantined: quarantined.filter((entry) => writtenKeys.has(entry.naturalKey))
-        };
+        return writeIntegrationEventRows({ tx, drafts: input.drafts, now });
     };
-
     return input.tx ? run(input.tx) : getDb().transaction(run);
 }

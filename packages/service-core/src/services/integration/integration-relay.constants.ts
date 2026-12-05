@@ -6,10 +6,14 @@
  */
 
 /**
- * The advisory lock key every writer of `integration_event` takes with
- * `pg_advisory_xact_lock(hashtextextended(key, 0))` (D-1). Held until commit, it
- * makes `seq` grow in commit order: the relay's translate step and the backfill
- * never interleave their inserts.
+ * The advisory lock key every writer of `integration_event` takes, keyed with
+ * `hashtextextended(key, 0)` (D-1): the relay with `pg_try_advisory_xact_lock` (a
+ * run that does not get it is skipped), the backfill with `pg_advisory_xact_lock`.
+ * Held until commit, it serialises the writers, so `seq` is assigned by one writer
+ * at a time and never goes back below a committed, served value. Within a run,
+ * `seq` follows the facts' `(txid, id)` order (transaction start order, NOT commit
+ * order); the snapshot-xmin filter guarantees only that no fact becomes readable
+ * later with a txid below one already translated.
  */
 export const INTEGRATION_RELAY_LOCK_KEY = 'hospeda:integration-relay';
 

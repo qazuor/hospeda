@@ -3,7 +3,16 @@
  * of `integration_event`. Fan-out, delivery, backfill and the translators arrive in
  * later PRs of the spec.
  */
-export * from './insert-integration-events';
+export {
+    acquireIntegrationRelayLock,
+    assertIntegrationEventDraftStorable,
+    INTEGRATION_EVENT_OVERSIZED_REASON,
+    type InsertIntegrationEventsInput,
+    type InsertIntegrationEventsResult,
+    insertIntegrationEvents,
+    type QuarantinedIntegrationEvent,
+    tryAcquireIntegrationRelayLock
+} from './insert-integration-events';
 export * from './integration-relay.constants';
 export * from './integration-relay.errors';
 export * from './integration-translator.types';
