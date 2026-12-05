@@ -2,22 +2,26 @@
  * Integration relay (HOS-2780 spec 7.1; D-1, D-3).
  *
  * Every minute. In HOS-2780 PR 1 the relay runs ONLY its translate step: under the
- * relay advisory lock it reads the committed `integration_fact` rows in commit-safe
- * order, runs the translator registry (empty until PR 2/3, so every fact is consumed
- * with zero events), writes the resulting events with their final `seq` and deletes
- * the facts. Fan-out and push delivery are steps 2 and 3, added by PR 4.
+ * relay advisory lock it reads the committed facts of the tables that have a
+ * translator, in commit-safe order, translates each in its own savepoint, writes the
+ * events with their final `seq` and deletes the translated facts. The registry is
+ * empty until PR 2/3, so in PR 1 every captured fact waits in `integration_fact`
+ * until its table's translator ships. Fan-out and push delivery are added by PR 4.
  *
- * After translating it reads the backlog and warns when the oldest untranslated fact
- * is older than 10 minutes: a long transaction anywhere in the cluster holds the
- * snapshot xmin back and delays (never loses) events (spec 7.2). A quarantined draft
- * is logged as an error with Sentry capture: it is stored and never delivered.
+ * After translating it reads the backlog per table. It warns when the oldest fact of
+ * a table WITH a translator is older than 10 minutes: a long transaction anywhere in
+ * the cluster holds the snapshot xmin back and delays (never loses) events (spec
+ * 7.2). Facts of tables without a translator are waiting by design: they are
+ * reported per table in the run details and in that warning, and never trigger it.
+ * A quarantined draft and a failed fact are each logged as an error with Sentry
+ * capture.
  *
  * A dry run translates nothing and only reports the backlog.
  *
  * @module cron/jobs/integration-relay
  */
 
-import type { IntegrationFactBacklog } from '@repo/db';
+import type { IntegrationFactBacklog, IntegrationFactTableBacklog } from '@repo/db';
 import type { TranslateIntegrationFactsResult } from '@repo/service-core';
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.js';
 
@@ -28,8 +32,10 @@ export const INTEGRATION_RELAY_SCHEDULE = '* * * * *';
 export interface IntegrationRelayDeps {
     /** Runs one translate step with the production registry. */
     readonly translate: () => Promise<TranslateIntegrationFactsResult>;
-    /** Reads the untranslated-fact backlog. */
+    /** Reads the untranslated-fact backlog, per table. */
     readonly readBacklog: () => Promise<IntegrationFactBacklog>;
+    /** The tables the production registry has a translator for. */
+    readonly registeredTables: readonly string[];
     /** Age past which the backlog is warned about, in ms. */
     readonly lagWarningMs: number;
 }
@@ -40,13 +46,16 @@ async function buildDefaultDeps(): Promise<IntegrationRelayDeps> {
         {
             INTEGRATION_RELAY_LAG_WARNING_MS,
             createIntegrationTranslatorRegistry,
+            registeredIntegrationTables,
             translateIntegrationFacts
         },
         { integrationFactModel }
     ] = await Promise.all([import('@repo/service-core'), import('@repo/db')]);
+    const production = createIntegrationTranslatorRegistry();
     return {
-        translate: () => translateIntegrationFacts(createIntegrationTranslatorRegistry()),
+        translate: () => translateIntegrationFacts(production),
         readBacklog: () => integrationFactModel.readBacklog(),
+        registeredTables: registeredIntegrationTables({ registry: production.registry }),
         lagWarningMs: INTEGRATION_RELAY_LAG_WARNING_MS
     };
 }
@@ -70,26 +79,81 @@ function result(input: {
     };
 }
 
-/** Logs the backlog and warns when its oldest fact is older than the threshold. */
+/** One table's backlog as reported in the run details. */
+interface ReportedTableBacklog {
+    readonly tableName: string;
+    readonly pending: number;
+    readonly failed: number;
+    readonly oldestFactAgeMs: number | null;
+}
+
+/** What {@link reportBacklog} returns into the run details. */
+interface ReportedBacklog {
+    /** Facts waiting on a table with a translator: the real lag. */
+    readonly pending: number;
+    readonly oldestFactAgeMs: number | null;
+    /** Facts marked failed, all tables. */
+    readonly failedFacts: number;
+    /** Facts waiting on a table with no translator yet, per table. */
+    readonly withoutTranslator: readonly ReportedTableBacklog[];
+}
+
+function ageMs(input: { readonly ctx: CronJobContext; readonly at: Date | null }): number | null {
+    return input.at ? Math.max(0, input.ctx.startedAt.getTime() - input.at.getTime()) : null;
+}
+
+function reportTable(input: {
+    readonly ctx: CronJobContext;
+    readonly row: IntegrationFactTableBacklog;
+}): ReportedTableBacklog {
+    return {
+        tableName: input.row.tableName,
+        pending: input.row.pending,
+        failed: input.row.failed,
+        oldestFactAgeMs: ageMs({ ctx: input.ctx, at: input.row.oldestCapturedAt })
+    };
+}
+
+/**
+ * Splits the backlog into the tables with a translator (lag) and without one
+ * (waiting by design), and warns when the oldest translatable fact is older than
+ * the threshold.
+ */
 function reportBacklog(input: {
     readonly ctx: CronJobContext;
     readonly backlog: IntegrationFactBacklog;
+    readonly registeredTables: readonly string[];
     readonly lagWarningMs: number;
-}): { readonly pending: number; readonly oldestFactAgeMs: number | null } {
-    const oldestFactAgeMs = input.backlog.oldestCapturedAt
-        ? Math.max(0, input.ctx.startedAt.getTime() - input.backlog.oldestCapturedAt.getTime())
-        : null;
-    if (oldestFactAgeMs !== null && oldestFactAgeMs > input.lagWarningMs) {
+}): ReportedBacklog {
+    const registered = new Set(input.registeredTables);
+    const translatable = input.backlog.byTable
+        .filter((row) => registered.has(row.tableName))
+        .map((row) => reportTable({ ctx: input.ctx, row }));
+    const withoutTranslator = input.backlog.byTable
+        .filter((row) => !registered.has(row.tableName) && (row.pending > 0 || row.failed > 0))
+        .map((row) => reportTable({ ctx: input.ctx, row }));
+    const ages = translatable
+        .map((row) => row.oldestFactAgeMs)
+        .filter((age): age is number => age !== null);
+    const report: ReportedBacklog = {
+        pending: translatable.reduce((sum, row) => sum + row.pending, 0),
+        oldestFactAgeMs: ages.length > 0 ? Math.max(...ages) : null,
+        failedFacts: input.backlog.failed,
+        withoutTranslator
+    };
+    if (report.oldestFactAgeMs !== null && report.oldestFactAgeMs > input.lagWarningMs) {
         input.ctx.logger.warn(
             'Integration relay: the oldest untranslated fact is older than the lag threshold; a long transaction may be holding the snapshot xmin back',
             {
-                pending: input.backlog.pending,
-                oldestFactAgeMs,
-                lagWarningMs: input.lagWarningMs
+                pending: report.pending,
+                oldestFactAgeMs: report.oldestFactAgeMs,
+                lagWarningMs: input.lagWarningMs,
+                byTable: translatable,
+                withoutTranslator
             }
         );
     }
-    return { pending: input.backlog.pending, oldestFactAgeMs };
+    return report;
 }
 
 /**
@@ -117,6 +181,7 @@ export function createIntegrationRelayJob(
                     const backlog = reportBacklog({
                         ctx,
                         backlog: await deps.readBacklog(),
+                        registeredTables: deps.registeredTables,
                         lagWarningMs: deps.lagWarningMs
                     });
                     return result({
@@ -137,14 +202,23 @@ export function createIntegrationRelayJob(
                         { capture: true }
                     );
                 }
+                for (const entry of translated.failed) {
+                    ctx.logger.error(
+                        'Integration relay: a translator failed; the fact is kept and marked failed',
+                        { factId: entry.factId, tableName: entry.tableName, reason: entry.reason },
+                        { capture: true }
+                    );
+                }
                 const backlog = reportBacklog({
                     ctx,
                     backlog: await deps.readBacklog(),
+                    registeredTables: deps.registeredTables,
                     lagWarningMs: deps.lagWarningMs
                 });
                 const details = {
                     facts: translated.facts,
-                    untranslated: translated.untranslated,
+                    translated: translated.translated,
+                    failed: translated.failed.length,
                     drafts: translated.drafts,
                     inserted: translated.inserted,
                     skipped: translated.skipped,
@@ -155,9 +229,9 @@ export function createIntegrationRelayJob(
                 return result({
                     ctx,
                     success: true,
-                    message: `Translated ${translated.facts} facts into ${translated.inserted} events (${translated.quarantined.length} quarantined, ${translated.skipped} duplicates)`,
-                    processed: translated.facts,
-                    errors: translated.quarantined.length,
+                    message: `Translated ${translated.translated} facts into ${translated.inserted} events (${translated.failed.length} failed, ${translated.quarantined.length} quarantined, ${translated.skipped} duplicates)`,
+                    processed: translated.translated,
+                    errors: translated.quarantined.length + translated.failed.length,
                     details
                 });
             } catch (error) {

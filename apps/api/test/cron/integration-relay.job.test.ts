@@ -19,18 +19,56 @@ function makeCronContext(overrides: Partial<CronJobContext> = {}): CronJobContex
     };
 }
 
+const MINUTE = 60 * 1000;
+
+function translated(
+    overrides: Partial<Awaited<ReturnType<IntegrationRelayDeps['translate']>>> = {}
+): Awaited<ReturnType<IntegrationRelayDeps['translate']>> {
+    return {
+        facts: 4,
+        translated: 4,
+        drafts: 3,
+        failed: [],
+        registeredTables: ['users'],
+        inserted: 2,
+        skipped: 1,
+        quarantined: [],
+        ...overrides
+    };
+}
+
+function tableBacklog(input: {
+    readonly tableName: string;
+    readonly pending: number;
+    readonly failed?: number;
+    readonly ageMinutes: number | null;
+}) {
+    return {
+        tableName: input.tableName,
+        pending: input.pending,
+        failed: input.failed ?? 0,
+        oldestCapturedAt:
+            input.ageMinutes === null
+                ? null
+                : new Date(STARTED_AT.getTime() - input.ageMinutes * MINUTE)
+    };
+}
+
+function backlogOf(rows: ReadonlyArray<ReturnType<typeof tableBacklog>>) {
+    return async () => ({
+        pending: rows.reduce((sum, row) => sum + row.pending, 0),
+        oldestCapturedAt: null,
+        failed: rows.reduce((sum, row) => sum + row.failed, 0),
+        byTable: rows
+    });
+}
+
 function makeDeps(overrides: Partial<IntegrationRelayDeps> = {}): IntegrationRelayDeps {
     return {
-        translate: vi.fn(async () => ({
-            facts: 4,
-            untranslated: 1,
-            drafts: 3,
-            inserted: 2,
-            skipped: 1,
-            quarantined: []
-        })),
-        readBacklog: vi.fn(async () => ({ pending: 0, oldestCapturedAt: null })),
-        lagWarningMs: 10 * 60 * 1000,
+        translate: vi.fn(async () => translated()),
+        readBacklog: vi.fn(backlogOf([])),
+        registeredTables: ['users'],
+        lagWarningMs: 10 * MINUTE,
         ...overrides
     };
 }
@@ -63,7 +101,9 @@ describe('integrationRelayJob', () => {
 
     it('translates nothing on a dry run and only reports the backlog', async () => {
         const deps = makeDeps({
-            readBacklog: vi.fn(async () => ({ pending: 7, oldestCapturedAt: STARTED_AT }))
+            readBacklog: vi.fn(
+                backlogOf([tableBacklog({ tableName: 'users', pending: 7, ageMinutes: 0 })])
+            )
         });
         const job = createIntegrationRelayJob({ buildDeps: async () => deps });
 
@@ -74,36 +114,102 @@ describe('integrationRelayJob', () => {
         expect(result.details).toMatchObject({ dryRun: true, pending: 7, oldestFactAgeMs: 0 });
     });
 
-    it('warns when the oldest untranslated fact is older than the threshold', async () => {
+    it('warns when the oldest fact of a table with a translator is older than the threshold', async () => {
         const deps = makeDeps({
-            readBacklog: vi.fn(async () => ({
-                pending: 3,
-                oldestCapturedAt: new Date(STARTED_AT.getTime() - 11 * 60 * 1000)
-            }))
+            readBacklog: vi.fn(
+                backlogOf([
+                    tableBacklog({ tableName: 'subscription', pending: 9, ageMinutes: 600 }),
+                    tableBacklog({ tableName: 'users', pending: 3, ageMinutes: 11 })
+                ])
+            )
         });
         const ctx = makeCronContext();
 
-        await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(ctx);
+        const result = await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(
+            ctx
+        );
 
         expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
         expect(vi.mocked(ctx.logger.warn).mock.calls[0]?.[1]).toMatchObject({
             pending: 3,
-            oldestFactAgeMs: 11 * 60 * 1000
+            oldestFactAgeMs: 11 * MINUTE,
+            withoutTranslator: [
+                { tableName: 'subscription', pending: 9, failed: 0, oldestFactAgeMs: 600 * MINUTE }
+            ]
         });
+        expect(result.details).toMatchObject({
+            pending: 3,
+            withoutTranslator: [{ tableName: 'subscription', pending: 9 }]
+        });
+    });
+
+    it('never warns about facts that only wait for a translator, and reports them per table', async () => {
+        const deps = makeDeps({
+            registeredTables: [],
+            readBacklog: vi.fn(
+                backlogOf([
+                    tableBacklog({ tableName: 'trial', pending: 2, ageMinutes: 90 }),
+                    tableBacklog({ tableName: 'users', pending: 5, failed: 1, ageMinutes: 300 })
+                ])
+            )
+        });
+        const ctx = makeCronContext();
+
+        const result = await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(
+            ctx
+        );
+
+        expect(ctx.logger.warn).not.toHaveBeenCalled();
+        expect(result.details).toMatchObject({
+            pending: 0,
+            oldestFactAgeMs: null,
+            failedFacts: 1,
+            withoutTranslator: [
+                { tableName: 'trial', pending: 2, oldestFactAgeMs: 90 * MINUTE },
+                { tableName: 'users', pending: 5, failed: 1, oldestFactAgeMs: 300 * MINUTE }
+            ]
+        });
+    });
+
+    it('logs every failed fact as a captured error and counts it', async () => {
+        const deps = makeDeps({
+            translate: vi.fn(async () =>
+                translated({
+                    facts: 2,
+                    translated: 1,
+                    failed: [{ factId: 42, tableName: 'users', reason: 'Error' }]
+                })
+            )
+        });
+        const ctx = makeCronContext();
+
+        const result = await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(
+            ctx
+        );
+
+        expect(result.success).toBe(true);
+        expect(result.processed).toBe(1);
+        expect(result.errors).toBe(1);
+        expect(ctx.logger.error).toHaveBeenCalledWith(
+            expect.stringContaining('marked failed'),
+            { factId: 42, tableName: 'users', reason: 'Error' },
+            { capture: true }
+        );
     });
 
     it('logs every quarantined draft as a captured error and counts it', async () => {
         const deps = makeDeps({
-            translate: vi.fn(async () => ({
-                facts: 1,
-                untranslated: 0,
-                drafts: 1,
-                inserted: 1,
-                skipped: 0,
-                quarantined: [
-                    { naturalKey: 'user.created:x', type: 'user.created' as const, reason: 'email' }
-                ]
-            }))
+            translate: vi.fn(async () =>
+                translated({
+                    quarantined: [
+                        {
+                            naturalKey: 'user.created:x',
+                            type: 'user.created' as const,
+                            reason: 'data.email:invalid_format'
+                        }
+                    ]
+                })
+            )
         });
         const ctx = makeCronContext();
 
