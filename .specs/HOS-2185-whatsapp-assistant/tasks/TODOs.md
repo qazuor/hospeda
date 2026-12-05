@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 12/62 tasks (19%)
+## Progress: 17/62 tasks (27%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -27,7 +27,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: none
   - Blocks: T-011, T-012, T-013
 
-- [ ] **T-009** (complexity: 2) - Register the six HOSPEDA_WHATSAPP_* env vars
+- [x] **T-009** (complexity: 2) - Register the six HOSPEDA_WHATSAPP_* env vars
   - Spec §7 env vars, root CLAUDE.md 'Adding a new environment variable'. Follow the precedent of `HOSPE...
   - Blocked by: none
   - Blocks: T-020, T-022, T-058
@@ -59,7 +59,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-003
   - Blocks: none
 
-- [ ] **T-005** (complexity: 3) - Create the run-agent capability
+- [x] **T-005** (complexity: 3) - Create the run-agent capability
   - Spec §6.2 (capability `run-agent`, name tentative), R-5, AC-13.  Files: - packages/ai-core/src/capab...
   - Blocked by: T-001, T-002
   - Blocks: T-006
@@ -94,12 +94,12 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-011, T-012, T-013
   - Blocks: T-015, T-016, T-040
 
-- [ ] **T-015** (complexity: 3) - Create models for inbound and outbound WhatsApp messages
+- [x] **T-015** (complexity: 3) - Create models for inbound and outbound WhatsApp messages
   - Root CLAUDE.md: DB access through models extending `BaseModel`. Pattern reference: packages/db/src/m...
   - Blocked by: T-014
   - Blocks: T-021, T-023, T-024, T-027, T-050
 
-- [ ] **T-016** (complexity: 3) - Create models for links, link codes and pending actions
+- [x] **T-016** (complexity: 3) - Create models for links, link codes and pending actions
   - Spec §6.4, §6.6, AC-5, AC-8.  Files: - packages/db/src/models/whatsapp/whatsapp-link.model.ts: `find...
   - Blocked by: T-014
   - Blocks: T-027, T-028, T-033
@@ -134,7 +134,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-016, T-019
   - Blocks: T-029, T-030
 
-- [ ] **T-031** (complexity: 2) - Add the 'whatsapp' member to ToolChannel
+- [x] **T-031** (complexity: 2) - Add the 'whatsapp' member to ToolChannel
   - Spec §6.5 ('new ToolChannel member whatsapp, the type is closed and expects it').  Files: - apps/api...
   - Blocked by: none
   - Blocks: T-032, T-034

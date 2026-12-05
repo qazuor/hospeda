@@ -144,39 +144,39 @@
             "id": "T-005",
             "title": "Create the run-agent capability",
             "description": "Spec §6.2 (capability `run-agent`, name tentative), R-5, AC-13.\n\nFiles:\n- packages/ai-core/src/capabilities/run-agent.capability.ts (new): input = system prompt + history + tools + `maxSteps` + `feature` + `userId`; runs the injection guard (`safety/injection-guard.ts`) on the latest inbound user text; wraps every tool output that carries third-party text in delimited data blocks (same rule as HOS-2184 §6.6 / `apps/api/src/mcp/tools/untrusted-data.ts`; add a small ai-core helper `wrapUntrustedToolOutput` so the delimiter lives in ai-core); delegates to `provider.runAgent`, throws `NotImplementedError` if the provider lacks it; returns `{ text, toolCalls, steps }`.\n- packages/ai-core/src/capabilities/index.ts: export.\n\nTests (AAA, stub provider from T-002):\n- packages/ai-core/test/run-agent.capability.test.ts (new): (1) tool selection: scripted `get_listing_stats` call is executed and the final text returned; (2) `maxSteps` cap respected; (3) injection-guard hit on inbound text short-circuits before the provider is called; (4) a tool output with guest text reaches the next step wrapped in the delimiter; (5) provider without `runAgent` → NotImplementedError.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-001", "T-002"],
             "blocks": ["T-006"],
             "subtasks": [
                 {
                     "title": "Capability with injection guard",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Untrusted tool output wrapper",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Export",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Five capability tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["ai-core", "capability", "safety"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
             }
         },
         {
@@ -292,47 +292,47 @@
             "id": "T-009",
             "title": "Register the six HOSPEDA_WHATSAPP_* env vars",
             "description": "Spec §7 env vars, root CLAUDE.md 'Adding a new environment variable'. Follow the precedent of `HOSPEDA_MCP_ENABLED`.\n\nVars: `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` (boolean, default false), `HOSPEDA_WHATSAPP_ACCESS_TOKEN` (secret), `HOSPEDA_WHATSAPP_PHONE_NUMBER_ID`, `HOSPEDA_WHATSAPP_APP_SECRET` (secret), `HOSPEDA_WHATSAPP_VERIFY_TOKEN` (secret), `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` (default `v26.0`; NOTE: Meta's sample used v25.0, verify the current version at implementation time).\n\nFiles:\n- packages/config/src/env-registry.hospeda.ts: entries with full metadata (description, type, required=false, secret, defaultValue, exampleValue, apps ['api'], category).\n- apps/api/src/utils/env.ts: Zod validation in `ApiEnvBaseSchema`; secrets optional (the webhook answers 500 when the app secret is unset, spec §6.3).\n- apps/api/.env.example: safe placeholders.\n- docs/guides/environment-variables.md: rows.\n- packages/config/src/__tests__/__snapshots__/env-registry.test.ts.snap: update via the test run.\n\nOPEN (owner decision, see T-030): the panel's `wa.me/<hospeda-number>` link needs the Hospeda display number, which none of the six vars carries. Do not add a seventh var without the owner's answer.\n\nTests: packages/config/src/__tests__/env-registry.test.ts and env-registry-json.guard.test.ts green; `pnpm env:check:registry` green.\n\nAfter this task: STOP and tell the user to set the vars in Coolify (staging first) with `hops env-set api ...` and redeploy (owner prerequisite §12.5). Do not redeploy.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-020", "T-022", "T-058"],
             "subtasks": [
                 {
                     "title": "Registry entries",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "api env.ts Zod",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "env.example",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Docs guide",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Snapshot + env:check:registry",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Ask owner to set vars in Coolify",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["config", "env", "api"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
             }
         },
         {
@@ -518,78 +518,78 @@
             "id": "T-015",
             "title": "Create models for inbound and outbound WhatsApp messages",
             "description": "Root CLAUDE.md: DB access through models extending `BaseModel`. Pattern reference: packages/db/src/models/integration/integration-delivery.model.ts (leases).\n\nFiles:\n- packages/db/src/models/whatsapp/whatsapp-inbound-message.model.ts: `insertIfNew({ wamid, ... })` using ON CONFLICT (wamid) DO NOTHING returning whether inserted; `claimForProcessing({ id, leaseMs })` atomic (`pending` or expired lease → `processing`, attempts+1) returning null when lost; `markDone`, `markFailed`, `markIgnored`; `findRecoverable({ now, maxAttempts, limit })`; `deleteOlderThan({ cutoff })`.\n- packages/db/src/models/whatsapp/whatsapp-outbound-message.model.ts: `create`, `setSent({ id, wamid })`, `updateStatusByWamid({ wamid, status })` (status callbacks), `countByKindInRange({ userId, kind, from, to })`, `deleteOlderThan`.\n- packages/db/src/models/whatsapp/index.ts + packages/db/src/models/index.ts.\n\nTests (AAA, DB integration under packages/db/test/models/whatsapp/):\n- whatsapp-inbound-message.model.test.ts: duplicate wamid inserts once (AC-3); two concurrent claims → exactly one wins (R-6); expired lease is reclaimable; attempts increments.\n- whatsapp-outbound-message.model.test.ts: status update by wamid; count by kind in month range.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-014"],
             "blocks": ["T-021", "T-023", "T-024", "T-027", "T-050"],
             "subtasks": [
                 {
                     "title": "Inbound model",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Outbound model",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Exports",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Model integration tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["db", "model", "whatsapp"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
             }
         },
         {
             "id": "T-016",
             "title": "Create models for links, link codes and pending actions",
             "description": "Spec §6.4, §6.6, AC-5, AC-8.\n\nFiles:\n- packages/db/src/models/whatsapp/whatsapp-link.model.ts: `findActiveByPhone`, `findActiveByUser`, `createActive` (maps unique violations to a typed `LINK_CONFLICT` error, SQLSTATE in `cause`), `revoke({ userId, now })`.\n- packages/db/src/models/whatsapp/whatsapp-link-code.model.ts: `create({ userId, codeHash, expiresAt })`, `consumeByHash({ codeHash, now })` atomic (unused AND not expired → set `used_at`, return userId; else null), `invalidatePendingForUser`.\n- packages/db/src/models/whatsapp/whatsapp-pending-action.model.ts: `create`, `resolveOnce({ id, userId, resolution, now })` atomic (unresolved AND not expired), `deleteOlderThan`.\n\nTests (AAA, packages/db/test/models/whatsapp/):\n- link: second active link for same user or same phone → LINK_CONFLICT; after revoke, re-link works.\n- link code: expired → null; reused → null; unknown → null; valid → userId once.\n- pending action: resolveOnce twice → second returns null; expired → null; wrong user → null.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-014"],
             "blocks": ["T-027", "T-028", "T-033"],
             "subtasks": [
                 {
                     "title": "Link model",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Link code model",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Pending action model",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Model tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["db", "model", "whatsapp", "auth"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
             }
         },
         {
@@ -1118,39 +1118,39 @@
             "id": "T-031",
             "title": "Add the 'whatsapp' member to ToolChannel",
             "description": "Spec §6.5 ('new ToolChannel member whatsapp, the type is closed and expects it').\n\nFiles:\n- apps/api/src/mcp/tools/tool-definition.ts (line ~93): `export type ToolChannel = 'mcp' | 'whatsapp';` and update the comment.\n- apps/api/src/whatsapp/agent/channel-context.ts (new): `WHATSAPP_TOOL_CLIENT_ID` constant (used by T-032) and `buildWhatsAppToolContext({ locale })`.\n- Check every `switch`/`Record<ToolChannel, …>` and the audit writer (apps/api/src/lib/mcp/record-tool-call.ts) so `whatsapp` calls are audited with their channel.\n- apps/api/src/lib/mcp/ai-assistant-gate.ts stays MCP-only (do NOT move the gate into executeTool).\n\nTests (AAA):\n- apps/api/test/mcp/tools/run-tool.whatsapp-channel.test.ts (new): `executeTool` with channel `whatsapp` runs a read tool and the audit row records `whatsapp`; MCP binder tests unchanged (regression).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-032", "T-034"],
             "subtasks": [
                 {
                     "title": "Widen ToolChannel",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Channel context helper",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Audit channel check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "mcp", "tools"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 48,
+        "pending": 43,
         "inProgress": 0,
-        "completed": 12,
+        "completed": 17,
         "blocked": 2,
         "averageComplexity": 2.4
     }
