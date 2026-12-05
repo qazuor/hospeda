@@ -1952,35 +1952,35 @@
             "id": "T-053",
             "title": "Add panel i18n keys for the WhatsApp assistant section (es/en/pt)",
             "description": "Spec §8 panel UX. Web: i18n for all user-facing text.\n\nFiles:\n- packages/i18n/src/locales/{es,en,pt}/account.json: `aiAssistants.whatsapp.*` (title 'Asistente por WhatsApp', linked / not linked, Vincular, code instructions, open WhatsApp link, countdown 'vence en {minutes}:{seconds}', Desvincular + confirm, usage '{count} de {limit} este mes', unlimited, not in plan + add-on CTA, re-link note when changing phone (R-7), errors).\n\nTests: i18n structure guards green for the three locales. Review en/pt text manually (guards see structure, not content).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-055"],
             "subtasks": [
                 {
                     "title": "es keys",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "en keys",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "pt keys",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["i18n", "web", "panel"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:14:25Z",
+                "completed": "2026-12-05T16:14:25Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 42,
+        "pending": 41,
         "inProgress": 0,
-        "completed": 18,
+        "completed": 19,
         "blocked": 2,
         "averageComplexity": 2.4
     }

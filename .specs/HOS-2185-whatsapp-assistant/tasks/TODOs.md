@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 18/62 tasks (29%)
+## Progress: 19/62 tasks (30%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -286,7 +286,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-015, T-010
   - Blocks: none
 
-- [ ] **T-053** (complexity: 2) - Add panel i18n keys for the WhatsApp assistant section (es/en/pt)
+- [x] **T-053** (complexity: 2) - Add panel i18n keys for the WhatsApp assistant section (es/en/pt)
   - Spec §8 panel UX. Web: i18n for all user-facing text.  Files: - packages/i18n/src/locales/{es,en,pt}...
   - Blocked by: none
   - Blocks: T-055
