@@ -48,16 +48,9 @@ import type {
     StreamTextRequest
 } from '@repo/schemas';
 import { AiIntentSchema } from '@repo/schemas';
-import { generateObject, generateText, stepCountIs, streamText, zodSchema } from 'ai';
+import { generateObject, generateText, streamText, zodSchema } from 'ai';
 import type { ZodType } from 'zod';
-import {
-    fromSdkSteps,
-    mapFinishReason,
-    mapSdkUsage,
-    resolveAgentFinishReason,
-    resolveModel,
-    toSdkTools
-} from './adapter-mappers.js';
+import { mapFinishReason, mapSdkUsage, resolveModel } from './adapter-mappers.js';
 import type {
     AiProvider,
     EmbedInput,
@@ -65,6 +58,7 @@ import type {
     StreamTextResult
 } from './ai-provider.interface.js';
 import { NotImplementedError } from './ai-provider.interface.js';
+import { runSdkAgent } from './run-sdk-agent.js';
 import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
 
 // ---------------------------------------------------------------------------
@@ -399,42 +393,21 @@ export class AnthropicAdapter implements AiProvider {
     /**
      * Runs a tool-calling loop with the Anthropic model.
      *
-     * Calls the SDK's `generateText` with the mapped tools and
-     * `stopWhen: stepCountIs(maxSteps)`, then maps every step to tool-call
-     * records and per-step usage. A tool whose `execute` throws becomes an
-     * error record (the SDK reports it to the model); the call does not reject
-     * for it. A loop cut at the cap reports `finishReason: 'max-steps'`.
+     * Delegates to {@link runSdkAgent}: `generateText` with the mapped tools
+     * and `stopWhen: stepCountIs(maxSteps)`. A throwing tool becomes an error
+     * record; a loop cut at the cap reports `finishReason: 'max-steps'`.
      *
      * @param input - System prompt, history, tools, step cap and routing fields.
      * @returns Final text, tool-call records, per-step and summed usage.
      */
-    async runAgent(input: RunAgentRequest): Promise<RunAgentResponse> {
+    runAgent(input: RunAgentRequest): Promise<RunAgentResponse> {
         const model = resolveModel(input.model, DEFAULT_MODEL);
-        const sdkResult = await generateText({
-            model: this.provider(model),
-            system: input.system,
-            messages: [...input.messages],
-            tools: toSdkTools({ tools: input.tools }),
-            stopWhen: stepCountIs(input.maxSteps),
-            temperature: input.params?.temperature,
-            maxOutputTokens: input.params?.maxTokens,
-            topP: input.params?.topP
-        });
-
-        const { toolCalls, steps, usage } = fromSdkSteps({ steps: sdkResult.steps });
-        return {
-            text: sdkResult.text,
-            toolCalls,
-            steps,
-            usage,
+        return runSdkAgent({
+            request: input,
+            languageModel: this.provider(model),
             provider: this.id,
-            model,
-            finishReason: resolveAgentFinishReason({
-                finishReason: sdkResult.finishReason,
-                stepCount: steps.length,
-                maxSteps: input.maxSteps
-            })
-        };
+            model
+        });
     }
 
     // -------------------------------------------------------------------------
