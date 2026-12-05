@@ -71,7 +71,9 @@ async function assertEvent(subscriptionId: string, paymentId: string, condition:
         'liftedBy',
         'version',
         'deadlinesVersion',
-        'escalatedAt'
+        'escalatedAt',
+        // HOS-2780 D-6: how a lifted CONTRACARGO mark ended; not a late-payment condition.
+        'chargebackOutcome'
     ]);
 }
 
