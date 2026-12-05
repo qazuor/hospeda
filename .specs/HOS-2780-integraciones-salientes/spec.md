@@ -53,6 +53,7 @@ not at insert (6.2).
 | D-2 | 2026-12-04 | **One capture mechanism, one logic language.** A single generic trigger captures row changes with no business logic; TypeScript translators build every event. Mixing TS emitters and per-event triggers was rejected ("two paths for the same kind of thing") (OQ-3, section 6.3). |
 | D-3 | 2026-12-04 | The relay runs **every minute**. An idle run is one query on an empty partial index; event-driven wake-up (`LISTEN/NOTIFY`) was not needed (section 6.1). |
 | D-4 | 2026-12-04 | `kind: 'proration'`: investigate first, and if a prorated credit path exists add an explicit `covered_period.credit_kind` set by each insert site. Never infer it heuristically. Investigation found none, so v1 emits `period` only and billing is untouched (section 7.5, OQ-8). |
+| D-5 | 2026-12-04 | New machine route tier `/api/v1/integrations/*`, documented as a fourth tier in `apps/api/docs/route-architecture.md` next to `/api/v1/ai/social/*` (OQ-1, section 7.9). |
 
 ## 3. Problem
 
@@ -403,7 +404,8 @@ requests/min.
 
 A new machine tier, `/api/v1/integrations/*`, mounted next to
 `/api/v1/ai/social/*` and added to `apps/api/docs/route-architecture.md`.
-This is a route-architecture change and needs owner approval (OQ-1).
+Approved by the owner (D-5). The same PR documents `/api/v1/ai/social/*`,
+which is the existing undocumented key-authenticated tier.
 
 | Method | Path | Auth |
 |---|---|---|
@@ -704,10 +706,7 @@ Hand-off
 
 Each has a recommendation, and the spec is written assuming it.
 
-- **OQ-1 New route tier `/api/v1/integrations/*`.** Recommended: yes, as a
-  fourth documented tier next to `/api/v1/ai/social/*`. Alternative:
-  `/api/v1/public/integrations/*` with key auth, which mislabels a
-  credentialed surface as public.
+- **OQ-1** Decided: D-5.
 - **OQ-2** Decided: D-1.
 - **OQ-3** Decided: D-2.
 - **OQ-4 Chargeback source.** No persisted chargeback state exists.
