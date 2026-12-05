@@ -145,9 +145,10 @@ type PlanRef = {
 
 ---
 
-## Addendum propuesto (HOS-2780, D-6) — pendiente de aplicar al documento del propietario
+## Addendum aprobado (HOS-2780, D-6) — aprobado por el propietario el 2026-12-05 y sumado al contrato del CRM
 
 13. **`payment.chargeback_reversed`**: un contracargo (`payment.refunded` con `kind: 'chargeback'`) se revirtió a favor de Hospeda. Aditivo, `version` 1.
-    `{ markId; paymentId|null; manualPaymentId|null; subscriptionId; chainId; sequence; amountMinor; reversedAt; currency: 'ARS' }`
+    `{ creditId|null; markId; paymentId|null; manualPaymentId|null; subscriptionId; chainId; sequence; amountMinor; reversedAt; currency: 'ARS' }`
+    - `creditId` (igual que en `payment.refunded`): el `covered_period.id` cuyo `payment_id` / `manual_payment_id` es el pago contracargado, abierto o liberado. `null` solo si ese pago nunca tuvo período cubierto (pago único de una instancia de add-on, cobro duplicado marcado `COBRO_DUPLICADO`, o una `LAPIDA`). `sequence` es la de ese crédito.
     - Se emite cuando un admin cierra la marca `CONTRACARGO` con resultado «Revertido a favor de Hospeda». Si el resultado es «Contracargo firme» no se emite nada.
     - `payment.refunded` con `kind: 'chargeback'` se emite al abrirse la marca: `refundId: null`, `partial: false`, `amountMinor` = monto del pago.

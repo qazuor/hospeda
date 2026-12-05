@@ -447,6 +447,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Send queued email_outbox rows: release expired 5-minute leases, apply the suppression hierarchy, send, and record each attempt in notification_log; escalate undeliverable transactional mail (HOS-1423).'
     },
     {
+        name: 'integration-relay',
+        displayName: 'Relay de integraciones salientes',
+        category: 'system',
+        schedule: '* * * * *',
+        description:
+            'Translate committed integration_fact rows into integration_event rows in commit-safe order under the relay advisory lock, then delete the facts; warn when the oldest untranslated fact is older than 10 minutes (HOS-2780). Fan-out and webhook delivery are added in a later step.'
+    },
+    {
         name: 'notification-schedule',
         displayName: 'Envío de notificaciones programadas',
         category: 'notifications',

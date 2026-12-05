@@ -21,6 +21,7 @@ export * from './exchange-rate/index.ts';
 export * from './experience/index.ts';
 export * from './feature-flags/index.ts';
 export * from './hostTrade/index.ts';
+export * from './integration/index.ts';
 export * from './listing/index.ts';
 export * from './notification-log/index.ts';
 export * from './oauth-provider/index.ts';

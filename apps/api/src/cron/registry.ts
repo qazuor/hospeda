@@ -29,6 +29,7 @@ import {
     hostTradeStatsReconcileJob,
     hostTradeUsageExpiryJob,
     hostTradeUsageReminderJob,
+    integrationRelayJob,
     leadIntakeBackstopJob,
     listingCoverageReconcilerJob,
     listingInactivityArchiveJob,
@@ -103,6 +104,8 @@ export const cronJobs: CronJobDefinition[] = [
     notificationScheduleJob,
     // HOS-1423: the email outbox sender (unit U2).
     emailOutboxSenderJob,
+    // HOS-2780: the outbound integrations relay (translate step only in PR 1).
+    integrationRelayJob,
     cronRunPurgeJob,
     appLogPurgeJob,
     hostTradeStatsReconcileJob,

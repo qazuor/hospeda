@@ -348,6 +348,17 @@ jobs:
       # addon_product.version_id: re-pointing it is an act of billing.
       - name: Check verticals never writes addon_product.version_id (TEST:V2:8)
         run: pnpm check:verticals-no-addon-product-write
+      # HOS-2780 AC-20. Its own step, like every guard here. integration_event is
+      # written only by the integration service (seq assigned under the relay
+      # lock); integration_fact only by the capture trigger, deleted only by the
+      # translate step.
+      - name: Check the integration outbox has only its allowed writers (HOS-2780 AC-20)
+        run: pnpm check:integration-outbox-writers
+      # HOS-2780. Its own step, like every guard here. app.integration_capture is
+      # set only with SET LOCAL or set_config(..., true): a session-level 'off'
+      # rides the pooled connection and silently stops capture.
+      - name: Check app.integration_capture is set per transaction only (HOS-2780)
+        run: pnpm check:integration-capture-flag-local
       # HOS-2352. Its own step, like every guard here. A writer that zeroes
       # promo_redemption.remaining_charges goes through endPromoRedemptions(), so
       # ended_at and ended_reason keep the promo on the charges it already priced.
