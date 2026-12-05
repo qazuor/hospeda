@@ -4,7 +4,9 @@
  *
  * Runs after linking, for a sender that has an active link. Order:
  *
- * 1. A message already answered (a retry after a crash) does nothing.
+ * 1. A message already answered (a retry after a crash) does nothing. Neither
+ *    does one from an account that may no longer act (banned or soft-deleted):
+ *    silence, no gate, no model, no tool, row finished.
  * 2. A button reply goes to {@link ConversationHandlerDeps.resolveButton}: no
  *    model, no gate, never counted. Its text is never given to the model, not
  *    even when the payload is missing.
@@ -78,8 +80,12 @@ export interface ConversationHandlerDeps {
     readonly now: () => Date;
     /** Sends a fixed-copy or model text to the sender (the processor's `sendReply`). */
     readonly send: InboundProcessorDeps['sendReply'];
-    /** Builds the actor of the linked user (permission-based, never role-based). */
-    readonly buildActor: (input: { readonly userId: string }) => Promise<Actor>;
+    /**
+     * Builds the actor of the linked user (permission-based, never role-based).
+     * `null` means the account may no longer act (banned or soft-deleted): the
+     * message gets silence.
+     */
+    readonly buildActor: (input: { readonly userId: string }) => Promise<Actor | null>;
     /** The access gate (T-046). */
     readonly evaluateGate: (input: {
         readonly userId: string;
@@ -126,6 +132,7 @@ export interface HandleLinkedMessageInput {
 /** Everything one step of the flow needs. */
 interface Turn {
     readonly userId: string;
+    readonly actor: Actor;
     readonly toE164: string;
     readonly inbound: InboundRow;
     readonly deps: ConversationHandlerDeps;
@@ -169,8 +176,7 @@ async function sendBestEffort(input: {
 
 /** A button reply: resolved without the model, not counted (spec 6.5 step 5, 6.7). */
 async function handleButton(turn: Turn): Promise<void> {
-    const { deps, inbound, userId } = turn;
-    const actor = await deps.buildActor({ userId });
+    const { deps, inbound, actor } = turn;
     // Only the payload names the action. A missing one reads as an expired action.
     const result = await deps.resolveButton({
         actor,
@@ -208,10 +214,9 @@ function toStoredToolCalls(records: readonly AiToolCallRecord[]): AiMessageToolC
 /** Runs the model for one text. Returns `null` when the run itself failed. */
 async function runAgentTurn(input: { readonly turn: Turn; readonly text: string }) {
     const { turn, text } = input;
-    const { deps, userId, toE164, inbound } = turn;
+    const { deps, userId, toE164, inbound, actor } = turn;
 
     // Infrastructure reads before any send: an error here propagates for a retry.
-    const actor = await deps.buildActor({ userId });
     const { conversationId } = await deps.history.getOrCreateConversation({ userId });
     const stored = await deps.history.loadRecentMessages({ conversationId });
     const rateOverrides = await deps.metering.loadRateOverrides();
@@ -412,7 +417,16 @@ export async function handleLinkedMessage(input: HandleLinkedMessageInput): Prom
         });
         return;
     }
-    const turn: Turn = { userId: link.userId, toE164: link.phoneE164, inbound, deps };
+    // A banned or soft-deleted user keeps a live link: silence, row finished.
+    const actor = await deps.buildActor({ userId: link.userId });
+    if (!actor) {
+        apiLogger.warn({
+            message: 'WhatsApp message from an account that may no longer act; ignored',
+            inboundId: inbound.id
+        });
+        return;
+    }
+    const turn: Turn = { userId: link.userId, actor, toE164: link.phoneE164, inbound, deps };
     if (inbound.type === 'interactive') return handleButton(turn);
     return handleText(turn);
 }

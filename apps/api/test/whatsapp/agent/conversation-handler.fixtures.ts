@@ -80,6 +80,8 @@ export interface HarnessOptions {
     readonly script?: readonly StubAgentStep[];
     readonly history?: readonly HistoryMessage[];
     readonly wasAnswered?: boolean;
+    /** What `buildActor` resolves; `null` is a banned or deleted account. Default: a HOST actor. */
+    readonly actor?: Actor | null;
     /** Thrown by `runAgent` before any step (e.g. a ceiling hit by the service pre-check). */
     readonly agentError?: Error;
     /** The step-level ceiling check throws {@link ceilingError} from this call on. */
@@ -178,7 +180,7 @@ export function makeHarness(options: HarnessOptions = {}) {
     const deps: ConversationHandlerDeps = {
         now: () => NOW,
         send: send as unknown as ConversationHandlerDeps['send'],
-        buildActor: vi.fn(async () => actor),
+        buildActor: vi.fn(async () => (options.actor === undefined ? actor : options.actor)),
         evaluateGate,
         resolveButton,
         wasAnswered: vi.fn(async () => options.wasAnswered ?? false),

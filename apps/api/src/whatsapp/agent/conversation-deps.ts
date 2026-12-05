@@ -15,6 +15,7 @@ import {
     resolveSystemPrompt
 } from '@repo/ai-core';
 import { whatsappOutboundMessageModel } from '@repo/db';
+import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
 import { buildActorForUser } from '../../middlewares/actor';
 import { createAiCostThresholdAlertHook } from '../../services/ai-cost-alert.service';
 import { createConfiguredAiService } from '../../services/ai-service.factory';
@@ -55,7 +56,12 @@ export function createDefaultConversationDeps(input: {
     return {
         now: () => new Date(),
         send: input.sendReply,
-        buildActor: ({ userId }) => buildActorForUser({ user: { id: userId } }),
+        buildActor: async ({ userId }) => {
+            // A link outlives the account state: a banned or soft-deleted user
+            // resolves to no actor, exactly as for a `/mcp` bearer token.
+            const user = await findActiveUserForActor({ userId });
+            return user ? buildActorForUser({ user }) : null;
+        },
         evaluateGate: ({ userId, now }) => evaluateWhatsAppGate({ userId, now }),
         resolveButton: ({ actor, buttonId, now }) => resolveButtonReply({ actor, buttonId, now }),
         wasAnswered: async ({ inboundId }) => {
