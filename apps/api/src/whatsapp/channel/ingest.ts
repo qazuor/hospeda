@@ -66,10 +66,16 @@ export interface IngestResult {
 
 const EMPTY: IngestResult = { insertedIds: [], statusesApplied: 0 };
 
-/** Canonical E.164 for a Meta `from`, falling back to `+<digits>`. */
+/**
+ * Canonical E.164 for a Meta `from`, falling back to `+<digits>`.
+ *
+ * Meta's `wa_id` is digits WITH the country code and no `+`. Without the `+`
+ * the normalizer reads a bare 10-digit value as an Argentine national number,
+ * which turned Danish or Singaporean ids into fake `+549...` numbers.
+ */
 function toStoredPhone(from: string): string {
     try {
-        return normalizeWhatsAppPhone({ raw: from }).e164;
+        return normalizeWhatsAppPhone({ raw: `+${from.replace(/\D/g, '')}` }).e164;
     } catch (error) {
         if (!(error instanceof InvalidWhatsAppPhoneError)) throw error;
         apiLogger.warn({ message: 'WhatsApp inbound sender could not be normalized' });

@@ -146,6 +146,20 @@ describe('WhatsApp webhook ingest', () => {
         expect(dispatch).toHaveBeenCalledWith({ inboundIds: ['in-1', 'in-2'] });
     });
 
+    it.each([
+        ['Danish', '4520123456', '+4520123456'],
+        ['Singapore', '6591234567', '+6591234567'],
+        ['US', '14155550123', '+14155550123'],
+        ['Argentine mobile', '5493442123456', '+5493442123456'],
+        ['Argentine wa_id without the 9', '543442123456', '+5493442123456']
+    ])('stores a %s wa_id as its own E.164 number, never as a fake Argentine one', async (_label, from, expected) => {
+        const { rows, post } = setup();
+
+        await post(envelope([{ messages: [textMessage('wamid.A', from)] }]));
+
+        expect(rows[0]?.fromPhone).toBe(expected);
+    });
+
     it('stores a button reply payload and an unsupported type as other', async () => {
         const { rows, post } = setup();
 
