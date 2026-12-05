@@ -31,6 +31,7 @@ import { amenityLabel, featureLabel } from '../../services/ai-context/listing-la
 import { apiLogger } from '../../utils/logger';
 import {
     buildExactTextPreviewParts,
+    buildExactValuesPreviewParts,
     buildReplyInquiryPreview,
     buildWritePreviewHead,
     buildWritePreviewText,
@@ -50,6 +51,11 @@ import type {
     PreviewBuilderInput,
     PreviewBuilderResult
 } from './write-preview-types';
+import {
+    collectPreviewValues,
+    type PreviewValue,
+    renderPreviewValues
+} from './write-preview-values';
 
 /** Members of a collection listed in a preview before "+N más". */
 const LIST_MEMBERS_SHOWN = 20;
@@ -133,9 +139,27 @@ function frameName(name: string | null): string | null {
     return clean.length > 0 ? clean : null;
 }
 
-/** A free-text value as it will be stored; continuation lines are indented so they cannot pose as bullets. */
-function showText(value: string): string {
-    return value.split('\n').join('\n    ');
+/**
+ * A write preview whose `values` were rendered by {@link renderPreviewValues}:
+ * one message when every value fits inline, otherwise the frame, each exact
+ * value alone in its own message, and the closing question.
+ */
+function framedPreview(input: {
+    readonly title: string;
+    readonly listingName: string | null;
+    readonly lines: readonly string[];
+    readonly exactTexts: readonly string[];
+}): PreviewBuilderResult {
+    const { exactTexts, ...frame } = input;
+    if (exactTexts.length === 0) return single(buildWritePreviewText(frame));
+    return {
+        ok: true,
+        parts: buildExactValuesPreviewParts({
+            head: buildWritePreviewHead(frame),
+            exactTexts,
+            question: WHATSAPP_COPY.confirmExactValuesQuestion
+        })
+    };
 }
 
 /** Display names of catalog ids, or `null` when one is not in the catalog. */
@@ -268,6 +292,39 @@ const CreateListingStep1Schema = z.looseObject({
     })
 });
 
+const MapsLocationSchema = z.looseObject({
+    location: z
+        .looseObject({
+            coordinates: z.object({ lat: z.number(), lng: z.number() }).nullish(),
+            addressHint: z.string().nullish()
+        })
+        .nullish()
+});
+
+/** Longest address hint of a link shown in the frame. */
+const MAPS_HINT_MAX_LENGTH = 100;
+
+/**
+ * The location line of a `create_listing` preview: what the link RESOLVED to
+ * (step 1 parsed it with the tool's own parser, no fetch here), never the link
+ * itself. No link gives no line; a link with no resolved point gives `null`, so
+ * the preview is refused instead of asking for a blind confirmation.
+ */
+function describeMapsLocation(input: PreviewBuilderInput): string[] | null {
+    if (typeof input.args.mapsUrl !== 'string') return [];
+    const parsed = MapsLocationSchema.safeParse(input.step1);
+    const point = parsed.success ? parsed.data.location?.coordinates : null;
+    if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
+    const hint = sanitizeDisplayText({
+        text: parsed.success ? parsed.data.location?.addressHint : null,
+        maxLength: MAPS_HINT_MAX_LENGTH
+    });
+    const coordinates = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
+    return [
+        `Ubicación (según el link de Google Maps): ${hint.length > 0 ? `${hint} · ` : ''}${coordinates}`
+    ];
+}
+
 /** `create_listing`: type and destination by name (from step 1), never by code or id. */
 const buildCreateListing: PreviewBuilder = async (input) => {
     const parsed = CreateListingStep1Schema.safeParse(input.step1);
@@ -288,11 +345,23 @@ const buildCreateListing: PreviewBuilder = async (input) => {
     const street = [input.args.street, input.args.number]
         .filter((part): part is string => typeof part === 'string' && part.length > 0)
         .join(' ');
+    const freeText = renderPreviewValues({
+        values: [
+            ...(listing.summary ? [{ label: 'Resumen', exact: listing.summary }] : []),
+            ...(listing.description ? [{ label: 'Descripción', exact: listing.description }] : [])
+        ]
+    });
+    if (freeText === null) {
+        return cannotNameTarget({ toolName: input.toolName, reason: 'free text not renderable' });
+    }
+    const location = describeMapsLocation(input);
+    if (location === null) {
+        return cannotNameTarget({ toolName: input.toolName, reason: 'maps link not resolved' });
+    }
     const lines = [
         `Tipo: ${sanitizeDisplayText({ text: listing.typeLabel, maxLength: DISPLAY_NAME_MAX_LENGTH })}`,
         `Destino: ${sanitizeDisplayText({ text: listing.destinationName, maxLength: DISPLAY_NAME_MAX_LENGTH })}`,
-        ...(listing.summary ? [`Resumen: ${showText(listing.summary)}`] : []),
-        ...(listing.description ? [`Descripción: ${showText(listing.description)}`] : []),
+        ...freeText.lines,
         ...(listing.priceLabel
             ? [
                   `Precio: ${sanitizeDisplayText({ text: listing.priceLabel, maxLength: DISPLAY_NAME_MAX_LENGTH })}`
@@ -311,12 +380,15 @@ const buildCreateListing: PreviewBuilder = async (input) => {
                   `Dirección: ${sanitizeDisplayText({ text: street, maxLength: DISPLAY_NAME_MAX_LENGTH })}`
               ]
             : []),
-        ...(typeof input.args.mapsUrl === 'string'
-            ? ['Ubicación: el punto del link de Google Maps que pasaste']
-            : []),
+        ...location,
         'Se crea como borrador: no se publica'
     ];
-    return single(buildWritePreviewText({ title: input.title, listingName: name, lines }));
+    return framedPreview({
+        title: input.title,
+        listingName: name,
+        lines,
+        exactTexts: freeText.exactTexts
+    });
 };
 
 /** `set_listing_publication`. */
@@ -382,14 +454,17 @@ const buildUpdateAmenities: PreviewBuilder = async (input) => {
     );
 };
 
-/** One line of a basic edit: the new value as it will be stored. */
+/** The values of one field of a basic edit; `null` when it cannot be shown, `'unknown-ids'` for a bad catalog id. */
 async function describeBasicField(input: {
     readonly builder: PreviewBuilderInput;
     readonly key: string;
     readonly value: unknown;
-}): Promise<string | null | 'unknown-ids'> {
+}): Promise<PreviewValue[] | null | 'unknown-ids'> {
     const { builder, key, value } = input;
-    const label = FIELD_LABELS[key] ?? sanitizeDisplayText({ text: key, maxLength: 30 });
+    const label = Object.hasOwn(FIELD_LABELS, key)
+        ? (FIELD_LABELS[key] ?? key)
+        : sanitizeDisplayText({ text: key, maxLength: 30 });
+    if (label.length === 0) return null;
     const kind = key === 'amenityIds' ? 'amenity' : key === 'featureIds' ? 'feature' : null;
     if (kind !== null && Array.isArray(value)) {
         const { vertical } = builder.args;
@@ -399,35 +474,48 @@ async function describeBasicField(input: {
         const names = nameCatalogIds({ rows: catalog.rows, kind, ids: stringArray(value) });
         if (names === null) return 'unknown-ids';
         const members = summarizeList({ items: names, max: LIST_MEMBERS_SHOWN });
-        return `${label} (queda con ${names.length}): ${members.length > 0 ? members : 'ninguna'}`;
+        return [
+            {
+                label: `${label} (queda con ${names.length})`,
+                inline: members.length > 0 ? members : 'ninguna'
+            }
+        ];
     }
-    if (typeof value === 'string') return `${label}: ${showText(value)}`;
-    if (Array.isArray(value)) {
-        return `${label}: ${summarizeList({ items: value.map(String), max: LIST_MEMBERS_SHOWN })}`;
-    }
-    return `${label}: ${JSON.stringify(value)}`;
+    return collectPreviewValues({ label, value });
 }
 
-/** `update_listing_basic`: one line per field, collections by members. */
+/** `update_listing_basic`: one line per field; strings and objects as exact messages, collections by members. */
 const buildUpdateBasic: PreviewBuilder = async (input) => {
     const listingName = requireListingName(input);
     if (listingName === null) {
         return cannotNameTarget({ toolName: input.toolName, reason: 'listing has no name' });
     }
-    const lines: string[] = [];
+    const values: PreviewValue[] = [];
     for (const [key, value] of Object.entries(input.args)) {
         if (HIDDEN_FIELDS.has(key) || value === undefined) continue;
-        const line = await describeBasicField({ builder: input, key, value });
-        if (line === 'unknown-ids') return unknownCatalogItems();
-        if (line === null) {
-            return cannotNameTarget({ toolName: input.toolName, reason: `${key} not nameable` });
+        const described = await describeBasicField({ builder: input, key, value });
+        if (described === 'unknown-ids') return unknownCatalogItems();
+        if (described === null) {
+            return cannotNameTarget({
+                toolName: input.toolName,
+                reason: 'a field is not nameable'
+            });
         }
-        lines.push(line);
+        values.push(...described);
     }
-    if (lines.length === 0) {
+    if (values.length === 0) {
         return cannotNameTarget({ toolName: input.toolName, reason: 'nothing to change' });
     }
-    return single(buildWritePreviewText({ title: input.title, listingName, lines }));
+    const rendered = renderPreviewValues({ values });
+    if (rendered === null) {
+        return cannotNameTarget({ toolName: input.toolName, reason: 'too many values' });
+    }
+    return framedPreview({
+        title: input.title,
+        listingName,
+        lines: rendered.lines,
+        exactTexts: rendered.exactTexts
+    });
 };
 
 /**

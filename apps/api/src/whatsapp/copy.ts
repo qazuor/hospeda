@@ -34,6 +34,9 @@ export const WHATSAPP_COPY = {
     /** Closing question of a preview whose exact text was sent in the message above it. */
     confirmExactTextQuestion:
         '¿Lo confirmás? Si tocás Enviar, se manda exactamente el texto de arriba, sin cambios.',
+    /** Closing question of a preview whose new values go in their own messages. */
+    confirmExactValuesQuestion:
+        '¿Lo confirmás? Si tocás Enviar, se guarda exactamente lo que está en los mensajes de arriba, sin cambios.',
     /** The write was refused before any preview: its target cannot be shown in WhatsApp. */
     previewRefused:
         'Esto no lo puedo confirmar desde WhatsApp porque no puedo mostrarte con claridad sobre qué se aplica. No se hizo nada: hacelo desde tu panel de Hospeda.',
@@ -81,6 +84,22 @@ export function buildExactTextPreviewParts(input: {
     readonly question: string;
 }): readonly string[] {
     return [input.frameLines.join('\n'), input.exactText, input.question];
+}
+
+/**
+ * The messages of a preview with several values that must reach the owner
+ * unchanged: the frame (which only points at them), each value alone in its own
+ * message, in the order the frame announces, then the closing question.
+ *
+ * @param input - The sanitized `head`, the literal `exactTexts` and the closing `question`.
+ * @returns The messages, in the order they are sent: frame, each text, question.
+ */
+export function buildExactValuesPreviewParts(input: {
+    readonly head: string;
+    readonly exactTexts: readonly string[];
+    readonly question: string;
+}): readonly string[] {
+    return [input.head, ...input.exactTexts, input.question];
 }
 
 /**
