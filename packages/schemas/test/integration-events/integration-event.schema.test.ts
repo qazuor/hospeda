@@ -10,7 +10,8 @@ import {
     INTEGRATION_EVENT_TYPES,
     IntegrationEventSchema,
     type IntegrationEventType,
-    IntegrationPlanRefSchema
+    IntegrationPlanRefSchema,
+    PaymentChargebackReversedDataSchema
 } from '../../src/index.js';
 
 const ID = '6f1c2b9e-1111-4222-8333-444455556666';
@@ -136,6 +137,7 @@ const VALID_DATA: { readonly [K in IntegrationEventType]: Record<string, unknown
         currency: 'ARS'
     },
     'payment.chargeback_reversed': {
+        creditId: ID,
         markId: ID,
         paymentId: ID,
         manualPaymentId: null,
@@ -279,6 +281,23 @@ describe('IntegrationEventSchema', () => {
             })
         );
         expect(result.success).toBe(false);
+    });
+});
+
+describe('PaymentChargebackReversedDataSchema', () => {
+    const data = VALID_DATA['payment.chargeback_reversed'];
+
+    it('requires creditId, placed first like payment.refunded, and accepts null', () => {
+        expect(Object.keys(PaymentChargebackReversedDataSchema.shape)[0]).toBe('creditId');
+        expect(
+            PaymentChargebackReversedDataSchema.safeParse({ ...data, creditId: null }).success
+        ).toBe(true);
+        const { creditId: _omitted, ...withoutCreditId } = data;
+        expect(PaymentChargebackReversedDataSchema.safeParse(withoutCreditId).success).toBe(false);
+        expect(
+            PaymentChargebackReversedDataSchema.safeParse({ ...data, creditId: 'not-a-uuid' })
+                .success
+        ).toBe(false);
     });
 });
 
