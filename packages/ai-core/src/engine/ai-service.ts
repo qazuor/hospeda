@@ -72,11 +72,16 @@ import type { GenerateTextCapabilityInput } from '../capabilities/generate-text.
 import { executeGenerateText } from '../capabilities/generate-text.capability.js';
 import type { ModerateCapabilityInput } from '../capabilities/moderate.capability.js';
 import { executeModerate } from '../capabilities/moderate.capability.js';
+import type {
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput
+} from '../capabilities/run-agent.capability.js';
 import type { StreamTextCapabilityInput } from '../capabilities/stream-text.capability.js';
 import { executeStreamText } from '../capabilities/stream-text.capability.js';
 import type { StreamTextResult } from '../providers/ai-provider.interface.js';
 import type { AiEngine, AiEngineEvent, CreateAiEngineInput } from './engine.js';
 import { createAiEngine } from './engine.js';
+import { routeRunAgent } from './run-agent-route.js';
 
 // ---------------------------------------------------------------------------
 // Factory input
@@ -283,6 +288,34 @@ export interface AiService {
     moderate(request: ModerateCapabilityInput): Promise<ModerateResponse>;
 
     /**
+     * Runs a tool-calling agent loop for one inbound user message (HOS-2185).
+     *
+     * Resolves the provider and model for `request.feature` from the feature
+     * config, honouring the feature and provider kill-switches. The latest user
+     * message goes through the prompt-injection guard first; on a hit the result
+     * is `{ blocked: true }` and no provider is called. Pass `request.metering`
+     * (`recordAiUsage` + `checkCostCeiling`) to record usage and enforce cost
+     * ceilings on every model step; a ceiling stop yields `outcome:
+     * 'ceiling_reached'`.
+     *
+     * Unlike the buffered capabilities there is no retry and no provider
+     * fallback: the loop runs caller tools and records usage per step, so a
+     * rerun would repeat side effects and double-count spend.
+     *
+     * `locale` defaults to `defaultLocale` (default `'es'`) when omitted.
+     *
+     * @param request - Run-agent request; `locale` is optional.
+     * @returns The completed run, or a blocked outcome.
+     * @throws {AiFeatureDisabledError} If the feature kill-switch is active.
+     * @throws {AiFeatureNotConfiguredError} If the feature has no config entry.
+     * @throws {AiNoEnabledProviderError} If every provider in the chain is disabled.
+     * @throws {NotImplementedError} If the selected provider has no `runAgent`.
+     */
+    runAgent(
+        request: Omit<RunAgentCapabilityInput, 'locale'> & { readonly locale?: LanguageEnum }
+    ): Promise<RunAgentCapabilityOutput>;
+
+    /**
      * Converts text to a dense vector embedding.
      *
      * **V2 STUB** — always throws `NotImplementedError` in V1. Exposed so
@@ -402,6 +435,20 @@ export function createAiService(input: CreateAiServiceInput): AiService {
         },
 
         // -----------------------------------------------------------------------
+        // runAgent (HOS-2185 T-007)
+        // -----------------------------------------------------------------------
+
+        runAgent(request): Promise<RunAgentCapabilityOutput> {
+            return routeRunAgent({
+                request: { ...request, locale: request.locale ?? defaultLocale },
+                getProvider,
+                selectProviderOrder,
+                checkCeiling,
+                getNow
+            });
+        },
+
+        // -----------------------------------------------------------------------
         // embed (V2 stub)
         // -----------------------------------------------------------------------
 
@@ -433,5 +480,7 @@ export type {
     GenerateObjectCapabilityInput,
     GenerateTextCapabilityInput,
     ModerateCapabilityInput,
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput,
     StreamTextCapabilityInput
 };
