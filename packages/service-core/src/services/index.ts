@@ -419,6 +419,7 @@ export * from './hostTrade/host-trade-review.service';
 export * from './hostTrade/host-trade-review-reply.service';
 export * from './hostTrade/host-trade-usage.permissions';
 export * from './hostTrade/host-trade-usage.service';
+export * from './integration';
 export * from './listing';
 export type { ListingHookState } from './listing/listing.types';
 export * from './listing-traffic-stats';
