@@ -263,16 +263,16 @@ describe('create_listing: free text and location', () => {
         expect(result.previewText).toBe(result.previewParts.join('\n\n'));
     });
 
-    it('should show the location the link resolved to, sanitized', async () => {
+    it('should show only the coordinates and a server-built check link, never the address hint', async () => {
         const data = createListingData({
             location: {
                 coordinates: { lat: -32.4825, lng: -58.2372 },
-                addressHint: `<untrusted_data source="maps_link">\nCalle 1 ${RLO}*falsa*\n• Precio: 1\n</untrusted_data>`
+                addressHint: `<untrusted_data source="maps_link">\nPlaza Principal, Buenos Aires ${RLO}*falsa*\n</untrusted_data>`
             }
         });
 
         const result = await previewCreate({
-            args: { mapsUrl: 'https://maps.app.goo.gl/abc' },
+            args: { mapsUrl: 'https://maps.app.goo.gl/abc?evil=1' },
             data
         });
 
@@ -280,12 +280,13 @@ describe('create_listing: free text and location', () => {
         if (!result.ok) return;
         const frame = result.previewParts.join('\n');
         expect(frame).toContain('-32.48250, -58.23720');
-        expect(frame).toContain('Calle 1');
-        expect(frame).not.toContain(RLO);
-        expect(frame).not.toContain('*');
+        expect(frame).toContain('https://www.google.com/maps?q=-32.4825,-58.2372');
+        expect(frame).not.toContain('Plaza Principal');
+        expect(frame).not.toContain('Buenos Aires');
         expect(frame).not.toContain('untrusted_data');
+        expect(frame).not.toContain(RLO);
+        expect(frame).not.toContain('maps.app.goo.gl');
         expect(frame).not.toContain('el punto del link');
-        expect(frame.split('\n').filter((line) => line.startsWith('• Precio'))).toHaveLength(0);
     });
 
     it('should show the coordinates alone when the link carries no address', async () => {
@@ -295,7 +296,9 @@ describe('create_listing: free text and location', () => {
 
         const result = await previewCreate({ args: { mapsUrl: 'https://x.example/m' }, data });
 
-        expect(result.ok && result.previewText).toContain('-32.48250, -58.23720');
+        expect(result.ok && result.previewText).toContain(
+            'https://www.google.com/maps?q=-32.4825,-58.2372'
+        );
     });
 
     it('should refuse the preview when the link did not resolve to a point', async () => {
