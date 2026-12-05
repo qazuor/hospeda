@@ -12,7 +12,7 @@ import {
     listingPublicationModel
 } from '@repo/db';
 import { type AccountClosurePreview, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
-import { type Actor, ServiceError } from '@repo/service-core';
+import { type Actor, pseudonymiseIntegrationEventsOfUser, ServiceError } from '@repo/service-core';
 import { trialMachineLockKey } from '@repo/verticals';
 import { getRequestCorrelationId } from '../../lib/request-context';
 import { getClock } from '../../utils/clock';
@@ -79,6 +79,11 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  * personal fields it replaced, never their old values (H5): the log is
  * append-only.
  *
+ * Outbound integrations (HOS-2780 spec 7.12, AC-22): in the same transaction it
+ * pseudonymises the account's past `user.*` and `listing.*` integration events.
+ * The `users` UPDATE itself is captured and becomes `account.closed`; from then on
+ * the translators drop that account's personal fields.
+ *
  * `canCharge` is the ONLY billing read (H7): no billing table is read here.
  * Residue (H8), still open: the real `canCharge` (B4.3, HOS-1534) reads
  * committed state with its own connection, outside this transaction, because
@@ -89,13 +94,24 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  */
 export class AccountClosureService {
     private readonly billing: Pick<BillingForVerticals, 'canCharge'> | undefined;
+    private readonly pseudonymiseIntegrationEvents: typeof pseudonymiseIntegrationEventsOfUser;
 
     /**
      * @param input.billing - The `canCharge` port; defaults, on each call, to the
      *   production listing-access billing port.
+     * @param input.pseudonymiseIntegrationEvents - Rewrites the account's past
+     *   integration events inside the closure transaction; defaults to
+     *   `pseudonymiseIntegrationEventsOfUser` (HOS-2780 AC-22).
      */
-    constructor(input: { readonly billing?: Pick<BillingForVerticals, 'canCharge'> } = {}) {
+    constructor(
+        input: {
+            readonly billing?: Pick<BillingForVerticals, 'canCharge'>;
+            readonly pseudonymiseIntegrationEvents?: typeof pseudonymiseIntegrationEventsOfUser;
+        } = {}
+    ) {
         this.billing = input.billing;
+        this.pseudonymiseIntegrationEvents =
+            input.pseudonymiseIntegrationEvents ?? pseudonymiseIntegrationEventsOfUser;
     }
 
     /**
@@ -177,6 +193,7 @@ export class AccountClosureService {
                 actorId: actor.id,
                 at
             });
+            await this.pseudonymiseIntegrationEvents({ tx, userId });
             await domainEventModel.insert({
                 tx,
                 eventType: 'account.closed_on_request',

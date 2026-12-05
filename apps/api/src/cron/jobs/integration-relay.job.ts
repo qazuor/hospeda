@@ -1,13 +1,14 @@
 /**
  * Integration relay (HOS-2780 spec 7.1; D-1, D-3).
  *
- * Every minute. In HOS-2780 PR 1 the relay runs ONLY its translate step: under the
- * relay advisory lock it reads the committed facts of the tables that have a
+ * Every minute. Until HOS-2780 PR 4 the relay runs ONLY its translate step: under
+ * the relay advisory lock it reads the committed facts of the tables that have a
  * translator, in commit-safe order, translates each in its own savepoint, writes the
- * events with their final `seq` and deletes the translated facts. The registry is
- * empty until PR 2/3 and, by D-10, a table is captured only once its translator
- * ships, so in PR 1 the relay reads nothing and an idle run costs no query beyond
- * its transaction. Fan-out and push delivery are added by PR 4.
+ * events with their final `seq` and deletes the translated facts. By D-10 a table is
+ * captured only once its translator ships: PR 2 registers the non-billing tables
+ * (users, listings, partners, trials, catalog), PR 3 the billing ones. The
+ * translators receive the web's public URLs and the partner page entitlement from
+ * `buildIntegrationTranslatorDeps`. Fan-out and push delivery are added by PR 4.
  *
  * After translating it reads the backlog per table. It warns when the oldest fact of
  * a table WITH a translator is older than 10 minutes: a long transaction anywhere in
@@ -59,9 +60,14 @@ async function buildDefaultDeps(): Promise<IntegrationRelayDeps> {
             registeredIntegrationTables,
             translateIntegrationFacts
         },
-        { integrationFactModel }
-    ] = await Promise.all([import('@repo/service-core'), import('@repo/db')]);
-    const production = createIntegrationTranslatorRegistry();
+        { integrationFactModel },
+        { buildIntegrationTranslatorDeps }
+    ] = await Promise.all([
+        import('@repo/service-core'),
+        import('@repo/db'),
+        import('../../services/integration/integration-translator-deps.js')
+    ]);
+    const production = createIntegrationTranslatorRegistry(buildIntegrationTranslatorDeps());
     const registeredTables = registeredIntegrationTables({ registry: production.registry });
     return {
         translate: ({ signal, deadlineAt }) =>

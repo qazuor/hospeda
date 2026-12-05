@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => {
         lockListingsNotPurged: vi.fn(),
         lockPartnerPresence: vi.fn(),
         closeAccount: vi.fn(),
+        pseudonymise: vi.fn(),
         insert: vi.fn(),
         canCharge: vi.fn(),
         subjectPermissions: new Set<string>()
@@ -97,6 +98,10 @@ function service(): AccountClosureService {
                 mocks.calls.push('canCharge');
                 return mocks.canCharge(args);
             }
+        },
+        pseudonymiseIntegrationEvents: async (args) => {
+            mocks.calls.push('pseudonymise');
+            return mocks.pseudonymise(args);
         }
     });
 }
@@ -132,6 +137,7 @@ function arrange(input: {
         deletedVerifications: 0
     });
     mocks.insert.mockResolvedValue({});
+    mocks.pseudonymise.mockResolvedValue({ userEvents: 0, listingEvents: 0 });
 }
 
 async function closeError(actor: Actor = support, userId = JUAN) {
@@ -170,6 +176,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         expect(error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
         expect(error?.reason).toBe(expected);
         expect(mocks.closeAccount).not.toHaveBeenCalled();
+        expect(mocks.pseudonymise).not.toHaveBeenCalled();
         expect(mocks.insert).not.toHaveBeenCalled();
     });
 
@@ -221,9 +228,13 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
             'lockPartnerPresence',
             'canCharge',
             'closeAccount',
+            'pseudonymise',
             'insert',
             'insert'
         ]);
+        // HOS-2780 AC-22: the account's past integration events are rewritten in the
+        // closure transaction.
+        expect(mocks.pseudonymise).toHaveBeenCalledWith({ tx: { tx: true }, userId: JUAN });
         expect(mocks.lockKeys).toEqual([
             `trial-start:${JUAN}:accommodation`,
             `trial-start:${JUAN}:venue`,
