@@ -65,6 +65,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-13 | 2026-12-05 | **One chargeback event per charged-back payment.** A second chargeback accumulated on an open `CONTRACARGO` mark emits its own `payment.refunded` (`kind: 'chargeback'`), and a `REVERSED` lift emits one `payment.chargeback_reversed` per payment of the mark. Source: `reconciliation_mark_payment` INSERT (captured from PR 3); the mark INSERT emits only for the one-time addon path, which hangs no payment. Keys become per (mark, payment) (sections 7.3, 7.13, 8.2, contract addendum). |
 | D-14 | 2026-12-05 | **Two dates the CRM stores come from new columns, never from the capture instant.** `subscription.succeeded_at` (written by S18's `linkClosedPredecessor` in the same UPDATE as `succeeded_by_id`, CHECK `ck_subscription_succeeded_pair`, migration 0265) is the succession `subscription.plan_changed` `effectiveAt`, and so part of its natural key. `refund.executed_at` (written by RF3, RF4 and the remainder settlement in the statement that sets `EXECUTED`, CHECK `ck_refund_executed_at_pair`, migration 0266) is `payment.refunded.executedAt` (`kind: 'refund'`). Both are copied as capture keys, so the PR 5 backfill rebuilds the same values from the rows. A fact missing either is refused with a typed `IntegrationFactUndecidedError` (`SUCCESSION_WITHOUT_CLOSE_INSTANT`, `REFUND_WITHOUT_EXECUTION_INSTANT`). Rows written before the migrations carry an approximate date: `updated_at` for closed successions, `created_at` for executed refunds (sections 7.4, 7.11, 8.1, 8.2). Field shapes do not change. |
 | D-15 | 2026-12-05 | `subscription.plan_changed.data.direction` gains `'plan_migration'` (additive, `version` stays 1; the CRM already accepts it). It marks a change applied by S38 from a plan migration Hospeda launched (`PRICE_INCREASE` / `RETIREMENT`), not requested by the subscriber. S38 records the queue row's `plan_migration_subscription_id` (read before its delete; null for a subscriber's change) as `{ field: 'plan_migration_subscription_id', new }` in its `subscription.scheduled_change_applied` event, and the translator returns `plan_migration` when the event of the change carries a non-null id, before `cycle_change` and `changeDirection`. Changes applied before this have no field and get the normal rules: no heuristic over `plan_migration_subscription` rows (there were no real sales yet). Successions and the seed's `reanchorSubscriptionsToVersion` are never `plan_migration` (section 7.4, contract addendum). |
+| D-16 | 2026-12-05 | **The applied plan change is anchored to the fact's transaction.** S38 records `{ field: 'txid', new: pg_current_xact_id()::text }` in its `subscription.scheduled_change_applied` event, read in the same transaction, which equals the `integration_fact.txid` of the subscription UPDATE (savepoints included; never the row's `xmin`). `readAppliedChange` takes the fact's txid and returns the event onto the new pair whose recorded `txid` equals it, never "the latest event to the pair": a row going A→B, B→A, A→B made a late-translated fact read the wrong event, so two real changes shared one natural key and `ON CONFLICT DO NOTHING` dropped one. Events written before D-16 (no `txid`): exactly one onto the pair is used; several are refused with `IntegrationFactUndecidedError` (`APPLIED_CHANGE_AMBIGUOUS`), never resolved to the latest. An event recorded by another transaction is never picked; with no event at all the raw-SQL fallback stays (section 7.4). The PR 5 backfill sets each synthetic fact's txid to the event's recorded txid, so it resolves to the same event and writes the same key (section 7.11). |
 | D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
 | D-10 | 2026-12-05 | Each table's capture trigger is attached in the PR that ships its translator; PR 1 attaches none. Raw facts never wait for a missing translator (spec 7.12). Intermediate changes between PR deploys are not captured; the PR 5 backfill builds the initial state. |
 
@@ -351,6 +352,23 @@ with `data.subscriptionId: null`.
    `downgrade`), the one billing routes by. A subscriber's same-plan,
    same-cycle move to another plan version carries that verdict.
 
+**Which S38 event a plan change fact reads (D-16).** `readAppliedChange` gets
+the fact's `txid` and only considers events whose `new` pair is the fact's new
+pair. Among them it returns the one whose recorded `txid` equals the fact's
+(S38 writes `pg_current_xact_id()::text` from the same transaction, which is
+the value the capture trigger stores as `integration_fact.txid`, savepoints
+included). Failing that, it falls back to events written before D-16, which
+record no `txid`: exactly one is used, several are refused as
+`IntegrationFactUndecidedError` (`APPLIED_CHANGE_AMBIGUOUS`, the fact stays
+raw and failed). An event recorded by another transaction is never picked.
+With no event at all (the seed's raw-SQL reanchor) the capture instant stays,
+as below. "The latest event onto the pair" was right only while the fact was
+translated before the row changed again: A→B, B→A, A→B made the first A→B
+fact read the second event, both facts built the same
+`subscription.plan_changed:<to>:<toPlanVersionId>:<effectiveAt>` key, and
+one real change was dropped by `ON CONFLICT DO NOTHING`. The txid makes the
+lookup independent of relay lag.
+
 **Dates the CRM stores come from the row (D-14).** Every event field that is
 part of a natural key, or a date the CRM stores, must be reproducible from
 stored data, because the PR 5 backfill builds synthetic facts from current
@@ -579,6 +597,12 @@ A service plus an admin route and a script
   refund's `executedAt` its `executed_at`. For rows written before migrations
   0265 / 0266 those dates are approximate (`updated_at` / `created_at` at
   migration time); the backfill output and the CRM guide say so.
+- The synthetic fact of each recorded S38 event carries that event's recorded
+  `txid` as its own (D-16), so `readAppliedChange` resolves it to the event it
+  was built from and the backfill writes the key the live relay wrote. Events
+  written before D-16 carry no `txid`: a subscription with a single one onto a
+  pair resolves to it; one with several onto the same pair is reported as
+  `APPLIED_CHANGE_AMBIGUOUS` instead of guessed.
 - Intermediate history that was never recorded (past subscription statuses
   between creation and now, past user field values) cannot be rebuilt and is
   not invented. The backfill output and the CRM guide say so.
