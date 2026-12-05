@@ -24,8 +24,8 @@ const EXAMPLES_DIR = join(
 /** The catalog response example; every other file is an event of its file name's type. */
 const CATALOG_FILE = 'catalog.json';
 
-/** Event types HOS-2780 PR 2 emits: each must have its example. */
-const PR2_EVENT_TYPES = [
+/** Event types HOS-2780 PR 2 and PR 3 emit: each must have its example. */
+const EXAMPLE_EVENT_TYPES = [
     'user.created',
     'user.updated',
     'listing.created',
@@ -35,7 +35,14 @@ const PR2_EVENT_TYPES = [
     'trial.extended',
     'trial.ended',
     'account.closed',
-    'catalog.changed'
+    'catalog.changed',
+    'subscription.created',
+    'subscription.status_changed',
+    'subscription.plan_changed',
+    'payment.credited',
+    'payment.released',
+    'payment.refunded',
+    'payment.chargeback_reversed'
 ] as const;
 
 const files = readdirSync(EXAMPLES_DIR)
@@ -48,13 +55,13 @@ function readJson(file: string): unknown {
 }
 
 describe('integration examples (docs/examples)', () => {
-    it('holds the catalog example and one example per PR 2 event type', () => {
+    it('holds the catalog example and one example per event type of PR 2 and PR 3', () => {
         // Arrange
         const types = eventFiles.map((file) => file.replace(/\.json$/, ''));
 
         // Assert
         expect(files).toContain(CATALOG_FILE);
-        for (const type of PR2_EVENT_TYPES) expect(types, type).toContain(type);
+        for (const type of EXAMPLE_EVENT_TYPES) expect(types, type).toContain(type);
     });
 
     it('names every event file after a catalog event type', () => {
