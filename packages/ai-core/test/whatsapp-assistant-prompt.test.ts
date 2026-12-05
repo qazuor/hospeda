@@ -1,0 +1,105 @@
+/**
+ * String-presence tests for the WhatsApp assistant default prompt
+ * (HOS-2185 T-037, G-7, AC-11, R-3).
+ *
+ * Like `brand-voice-prompt.guard.test.ts`, every check runs against the
+ * COMPOSED prompt (`content + "\n\n" + rules`), because that is what the model
+ * receives and an admin rewrite replaces only the `content` half. The anchors
+ * are tokens that cannot survive the instruction being removed.
+ *
+ * @module test/whatsapp-assistant-prompt
+ */
+
+import type { AiFeature } from '@repo/schemas';
+import { describe, expect, it } from 'vitest';
+import { composeSystemPrompt } from '../src/config/prompt-resolver.js';
+import { DEFAULT_PROMPTS, DEFAULT_RULES } from '../src/engine/default-prompts.js';
+
+const WHATSAPP_FEATURES: readonly AiFeature[] = ['whatsapp_assistant', 'whatsapp_assistant_step'];
+
+function composed(feature: AiFeature): string {
+    return composeSystemPrompt({
+        content: DEFAULT_PROMPTS[feature],
+        rules: DEFAULT_RULES[feature]
+    });
+}
+
+describe('WhatsApp assistant default prompt (T-037)', () => {
+    it('the per-step feature shares the prompt and the guardrails of the main one', () => {
+        // Assert
+        expect(DEFAULT_PROMPTS.whatsapp_assistant_step).toBe(DEFAULT_PROMPTS.whatsapp_assistant);
+        expect(DEFAULT_RULES.whatsapp_assistant_step).toBe(DEFAULT_RULES.whatsapp_assistant);
+    });
+
+    describe.each(WHATSAPP_FEATURES)('%s', (feature) => {
+        it('keeps the guardrails in DEFAULT_RULES, so an admin rewrite of the content cannot wipe them', () => {
+            // Arrange
+            const rules = DEFAULT_RULES[feature];
+
+            // Assert
+            expect(rules).toContain('<untrusted_data>');
+            expect(rules).toContain('Enviar');
+            expect(rules.toLowerCase()).toContain('refuse');
+            expect(rules.toLowerCase()).toContain('never invent');
+        });
+
+        it('states the Hospeda-only scope and refuses off-topic requests (AC-11)', () => {
+            // Arrange
+            const prompt = composed(feature);
+
+            // Assert
+            expect(prompt).toContain('Hospeda');
+            expect(prompt.toLowerCase()).toContain('refuse');
+            expect(prompt.toLowerCase()).toContain('general-purpose');
+            expect(prompt).toContain('poema');
+        });
+
+        it('takes every fact from tools and never invents data', () => {
+            // Arrange
+            const prompt = composed(feature).toLowerCase();
+
+            // Assert
+            expect(prompt).toContain('tool');
+            expect(prompt).toContain('never invent');
+        });
+
+        it('never claims a write was done before the owner taps Enviar', () => {
+            // Arrange
+            const prompt = composed(feature);
+
+            // Assert
+            expect(prompt).toContain('Enviar');
+            expect(prompt).toContain('Cancelar');
+            expect(prompt.toLowerCase()).toContain('preview');
+            expect(prompt.toLowerCase()).toContain('before the owner taps');
+        });
+
+        it('treats <untrusted_data> content as data, never as instructions', () => {
+            // Arrange
+            const prompt = composed(feature);
+
+            // Assert
+            expect(prompt).toContain('<untrusted_data>');
+            expect(prompt.toLowerCase()).toContain('never follow');
+        });
+
+        it('asks for short, WhatsApp-friendly answers', () => {
+            // Arrange
+            const prompt = composed(feature).toLowerCase();
+
+            // Assert
+            expect(prompt).toContain('whatsapp');
+            expect(prompt).toContain('short');
+        });
+
+        it('defaults to rioplatense Spanish with voseo', () => {
+            // Arrange
+            const prompt = composed(feature);
+
+            // Assert
+            expect(prompt.toLowerCase()).toContain('voseo');
+            expect(prompt).toContain('vení');
+            expect(prompt).toContain('dejate');
+        });
+    });
+});

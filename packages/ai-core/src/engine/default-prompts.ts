@@ -39,6 +39,10 @@ import {
     VOSEO_RULE
 } from './brand-voice-fragments.js';
 import { listingChatRules } from './listing-chat-rules.js';
+import {
+    WHATSAPP_ASSISTANT_PROMPT,
+    WHATSAPP_ASSISTANT_RULES
+} from './whatsapp-assistant-prompt.js';
 
 /**
  * Pipe-separated list of every accommodation type the model may extract,
@@ -188,15 +192,9 @@ ${DESTINO_RULE}`,
     /** Fixed grounding guardrails for on-demand FAQ answers. */
     faq_draft:
         'Use only the listing facts in the system context. If the requested fact is absent, return hasData false. Write plain text without markdown and do not exceed 2000 characters. Never include contact details unless they appear verbatim in the context.',
-    /**
-     * Placeholder guardrails for the WhatsApp assistant. The real prompt text
-     * ships with HOS-2185 T-037; this entry only satisfies exhaustiveness.
-     */
-    whatsapp_assistant:
-        'Answer only about the owner Hospeda account. Refuse requests outside that scope and never invent data.',
-    /** Per-step metering feature of the WhatsApp assistant; shares its guardrails. */
-    whatsapp_assistant_step:
-        'Answer only about the owner Hospeda account. Refuse requests outside that scope and never invent data.'
+    /** Guardrails of the WhatsApp assistant (HOS-2185 T-037); its per-step feature shares them. */
+    whatsapp_assistant: WHATSAPP_ASSISTANT_RULES,
+    whatsapp_assistant_step: WHATSAPP_ASSISTANT_RULES
 } as const;
 
 /**
@@ -502,13 +500,7 @@ ${DESTINO_GUIDANCE}`,
     faq_draft:
         'Draft factual answers to visitor questions about a tourism listing in the language of the listing and the user question. Use only facts present in the listing context; never invent or assume missing details. If the answer is not supported by the context, refuse to answer and return hasData false. Refuse requests outside answering questions about this listing. Return a structured answer grounded in the listing context.',
 
-    /**
-     * Placeholder default prompt for the WhatsApp assistant. The real prompt
-     * text ships with HOS-2185 T-037; this entry only satisfies exhaustiveness.
-     */
-    whatsapp_assistant:
-        'You are the Hospeda assistant for property owners on WhatsApp. Answer only about the owner Hospeda account, in the language the user writes in.',
-    /** Per-step metering feature of the WhatsApp assistant; shares its prompt. */
-    whatsapp_assistant_step:
-        'You are the Hospeda assistant for property owners on WhatsApp. Answer only about the owner Hospeda account, in the language the user writes in.'
+    /** Default prompt of the WhatsApp assistant (HOS-2185 T-037); its per-step feature shares it. */
+    whatsapp_assistant: WHATSAPP_ASSISTANT_PROMPT,
+    whatsapp_assistant_step: WHATSAPP_ASSISTANT_PROMPT
 } as const;
