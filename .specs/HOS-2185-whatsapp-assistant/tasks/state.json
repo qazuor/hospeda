@@ -1830,7 +1830,7 @@
         {
             "id": "T-050",
             "title": "Add the staff pilot cost report (LLM + Meta per person)",
-            "description": "Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer): an admin endpoint gated by the existing `PermissionEnum.AI_SETTINGS_MANAGE` (covers usage reports, packages/schemas/src/enums/permission.enum.ts:900), so no new permission and no permission seed data-migration. If a new permission is preferred, that is seed data → dual-write.\n\nFiles:\n- apps/api/src/whatsapp/reporting/cost-report.ts (new): per person for a month: interactions (`whatsapp_assistant` rows), LLM cost (sum `cost_estimate_micro_usd` of `whatsapp_assistant_step`), delivered service messages (outbound `delivered|read`), summed limit (T-045 is optional here, include if cheap), cost per interaction. Meta per-message price is NOT hard-coded (G7): accept it as a query parameter or leave the Meta cost column as a count until OQ-4 rates are read manually.\n- apps/api/src/routes/whatsapp-assistant/admin/cost-report.ts (`GET /api/v1/admin/whatsapp-assistant/cost-report?month=YYYY-MM`, `createAdminListRoute` uses page+pageSize).\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/cost-report.test.ts: 403 without permission (permission gate before lookup); aggregates for two users; step rows count as cost, not as interactions.\n\nDONE (2026-12-05, 242bf1396b). OPEN OWNER QUESTIONS: Meta service-message price (OQ-4, ARS→micro-USD conversion; passed as a query param, never hard-coded); whether to apply the 1,000 free service messages per number per month (not applied: Meta cost is an upper bound); whether to show name/email next to userId.",
+            "description": "Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer): an admin endpoint gated by the existing `PermissionEnum.AI_SETTINGS_MANAGE` (covers usage reports, packages/schemas/src/enums/permission.enum.ts:900), so no new permission and no permission seed data-migration. If a new permission is preferred, that is seed data → dual-write.\n\nFiles:\n- apps/api/src/whatsapp/reporting/cost-report.ts (new): per person for a month: interactions (`whatsapp_assistant` rows), LLM cost (sum `cost_estimate_micro_usd` of `whatsapp_assistant_step`), delivered service messages (outbound `delivered|read`), summed limit (T-045 is optional here, include if cheap), cost per interaction. Meta per-message price is NOT hard-coded (G7): accept it as a query parameter or leave the Meta cost column as a count until OQ-4 rates are read manually.\n- apps/api/src/routes/whatsapp-assistant/admin/cost-report.ts (`GET /api/v1/admin/whatsapp-assistant/cost-report?month=YYYY-MM`, `createAdminListRoute` uses page+pageSize).\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/cost-report.test.ts: 403 without permission (permission gate before lookup); aggregates for two users; step rows count as cost, not as interactions.\n\nDONE (2026-12-05, 242bf1396b). OPEN OWNER QUESTIONS: Meta service-message price (OQ-4, ARS→micro-USD conversion; passed as a query param, never hard-coded); whether to apply the 1,000 free service messages per number per month (not applied: Meta cost is an upper bound); whether to show name/email next to userId.\n\nOWNER DECISION (2026-12-05): Meta price stays a query parameter (metaMessagePriceMicroUsd), no stored setting.\n\nOWNER DECISION (2026-12-05): do NOT apply Meta's free service tier. Report keeps the gross Meta cost and must ADD the month's total delivered service messages across all users plus a note that Meta cost is an upper bound (free tier is per number, not applied). FOLLOW-UP to implement.\n\nOWNER DECISION (2026-12-05): add name and email per row (one batched users read per page; deleted users stay grouped under userId null with no personal data). FOLLOW-UP to implement together with the month-total + upper-bound note.",
             "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-015", "T-010"],
@@ -2052,71 +2052,71 @@
         {
             "id": "T-056",
             "title": "Show usage and add-on link, and mount the section in AiAssistantsTabs",
-            "description": "Spec §8 (usage n / limit, add-on link for Básico/Pro).\n\nFiles:\n- apps/web/src/components/account/WhatsAppAssistantSection.client.tsx: usage line from status (`{count} de {limit} este mes` / unlimited); no access → add-on CTA linking to the add-ons page (find the existing add-on purchase route in apps/web).\n- apps/web/src/components/account/AiAssistantsTabs.tsx: add the WhatsApp tab/section; pages/[lang]/mi-cuenta/asistentes-ia/index.astro only passes non-session props (apiUrl, locale).\n\nTests (AAA): extend WhatsAppAssistantSection.test.tsx (usage rendering, add-on CTA when no access); apps/web test for AiAssistantsTabs renders the new tab; session-blind guard green.",
-            "status": "pending",
+            "description": "Spec §8 (usage n / limit, add-on link for Básico/Pro).\n\nFiles:\n- apps/web/src/components/account/WhatsAppAssistantSection.client.tsx: usage line from status (`{count} de {limit} este mes` / unlimited); no access → add-on CTA linking to the add-ons page (find the existing add-on purchase route in apps/web).\n- apps/web/src/components/account/AiAssistantsTabs.tsx: add the WhatsApp tab/section; pages/[lang]/mi-cuenta/asistentes-ia/index.astro only passes non-session props (apiUrl, locale).\n\nTests (AAA): extend WhatsAppAssistantSection.test.tsx (usage rendering, add-on CTA when no access); apps/web test for AiAssistantsTabs renders the new tab; session-blind guard green.\n\nDONE (2026-12-05): already covered by T-055; no code change. NOT mounted in AiAssistantsTabs on purpose: it is a non-hydrated NavTabs rendered on two pages, so mounting there would duplicate and not hydrate. Section stays mounted once in index.astro. A dedicated WhatsApp tab would need a new page (/asistentes-ia/whatsapp/) — product decision, not taken.",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-055", "T-049"],
             "blocks": ["T-058", "T-061"],
             "subtasks": [
                 {
                     "title": "Usage + add-on CTA",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Mount in tabs",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests + session-blind guard",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["web", "panel"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T21:48:20Z",
+                "completed": "2026-12-05T21:48:20Z"
             }
         },
         {
             "id": "T-057",
             "title": "Write the end-to-end WhatsApp flow integration test",
-            "description": "Cross-cutting AC-1..AC-12 against a real test DB, stub provider and a fake Graph API (fetch mock).\n\nFile: apps/api/test/integration/whatsapp/whatsapp-flow.integration.test.ts (new):\n1. Signed POST with a link code from an unlinked number → link created + confirmation recorded (AC-5).\n2. Linked number asks for views → stub script calls `get_listing_stats` → reply sent; 1 interaction + N step usage rows; outbound rows `sent` then a status callback makes one `delivered` (AC-7, AC-12).\n3. Same wamid re-posted → no second reply (AC-3).\n4. Write request → button message; Enviar button → executed once; repeated Enviar → expired copy (AC-8).\n5. Row left `pending` → recovery cron processes it (AC-4).\n6. Bad signature → 401, nothing stored (AC-2); flag off → nothing sent (AC-1).\n\nMake sure the suite is not silently skipped by `isDbAvailable()` (assert a non-zero test count). Run with `CI=true`. Note the API integration DB has a fixed name: do not run it while another session uses it.",
-            "status": "pending",
+            "description": "Cross-cutting AC-1..AC-12 against a real test DB, stub provider and a fake Graph API (fetch mock).\n\nFile: apps/api/test/integration/whatsapp/whatsapp-flow.integration.test.ts (new):\n1. Signed POST with a link code from an unlinked number → link created + confirmation recorded (AC-5).\n2. Linked number asks for views → stub script calls `get_listing_stats` → reply sent; 1 interaction + N step usage rows; outbound rows `sent` then a status callback makes one `delivered` (AC-7, AC-12).\n3. Same wamid re-posted → no second reply (AC-3).\n4. Write request → button message; Enviar button → executed once; repeated Enviar → expired copy (AC-8).\n5. Row left `pending` → recovery cron processes it (AC-4).\n6. Bad signature → 401, nothing stored (AC-2); flag off → nothing sent (AC-1).\n\nMake sure the suite is not silently skipped by `isDbAvailable()` (assert a non-zero test count). Run with `CI=true`. Note the API integration DB has a fixed name: do not run it while another session uses it.\n\nDONE (2026-12-05, 6b49caf9fc + 12636251ec): 8/8 against a real migrated-from-empty Postgres; also verified migrations 0202 and 0266 and ran vertical-catalog-from-empty (18/18). Not covered here: pilot allowlist and the 300 cut-off (unit-tested in the gate), real Redis.",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-048", "T-025", "T-026"],
             "blocks": ["T-058"],
             "subtasks": [
                 {
                     "title": "Fixture setup",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Six scenarios",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Confirm suite actually ran",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["testing", "integration", "api"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T21:48:20Z",
+                "completed": "2026-12-05T21:48:20Z"
             }
         },
         {

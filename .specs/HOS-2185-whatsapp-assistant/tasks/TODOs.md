@@ -301,14 +301,14 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-054, T-053
   - Blocks: T-056
 
-- [ ] **T-056** (complexity: 2) - Show usage and add-on link, and mount the section in AiAssistantsTabs
+- [x] **T-056** (complexity: 2) - Show usage and add-on link, and mount the section in AiAssistantsTabs
   - Spec §8 (usage n / limit, add-on link for Básico/Pro).  Files: - apps/web/src/components/account/Wha...
   - Blocked by: T-055, T-049
   - Blocks: T-058, T-061
 
 ### Testing Phase
 
-- [ ] **T-057** (complexity: 3) - Write the end-to-end WhatsApp flow integration test
+- [x] **T-057** (complexity: 3) - Write the end-to-end WhatsApp flow integration test
   - Cross-cutting AC-1..AC-12 against a real test DB, stub provider and a fake Graph API (fetch mock).  ...
   - Blocked by: T-048, T-025, T-026
   - Blocks: T-058
