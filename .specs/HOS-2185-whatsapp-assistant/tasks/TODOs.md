@@ -266,7 +266,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-039
   - Blocks: T-058
 
-- [ ] **T-047** (complexity: 3) - Implement the conversation handler (gate → confirm or agent → reply → meter)
+- [x] **T-047** (complexity: 3) - Implement the conversation handler (gate → confirm or agent → reply → meter)
   - Spec §6.5 steps 2-6, §6.7 counting, G-1, AC-7, AC-10, AC-11, AC-12.  Files: - apps/api/src/whatsapp/...
   - Blocked by: T-007, T-034, T-036, T-037, T-038, T-046
   - Blocks: T-048

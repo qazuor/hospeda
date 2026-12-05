@@ -1534,7 +1534,7 @@
         {
             "id": "T-042",
             "title": "Add the WhatsApp assistant add-on to the commercial catalog",
-            "description": "Spec §7 ('one add-on, scope USER, compatible with the three verticals, granting the key and the limit for Básico and Pro; price as a catalog value (G7), set after the pilot'). Add-ons travel as generated SQL from scripts/production-catalog/commercial-catalog.ts (`addon`, `addon_version` + `addon_version_entitlement` / `addon_version_limit`, `addon_product` with price), see migration 0176_production_catalog_prices_addons.sql.\n\nFiles:\n- scripts/production-catalog/commercial-catalog.ts: add-on `whatsapp-assistant` (scope `USER`, `compatible_verticals` accommodation/venue/experience, grants `whatsapp_assistant_access` + `max_whatsapp_interactions_per_month`).\n- Regenerate with scripts/generate-catalog-sql.ts into the T-040 migration (if not yet merged) or a new one; G18 green.\n- If local seed fixtures carry add-ons, mirror there and add a data-migration (seed dual-write); otherwise record why the generated migration alone is the carrier.\n\nOWNER DECISION NEEDED (do not decide): `addon_product.price` is NOT NULL (packages/db/src/schemas/vertical/addon-product.dbschema.ts:47) but the price is 'set after the pilot'. Options: (1) ship `addon` + `addon_version` (grants) WITHOUT an `addon_product` row, so it is not sellable until priced; (2) ship a product row with `retired_at` set; (3) ship a provisional price. Also the add-on's limit value is not in the spec.\n\nTests (AAA):\n- `scripts/check-addon-compatible-verticals.ts`, `check:commercial-values` (G7), G18 green.\n- Existing commercial catalog tests (scripts/__tests__/) updated for the new add-on.\n\nOWNER DECISION (2026-12-05): option 1 — ship `addon` + `addon_version` (entitlement + limit grants) WITHOUT an `addon_product` row, so it is not sellable until priced after the pilot. Pricing it later = one more migration adding the product row. Add-on limit value: pending owner answer.",
+            "description": "Spec §7 ('one add-on, scope USER, compatible with the three verticals, granting the key and the limit for Básico and Pro; price as a catalog value (G7), set after the pilot'). Add-ons travel as generated SQL from scripts/production-catalog/commercial-catalog.ts (`addon`, `addon_version` + `addon_version_entitlement` / `addon_version_limit`, `addon_product` with price), see migration 0176_production_catalog_prices_addons.sql.\n\nFiles:\n- scripts/production-catalog/commercial-catalog.ts: add-on `whatsapp-assistant` (scope `USER`, `compatible_verticals` accommodation/venue/experience, grants `whatsapp_assistant_access` + `max_whatsapp_interactions_per_month`).\n- Regenerate with scripts/generate-catalog-sql.ts into the T-040 migration (if not yet merged) or a new one; G18 green.\n- If local seed fixtures carry add-ons, mirror there and add a data-migration (seed dual-write); otherwise record why the generated migration alone is the carrier.\n\nOWNER DECISION NEEDED (do not decide): `addon_product.price` is NOT NULL (packages/db/src/schemas/vertical/addon-product.dbschema.ts:47) but the price is 'set after the pilot'. Options: (1) ship `addon` + `addon_version` (grants) WITHOUT an `addon_product` row, so it is not sellable until priced; (2) ship a product row with `retired_at` set; (3) ship a provisional price. Also the add-on's limit value is not in the spec.\n\nTests (AAA):\n- `scripts/check-addon-compatible-verticals.ts`, `check:commercial-values` (G7), G18 green.\n- Existing commercial catalog tests (scripts/__tests__/) updated for the new add-on.\n\nOWNER DECISION (2026-12-05): option 1 — ship `addon` + `addon_version` (entitlement + limit grants) WITHOUT an `addon_product` row, so it is not sellable until priced after the pilot. Pricing it later = one more migration adding the product row. Add-on limit value: pending owner answer.\n\nOWNER DECISION (2026-12-05): add-on limit max_whatsapp_interactions_per_month = 300 (same as Premium).",
             "status": "pending",
             "complexity": 3,
             "blockedBy": ["T-040"],
@@ -1678,7 +1678,7 @@
         {
             "id": "T-046",
             "title": "Create the WhatsApp access gate with not-in-plan, 80% and cut-off notices",
-            "description": "Spec §6.5 steps 3-4, §6.7, §8, AC-14, AC-15. Separate from apps/api/src/lib/mcp/ai-assistant-gate.ts (stays MCP-only).\n\nFiles:\n- apps/api/src/whatsapp/gate/whatsapp-assistant-gate.ts (new): `evaluateWhatsAppGate({ userId, now })` → `allow` | `allow_with_warning` | `deny_not_in_plan` | `deny_limit` | `silent`. No access → `deny_not_in_plan` with one reply (plans page link), rate-limited like T-029. count+1 > limit → first time this month send `quota_cut_off` (suggest the panel or the MCP, HOS-2184), later → `silent` (no reply). Crossing 80% → one `quota_warning_80` per month. 'Once per month' = `countByKindInRange` on whatsapp_outbound_message within the AR calendar month (month-range.ts).\n- apps/api/src/whatsapp/copy.ts: not-in-plan, warning, cut-off.\n\nTests (AAA, fake clock):\n- apps/api/test/whatsapp/gate/whatsapp-assistant-gate.test.ts: Básico/Pro without add-on → not-in-plan (AC-14); add-on holder allowed; at 80% exactly one warning per month; over limit one cut-off then silence (AC-15); new month → counter and notices reset (AC-15); notice messages are not interactions (no `whatsapp_assistant` usage row).\n\nNOTE from T-045 (2026-12-05): resolveWhatsAppQuota (apps/api/src/whatsapp/gate/whatsapp-quota-resolver.ts) takes deps { effectiveSet, getMonthlyCallCount } and has NO default wiring; this task must pass the real ports.\n\nOWNER DECISION (2026-12-05): add env var HOSPEDA_WHATSAPP_PILOT_USER_IDS (comma-separated user UUIDs, optional, not secret, apps ['api']) via the T-009 registry flow. The gate admits only listed users when the var is set and non-empty; unset/empty = every user with whatsapp_assistant_access passes. The allowlist only NARROWS access (never grants it without the entitlement). Validate UUIDs at boot. After this task, ask the owner to set it in Coolify staging.",
+            "description": "Spec §6.5 steps 3-4, §6.7, §8, AC-14, AC-15. Separate from apps/api/src/lib/mcp/ai-assistant-gate.ts (stays MCP-only).\n\nFiles:\n- apps/api/src/whatsapp/gate/whatsapp-assistant-gate.ts (new): `evaluateWhatsAppGate({ userId, now })` → `allow` | `allow_with_warning` | `deny_not_in_plan` | `deny_limit` | `silent`. No access → `deny_not_in_plan` with one reply (plans page link), rate-limited like T-029. count+1 > limit → first time this month send `quota_cut_off` (suggest the panel or the MCP, HOS-2184), later → `silent` (no reply). Crossing 80% → one `quota_warning_80` per month. 'Once per month' = `countByKindInRange` on whatsapp_outbound_message within the AR calendar month (month-range.ts).\n- apps/api/src/whatsapp/copy.ts: not-in-plan, warning, cut-off.\n\nTests (AAA, fake clock):\n- apps/api/test/whatsapp/gate/whatsapp-assistant-gate.test.ts: Básico/Pro without add-on → not-in-plan (AC-14); add-on holder allowed; at 80% exactly one warning per month; over limit one cut-off then silence (AC-15); new month → counter and notices reset (AC-15); notice messages are not interactions (no `whatsapp_assistant` usage row).\n\nNOTE from T-045 (2026-12-05): resolveWhatsAppQuota (apps/api/src/whatsapp/gate/whatsapp-quota-resolver.ts) takes deps { effectiveSet, getMonthlyCallCount } and has NO default wiring; this task must pass the real ports.\n\nOWNER DECISION (2026-12-05): add env var HOSPEDA_WHATSAPP_PILOT_USER_IDS (comma-separated user UUIDs, optional, not secret, apps ['api']) via the T-009 registry flow. The gate admits only listed users when the var is set and non-empty; unset/empty = every user with whatsapp_assistant_access passes. The allowlist only NARROWS access (never grants it without the entitlement). Validate UUIDs at boot. After this task, ask the owner to set it in Coolify staging.\n\nDONE note (2026-12-05): staging api has HOSPEDA_WHATSAPP_PILOT_USER_IDS set to the owner's staging user id (pilot = owner only for now).",
             "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-045", "T-021"],
@@ -1717,44 +1717,44 @@
         {
             "id": "T-047",
             "title": "Implement the conversation handler (gate → confirm or agent → reply → meter)",
-            "description": "Spec §6.5 steps 2-6, §6.7 counting, G-1, AC-7, AC-10, AC-11, AC-12.\n\nFiles:\n- apps/api/src/whatsapp/agent/conversation-handler.ts (new): `handleLinkedMessage({ link, inbound, deps })`: build the actor with `buildActorForUser` (apps/api/src/middlewares/actor.ts:241); gate (T-046); button reply → `resolveButtonReply` (T-036), no model, not counted; text → `aiService.runAgent({ feature: 'whatsapp_assistant_step', system: resolved prompt (T-037), messages: history window (T-038), tools: adapter (T-034), maxSteps: constant })` → send final text (split by T-021) → append turn → record ONE `ai_usage` row (`feature 'whatsapp_assistant'`, status `success`, zero tokens) so `getMonthlyCallCount` counts interactions; warning appended after the reply when the gate said `allow_with_warning`. Agent failure or `ceiling_reached` → internal-failure copy, no interaction row.\n\nTests (AAA, stub provider):\n- apps/api/test/whatsapp/agent/conversation-handler.test.ts: '¿Cuántas vistas tuvo mi cabaña este mes?' with a stub script calling `get_listing_stats` → reply contains the tool's numbers (AC-7); exactly one interaction row and N step rows (AC-12); foreign listing → not-found answer (AC-10); off-topic 'escribime un poema' → stub refusal and the prompt passed contains the scope rule (AC-11); button reply → no model call, no interaction row; ceiling reached → failure copy, no interaction row.\n\nNOTE from T-035/T-036 (2026-12-05): wire `resolveButtonReply` (apps/api/src/whatsapp/agent/confirmation-resolver.ts) in the conversation port: read inbound.buttonPayload, build the actor from the phone link, send result.text with result.kind, and do NOT count a button reply as an interaction. The processor must pass `reply` ({ toE164, inboundId }) to buildAgentTools.\n\nNOTE from T-046 (2026-12-05): evaluateWhatsAppGate returns {decision, notice?:{kind,text}} or {decision:'silent', reason}; send the notice with its outbound kind (a failed notice is not counted, so it retries next message). Gate writes no ai_usage. Known gap: concurrent messages may send the monthly notice twice (documented).",
-            "status": "pending",
+            "description": "Spec §6.5 steps 2-6, §6.7 counting, G-1, AC-7, AC-10, AC-11, AC-12.\n\nFiles:\n- apps/api/src/whatsapp/agent/conversation-handler.ts (new): `handleLinkedMessage({ link, inbound, deps })`: build the actor with `buildActorForUser` (apps/api/src/middlewares/actor.ts:241); gate (T-046); button reply → `resolveButtonReply` (T-036), no model, not counted; text → `aiService.runAgent({ feature: 'whatsapp_assistant_step', system: resolved prompt (T-037), messages: history window (T-038), tools: adapter (T-034), maxSteps: constant })` → send final text (split by T-021) → append turn → record ONE `ai_usage` row (`feature 'whatsapp_assistant'`, status `success`, zero tokens) so `getMonthlyCallCount` counts interactions; warning appended after the reply when the gate said `allow_with_warning`. Agent failure or `ceiling_reached` → internal-failure copy, no interaction row.\n\nTests (AAA, stub provider):\n- apps/api/test/whatsapp/agent/conversation-handler.test.ts: '¿Cuántas vistas tuvo mi cabaña este mes?' with a stub script calling `get_listing_stats` → reply contains the tool's numbers (AC-7); exactly one interaction row and N step rows (AC-12); foreign listing → not-found answer (AC-10); off-topic 'escribime un poema' → stub refusal and the prompt passed contains the scope rule (AC-11); button reply → no model call, no interaction row; ceiling reached → failure copy, no interaction row.\n\nNOTE from T-035/T-036 (2026-12-05): wire `resolveButtonReply` (apps/api/src/whatsapp/agent/confirmation-resolver.ts) in the conversation port: read inbound.buttonPayload, build the actor from the phone link, send result.text with result.kind, and do NOT count a button reply as an interaction. The processor must pass `reply` ({ toE164, inboundId }) to buildAgentTools.\n\nNOTE from T-046 (2026-12-05): evaluateWhatsAppGate returns {decision, notice?:{kind,text}} or {decision:'silent', reason}; send the notice with its outbound kind (a failed notice is not counted, so it retries next message). Gate writes no ai_usage. Known gap: concurrent messages may send the monthly notice twice (documented).\n\nDONE (2026-12-05, 5e2f5b210a + ee6384a760). Unverified: real AiService/createConfiguredAiService path (prompt from ai_prompt_versions, unrated model) needs staging smoke; crash between reply send and interaction record can duplicate; multi-part reply failing midway retries whole.",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-007", "T-034", "T-036", "T-037", "T-038", "T-046"],
             "blocks": ["T-048"],
             "subtasks": [
                 {
                     "title": "Actor + gate",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Button branch",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Agent branch + send",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Interaction metering",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Handler tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "agent", "orchestration"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T20:59:35Z",
+                "completed": "2026-12-05T20:59:35Z"
             }
         },
         {
