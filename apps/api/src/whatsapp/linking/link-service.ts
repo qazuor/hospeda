@@ -51,7 +51,7 @@ export interface LinkServiceDeps {
         WhatsappLinkModel,
         'findActiveByUser' | 'findActiveByPhone' | 'createActive'
     >;
-    /** Failed-attempt counter per sender (brute-force guard). */
+    /** Attempt counter per sender (brute-force guard). */
     readonly attempts: LinkAttemptsPort;
 }
 
@@ -143,9 +143,10 @@ const isLinkConflict = (error: unknown): error is { conflictsOn: 'user' | 'phone
  * Handles an inbound message from a number that may be sending a link code.
  *
  * A phone that is already linked is rejected BEFORE the code is consumed, so a
- * wrong-number attempt does not burn the user's code. A sender that sent
- * {@link LINK_CODE_MAX_FAILED_ATTEMPTS} wrong codes in the window is refused
- * before any lookup, even if the code it sends now would match.
+ * wrong-number attempt does not burn the user's code. Every code a sender
+ * tries reserves one attempt BEFORE the lookup (atomic, so concurrent
+ * messages cannot bypass it); past {@link LINK_CODE_MAX_FAILED_ATTEMPTS} per
+ * window the sender is refused even if the code it sends now would match.
  *
  * @param input - `text`, the sender number as Meta reports it, and the time.
  * @param deps - Persistence ports (defaults to the real models).
@@ -166,17 +167,13 @@ export async function bindFromInbound(
         return { status: 'invalid_code' };
     }
 
-    if (await deps.attempts.isBlocked({ phoneE164, now: input.now })) {
-        return { status: 'too_many_attempts' };
-    }
+    const { allowed } = await deps.attempts.reserve({ phoneE164, now: input.now });
+    if (!allowed) return { status: 'too_many_attempts' };
     if (await deps.links.findActiveByPhone({ phoneE164 })) {
         return { status: 'conflict', conflictsOn: 'phone' };
     }
     const userId = await deps.codes.consumeByHash({ codeHash: hashCode(code), now: input.now });
-    if (userId === null) {
-        await deps.attempts.recordFailure({ phoneE164, now: input.now });
-        return { status: 'invalid_code' };
-    }
+    if (userId === null) return { status: 'invalid_code' };
 
     try {
         await deps.links.createActive({ userId, phoneE164 });

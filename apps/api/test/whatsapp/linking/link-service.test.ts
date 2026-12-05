@@ -78,11 +78,12 @@ function createFakes(input?: { readonly links?: LinkRow[] }) {
             }
         },
         attempts: {
-            async isBlocked(args) {
-                return (failures.get(args.phoneE164) ?? 0) >= LINK_CODE_MAX_FAILED_ATTEMPTS;
-            },
-            async recordFailure(args) {
-                failures.set(args.phoneE164, (failures.get(args.phoneE164) ?? 0) + 1);
+            async reserve(args) {
+                // Atomic like Redis INCR: read and write with no await in between.
+                const count = (failures.get(args.phoneE164) ?? 0) + 1;
+                failures.set(args.phoneE164, count);
+                await Promise.resolve();
+                return { allowed: count <= LINK_CODE_MAX_FAILED_ATTEMPTS };
             }
         }
     };
@@ -286,7 +287,7 @@ describe('bindFromInbound', () => {
             expect(codes[0]?.usedAt).toBeNull();
         });
 
-        it('should not count a successful link or a non-code message', async () => {
+        it('should not count a non-code message, and count a successful link once', async () => {
             // Arrange
             const { deps, failures } = createFakes();
             const { code } = await issueLinkCode({ userId: 'u1', now: NOW }, deps);
@@ -296,7 +297,34 @@ describe('bindFromInbound', () => {
             await bindFromInbound({ text: code, fromE164: PHONE, now: NOW }, deps);
 
             // Assert
-            expect(failures.get(PHONE)).toBeUndefined();
+            expect(failures.get(PHONE)).toBe(1);
+        });
+
+        it('should let at most the cap through when wrong codes arrive concurrently', async () => {
+            // Arrange
+            const { deps } = createFakes();
+            let lookups = 0;
+            const consume = deps.codes.consumeByHash.bind(deps.codes);
+            const counted: LinkServiceDeps = {
+                ...deps,
+                codes: {
+                    ...deps.codes,
+                    consumeByHash: async (args) => {
+                        lookups += 1;
+                        return consume(args);
+                    }
+                }
+            };
+
+            // Act
+            await Promise.all(
+                Array.from({ length: 20 }, () =>
+                    bindFromInbound({ text: 'HOS-AAAA-AAAA', fromE164: PHONE, now: NOW }, counted)
+                )
+            );
+
+            // Assert
+            expect(lookups).toBe(LINK_CODE_MAX_FAILED_ATTEMPTS);
         });
     });
 });
