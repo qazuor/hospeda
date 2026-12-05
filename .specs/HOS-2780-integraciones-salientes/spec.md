@@ -577,27 +577,33 @@ CASCADE, UNIQUE `(client_id, event_id)`, `status` (`pending`, `delivered`,
 
 ### 8.2 Natural keys
 
-`<txid>` is the producing transaction's id, taken from the fact.
+`<txid>` is the producing transaction's id and `<factId>` the `integration_fact.id`,
+both taken from the fact. A key that can recur within one transaction (the same
+row updated twice) carries both: with `<txid>` alone the second change would hit
+the `natural_key` index and be dropped, so the event would keep the intermediate
+state. With `<factId>`, each change is its own event and the consumer, ordering by
+`seq`, ends on the final state. A fact keeps its id when it is retried, so the key
+stays idempotent. Consumers deduplicate by `id`, never by `naturalKey` (contract).
 
 | Event | natural_key |
 |---|---|
 | user.created | `user.created:<userId>` |
-| user.updated | `user.updated:<userId>:<txid>` |
+| user.updated | `user.updated:<userId>:<txid>:<factId>` |
 | listing.created | `listing.created:<vertical>:<listingId>` |
-| listing.updated | `listing.updated:<vertical>:<listingId>:<txid>` |
-| listing.status_changed | `listing.status_changed:<vertical>:<listingId>:<from>:<to>:<txid>` (backfill: `…:backfill`) |
+| listing.updated | `listing.updated:<vertical>:<listingId>:<txid>:<factId>` |
+| listing.status_changed | `listing.status_changed:<vertical>:<listingId>:<from>:<to>:<txid>:<factId>` (backfill: `…:backfill`) |
 | trial.started | `trial.started:<trialId>` |
 | trial.extended | `trial.extended:<trialId>:<endsAt>` |
 | trial.ended | `trial.ended:<trialId>` |
 | subscription.created | `subscription.created:<subscriptionId>` |
-| subscription.status_changed | `subscription.status_changed:<subscriptionId>:<from>:<to>:<txid>` (backfill: `…:backfill`) |
+| subscription.status_changed | `subscription.status_changed:<subscriptionId>:<from>:<to>:<txid>:<factId>` (backfill: `…:backfill`) |
 | subscription.plan_changed | `subscription.plan_changed:<toSubscriptionId>:<toPlanVersionId>:<effectiveAt>` |
 | payment.credited | `payment.credited:<covered_period.id>` |
 | payment.released | `payment.released:<covered_period.id>` |
 | payment.refunded | `payment.refunded:<refundId>` / `payment.refunded:chargeback:<markId>` |
 | payment.chargeback_reversed | `payment.chargeback_reversed:<markId>` |
 | account.closed | `account.closed:<userId>` |
-| catalog.changed | `catalog.changed:<reason>:<entityId>:<txid>` |
+| catalog.changed | `catalog.changed:<reason>:<entityId>:<txid>:<factId>` |
 
 A repeated MercadoPago webhook cannot produce two `payment.credited`: the
 second attempt hits the open-period unique index on `covered_period` and
