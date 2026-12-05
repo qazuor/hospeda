@@ -1,5 +1,5 @@
 import type { IntegrationTranslator } from '../integration-translator.types';
-import { readPaymentAmount, readPaymentCredit } from './billing-credit';
+import { readRefundedPayment } from './billing-credit';
 import type { FactRow } from './fact-values';
 import { factString } from './fact-values';
 import type { IntegrationPaymentRef } from './integration-billing-read-port';
@@ -23,10 +23,15 @@ function factInteger(input: { readonly row: FactRow; readonly column: string }):
  * `settle-external-refund.service.ts`). Any other status change emits nothing.
  *
  * - `creditId` = the covered period of the refunded payment, open or released, and
- *   `sequence` is that credit's (spec 7.13). A payment that never had one (a one-time
- *   addon payment, a `COBRO_DUPLICADO` charge, a `LAPIDA`) is left to the owner: the
- *   contract still requires a `sequence` there, so the fact fails with
- *   `REFUND_WITHOUT_CREDIT` and stays requeueable.
+ *   `sequence` is that credit's (spec 7.13). A payment that never had one is still
+ *   emitted (owner decision, 2026-12-05) with `creditId` and `sequence` null:
+ *   - a `COBRO_DUPLICADO` charge (or any uncredited payment) of a `PRINCIPAL` /
+ *     `COMPLEMENTO` keeps its `subscriptionId`, `chainId` and subject;
+ *   - a one-time addon instance payment has no subscription, so `subscriptionId` and
+ *     `chainId` are null too; the subject is the instance owner and, when derivable,
+ *     its vertical (null otherwise, spec 7.4);
+ *   - a `LAPIDA` payment has no owner at all and stays refused (`PAYMENT_WITHOUT_OWNER`,
+ *     requeueable): see `readRefundedPayment`.
  * - `amountMinor` = the refund's amount; `partial` = it is below the payment's amount
  *   (a manual payment's amount is its period's billing option amount).
  * - `executedAt` = the capture instant: the refund row stores no execution time, and
@@ -50,34 +55,24 @@ export const translateRefundFact: IntegrationTranslator<IntegrationReadPort> = a
     }
 
     const refundId = fact.rowId;
-    const { credit, context } = await readPaymentCredit({
-        read,
-        payment,
-        code: 'REFUND_WITHOUT_CREDIT'
-    });
-    const paymentAmount = await readPaymentAmount({
-        read,
-        payment,
-        credit,
-        asOfFactId: fact.id
-    });
+    const refunded = await readRefundedPayment({ read, payment, asOfFactId: fact.id });
     return [
         {
             type: 'payment.refunded',
             occurredAt: fact.capturedAt,
-            subject: context.subject,
+            subject: refunded.subject,
             naturalKey: `payment.refunded:${refundId}`,
             data: {
-                creditId: credit.id,
+                creditId: refunded.creditId,
                 paymentId: payment.paymentId,
                 manualPaymentId: payment.manualPaymentId,
                 refundId,
-                subscriptionId: context.subscription.id,
-                chainId: context.chainId,
-                sequence: context.sequence,
+                subscriptionId: refunded.subscriptionId,
+                chainId: refunded.chainId,
+                sequence: refunded.sequence,
                 kind: 'refund',
                 amountMinor,
-                partial: amountMinor < paymentAmount,
+                partial: amountMinor < refunded.amountMinor,
                 executedAt: fact.capturedAt.toISOString(),
                 currency: 'ARS'
             }

@@ -1,12 +1,11 @@
 /**
  * HOS-2780 AC-6 (refund and reconciliation_mark rows of the 7.3 table) and the
- * event half of AC-13b: refunds and chargebacks become `payment.refunded`, a
- * reversed chargeback becomes `payment.chargeback_reversed`, and a payment with no
- * covered period leaves its fact failed instead of guessing a `sequence`.
+ * event half of AC-13b: refunds and chargebacks of a credited payment become
+ * `payment.refunded`, a reversed chargeback becomes `payment.chargeback_reversed`.
+ * Payments without a covered period: `translate-refund-and-mark-without-credit.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
 import {
-    IntegrationFactUndecidedError,
     translateReconciliationMarkFact,
     translateRefundFact
 } from '../../../../src/services/integration';
@@ -34,10 +33,13 @@ const WORLD: FakeBillingWorld = {
         [PAYMENT_ID]: {
             id: PAYMENT_ID,
             subscriptionId: SUBSCRIPTION_ID,
+            addonInstanceId: null,
             amount: 200000
         }
     },
-    manualPaymentSubscriptions: { [MANUAL_PAYMENT_ID]: SUBSCRIPTION_ID },
+    manualPayments: {
+        [MANUAL_PAYMENT_ID]: { subscriptionId: SUBSCRIPTION_ID, periodStart: new Date(FEB) }
+    },
     credits: {
         [PAYMENT_ID]: {
             id: CREDIT_ID,
@@ -171,24 +173,6 @@ describe('translateRefundFact', () => {
         });
         expect(drafts).toEqual([]);
     });
-
-    it('a refund of a payment that never credited a period fails the fact (owner decision pending)', async () => {
-        const world: FakeBillingWorld = { ...WORLD, credits: {} };
-        await expect(
-            translateRefundFact({
-                fact: fact({
-                    tableName: 'refund',
-                    rowId: REFUND_ID,
-                    op: 'INSERT',
-                    next: refundRow({ status: 'EXECUTED' })
-                }),
-                read: fakeReadPort({ billing: world })
-            })
-        ).rejects.toMatchObject({
-            name: 'IntegrationFactUndecidedError',
-            code: 'REFUND_WITHOUT_CREDIT'
-        });
-    });
 });
 
 describe('translateReconciliationMarkFact (D-6, AC-13b event half)', () => {
@@ -297,19 +281,5 @@ describe('translateReconciliationMarkFact (D-6, AC-13b event half)', () => {
             read: fakeReadPort({ billing: WORLD })
         });
         expect(drafts).toEqual([]);
-    });
-
-    it('a CONTRACARGO mark on an addon instance (no subscription) fails the fact', async () => {
-        await expect(
-            translateReconciliationMarkFact({
-                fact: fact({
-                    tableName: 'reconciliation_mark',
-                    rowId: MARK_ID,
-                    op: 'INSERT',
-                    next: markRow({ subscription_id: null, addon_instance_id: CREDIT_ID })
-                }),
-                read: fakeReadPort({ billing: WORLD })
-            })
-        ).rejects.toBeInstanceOf(IntegrationFactUndecidedError);
     });
 });

@@ -13,7 +13,9 @@ import {
  *
  * `creditId` mirrors `payment.refunded` (spec 7.13): the `covered_period.id` of the
  * charged-back payment, open or released; `null` only when that payment never had a
- * covered period. `sequence` is that credit's `sequence`.
+ * covered period. `sequence` is that credit's `sequence`. `subscriptionId`, `chainId`
+ * and `sequence` are nullable on the same terms as in `payment.refunded` (addendum,
+ * owner decision 2026-12-05).
  */
 export const PaymentChargebackReversedDataSchema = z
     .object({
@@ -21,9 +23,9 @@ export const PaymentChargebackReversedDataSchema = z
         markId: IntegrationIdSchema,
         paymentId: IntegrationIdSchema.nullable(),
         manualPaymentId: IntegrationIdSchema.nullable(),
-        subscriptionId: IntegrationIdSchema,
-        chainId: IntegrationIdSchema,
-        sequence: IntegrationSequenceSchema,
+        subscriptionId: IntegrationIdSchema.nullable(),
+        chainId: IntegrationIdSchema.nullable(),
+        sequence: IntegrationSequenceSchema.nullable(),
         amountMinor: IntegrationAmountMinorSchema,
         reversedAt: IntegrationInstantSchema,
         currency: IntegrationCurrencySchema

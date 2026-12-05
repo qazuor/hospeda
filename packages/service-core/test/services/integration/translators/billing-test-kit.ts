@@ -4,10 +4,12 @@
  * share. Every read is recorded in `calls`.
  */
 import type {
+    IntegrationAddonInstanceSubject,
     IntegrationBillingReadPort,
     IntegrationChain,
     IntegrationComplementAddon,
     IntegrationCredit,
+    IntegrationManualPaymentRow,
     IntegrationPaymentRef,
     IntegrationPaymentRow,
     IntegrationPlanOption,
@@ -28,7 +30,9 @@ export interface FakeBillingWorld {
     readonly options?: Readonly<Record<string, IntegrationPlanOption>>;
     readonly complements?: Readonly<Record<string, IntegrationComplementAddon>>;
     readonly payments?: Readonly<Record<string, IntegrationPaymentRow>>;
-    readonly manualPaymentSubscriptions?: Readonly<Record<string, string>>;
+    readonly manualPayments?: Readonly<Record<string, IntegrationManualPaymentRow>>;
+    /** Owner and vertical per addon instance id. */
+    readonly addonInstances?: Readonly<Record<string, IntegrationAddonInstanceSubject>>;
     /** Credit by payment id or manual payment id. */
     readonly credits?: Readonly<Record<string, IntegrationCredit>>;
     readonly markPayments?: Readonly<Record<string, IntegrationPaymentRef>>;
@@ -80,8 +84,12 @@ export function fakeBillingReadPort(
             return world.complements?.[subscriptionId] ?? null;
         },
         readPayment: async ({ paymentId }) => world.payments?.[paymentId] ?? null,
-        readManualPaymentSubscriptionId: async ({ manualPaymentId }) =>
-            world.manualPaymentSubscriptions?.[manualPaymentId] ?? null,
+        readManualPayment: async ({ manualPaymentId }) =>
+            world.manualPayments?.[manualPaymentId] ?? null,
+        readAddonInstanceSubject: async ({ addonInstanceId }) => {
+            calls.push(`readAddonInstanceSubject:${addonInstanceId}`);
+            return world.addonInstances?.[addonInstanceId] ?? null;
+        },
         readCreditOfPayment: async ({ paymentId, manualPaymentId }) =>
             world.credits?.[paymentId ?? manualPaymentId ?? ''] ?? null,
         readMarkPayment: async ({ markId }) => world.markPayments?.[markId] ?? null,

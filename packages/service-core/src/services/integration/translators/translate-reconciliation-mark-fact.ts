@@ -1,6 +1,6 @@
 import { IntegrationFactUndecidedError } from '../integration-relay.errors';
 import type { IntegrationTranslator } from '../integration-translator.types';
-import { readPaymentAmount, readPaymentCredit } from './billing-credit';
+import { readRefundedPayment } from './billing-credit';
 import { factDate, factString } from './fact-values';
 import type { IntegrationReadPort } from './integration-read-port';
 
@@ -17,16 +17,20 @@ const REVERSED = 'REVERSED';
  * - INSERT of a `CONTRACARGO` mark → `payment.refunded` with `kind: 'chargeback'`:
  *   `refundId: null`, `partial: false`, `amountMinor` = the payment's amount,
  *   `executedAt` = `placed_at`. The payment is the one hung on the mark
- *   (`reconciliation_mark_payment`, written in the same transaction as the INSERT).
+ *   (`reconciliation_mark_payment`) or named by its opening event, both written in the
+ *   same transaction as the INSERT.
  * - `chargeback_outcome` becomes `REVERSED` → `payment.chargeback_reversed`, at
  *   `lifted_at` (the lift writes both in one UPDATE). `UPHELD` emits nothing: the
  *   chargeback already counted.
  *
- * `creditId` / `sequence` resolve as for refunds (spec 7.13). A mark whose payment
- * never had a covered period, or a mark on a one-time addon instance (no
- * subscription: HOS-2391), cannot fill the contract's required `subscriptionId` /
- * `sequence`; such a fact fails with `CHARGEBACK_WITHOUT_CREDIT` and stays
- * requeueable until the owner decides.
+ * The payment's fields resolve as for refunds (spec 7.13, `readRefundedPayment`): a
+ * payment that never had a covered period is emitted with `creditId` and `sequence`
+ * null (owner decision, 2026-12-05); a mark on a one-time addon instance (HOS-2391)
+ * has no subscription, so `subscriptionId` and `chainId` are null too, and its subject
+ * is the instance owner. A `LAPIDA` payment (no owner) stays refused. The payment is
+ * the one hung on the mark, or, for a one-time addon chargeback (which hangs none), the
+ * one its opening event names (`readMarkPayment`); a mark with neither is refused as
+ * `CHARGEBACK_WITHOUT_PAYMENT`, since the amount is unknown.
  *
  * Known v1 limit: a second chargeback on another payment of the same subscription
  * while the mark is open ACCUMULATES on that mark (`openReconciliationMark` hangs one
@@ -48,36 +52,31 @@ export const translateReconciliationMarkFact: IntegrationTranslator<IntegrationR
     if (fact.op === 'INSERT' && placedAt === null) return [];
 
     const payment = await read.readMarkPayment({ markId });
-    if (!payment || factString({ row: fact.new, column: 'subscription_id' }) === null) {
+    if (!payment) {
         throw new IntegrationFactUndecidedError({
-            code: 'CHARGEBACK_WITHOUT_CREDIT',
+            code: 'CHARGEBACK_WITHOUT_PAYMENT',
             detail: `mark ${markId}`
         });
     }
-    const { credit, context } = await readPaymentCredit({
-        read,
-        payment,
-        code: 'CHARGEBACK_WITHOUT_CREDIT'
-    });
-    const amountMinor = await readPaymentAmount({ read, payment, credit, asOfFactId: fact.id });
+    const charged = await readRefundedPayment({ read, payment, asOfFactId: fact.id });
 
     if (fact.op === 'INSERT' && placedAt !== null) {
         return [
             {
                 type: 'payment.refunded',
                 occurredAt: placedAt,
-                subject: context.subject,
+                subject: charged.subject,
                 naturalKey: `payment.refunded:chargeback:${markId}`,
                 data: {
-                    creditId: credit.id,
+                    creditId: charged.creditId,
                     paymentId: payment.paymentId,
                     manualPaymentId: payment.manualPaymentId,
                     refundId: null,
-                    subscriptionId: context.subscription.id,
-                    chainId: context.chainId,
-                    sequence: context.sequence,
+                    subscriptionId: charged.subscriptionId,
+                    chainId: charged.chainId,
+                    sequence: charged.sequence,
                     kind: 'chargeback',
-                    amountMinor,
+                    amountMinor: charged.amountMinor,
                     partial: false,
                     executedAt: placedAt.toISOString(),
                     currency: 'ARS'
@@ -91,17 +90,17 @@ export const translateReconciliationMarkFact: IntegrationTranslator<IntegrationR
         {
             type: 'payment.chargeback_reversed',
             occurredAt: reversedAt,
-            subject: context.subject,
+            subject: charged.subject,
             naturalKey: `payment.chargeback_reversed:${markId}`,
             data: {
-                creditId: credit.id,
+                creditId: charged.creditId,
                 markId,
                 paymentId: payment.paymentId,
                 manualPaymentId: payment.manualPaymentId,
-                subscriptionId: context.subscription.id,
-                chainId: context.chainId,
-                sequence: context.sequence,
-                amountMinor,
+                subscriptionId: charged.subscriptionId,
+                chainId: charged.chainId,
+                sequence: charged.sequence,
+                amountMinor: charged.amountMinor,
                 reversedAt: reversedAt.toISOString(),
                 currency: 'ARS'
             }

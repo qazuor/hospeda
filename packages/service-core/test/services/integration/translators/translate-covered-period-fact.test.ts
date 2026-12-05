@@ -65,6 +65,7 @@ const WORLD: FakeBillingWorld = {
         [PAYMENT_ID]: {
             id: PAYMENT_ID,
             subscriptionId: SUBSCRIPTION_ID,
+            addonInstanceId: null,
             amount: 200000
         }
     },
@@ -201,6 +202,7 @@ describe('translateCoveredPeriodFact — payment.credited', () => {
                 [PAYMENT_ID]: {
                     id: PAYMENT_ID,
                     subscriptionId: COMPLEMENT_ID,
+                    addonInstanceId: null,
                     amount: 90000
                 }
             }

@@ -130,7 +130,7 @@ export const translateCoveredPeriodFact: IntegrationTranslator<IntegrationReadPo
             ? await readPaymentAmount({
                   read,
                   payment,
-                  credit: { id: creditId, subscriptionId, periodStart },
+                  anchor: { subscriptionId, periodStart },
                   asOfFactId: fact.id
               })
             : terms.listAmount;

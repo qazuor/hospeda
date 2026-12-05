@@ -60,4 +60,12 @@ describe('buildIntegrationTranslatorDeps', () => {
         // Assert
         expect(deps.changeDirection).toBeTypeOf('function');
     });
+
+    it('wires the verticals listing reader for addon instance verticals (spec 7.13)', () => {
+        // Act
+        const deps = buildIntegrationTranslatorDeps({ siteUrl: 'https://hospeda.com.ar' });
+
+        // Assert
+        expect(deps.listing).toBeTypeOf('function');
+    });
 });

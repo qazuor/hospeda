@@ -10,28 +10,26 @@ import {
     type DrizzleClient,
     desc,
     eq,
-    gt,
     inArray,
-    integrationFacts,
     manualPayments,
-    or,
     payments,
     plans,
     planVersions,
     reconciliationMarkPayments,
     subscriptions
 } from '@repo/db';
-import type { IntegrationCapturedTableName } from '@repo/schemas';
+import { readAddonFactSnapshot } from '../../billing/addon/addon-fact-emit';
 import {
     readAnchorInForceAt,
     readAppliedChangeBoundary
 } from '../../billing/reconciliation/sweep/comparisons/applied-change-anchor';
+import { type IntegrationChain, resolveSubscriptionChain } from './billing-values';
 import {
-    type IntegrationChain,
-    type IntegrationChainRow,
-    resolveSubscriptionChain
-} from './billing-values';
-import type { FactRow } from './fact-values';
+    numberAsOf,
+    readCapturedOldAfter,
+    readChainRows,
+    readMarkOpenedEventPaymentId
+} from './integration-billing-read-helpers';
 
 /** The subscription columns the billing translators read (spec 7.4). */
 export interface IntegrationSubscriptionRow {
@@ -75,11 +73,33 @@ export interface IntegrationComplementAddon {
     readonly price: number;
 }
 
-/** The provider payment columns the billing translators read. */
+/**
+ * The provider payment columns the billing translators read. Exactly one of
+ * `subscriptionId` / `addonInstanceId` is set (`ck_payment_one_subject`).
+ */
 export interface IntegrationPaymentRow {
     readonly id: string;
     readonly subscriptionId: string | null;
+    readonly addonInstanceId: string | null;
     readonly amount: number;
+}
+
+/** The manual payment columns the billing translators read. */
+export interface IntegrationManualPaymentRow {
+    readonly subscriptionId: string;
+    readonly periodStart: Date;
+}
+
+/**
+ * Who an addon instance belongs to: its owner and, when it can be derived, its vertical
+ * (the rules of the add-on analytics facts, `readAddonFactSnapshot`). `vertical` is
+ * null only for a `USER` / `GLOBAL` product compatible with several verticals (the
+ * purchase stores none of them) or a `LISTING` instance whose listing can no longer be
+ * read.
+ */
+export interface IntegrationAddonInstanceSubject {
+    readonly userId: string;
+    readonly vertical: string | null;
 }
 
 /** A `covered_period` row: one credit (spec 7.5, 7.13). */
@@ -143,10 +163,14 @@ export interface IntegrationBillingReadPort {
     readonly readPayment: (input: {
         readonly paymentId: string;
     }) => Promise<IntegrationPaymentRow | null>;
-    /** The subscription of a manual payment, or null when the id matches nothing. */
-    readonly readManualPaymentSubscriptionId: (input: {
+    /** The subscription and period of a manual payment, or null when the id matches nothing. */
+    readonly readManualPayment: (input: {
         readonly manualPaymentId: string;
-    }) => Promise<string | null>;
+    }) => Promise<IntegrationManualPaymentRow | null>;
+    /** The owner and vertical of an addon instance, or null when the id matches nothing. */
+    readonly readAddonInstanceSubject: (input: {
+        readonly addonInstanceId: string;
+    }) => Promise<IntegrationAddonInstanceSubject | null>;
     /**
      * The credit of a payment (spec 7.13): the `covered_period` whose `payment_id` /
      * `manual_payment_id` is this payment, open or released; the latest credited when
@@ -155,7 +179,11 @@ export interface IntegrationBillingReadPort {
     readonly readCreditOfPayment: (
         input: IntegrationPaymentRef
     ) => Promise<IntegrationCredit | null>;
-    /** The payment hung on a reconciliation mark (`reconciliation_mark_payment`), the first hung. */
+    /**
+     * The payment of a reconciliation mark: the first hung (`reconciliation_mark_payment`),
+     * else the `payment.id` its opening event names (a one-time addon chargeback hangs
+     * none, HOS-2391; see `readMarkOpenedEventPaymentId`). Null when neither exists.
+     */
     readonly readMarkPayment: (input: {
         readonly markId: string;
     }) => Promise<IntegrationPaymentRef | null>;
@@ -180,128 +208,13 @@ export interface IntegrationBillingDeps {
      * A cycle-only change of the same plan (`cycle_change`) never consults it.
      */
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
-}
-
-/** Deepest succession chain walked (a chain is a handful of rows; this bounds a cycle). */
-const MAX_CHAIN_STEPS = 64;
-
-/**
- * The `old` side of the first UPDATE fact of one captured row whose id is greater than
- * `afterFactId`, or null when there is none.
- *
- * **Why this makes a live read exact (spec 7.4, R-6).** A translator runs up to one
- * relay cycle after its fact committed, so a live read of a mutable row (a billing
- * option amount) may already include a change committed afterwards. Every committed
- * change of a captured row left an UPDATE fact whose `old` carries the row's watched
- * and key columns just before it, and a fact stays in `integration_fact` until its own
- * relay run deletes it. So "the row as of fact F" is the `old` of the first fact of
- * that row ordered after F, and the live row when there is none.
- *
- * **The order is the fact id, over the whole table, not the batch.** The batch is in
- * `(txid, id)` order, which is transaction START order, and it holds only the facts
- * below the current xmin: a price change committed by a transaction above the xmin, a
- * failed fact or one past the batch limit is visible in the live row but absent from
- * the batch, so a batch-only look-ahead leaks it. The fact id comes from a sequence
- * with `CACHE 1` (migration 0263), so ids grow in real time, statement by statement:
- * - two changes of the SAME row are serialised by its row lock, so the second one's
- *   fact is inserted after the first commits: for one row, fact id order IS commit
- *   order, and the first fact after F is the earliest change after F;
- * - F and a change P of another row (a credit and a price) do not conflict. If P
- *   committed before F's statement ran, `P.id < F.id`; if F's transaction committed
- *   before P's statement ran, `P.id > F.id`. Either way the id order matches the
- *   commit order. Only when the two transactions overlap AND P's statement ran first
- *   while P committed last does the id order differ from commit order; PostgreSQL
- *   records no commit order (no `track_commit_timestamp`), so no reader can tell, and
- *   placing P before F is still a valid serial order of two non-conflicting
- *   transactions.
- *
- * Callers read the live row FIRST and this SECOND (two statements, read committed): a
- * change committing between them is then either already in the live value and absent
- * here (and placed before F, as it would be had it committed earlier), or present
- * here with `old` equal to the live value. Reading in the other order could miss it in
- * both places. A requeued failed fact whose later changes were already translated and
- * deleted reads the value as of its requeue; that is the one case left inexact.
- */
-async function readCapturedOldAfter(input: {
-    readonly tx: DrizzleClient;
-    readonly table: IntegrationCapturedTableName;
-    readonly rowId: string;
-    readonly afterFactId: number;
-}): Promise<FactRow> {
-    const [row] = await input.tx
-        .select({ old: integrationFacts.old })
-        .from(integrationFacts)
-        .where(
-            and(
-                eq(integrationFacts.tableName, input.table),
-                eq(integrationFacts.rowId, input.rowId),
-                eq(integrationFacts.op, 'UPDATE'),
-                gt(integrationFacts.id, input.afterFactId)
-            )
-        )
-        .orderBy(asc(integrationFacts.id))
-        .limit(1);
-    return (row?.old as FactRow | undefined) ?? null;
-}
-
-/** A numeric column of an `old` side, or the live value when the side lacks it. */
-function numberAsOf(input: {
-    readonly old: FactRow;
-    readonly column: string;
-    readonly live: number;
-}): number {
-    const value = input.old?.[input.column];
-    return typeof value === 'number' && Number.isInteger(value) ? value : input.live;
-}
-
-/**
- * Reads the succession chain rows reachable from `subscriptionId` by following each
- * row's own links (`succeeds_id` back while a succession is open, `succeeded_by_id`
- * both ways once S18 closed it), always by primary key.
- *
- * It never searches by `succeeds_id` (who points at me?), so an OPEN successor of
- * the subscription is not found. That is deliberate: such a search also returns cut
- * successors (S31 keeps their `succeeds_id`), the live-term trap G-R1-E guards
- * against. Nothing is lost for the credit `sequence`: the root is reached through
- * the backward links, and an open successor's first charge is strictly after the
- * predecessor's authorization window (G-R1-B), so none of its periods starts at or
- * before a predecessor's credit and none could count in that credit's rank.
- */
-async function readChainRows(input: {
-    readonly tx: DrizzleClient;
-    readonly subscriptionId: string;
-}): Promise<readonly IntegrationChainRow[]> {
-    const known = new Map<string, IntegrationChainRow>();
-    let frontier: string[] = [input.subscriptionId];
-    for (let step = 0; frontier.length > 0 && step < MAX_CHAIN_STEPS; step += 1) {
-        const rows = await input.tx
-            .select({
-                id: subscriptions.id,
-                class: subscriptions.class,
-                succeedsId: subscriptions.succeedsId,
-                succeededById: subscriptions.succeededById
-            })
-            .from(subscriptions)
-            .where(
-                or(
-                    inArray(subscriptions.id, frontier),
-                    inArray(subscriptions.succeededById, frontier)
-                )
-            );
-        const next = new Set<string>();
-        for (const row of rows) {
-            if (!known.has(row.id)) {
-                known.set(row.id, row);
-                next.add(row.id);
-            }
-            for (const linked of [row.succeedsId, row.succeededById]) {
-                if (linked && !known.has(linked)) next.add(linked);
-            }
-        }
-        // New rows (to find a closed predecessor pointing at them) and linked ids not read yet.
-        frontier = [...next];
-    }
-    return [...known.values()];
+    /**
+     * The verticals' listing reader (`ficha`), used only to derive the vertical of a
+     * `LISTING` addon instance whose payment is refunded or charged back (spec 7.13).
+     * It reads through its own pool connection, like `changeDirection`. Absent → such
+     * an instance's vertical reads as null.
+     */
+    readonly listing?: VerticalsForBilling['listing'];
 }
 
 /**
@@ -421,6 +334,7 @@ export function createIntegrationBillingReadPort(input: {
                 .select({
                     id: payments.id,
                     subscriptionId: payments.subscriptionId,
+                    addonInstanceId: payments.addonInstanceId,
                     amount: payments.amount
                 })
                 .from(payments)
@@ -428,13 +342,27 @@ export function createIntegrationBillingReadPort(input: {
                 .limit(1);
             return row ?? null;
         },
-        readManualPaymentSubscriptionId: async ({ manualPaymentId }) => {
+        readManualPayment: async ({ manualPaymentId }) => {
             const [row] = await tx
-                .select({ subscriptionId: manualPayments.subscriptionId })
+                .select({
+                    subscriptionId: manualPayments.subscriptionId,
+                    periodStart: manualPayments.periodStart
+                })
                 .from(manualPayments)
                 .where(eq(manualPayments.id, manualPaymentId))
                 .limit(1);
-            return row?.subscriptionId ?? null;
+            return row ?? null;
+        },
+        readAddonInstanceSubject: async ({ addonInstanceId }) => {
+            // The same owner and vertical rules as the add-on analytics facts (HOS-1883).
+            const snapshot = await readAddonFactSnapshot({
+                source: { instanceId: addonInstanceId },
+                listing: deps?.listing,
+                db: tx
+            });
+            return snapshot
+                ? { userId: snapshot.subject.userId, vertical: snapshot.subject.vertical ?? null }
+                : null;
         },
         readCreditOfPayment: async ({ paymentId, manualPaymentId }) => {
             const byPayment = paymentId
@@ -465,7 +393,9 @@ export function createIntegrationBillingReadPort(input: {
                 .where(eq(reconciliationMarkPayments.markId, markId))
                 .orderBy(asc(reconciliationMarkPayments.hungAt), asc(reconciliationMarkPayments.id))
                 .limit(1);
-            return row ?? null;
+            if (row) return row;
+            const paymentId = await readMarkOpenedEventPaymentId({ tx, markId });
+            return paymentId ? { paymentId, manualPaymentId: null } : null;
         },
         readAppliedChangeEffectiveAt: (args) =>
             readAppliedChangeBoundary({ ...args, executor: tx }),
