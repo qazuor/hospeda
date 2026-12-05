@@ -32,8 +32,12 @@ export const WhatsAppCostReportQuerySchema = z.object({
 /** TypeScript type inferred from {@link WhatsAppCostReportQuerySchema}. */
 export type WhatsAppCostReportQuery = z.infer<typeof WhatsAppCostReportQuerySchema>;
 
-/** One person's row of the cost report. */
-export const WhatsAppCostReportRowSchema = z.object({
+/**
+ * One person's row of the cost report, before the identity is attached. The
+ * aggregation produces these; the route adds `name` and `email` for the page
+ * it returns.
+ */
+export const WhatsAppCostReportBaseRowSchema = z.object({
     /** The person, or `null` for anonymised rows of a deleted user. */
     userId: z.string().uuid().nullable(),
     /** Interactions answered (`whatsapp_assistant` rows), never model steps. */
@@ -55,5 +59,64 @@ export const WhatsAppCostReportRowSchema = z.object({
     totalCostPerInteractionMicroUsd: z.number().int().min(0).nullable()
 });
 
+/** TypeScript type inferred from {@link WhatsAppCostReportBaseRowSchema}. */
+export type WhatsAppCostReportBaseRow = z.infer<typeof WhatsAppCostReportBaseRowSchema>;
+
+/**
+ * One person's row of the cost report as the route answers it: the aggregate
+ * plus the person's `name` and `email` (staff owner decision, HOS-2185 T-050).
+ *
+ * Both are `null`, never absent, when the row has no `userId` (the anonymised
+ * bucket of deleted users) or the user no longer exists or is soft-deleted:
+ * such a row carries no personal data.
+ */
+export const WhatsAppCostReportRowSchema = WhatsAppCostReportBaseRowSchema.extend({
+    /** Display name of the person, or `null` when unknown or deleted. */
+    name: z.string().nullable(),
+    /** Email of the person, or `null` when unknown or deleted. */
+    email: z.string().nullable()
+});
+
 /** TypeScript type inferred from {@link WhatsAppCostReportRowSchema}. */
 export type WhatsAppCostReportRow = z.infer<typeof WhatsAppCostReportRowSchema>;
+
+/**
+ * Month-wide figures of the cost report. They cover EVERY person (and the
+ * messages that have no person), never just the page returned.
+ */
+export const WhatsAppCostReportSummarySchema = z.object({
+    /** The reported Argentina calendar month, `YYYY-MM`. */
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    /**
+     * Service messages Meta reports as `delivered` or `read` in the month, over
+     * the whole number: compare it with Meta's free service-message tier.
+     */
+    totalDeliveredServiceMessages: z.number().int().min(0),
+    /**
+     * Always `true`: Meta cost is gross because the free tier (per number, not
+     * per person) is NOT subtracted.
+     */
+    metaCostIsUpperBound: z.literal(true),
+    /** Human-readable statement of why Meta cost is an upper bound. */
+    metaCostNote: z.string().min(1)
+});
+
+/** TypeScript type inferred from {@link WhatsAppCostReportSummarySchema}. */
+export type WhatsAppCostReportSummary = z.infer<typeof WhatsAppCostReportSummarySchema>;
+
+/** Response data of the cost report: one page of rows, its pagination and the month summary. */
+export const WhatsAppCostReportResponseSchema = z.object({
+    items: z.array(WhatsAppCostReportRowSchema),
+    pagination: z.object({
+        page: z.number().int().positive(),
+        pageSize: z.number().int().positive(),
+        total: z.number().int().min(0),
+        totalPages: z.number().int().min(0),
+        hasNextPage: z.boolean(),
+        hasPreviousPage: z.boolean()
+    }),
+    summary: WhatsAppCostReportSummarySchema
+});
+
+/** TypeScript type inferred from {@link WhatsAppCostReportResponseSchema}. */
+export type WhatsAppCostReportResponse = z.infer<typeof WhatsAppCostReportResponseSchema>;
