@@ -26,6 +26,14 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
 vi.mock('../../../src/utils/logger', () => ({
     apiLogger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 }));
+// The status read also reports usage (T-049); its suite is link-status.test.ts.
+vi.mock('../../../src/whatsapp/gate/whatsapp-usage-status', () => ({
+    getWhatsAppUsageStatus: async () => ({
+        hasAccess: true,
+        addonAvailable: false,
+        usage: { count: 0, limit: 300 }
+    })
+}));
 vi.mock('../../../src/whatsapp/linking/link-status', async (importOriginal) => {
     const original =
         await importOriginal<typeof import('../../../src/whatsapp/linking/link-status')>();

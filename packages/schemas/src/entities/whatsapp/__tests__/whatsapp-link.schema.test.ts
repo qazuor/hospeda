@@ -39,12 +39,17 @@ describe('WhatsAppLinkCodeResponseSchema', () => {
     });
 });
 
+const USAGE = { count: 12, limit: 300 } as const;
+
 describe('WhatsAppLinkStatusResponseSchema', () => {
     it('parses a linked status', () => {
         const result = WhatsAppLinkStatusResponseSchema.safeParse({
             linked: true,
             phoneMasked: '+54 ••• 3456',
-            linkedAt: '2026-12-05T18:00:00.000Z'
+            linkedAt: '2026-12-05T18:00:00.000Z',
+            hasAccess: true,
+            addonAvailable: false,
+            usage: USAGE
         });
         expect(result.success).toBe(true);
     });
@@ -53,7 +58,10 @@ describe('WhatsAppLinkStatusResponseSchema', () => {
         const result = WhatsAppLinkStatusResponseSchema.safeParse({
             linked: false,
             phoneMasked: null,
-            linkedAt: null
+            linkedAt: null,
+            hasAccess: true,
+            addonAvailable: false,
+            usage: USAGE
         });
         expect(result.success).toBe(true);
     });
@@ -61,8 +69,60 @@ describe('WhatsAppLinkStatusResponseSchema', () => {
     it('requires the linked flag', () => {
         const result = WhatsAppLinkStatusResponseSchema.safeParse({
             phoneMasked: null,
-            linkedAt: null
+            linkedAt: null,
+            hasAccess: true,
+            addonAvailable: false,
+            usage: USAGE
         });
         expect(result.success).toBe(false);
+    });
+
+    describe('usage this month (T-049)', () => {
+        const base = {
+            linked: false,
+            phoneMasked: null,
+            linkedAt: null,
+            hasAccess: true,
+            addonAvailable: false
+        };
+
+        it('accepts the unlimited limit', () => {
+            const result = WhatsAppLinkStatusResponseSchema.safeParse({
+                ...base,
+                usage: { count: 3, limit: 'unlimited' }
+            });
+            expect(result.success).toBe(true);
+        });
+
+        it('accepts the no-access shape (0 of 0, add-on available)', () => {
+            const result = WhatsAppLinkStatusResponseSchema.safeParse({
+                ...base,
+                hasAccess: false,
+                addonAvailable: true,
+                usage: { count: 0, limit: 0 }
+            });
+            expect(result.success).toBe(true);
+        });
+
+        it.each([
+            ['a missing usage', undefined],
+            ['a negative count', { count: -1, limit: 300 }],
+            ['a fractional count', { count: 1.5, limit: 300 }],
+            ['a negative limit', { count: 0, limit: -5 }],
+            ['a limit string other than unlimited', { count: 0, limit: 'infinite' }]
+        ])('rejects %s', (_label, usage) => {
+            const result = WhatsAppLinkStatusResponseSchema.safeParse({ ...base, usage });
+            expect(result.success).toBe(false);
+        });
+
+        it('requires hasAccess and addonAvailable', () => {
+            const result = WhatsAppLinkStatusResponseSchema.safeParse({
+                linked: false,
+                phoneMasked: null,
+                linkedAt: null,
+                usage: USAGE
+            });
+            expect(result.success).toBe(false);
+        });
     });
 });

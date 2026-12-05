@@ -5,7 +5,8 @@
  *
  * @module test/routes/whatsapp-assistant/link-status
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { VerticalEnum } from '@repo/schemas';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     anonymousHeaders,
     guestHeaders,
@@ -16,13 +17,50 @@ import {
     userHeaders
 } from './harness';
 
-const { statusMock } = vi.hoisted(() => ({ statusMock: vi.fn() }));
+const { statusMock, quotaPorts } = vi.hoisted(() => ({
+    statusMock: vi.fn(),
+    quotaPorts: {
+        effectiveSet: vi.fn(),
+        getMonthlyCallCount: vi.fn()
+    }
+}));
+
+const ENTITLEMENT = 'whatsapp_assistant_access';
+const LIMIT = 'max_whatsapp_interactions_per_month';
+
+type VerticalFixture = { readonly access: boolean; readonly limit?: number };
+
+/** Programs the fake effective-set reader and the monthly counter of the quota ports. */
+function givenQuota(args: {
+    readonly byVertical: Partial<Record<VerticalEnum, VerticalFixture>>;
+    readonly count?: number;
+}): void {
+    quotaPorts.effectiveSet.mockImplementation(async ({ vertical }: { vertical: VerticalEnum }) => {
+        const fixture = args.byVertical[vertical];
+        return {
+            entitlements: {
+                get: ({ key }: { key: string }) =>
+                    key === ENTITLEMENT && fixture?.access ? 1 : undefined
+            },
+            limits: {
+                get: ({ key }: { key: string }) => (key === LIMIT ? fixture?.limit : undefined)
+            }
+        };
+    });
+    quotaPorts.getMonthlyCallCount.mockResolvedValue(args.count ?? 0);
+}
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>())
 }));
 vi.mock('../../../src/utils/logger', () => ({
     apiLogger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() }
+}));
+vi.mock('../../../src/whatsapp/gate/whatsapp-assistant-gate', async (importOriginal) => ({
+    ...(await importOriginal<
+        typeof import('../../../src/whatsapp/gate/whatsapp-assistant-gate')
+    >()),
+    createDefaultWhatsAppQuotaDeps: () => quotaPorts
 }));
 vi.mock('../../../src/whatsapp/linking/link-status', async (importOriginal) => {
     const original =
@@ -51,7 +89,17 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
 
     beforeEach(() => {
         statusMock.mockReset();
+        quotaPorts.effectiveSet.mockReset();
+        quotaPorts.getMonthlyCallCount.mockReset();
         resetHarness();
+        givenQuota({
+            byVertical: { [VerticalEnum.ACCOMMODATION]: { access: true, limit: 300 } },
+            count: 12
+        });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it('answers 401 without a session and reads nothing', async () => {
@@ -97,7 +145,10 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
         expect(body.data).toEqual({
             linked: true,
             phoneMasked: '+54 ••• 3456',
-            linkedAt: LINKED_AT.toISOString()
+            linkedAt: LINKED_AT.toISOString(),
+            hasAccess: true,
+            addonAvailable: false,
+            usage: { count: 12, limit: 300 }
         });
         expect(JSON.stringify(body)).not.toContain('3442123456');
     });
@@ -111,7 +162,97 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
         expect((await res.json()).data).toEqual({
             linked: false,
             phoneMasked: null,
-            linkedAt: null
+            linkedAt: null,
+            hasAccess: true,
+            addonAvailable: false,
+            usage: { count: 12, limit: 300 }
+        });
+    });
+
+    describe('usage this month (T-049)', () => {
+        it('sums the limit of two verticals and reports the single counter', async () => {
+            // Arrange
+            givenQuota({
+                byVertical: {
+                    [VerticalEnum.ACCOMMODATION]: { access: true, limit: 300 },
+                    [VerticalEnum.VENUE]: { access: true, limit: 100 }
+                },
+                count: 7
+            });
+
+            // Act
+            const res = await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.usage).toEqual({ count: 7, limit: 400 });
+        });
+
+        it('counts interaction rows only, never the per-step feature', async () => {
+            // Act
+            await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect(quotaPorts.getMonthlyCallCount).toHaveBeenCalledTimes(1);
+            expect(quotaPorts.getMonthlyCallCount.mock.calls[0]?.[0]).toMatchObject({
+                features: ['whatsapp_assistant']
+            });
+        });
+
+        it('counts in the month of the request instant', async () => {
+            // Arrange: 2026-12-31 23:30 in Argentina, already January in UTC.
+            const instant = new Date('2027-01-01T02:30:00.000Z');
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(instant);
+
+            // Act
+            await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect(quotaPorts.getMonthlyCallCount.mock.calls[0]?.[0].now).toEqual(instant);
+        });
+
+        it('reports no access as 0 of 0 with the add-on available', async () => {
+            // Arrange
+            givenQuota({
+                byVertical: { [VerticalEnum.ACCOMMODATION]: { access: false, limit: 300 } },
+                count: 50
+            });
+
+            // Act
+            const res = await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect(res.status).toBe(200);
+            const { data } = await res.json();
+            expect(data.hasAccess).toBe(false);
+            expect(data.addonAvailable).toBe(true);
+            expect(data.usage).toEqual({ count: 0, limit: 0 });
+        });
+
+        it('reports an unlimited plan as limit "unlimited"', async () => {
+            // Arrange
+            givenQuota({
+                byVertical: { [VerticalEnum.ACCOMMODATION]: { access: true, limit: 2147483647 } },
+                count: 41
+            });
+
+            // Act
+            const res = await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect((await res.json()).data.usage).toEqual({ count: 41, limit: 'unlimited' });
+        });
+
+        it('reads no quota while the flag is off', async () => {
+            // Arrange
+            mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+
+            // Act
+            await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect(quotaPorts.effectiveSet).not.toHaveBeenCalled();
         });
     });
 });

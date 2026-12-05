@@ -19,7 +19,10 @@ vi.mock('@repo/db', async (importOriginal) => ({
 }));
 
 import { getMonthlyCallCount } from '@repo/ai-core';
-import { createDefaultWhatsAppGateDeps } from '../../../src/whatsapp/gate/whatsapp-assistant-gate';
+import {
+    createDefaultWhatsAppGateDeps,
+    createDefaultWhatsAppQuotaDeps
+} from '../../../src/whatsapp/gate/whatsapp-assistant-gate';
 import { PANEL_PATH } from '../../../src/whatsapp/linking/linking-port';
 
 describe('createDefaultWhatsAppGateDeps', () => {
@@ -53,5 +56,19 @@ describe('createDefaultWhatsAppGateDeps', () => {
 
         // Assert
         expect(deps.pilotUserIds()).toEqual(['11111111-1111-4111-8111-111111111111']);
+    });
+});
+
+describe('createDefaultWhatsAppQuotaDeps', () => {
+    it('wires the same real effective-set port and call counter as the gate', () => {
+        // Act
+        const quotaDeps = createDefaultWhatsAppQuotaDeps();
+        const gateDeps = createDefaultWhatsAppGateDeps();
+
+        // Assert
+        expect(quotaDeps.effectiveSet).toBe(effectiveSet);
+        expect(quotaDeps.getMonthlyCallCount).toBe(getMonthlyCallCount);
+        expect(gateDeps.effectiveSet).toBe(quotaDeps.effectiveSet);
+        expect(gateDeps.getMonthlyCallCount).toBe(quotaDeps.getMonthlyCallCount);
     });
 });

@@ -85,6 +85,20 @@ export interface EvaluateWhatsAppGateInput {
 }
 
 /**
+ * Builds the real quota ports (lazily, so importing this module needs no
+ * database). Shared by the gate and the panel's usage readout so both count the
+ * same interactions through the same ports.
+ *
+ * @returns The production {@link WhatsAppQuotaDeps}.
+ */
+export function createDefaultWhatsAppQuotaDeps(): WhatsAppQuotaDeps {
+    return {
+        effectiveSet: getListingAccessPorts().effectiveSet,
+        getMonthlyCallCount
+    };
+}
+
+/**
  * Builds the real ports (lazily, so importing this module needs no database).
  *
  * @returns The production {@link WhatsAppGateDeps}.
@@ -92,8 +106,7 @@ export interface EvaluateWhatsAppGateInput {
 export function createDefaultWhatsAppGateDeps(): WhatsAppGateDeps {
     const siteUrl = (): string => env.HOSPEDA_SITE_URL.replace(/\/+$/, '');
     return {
-        effectiveSet: getListingAccessPorts().effectiveSet,
-        getMonthlyCallCount,
+        ...createDefaultWhatsAppQuotaDeps(),
         outbound: whatsappOutboundMessageModel,
         notInPlanWindow: createReplyWindow({
             prefix: 'wa:notinplan',

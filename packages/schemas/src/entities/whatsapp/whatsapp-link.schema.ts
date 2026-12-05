@@ -32,10 +32,33 @@ export const WhatsAppLinkCodeResponseSchema = z.object({
 export type WhatsAppLinkCodeResponse = z.infer<typeof WhatsAppLinkCodeResponseSchema>;
 
 /**
- * Response of `GET /link`: whether the actor has an active link.
+ * Interactions used this month against the monthly limit (HOS-2185 T-049).
+ *
+ * The month is the Argentina calendar month, the same one the assistant's gate
+ * enforces. `count` is the number of interactions (one per owner message that
+ * got an answer), never the per-step model calls.
+ */
+export const WhatsAppUsageSchema = z.object({
+    /** Interactions counted this month. `0` when the plan has no access. */
+    count: z.number().int().nonnegative(),
+    /**
+     * Monthly limit summed over the verticals that grant access, or the literal
+     * `'unlimited'` when any of them is unlimited (the resolver's own
+     * representation). `0` when the plan has no access.
+     */
+    limit: z.union([z.number().int().nonnegative(), z.literal('unlimited')])
+});
+
+/** TypeScript type inferred from {@link WhatsAppUsageSchema}. */
+export type WhatsAppUsage = z.infer<typeof WhatsAppUsageSchema>;
+
+/**
+ * Response of `GET /link`: whether the actor has an active link, plus the
+ * assistant's access and usage this month.
  *
  * `phoneMasked` and `linkedAt` are `null` when `linked` is false. The phone is
  * always masked (only the last digits are shown), never the full number.
+ * Access and usage do not depend on the link: they come from the plan.
  */
 export const WhatsAppLinkStatusResponseSchema = z.object({
     /** True when the actor has an active (not revoked) link. */
@@ -43,7 +66,16 @@ export const WhatsAppLinkStatusResponseSchema = z.object({
     /** Masked number, e.g. `+54 ••• 3456`, or `null` when not linked. */
     phoneMasked: z.string().nullable(),
     /** When the link was created, or `null` when not linked. */
-    linkedAt: z.coerce.date().nullable()
+    linkedAt: z.coerce.date().nullable(),
+    /** True when a plan, add-on or grant gives the actor the assistant. */
+    hasAccess: z.boolean(),
+    /**
+     * True when the actor has no access and can get it through the add-on
+     * (Basico and Pro plans); the panel then links to it.
+     */
+    addonAvailable: z.boolean(),
+    /** Interactions used this month against the limit. */
+    usage: WhatsAppUsageSchema
 });
 
 /** TypeScript type inferred from {@link WhatsAppLinkStatusResponseSchema}. */
