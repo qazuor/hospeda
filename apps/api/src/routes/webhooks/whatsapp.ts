@@ -14,11 +14,12 @@
  * answers 500, a bad or missing signature answers 401, and in both cases
  * nothing reaches the ingestion seam, so nothing is stored (AC-2).
  *
- * Seam for T-023: {@link CreateWhatsAppWebhookRoutesInput.onSignedBody}
- * receives the verified raw body. T-023 supplies the implementation (parse,
- * idempotent insert, status callbacks, flag-off behaviour); it must swallow
- * parse failures itself and only throw when storage failed, which answers 500
- * so Meta redelivers (inserts are idempotent on `wamid`).
+ * Ingestion: {@link CreateWhatsAppWebhookRoutesInput.onSignedBody} receives the
+ * verified raw body. The mounted instance uses `createWhatsAppSignedBodyHandler`
+ * (channel/ingest.ts: parse, idempotent insert, status callbacks, flag-off
+ * behaviour). A handler must swallow parse failures itself and only throw when
+ * storage failed, which answers 500 so Meta redelivers (inserts are idempotent
+ * on `wamid`).
  *
  * Body size: the global 10 MB cap in `middlewares/body-limit.ts` covers
  * Meta's 3 MB maximum, so no dedicated limit is registered here.
@@ -28,6 +29,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { createRouter } from '../../utils/create-app';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
+import { createWhatsAppSignedBodyHandler } from '../../whatsapp/channel/ingest';
 import { verifyWhatsAppSignature } from '../../whatsapp/channel/whatsapp-signature';
 
 /** Ingestion hook that runs only for a request whose signature verified. */
@@ -35,7 +37,7 @@ export type WhatsAppSignedBodyHandler = (input: { readonly rawBody: string }) =>
 
 /** Input object for {@link createWhatsAppWebhookRoutes}. */
 export interface CreateWhatsAppWebhookRoutesInput {
-    /** T-023 seam; defaults to a no-op until ingestion is wired. */
+    /** Ingestion hook; defaults to a no-op (tests inject their own). */
     readonly onSignedBody?: WhatsAppSignedBodyHandler;
 }
 
@@ -113,5 +115,7 @@ export function createWhatsAppWebhookRoutes(input: CreateWhatsAppWebhookRoutesIn
     return router;
 }
 
-/** Router mounted by `routes/index.ts` (no ingestion until T-023 wires one). */
-export const whatsAppWebhookRoutes = createWhatsAppWebhookRoutes();
+/** Router mounted by `routes/index.ts`, wired to idempotent ingestion (T-023). */
+export const whatsAppWebhookRoutes = createWhatsAppWebhookRoutes({
+    onSignedBody: createWhatsAppSignedBodyHandler()
+});
