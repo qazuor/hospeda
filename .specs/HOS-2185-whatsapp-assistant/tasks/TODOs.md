@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 31/62 tasks (50%)
+## Progress: 35/62 tasks (56%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -64,7 +64,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-001, T-002
   - Blocks: T-006
 
-- [ ] **T-006** (complexity: 3) - Record usage and enforce cost ceilings per agent step
+- [x] **T-006** (complexity: 3) - Record usage and enforce cost ceilings per agent step
   - Spec §6.2 ('Every model step records usage, feature whatsapp_assistant_step; cost ceilings apply per...
   - Blocked by: T-005
   - Blocks: T-007
@@ -149,7 +149,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-016
   - Blocks: T-034
 
-- [ ] **T-034** (complexity: 3) - Adapt the HOS-2184 tool registry to ai-core tool definitions
+- [x] **T-034** (complexity: 3) - Adapt the HOS-2184 tool registry to ai-core tool definitions
   - Spec §6.5 (tool calls go through runTool/executeTool), §6.6 (write tools never executed from a model...
   - Blocked by: T-001, T-031, T-033
   - Blocks: T-035, T-047
@@ -169,7 +169,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-010
   - Blocks: T-047
 
-- [ ] **T-038** (complexity: 3) - Implement the rolling conversation history store
+- [x] **T-038** (complexity: 3) - Implement the rolling conversation history store
   - Spec §6.5 History: reuse `ai_conversations` / `ai_messages` with `feature = 'whatsapp_assistant'`, o...
   - Blocked by: T-013, T-010
   - Blocks: T-047
@@ -231,7 +231,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-022, T-018, T-015
   - Blocks: T-025
 
-- [ ] **T-024** (complexity: 3) - Create the inbound processor (claim, dispatch, finish)
+- [x] **T-024** (complexity: 3) - Create the inbound processor (claim, dispatch, finish)
   - Spec §6.3 step 4, §6.5, NG-4, R-6.  Files: - apps/api/src/whatsapp/processing/inbound-processor.ts (...
   - Blocked by: T-015, T-021
   - Blocks: T-025, T-026, T-029

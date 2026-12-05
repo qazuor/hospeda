@@ -183,35 +183,35 @@
             "id": "T-006",
             "title": "Record usage and enforce cost ceilings per agent step",
             "description": "Spec §6.2 ('Every model step records usage, feature whatsapp_assistant_step; cost ceilings apply per step'), G-6, AC-12, AC-13, R-4.\n\nFiles:\n- packages/ai-core/src/capabilities/run-agent.capability.ts: after each step call `recordAiUsage` (`usage/usage-recorder.ts`) with the caller's step feature, provider, model, tokens and `cost_estimate_micro_usd` (via `usage/cost-calculator.ts`); before each further step check `usage/ceiling.ts`; a ceiling hit stops the loop and returns a typed `ceiling_reached` outcome (no further model call). Implementation hint: wrap tools/step callbacks or use the SDK's per-step hook through the adapter (`onStepFinish`-style) via an optional `onStep` callback on `RunAgentRequest` (add to the T-001 contract if needed).\n\nTests (AAA):\n- packages/ai-core/test/run-agent.capability.test.ts: (1) a 3-step script records exactly 3 usage rows with the step feature; (2) ceiling reached after step 1 → only 1 model step, outcome `ceiling_reached`; (3) a `recordAiUsage` failure is logged and does not abort the run (match existing usage-recorder failure semantics).\n- Mutation check: removing the per-step `recordAiUsage` call must fail test (1).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-005"],
             "blocks": ["T-007"],
             "subtasks": [
                 {
                     "title": "Per-step recordAiUsage",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Per-step ceiling check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Usage and ceiling tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["ai-core", "usage", "metering"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
             }
         },
         {
@@ -857,35 +857,35 @@
             "id": "T-024",
             "title": "Create the inbound processor (claim, dispatch, finish)",
             "description": "Spec §6.3 step 4, §6.5, NG-4, R-6.\n\nFiles:\n- apps/api/src/whatsapp/processing/inbound-processor.ts (new): `processInbound({ inboundId, deps })`: `claimForProcessing` (lease 2 min; lost claim → return); `markAsRead`; dispatch: non-text, non-button → reply `non_text` copy ('solo puedo leer texto por ahora'); otherwise call injected ports in order `linking.tryHandle` (T-029) then `conversation.handle` (T-047/T-048). Ports are interfaces in this task with no-op defaults so this task is testable alone. Success → `markDone`; thrown error → leave row for retry (release lease) and log; never throws to the caller.\n- apps/api/src/whatsapp/copy.ts (new): Spanish (voseo) bot copy constants for non_text, internal failure, apology (spec §8). Other copy is added by the tasks that use it.\n\nTests (AAA):\n- apps/api/test/whatsapp/processing/inbound-processor.test.ts: image message → non_text reply, row done; lost claim → no side effects; port throws → row not done, no throw; linking port handled → conversation port not called.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-015", "T-021"],
             "blocks": ["T-025", "T-026", "T-029"],
             "subtasks": [
                 {
                     "title": "Processor with ports",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Bot copy module",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Processor tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "whatsapp", "processing"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
             }
         },
         {
@@ -1074,7 +1074,7 @@
         {
             "id": "T-030",
             "title": "Add protected endpoints: create link code, link status, unlink",
-            "description": "Spec §7 protected endpoints, §6.4 steps 1-2 and 5. Error contract: apps/api/docs/error-contract.md (401 → 403 → 400 → 404 → business). Precedent: apps/api/src/routes/ai-connection/protected/.\n\nFiles:\n- packages/schemas/src/entities/whatsapp/whatsapp-link.schema.ts (new): request/response schemas (`code`, `expiresAt`, `waMeUrl`, `linked`, `phoneMasked`, `linkedAt`).\n- apps/api/src/routes/whatsapp-assistant/protected/{index,link-code,link-status,unlink}.ts (new) with `createProtectedRoute`: `POST /api/v1/protected/whatsapp-assistant/link-code`, `GET /api/v1/protected/whatsapp-assistant/link`, `DELETE /api/v1/protected/whatsapp-assistant/link`. Flag off → 404. Guest actor → 401 via `isGuestActor`. Mount in apps/api/src/routes/index.ts.\n\nOWNER DECISION NEEDED (do not decide): `waMeUrl` needs the Hospeda assistant's display number. The six env vars in spec §7 carry only the phone number ID. Options: (1) add `HOSPEDA_WHATSAPP_DISPLAY_PHONE` (registry flow of T-009); (2) read `display_phone_number` from the Graph API by phone number id at boot and cache it; (3) reuse `BRAND_WHATSAPP_URL` (but spec §12 requires a dedicated number). Leave `waMeUrl` behind a single resolver function until answered.\n\nTests (AAA):\n- apps/api/test/routes/whatsapp-assistant/link-code.test.ts, link-status.test.ts, unlink.test.ts: 401 guest; flag off 404; create code returns code + expiry; status linked/unlinked with masked phone; unlink sets revoked_at and a later status says unlinked; already linked → create code returns 409 business error.",
+            "description": "Spec §7 protected endpoints, §6.4 steps 1-2 and 5. Error contract: apps/api/docs/error-contract.md (401 → 403 → 400 → 404 → business). Precedent: apps/api/src/routes/ai-connection/protected/.\n\nFiles:\n- packages/schemas/src/entities/whatsapp/whatsapp-link.schema.ts (new): request/response schemas (`code`, `expiresAt`, `waMeUrl`, `linked`, `phoneMasked`, `linkedAt`).\n- apps/api/src/routes/whatsapp-assistant/protected/{index,link-code,link-status,unlink}.ts (new) with `createProtectedRoute`: `POST /api/v1/protected/whatsapp-assistant/link-code`, `GET /api/v1/protected/whatsapp-assistant/link`, `DELETE /api/v1/protected/whatsapp-assistant/link`. Flag off → 404. Guest actor → 401 via `isGuestActor`. Mount in apps/api/src/routes/index.ts.\n\nOWNER DECISION NEEDED (do not decide): `waMeUrl` needs the Hospeda assistant's display number. The six env vars in spec §7 carry only the phone number ID. Options: (1) add `HOSPEDA_WHATSAPP_DISPLAY_PHONE` (registry flow of T-009); (2) read `display_phone_number` from the Graph API by phone number id at boot and cache it; (3) reuse `BRAND_WHATSAPP_URL` (but spec §12 requires a dedicated number). Leave `waMeUrl` behind a single resolver function until answered.\n\nTests (AAA):\n- apps/api/test/routes/whatsapp-assistant/link-code.test.ts, link-status.test.ts, unlink.test.ts: 401 guest; flag off 404; create code returns code + expiry; status linked/unlinked with masked phone; unlink sets revoked_at and a later status says unlinked; already linked → create code returns 409 business error.\n\nOWNER DECISION (2026-12-05): add HOSPEDA_WHATSAPP_DISPLAY_PHONE (E.164) via the T-009 registry flow; waMeUrl = https://wa.me/<digits>?text=<code>.",
             "status": "pending",
             "complexity": 3,
             "blockedBy": ["T-028"],
@@ -1231,39 +1231,39 @@
             "id": "T-034",
             "title": "Adapt the HOS-2184 tool registry to ai-core tool definitions",
             "description": "Spec §6.5 (tool calls go through runTool/executeTool), §6.6 (write tools never executed from a model step), G-1, AC-10, R-5.\n\nFiles:\n- apps/api/src/whatsapp/agent/tool-adapter.ts (new): build `AiToolDefinition[]` from `apps/api/src/mcp/tools/registry.ts` (22 tools) respecting tool visibility (tool-visibility.ts). Read tools: `execute` calls `runTool` with the actor and the whatsapp context and returns the result (errors as data, e.g. not found). Write tools (`isWrite`): `execute` validates input with `parseToolInput`, creates a pending action (T-033) and returns `{ status: 'awaiting_confirmation' }` to the model WITHOUT calling the handler. Third-party text in results passes through `wrapUntrustedToolOutput` (T-005).\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/tool-adapter.test.ts: every registry tool is mapped (count equals registry, no silent drop); a write tool's handler is never invoked (spy) and a pending action exists; read tool on another user's listing returns not-found data (AC-10); invalid input → validation error data, no pending action.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-001", "T-031", "T-033"],
             "blocks": ["T-035", "T-047"],
             "subtasks": [
                 {
                     "title": "Registry → AiToolDefinition",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Read path via runTool",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Write path → pending action",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Adapter tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "agent", "tools"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
             }
         },
         {
@@ -1378,40 +1378,40 @@
         {
             "id": "T-038",
             "title": "Implement the rolling conversation history store",
-            "description": "Spec §6.5 History: reuse `ai_conversations` / `ai_messages` with `feature = 'whatsapp_assistant'`, one rolling conversation per linked user; the agent sees the last N messages.\n\nFiles:\n- apps/api/src/whatsapp/agent/history-store.ts (new): `getOrCreateConversation({ userId })`, `appendTurn({ conversationId, userText, assistantText, toolCalls })` (tool calls per OQ-1 storage, T-013), `loadRecentMessages({ conversationId, limit })` (N from a constant `WHATSAPP_HISTORY_WINDOW`, e.g. 20). Use the existing ai_conversations / ai_messages models in @repo/db.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/history-store.test.ts: second call reuses the same conversation; window returns the last N in chronological order; tool calls persisted and read back; listing-chat conversations of the same user are not mixed in (feature filter).",
-            "status": "pending",
+            "description": "Spec §6.5 History: reuse `ai_conversations` / `ai_messages` with `feature = 'whatsapp_assistant'`, one rolling conversation per linked user; the agent sees the last N messages.\n\nFiles:\n- apps/api/src/whatsapp/agent/history-store.ts (new): `getOrCreateConversation({ userId })`, `appendTurn({ conversationId, userText, assistantText, toolCalls })` (tool calls per OQ-1 storage, T-013), `loadRecentMessages({ conversationId, limit })` (N from a constant `WHATSAPP_HISTORY_WINDOW`, e.g. 20). Use the existing ai_conversations / ai_messages models in @repo/db.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/history-store.test.ts: second call reuses the same conversation; window returns the last N in chronological order; tool calls persisted and read back; listing-chat conversations of the same user are not mixed in (feature filter).\n\nFOLLOW-UP: the Drizzle adapter of history-store has no real-DB integration test yet (feature filter unproven against Postgres).",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-013", "T-010"],
             "blocks": ["T-047"],
             "subtasks": [
                 {
                     "title": "Conversation get-or-create",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Append turn with tool calls",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Load window",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "History tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "ai", "history"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 29,
+        "pending": 25,
         "inProgress": 0,
-        "completed": 31,
+        "completed": 35,
         "blocked": 2,
         "averageComplexity": 2.4
     }
