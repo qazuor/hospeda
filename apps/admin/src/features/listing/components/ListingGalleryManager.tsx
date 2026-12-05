@@ -50,6 +50,8 @@ import {
     useListingMediaRemove,
     useListingMediaSetFeatured
 } from '@/features/listing/hooks/useListingMedia';
+import { useRefusedAddHandling } from '@/features/listing/hooks/useRefusedAddHandling';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useTranslations } from '@/hooks/use-translations';
 import { deriveAltFromEntityName } from '@/lib/utils/media-alt.utils';
@@ -87,6 +89,13 @@ export interface ListingGalleryManagerProps {
      * are unaffected.
      */
     readonly isEntityLoading?: boolean;
+    /**
+     * `ownerId` of the listing, when known (HOS-2785). When it differs from the
+     * signed-in user, photos are registered WITHOUT a moderation verdict (a
+     * foreign write is action 15, which never carries one) and stay `PENDING`.
+     * Absent or `null` means "not foreign".
+     */
+    readonly entityOwnerId?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -134,11 +143,18 @@ export function ListingGalleryManager({
     vertical,
     entityId,
     entityName,
-    isEntityLoading = false
+    isEntityLoading = false,
+    entityOwnerId = null
 }: ListingGalleryManagerProps) {
     const { t } = useTranslations();
+    const { user } = useAuthContext();
+    // Same test as `useVenuePage`. An own listing keeps the immediate APPROVED photo.
+    const isForeignListing = Boolean(user?.id && entityOwnerId && entityOwnerId !== user.id);
+    const moderationFields = React.useMemo(
+        () => (isForeignListing ? {} : { moderationState: ModerationStatusEnum.APPROVED }),
+        [isForeignListing]
+    );
 
-    // ── Data ──────────────────────────────────────────────────────────────────
     const {
         data: allMedia = [],
         isLoading: isMediaLoading,
@@ -154,9 +170,9 @@ export function ListingGalleryManager({
     const setFeaturedMutation = useListingMediaSetFeatured(vertical, entityId);
 
     const { uploadEntityImage } = useMediaUpload();
+    const { describeAddError, discardUploadedAsset } = useRefusedAddHandling();
 
-    // Derived once per render — undefined when no valid alt can be built
-    // (missing name, or a name that can't satisfy the schema's bounds).
+    // Undefined when no valid alt can be built from the entity name.
     const derivedAlt = deriveAltFromEntityName(entityName);
 
     // ── Derived state ─────────────────────────────────────────────────────────
@@ -169,8 +185,7 @@ export function ListingGalleryManager({
         setFeaturedMutation.isPending ||
         uploadEntityImage.isPending;
 
-    // HOS-2495: no client-side cap. The server enforces the owner's effective
-    // photo cap (plan + add-ons + grants) and answers LIMIT_REACHED past it.
+    // HOS-2495: no client-side cap; the server answers LIMIT_REACHED past it.
 
     // ── Error state (per-operation) ───────────────────────────────────────────
     const [addError, setAddError] = React.useState<string | null>(null);
@@ -222,14 +237,26 @@ export function ListingGalleryManager({
                 await addFeaturedMutation.mutateAsync({
                     url,
                     publicId,
-                    moderationState: ModerationStatusEnum.APPROVED,
+                    ...moderationFields,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
-            } catch {
-                setAddError(t('admin-pages.gallery.errors.addFailed'));
+            } catch (error) {
+                setAddError(describeAddError(error));
+                await discardUploadedAsset(publicId);
             }
         },
-        [vertical, entityId, uploadEntityImage, addFeaturedMutation, derivedAlt, t, clearErrors]
+        [
+            vertical,
+            entityId,
+            uploadEntityImage,
+            addFeaturedMutation,
+            derivedAlt,
+            moderationFields,
+            describeAddError,
+            discardUploadedAsset,
+            clearErrors,
+            t
+        ]
     );
 
     const portadaInput = useFileInput(handlePortadaFile);
@@ -272,14 +299,26 @@ export function ListingGalleryManager({
                 await addMutation.mutateAsync({
                     url,
                     publicId,
-                    moderationState: ModerationStatusEnum.APPROVED,
+                    ...moderationFields,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
-            } catch {
-                setAddError(t('admin-pages.gallery.errors.addFailed'));
+            } catch (error) {
+                setAddError(describeAddError(error));
+                await discardUploadedAsset(publicId);
             }
         },
-        [vertical, entityId, uploadEntityImage, addMutation, derivedAlt, t, clearErrors]
+        [
+            vertical,
+            entityId,
+            uploadEntityImage,
+            addMutation,
+            derivedAlt,
+            moderationFields,
+            describeAddError,
+            discardUploadedAsset,
+            clearErrors,
+            t
+        ]
     );
 
     const galleryInput = useFileInput(handleGalleryFile);
