@@ -273,7 +273,7 @@ table is attached are not captured; the PR 5 backfill builds the initial state.
 | `accommodations`, `venues`, `experiences` | INSERT; `name`, `slug`, contact and location columns, `destination_id`, `owner_id`, `publication_status` | `listing.created`, `listing.updated`, `listing.status_changed` |
 | `partners` | INSERT; `name`, `slug`, `contact_info`, `owner_user_id`, `presence_moderated`, `content_approved_at`, `revoked_at`, `deleted_at` | `listing.*` (mapping 8.6) |
 | `trial` | INSERT; `status`, `ends_at` | `trial.started`, `trial.extended`, `trial.ended` |
-| `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` (keys also copy `cancellation_reason`, `service_ends_at`, `succeeded_at`) | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
+| `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` (keys also copy `cancellation_reason`, `service_ends_at`, `succeeded_at`, `created_at`) | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
 | `covered_period` | INSERT; `released_at` | `payment.credited`, `payment.released` |
 | `refund` | `status` (keys also copy `executed_at`, D-14) | `payment.refunded` (`kind: 'refund'`) |
 | `reconciliation_mark` | INSERT; `chargeback_outcome` | `payment.refunded` (`kind: 'chargeback'`) on INSERT of a `CONTRACARGO` mark on a one-time addon instance only (its payment is not hung, 7.13); one `payment.chargeback_reversed` per payment of the mark when `chargeback_outcome` becomes `REVERSED` (D-6, D-13, 7.13) |
@@ -361,9 +361,28 @@ column copied as a capture key:
   and the `<effectiveAt>` of its natural key) is the predecessor's
   `succeeded_at`, written by S18 with `succeeded_by_id`;
 - `payment.refunded.executedAt` (`kind: 'refund'`) is the refund's
-  `executed_at`, written by the statement that moved it to `EXECUTED`.
+  `executed_at`, written by the statement that moved it to `EXECUTED`; so is
+  its envelope `occurredAt`.
 
-Both columns are paired with their trigger by a CHECK, so a fact without them
+Two more follow the same rule with columns that already existed:
+
+- `subscription.created` `occurredAt` is the row's `created_at` (copied as a
+  capture key; an INSERT fact without it is refused,
+  `SUBSCRIPTION_WITHOUT_CREATION_INSTANT`);
+- `payment.chargeback_reversed` `reversedAt` / `occurredAt` is the mark's
+  `lifted_at`, written in the lift's UPDATE with the outcome; a reversal fact
+  without it is refused (`CHARGEBACK_REVERSAL_WITHOUT_LIFT_INSTANT`), no longer
+  dated with the capture instant.
+
+What still uses the capture instant, because no stored column holds it:
+`subscription.status_changed` `occurredAt` (the subscription stores no
+status-change instant; its natural key is per fact and the backfill writes
+its own `…:backfill` key for the current status, 7.11), and the `occurredAt`
+/ `effectiveAt` of an anchor move with no S38 event (the seed's
+`reanchorSubscriptionsToVersion`, a raw SQL write), which the backfill cannot
+see as a change at all.
+
+Both D-14 columns are paired with their trigger by a CHECK, so a fact without them
 cannot be produced; if one appears anyway, the translator refuses it with
 `IntegrationFactUndecidedError` (`SUCCESSION_WITHOUT_CLOSE_INSTANT`,
 `REFUND_WITHOUT_EXECUTION_INSTANT`) instead of falling back to `capturedAt`.
