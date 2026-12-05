@@ -28,6 +28,16 @@ export interface ReplyWindowPort {
     }): Promise<{ readonly first: boolean }>;
 }
 
+/** A {@link ReplyWindowPort} whose slot can be handed back. */
+export interface ReleasableReplyWindowPort extends ReplyWindowPort {
+    /**
+     * Hands the subject's slot back, so the next claim wins again. For a caller
+     * that claimed a slot to send a reply and could not send it: a failed reply
+     * must not cost the whole window.
+     */
+    release(input: { readonly subject: string }): Promise<void>;
+}
+
 const memory = new Map<string, number>();
 
 /** Above this many entries, expired ones are dropped on the next claim. */
@@ -38,17 +48,28 @@ const MEMORY_PRUNE_THRESHOLD = 10_000;
  *
  * @param input - `prefix`: Redis key namespace (e.g. `wa:unlinked`). `windowMs`:
  *   length of the window.
- * @returns A {@link ReplyWindowPort}.
+ * @returns A {@link ReleasableReplyWindowPort}.
  */
 export function createReplyWindow(input: {
     readonly prefix: string;
     readonly windowMs: number;
-}): ReplyWindowPort {
+}): ReleasableReplyWindowPort {
     const { prefix, windowMs } = input;
     const windowSeconds = Math.ceil(windowMs / 1000);
+    const keyOf = (subject: string): string =>
+        `${prefix}:${createHash('sha256').update(subject).digest('hex')}`;
     return {
+        async release({ subject }) {
+            const key = keyOf(subject);
+            const redis = await getRedisClient();
+            if (redis) {
+                await redis.del(key);
+                return;
+            }
+            memory.delete(key);
+        },
         async claim({ subject, now }) {
-            const key = `${prefix}:${createHash('sha256').update(subject).digest('hex')}`;
+            const key = keyOf(subject);
             const redis = await getRedisClient();
             if (redis) {
                 const stored = await redis.set(key, '1', 'EX', windowSeconds, 'NX');

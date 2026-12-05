@@ -142,12 +142,16 @@ interface Turn {
 const errorText = (error: unknown): string =>
     error instanceof Error ? error.message : String(error);
 
-/** Sends a reply that must not fail the row: a failure is logged only. */
+/**
+ * Sends a reply that must not fail the row: a failure is logged only.
+ *
+ * @returns Whether the reply left.
+ */
 async function sendBestEffort(input: {
     readonly turn: Turn;
     readonly kind: OutboundKind;
     readonly text: string;
-}): Promise<void> {
+}): Promise<boolean> {
     const { turn, kind, text } = input;
     try {
         const sent = await turn.deps.send({
@@ -157,19 +161,35 @@ async function sendBestEffort(input: {
             kind,
             text
         });
-        if (!sent.ok) {
-            apiLogger.warn({
-                message: 'WhatsApp reply not sent',
-                inboundId: turn.inbound.id,
-                kind,
-                code: sent.code
-            });
-        }
+        if (sent.ok) return true;
+        apiLogger.warn({
+            message: 'WhatsApp reply not sent',
+            inboundId: turn.inbound.id,
+            kind,
+            code: sent.code
+        });
     } catch (error) {
         apiLogger.warn({
             message: 'WhatsApp reply could not be sent',
             inboundId: turn.inbound.id,
             kind,
+            error: errorText(error)
+        });
+    }
+    return false;
+}
+
+/** Hands the not-in-plan slot back. Never throws: the row is finished either way. */
+async function releaseNoticeSlot(input: {
+    readonly turn: Turn;
+    readonly release: () => Promise<void>;
+}): Promise<void> {
+    try {
+        await input.release();
+    } catch (error) {
+        apiLogger.warn({
+            message: 'WhatsApp not-in-plan slot could not be released',
+            inboundId: input.turn.inbound.id,
             error: errorText(error)
         });
     }
@@ -362,15 +382,27 @@ async function handleText(turn: Turn): Promise<void> {
         });
         return;
     }
-    if (gate.decision === 'deny_not_in_plan' || gate.decision === 'deny_limit') {
+    if (gate.decision === 'deny_limit') {
         // A failed notice is not counted by the gate, so it is retried next message.
         await sendBestEffort({ turn, kind: gate.notice.kind, text: gate.notice.text });
         return;
     }
+    if (gate.decision === 'deny_not_in_plan') {
+        const delivered = await sendBestEffort({
+            turn,
+            kind: gate.notice.kind,
+            text: gate.notice.text
+        });
+        // The slot was claimed before the send: a notice that never left must
+        // not cost the user the next 24 hours of it.
+        if (!delivered) await releaseNoticeSlot({ turn, release: gate.release });
+        return;
+    }
 
     const run = await runAgentTurn({ turn, text });
-    const fail = (): Promise<void> =>
-        sendBestEffort({ turn, kind: 'reply', text: WHATSAPP_COPY.internalFailure });
+    const fail = async (): Promise<void> => {
+        await sendBestEffort({ turn, kind: 'reply', text: WHATSAPP_COPY.internalFailure });
+    };
     if (run === null) return fail();
 
     const { result, conversationId, startedAt, rateOverrides } = run;
@@ -379,7 +411,8 @@ async function handleText(turn: Turn): Promise<void> {
             message: 'WhatsApp message blocked by the injection guard',
             inboundId: inbound.id
         });
-        return sendBestEffort({ turn, kind: 'reply', text: WHATSAPP_COPY.messageBlocked });
+        await sendBestEffort({ turn, kind: 'reply', text: WHATSAPP_COPY.messageBlocked });
+        return;
     }
     if (result.outcome === 'ceiling_reached' || result.text.trim().length === 0) {
         apiLogger.warn({

@@ -21,6 +21,12 @@
  * Two concurrent messages of the same user can both see "not sent yet" and
  * send the notice twice; the inbound queue is per-message, accepted.
  *
+ * The not-in-plan slot is claimed BEFORE the send (atomic, so concurrent
+ * messages stay silent while the notice is in flight) and handed back through
+ * `release` when the send fails. Trade-off: a crash between claim and send
+ * still loses the slot until its window ends; claiming after the send would
+ * instead let concurrent messages each send the notice.
+ *
  * @module whatsapp/gate/whatsapp-assistant-gate
  */
 
@@ -31,7 +37,7 @@ import { env } from '../../utils/env';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { buildNotInPlanNotice, buildQuotaCutOffNotice, buildQuotaWarningNotice } from '../copy';
 import { PANEL_PATH } from '../linking/linking-port';
-import { createReplyWindow, type ReplyWindowPort } from '../linking/reply-window';
+import { createReplyWindow, type ReleasableReplyWindowPort } from '../linking/reply-window';
 import { resolveWhatsAppQuota, type WhatsAppQuotaDeps } from './whatsapp-quota-resolver';
 
 /** One not-in-plan reply per user per 24 hours (same cadence as the unlinked notice). */
@@ -56,7 +62,16 @@ export type WhatsAppGateSilentReason = 'not_in_pilot' | 'not_in_plan_repeat' | '
 export type WhatsAppGateResult =
     | { readonly decision: 'allow' }
     | { readonly decision: 'allow_with_warning'; readonly notice: WhatsAppGateNotice }
-    | { readonly decision: 'deny_not_in_plan'; readonly notice: WhatsAppGateNotice }
+    | {
+          readonly decision: 'deny_not_in_plan';
+          readonly notice: WhatsAppGateNotice;
+          /**
+           * Hands the claimed once-per-window slot back. The caller calls it
+           * when the notice did not leave, so a failed send does not silence
+           * the next 24 hours.
+           */
+          readonly release: () => Promise<void>;
+      }
     | { readonly decision: 'deny_limit'; readonly notice: WhatsAppGateNotice }
     | { readonly decision: 'silent'; readonly reason: WhatsAppGateSilentReason };
 
@@ -65,7 +80,7 @@ export interface WhatsAppGateDeps extends WhatsAppQuotaDeps {
     /** Outbound ledger, read to know whether a monthly notice was already sent. */
     readonly outbound: Pick<WhatsappOutboundMessageModel, 'countByKindInRange'>;
     /** One-reply-per-window gate of the not-in-plan notice. */
-    readonly notInPlanWindow: ReplyWindowPort;
+    readonly notInPlanWindow: ReleasableReplyWindowPort;
     /** Pilot allowlist; `undefined` or empty means everyone with access passes. */
     readonly pilotUserIds: () => readonly string[] | undefined;
     /** Absolute URL of the plans page. */
@@ -174,7 +189,8 @@ export async function evaluateWhatsAppGate(
             notice: {
                 kind: 'not_in_plan',
                 text: buildNotInPlanNotice({ plansUrl: deps.plansUrl() })
-            }
+            },
+            release: () => deps.notInPlanWindow.release({ subject: userId })
         };
     }
 

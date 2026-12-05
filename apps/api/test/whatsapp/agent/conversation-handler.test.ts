@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { handleLinkedMessage } from '../../../src/whatsapp/agent/conversation-handler';
 import { WHATSAPP_COPY } from '../../../src/whatsapp/copy';
 import {
@@ -298,6 +298,74 @@ describe('handleLinkedMessage: the gate', () => {
         expect(h.getAiService).not.toHaveBeenCalled();
         expect(h.usage).toEqual([]);
         expect(h.appended).toEqual([]);
+    });
+
+    describe('not-in-plan slot', () => {
+        const denied = (release: () => Promise<void>) =>
+            ({
+                decision: 'deny_not_in_plan',
+                notice: { kind: 'not_in_plan', text: 'no está en tu plan' },
+                release
+            }) as const;
+
+        it('should keep the slot when the notice left', async () => {
+            // Arrange
+            const release = vi.fn(async () => undefined);
+            const h = makeHarness({ gate: denied(release) });
+
+            // Act
+            await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            expect(release).not.toHaveBeenCalled();
+        });
+
+        it('should give the slot back when the notice failed to send, so the next message retries it', async () => {
+            // Arrange
+            const release = vi.fn(async () => undefined);
+            const h = makeHarness({
+                gate: denied(release),
+                sendResults: [{ ok: false, code: 'rate_limited' }]
+            });
+
+            // Act
+            const run = handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            await expect(run).resolves.toBeUndefined();
+            expect(release).toHaveBeenCalledTimes(1);
+        });
+
+        it('should give the slot back when sending the notice throws', async () => {
+            // Arrange
+            const release = vi.fn(async () => undefined);
+            const h = makeHarness({ gate: denied(release) });
+            h.send.mockRejectedValueOnce(new Error('socket hang up'));
+
+            // Act
+            const run = handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            await expect(run).resolves.toBeUndefined();
+            expect(release).toHaveBeenCalledTimes(1);
+        });
+
+        it('should finish the row even when releasing the slot fails', async () => {
+            // Arrange
+            const release = vi.fn(async () => {
+                throw new Error('redis down');
+            });
+            const h = makeHarness({
+                gate: denied(release),
+                sendResults: [{ ok: false, code: 'unknown' }]
+            });
+
+            // Act
+            const run = handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            await expect(run).resolves.toBeUndefined();
+        });
     });
 
     it('should send the cut-off notice and never call the agent', async () => {

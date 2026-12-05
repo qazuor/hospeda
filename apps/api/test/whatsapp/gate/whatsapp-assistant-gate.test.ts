@@ -62,6 +62,9 @@ function makeGate(args: {
                 const first = !claimed.has(subject);
                 claimed.add(subject);
                 return { first };
+            },
+            release: async ({ subject }) => {
+                claimed.delete(subject);
             }
         },
         pilotUserIds: () => args.pilot,
@@ -101,6 +104,27 @@ describe('evaluateWhatsAppGate: access (AC-14)', () => {
         const second = await run(gate);
 
         expect(second).toEqual({ decision: 'silent', reason: 'not_in_plan_repeat' });
+    });
+
+    it('hands the not-in-plan slot back when the caller releases it after a failed send', async () => {
+        const gate = makeGate({ access: false });
+        const first = await run(gate);
+        if (first.decision !== 'deny_not_in_plan') throw new Error('expected a deny');
+        await first.release();
+
+        const second = await run(gate);
+
+        expect(second.decision).toBe('deny_not_in_plan');
+    });
+
+    it('keeps the slot claimed while the notice is in flight (concurrent messages stay silent)', async () => {
+        const gate = makeGate({ access: false });
+        const [first, concurrent] = await Promise.all([run(gate), run(gate)]);
+
+        expect([first.decision, concurrent.decision].sort()).toEqual([
+            'deny_not_in_plan',
+            'silent'
+        ]);
     });
 
     it('allows an add-on holder with a small limit', async () => {
