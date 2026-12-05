@@ -1,0 +1,297 @@
+/**
+ * HOS-2780 PR 1: the generic capture trigger and the append-only event table,
+ * against a real database with the extras applied.
+ *
+ * - AC-1: a change in a transaction that rolls back leaves no fact.
+ * - AC-3: integration_event rejects UPDATE/DELETE outside the two session flags.
+ * - AC-4: every table of INTEGRATION_CAPTURED_TABLES carries the trigger watching
+ *   exactly the declared columns, and no other table carries it.
+ * - AC-5: a raw SQL `UPDATE subscription SET status = ...` that no service knows
+ *   about still produces a fact.
+ */
+import { randomUUID } from 'node:crypto';
+import { INTEGRATION_CAPTURED_TABLES, type IntegrationCapturedTableName } from '@repo/schemas';
+import type { PoolClient } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { closeTestPool, getTestPool, testData } from './helpers.ts';
+
+afterAll(closeTestPool);
+
+beforeAll(() => {
+    // The setup applies extras non-fatally; this suite IS about the extras, so a
+    // failed apply is a red, never a skip.
+    expect(process.env.HOSPEDA_TEST_POSTGRES_EXTRAS_APPLIED).toBe('1');
+});
+
+/** SQLSTATEs along a pg / Drizzle error's cause chain. */
+function sqlStatesOf(error: unknown): readonly string[] {
+    const codes: string[] = [];
+    let current: unknown = error;
+    for (let depth = 0; current !== null && typeof current === 'object' && depth < 10; depth += 1) {
+        const wrapped = current as { code?: unknown; cause?: unknown };
+        if (typeof wrapped.code === 'string') codes.push(wrapped.code);
+        current = wrapped.cause;
+    }
+    return codes;
+}
+
+/** Runs `fn` on one dedicated connection inside a transaction that always rolls back. */
+async function inRolledBackTx<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+    const client = await getTestPool().connect();
+    try {
+        await client.query('BEGIN');
+        return await fn(client);
+    } finally {
+        await client.query('ROLLBACK');
+        client.release();
+    }
+}
+
+/** Inserts a minimal user through raw SQL and returns its id. */
+async function insertUser(client: PoolClient): Promise<string> {
+    const user = testData.user();
+    await client.query(
+        `INSERT INTO users (id, slug, email, display_name, email_verified, lifecycle_state)
+         VALUES ($1, $2, $3, $4, true, 'ACTIVE')`,
+        [user.id, `user-${user.id}`, user.email, user.displayName]
+    );
+    return user.id;
+}
+
+type FactRow = {
+    readonly table_name: string;
+    readonly op: string;
+    readonly row_id: string;
+    readonly old: Record<string, unknown> | null;
+    readonly new: Record<string, unknown>;
+};
+
+async function factsOf(client: PoolClient, rowId: string): Promise<readonly FactRow[]> {
+    const { rows } = await client.query<FactRow>(
+        'SELECT table_name, op, row_id, old, new FROM integration_fact WHERE row_id = $1 ORDER BY id',
+        [rowId]
+    );
+    return rows;
+}
+
+describe('AC-1 transactional capture', () => {
+    it('captures inside the transaction and leaves no fact after a rollback', async () => {
+        // Arrange / Act
+        const userId = await inRolledBackTx(async (client) => {
+            const id = await insertUser(client);
+            const inside = await factsOf(client, id);
+            // Assert (inside the transaction)
+            expect(inside).toHaveLength(1);
+            expect(inside[0]?.table_name).toBe('users');
+            expect(inside[0]?.op).toBe('INSERT');
+            return id;
+        });
+        // Assert (after the rollback)
+        const { rows } = await getTestPool().query(
+            'SELECT count(*)::int AS n FROM integration_fact WHERE row_id = $1',
+            [userId]
+        );
+        expect(rows[0]?.n).toBe(0);
+    });
+
+    it('copies only the key and watched columns, and records the producing txid', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = await insertUser(client);
+            const [fact] = await factsOf(client, id);
+            expect(Object.keys(fact?.new ?? {}).sort()).toEqual(
+                ['id', ...INTEGRATION_CAPTURED_TABLES.users.watched].sort()
+            );
+            expect(fact?.old).toBeNull();
+            const { rows } = await client.query<{ same: boolean }>(
+                `SELECT bool_and(txid = pg_current_xact_id()) AS same
+                 FROM integration_fact WHERE row_id = $1`,
+                [id]
+            );
+            expect(rows[0]?.same).toBe(true);
+        });
+    });
+
+    it('returns early on an UPDATE that touches no watched column', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = await insertUser(client);
+            await client.query('UPDATE users SET banned = true WHERE id = $1', [id]);
+            expect(await factsOf(client, id)).toHaveLength(1);
+            await client.query(`UPDATE users SET display_name = 'Renamed' WHERE id = $1`, [id]);
+            const facts = await factsOf(client, id);
+            expect(facts).toHaveLength(2);
+            expect(facts[1]?.op).toBe('UPDATE');
+            expect(facts[1]?.old?.display_name).toBe('Test User');
+            expect(facts[1]?.new.display_name).toBe('Renamed');
+        });
+    });
+
+    it('skips capture when the session sets app.integration_capture = off', async () => {
+        await inRolledBackTx(async (client) => {
+            await client.query(`SET LOCAL app.integration_capture = 'off'`);
+            const id = await insertUser(client);
+            expect(await factsOf(client, id)).toHaveLength(0);
+        });
+    });
+});
+
+describe('AC-5 raw SQL subscription status change', () => {
+    it('produces a subscription fact with old and new status', async () => {
+        await inRolledBackTx(async (client) => {
+            // Arrange: a COMPLEMENTO needs an account but no plan or billing option.
+            const userId = await insertUser(client);
+            const {
+                rows: [row]
+            } = await client.query<{ id: string }>(
+                `INSERT INTO subscription (user_id, vertical, payment_method, status, class)
+                 VALUES ($1, 'accommodation', 'MANUAL', 'PENDING_AUTHORIZATION', 'COMPLEMENTO')
+                 RETURNING id`,
+                [userId]
+            );
+            const id = row?.id ?? '';
+            // Act: a write no service knows about.
+            await client.query(`UPDATE subscription SET status = 'ACTIVE' WHERE id = $1`, [id]);
+            // Assert
+            const facts = await factsOf(client, id);
+            expect(facts.map((fact) => fact.op)).toEqual(['INSERT', 'UPDATE']);
+            expect(facts[1]?.table_name).toBe('subscription');
+            expect(facts[1]?.old?.status).toBe('PENDING_AUTHORIZATION');
+            expect(facts[1]?.new.status).toBe('ACTIVE');
+            expect(facts[1]?.new.class).toBe('COMPLEMENTO');
+            expect(facts[1]?.new.user_id).toBe(userId);
+        });
+    });
+});
+
+/** Parses `pg_trigger.tgargs` (NUL-separated) into its arguments. */
+function triggerArgs(raw: Buffer): readonly string[] {
+    const parts = raw.toString('utf8').split('\0');
+    return parts.slice(0, parts.length - 1);
+}
+
+describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
+    it('attaches integration_capture with exactly the declared keys and watched columns', async () => {
+        // Arrange
+        const { rows } = await getTestPool().query<{
+            relname: string;
+            tgargs: Buffer;
+            def: string;
+            tgenabled: string;
+        }>(
+            `SELECT c.relname, t.tgargs, pg_get_triggerdef(t.oid) AS def, t.tgenabled
+             FROM pg_trigger t
+             JOIN pg_class c ON c.oid = t.tgrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'public' AND t.tgname = 'integration_capture' AND NOT t.tgisinternal`
+        );
+        const actual = Object.fromEntries(
+            rows.map((row) => {
+                const [keys = '', watched = ''] = triggerArgs(row.tgargs);
+                return [
+                    row.relname,
+                    {
+                        keys: keys.split(','),
+                        watched: watched === '' ? [] : watched.split(','),
+                        def: row.def,
+                        enabled: row.tgenabled
+                    }
+                ];
+            })
+        );
+        const declared = Object.keys(INTEGRATION_CAPTURED_TABLES) as IntegrationCapturedTableName[];
+
+        // Assert: same table set
+        expect(Object.keys(actual).sort()).toEqual([...declared].sort());
+        // Assert: same columns, AFTER INSERT OR UPDATE, row-level, enabled
+        for (const table of declared) {
+            const spec = INTEGRATION_CAPTURED_TABLES[table];
+            expect(actual[table]?.keys, table).toEqual([...spec.keys]);
+            expect(actual[table]?.watched, table).toEqual([...spec.watched]);
+            expect(actual[table]?.def, table).toContain(
+                `AFTER INSERT OR UPDATE ON public.${table} FOR EACH ROW EXECUTE FUNCTION integration_capture(`
+            );
+            expect(actual[table]?.enabled, table).toBe('O');
+        }
+    });
+
+    it('declares only columns that exist on each table', async () => {
+        for (const [table, spec] of Object.entries(INTEGRATION_CAPTURED_TABLES)) {
+            const { rows } = await getTestPool().query<{ column_name: string }>(
+                `SELECT column_name FROM information_schema.columns
+                 WHERE table_schema = 'public' AND table_name = $1`,
+                [table]
+            );
+            const existing = new Set(rows.map((row) => row.column_name));
+            for (const column of [...spec.keys, ...spec.watched]) {
+                expect(existing.has(column), `${table}.${column}`).toBe(true);
+            }
+        }
+    });
+});
+
+describe('AC-3 integration_event is append-only', () => {
+    async function insertEvent(client: PoolClient): Promise<string> {
+        const {
+            rows: [row]
+        } = await client.query<{ id: string }>(
+            `INSERT INTO integration_event (seq, type, occurred_at, natural_key, data)
+             VALUES (nextval('integration_event_seq'), 'catalog.changed', now(), $1, '{"reason":"price_set"}')
+             RETURNING id`,
+            [`catalog.changed:test:${randomUUID()}`]
+        );
+        return row?.id ?? '';
+    }
+
+    async function rejection(client: PoolClient, statement: string, id: string): Promise<unknown> {
+        await client.query('SAVEPOINT attempt');
+        try {
+            await client.query(statement, [id]);
+            return null;
+        } catch (error) {
+            return error;
+        } finally {
+            await client.query('ROLLBACK TO SAVEPOINT attempt');
+        }
+    }
+
+    it('rejects UPDATE and DELETE with SQLSTATE P0001 when no flag is set', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = await insertEvent(client);
+            const update = await rejection(
+                client,
+                'UPDATE integration_event SET historical = true WHERE id = $1',
+                id
+            );
+            const del = await rejection(client, 'DELETE FROM integration_event WHERE id = $1', id);
+            expect(sqlStatesOf(update)).toContain('P0001');
+            expect(sqlStatesOf(del)).toContain('P0001');
+        });
+    });
+
+    it('allows DELETE under app.integration_retention and UPDATE under app.integration_pseudonymise', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = await insertEvent(client);
+            await client.query(`SET LOCAL app.integration_pseudonymise = 'on'`);
+            const updated = await client.query(
+                `UPDATE integration_event SET data = '{"reason":"plan_published"}' WHERE id = $1`,
+                [id]
+            );
+            expect(updated.rowCount).toBe(1);
+            await client.query(`SET LOCAL app.integration_pseudonymise = 'off'`);
+            await client.query(`SET LOCAL app.integration_retention = 'on'`);
+            const deleted = await client.query('DELETE FROM integration_event WHERE id = $1', [id]);
+            expect(deleted.rowCount).toBe(1);
+        });
+    });
+
+    it('refuses a row without an explicit seq', async () => {
+        await inRolledBackTx(async (client) => {
+            const error = await rejection(
+                client,
+                `INSERT INTO integration_event (type, occurred_at, natural_key, data)
+                 VALUES ('catalog.changed', now(), $1, '{}')`,
+                `catalog.changed:test:${randomUUID()}`
+            );
+            expect(sqlStatesOf(error)).toContain('23502');
+        });
+    });
+});
