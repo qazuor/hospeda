@@ -97,6 +97,25 @@ export const MCP_ALLOWED_REDIRECT_URIS = [
 const CHATGPT_CALLBACK_ID_REDIRECT = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]+$/;
 
 /**
+ * Gemini's redirect (Google connected apps). Google publishes three hosts
+ * (production, sandbox, test), each with `/r/*` and `/a/*`, and the Gemini app
+ * registers through DCR with every one of them, so all six must pass or the
+ * whole registration is refused
+ * (developers.google.com/connected-apps/mcp/oauth, HOS-2184). The id is one
+ * path segment, e.g. `/r/user_bound_custom-mcp-<google user id>-<server>`,
+ * and may not start with a dot (no `.`/`..` segments).
+ *
+ * Threat model: any Google project can own a redirect id on these hosts, just
+ * as any ChatGPT or Claude user owns a connector callback. The allowlist only
+ * pins the code to the hosted client's own redirect service. What stops a
+ * hostile registrant is the consent page, which names the account and the
+ * capabilities, the same as for Claude and ChatGPT. The `-sandbox`/`-test`
+ * hosts stay because Gemini registers all six at once.
+ */
+const GEMINI_GOOGLE_REDIRECT =
+    /^https:\/\/oauth-redirect(?:-sandbox|-test)?\.googleusercontent\.com\/[ra]\/[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
+
+/**
  * Hosts whose CIMD metadata documents are fetched: the hosts of the hosted-client
  * redirect URIs ({@link MCP_ALLOWED_REDIRECT_URIS}). Exact match, no subdomains.
  */
@@ -153,7 +172,9 @@ export interface IsAllowedMcpRedirectUriArgs {
  * Whether a redirect URI belongs to a client the MCP server is meant for.
  *
  * Accepts the exact hosted-client callbacks in
- * {@link MCP_ALLOWED_REDIRECT_URIS}, ChatGPT's callback-ID form, and plain
+ * {@link MCP_ALLOWED_REDIRECT_URIS}, ChatGPT's callback-ID form, Gemini's
+ * Google redirects (`oauth-redirect[-sandbox|-test].googleusercontent.com`
+ * under `/r/` or `/a/`), and plain
  * `http` loopback (`localhost` / `127.0.0.1`) on any port and path. Anything
  * with credentials or a fragment is rejected.
  *
@@ -171,6 +192,9 @@ export function isAllowedMcpRedirectUri({ redirectUri }: IsAllowedMcpRedirectUri
         return true;
     }
     if (CHATGPT_CALLBACK_ID_REDIRECT.test(redirectUri)) {
+        return true;
+    }
+    if (GEMINI_GOOGLE_REDIRECT.test(redirectUri)) {
         return true;
     }
 
@@ -250,7 +274,7 @@ export const mcpRegistrationRedirectGuard: BetterAuthPlugin = {
                         throw new APIError('BAD_REQUEST', {
                             error: 'invalid_redirect_uri',
                             error_description:
-                                'redirect_uris must be on the Hospeda MCP allowlist (Claude, ChatGPT or loopback)'
+                                'redirect_uris must be on the Hospeda MCP allowlist (Claude, ChatGPT, Gemini or loopback)'
                         });
                     }
                 })
