@@ -38,7 +38,6 @@ import { WHATSAPP_COPY } from '../../../src/whatsapp/copy';
 import { testDb } from '../../e2e/setup/test-database';
 import { actorHeaders } from '../listing-publication/publication-routes.helpers';
 import {
-    buttonBody,
     configureEnv,
     findActiveLink,
     findInbound,
@@ -50,12 +49,10 @@ import {
     seedOwner,
     seedPremiumCatalog,
     setAssistantEnabled,
-    signBody,
-    statusBody,
-    textBody,
     WEBHOOK_PATH,
     waitForInboundStatus
 } from './whatsapp-flow.fixtures';
+import { buttonBody, signBody, statusBody, textBody } from './whatsapp-flow.payloads';
 
 /** The script the stub model replays; each test sets its own. */
 const agent = vi.hoisted(() => ({ script: [] as readonly StubAgentStep[] }));
