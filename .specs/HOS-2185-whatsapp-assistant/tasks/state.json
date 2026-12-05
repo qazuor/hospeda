@@ -892,70 +892,70 @@
             "id": "T-025",
             "title": "Process new rows fire-and-forget after the webhook responds",
             "description": "Spec §6.3 step 4, AC-4 (200 before the model is called).\n\nFiles:\n- apps/api/src/routes/webhooks/whatsapp.ts: after building the 200 response, schedule `processInbound` for each newly inserted id without awaiting (e.g. `queueMicrotask`/`setImmediate` wrapper in apps/api/src/whatsapp/processing/schedule-processing.ts); errors logged via `@repo/logger`, never thrown into the response.\n\nTests (AAA):\n- apps/api/test/routes/webhooks/whatsapp-async.test.ts: response resolves before a deliberately slow processor finishes (assert ordering with a deferred promise); processor rejection is logged and the response is still 200; duplicate wamid schedules nothing.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-023", "T-024"],
             "blocks": ["T-057"],
             "subtasks": [
                 {
                     "title": "Scheduler helper",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Wire into route",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Ordering tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "webhook", "async"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T19:04:00Z",
+                "completed": "2026-12-05T19:04:00Z"
             }
         },
         {
             "id": "T-026",
             "title": "Add the whatsapp-inbound-recovery cron",
             "description": "Spec §6.3 recovery cron, AC-4, R-6. Root CLAUDE.md: jobs are named after their job; manifest is authoritative.\n\nFiles:\n- apps/api/src/cron/jobs/whatsapp-inbound-recovery.job.ts (new): every minute; `findRecoverable` (pending, or processing with expired lease) with attempt cap (e.g. 5); runs `processInbound` per row; rows at the cap → `markFailed` + one `apology` message if the 24 h window is still open (no apology twice). No-op when the flag is off.\n- apps/api/src/cron/schedules.manifest.ts: entry (`* * * * *`, category, description).\n- apps/api/src/cron/registry.ts (and jobs/index.ts): register.\n\nTests (AAA):\n- apps/api/test/cron/whatsapp-inbound-recovery.job.test.ts: pending row (simulated crash) gets processed (AC-4); expired lease reclaimed; at cap → failed + exactly one apology; window closed → failed, no send; flag off → nothing.\n- apps/api/test/cron/schedules-manifest.test.ts stays green (sync check).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-024"],
             "blocks": ["T-057"],
             "subtasks": [
                 {
                     "title": "Recovery job",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Manifest + registry",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Job tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "cron", "durability"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T19:04:00Z",
+                "completed": "2026-12-05T19:04:00Z"
             }
         },
         {
@@ -1491,7 +1491,7 @@
         {
             "id": "T-041",
             "title": "Grant the key and monthly limit to Premium plans (seed dual-write)",
-            "description": "Spec §7 ('key on Premium of the three verticals'), AC-14. Precedent: `PRODUCTION_PLAN_AI_ASSISTANT_ACCESS_GRANTS` in packages/seed/src/catalog/next-version-entitlements.ts (line ~188) + packages/seed/src/data-migrations/0193-hos-2184-ai-assistant-access-grant.ts (bounded additive-grant lane, extras 041; idempotent; `contentOnly`).\n\nFiles:\n- packages/seed/src/catalog/next-version-entitlements.ts: `PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS` (Premium plan slugs of accommodation, venue, experience; entitlement + `max_whatsapp_interactions_per_month` value).\n- `pnpm db:seed:make hos-2185-whatsapp-assistant-grant` → packages/seed/src/data-migrations/NNNN-hos-2185-whatsapp-assistant-grant.ts granting to EVERY version of those plans (reaches pinned subscribers). Confirm the additive-grant lane accepts `plan_version_limit` rows (check `scripts/check-catalog-additive-grant.ts`); if not, document the alternative.\n- Seed dual-write: if any baseline fixture writes these plan versions, update it too (CI `scripts/check-seed-dual-write.sh` is fail-closed); 0193 needed no baseline because no baseline writes those rows.\n\nOWNER DECISIONS NEEDED (do not decide): (a) the Premium value of `max_whatsapp_interactions_per_month` (spec gives none; keep a clearly named catalog constant, not a price); (b) pilot cohort: spec §6.1 says the pilot is 'a handful of Premium customers', but granting the key to every Premium version + one global flag opens it to ALL Premium customers. Options: allowlist, courtesy grant per pilot customer (courtesy_grant table) with the Premium grant shipped later, or accept all Premium.\n\nTests (AAA):\n- packages/seed/test/data-migrations/NNNN-hos-2185-whatsapp-assistant-grant.test.ts: grants every listed version; idempotent second run; Básico/Pro untouched.",
+            "description": "Spec §7 ('key on Premium of the three verticals'), AC-14. Precedent: `PRODUCTION_PLAN_AI_ASSISTANT_ACCESS_GRANTS` in packages/seed/src/catalog/next-version-entitlements.ts (line ~188) + packages/seed/src/data-migrations/0193-hos-2184-ai-assistant-access-grant.ts (bounded additive-grant lane, extras 041; idempotent; `contentOnly`).\n\nFiles:\n- packages/seed/src/catalog/next-version-entitlements.ts: `PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS` (Premium plan slugs of accommodation, venue, experience; entitlement + `max_whatsapp_interactions_per_month` value).\n- `pnpm db:seed:make hos-2185-whatsapp-assistant-grant` → packages/seed/src/data-migrations/NNNN-hos-2185-whatsapp-assistant-grant.ts granting to EVERY version of those plans (reaches pinned subscribers). Confirm the additive-grant lane accepts `plan_version_limit` rows (check `scripts/check-catalog-additive-grant.ts`); if not, document the alternative.\n- Seed dual-write: if any baseline fixture writes these plan versions, update it too (CI `scripts/check-seed-dual-write.sh` is fail-closed); 0193 needed no baseline because no baseline writes those rows.\n\nOWNER DECISIONS NEEDED (do not decide): (a) the Premium value of `max_whatsapp_interactions_per_month` (spec gives none; keep a clearly named catalog constant, not a price); (b) pilot cohort: spec §6.1 says the pilot is 'a handful of Premium customers', but granting the key to every Premium version + one global flag opens it to ALL Premium customers. Options: allowlist, courtesy grant per pilot customer (courtesy_grant table) with the Premium grant shipped later, or accept all Premium.\n\nTests (AAA):\n- packages/seed/test/data-migrations/NNNN-hos-2185-whatsapp-assistant-grant.test.ts: grants every listed version; idempotent second run; Básico/Pro untouched.\n\nOWNER DECISION (2026-12-05): Premium monthly limit = 300 interactions/month (value lives in the DB catalog, adjustable later without code).",
             "status": "pending",
             "complexity": 3,
             "blockedBy": ["T-040"],

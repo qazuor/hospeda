@@ -236,12 +236,12 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-015, T-021
   - Blocks: T-025, T-026, T-029
 
-- [ ] **T-025** (complexity: 2) - Process new rows fire-and-forget after the webhook responds
+- [x] **T-025** (complexity: 2) - Process new rows fire-and-forget after the webhook responds
   - Spec §6.3 step 4, AC-4 (200 before the model is called).  Files: - apps/api/src/routes/webhooks/what...
   - Blocked by: T-023, T-024
   - Blocks: T-057
 
-- [ ] **T-026** (complexity: 3) - Add the whatsapp-inbound-recovery cron
+- [x] **T-026** (complexity: 3) - Add the whatsapp-inbound-recovery cron
   - Spec §6.3 recovery cron, AC-4, R-6. Root CLAUDE.md: jobs are named after their job; manifest is auth...
   - Blocked by: T-024
   - Blocks: T-057
