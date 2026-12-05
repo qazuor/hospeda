@@ -258,7 +258,8 @@ describe.skipIf(!isServiceTestDbAvailable())(
                     amount: 100000,
                     reason: 'ADDON_ORPHAN',
                     status: 'EXECUTED',
-                    executedVia: 'PROVIDER'
+                    executedVia: 'PROVIDER',
+                    executedAt: new Date()
                 });
                 const partialResult = await applyS21({
                     tx,

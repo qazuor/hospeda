@@ -25,6 +25,9 @@ import {
 } from './billing-test-kit';
 import { CAPTURED_AT, expectContractValid, fact, fakeReadPort } from './translator-test-kit';
 
+/** The execution instant the refund row stores; deliberately not the capture instant (D-14). */
+const EXECUTED_AT = new Date('2027-02-14T16:20:05.250Z');
+
 const REFUND_ID = 'f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b';
 const MARK_ID = 'e2d3c4b5-a6f7-4a8b-9c0d-1e2f3a4b5c6d';
 const ADDON_PAYMENT_ID = '9fd6e7f8-091a-4b2c-8d3e-4f5a6b7c8d9e';
@@ -99,7 +102,8 @@ function executedRefund(payment: {
             payment_id: payment.paymentId ?? null,
             manual_payment_id: payment.manualPaymentId ?? null,
             amount: payment.amount,
-            status: 'EXECUTED'
+            status: 'EXECUTED',
+            executed_at: '2027-02-14T16:20:05.250+00:00'
         }
     });
 }
@@ -191,7 +195,7 @@ describe('translateRefundFact: payment without a covered period', () => {
                 kind: 'refund',
                 amountMinor: 100000,
                 partial: true,
-                executedAt: CAPTURED_AT.toISOString(),
+                executedAt: EXECUTED_AT.toISOString(),
                 currency: 'ARS'
             }
         });
@@ -218,7 +222,7 @@ describe('translateRefundFact: payment without a covered period', () => {
                 kind: 'refund',
                 amountMinor: 250000,
                 partial: false,
-                executedAt: CAPTURED_AT.toISOString(),
+                executedAt: EXECUTED_AT.toISOString(),
                 currency: 'ARS'
             }
         });
@@ -245,7 +249,7 @@ describe('translateRefundFact: payment without a covered period', () => {
                 kind: 'refund',
                 amountMinor: 90000,
                 partial: false,
-                executedAt: CAPTURED_AT.toISOString(),
+                executedAt: EXECUTED_AT.toISOString(),
                 currency: 'ARS'
             }
         });

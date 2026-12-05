@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+    IntegrationFactUndecidedError,
     translateReconciliationMarkFact,
     translateReconciliationMarkPaymentFact,
     translateRefundFact
@@ -60,6 +61,10 @@ const WORLD: FakeBillingWorld = {
     markPayments: { [MARK_ID]: [{ paymentId: PAYMENT_ID, manualPaymentId: null }] }
 };
 
+/** The execution instant the refund row stores; deliberately not the capture instant (D-14). */
+const EXECUTED_AT = new Date('2027-02-14T16:20:05.250Z');
+
+/** A refund fact side; an `EXECUTED` one carries its `executed_at`, as the CHECK requires. */
 function refundRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         id: REFUND_ID,
@@ -67,6 +72,7 @@ function refundRow(overrides: Record<string, unknown> = {}): Record<string, unkn
         manual_payment_id: null,
         amount: 200000,
         status: 'PENDING',
+        executed_at: overrides.status === 'EXECUTED' ? '2027-02-14T16:20:05.250+00:00' : null,
         ...overrides
     };
 }
@@ -116,7 +122,7 @@ describe('translateRefundFact', () => {
                 kind: 'refund',
                 amountMinor: 200000,
                 partial: false,
-                executedAt: CAPTURED_AT.toISOString(),
+                executedAt: EXECUTED_AT.toISOString(),
                 currency: 'ARS'
             }
         });
@@ -158,6 +164,24 @@ describe('translateRefundFact', () => {
             manualPaymentId: MANUAL_PAYMENT_ID,
             partial: false
         });
+    });
+
+    it('an EXECUTED refund without executed_at fails the fact instead of dating it with the capture instant', async () => {
+        // Arrange: the CHECK makes this impossible in the database; the translator still refuses.
+        const attempt = translateRefundFact({
+            fact: fact({
+                tableName: 'refund',
+                rowId: REFUND_ID,
+                op: 'UPDATE',
+                old: refundRow(),
+                next: refundRow({ status: 'EXECUTED', executed_at: null })
+            }),
+            read: fakeReadPort({ billing: WORLD })
+        });
+
+        // Assert
+        await expect(attempt).rejects.toBeInstanceOf(IntegrationFactUndecidedError);
+        await expect(attempt).rejects.toMatchObject({ code: 'REFUND_WITHOUT_EXECUTION_INSTANT' });
     });
 
     it.each([

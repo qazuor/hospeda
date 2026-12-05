@@ -176,6 +176,8 @@ async function writeExecuted(
         externalRef: input.reference,
         settledBy: input.actor.id,
         amount: input.amount,
+        // HOS-2780 D-14: the execution instant, on the INSERT born EXECUTED and on the request it closes.
+        executedAt: now,
         updatedAt: now
     } as const;
     if (closing) {

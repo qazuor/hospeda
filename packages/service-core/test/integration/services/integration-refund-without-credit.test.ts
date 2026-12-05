@@ -54,8 +54,8 @@ async function insertExecutedRefund(input: {
     readonly amount: number;
 }): Promise<string> {
     const result = await input.tx.execute<{ id: string }>(
-        sql`INSERT INTO refund (payment_id, amount, reason, status, executed_via)
-            VALUES (${input.paymentId}, ${input.amount}, 'test', 'EXECUTED', 'PROVIDER')
+        sql`INSERT INTO refund (payment_id, amount, reason, status, executed_via, executed_at)
+            VALUES (${input.paymentId}, ${input.amount}, 'test', 'EXECUTED', 'PROVIDER', now())
             RETURNING id`
     );
     return String(result.rows[0]?.id);

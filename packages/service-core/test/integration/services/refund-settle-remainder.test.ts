@@ -47,8 +47,11 @@ describe('HOS-2406 the manual remainder closes a partially accepted refund', () 
                 confirmedBy: arranged.confirmer.id,
                 amount: 6000,
                 reason: 'REVOCATION',
-                version: (before?.version ?? 0) + 1
+                version: (before?.version ?? 0) + 1,
+                // HOS-2780 D-14: the remainder settlement records the execution instant.
+                executedAt: arranged.credited.fixture.clock.now()
             });
+            expect(before?.executedAt).toBeNull();
             expect(await paymentRow(arranged.credited.payment.id)).toMatchObject({
                 status: 'PARTIALLY_REFUNDED',
                 refundedAmount: 6000

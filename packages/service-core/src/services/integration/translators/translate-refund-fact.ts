@@ -1,7 +1,8 @@
+import { IntegrationFactUndecidedError } from '../integration-relay.errors';
 import type { IntegrationTranslator } from '../integration-translator.types';
 import { readRefundedPayment } from './billing-credit';
 import type { FactRow } from './fact-values';
-import { factString } from './fact-values';
+import { factDate, factString } from './fact-values';
 import type { IntegrationPaymentRef } from './integration-billing-read-port';
 import type { IntegrationReadPort } from './integration-read-port';
 
@@ -34,8 +35,10 @@ function factInteger(input: { readonly row: FactRow; readonly column: string }):
  *     requeueable): see `readRefundedPayment`.
  * - `amountMinor` = the refund's amount; `partial` = it is below the payment's amount
  *   (a manual payment's amount is its period's billing option amount).
- * - `executedAt` = the capture instant: the refund row stores no execution time, and
- *   the fact is captured by the very write that executed it.
+ * - `executedAt` = the row's `executed_at`, written by the same statement that moved
+ *   it to `EXECUTED` (D-14), so the backfill rebuilds the same value from the row. An
+ *   executed fact without it is refused (`REFUND_WITHOUT_EXECUTION_INSTANT`), never
+ *   dated with the capture instant.
  */
 export const translateRefundFact: IntegrationTranslator<IntegrationReadPort> = async ({
     fact,
@@ -55,6 +58,13 @@ export const translateRefundFact: IntegrationTranslator<IntegrationReadPort> = a
     }
 
     const refundId = fact.rowId;
+    const executedAt = factDate({ row: fact.new, column: 'executed_at' });
+    if (!executedAt) {
+        throw new IntegrationFactUndecidedError({
+            code: 'REFUND_WITHOUT_EXECUTION_INSTANT',
+            detail: `refund ${refundId}`
+        });
+    }
     const refunded = await readRefundedPayment({ read, payment, asOfFactId: fact.id });
     return [
         {
@@ -73,7 +83,7 @@ export const translateRefundFact: IntegrationTranslator<IntegrationReadPort> = a
                 kind: 'refund',
                 amountMinor,
                 partial: amountMinor < refunded.amountMinor,
-                executedAt: fact.capturedAt.toISOString(),
+                executedAt: executedAt.toISOString(),
                 currency: 'ARS'
             }
         }

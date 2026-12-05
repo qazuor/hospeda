@@ -47,6 +47,9 @@ export interface IntegrationCapturedTable {
  *   a later one read live (spec 7.4, R-6). It also copies `succeeded_at` as a key:
  *   S18 writes it with `succeeded_by_id`, and it is the succession `plan_changed`
  *   `effectiveAt` (D-14), reproducible from the row by the backfill.
+ * - `refund` copies `executed_at` as a key: the write that moves a refund to
+ *   `EXECUTED` sets it in the same statement, and it is `payment.refunded.executedAt`
+ *   (D-14), reproducible from the row by the backfill.
  * - `reconciliation_mark` watches `chargeback_outcome` (D-6, migration 0264) and
  *   copies `lifted_at` as a key: the lift writes both in one UPDATE, and
  *   `payment.chargeback_reversed.reversedAt` is that `lifted_at`.
@@ -146,7 +149,7 @@ export const INTEGRATION_CAPTURED_TABLES = {
         watched: ['released_at']
     },
     refund: {
-        keys: ['id', 'payment_id', 'manual_payment_id', 'amount'],
+        keys: ['id', 'payment_id', 'manual_payment_id', 'amount', 'executed_at'],
         watched: ['status']
     },
     reconciliation_mark: {
