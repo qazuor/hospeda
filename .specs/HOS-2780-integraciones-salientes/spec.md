@@ -526,7 +526,7 @@ reversed it in our favour" from "handled, the chargeback stands".
 - `lift-reconciliation-mark.service.ts` and
   `lift-reconciliation-mark-by-admin.service.ts` take `chargebackOutcome`,
   required for `CONTRACARGO` and rejected for any other reason (typed
-  `ServiceError`, 400 from the route).
+  `ServiceError`, 422 from the route).
 - The admin lift dialog shows a required choice for `CONTRACARGO` marks:
   "Contracargo firme" / "Revertido a favor de Hospeda".
 - Events:
