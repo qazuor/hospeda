@@ -3,6 +3,8 @@
  *
  * Prunes the transient WhatsApp assistant tables:
  * - inbound and outbound messages older than 30 days;
+ * - the assistant's conversation history (`ai_messages` of the WhatsApp channel,
+ *   then the `ai_conversations` of its feature left empty) older than 30 days;
  * - link codes used or expired more than 1 day ago;
  * - pending actions resolved or expired more than 1 day ago.
  *
@@ -31,7 +33,7 @@ const DAY_MS = 86_400_000;
 export const whatsappMessageRetentionJob: CronJobDefinition = {
     name: 'whatsapp-message-retention',
     description:
-        'Delete WhatsApp messages older than 30 days and spent link codes and pending actions older than 1 day (HOS-2185)',
+        'Delete WhatsApp messages and assistant history older than 30 days and spent link codes and pending actions older than 1 day (HOS-2185)',
     schedule: '35 4 * * *',
     enabled: true,
     timeoutMs: 120_000,
@@ -53,7 +55,7 @@ export const whatsappMessageRetentionJob: CronJobDefinition = {
                 logger.info('WhatsApp message retention dry run', { dryRun, ...cutoffs });
                 return {
                     success: true,
-                    message: `Dry run - would delete WhatsApp messages older than ${MESSAGE_RETENTION_DAYS} days and spent link codes and pending actions older than ${TRANSIENT_STATE_RETENTION_DAYS} day`,
+                    message: `Dry run - would delete WhatsApp messages and assistant history older than ${MESSAGE_RETENTION_DAYS} days and spent link codes and pending actions older than ${TRANSIENT_STATE_RETENTION_DAYS} day`,
                     processed: 0,
                     errors: 0,
                     durationMs: Date.now() - startedAt.getTime(),
@@ -67,8 +69,12 @@ export const whatsappMessageRetentionJob: CronJobDefinition = {
                 whatsappInboundMessageModel,
                 whatsappOutboundMessageModel,
                 whatsappLinkCodeModel,
-                whatsappPendingActionModel
+                whatsappPendingActionModel,
+                whatsappAssistantHistoryModel
             } = await import('@repo/db');
+            const { WHATSAPP_HISTORY_FEATURE, WHATSAPP_HISTORY_CHANNEL } = await import(
+                '../../whatsapp/agent/history-store.js'
+            );
 
             const inboundDeleted = await whatsappInboundMessageModel.deleteOlderThan({
                 cutoff: messageCutoff
@@ -76,6 +82,18 @@ export const whatsappMessageRetentionJob: CronJobDefinition = {
             const outboundDeleted = await whatsappOutboundMessageModel.deleteOlderThan({
                 cutoff: messageCutoff
             });
+            // History: the messages first, then the conversations they left empty.
+            const historyMessagesDeleted =
+                await whatsappAssistantHistoryModel.deleteMessagesOlderThan({
+                    cutoff: messageCutoff,
+                    feature: WHATSAPP_HISTORY_FEATURE,
+                    channel: WHATSAPP_HISTORY_CHANNEL
+                });
+            const historyConversationsDeleted =
+                await whatsappAssistantHistoryModel.deleteEmptyConversations({
+                    cutoff: messageCutoff,
+                    feature: WHATSAPP_HISTORY_FEATURE
+                });
             const linkCodesDeleted = await whatsappLinkCodeModel.deleteStale({
                 cutoff: stateCutoff
             });
@@ -83,12 +101,19 @@ export const whatsappMessageRetentionJob: CronJobDefinition = {
                 cutoff: stateCutoff
             });
             const total =
-                inboundDeleted + outboundDeleted + linkCodesDeleted + pendingActionsDeleted;
+                inboundDeleted +
+                outboundDeleted +
+                historyMessagesDeleted +
+                historyConversationsDeleted +
+                linkCodesDeleted +
+                pendingActionsDeleted;
             const details = {
                 dryRun,
                 ...cutoffs,
                 inboundDeleted,
                 outboundDeleted,
+                historyMessagesDeleted,
+                historyConversationsDeleted,
                 linkCodesDeleted,
                 pendingActionsDeleted
             };
@@ -97,7 +122,7 @@ export const whatsappMessageRetentionJob: CronJobDefinition = {
 
             return {
                 success: true,
-                message: `Deleted ${total} WhatsApp rows (${inboundDeleted} inbound, ${outboundDeleted} outbound, ${linkCodesDeleted} link codes, ${pendingActionsDeleted} pending actions)`,
+                message: `Deleted ${total} WhatsApp rows (${inboundDeleted} inbound, ${outboundDeleted} outbound, ${historyMessagesDeleted} history messages, ${historyConversationsDeleted} history conversations, ${linkCodesDeleted} link codes, ${pendingActionsDeleted} pending actions)`,
                 processed: total,
                 errors: 0,
                 durationMs: Date.now() - startedAt.getTime(),

@@ -283,7 +283,12 @@ messages of one user can both send the same notice; this is accepted.
   preview could show what is being undone (`REFUSED_WRITE_TOOLS`).
 - **Writes never run from a model step.** The handler runs only after the owner's tap.
 - **Link codes** are hashed at rest, single use, short lived and attempt-capped.
-- **Retention.** Messages are deleted after 30 days; links are kept until revoked.
+- **Retention.** Messages are deleted after 30 days, and so is the conversation history:
+  the `whatsapp_assistant` `ai_messages` of the WhatsApp channel, then the
+  `ai_conversations` that were left empty (listing chat is never touched). Links are
+  kept until revoked. All of it is done by `whatsapp-message-retention`, in batches;
+  a dry run deletes nothing. A user who comes back after 30 days of silence simply
+  gets a fresh conversation.
 - **Logs** never carry message bodies or phone numbers.
 
 ## Meta setup

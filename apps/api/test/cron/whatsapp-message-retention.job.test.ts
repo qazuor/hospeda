@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
     outbound: vi.fn(),
     codes: vi.fn(),
     actions: vi.fn(),
+    historyMessages: vi.fn(),
+    historyConversations: vi.fn(),
     linkMethod: vi.fn()
 }));
 
@@ -25,6 +27,10 @@ vi.mock('@repo/db', async (importOriginal) => ({
     whatsappOutboundMessageModel: { deleteOlderThan: mocks.outbound },
     whatsappLinkCodeModel: { deleteStale: mocks.codes },
     whatsappPendingActionModel: { deleteStale: mocks.actions },
+    whatsappAssistantHistoryModel: {
+        deleteMessagesOlderThan: mocks.historyMessages,
+        deleteEmptyConversations: mocks.historyConversations
+    },
     whatsappLinkModel: { revoke: mocks.linkMethod, createActive: mocks.linkMethod }
 }));
 
@@ -53,6 +59,8 @@ describe('whatsappMessageRetentionJob', () => {
         mocks.outbound.mockResolvedValue(0);
         mocks.codes.mockResolvedValue(0);
         mocks.actions.mockResolvedValue(0);
+        mocks.historyMessages.mockResolvedValue(0);
+        mocks.historyConversations.mockResolvedValue(0);
     });
 
     it('is in the manifest and the registry with the same schedule, in a file named after it', () => {
@@ -89,12 +97,34 @@ describe('whatsappMessageRetentionJob', () => {
         expect(mocks.actions).toHaveBeenCalledWith({ cutoff: stateCutoff });
     });
 
+    it('prunes the conversation history with the same 30-day cutoff, scoped to the assistant', async () => {
+        // Act
+        await whatsappMessageRetentionJob.handler(makeContext());
+
+        // Assert: messages first, then the conversations they left empty
+        const messageCutoff = new Date(STARTED_AT.getTime() - 30 * DAY);
+        expect(mocks.historyMessages).toHaveBeenCalledWith({
+            cutoff: messageCutoff,
+            feature: 'whatsapp_assistant',
+            channel: 'whatsapp'
+        });
+        expect(mocks.historyConversations).toHaveBeenCalledWith({
+            cutoff: messageCutoff,
+            feature: 'whatsapp_assistant'
+        });
+        const [messagesOrder] = mocks.historyMessages.mock.invocationCallOrder;
+        const [conversationsOrder] = mocks.historyConversations.mock.invocationCallOrder;
+        expect(messagesOrder).toBeLessThan(conversationsOrder as number);
+    });
+
     it('never touches the link table and reports the counts', async () => {
         // Arrange
         mocks.inbound.mockResolvedValue(5);
         mocks.outbound.mockResolvedValue(4);
         mocks.codes.mockResolvedValue(3);
         mocks.actions.mockResolvedValue(2);
+        mocks.historyMessages.mockResolvedValue(7);
+        mocks.historyConversations.mockResolvedValue(1);
 
         // Act
         const result = await whatsappMessageRetentionJob.handler(makeContext());
@@ -102,14 +132,16 @@ describe('whatsappMessageRetentionJob', () => {
         // Assert
         expect(mocks.linkMethod).not.toHaveBeenCalled();
         expect(result.success).toBe(true);
-        expect(result.processed).toBe(14);
+        expect(result.processed).toBe(22);
         expect(result.errors).toBe(0);
         expect(result.details).toMatchObject({
             dryRun: false,
             inboundDeleted: 5,
             outboundDeleted: 4,
             linkCodesDeleted: 3,
-            pendingActionsDeleted: 2
+            pendingActionsDeleted: 2,
+            historyMessagesDeleted: 7,
+            historyConversationsDeleted: 1
         });
     });
 
@@ -122,6 +154,8 @@ describe('whatsappMessageRetentionJob', () => {
         expect(mocks.outbound).not.toHaveBeenCalled();
         expect(mocks.codes).not.toHaveBeenCalled();
         expect(mocks.actions).not.toHaveBeenCalled();
+        expect(mocks.historyMessages).not.toHaveBeenCalled();
+        expect(mocks.historyConversations).not.toHaveBeenCalled();
         expect(result.success).toBe(true);
         expect(result.processed).toBe(0);
         expect(result.message).toContain('Dry run');
@@ -129,6 +163,18 @@ describe('whatsappMessageRetentionJob', () => {
             dryRun: true,
             messageCutoff: new Date(STARTED_AT.getTime() - 30 * DAY).toISOString()
         });
+    });
+
+    it('reports a failure instead of throwing when the history delete fails', async () => {
+        // Arrange
+        mocks.historyMessages.mockRejectedValue(new Error('history down'));
+
+        // Act
+        const result = await whatsappMessageRetentionJob.handler(makeContext());
+
+        // Assert
+        expect(result.success).toBe(false);
+        expect(result.message).toContain('history down');
     });
 
     it('reports a failure instead of throwing', async () => {

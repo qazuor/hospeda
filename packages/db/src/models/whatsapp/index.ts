@@ -1,3 +1,4 @@
+export * from './whatsapp-assistant-history.model.ts';
 export * from './whatsapp-inbound-message.model.ts';
 export * from './whatsapp-link.model.ts';
 export * from './whatsapp-link-code.model.ts';
