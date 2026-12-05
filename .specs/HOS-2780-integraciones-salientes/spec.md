@@ -42,8 +42,9 @@ The external contract (envelope, headers, signature, feed, catalog, the 12
 event types and their `data`) is the owner's document **"Spec 113 — Contrato
 de integración Hospeda → CRM (v1)"**, reproduced in `docs/contract-v1.md` of
 this folder. This spec does not restate it; it says how Hospeda fulfils it.
-The wire contract is unchanged except one additive event type (D-6) and one
-additive `direction` value of `subscription.plan_changed` (D-11).
+The wire contract is unchanged except one additive event type (D-6), one
+additive `direction` value of `subscription.plan_changed` (D-11), and four
+nullable payment fields for payments without a covered period (D-12).
 Internally, `seq` is assigned after commit, not at insert (7.2).
 
 ## 2. Owner decisions
@@ -59,6 +60,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-7 | 2026-12-05 | `payment.released` keeps reason `reimputed` in the schema, documented as unused in v1: manual reimputation never releases a credited period today (section 6.3). The contract does not change. |
 | D-8 | 2026-12-05 | No coupling with HOS-2686. `integration_client` with `scopes` is the auth HOS-2686 can reuse (e.g. a future `email-templates:read` scope) if it picks "Hospeda as source"; no template scope is added now (YAGNI). |
 | D-11 | 2026-12-05 | `subscription.plan_changed.data.direction` becomes `'upgrade' \| 'downgrade' \| 'cycle_change'` (additive, `version` stays 1). `cycle_change` = same plan (`from.planId === to.planId`), different cycle (`cycleMonths`), decided by the translator before `changeDirection`. When the plan changes, `direction` stays the verticals' `changeDirection` verdict (section 7.4, contract addendum). |
+| D-12 | 2026-12-05 | A refund or `CONTRACARGO` chargeback of a payment that never had a covered period is **emitted**, not left failed: `payment.refunded` (both kinds) and `payment.chargeback_reversed` carry `creditId`, `subscriptionId`, `chainId` and `sequence` = `null` only when the thing they name does not exist (`subscriptionId` is kept whenever a subscription exists). `subject.userId` is always set. The CRM already accepts null for the four fields (CRM PR #415). Sections 7.4 and 7.13, contract addendum. |
 | D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
 | D-10 | 2026-12-05 | Each table's capture trigger is attached in the PR that ships its translator; PR 1 attaches none. Raw facts never wait for a missing translator (spec 7.12). Intermediate changes between PR deploys are not captured; the PR 5 backfill builds the initial state. |
 
@@ -315,7 +317,17 @@ published, so names and entitlements need no such check.
 
 **`subject.vertical`**: from the row (`subscription.vertical`,
 `trial.vertical`, the listing table, partner = `partner`). It is never null
-for `trial.*`, `subscription.*` and `payment.*`.
+for `trial.*`, `subscription.*` and `payment.*`, with one exception (D-12): a
+`payment.refunded` / `payment.chargeback_reversed` of a one-time addon
+instance payment (`data.subscriptionId: null`) takes the instance's vertical
+by the add-on analytics rules (`readAddonFactSnapshot`: the target
+subscription's vertical for `VERTICAL_SUBSCRIPTION`, the listing's for
+`LISTING`, the product's only compatible vertical for `USER` / `GLOBAL`), and
+is `null` when none exists: a `USER` / `GLOBAL` product compatible with
+several verticals (the purchase stores none of them) or a `LISTING` instance
+whose listing can no longer be read. The envelope check
+(`checkIntegrationEventSubject`) accepts that null only for those two types
+with `data.subscriptionId: null`.
 
 **`subscription.plan_changed.direction`** (D-11): `cycle_change` when
 `from.planId === to.planId` and `from.cycleMonths !== to.cycleMonths`, decided
@@ -546,8 +558,8 @@ reversed it in our favour" from "handled, the chargeback stands".
     `reconciliation_mark_payment`.
   - `chargeback_outcome` → `REVERSED` → `payment.chargeback_reversed`:
     `{ creditId|null; markId; paymentId|null; manualPaymentId|null;
-    subscriptionId; chainId; sequence; amountMinor; reversedAt; currency:
-    'ARS' }`. `creditId` is placed first, mirroring `payment.refunded`.
+    subscriptionId|null; chainId|null; sequence|null; amountMinor;
+    reversedAt; currency: 'ARS' }` (nullable fields: D-12). `creditId` is placed first, mirroring `payment.refunded`.
   - `UPHELD` emits nothing; the chargeback already counted.
 - **`creditId` resolution** (agreed with the CRM, 2026-12-05), for
   `payment.refunded` (`kind: 'refund'` and `'chargeback'`) and
@@ -555,10 +567,32 @@ reversed it in our favour" from "handled, the chargeback stands".
   - `creditId` = the `covered_period.id` whose `payment_id` /
     `manual_payment_id` is the refunded or charged-back payment, whether the
     period is open or released.
-  - It is `null` only when that payment never had a covered period: an
-    add-on one-time instance payment, a duplicate charge flagged
-    `COBRO_DUPLICADO`, or a `LAPIDA`.
   - `sequence` is that credit's `sequence` (7.5).
+- **Payments without a covered period** (D-12). They are emitted, and each of
+  `creditId`, `subscriptionId`, `chainId`, `sequence` is `null` only when the
+  thing it names does not exist (`readRefundedPayment` in
+  `translators/billing-credit.ts`):
+
+  | The payment | `creditId`, `sequence` | `subscriptionId`, `chainId` | `subject` |
+  |---|---|---|---|
+  | credited a covered period | set | set | the subscription's |
+  | uncredited, of a `PRINCIPAL` / `COMPLEMENTO` (a duplicate charge flagged `COBRO_DUPLICADO`; an uncredited manual payment) | `null` | set | the subscription's |
+  | of a one-time addon instance (`payment.addon_instance_id`; also a `CONTRACARGO` mark on the instance, HOS-2391) | `null` | `null` | the instance owner; vertical per 7.4 |
+  | of a `LAPIDA` | not emitted | not emitted | none exists |
+
+  - A `LAPIDA` is the receipt tombstone of an unknown authorization's charge
+    (`insertReceiptTombstone`): it has no user and no vertical, so no event
+    can name a subject (`subject.userId` is required). Its refund or
+    chargeback fact stays failed as `PAYMENT_WITHOUT_OWNER`, requeueable,
+    until the owner decides (open question, section 12).
+  - The amount of an uncredited manual payment is the billing option of its
+    own `period_start` (AC-10).
+  - The chargeback's payment is the one hung on the mark
+    (`reconciliation_mark_payment`). The one-time addon path
+    (`markAddonPaymentChargeback`, HOS-2391) hangs none: the payment id
+    travels only in the `reconciliation.mark_opened` event written in the
+    INSERT's transaction, so the read port takes it from there. A mark with
+    neither fails as `CHARGEBACK_WITHOUT_PAYMENT`.
 - **Contract change.** `payment.chargeback_reversed` is a new event type
   (additive, version 1). It must be added to the owner's contract document
   first. `docs/contract-v1.md` carries it as a proposed addendum until then.
@@ -816,7 +850,11 @@ Hand-off
 
 ## 12. Open questions (owner)
 
-All resolved; see section 2.
+Resolved ones are in section 2. Open:
+
+- **OQ-9** A refund or chargeback of a `LAPIDA` payment has no owner (7.13,
+  D-12): emit nothing, or something else? Until decided its fact stays
+  failed and requeueable (`PAYMENT_WITHOUT_OWNER`).
 
 - **OQ-1** Decided: D-5.
 - **OQ-2** Decided: D-1.

@@ -160,3 +160,14 @@ type PlanRef = {
     - Si cambia el plan, `direction` sigue siendo el veredicto de verticales (`changeDirection`), con o sin cambio de ciclo: `upgrade` o `downgrade`.
     - Mismo plan y mismo ciclo con otra versión (una migración `PRICE_INCREASE` aplicada por S38) no es `cycle_change`: lleva el veredicto de `changeDirection`.
     - Un consumidor que solo conocía `upgrade`/`downgrade` debe tratar un valor desconocido de `direction` como «cambio sin dirección de plan», no como error.
+
+### Cambio aditivo en los eventos 11 y 13: pagos sin período cubierto (decisión del propietario, 2026-12-05)
+
+11 y 13. **`payment.refunded`** (ambos `kind`) y **`payment.chargeback_reversed`**: `creditId`, `subscriptionId`, `chainId` y `sequence` aceptan `null`. Aditivo, `version` 1; el CRM ya acepta `null` en los cuatro (PR #415 del CRM).
+    `payment.refunded`: `{ creditId|null; paymentId|null; manualPaymentId|null; refundId|null; subscriptionId|null; chainId|null; sequence|null; kind: 'refund'|'chargeback'; amountMinor; partial: boolean; executedAt; currency: 'ARS' }`
+    `payment.chargeback_reversed`: `{ creditId|null; markId; paymentId|null; manualPaymentId|null; subscriptionId|null; chainId|null; sequence|null; amountMinor; reversedAt; currency: 'ARS' }`
+    - Antes, un reembolso o contracargo de un pago que nunca tuvo período cubierto no se emitía. Ahora se emite, y cada uno de los cuatro campos es `null` solo cuando lo que nombra no existe:
+      - Pago de una suscripción que nunca acreditó período (un cobro duplicado marcado `COBRO_DUPLICADO`, un pago manual sin crédito): `creditId` y `sequence` en `null`; `subscriptionId` y `chainId` presentes.
+      - Pago único de una instancia de add-on (también un contracargo sobre la instancia): los cuatro en `null`. `subject.userId` es el dueño de la instancia.
+    - `subject.userId` siempre viene. `subject.vertical` viene siempre salvo en un caso: pago único de una instancia de add-on (`subscriptionId: null`) cuyo producto es compatible con varias verticales y la compra no guardó ninguna, o cuya ficha ya no se puede leer. Ahí `subject.vertical` es `null`. Para el resto de `payment.*` la regla «siempre traen `subject.vertical` no nulo» sigue igual.
+    - Una `LAPIDA` (cobro de una autorización desconocida) no tiene usuario: su reembolso o contracargo no se emite por ahora (pregunta abierta del propietario).
