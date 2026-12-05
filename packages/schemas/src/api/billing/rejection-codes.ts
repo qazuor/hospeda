@@ -154,7 +154,11 @@ export const LIFT_RECONCILIATION_MARK_REJECTIONS = [
     'MARK_VERSION_CONFLICT',
     'MARK_HAS_UNRESOLVED_PAYMENTS',
     'MARK_PAYMENT_NOT_HUNG',
-    'MARK_CLOSES_ONLY_BY_REFUND'
+    'MARK_CLOSES_ONLY_BY_REFUND',
+    /** A `CONTRACARGO` mark was lifted without saying how the chargeback ended (HOS-2780 D-6). */
+    'CHARGEBACK_OUTCOME_REQUIRED',
+    /** A chargeback outcome was sent for a mark whose reason is not `CONTRACARGO` (HOS-2780 D-6). */
+    'CHARGEBACK_OUTCOME_NOT_ALLOWED'
 ] as const;
 
 /** A typed rejection of the admin S15 action (lifting a reconciliation mark). */

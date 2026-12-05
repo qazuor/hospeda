@@ -108,7 +108,7 @@ export async function retireDiesAloneCase(
     await db.delete(emailOutbox).where(eq(emailOutbox.recipientUserId, ids.userId));
     await db
         .update(subscriptions)
-        .set({ succeededById: null })
+        .set({ succeededById: null, succeededAt: null })
         .where(eq(subscriptions.id, ids.predecessorId));
     await db
         .delete(providerLinks)

@@ -15,6 +15,7 @@ import { billingDeadlineVersions } from './billing-deadline-version.dbschema.ts'
 import { quotedList } from './quoted-list.ts';
 import {
     ADDON_INSTANCE_MARK_REASONS,
+    CHARGEBACK_OUTCOMES,
     RECONCILIATION_MARK_REASONS
 } from './reconciliation-mark-reasons.ts';
 import { subscriptions } from './subscription.dbschema.ts';
@@ -43,7 +44,9 @@ export const reconciliationMarks = pgTable(
             () => billingDeadlineVersions.version
         ),
         /** Instant this open mark escalated; null means it has not escalated. */
-        escalatedAt: timestamp('escalated_at', { withTimezone: true })
+        escalatedAt: timestamp('escalated_at', { withTimezone: true }),
+        /** How a lifted `CONTRACARGO` mark ended (HOS-2780 D-6); null for every other reason and while open. */
+        chargebackOutcome: varchar('chargeback_outcome', { length: 16 })
     },
     (t) => ({
         reasonCheck: check(
@@ -69,6 +72,19 @@ export const reconciliationMarks = pgTable(
             sql`(${t.liftedAt} IS NULL) = (${t.liftedBy} IS NULL)`
         ),
         versionPositive: check('ck_reconciliation_mark_version_positive', sql`${t.version} >= 1`),
+        /** The outcome is one of the closed values (HOS-2780 D-6). */
+        chargebackOutcomeValue: check(
+            'ck_reconciliation_mark_chargeback_outcome_value',
+            sql`${t.chargebackOutcome} IS NULL OR ${t.chargebackOutcome} IN (${quotedList(CHARGEBACK_OUTCOMES)})`
+        ),
+        /**
+         * Only a `CONTRACARGO` mark carries an outcome, and a lifted one always does (HOS-2780 D-6).
+         * Every lift path checks this before writing, so the CHECK is a backstop, never the gate.
+         */
+        chargebackOutcomeReason: check(
+            'ck_reconciliation_mark_chargeback_outcome_reason',
+            sql`(${t.chargebackOutcome} IS NULL OR ${t.reason} = 'CONTRACARGO') AND (${t.reason} <> 'CONTRACARGO' OR ${t.liftedAt} IS NULL OR ${t.chargebackOutcome} IS NOT NULL)`
+        ),
         openSubscriptionReason: uniqueIndex('uq_reconciliation_mark_open_subscription_reason')
             .on(t.subscriptionId, t.reason)
             .where(sql`${t.liftedAt} IS NULL`),

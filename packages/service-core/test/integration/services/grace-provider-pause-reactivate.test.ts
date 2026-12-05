@@ -17,6 +17,7 @@ import { recordChargeFact } from '../../../src/services/billing/payment/record-c
 import { billingPeriodEnd } from '../../../src/services/billing/subscription/billing-period-end.js';
 import { reactivateSuspendedOnCreditedPayment } from '../../../src/services/billing/subscription/reactivate-suspended.service.js';
 import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 import { providerPauseFixture } from './support/provider-pause-fixtures.js';
 
 afterAll(closeServiceTestPool);
@@ -41,7 +42,7 @@ afterEach(async () => {
             .where(eq(successionRetainedPayments.subscriptionId, own.subscriptionId));
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: own.userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: own.userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, own.subscriptionId),

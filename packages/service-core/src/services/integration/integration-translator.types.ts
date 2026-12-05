@@ -42,13 +42,17 @@ export type IntegrationEventDraft = {
 export interface IntegrationTranslateInput<TRead> {
     readonly fact: IntegrationFact;
     /**
-     * The facts after this one in the same batch, in `(txid, id)` order (transaction
-     * start order, not commit order). A translator that reads mutable state (a
-     * billing option amount) uses a later fact's `old` value instead of the live row
-     * (spec 7.4, R-6); see the PR 3 note on `translateIntegrationFacts`.
+     * The narrow read port of the translators (plan catalog, chain lookup, ...).
+     *
+     * There is no batch look-ahead input. A translator that needs a mutable value
+     * (a billing option amount, an addon price) as of its fact asks the read port
+     * with the fact's id, and the port reads the first later fact of that row from
+     * the whole `integration_fact` table, not from the batch: the batch is in
+     * `(txid, id)` order (transaction start, not commit) and holds only the facts
+     * below the xmin, so a change visible in the live row can be missing from it.
+     * The ordering argument is on `readCapturedOldAfter`
+     * (`translators/integration-billing-read-port.ts`).
      */
-    readonly laterFacts: readonly IntegrationFact[];
-    /** The narrow read port of the translators (plan catalog, chain lookup, ...). */
     readonly read: TRead;
 }
 

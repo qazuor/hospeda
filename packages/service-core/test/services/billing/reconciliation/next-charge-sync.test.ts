@@ -56,6 +56,7 @@ function subscription(overrides: Partial<SelectSubscription> = {}): SelectSubscr
         renewalNoticeChargeAt: null,
         succeedsId: null,
         succeededById: null,
+        succeededAt: null,
         createdAt: now,
         updatedAt: now,
         lastSweptAt: null,

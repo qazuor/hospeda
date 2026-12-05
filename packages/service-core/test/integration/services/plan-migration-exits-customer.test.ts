@@ -110,7 +110,7 @@ afterEach(async () => {
             .where(eq(emailOutbox.recipientUserId, successor.userId));
         await getServiceTestDb()
             .update(subscriptions)
-            .set({ succeededById: null })
+            .set({ succeededById: null, succeededAt: null })
             .where(eq(subscriptions.id, successor.predecessorId));
         await getServiceTestDb()
             .delete(providerLinks)

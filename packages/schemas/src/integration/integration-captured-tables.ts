@@ -41,8 +41,25 @@ export interface IntegrationCapturedTable {
  * - `addon_product` also watches `version_id` and `price`: admin action 20
  *   publishes an addon version by re-pointing both on the existing row
  *   (`addon-version-publication.service.ts`), with no INSERT and no `retired_at`.
- * - `reconciliation_mark` watches nothing yet: its `chargeback_outcome` column
- *   (D-6) is added by PR 3 of HOS-2780, which adds it to `watched` here and in SQL.
+ * - `subscription` copies `cancellation_reason` and `service_ends_at` as keys:
+ *   `subscription.status_changed` carries both, and they are written in the same
+ *   UPDATE as the status, so the fact holds their value at that change instead of
+ *   a later one read live (spec 7.4, R-6). It also copies `succeeded_at` as a key:
+ *   S18 writes it with `succeeded_by_id`, and it is the succession `plan_changed`
+ *   `effectiveAt` (D-14), reproducible from the row by the backfill. And `created_at`:
+ *   it is `subscription.created`'s `occurredAt`, so the backfill rebuilds the same
+ *   instant from the row instead of the capture instant.
+ * - `refund` copies `executed_at` as a key: the write that moves a refund to
+ *   `EXECUTED` sets it in the same statement, and it is `payment.refunded.executedAt`
+ *   (D-14), reproducible from the row by the backfill.
+ * - `reconciliation_mark` watches `chargeback_outcome` (D-6, migration 0264) and
+ *   copies `lifted_at` as a key: the lift writes both in one UPDATE, and
+ *   `payment.chargeback_reversed.reversedAt` is that `lifted_at`.
+ * - `reconciliation_mark_payment` is captured on INSERT only (nothing watched): each
+ *   payment hung on a `CONTRACARGO` mark is one charged-back payment, and an open
+ *   mark ACCUMULATES a second chargeback by hanging one more row and inserting no
+ *   mark (`openReconciliationMark`). `hung_at` is the instant that chargeback was
+ *   recorded, so it is copied as a key.
  */
 export const INTEGRATION_CAPTURED_TABLES = {
     users: {
@@ -109,7 +126,18 @@ export const INTEGRATION_CAPTURED_TABLES = {
         watched: ['status', 'ends_at']
     },
     subscription: {
-        keys: ['id', 'user_id', 'vertical', 'class', 'payment_method', 'succeeds_id'],
+        keys: [
+            'id',
+            'user_id',
+            'vertical',
+            'class',
+            'payment_method',
+            'succeeds_id',
+            'cancellation_reason',
+            'service_ends_at',
+            'succeeded_at',
+            'created_at'
+        ],
         watched: ['status', 'plan_version_id', 'billing_option_id', 'succeeded_by_id']
     },
     covered_period: {
@@ -124,13 +152,15 @@ export const INTEGRATION_CAPTURED_TABLES = {
         watched: ['released_at']
     },
     refund: {
-        keys: ['id', 'payment_id', 'manual_payment_id', 'amount'],
+        keys: ['id', 'payment_id', 'manual_payment_id', 'amount', 'executed_at'],
         watched: ['status']
     },
     reconciliation_mark: {
-        keys: ['id', 'subscription_id', 'addon_instance_id', 'reason', 'placed_at'],
-        // TODO(HOS-2780 PR 3): add 'chargeback_outcome' here and in extras/061.
-        // Empty on purpose until that column exists (AC-4 asserts it).
+        keys: ['id', 'subscription_id', 'addon_instance_id', 'reason', 'placed_at', 'lifted_at'],
+        watched: ['chargeback_outcome']
+    },
+    reconciliation_mark_payment: {
+        keys: ['id', 'mark_id', 'payment_id', 'manual_payment_id', 'hung_at'],
         watched: []
     },
     billing_option: {
@@ -162,8 +192,11 @@ export const INTEGRATION_CAPTURED_TABLE_NAMES = Object.keys(
  * translator; changes made before that are not captured, and the PR 5 backfill
  * builds the initial state.
  *
- * PR 2 activates the non-billing tables (users, listings, partners, trials and the
- * three catalog tables); PR 3 adds the billing ones. The `active` flags of
+ * PR 2 activated the non-billing tables (users, listings, partners, trials and the
+ * three catalog tables); PR 3 adds the billing ones (subscriptions, covered periods,
+ * refunds, reconciliation marks and the payments hung on them), so every target
+ * table is captured. Its order
+ * follows the extras' spec list. The `active` flags of
  * `packages/db/src/migrations/extras/061-hos2780-integration-capture.trigger.sql`
  * must match it (AC-4), and a service-core test fails if it drifts from the
  * production translator registry.
@@ -175,6 +208,11 @@ export const INTEGRATION_ACTIVE_CAPTURE_TABLES: readonly IntegrationCapturedTabl
     'experiences',
     'partners',
     'trial',
+    'subscription',
+    'covered_period',
+    'refund',
+    'reconciliation_mark',
+    'reconciliation_mark_payment',
     'billing_option',
     'plan_version',
     'addon_product'

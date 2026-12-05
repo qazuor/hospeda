@@ -51,6 +51,15 @@ export const INTEGRATION_EVENT_TYPES_WITH_VERTICAL: readonly IntegrationEventTyp
             type.startsWith('payment.')
     );
 
+/**
+ * The payment event types that may carry `subject.vertical: null`, and only when their
+ * `data.subscriptionId` is null (addendum, owner decision 2026-12-05): a one-time
+ * addon instance payment whose product fits several verticals stores none of them, so
+ * no vertical exists to send. Every other event of these types keeps the rule above.
+ */
+export const INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_WITHOUT_SUBSCRIPTION: readonly IntegrationEventType[] =
+    ['payment.refunded', 'payment.chargeback_reversed'];
+
 /** Event types whose envelope `subject.vertical` is always null (user events). */
 export const INTEGRATION_EVENT_TYPES_WITHOUT_VERTICAL: readonly IntegrationEventType[] = [
     'user.created',

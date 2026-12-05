@@ -75,8 +75,8 @@ function externalRefund(input: {
     readonly channel: string;
     readonly reference: string;
 }): SQL {
-    return sql`INSERT INTO refund (payment_id, amount, reason, status, executed_via, settled_by, external_channel, external_ref)
-        VALUES (${input.paymentId}, 100, 'OUT_OF_FLOW_REFUND', 'EXECUTED', 'EXTERNAL', ${input.userId}, ${input.channel}, ${input.reference})`;
+    return sql`INSERT INTO refund (payment_id, amount, reason, status, executed_via, executed_at, settled_by, external_channel, external_ref)
+        VALUES (${input.paymentId}, 100, 'OUT_OF_FLOW_REFUND', 'EXECUTED', 'EXTERNAL', now(), ${input.userId}, ${input.channel}, ${input.reference})`;
 }
 
 describe('TEST:B5:6 refund external settlement schema', () => {
@@ -145,8 +145,8 @@ describe('TEST:B5:6 refund external settlement schema', () => {
             );
             const onProvider = await rejection(
                 tx,
-                sql`INSERT INTO refund (payment_id, amount, reason, status, executed_via, external_channel)
-                    VALUES (${paymentId}, 100, 'REVOCATION', 'EXECUTED', 'PROVIDER', 'PROVIDER_PANEL')`
+                sql`INSERT INTO refund (payment_id, amount, reason, status, executed_via, executed_at, external_channel)
+                    VALUES (${paymentId}, 100, 'REVOCATION', 'EXECUTED', 'PROVIDER', now(), 'PROVIDER_PANEL')`
             );
 
             // Assert

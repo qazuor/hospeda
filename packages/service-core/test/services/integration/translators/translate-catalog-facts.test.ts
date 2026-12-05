@@ -40,7 +40,7 @@ describe('translateBillingOptionFact', () => {
         const read = fakeReadPort({ planVersionVerticals: { [VERSION_ID]: 'venue' } });
 
         // Act
-        const drafts = await translateBillingOptionFact({ fact: input, laterFacts: [], read });
+        const drafts = await translateBillingOptionFact({ fact: input, read });
 
         // Assert
         expect(drafts).toHaveLength(1);
@@ -99,7 +99,6 @@ describe('translatePlanVersionFact', () => {
         // Act
         const drafts = await translatePlanVersionFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort()
         });
 
@@ -119,9 +118,7 @@ describe('translatePlanVersionFact', () => {
         ['current without sellable', 'UPDATE', version, { ...version, current: true }]
     ] as const)('%s → nothing', async (_label, op, old, next) => {
         const input = fact({ tableName: 'plan_version', rowId: VERSION_ID, op, old, next });
-        expect(
-            await translatePlanVersionFact({ fact: input, laterFacts: [], read: fakeReadPort() })
-        ).toEqual([]);
+        expect(await translatePlanVersionFact({ fact: input, read: fakeReadPort() })).toEqual([]);
     });
 });
 
@@ -153,7 +150,6 @@ describe('translateAddonProductFact', () => {
         // Act
         const drafts = await translateAddonProductFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort()
         });
 
@@ -173,8 +169,6 @@ describe('translateAddonProductFact', () => {
         ['a change of a retired product', 'UPDATE', retired, { ...retired, price: 1 }]
     ] as const)('%s → nothing', async (_label, op, old, next) => {
         const input = fact({ tableName: 'addon_product', rowId: ADDON_PRODUCT_ID, op, old, next });
-        expect(
-            await translateAddonProductFact({ fact: input, laterFacts: [], read: fakeReadPort() })
-        ).toEqual([]);
+        expect(await translateAddonProductFact({ fact: input, read: fakeReadPort() })).toEqual([]);
     });
 });

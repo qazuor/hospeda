@@ -30,6 +30,7 @@ import {
     purchaseNow,
     retirePurchaseFixtures
 } from './support/addon-purchase-fixtures';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 import { activationPagePayments, heldPagePayments } from './support/one-time-page-fixtures';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice';
 
@@ -114,7 +115,7 @@ async function priceIs(productId: string, price: number) {
 async function liftMarksOf(instanceId: string, liftedBy: string) {
     await getServiceTestDb()
         .update(reconciliationMarks)
-        .set({ liftedAt: new Date(), liftedBy })
+        .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy }))
         .where(
             and(
                 eq(reconciliationMarks.addonInstanceId, instanceId),

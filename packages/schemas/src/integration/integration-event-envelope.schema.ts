@@ -6,6 +6,7 @@ import {
 } from './integration-common.schema.js';
 import { INTEGRATION_EVENT_DATA_SCHEMAS } from './integration-event-data-schemas.js';
 import {
+    INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_WITHOUT_SUBSCRIPTION,
     INTEGRATION_EVENT_TYPES_WITH_VERTICAL,
     INTEGRATION_EVENT_TYPES_WITHOUT_USER,
     INTEGRATION_EVENT_TYPES_WITHOUT_VERTICAL,
@@ -53,22 +54,34 @@ export const IntegrationEventEnvelopeSchema = z
 /** An integration event envelope with an unvalidated `data`. */
 export type IntegrationEventEnvelope = z.infer<typeof IntegrationEventEnvelopeSchema>;
 
+/** Whether `data` names no subscription (`subscriptionId: null`). */
+function hasNoSubscription(data: Readonly<Record<string, unknown>> | undefined): boolean {
+    return data !== undefined && data.subscriptionId === null;
+}
+
 /**
  * Checks the subject rules of contract v1 for one type: `trial.*`, `subscription.*`
- * and `payment.*` always carry a vertical; user events never do; `catalog.changed`
+ * and `payment.*` always carry a vertical, except a `payment.refunded` /
+ * `payment.chargeback_reversed` with no subscription (a one-time addon instance
+ * payment) whose vertical cannot be derived; user events never do; `catalog.changed`
  * has no user.
  *
- * @param input - The event type and its subject.
+ * @param input - The event type, its subject and, to apply that exception, its `data`.
  * @returns The list of rule violations, empty when the subject is valid.
  */
 export function checkIntegrationEventSubject(input: {
     readonly type: IntegrationEventType;
     readonly subject: IntegrationEventSubject;
+    readonly data?: Readonly<Record<string, unknown>>;
 }): readonly string[] {
     const issues: string[] = [];
+    const verticalMayBeNull =
+        INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_WITHOUT_SUBSCRIPTION.includes(input.type) &&
+        hasNoSubscription(input.data);
     if (
         INTEGRATION_EVENT_TYPES_WITH_VERTICAL.includes(input.type) &&
-        input.subject.vertical === null
+        input.subject.vertical === null &&
+        !verticalMayBeNull
     ) {
         issues.push(`subject.vertical must not be null for ${input.type}`);
     }
@@ -101,7 +114,8 @@ export function checkIntegrationEventSubject(input: {
 export const IntegrationEventSchema = IntegrationEventEnvelopeSchema.superRefine((event, ctx) => {
     for (const message of checkIntegrationEventSubject({
         type: event.type,
-        subject: event.subject
+        subject: event.subject,
+        data: event.data
     })) {
         ctx.addIssue({ code: 'custom', path: ['subject'], message });
     }

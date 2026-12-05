@@ -72,7 +72,8 @@ export async function seedPrincipal(
             status: input.status,
             class: 'PRINCIPAL',
             succeedsId: input.succeedsId ?? null,
-            succeededById: input.succeededById ?? null
+            succeededById: input.succeededById ?? null,
+            succeededAt: input.succeededById ? new Date() : null
         })
         .returning({ id: subscriptions.id });
     if (!row) throw new Error('orphan fixture principal missing');

@@ -156,8 +156,8 @@ function shouldStop(input: { readonly signal?: AbortSignal; readonly deadlineAt?
  * 2. reads up to `batchSize` readable facts of the registered tables, ordered by
  *    `(txid, id)`. Facts of any other table are never read (by D-10 none should
  *    exist; a leftover would wait, never be deleted untranslated);
- * 3. for each fact, inside its own savepoint: translates it (with the later facts
- *    of the batch and a read port bound to the savepoint), checks the drafts, and
+ * 3. for each fact, inside its own savepoint: translates it (with a read port bound
+ *    to the savepoint), checks the drafts, and
  *    writes them (`seq = nextval`, still under the lock). Any error there, from the
  *    translator, the storability check or the database (a CHECK, 22P05, ...), rolls
  *    back only that savepoint: the fact is kept, marked `failed_at` /
@@ -166,10 +166,10 @@ function shouldStop(input: { readonly signal?: AbortSignal; readonly deadlineAt?
  * 4. stops picking facts once `signal` aborts or `deadlineAt` passes;
  * 5. deletes the facts it translated, and commits.
  *
- * PR 3 note: the billing-price look-ahead (R-6) must scan the WHOLE batch for the
- * row it reads, not only `laterFacts`. Facts are in `(txid, id)` order, not commit
- * order, so the change that moved the live price may sit before the current fact.
- * Today the translator only receives `laterFacts`; PR 3 must widen that input.
+ * Prices as of a fact (spec 7.4, R-6) are NOT read from the batch: a translator asks
+ * its read port with the fact's id, which reads the first later fact of the priced
+ * row from the whole fact table (see `readCapturedOldAfter` in
+ * `translators/integration-billing-read-port.ts` for the ordering argument).
  *
  * @param input - The registry, the read port factory, and optional batch size,
  *   transaction, clock, signal and deadline.
@@ -214,7 +214,7 @@ export async function translateIntegrationFacts<TRead>(
         let inserted = 0;
         let skipped = 0;
         let stoppedEarly = false;
-        for (const [index, fact] of facts.entries()) {
+        for (const fact of facts) {
             if (shouldStop(input)) {
                 stoppedEarly = true;
                 break;
@@ -225,7 +225,6 @@ export async function translateIntegrationFacts<TRead>(
                 const outcome = await tx.transaction(async (savepoint) => {
                     const produced = await translate({
                         fact,
-                        laterFacts: facts.slice(index + 1),
                         read: input.buildRead({ tx: savepoint })
                     });
                     const written = await writeIntegrationEventRows({

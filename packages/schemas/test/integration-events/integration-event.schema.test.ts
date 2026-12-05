@@ -8,10 +8,12 @@ import {
     INTEGRATION_CAPTURED_TABLES,
     INTEGRATION_EVENT_DATA_SCHEMAS,
     INTEGRATION_EVENT_TYPES,
+    INTEGRATION_PLAN_CHANGE_DIRECTIONS,
     IntegrationEventSchema,
     type IntegrationEventType,
     IntegrationPlanRefSchema,
-    PaymentChargebackReversedDataSchema
+    PaymentChargebackReversedDataSchema,
+    SubscriptionPlanChangedDataSchema
 } from '../../src/index.js';
 
 const ID = '6f1c2b9e-1111-4222-8333-444455556666';
@@ -301,6 +303,96 @@ describe('PaymentChargebackReversedDataSchema', () => {
     });
 });
 
+describe('payments without a covered period (addendum, owner decision 2026-12-05)', () => {
+    const NO_CREDIT = { creditId: null, subscriptionId: null, chainId: null, sequence: null };
+
+    it.each([
+        'payment.refunded',
+        'payment.chargeback_reversed'
+    ] as const)('%s accepts creditId, subscriptionId, chainId and sequence all null', (type) => {
+        const result = IntegrationEventSchema.safeParse(
+            envelope(type, { data: { ...VALID_DATA[type], ...NO_CREDIT } })
+        );
+        expect(result.error?.issues ?? []).toEqual([]);
+    });
+
+    it.each([
+        'payment.refunded',
+        'payment.chargeback_reversed'
+    ] as const)('%s still requires the four keys and a positive sequence', (type) => {
+        const { sequence: _omitted, ...withoutSequence } = VALID_DATA[type];
+        expect(
+            IntegrationEventSchema.safeParse(envelope(type, { data: withoutSequence })).success
+        ).toBe(false);
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope(type, { data: { ...VALID_DATA[type], sequence: 0 } })
+            ).success
+        ).toBe(false);
+    });
+
+    it.each([
+        'payment.refunded',
+        'payment.chargeback_reversed'
+    ] as const)('%s allows a null vertical only when it names no subscription', (type) => {
+        // Arrange
+        const subject = { userId: ID, vertical: null };
+
+        // Act
+        const withoutSubscription = IntegrationEventSchema.safeParse(
+            envelope(type, { subject, data: { ...VALID_DATA[type], ...NO_CREDIT } })
+        );
+        const withSubscription = IntegrationEventSchema.safeParse(envelope(type, { subject }));
+
+        // Assert
+        expect(withoutSubscription.error?.issues ?? []).toEqual([]);
+        expect(withSubscription.success).toBe(false);
+    });
+
+    it('keeps a null vertical invalid for payment.credited and payment.released', () => {
+        for (const type of ['payment.credited', 'payment.released'] as const) {
+            const result = IntegrationEventSchema.safeParse(
+                envelope(type, {
+                    subject: { userId: ID, vertical: null },
+                    data: { ...VALID_DATA[type], subscriptionId: null }
+                })
+            );
+            expect(result.success, type).toBe(false);
+        }
+    });
+
+    it('never allows a null user on a payment without subscription', () => {
+        const result = IntegrationEventSchema.safeParse(
+            envelope('payment.refunded', {
+                subject: { userId: null, vertical: null },
+                data: { ...VALID_DATA['payment.refunded'], ...NO_CREDIT }
+            })
+        );
+        expect(result.success).toBe(false);
+    });
+});
+
+describe('SubscriptionPlanChangedDataSchema', () => {
+    const data = VALID_DATA['subscription.plan_changed'];
+
+    it('accepts upgrade, downgrade, cycle_change and plan_migration (v1 addendum) and nothing else', () => {
+        expect(INTEGRATION_PLAN_CHANGE_DIRECTIONS).toEqual([
+            'upgrade',
+            'downgrade',
+            'cycle_change',
+            'plan_migration'
+        ]);
+        for (const direction of INTEGRATION_PLAN_CHANGE_DIRECTIONS) {
+            expect(
+                SubscriptionPlanChangedDataSchema.safeParse({ ...data, direction }).success
+            ).toBe(true);
+        }
+        expect(
+            SubscriptionPlanChangedDataSchema.safeParse({ ...data, direction: 'lateral' }).success
+        ).toBe(false);
+    });
+});
+
 describe('IntegrationPlanRefSchema', () => {
     it('keeps billingCycle open for future cycles and requires cycleMonths', () => {
         expect(
@@ -312,7 +404,7 @@ describe('IntegrationPlanRefSchema', () => {
 });
 
 describe('INTEGRATION_CAPTURED_TABLES', () => {
-    it('lists the 13 captured tables of spec section 7.3', () => {
+    it('lists the 14 captured tables of spec section 7.3', () => {
         expect([...INTEGRATION_CAPTURED_TABLE_NAMES].sort()).toEqual(
             [
                 'accommodations',
@@ -323,6 +415,7 @@ describe('INTEGRATION_CAPTURED_TABLES', () => {
                 'partners',
                 'plan_version',
                 'reconciliation_mark',
+                'reconciliation_mark_payment',
                 'refund',
                 'subscription',
                 'trial',
