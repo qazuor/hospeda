@@ -515,9 +515,20 @@ reversed it in our favour" from "handled, the chargeback stands".
     `refundId: null`, `executedAt` = `placed_at`. The payment comes from
     `reconciliation_mark_payment`.
   - `chargeback_outcome` → `REVERSED` → `payment.chargeback_reversed`:
-    `{ markId; paymentId|null; manualPaymentId|null; subscriptionId;
-    chainId; sequence; amountMinor; reversedAt; currency: 'ARS' }`.
+    `{ creditId|null; markId; paymentId|null; manualPaymentId|null;
+    subscriptionId; chainId; sequence; amountMinor; reversedAt; currency:
+    'ARS' }`. `creditId` is placed first, mirroring `payment.refunded`.
   - `UPHELD` emits nothing; the chargeback already counted.
+- **`creditId` resolution** (agreed with the CRM, 2026-12-05), for
+  `payment.refunded` (`kind: 'refund'` and `'chargeback'`) and
+  `payment.chargeback_reversed`:
+  - `creditId` = the `covered_period.id` whose `payment_id` /
+    `manual_payment_id` is the refunded or charged-back payment, whether the
+    period is open or released.
+  - It is `null` only when that payment never had a covered period: an
+    add-on one-time instance payment, a duplicate charge flagged
+    `COBRO_DUPLICADO`, or a `LAPIDA`.
+  - `sequence` is that credit's `sequence` (7.5).
 - **Contract change.** `payment.chargeback_reversed` is a new event type
   (additive, version 1). It must be added to the owner's contract document
   first. `docs/contract-v1.md` carries it as a proposed addendum until then.
