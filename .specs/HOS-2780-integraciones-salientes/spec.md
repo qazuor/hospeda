@@ -58,6 +58,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-7 | 2026-12-05 | `payment.released` keeps reason `reimputed` in the schema, documented as unused in v1: manual reimputation never releases a credited period today (section 6.3). The contract does not change. |
 | D-8 | 2026-12-05 | No coupling with HOS-2686. `integration_client` with `scopes` is the auth HOS-2686 can reuse (e.g. a future `email-templates:read` scope) if it picks "Hospeda as source"; no template scope is added now (YAGNI). |
 | D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
+| D-10 | 2026-12-05 | Each table's capture trigger is attached in the PR that ships its translator; PR 1 attaches none. Raw facts never wait for a missing translator (spec 7.12). Intermediate changes between PR deploys are not captured; the PR 5 backfill builds the initial state. |
 
 ## 3. Problem
 
@@ -233,8 +234,11 @@ untranslated fact and warns past 10 minutes.
 
 ### 7.3 Capture: one generic trigger (D-2)
 
-One plpgsql function, `integration_capture()`, attached `AFTER INSERT OR
-UPDATE` to each captured table. It contains **no business logic**:
+One plpgsql function, `integration_capture()`, attached to each **active**
+captured table as two triggers: `AFTER INSERT`, and `AFTER UPDATE` with a
+generated `WHEN (OLD.a IS DISTINCT FROM NEW.a OR ...)` over the watched columns
+(only for tables that watch something), so plpgsql is not even invoked for an
+UPDATE that changes no watched column. It contains **no business logic**:
 
 - Trigger arguments name the columns to watch for that table.
 - On UPDATE it returns early when none of the watched columns changed
@@ -248,7 +252,12 @@ UPDATE` to each captured table. It contains **no business logic**:
   migrations and seeds that rewrite history in bulk may set it; the backfill
   covers what they skip.
 
-Captured tables and watched columns:
+Captured tables and watched columns. This is the **target** list
+(`INTEGRATION_CAPTURED_TABLES`). Per D-10 a table is attached only in the PR
+that ships its translator (`INTEGRATION_ACTIVE_CAPTURE_TABLES`, equal to the
+translator registry's tables): none in PR 1; users, listings, partners, trials,
+the catalog tables in PR 2; the billing tables in PR 3. Changes made before a
+table is attached are not captured; the PR 5 backfill builds the initial state.
 
 | Table | Watched | Becomes |
 |---|---|---|
@@ -264,12 +273,16 @@ Captured tables and watched columns:
 | `plan_version` | `sellable`, `current` | `catalog.changed` (`plan_published` / `plan_retired`) |
 | `addon_product` | INSERT; `retired_at` | `catalog.changed` (`addon_published` / `addon_retired`) |
 
-The trigger attachments live in one extras file
-(`packages/db/src/migrations/extras/0NN-integration-capture.sql`,
-idempotent, `RAISE EXCEPTION` on a missing table per HOS-1794). A test reads
-`pg_trigger` and fails if any table in the TS list `INTEGRATION_CAPTURED_TABLES`
-lacks the trigger or watches different columns, so the SQL and the TS list
-cannot drift.
+The attachments live in one extras file
+(`packages/db/src/migrations/extras/061-hos2780-integration-capture.trigger.sql`,
+idempotent, `RAISE EXCEPTION` on a missing table or column per HOS-1794). Its
+spec list carries every target table with an `active` flag: every table's
+columns are validated on each apply (so PR 2/3 cannot ship a typo), only active
+ones are attached (`integration_capture_attach()`), and any other table loses
+its triggers (`integration_capture_detach()`), so a re-apply converges. Tests
+check that the SQL list equals `INTEGRATION_CAPTURED_TABLES`, that its `active`
+flags and `pg_trigger` equal `INTEGRATION_ACTIVE_CAPTURE_TABLES`, and that the
+active set equals the translator registry's tables.
 
 ### 7.4 Translation: pure TypeScript
 
@@ -766,14 +779,16 @@ Order, as separate PRs to `staging`. None carries `Closes HOS-2780` except
 the last.
 
 1. **PR 1 — Foundation:** schemas package, tables + migration, capture
-   function and trigger attachments, append-only trigger, relay translate
-   step with the ordering, static guards (AC-1..5, AC-20).
+   function and attach/detach helpers with **no table attached** (D-10),
+   append-only trigger, relay translate step with the ordering, static guards
+   (AC-1..5, AC-20). AC-1/2/5 attach their table inside the test only.
 2. **PR 2 — Translators, non-billing:** users, listings, partners, trials,
-   account closure, catalog (AC-6, 13a, 22).
+   account closure, catalog (AC-6, 13a, 22). Activates the capture of exactly
+   those tables (`INTEGRATION_ACTIVE_CAPTURE_TABLES` + extras `active` flags).
 3. **PR 3 — Translators, billing:** subscription, covered period, refund,
    chargeback, plan changes, `sequence`, plus the D-6 mark outcome (column,
-   lift service, admin field) (AC-7..12, 13b). Billing smoke: staging and
-   production sections.
+   lift service, admin field) (AC-7..12, 13b). Activates the capture of the
+   billing tables. Billing smoke: staging and production sections.
 4. **PR 4 — Delivery + feed + catalog:** clients, auth middleware, fan-out
    and delivery steps, routes, env vars (AC-13..18).
 5. **PR 5 — Admin + backfill + retention + hand-off docs** (AC-19, 21, 23,
