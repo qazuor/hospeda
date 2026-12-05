@@ -28,6 +28,7 @@ import { aiSettings, eq, SYSTEM_USER_ID } from '@repo/db';
 import { AiSettingsKeySchema, AiSettingsValueSchema } from '@repo/schemas';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
+/** Ledger identity of this migration. */
 export const meta = {
     name: '0201-hos-2185-whatsapp-assistant-ai-settings',
     group: 'required',
