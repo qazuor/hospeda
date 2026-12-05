@@ -56,15 +56,13 @@ interface Props {
 	readonly activeTab?: AccountTabId;
 	/** True when the page is the active tab's own page (not a deeper page of its section). */
 	readonly activeTabIsRoot?: boolean;
-	/**
-	 * Hides the bottom tab bar. The editor pages set it: `StickySaveBar` owns the
-	 * bottom there and the two never coexist (HOS-2756 AC-20).
-	 */
-	readonly hideTabBar?: boolean;
 }
 
-const { locale, navModel, title, description, template, tabs = [], activeTab = 'home', activeTabIsRoot = true, hideTabBar = false } = Astro.props;
-const showTabBar = !hideTabBar && tabs.length > 0;
+const { locale, navModel, title, description, template, tabs = [], activeTab = 'home', activeTabIsRoot = true } = Astro.props;
+// Every account page shows the bar, editors included (owner decision, HOS-2756
+// visual review, replacing AC-20's opt-out): it hides on a scroll down instead,
+// and `StickySaveBar` stacks above it.
+const showTabBar = tabs.length > 0;
 
 const { t } = createTranslations(locale);
 const canonicalUrl = new URL(Astro.url.pathname, getSiteUrl()).href;

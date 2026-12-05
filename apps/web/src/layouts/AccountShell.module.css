@@ -23,10 +23,12 @@
     display: none;
 }
 
-/* Reserves the height of the fixed bottom tab bar (HOS-2756) under the footer.
-   The cookie banner's own room is already added to the body by global.css. */
+/* Reserves the height of the fixed bottom tab bar (HOS-2756) under the footer,
+   plus the StickySaveBar while it is up: it stacks above the tab bar, so the end
+   of the footer must clear both (visual review). The cookie banner's own room
+   is already added to the body by global.css. */
 .tabBarSpacer {
-    block-size: calc(4rem + env(safe-area-inset-bottom, 0px));
+    block-size: calc(4rem + env(safe-area-inset-bottom, 0px) + var(--account-save-bar-offset, 0px));
 }
 
 .content {

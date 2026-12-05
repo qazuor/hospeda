@@ -120,7 +120,7 @@ const title = t('account.myContent.posts.editor.pageTitle', 'Editar publicación
 ---
 
 {post ? (
-    <AccountLayout hideTabBar locale={locale} title={`${title}: ${post.title}`} activeSection="publicaciones">
+    <AccountLayout locale={locale} title={`${title}: ${post.title}`} activeSection="publicaciones">
         <PageHeader
             title={title}
             description={post.title}
@@ -157,7 +157,7 @@ const title = t('account.myContent.posts.editor.pageTitle', 'Editar publicación
         />
     </AccountLayout>
 ) : (
-    <AccountLayout hideTabBar locale={locale} title={title} activeSection="publicaciones">
+    <AccountLayout locale={locale} title={title} activeSection="publicaciones">
         <PageHeader title={title} locale={locale} breadcrumbs={buildAccountBreadcrumbs({
             t,
             parents: [{ label: getAccountSectionLabel({ t, section: 'publicaciones' }), path: 'mi-cuenta/publicaciones' }],

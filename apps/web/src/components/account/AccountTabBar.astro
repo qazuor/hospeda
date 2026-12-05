@@ -11,6 +11,9 @@
  * inside its section: `aria-current="page"` on the tab's own page,
  * `"location"` on a deeper page of that section. Shown below 64rem only (CSS).
  *
+ * It hides while the user scrolls down and returns on a scroll up, through a
+ * small module script (`initAccountTabBarAutoHide`), never an island.
+ *
  * Session-blind: `AccountLayout` reads the session and hands in the tabs.
  */
 
@@ -68,3 +71,25 @@ const ICONS = {
 		}
 	</ul>
 </nav>
+
+<script>
+	import { initAccountTabBarAutoHide } from '@/lib/account-tab-bar/account-tab-bar-autohide';
+
+	let cleanupAutoHide: (() => void) | undefined;
+
+	/** (Re)attaches hide-on-scroll to the bar of the current page, if it has one. */
+	function setupAccountTabBar(): void {
+		cleanupAutoHide?.();
+		cleanupAutoHide = undefined;
+		const bar = document.querySelector<HTMLElement>('[data-account-tab-bar]');
+		if (!bar) return;
+		cleanupAutoHide = initAccountTabBarAutoHide({
+			bar,
+			win: window,
+			matchMedia: (query) => window.matchMedia(query),
+		}).cleanup;
+	}
+
+	document.addEventListener('astro:page-load', setupAccountTabBar);
+	setupAccountTabBar();
+</script>

@@ -1,7 +1,9 @@
 /**
  * @file account-tab-bar.test.ts
- * @description HOS-2756 AC-18, AC-20, AC-21, AC-24, AC-31: the account bottom tab
- * bar and its wiring.
+ * @description HOS-2756 AC-18, AC-21, AC-24, AC-31: the account bottom tab bar and
+ * its wiring. AC-20 (no bar on editors) was replaced by an owner decision after
+ * the visual review: the bar shows on every account page, hides on a scroll
+ * down, and the StickySaveBar stacks above it.
  *
  * `.astro` files cannot be rendered under Vitest in this repo, so these read the
  * SOURCE (the documented pattern, see `account-shell.test.ts`). A source test
@@ -87,12 +89,50 @@ describe('AccountTabBar.module.css', () => {
     it('marks the active tab by more than color', () => {
         expect(barCss).toContain('.tab[aria-current="page"]::before');
     });
+
+    it('slides out past the cookie inset while hidden, without motion when reduced', () => {
+        expect(barCss).toContain('transition: transform var(--duration-normal) ease;');
+        expect(barCss).toMatch(
+            /\.bar\[data-tab-bar-hidden\] \{\s*transform: translateY\(calc\(100% \+ var\(--bottom-safe-inset, 0px\)\)\);/
+        );
+        expect(barCss).toMatch(
+            /@media \(prefers-reduced-motion: reduce\) \{\s*\.bar \{\s*transition: none;/
+        );
+    });
+});
+
+describe('AccountTabBar hide-on-scroll wiring', () => {
+    it('attaches the autohide module from a module script, re-run on every soft navigation', () => {
+        expect(bar).toContain(
+            "import { initAccountTabBarAutoHide } from '@/lib/account-tab-bar/account-tab-bar-autohide';"
+        );
+        expect(bar).toContain("document.addEventListener('astro:page-load', setupAccountTabBar);");
+        expect(bar).toContain('cleanupAutoHide?.();');
+        // Still no island beyond the badge: the script is not hydrated React.
+        expect(bar).not.toContain('is:inline');
+    });
+
+    it('stacks the save bar on the published offset and drops it when the bar hides', () => {
+        const saveCss = read('components/account/ui/StickySaveBar.module.css');
+        expect(saveCss).toContain(
+            'inset-block-end: calc(var(--bottom-safe-inset, 0px) + var(--account-tab-bar-offset, 0px));'
+        );
+        expect(saveCss).toContain('transition: inset-block-end var(--duration-normal) ease;');
+        expect(saveCss).toMatch(
+            /@media \(prefers-reduced-motion: reduce\) \{\s*\.bar \{\s*transition: none;/
+        );
+        // Desktop keeps its sticky bar at the column bottom.
+        expect(saveCss).toMatch(
+            /@media \(min-width: 64rem\) \{\s*\.bar \{\s*position: sticky;\s*inset-inline: auto;\s*inset-block-end: 0;/
+        );
+    });
 });
 
 describe('AccountShell wiring', () => {
-    it('AC-20: renders the bar unless hideTabBar is set, and reserves room under the footer', () => {
-        expect(shell).toContain('readonly hideTabBar?: boolean;');
-        expect(shell).toContain('const showTabBar = !hideTabBar && tabs.length > 0;');
+    it('renders the bar on every page with tabs, and reserves room under the footer', () => {
+        expect(shell).not.toContain('hideTabBar');
+        expect(layout).not.toContain('hideTabBar');
+        expect(shell).toContain('const showTabBar = tabs.length > 0;');
         expect(shell).toContain(
             '{showTabBar && <AccountTabBar locale={locale} tabs={tabs} activeTab={activeTab} activeTabIsRoot={activeTabIsRoot} />}'
         );
@@ -101,6 +141,8 @@ describe('AccountShell wiring', () => {
         expect(shellCss).toMatch(
             /\.tabBarSpacer \{\s*block-size: calc\(4rem \+ env\(safe-area-inset-bottom/
         );
+        // The save bar stacks above the tab bar: the footer end clears both.
+        expect(shellCss).toContain('var(--account-save-bar-offset, 0px));');
     });
 
     it('stays session-blind: the tabs arrive from the layout', () => {
@@ -126,13 +168,14 @@ function astroFiles(dir: string): readonly string[] {
     });
 }
 
-describe('editor pages hide the bar (StickySaveBar owns the bottom)', () => {
-    it('AC-20: the shared editor shell hides it on section pages but not on the hub', () => {
+describe('editor pages show the bar too (owner decision, visual review)', () => {
+    it('the shared editor shell no longer hides it on section pages', () => {
         const editorShell = read('layouts/EditorShellLayout.astro');
-        expect(editorShell).toContain('activeSection={accountSection} hideTabBar={!isHub}');
+        expect(editorShell).toContain('activeSection={accountSection}>');
+        expect(editorShell).not.toContain('hideTabBar');
     });
 
-    it('AC-20: every page mounting a save-bar editor island passes hideTabBar to AccountLayout', () => {
+    it('no page mounting a save-bar editor island hides the bar', () => {
         const editors = [
             'PromotionForm',
             'PostEditor',
@@ -150,14 +193,17 @@ describe('editor pages hide the bar (StickySaveBar owns the bottom)', () => {
             const source = readFileSync(file, 'utf8');
             const tags = [...source.matchAll(/<AccountLayout\b[^>]*>/g)].map((match) => match[0]);
             expect(tags.length, file).toBeGreaterThan(0);
-            for (const tag of tags) expect(tag, file).toContain('hideTabBar');
+            for (const tag of tags) expect(tag, file).not.toContain('hideTabBar');
         }
     });
 
-    it('no other fixed element joins the editors: the Toast clears the bar and the safe area', () => {
+    it('the Toast clears the cookie inset, the shown tab bar or the safe area, and the save bar', () => {
         const toast = read('components/account/ui/Toast.module.css');
         expect(toast).toContain('var(--bottom-safe-inset, 0px)');
-        expect(toast).toContain('env(safe-area-inset-bottom, 0px)');
+        expect(toast).toContain(
+            'max(env(safe-area-inset-bottom, 0px), var(--account-tab-bar-offset, 0px))'
+        );
+        expect(toast).toContain('var(--account-save-bar-offset, 0px)');
     });
 });
 
