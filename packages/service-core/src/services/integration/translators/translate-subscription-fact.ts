@@ -1,5 +1,6 @@
 import type {
     IntegrationEventSubject,
+    IntegrationPlanChangeDirection,
     IntegrationPlanRef,
     SubscriptionCreatedData,
     SubscriptionStatusChangedData
@@ -96,6 +97,33 @@ async function createdDraft(input: {
     };
 }
 
+/**
+ * The `direction` of one `subscription.plan_changed` (contract v1 addendum, HOS-2780).
+ *
+ * - `cycle_change` when the subscriber stays on the same plan and only the billing
+ *   cycle changes: `from.planId === to.planId` AND `from.cycleMonths !== to.cycleMonths`
+ *   (e.g. Pro monthly → Pro annual, or back). Decided here, BEFORE `changeDirection`,
+ *   so a cycle-only change never needs that dependency. The plan version may differ:
+ *   a subscriber on an older version moving to the current version's annual option
+ *   is still a cycle change of the same plan.
+ * - Otherwise the verticals' own verdict (`changeDirection`) on the two plan versions,
+ *   the one billing routes by: `upgrade` or `downgrade`. That includes a change that
+ *   keeps both plan and cycle and only moves the plan version (a `PRICE_INCREASE`
+ *   migration applied by S38).
+ */
+async function planChangeDirectionOf(input: {
+    readonly read: IntegrationReadPort;
+    readonly from: IntegrationPlanRef;
+    readonly to: IntegrationPlanRef;
+}): Promise<IntegrationPlanChangeDirection> {
+    const { from, to } = input;
+    if (from.planId === to.planId && from.cycleMonths !== to.cycleMonths) return 'cycle_change';
+    return input.read.readChangeDirection({
+        fromPlanVersionId: from.planVersionId,
+        toPlanVersionId: to.planVersionId
+    });
+}
+
 /** One `subscription.plan_changed` (contract v1, event 8). */
 async function planChangedDraft(input: {
     readonly read: IntegrationReadPort;
@@ -109,10 +137,9 @@ async function planChangedDraft(input: {
     readonly effectiveAt: Date;
 }): Promise<IntegrationEventDraft> {
     const { read, fact } = input;
-    const direction = await read.readChangeDirection({
-        fromPlanVersionId: input.from.planVersionId,
-        toPlanVersionId: input.to.planVersionId
-    });
+    const from = await planRefOf({ read, fact, ...input.from });
+    const to = await planRefOf({ read, fact, ...input.to });
+    const direction = await planChangeDirectionOf({ read, from, to });
     return {
         type: 'subscription.plan_changed',
         occurredAt: input.effectiveAt,
@@ -123,8 +150,8 @@ async function planChangedDraft(input: {
             direction,
             fromSubscriptionId: input.fromSubscriptionId,
             toSubscriptionId: input.toSubscriptionId,
-            from: await planRefOf({ read, fact, ...input.from }),
-            to: await planRefOf({ read, fact, ...input.to }),
+            from,
+            to,
             effectiveAt: input.effectiveAt.toISOString()
         }
     };
@@ -159,9 +186,11 @@ function pairOf(
  *   - a queued change applied by S38 (`plan_version_id` / `billing_option_id` moved
  *     on the same row; downgrades, price-increase and retirement migrations) → from =
  *     to = this row, `effectiveAt` = the change's recorded `effective_at`.
- *   `direction` is the verticals' own verdict (`changeDirection`), the one billing
- *   itself routes by; the row's write path does not imply it (a cross-cycle downgrade
- *   is a succession, a price-increase migration goes through S38 as `UP`).
+ *   `direction` is `cycle_change` when the plan stays and only the cycle changes
+ *   (see `planChangeDirectionOf`); otherwise the verticals' own verdict
+ *   (`changeDirection`), the one billing itself routes by. The row's write path does
+ *   not imply it (a cross-cycle downgrade is a succession, a price-increase migration
+ *   goes through S38 as `UP`).
  */
 export const translateSubscriptionFact: IntegrationTranslator<IntegrationReadPort> = async ({
     fact,

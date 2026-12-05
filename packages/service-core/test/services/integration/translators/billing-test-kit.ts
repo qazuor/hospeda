@@ -106,6 +106,8 @@ export const OPTION_ID = '06a7b8c9-d0e1-4a2b-9c4d-5e6f708192a3';
 export const ANNUAL_OPTION_ID = '17b8c9d0-e1f2-4b3c-8d5e-6f708192a3b4';
 export const PRO_PLAN_VERSION_ID = '28c9d0e1-f2a3-4c4d-9e6f-708192a3b4c5';
 export const PRO_OPTION_ID = '39d0e1f2-a3b4-4d5e-8f70-8192a3b4c5d6';
+export const PRO_PLAN_ID = 'a0e7f809-1a2b-4c3d-9e4f-5a6b7c8d9e0f';
+export const PRO_ANNUAL_OPTION_ID = 'b1f8091a-2b3c-4d4e-8f5a-6b7c8d9e0f1a';
 export const PAYMENT_ID = '4ae1f2a3-b4c5-4e6f-9081-92a3b4c5d6e7';
 export const MANUAL_PAYMENT_ID = '5bf2a3b4-c5d6-4f70-8192-a3b4c5d6e7f8';
 export const CREDIT_ID = '6ca3b4c5-d6e7-4081-92a3-b4c5d6e7f809';
@@ -143,14 +145,23 @@ export const ANNUAL: IntegrationPlanOption = {
     amount: 2400000
 };
 
-/** The pro plan's monthly option. */
+/** The pro plan's monthly option (a plan of its own, not a version of the basic one). */
 export const PRO_MONTHLY: IntegrationPlanOption = {
     ...MONTHLY,
+    planId: PRO_PLAN_ID,
     planSlug: 'pro',
     planName: 'Pro',
     planVersionId: PRO_PLAN_VERSION_ID,
     billingOptionId: PRO_OPTION_ID,
     amount: 450000
+};
+
+/** The pro plan's annual option. */
+export const PRO_ANNUAL: IntegrationPlanOption = {
+    ...PRO_MONTHLY,
+    billingOptionId: PRO_ANNUAL_OPTION_ID,
+    cycle: 'annual',
+    amount: 4320000
 };
 
 /** `PlanRef` of {@link MONTHLY}. */
@@ -167,14 +178,33 @@ export const MONTHLY_REF = {
     currency: 'ARS'
 } as const;
 
+/** `PlanRef` of {@link ANNUAL}. */
+export const ANNUAL_REF = {
+    ...MONTHLY_REF,
+    billingCycle: 'annual',
+    cycleMonths: 12,
+    listAmountMinor: 2400000,
+    monthlyListAmountMinor: 200000
+} as const;
+
 /** `PlanRef` of {@link PRO_MONTHLY}. */
 export const PRO_MONTHLY_REF = {
     ...MONTHLY_REF,
+    planId: PRO_PLAN_ID,
     planSlug: 'pro',
     planName: 'Pro',
     planVersionId: PRO_PLAN_VERSION_ID,
     listAmountMinor: 450000,
     monthlyListAmountMinor: 450000
+} as const;
+
+/** `PlanRef` of {@link PRO_ANNUAL}. */
+export const PRO_ANNUAL_REF = {
+    ...PRO_MONTHLY_REF,
+    billingCycle: 'annual',
+    cycleMonths: 12,
+    listAmountMinor: 4320000,
+    monthlyListAmountMinor: 360000
 } as const;
 
 /** The subject of every event of {@link PRINCIPAL}. */

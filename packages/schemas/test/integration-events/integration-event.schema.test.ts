@@ -8,10 +8,12 @@ import {
     INTEGRATION_CAPTURED_TABLES,
     INTEGRATION_EVENT_DATA_SCHEMAS,
     INTEGRATION_EVENT_TYPES,
+    INTEGRATION_PLAN_CHANGE_DIRECTIONS,
     IntegrationEventSchema,
     type IntegrationEventType,
     IntegrationPlanRefSchema,
-    PaymentChargebackReversedDataSchema
+    PaymentChargebackReversedDataSchema,
+    SubscriptionPlanChangedDataSchema
 } from '../../src/index.js';
 
 const ID = '6f1c2b9e-1111-4222-8333-444455556666';
@@ -297,6 +299,26 @@ describe('PaymentChargebackReversedDataSchema', () => {
         expect(
             PaymentChargebackReversedDataSchema.safeParse({ ...data, creditId: 'not-a-uuid' })
                 .success
+        ).toBe(false);
+    });
+});
+
+describe('SubscriptionPlanChangedDataSchema', () => {
+    const data = VALID_DATA['subscription.plan_changed'];
+
+    it('accepts upgrade, downgrade and cycle_change (v1 addendum) and nothing else', () => {
+        expect(INTEGRATION_PLAN_CHANGE_DIRECTIONS).toEqual([
+            'upgrade',
+            'downgrade',
+            'cycle_change'
+        ]);
+        for (const direction of INTEGRATION_PLAN_CHANGE_DIRECTIONS) {
+            expect(
+                SubscriptionPlanChangedDataSchema.safeParse({ ...data, direction }).success
+            ).toBe(true);
+        }
+        expect(
+            SubscriptionPlanChangedDataSchema.safeParse({ ...data, direction: 'lateral' }).success
         ).toBe(false);
     });
 });

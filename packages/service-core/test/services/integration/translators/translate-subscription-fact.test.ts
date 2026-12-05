@@ -11,6 +11,9 @@ import {
 import {
     ADDON_ID,
     ADDON_INSTANCE_ID,
+    ANNUAL,
+    ANNUAL_OPTION_ID,
+    ANNUAL_REF,
     COMPLEMENT_ID,
     type FakeBillingWorld,
     MONTHLY,
@@ -18,6 +21,9 @@ import {
     OPTION_ID,
     PLAN_VERSION_ID,
     PRINCIPAL,
+    PRO_ANNUAL,
+    PRO_ANNUAL_OPTION_ID,
+    PRO_ANNUAL_REF,
     PRO_MONTHLY,
     PRO_MONTHLY_REF,
     PRO_OPTION_ID,
@@ -427,5 +433,165 @@ describe('translateSubscriptionFact — subscription.plan_changed', () => {
         ]);
         // No recorded effective_at → the capture instant.
         expect(drafts[1]?.occurredAt).toEqual(CAPTURED_AT);
+    });
+});
+
+describe('translateSubscriptionFact — subscription.plan_changed direction (cycle_change)', () => {
+    const effectiveAt = new Date('2027-03-01T03:00:00.000Z');
+    const world: FakeBillingWorld = {
+        ...WORLD,
+        options: {
+            [OPTION_ID]: MONTHLY,
+            [ANNUAL_OPTION_ID]: ANNUAL,
+            [PRO_OPTION_ID]: PRO_MONTHLY,
+            [PRO_ANNUAL_OPTION_ID]: PRO_ANNUAL
+        },
+        appliedEffectiveAt: { [SUBSCRIPTION_ID]: effectiveAt }
+    };
+
+    it.each([
+        {
+            name: 'same plan, monthly → annual → cycle_change',
+            from: { planVersionId: PLAN_VERSION_ID, billingOptionId: OPTION_ID, ref: MONTHLY_REF },
+            to: {
+                planVersionId: PLAN_VERSION_ID,
+                billingOptionId: ANNUAL_OPTION_ID,
+                ref: ANNUAL_REF
+            },
+            direction: 'cycle_change'
+        },
+        {
+            name: 'same plan, annual → monthly → cycle_change',
+            from: {
+                planVersionId: PLAN_VERSION_ID,
+                billingOptionId: ANNUAL_OPTION_ID,
+                ref: ANNUAL_REF
+            },
+            to: { planVersionId: PLAN_VERSION_ID, billingOptionId: OPTION_ID, ref: MONTHLY_REF },
+            direction: 'cycle_change'
+        },
+        {
+            name: 'plan and cycle change (basic monthly → pro annual) → the changeDirection verdict',
+            from: { planVersionId: PLAN_VERSION_ID, billingOptionId: OPTION_ID, ref: MONTHLY_REF },
+            to: {
+                planVersionId: PRO_PLAN_VERSION_ID,
+                billingOptionId: PRO_ANNUAL_OPTION_ID,
+                ref: PRO_ANNUAL_REF
+            },
+            direction: 'upgrade'
+        },
+        {
+            name: 'plan and cycle change (pro annual → basic monthly) → the changeDirection verdict',
+            from: {
+                planVersionId: PRO_PLAN_VERSION_ID,
+                billingOptionId: PRO_ANNUAL_OPTION_ID,
+                ref: PRO_ANNUAL_REF
+            },
+            to: { planVersionId: PLAN_VERSION_ID, billingOptionId: OPTION_ID, ref: MONTHLY_REF },
+            direction: 'downgrade'
+        },
+        {
+            name: 'plan change, same cycle (basic monthly → pro monthly) → the changeDirection verdict',
+            from: { planVersionId: PLAN_VERSION_ID, billingOptionId: OPTION_ID, ref: MONTHLY_REF },
+            to: {
+                planVersionId: PRO_PLAN_VERSION_ID,
+                billingOptionId: PRO_OPTION_ID,
+                ref: PRO_MONTHLY_REF
+            },
+            direction: 'upgrade'
+        },
+        {
+            name: 'plan change, same cycle (pro monthly → basic monthly) → the changeDirection verdict',
+            from: {
+                planVersionId: PRO_PLAN_VERSION_ID,
+                billingOptionId: PRO_OPTION_ID,
+                ref: PRO_MONTHLY_REF
+            },
+            to: { planVersionId: PLAN_VERSION_ID, billingOptionId: OPTION_ID, ref: MONTHLY_REF },
+            direction: 'downgrade'
+        }
+    ])('S38 anchor move: $name', async ({ from, to, direction }) => {
+        // Arrange: the fake world declares no direction for a same-version pair, so a
+        // changeDirection call on a cycle-only change would throw.
+        const old = {
+            ...ROW,
+            plan_version_id: from.planVersionId,
+            billing_option_id: from.billingOptionId
+        };
+        const next = {
+            ...ROW,
+            plan_version_id: to.planVersionId,
+            billing_option_id: to.billingOptionId
+        };
+
+        // Act
+        const { drafts } = await translate({
+            tableName: 'subscription',
+            rowId: SUBSCRIPTION_ID,
+            op: 'UPDATE',
+            old,
+            next,
+            world
+        });
+
+        // Assert
+        expect(drafts).toHaveLength(1);
+        expect(expectContractValid(drafts[0])).toEqual({
+            type: 'subscription.plan_changed',
+            occurredAt: effectiveAt,
+            subject: SUBJECT,
+            naturalKey: `subscription.plan_changed:${SUBSCRIPTION_ID}:${to.planVersionId}:2027-03-01T03:00:00.000Z`,
+            data: {
+                chainId: ROOT_ID,
+                direction,
+                fromSubscriptionId: SUBSCRIPTION_ID,
+                toSubscriptionId: SUBSCRIPTION_ID,
+                from: from.ref,
+                to: to.ref,
+                effectiveAt: '2027-03-01T03:00:00.000Z'
+            }
+        });
+    });
+
+    it('S18 closed a same-plan succession that only changes the cycle → cycle_change, no changeDirection needed', async () => {
+        // Arrange: the annual predecessor is succeeded by a monthly successor of the same
+        // plan and version; the world has no directions at all.
+        const old = { ...ROW, status: 'CANCELLED', billing_option_id: ANNUAL_OPTION_ID };
+        const successionWorld: FakeBillingWorld = {
+            ...world,
+            directions: {},
+            subscriptions: {
+                [SUBSCRIPTION_ID]: { ...PRINCIPAL, billingOptionId: ANNUAL_OPTION_ID },
+                [SUCCESSOR_ID]: { ...PRINCIPAL, id: SUCCESSOR_ID }
+            }
+        };
+
+        // Act
+        const { drafts } = await translate({
+            tableName: 'subscription',
+            rowId: SUBSCRIPTION_ID,
+            op: 'UPDATE',
+            old,
+            next: { ...old, succeeded_by_id: SUCCESSOR_ID },
+            world: successionWorld
+        });
+
+        // Assert
+        expect(drafts).toHaveLength(1);
+        expect(expectContractValid(drafts[0])).toEqual({
+            type: 'subscription.plan_changed',
+            occurredAt: CAPTURED_AT,
+            subject: SUBJECT,
+            naturalKey: `subscription.plan_changed:${SUCCESSOR_ID}:${PLAN_VERSION_ID}:${CAPTURED_AT.toISOString()}`,
+            data: {
+                chainId: ROOT_ID,
+                direction: 'cycle_change',
+                fromSubscriptionId: SUBSCRIPTION_ID,
+                toSubscriptionId: SUCCESSOR_ID,
+                from: ANNUAL_REF,
+                to: MONTHLY_REF,
+                effectiveAt: CAPTURED_AT.toISOString()
+            }
+        });
     });
 });

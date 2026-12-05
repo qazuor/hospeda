@@ -177,6 +177,7 @@ export interface IntegrationBillingDeps {
     /**
      * The verticals' `changeDirection` (`createPlanCatalogInverse`). Required to
      * translate a plan change: without it such a fact fails and waits for a requeue.
+     * A cycle-only change of the same plan (`cycle_change`) never consults it.
      */
     readonly changeDirection?: VerticalsForBilling['changeDirection'];
 }
