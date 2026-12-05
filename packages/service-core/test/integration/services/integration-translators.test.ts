@@ -17,6 +17,7 @@ import {
     asc,
     type DrizzleClient,
     eq,
+    inArray,
     integrationEvents,
     integrationFacts,
     partners,
@@ -176,6 +177,75 @@ describe('PR 2 capture set', () => {
         expect(Object.keys(production.registry).sort()).toEqual(
             [...INTEGRATION_ACTIVE_CAPTURE_TABLES].sort()
         );
+    });
+});
+
+describe('several UPDATEs of one row in one transaction', () => {
+    /** Translates every fact of the rows, stores the drafts and reads them back in seq order. */
+    async function storeAndRead(input: {
+        readonly tx: DrizzleClient;
+        readonly rows: ReadonlyArray<{ table: IntegrationCapturedTableName; rowId: string }>;
+    }) {
+        const drafts: IntegrationEventDraft[] = [];
+        for (const row of input.rows) drafts.push(...(await translate({ tx: input.tx, ...row })));
+        await insertIntegrationEvents({ tx: input.tx, drafts });
+        return input.tx
+            .select({ type: integrationEvents.type, data: integrationEvents.data })
+            .from(integrationEvents)
+            .where(
+                inArray(
+                    integrationEvents.naturalKey,
+                    drafts.map((draft) => draft.naturalKey)
+                )
+            )
+            .orderBy(asc(integrationEvents.seq));
+    }
+
+    it('emits one event per change, so the last one in seq order carries the final state', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            // Arrange: two edits of the same user, listing and plan version in one transaction.
+            const userId = await insertUser(tx);
+            await tx.update(users).set({ lastName: 'Intermedio' }).where(eq(users.id, userId));
+            await tx.update(users).set({ lastName: 'Final' }).where(eq(users.id, userId));
+            const { accommodationId } = await seedAccommodation(tx);
+            await tx.execute(
+                sql`UPDATE accommodations SET name = 'Intermedio' WHERE id = ${accommodationId}`
+            );
+            await tx.execute(
+                sql`UPDATE accommodations SET name = 'Final' WHERE id = ${accommodationId}`
+            );
+            const { planVersionId } = await insertPlan(tx);
+            await tx.execute(
+                sql`UPDATE plan_version SET current = false WHERE id = ${planVersionId}`
+            );
+            await tx.execute(
+                sql`UPDATE plan_version SET current = true WHERE id = ${planVersionId}`
+            );
+
+            // Act
+            const stored = await storeAndRead({
+                tx,
+                rows: [
+                    { table: 'users', rowId: userId },
+                    { table: 'accommodations', rowId: accommodationId },
+                    { table: 'plan_version', rowId: planVersionId }
+                ]
+            });
+
+            // Assert
+            const last = (type: string) => stored.filter((row) => row.type === type).at(-1)?.data;
+            expect(stored.filter((row) => row.type === 'user.updated')).toHaveLength(2);
+            expect(last('user.updated')).toMatchObject({ lastName: 'Final' });
+            expect(stored.filter((row) => row.type === 'listing.updated')).toHaveLength(2);
+            expect(last('listing.updated')).toMatchObject({ name: 'Final' });
+            expect(
+                stored.filter((row) => row.type === 'catalog.changed').map((row) => row.data)
+            ).toEqual([
+                { reason: 'plan_published' },
+                { reason: 'plan_retired' },
+                { reason: 'plan_published' }
+            ]);
+        });
     });
 });
 

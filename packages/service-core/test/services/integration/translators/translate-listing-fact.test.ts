@@ -11,7 +11,14 @@ import {
     translatePartnerFact
 } from '../../../../src/services/integration';
 import { listingContact } from '../../../../src/services/integration/translators/listing-drafts';
-import { CAPTURED_AT, expectContractValid, fact, fakeReadPort, TXID } from './translator-test-kit';
+import {
+    CAPTURED_AT,
+    expectContractValid,
+    FACT_ID,
+    fact,
+    fakeReadPort,
+    TXID
+} from './translator-test-kit';
 
 const LISTING_ID = '7b2e9f40-1c3d-4e5f-9a6b-2c4d6e8f0a1b';
 const OWNER_ID = 'a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d';
@@ -110,7 +117,7 @@ describe('createListingTranslator', () => {
             type: 'listing.status_changed',
             occurredAt: CAPTURED_AT,
             subject: { userId: OWNER_ID, vertical: 'accommodation' },
-            naturalKey: `listing.status_changed:accommodation:${LISTING_ID}:DRAFT:PUBLISHED:${TXID}`,
+            naturalKey: `listing.status_changed:accommodation:${LISTING_ID}:DRAFT:PUBLISHED:${TXID}:${FACT_ID}`,
             data: {
                 ...BASE_DATA,
                 status: 'PUBLISHED',
@@ -147,7 +154,9 @@ describe('createListingTranslator', () => {
         // Assert
         expect(drafts.map((draft) => draft.type)).toEqual(['listing.updated']);
         const draft = expectContractValid(drafts[0]);
-        expect(draft.naturalKey).toBe(`listing.updated:accommodation:${LISTING_ID}:${TXID}`);
+        expect(draft.naturalKey).toBe(
+            `listing.updated:accommodation:${LISTING_ID}:${TXID}:${FACT_ID}`
+        );
         expect(draft.subject).toEqual({ userId: next.owner_id, vertical: 'accommodation' });
         expect(draft.data).toMatchObject({ previousStatus: null, status: 'DRAFT' });
     });
@@ -422,7 +431,7 @@ describe('translatePartnerFact', () => {
         expect(drafts).toHaveLength(1);
         const draft = expectContractValid(drafts[0]);
         expect(draft.naturalKey).toBe(
-            `listing.status_changed:partner:${PARTNER_ID}:DRAFT:PUBLISHED:${TXID}`
+            `listing.status_changed:partner:${PARTNER_ID}:DRAFT:PUBLISHED:${TXID}:${FACT_ID}`
         );
         expect(draft.data).toMatchObject({
             status: 'PUBLISHED',

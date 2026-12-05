@@ -17,7 +17,7 @@ function catalogChanged(input: {
         type: 'catalog.changed',
         occurredAt: input.fact.capturedAt,
         subject: { userId: null, vertical: input.vertical as VerticalEnum | null },
-        naturalKey: `catalog.changed:${input.reason}:${input.fact.rowId}:${input.fact.txid}`,
+        naturalKey: `catalog.changed:${input.reason}:${input.fact.rowId}:${input.fact.txid}:${input.fact.id}`,
         data: { reason: input.reason }
     };
 }

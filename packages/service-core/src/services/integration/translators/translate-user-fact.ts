@@ -117,7 +117,7 @@ export const translateUserFact: IntegrationTranslator<IntegrationReadPort> = asy
         type: 'user.updated',
         occurredAt: fact.capturedAt,
         subject,
-        naturalKey: `user.updated:${userId}:${fact.txid}`,
+        naturalKey: `user.updated:${userId}:${fact.txid}:${fact.id}`,
         data: next
     };
     return [draft];

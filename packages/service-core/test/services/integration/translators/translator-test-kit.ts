@@ -14,6 +14,9 @@ import type {
 export const CAPTURED_AT = new Date('2026-12-04T15:02:11.000Z');
 export const TXID = '884213';
 
+/** The fact id every built fact carries; per-fact natural keys end with it. */
+export const FACT_ID = 4711;
+
 /** Options of {@link fakeReadPort}. */
 export interface FakeReadOptions {
     readonly closedUserIds?: readonly string[];
@@ -57,7 +60,7 @@ export function fact(input: {
     readonly next: Readonly<Record<string, unknown>>;
 }): IntegrationFact {
     return {
-        id: 1,
+        id: FACT_ID,
         txid: TXID,
         tableName: input.tableName,
         op: input.op,

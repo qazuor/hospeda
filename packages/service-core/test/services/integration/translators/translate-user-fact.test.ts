@@ -5,7 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { translateUserFact } from '../../../../src/services/integration';
-import { CAPTURED_AT, expectContractValid, fact, fakeReadPort, TXID } from './translator-test-kit';
+import {
+    CAPTURED_AT,
+    expectContractValid,
+    FACT_ID,
+    fact,
+    fakeReadPort,
+    TXID
+} from './translator-test-kit';
 
 const USER_ID = 'a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d';
 const CREATED_AT = '2026-12-01T10:20:05.123456-03:00';
@@ -83,7 +90,7 @@ describe('translateUserFact', () => {
             type: 'user.updated',
             occurredAt: CAPTURED_AT,
             subject: { userId: USER_ID, vertical: null },
-            naturalKey: `user.updated:${USER_ID}:${TXID}`,
+            naturalKey: `user.updated:${USER_ID}:${TXID}:${FACT_ID}`,
             data: { ...EXPECTED_DATA, phones: { ...EXPECTED_DATA.phones, work: '+5493442400100' } }
         });
     });

@@ -152,7 +152,7 @@ export function buildListingDrafts(input: {
             type: 'listing.status_changed',
             occurredAt: fact.capturedAt,
             subject,
-            naturalKey: `listing.status_changed:${vertical}:${listingId}:${previous.status}:${next.status}:${fact.txid}`,
+            naturalKey: `listing.status_changed:${vertical}:${listingId}:${previous.status}:${next.status}:${fact.txid}:${fact.id}`,
             data: data(previous.status)
         });
     }
@@ -161,7 +161,7 @@ export function buildListingDrafts(input: {
             type: 'listing.updated',
             occurredAt: fact.capturedAt,
             subject,
-            naturalKey: `listing.updated:${vertical}:${listingId}:${fact.txid}`,
+            naturalKey: `listing.updated:${vertical}:${listingId}:${fact.txid}:${fact.id}`,
             data: data(null)
         });
     }

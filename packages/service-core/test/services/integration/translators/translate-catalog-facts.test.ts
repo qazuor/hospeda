@@ -8,7 +8,14 @@ import {
     translateBillingOptionFact,
     translatePlanVersionFact
 } from '../../../../src/services/integration';
-import { CAPTURED_AT, expectContractValid, fact, fakeReadPort, TXID } from './translator-test-kit';
+import {
+    CAPTURED_AT,
+    expectContractValid,
+    FACT_ID,
+    fact,
+    fakeReadPort,
+    TXID
+} from './translator-test-kit';
 
 const OPTION_ID = 'd1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6';
 const VERSION_ID = 'bb22cc33-dd44-4e55-8f66-001122334455';
@@ -41,7 +48,7 @@ describe('translateBillingOptionFact', () => {
             type: 'catalog.changed',
             occurredAt: CAPTURED_AT,
             subject: { userId: null, vertical: 'venue' },
-            naturalKey: `catalog.changed:price_set:${OPTION_ID}:${TXID}`,
+            naturalKey: `catalog.changed:price_set:${OPTION_ID}:${TXID}:${FACT_ID}`,
             data: { reason: 'price_set' }
         });
     });
@@ -102,7 +109,7 @@ describe('translatePlanVersionFact', () => {
             type: 'catalog.changed',
             occurredAt: CAPTURED_AT,
             subject: { userId: null, vertical: 'accommodation' },
-            naturalKey: `catalog.changed:${reason}:${VERSION_ID}:${TXID}`,
+            naturalKey: `catalog.changed:${reason}:${VERSION_ID}:${TXID}:${FACT_ID}`,
             data: { reason }
         });
     });
@@ -156,7 +163,7 @@ describe('translateAddonProductFact', () => {
             type: 'catalog.changed',
             occurredAt: CAPTURED_AT,
             subject: { userId: null, vertical: null },
-            naturalKey: `catalog.changed:${reason}:${ADDON_PRODUCT_ID}:${TXID}`,
+            naturalKey: `catalog.changed:${reason}:${ADDON_PRODUCT_ID}:${TXID}:${FACT_ID}`,
             data: { reason }
         });
     });
