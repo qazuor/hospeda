@@ -413,6 +413,16 @@ translator drops personal fields from any event for that user (7.12 covers past 
   shortening event: when a trial's `endsAt` moves earlier, no event is
   emitted, and the CRM keeps the later date until `trial.ended`.
 
+**Known v1 limitations of the billing translators (PR 3).**
+
+- *A chargeback on a held page add-on charge emits nothing* (owner,
+  2026-12-05). When a chargeback hits a one-time page add-on charge that an
+  open page-charge mark already holds, `addon-payment-chargeback.ts` only
+  notes it on that mark and returns `ALREADY_MARKED`. It opens no
+  `CONTRACARGO` mark, so no `payment.refunded` (`kind: 'chargeback'`) is
+  emitted. Accepted: the held charge was never credited (no covered period,
+  no commission), so the CRM would treat the event as a no-op anyway.
+
 ### 7.5 `sequence` for `payment.credited`
 
 Hospeda computes it because only Hospeda knows the chain.

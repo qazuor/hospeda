@@ -20,7 +20,7 @@ import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 
 type RejectionAnswer = {
-    readonly status: 400 | 403 | 404 | 409 | 422;
+    readonly status: 403 | 404 | 409 | 422;
     readonly code: ServiceErrorCode;
 };
 /** HOS-2780 D-6: whether an outcome is required depends on the stored mark's reason, so it is a business rule. */
