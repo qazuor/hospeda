@@ -1,6 +1,8 @@
-/* AccountHub.module.css — the big-row hubs «Mis viajes» and «Mi perfil»
-   (HOS-2756 section 6.4). Flat lists grouped by a heading, no accordions: body
-   text of at least 17px and rows of at least 3.5rem for an older audience. */
+/* AccountHub.module.css — the big-row hubs «Mis viajes», «Mi perfil» and «Mis
+   negocios» (HOS-2756 section 6.4). Each group is a kit Section card (flush)
+   whose rows are split by dividers, no accordions: body text of at least 17px
+   and rows of at least 3.5rem for an older audience. The cards keep the shell's
+   section rhythm (--space-6) between them (visual review). */
 
 .hub {
     display: flex;
@@ -8,25 +10,16 @@
     gap: var(--space-6);
 }
 
-.section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.title {
-    margin: 0;
-    font: var(--app-section);
-    color: var(--core-foreground);
-}
-
 .list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+.list > li + li {
+    border-block-start: 1px solid var(--border);
 }
 
 .row {
@@ -36,17 +29,21 @@
     box-sizing: border-box;
     min-block-size: 3.5rem;
     padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-surface);
     background-color: var(--core-card);
     color: var(--core-foreground);
     font-size: var(--text-body-lg);
     text-decoration: none;
 }
 
+/* Inset ring: a flush Section clips its overflow, so an outer ring would be cut. */
 .row:focus-visible {
     outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: -2px;
+}
+
+/* Padding for non-row content inside a flush card (a notice, an empty text). */
+.inset {
+    padding: var(--space-4);
 }
 
 .icon {
@@ -82,7 +79,8 @@
 /* Sign-out: a full-width red row at the bottom of Mi perfil. */
 .signOut {
     inline-size: 100%;
-    border-color: var(--destructive);
+    border: 1px solid var(--destructive);
+    border-radius: var(--radius-surface);
     background-color: var(--destructive);
     color: var(--destructive-foreground);
     font: inherit;
@@ -93,6 +91,10 @@
 
 .signOut .icon {
     color: inherit;
+}
+
+.signOut:focus-visible {
+    outline-offset: 2px;
 }
 
 .signOut:disabled {
