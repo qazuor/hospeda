@@ -371,6 +371,22 @@ export const ApiEnvBaseSchema = z.object({
         .trim()
         .regex(/^\+[1-9]\d{7,14}$/, 'Must be an E.164 number like +5493442000000')
         .optional(),
+    /**
+     * Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs.
+     * Unset or blank = every user with `whatsapp_assistant_access` passes; set =
+     * only the listed users. It only narrows, it never grants access.
+     */
+    HOSPEDA_WHATSAPP_PILOT_USER_IDS: blankAsUndefined(
+        z
+            .string()
+            .transform((value) =>
+                value
+                    .split(',')
+                    .map((id) => id.trim().toLowerCase())
+                    .filter((id) => id !== '')
+            )
+            .pipe(z.array(z.string().uuid('Must be comma-separated user UUIDs')))
+    ),
 
     // MCP server (HOS-2184)
     /** Master switch for the MCP server; endpoints are not mounted when false */

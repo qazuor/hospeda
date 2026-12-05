@@ -2269,6 +2269,21 @@
       "howToObtainEs": "El número de teléfono del número de WhatsApp Business, con código de país y un + adelante (panel de la app de Meta → WhatsApp → API Setup → número \"From\"). NO es el phone number id."
     },
     {
+      "name": "HOSPEDA_WHATSAPP_PILOT_USER_IDS",
+      "description": "Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs. When set and non-empty, only the listed users are answered; everyone else gets silence. When unset or empty, every user with the whatsapp_assistant_access entitlement is answered. It only narrows access: a listed user without the entitlement still gets the not-in-plan reply.",
+      "descriptionEs": "Lista de usuarios del piloto del asistente de WhatsApp: UUIDs de usuario separados por coma. Con valor, solo se responde a los listados y al resto no se le contesta. Sin setear o vacía, se responde a todo usuario con el entitlement whatsapp_assistant_access. Solo restringe: un usuario listado sin el entitlement igual recibe el aviso de que no está en su plan.",
+      "type": "string",
+      "required": false,
+      "secret": false,
+      "exampleValue": "8f0c7b6e-1d2a-4c3b-9e4f-5a6b7c8d9e0f,3b2a1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d",
+      "apps": [
+        "api"
+      ],
+      "category": "features",
+      "howToObtain": "The ids of the pilot users in the users table (admin panel → Users → the id column). Separate several with commas. Leave it unset to open the assistant to everyone whose plan includes it.",
+      "howToObtainEs": "Los ids de los usuarios del piloto en la tabla de usuarios (panel de admin → Usuarios → columna id). Si son varios, separalos con comas. Dejala sin setear para abrir el asistente a todos los que tengan un plan que lo incluya."
+    },
+    {
       "name": "HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN",
       "description": "Domain-verification token the OpenAI portal shows when submitting the MCP server to the ChatGPT directory. Served verbatim as plain text at GET /.well-known/openai-apps-challenge; the route answers 404 while it is unset or empty. It is a public token, not a secret.",
       "descriptionEs": "Token de verificación de dominio que muestra el portal de OpenAI al enviar el servidor MCP al directorio de ChatGPT. Se sirve tal cual, como texto plano, en GET /.well-known/openai-apps-challenge; la ruta responde 404 mientras no esté seteado o esté vacío. Es un token público, no un secreto.",
