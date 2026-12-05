@@ -318,6 +318,23 @@ for `trial.*`, `subscription.*` and `payment.*`.
 **Account closure**: when the user is closed at translation time, the
 translator drops personal fields from any event for that user (7.12 covers past events).
 
+**Known v1 limitations of the non-billing translators (PR 2).**
+
+- *Read live, not captured.* A listing's `city` and `destinationName` come
+  from its `destination_id` (the nearest CITY/TOWN ancestor), and a partner's
+  `publicUrl` from the owner's effective `partner_public_page` entitlement
+  (gold). Both are read at translation time, so they reflect committed state
+  up to one relay cycle after the fact (R-6). Neither has a fact of its own: a
+  destination renamed or re-parented, or a partner moving between gold and
+  silver, emits nothing until the listing or partner row itself changes.
+- *Place columns are not captured.* `location` (accommodations, venues) and
+  `meeting_point` (experiences, free text) are not watched: no event field
+  derives from them, and capturing them would only copy addresses into
+  `integration_fact`.
+- *A shortened trial emits nothing* (owner, 2026-12-05). The contract has no
+  shortening event: when a trial's `endsAt` moves earlier, no event is
+  emitted, and the CRM keeps the later date until `trial.ended`.
+
 ### 7.5 `sequence` for `payment.credited`
 
 Hospeda computes it because only Hospeda knows the chain.
@@ -488,7 +505,10 @@ A service plus an admin route and a script
 - **`account.closed`**: from that point the translators drop personal fields
   for that user (7.4). Past `user.*` and owner-personal `listing.*` fields
   of that user are overwritten with the account's pseudonym by the closure
-  transaction. The CRM is told to delete what it stored.
+  transaction, and the personal columns of that user's failed facts (kept raw
+  until requeued) are scrubbed. The closure transaction takes the relay lock
+  first, waiting for it, so a relay run in flight commits before the rewrite
+  and is rewritten too. The CRM is told to delete what it stored.
 
 ### 7.13 Chargeback outcome (D-6)
 
@@ -775,7 +795,10 @@ Hand-off
   billing CORE, so the production section runs too for the PR carrying D-6.
 - **R-6 Translation reads live state.** Bounded to one cycle and made exact
   for prices (7.4). Any other mutable field read at translation time must
-  get the same treatment; the translator review checks it.
+  get the same treatment; the translator review checks it. Accepted in v1
+  without it: a listing's `city` / `destinationName` and a partner's
+  `publicUrl` (gold entitlement), which are read live and have no fact of
+  their own (7.4, known v1 limitations).
 
 ## 12. Open questions (owner)
 
