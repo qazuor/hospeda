@@ -50,6 +50,15 @@ async function createdDraft(input: {
     const status = factString({ row: fact.new, column: 'status' });
     const paymentMethod = factString({ row: fact.new, column: 'payment_method' });
     if (status === null || (paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL')) return null;
+    // The row's own `created_at` (a capture key), never the capture instant: the
+    // backfill rebuilds the same `occurredAt` from the row.
+    const createdAt = factDate({ row: fact.new, column: 'created_at' });
+    if (!createdAt) {
+        throw new IntegrationFactUndecidedError({
+            code: 'SUBSCRIPTION_WITHOUT_CREATION_INSTANT',
+            detail: `subscription ${subscriptionId}`
+        });
+    }
     const chain = await read.readChain({ subscriptionId });
 
     let plan: IntegrationPlanRef | null = null;
@@ -81,7 +90,7 @@ async function createdDraft(input: {
     }
     return {
         type: 'subscription.created',
-        occurredAt: fact.capturedAt,
+        occurredAt: createdAt,
         subject: input.subject,
         naturalKey: `subscription.created:${subscriptionId}`,
         data: {
@@ -187,8 +196,10 @@ function pairOf(
  * A `LAPIDA` never produces `subscription.*` (AC-7): only `PRINCIPAL` and `COMPLEMENTO`
  * rows are translated. Partner subscriptions emit like any other (AC-13a).
  *
- * - INSERT → `subscription.created`, with `chainId` and `succeedsSubscriptionId`
- *   (the successor of an open succession carries `succeeds_id`).
+ * - INSERT → `subscription.created` at the row's `created_at`, with `chainId` and
+ *   `succeedsSubscriptionId` (the successor of an open succession carries
+ *   `succeeds_id`). An INSERT fact without `created_at` is refused
+ *   (`SUBSCRIPTION_WITHOUT_CREATION_INSTANT`), never dated with the capture instant.
  * - `status` changed → `subscription.status_changed`, with the row's
  *   `cancellation_reason` and `service_ends_at` captured in the same fact.
  * - `subscription.plan_changed`, exactly once per real change, at the write that

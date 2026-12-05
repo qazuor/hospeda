@@ -46,7 +46,9 @@ export interface IntegrationCapturedTable {
  *   UPDATE as the status, so the fact holds their value at that change instead of
  *   a later one read live (spec 7.4, R-6). It also copies `succeeded_at` as a key:
  *   S18 writes it with `succeeded_by_id`, and it is the succession `plan_changed`
- *   `effectiveAt` (D-14), reproducible from the row by the backfill.
+ *   `effectiveAt` (D-14), reproducible from the row by the backfill. And `created_at`:
+ *   it is `subscription.created`'s `occurredAt`, so the backfill rebuilds the same
+ *   instant from the row instead of the capture instant.
  * - `refund` copies `executed_at` as a key: the write that moves a refund to
  *   `EXECUTED` sets it in the same statement, and it is `payment.refunded.executedAt`
  *   (D-14), reproducible from the row by the backfill.
@@ -133,7 +135,8 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'succeeds_id',
             'cancellation_reason',
             'service_ends_at',
-            'succeeded_at'
+            'succeeded_at',
+            'created_at'
         ],
         watched: ['status', 'plan_version_id', 'billing_option_id', 'succeeded_by_id']
     },

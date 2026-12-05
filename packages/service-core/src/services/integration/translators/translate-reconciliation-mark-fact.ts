@@ -55,7 +55,9 @@ async function openedOnlyPayment(input: {
  * - `chargeback_outcome` becomes `REVERSED` → one `payment.chargeback_reversed` per
  *   payment of the mark (the hung ones, plus the opening event's for an addon mark),
  *   at `lifted_at` (the lift writes both in one UPDATE). The mark is lifted, so no
- *   payment can hang on it any more: the set is final. `UPHELD` emits nothing.
+ *   payment can hang on it any more: the set is final. `UPHELD` emits nothing. A
+ *   reversal fact without `lifted_at` is refused
+ *   (`CHARGEBACK_REVERSAL_WITHOUT_LIFT_INSTANT`), never dated with the capture instant.
  *
  * The payment's fields resolve as for refunds (`readRefundedPayment`, spec 7.13): no
  * covered period → `creditId` and `sequence` null; a one-time addon instance → no
@@ -98,7 +100,16 @@ export const translateReconciliationMarkFact: IntegrationTranslator<IntegrationR
     const payments = opened ? [...hung, opened] : hung;
     if (payments.length === 0) throw withoutPayment(markId);
 
-    const reversedAt = factDate({ row: fact.new, column: 'lifted_at' }) ?? fact.capturedAt;
+    // `lifted_at` is written in the same UPDATE as the outcome (every lift path), so a
+    // reversal without it is refused rather than dated with the capture instant: the
+    // backfill could not rebuild that date from the row.
+    const reversedAt = factDate({ row: fact.new, column: 'lifted_at' });
+    if (reversedAt === null) {
+        throw new IntegrationFactUndecidedError({
+            code: 'CHARGEBACK_REVERSAL_WITHOUT_LIFT_INSTANT',
+            detail: `mark ${markId}`
+        });
+    }
     const drafts: IntegrationEventDraft[] = [];
     for (const payment of payments) {
         drafts.push(

@@ -60,7 +60,8 @@ const ROW = {
     plan_version_id: PLAN_VERSION_ID,
     billing_option_id: OPTION_ID,
     succeeded_by_id: null,
-    succeeded_at: null
+    succeeded_at: null,
+    created_at: '2026-11-20T12:00:00.000+00:00'
 };
 
 const WORLD: FakeBillingWorld = {
@@ -98,7 +99,7 @@ describe('translateSubscriptionFact — subscription.created', () => {
         expect(drafts).toHaveLength(1);
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'subscription.created',
-            occurredAt: CAPTURED_AT,
+            occurredAt: new Date(ROW.created_at),
             subject: SUBJECT,
             naturalKey: `subscription.created:${SUBSCRIPTION_ID}`,
             data: {
@@ -152,7 +153,7 @@ describe('translateSubscriptionFact — subscription.created', () => {
         // Assert
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'subscription.created',
-            occurredAt: CAPTURED_AT,
+            occurredAt: new Date(ROW.created_at),
             subject: SUBJECT,
             naturalKey: `subscription.created:${COMPLEMENT_ID}`,
             data: {
