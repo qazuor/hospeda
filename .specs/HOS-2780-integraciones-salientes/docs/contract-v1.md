@@ -152,3 +152,11 @@ type PlanRef = {
     - `creditId` (igual que en `payment.refunded`): el `covered_period.id` cuyo `payment_id` / `manual_payment_id` es el pago contracargado, abierto o liberado. `null` solo si ese pago nunca tuvo período cubierto (pago único de una instancia de add-on, cobro duplicado marcado `COBRO_DUPLICADO`, o una `LAPIDA`). `sequence` es la de ese crédito.
     - Se emite cuando un admin cierra la marca `CONTRACARGO` con resultado «Revertido a favor de Hospeda». Si el resultado es «Contracargo firme» no se emite nada.
     - `payment.refunded` con `kind: 'chargeback'` se emite al abrirse la marca: `refundId: null`, `partial: false`, `amountMinor` = monto del pago.
+
+### Cambio aditivo en el evento 8 (decisión del propietario, 2026-12-05)
+
+8. **`subscription.plan_changed`**: `direction` pasa a `'upgrade'|'downgrade'|'cycle_change'`. Aditivo, `version` 1; el resto de `data` no cambia.
+    - `cycle_change`: el suscriptor sigue en el mismo plan (`from.planId === to.planId`) y solo cambia el ciclo de facturación (`from.cycleMonths !== to.cycleMonths`), por ejemplo Pro mensual → Pro anual o al revés. La versión del plan puede diferir (un suscriptor de una versión vieja que pasa a la opción anual de la versión vigente sigue siendo un cambio de ciclo).
+    - Si cambia el plan, `direction` sigue siendo el veredicto de verticales (`changeDirection`), con o sin cambio de ciclo: `upgrade` o `downgrade`.
+    - Mismo plan y mismo ciclo con otra versión (una migración `PRICE_INCREASE` aplicada por S38) no es `cycle_change`: lleva el veredicto de `changeDirection`.
+    - Un consumidor que solo conocía `upgrade`/`downgrade` debe tratar un valor desconocido de `direction` como «cambio sin dirección de plan», no como error.

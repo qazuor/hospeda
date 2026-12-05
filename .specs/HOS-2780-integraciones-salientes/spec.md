@@ -42,7 +42,8 @@ The external contract (envelope, headers, signature, feed, catalog, the 12
 event types and their `data`) is the owner's document **"Spec 113 — Contrato
 de integración Hospeda → CRM (v1)"**, reproduced in `docs/contract-v1.md` of
 this folder. This spec does not restate it; it says how Hospeda fulfils it.
-The wire contract is unchanged except one additive event type (D-6).
+The wire contract is unchanged except one additive event type (D-6) and one
+additive `direction` value of `subscription.plan_changed` (D-11).
 Internally, `seq` is assigned after commit, not at insert (7.2).
 
 ## 2. Owner decisions
@@ -57,6 +58,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-6 | 2026-12-04 | Chargebacks: `payment.refunded` (`kind: 'chargeback'`) when a `CONTRACARGO` mark opens, and a new event `payment.chargeback_reversed` when it is lifted as reversed in Hospeda's favour. Lifting a `CONTRACARGO` mark requires an explicit outcome (`UPHELD` / `REVERSED`), because a bare lift does not say whether the chargeback stood. Inferring reversal from the lift alone was rejected (OQ-4, section 7.13). |
 | D-7 | 2026-12-05 | `payment.released` keeps reason `reimputed` in the schema, documented as unused in v1: manual reimputation never releases a credited period today (section 6.3). The contract does not change. |
 | D-8 | 2026-12-05 | No coupling with HOS-2686. `integration_client` with `scopes` is the auth HOS-2686 can reuse (e.g. a future `email-templates:read` scope) if it picks "Hospeda as source"; no template scope is added now (YAGNI). |
+| D-11 | 2026-12-05 | `subscription.plan_changed.data.direction` becomes `'upgrade' \| 'downgrade' \| 'cycle_change'` (additive, `version` stays 1). `cycle_change` = same plan (`from.planId === to.planId`), different cycle (`cycleMonths`), decided by the translator before `changeDirection`. When the plan changes, `direction` stays the verticals' `changeDirection` verdict (section 7.4, contract addendum). |
 | D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
 | D-10 | 2026-12-05 | Each table's capture trigger is attached in the PR that ships its translator; PR 1 attaches none. Raw facts never wait for a missing translator (spec 7.12). Intermediate changes between PR deploys are not captured; the PR 5 backfill builds the initial state. |
 
@@ -144,7 +146,7 @@ have no single writer.
 | `trial.*` | `trial` INSERT, `status`, `ends_at` | `trial-machine-ports.ts`, `listing-publication/ports.ts:278`, `cutover-v6-trials.ts:231` |
 | `subscription.created` | `subscription` INSERT | Several insert sites (checkout, successor, complement, manual) |
 | `subscription.status_changed` | `subscription.status` | **52 `.update(subscriptions)` sites in 43 files**, no central function |
-| `subscription.plan_changed` | `subscription.succeeded_by_id` (upgrade, S18 `succession-close-writes.ts`, `successor-cut-writes.ts`); `subscription.plan_version_id` (downgrade, S38 `apply-scheduled-change.service.ts:103`) | 3 sites |
+| `subscription.plan_changed` | `subscription.succeeded_by_id` (succession, S18 `succession-close-writes.ts`, `successor-cut-writes.ts`); `subscription.plan_version_id` / `billing_option_id` (queued change, S38 `apply-scheduled-change.service.ts:103`). The write path does not decide `direction` (7.4) | 3 sites |
 | `payment.credited` | `covered_period` INSERT | `credit-payment.service.ts:196`, `register-manual-payment.service.ts:233`, `manual-payment-reimputation.ts:44`, `register-unallocated-manual-payment.service.ts:195` |
 | `payment.released` | `covered_period.released_at` | `apply-executed-refund.service.ts:78`, `settle-external-refund.service.ts:238` |
 | `payment.refunded` | `refund.status → EXECUTED` | Same two refund services |
@@ -314,6 +316,14 @@ published, so names and entitlements need no such check.
 **`subject.vertical`**: from the row (`subscription.vertical`,
 `trial.vertical`, the listing table, partner = `partner`). It is never null
 for `trial.*`, `subscription.*` and `payment.*`.
+
+**`subscription.plan_changed.direction`** (D-11): `cycle_change` when
+`from.planId === to.planId` and `from.cycleMonths !== to.cycleMonths`, decided
+before `changeDirection` is consulted, so a cycle-only change never needs that
+dependency. Otherwise the verticals' `changeDirection` verdict (`upgrade` /
+`downgrade`), the one billing routes by. A same-plan, same-cycle move to
+another plan version (a `PRICE_INCREASE` migration applied by S38) is not a
+cycle change and carries that verdict.
 
 **Account closure**: when the user is closed at translation time, the
 translator drops personal fields from any event for that user (7.12 covers past events).
@@ -707,6 +717,10 @@ Translators (unit tests with a fake `read`, one per transition)
 
 - **AC-6** Every row of the table in 7.3 has unit tests asserting event type,
   `subject` and the full `data`.
+- **AC-6b** `subscription.plan_changed` carries `direction: 'cycle_change'`
+  for a same-plan change of cycle (monthly → annual and back) without
+  consulting `changeDirection`, and the `changeDirection` verdict whenever the
+  plan changes, with or without a change of cycle (D-11).
 - **AC-7** `LAPIDA` subscriptions never produce `subscription.*`.
 - **AC-8** Courtesy grants, permanent grants and promos never produce
   `payment.credited`.
