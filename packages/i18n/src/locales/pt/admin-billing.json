@@ -2085,6 +2085,10 @@
             "empty": "Esta assinatura não tem pedidos de devolução abertos.",
             "loadError": "Não conseguimos ler os pedidos de devolução abertos. Recarregue a página para tentar de novo.",
             "noPermission": "Outra pessoa da equipe com as permissões para inspecionar assinaturas e registrar o que aconteceu por fora vê e registra estes pedidos de devolução.",
+            "confirm": {
+                "hint": "Se o sistema deve enviá-lo ao Mercado Pago, confirme aqui. Se você já o fez por fora, registre-o.",
+                "noPermission": "Confirmar este reembolso é feito por outra pessoa da equipe com a permissão para confirmar reembolsos."
+            },
             "failed": {
                 "notice": "O Mercado Pago rejeitou a devolução {{refundId}} em {{at}}: {{message}}. Detalhe: {{detail}}. Ela não será tentada novamente automaticamente: devolva pelo painel do Mercado Pago ou por transferência e registre aqui.",
                 "noDetail": "sem detalhes adicionais"

@@ -1,9 +1,46 @@
 import { PermissionEnum } from '@repo/schemas';
 import { useTranslations } from '@/hooks/use-translations';
-import { useHasAllPermissions } from '@/hooks/use-user-permissions';
+import { useHasAllPermissions, useHasPermission } from '@/hooks/use-user-permissions';
+import { ProposedRefundActions } from '../../billing-refunds/components/ProposedRefundActions';
+import { formatProposedRefundAmount } from '../../billing-refunds/refund-amount';
 import { useSubscriptionOpenRefunds } from '../hooks/useSubscriptionOpenRefunds';
 import { formatRevocationInstant } from '../revocation-format';
 import { RevocationRefundSettlement } from './RevocationRefundSettlement';
+
+/**
+ * Confirm action (administrative action 13) of one REQUESTED refund, whatever its reason
+ * (HOS-2786). It reuses the dialog and rules of the proposed refunds screen; only the permission
+ * that screen applies at its gate is checked here.
+ */
+function RevocationRefundConfirm({
+    refundId,
+    amountMinor
+}: {
+    readonly refundId: string;
+    readonly amountMinor: number;
+}) {
+    const { locale, t } = useTranslations();
+    const allowed = useHasPermission(PermissionEnum.BILLING_REFUND);
+    if (!allowed)
+        return (
+            <p data-testid="subscription-revocation-confirm-forbidden">
+                {t('admin-billing.subscriptionRevocation.openRefunds.confirm.noPermission')}
+            </p>
+        );
+    return (
+        <section
+            data-testid="subscription-revocation-confirm-refund"
+            className="space-y-2"
+        >
+            <p>{t('admin-billing.subscriptionRevocation.openRefunds.confirm.hint')}</p>
+            <ProposedRefundActions
+                refund={{ refundId, status: 'REQUESTED', closesHeldCharge: false }}
+                amountLabel={formatProposedRefundAmount({ amountMinor, currency: null, locale })}
+                allowDecline={false}
+            />
+        </section>
+    );
+}
 
 /** Props for {@link RevocationOpenRefunds}. RO-RO. */
 export interface RevocationOpenRefundsProps {
@@ -81,6 +118,12 @@ export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsP
                                         }
                                     )}
                                 </div>
+                            ) : null}
+                            {item.status === 'REQUESTED' ? (
+                                <RevocationRefundConfirm
+                                    refundId={item.refundId}
+                                    amountMinor={item.refundAmount}
+                                />
                             ) : null}
                             <RevocationRefundSettlement
                                 result={item}
