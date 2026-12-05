@@ -302,3 +302,100 @@ describe('HOS-2179 D1 a held-charge mark closes only through a refund', () => {
         );
     });
 });
+
+describe('HOS-2780 D-6 AC-13b the chargeback outcome choice', () => {
+    const chargeback = { reason: 'CONTRACARGO', reasonNumber: 17, payments: [], paymentCount: 0 };
+
+    it('asks how a CONTRACARGO mark ended and blocks the lift until one is chosen', () => {
+        // Arrange
+        state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
+
+        // Act
+        renderAction(chargeback);
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift'));
+
+        // Assert
+        const choice = screen.getByTestId('reconciliation-mark-lift-chargeback-outcome');
+        expect(
+            within(choice).getByText(
+                tr('admin-billing.reconciliationMarks.lift.chargebackOutcome.upheld')
+            )
+        ).toBeInTheDocument();
+        expect(within(choice).getByText('Contracargo firme')).toBeInTheDocument();
+        expect(within(choice).getByText('Revertido a favor de Hospeda')).toBeInTheDocument();
+        expect(screen.getByTestId('reconciliation-mark-lift-outcome-UPHELD')).not.toBeChecked();
+        expect(screen.getByTestId('reconciliation-mark-lift-outcome-REVERSED')).not.toBeChecked();
+        expect(screen.getByTestId('reconciliation-mark-lift-confirm')).toBeDisabled();
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift-confirm'));
+        expect(state.mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        'UPHELD',
+        'REVERSED'
+    ] as const)('sends %s once the person chooses it', async (outcome) => {
+        // Arrange
+        state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
+        renderAction(chargeback);
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift'));
+
+        // Act
+        fireEvent.click(screen.getByTestId(`reconciliation-mark-lift-outcome-${outcome}`));
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift-confirm'));
+
+        // Assert
+        await waitFor(() =>
+            expect(state.mutateAsync).toHaveBeenCalledWith({
+                markId: mark.markId,
+                expectedVersion: 7,
+                resolveWithoutRefund: [],
+                chargebackOutcome: outcome
+            })
+        );
+    });
+
+    it('asks nothing for a mark of another reason and sends no outcome', async () => {
+        // Arrange
+        state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
+        renderAction({ reason: 'COBRO_DUPLICADO', reasonNumber: 20 });
+
+        // Act
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift'));
+
+        // Assert
+        expect(
+            screen.queryByTestId('reconciliation-mark-lift-chargeback-outcome')
+        ).not.toBeInTheDocument();
+        expect(screen.getByTestId('reconciliation-mark-lift-confirm')).toBeEnabled();
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift-confirm'));
+        await waitFor(() =>
+            expect(state.mutateAsync).toHaveBeenCalledWith({
+                markId: mark.markId,
+                expectedVersion: 7,
+                resolveWithoutRefund: []
+            })
+        );
+    });
+
+    it('translates the server refusal for a missing outcome', async () => {
+        // Arrange
+        state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
+        state.mutateAsync.mockRejectedValue(
+            new ApiError('Bad Request', {
+                status: 400,
+                body: { error: { reason: 'CHARGEBACK_OUTCOME_REQUIRED' } }
+            })
+        );
+        renderAction(chargeback);
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift'));
+
+        // Act
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift-outcome-UPHELD'));
+        fireEvent.click(screen.getByTestId('reconciliation-mark-lift-confirm'));
+
+        // Assert
+        expect(await screen.findByTestId('reconciliation-mark-lift-error')).toHaveTextContent(
+            tr('admin-billing.reconciliationMarks.lift.reasons.CHARGEBACK_OUTCOME_REQUIRED')
+        );
+    });
+});
