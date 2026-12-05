@@ -42,8 +42,8 @@ The external contract (envelope, headers, signature, feed, catalog, the 12
 event types and their `data`) is the owner's document **"Spec 113 — Contrato
 de integración Hospeda → CRM (v1)"**, reproduced in `docs/contract-v1.md` of
 this folder. This spec does not restate it; it says how Hospeda fulfils it.
-The wire contract is unchanged except one additive event type (D-6), one
-additive `direction` value of `subscription.plan_changed` (D-11), four
+The wire contract is unchanged except one additive event type (D-6), two
+additive `direction` values of `subscription.plan_changed` (D-11, D-15), four
 nullable payment fields for payments without a covered period (D-12), and
 one chargeback event per charged-back payment instead of per mark (D-13).
 Internally, `seq` is assigned after commit, not at insert (7.2).
@@ -64,6 +64,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-12 | 2026-12-05 | A refund or `CONTRACARGO` chargeback of a payment that never had a covered period is **emitted**, not left failed: `payment.refunded` (both kinds) and `payment.chargeback_reversed` carry `creditId`, `subscriptionId`, `chainId` and `sequence` = `null` only when the thing they name does not exist (`subscriptionId` is kept whenever a subscription exists). `subject.userId` is always set. The CRM already accepts null for the four fields (CRM PR #415). Sections 7.4 and 7.13, contract addendum. |
 | D-13 | 2026-12-05 | **One chargeback event per charged-back payment.** A second chargeback accumulated on an open `CONTRACARGO` mark emits its own `payment.refunded` (`kind: 'chargeback'`), and a `REVERSED` lift emits one `payment.chargeback_reversed` per payment of the mark. Source: `reconciliation_mark_payment` INSERT (captured from PR 3); the mark INSERT emits only for the one-time addon path, which hangs no payment. Keys become per (mark, payment) (sections 7.3, 7.13, 8.2, contract addendum). |
 | D-14 | 2026-12-05 | **Two dates the CRM stores come from new columns, never from the capture instant.** `subscription.succeeded_at` (written by S18's `linkClosedPredecessor` in the same UPDATE as `succeeded_by_id`, CHECK `ck_subscription_succeeded_pair`, migration 0265) is the succession `subscription.plan_changed` `effectiveAt`, and so part of its natural key. `refund.executed_at` (written by RF3, RF4 and the remainder settlement in the statement that sets `EXECUTED`, CHECK `ck_refund_executed_at_pair`, migration 0266) is `payment.refunded.executedAt` (`kind: 'refund'`). Both are copied as capture keys, so the PR 5 backfill rebuilds the same values from the rows. A fact missing either is refused with a typed `IntegrationFactUndecidedError` (`SUCCESSION_WITHOUT_CLOSE_INSTANT`, `REFUND_WITHOUT_EXECUTION_INSTANT`). Rows written before the migrations carry an approximate date: `updated_at` for closed successions, `created_at` for executed refunds (sections 7.4, 7.11, 8.1, 8.2). Field shapes do not change. |
+| D-15 | 2026-12-05 | `subscription.plan_changed.data.direction` gains `'plan_migration'` (additive, `version` stays 1; the CRM already accepts it). It marks a change applied by S38 from a plan migration Hospeda launched (`PRICE_INCREASE` / `RETIREMENT`), not requested by the subscriber. S38 records the queue row's `plan_migration_subscription_id` (read before its delete; null for a subscriber's change) as `{ field: 'plan_migration_subscription_id', new }` in its `subscription.scheduled_change_applied` event, and the translator returns `plan_migration` when the event of the change carries a non-null id, before `cycle_change` and `changeDirection`. Changes applied before this have no field and get the normal rules: no heuristic over `plan_migration_subscription` rows (there were no real sales yet). Successions and the seed's `reanchorSubscriptionsToVersion` are never `plan_migration` (section 7.4, contract addendum). |
 | D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
 | D-10 | 2026-12-05 | Each table's capture trigger is attached in the PR that ships its translator; PR 1 attaches none. Raw facts never wait for a missing translator (spec 7.12). Intermediate changes between PR deploys are not captured; the PR 5 backfill builds the initial state. |
 
@@ -333,13 +334,22 @@ whose listing can no longer be read. The envelope check
 (`checkIntegrationEventSubject`) accepts that null only for those two types
 with `data.subscriptionId: null`.
 
-**`subscription.plan_changed.direction`** (D-11): `cycle_change` when
-`from.planId === to.planId` and `from.cycleMonths !== to.cycleMonths`, decided
-before `changeDirection` is consulted, so a cycle-only change never needs that
-dependency. Otherwise the verticals' `changeDirection` verdict (`upgrade` /
-`downgrade`), the one billing routes by. A same-plan, same-cycle move to
-another plan version (a `PRICE_INCREASE` migration applied by S38) is not a
-cycle change and carries that verdict.
+**`subscription.plan_changed.direction`** (D-11, D-15), decided in this order:
+
+1. `plan_migration` when S38 applied the change from a plan migration: the
+   `subscription.scheduled_change_applied` event of that change (the one
+   `readAppliedChange` already reads for `effectiveAt`) records a non-null
+   `plan_migration_subscription_id`. It wins over the two rules below, so a
+   same-plan, same-cycle `PRICE_INCREASE` and a migration that also moves the
+   cycle are both `plan_migration`. Events written before D-15 lack the field
+   and fall through. A succession, and the seed's
+   `reanchorSubscriptionsToVersion` (which writes no S38 event), never are.
+2. `cycle_change` when `from.planId === to.planId` and `from.cycleMonths !==
+   to.cycleMonths`, decided before `changeDirection` is consulted, so a
+   cycle-only change never needs that dependency.
+3. Otherwise the verticals' `changeDirection` verdict (`upgrade` /
+   `downgrade`), the one billing routes by. A subscriber's same-plan,
+   same-cycle move to another plan version carries that verdict.
 
 **Dates the CRM stores come from the row (D-14).** Every event field that is
 part of a natural key, or a date the CRM stores, must be reproducible from
@@ -824,6 +834,13 @@ Translators (unit tests with a fake `read`, one per transition)
   for a same-plan change of cycle (monthly → annual and back) without
   consulting `changeDirection`, and the `changeDirection` verdict whenever the
   plan changes, with or without a change of cycle (D-11).
+- **AC-6c** A change applied by S38 whose `subscription.scheduled_change_applied`
+  event records a non-null `plan_migration_subscription_id` carries
+  `direction: 'plan_migration'`, without consulting `changeDirection`,
+  including a same-plan same-cycle `PRICE_INCREASE` and a cross-cycle
+  migration; an event without the field (or with null) keeps the D-11 rules; a
+  succession is never `plan_migration`. S38 records the id (null for a
+  subscriber's change) (D-15).
 - **AC-7** `LAPIDA` subscriptions never produce `subscription.*`.
 - **AC-8** Courtesy grants, permanent grants and promos never produce
   `payment.credited`.

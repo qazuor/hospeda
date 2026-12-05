@@ -161,6 +161,13 @@ type PlanRef = {
     - Mismo plan y mismo ciclo con otra versión (una migración `PRICE_INCREASE` aplicada por S38) no es `cycle_change`: lleva el veredicto de `changeDirection`.
     - Un consumidor que solo conocía `upgrade`/`downgrade` debe tratar un valor desconocido de `direction` como «cambio sin dirección de plan», no como error.
 
+### Cambio aditivo en el evento 8: `plan_migration` (decisión del propietario, 2026-12-05, D-15)
+
+8. **`subscription.plan_changed`**: `direction` pasa a `'upgrade'|'downgrade'|'cycle_change'|'plan_migration'`. Aditivo, `version` 1; el CRM ya acepta el valor. El resto de `data` no cambia.
+    - `plan_migration`: el cambio no lo pidió el suscriptor; lo aplicó Hospeda al ejecutar una migración de plan que lanzó (`PRICE_INCREASE` o `RETIREMENT`). Gana sobre las demás reglas: una migración `PRICE_INCREASE` del mismo plan y el mismo ciclo, o una que además cambia el ciclo, llevan `plan_migration`, no `upgrade` ni `cycle_change`.
+    - Los cambios aplicados antes de esta decisión siguen con las reglas anteriores (`upgrade` / `downgrade` / `cycle_change`): no se reconstruye a posteriori cuáles vinieron de una migración.
+    - Una sucesión (el suscriptor cambia de plan creando una suscripción nueva) nunca es `plan_migration`.
+
 ### Cambio aditivo en los eventos 11 y 13: pagos sin período cubierto (decisión del propietario, 2026-12-05)
 
 11 y 13. **`payment.refunded`** (ambos `kind`) y **`payment.chargeback_reversed`**: `creditId`, `subscriptionId`, `chainId` y `sequence` aceptan `null`. Aditivo, `version` 1; el CRM ya acepta `null` en los cuatro (PR #415 del CRM).
