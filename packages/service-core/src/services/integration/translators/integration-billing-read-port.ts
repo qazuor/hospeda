@@ -79,7 +79,6 @@ export interface IntegrationComplementAddon {
 export interface IntegrationPaymentRow {
     readonly id: string;
     readonly subscriptionId: string | null;
-    readonly addonInstanceId: string | null;
     readonly amount: number;
 }
 
@@ -421,7 +420,6 @@ export function createIntegrationBillingReadPort(input: {
                 .select({
                     id: payments.id,
                     subscriptionId: payments.subscriptionId,
-                    addonInstanceId: payments.addonInstanceId,
                     amount: payments.amount
                 })
                 .from(payments)

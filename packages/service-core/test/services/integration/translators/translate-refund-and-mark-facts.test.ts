@@ -34,7 +34,6 @@ const WORLD: FakeBillingWorld = {
         [PAYMENT_ID]: {
             id: PAYMENT_ID,
             subscriptionId: SUBSCRIPTION_ID,
-            addonInstanceId: null,
             amount: 200000
         }
     },
