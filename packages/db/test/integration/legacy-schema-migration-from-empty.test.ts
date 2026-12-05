@@ -230,11 +230,17 @@ describe('TEST:U1:12 — extras and dual-write branch after migrate + apply-extr
     it('keeps no extras file that targets a table of the old billing', () => {
         // The 16 dead old-billing extras were deleted (decision 2); a survivor
         // that still targets a `billing_*` table would be dead code again.
+        // `billing_option` (and `subscription.billing_option_id`) and
+        // `billing_deadline_version` survive the old billing: they are live
+        // names of the new model (see scripts/check-no-legacy-billing-tables.ts).
+        // No letter may follow, so `billing_options_x` is still caught while a
+        // derived name like `billing_deadline_version_immutable` is not.
+        const survivors = /\bbilling_(?:option|deadline_version)(?![a-z])/g;
         const offenders = readdirSync(EXTRAS_DIR)
             .filter((file) => file.endsWith('.sql'))
             .filter((file) => {
                 const content = readFileSync(join(EXTRAS_DIR, file), 'utf8');
-                return /\bbilling_[a-z_]+/.test(content.replaceAll('billing_deadline_version', ''));
+                return /\bbilling_[a-z_]+/.test(content.replaceAll(survivors, ''));
             });
 
         expect(offenders).toEqual([]);
