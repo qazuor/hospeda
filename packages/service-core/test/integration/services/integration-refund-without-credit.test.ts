@@ -186,7 +186,7 @@ describe('spec 7.13: refunds of payments without a covered period are emitted', 
                 // Assert
                 expectValid(drafts);
                 expect(drafts.map((draft) => draft.naturalKey)).toEqual([
-                    `payment.refunded:chargeback:${mark.id}`
+                    `payment.refunded:chargeback:${mark.id}:payment:${paymentId}`
                 ]);
                 expect(drafts[0]?.subject).toEqual({ userId: ownerId, vertical: 'venue' });
                 expect(drafts[0]?.data).toMatchObject({

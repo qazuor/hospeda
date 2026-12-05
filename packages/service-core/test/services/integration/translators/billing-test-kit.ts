@@ -35,7 +35,12 @@ export interface FakeBillingWorld {
     readonly addonInstances?: Readonly<Record<string, IntegrationAddonInstanceSubject>>;
     /** Credit by payment id or manual payment id. */
     readonly credits?: Readonly<Record<string, IntegrationCredit>>;
-    readonly markPayments?: Readonly<Record<string, IntegrationPaymentRef>>;
+    /** Reason per mark id. */
+    readonly markReasons?: Readonly<Record<string, string>>;
+    /** Payments hung on each mark (`reconciliation_mark_payment`), in hanging order. */
+    readonly markPayments?: Readonly<Record<string, readonly IntegrationPaymentRef[]>>;
+    /** The payment each mark's opening event names (the one-time addon path). */
+    readonly markOpenedPayments?: Readonly<Record<string, IntegrationPaymentRef>>;
     /** Recorded S38 `effective_at` per subscription. */
     readonly appliedEffectiveAt?: Readonly<Record<string, Date>>;
     /** Direction per `<fromPlanVersionId>><toPlanVersionId>`. */
@@ -92,7 +97,15 @@ export function fakeBillingReadPort(
         },
         readCreditOfPayment: async ({ paymentId, manualPaymentId }) =>
             world.credits?.[paymentId ?? manualPaymentId ?? ''] ?? null,
-        readMarkPayment: async ({ markId }) => world.markPayments?.[markId] ?? null,
+        readMarkReason: async ({ markId }) => world.markReasons?.[markId] ?? null,
+        readMarkPayments: async ({ markId }) => {
+            calls.push(`readMarkPayments:${markId}`);
+            return world.markPayments?.[markId] ?? [];
+        },
+        readMarkOpenedPayment: async ({ markId }) => {
+            calls.push(`readMarkOpenedPayment:${markId}`);
+            return world.markOpenedPayments?.[markId] ?? null;
+        },
         readAppliedChangeEffectiveAt: async ({ subscriptionId }) =>
             world.appliedEffectiveAt?.[subscriptionId] ?? null,
         readChangeDirection: async ({ fromPlanVersionId, toPlanVersionId }) => {

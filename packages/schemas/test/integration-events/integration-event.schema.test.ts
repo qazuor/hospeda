@@ -403,7 +403,7 @@ describe('IntegrationPlanRefSchema', () => {
 });
 
 describe('INTEGRATION_CAPTURED_TABLES', () => {
-    it('lists the 13 captured tables of spec section 7.3', () => {
+    it('lists the 14 captured tables of spec section 7.3', () => {
         expect([...INTEGRATION_CAPTURED_TABLE_NAMES].sort()).toEqual(
             [
                 'accommodations',
@@ -414,6 +414,7 @@ describe('INTEGRATION_CAPTURED_TABLES', () => {
                 'partners',
                 'plan_version',
                 'reconciliation_mark',
+                'reconciliation_mark_payment',
                 'refund',
                 'subscription',
                 'trial',

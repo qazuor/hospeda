@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     translateReconciliationMarkFact,
+    translateReconciliationMarkPaymentFact,
     translateRefundFact
 } from '../../../../src/services/integration';
 import {
@@ -24,6 +25,8 @@ import { CAPTURED_AT, expectContractValid, fact, fakeReadPort } from './translat
 
 const REFUND_ID = 'f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b';
 const MARK_ID = 'e2d3c4b5-a6f7-4a8b-9c0d-1e2f3a4b5c6d';
+const MARK_PAYMENT_ID = 'c4b5a6f7-e8d9-4c0b-8a1f-2e3d4c5b6a70';
+const HUNG_AT = '2027-02-12T10:00:00.250Z';
 const FEB = '2027-02-01T03:00:00.000Z';
 
 const WORLD: FakeBillingWorld = {
@@ -53,7 +56,8 @@ const WORLD: FakeBillingWorld = {
         }
     },
     periodStarts: { [SUBSCRIPTION_ID]: ['2027-01-01T03:00:00.000Z', FEB] },
-    markPayments: { [MARK_ID]: { paymentId: PAYMENT_ID, manualPaymentId: null } }
+    markReasons: { [MARK_ID]: 'CONTRACARGO' },
+    markPayments: { [MARK_ID]: [{ paymentId: PAYMENT_ID, manualPaymentId: null }] }
 };
 
 function refundRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -176,7 +180,7 @@ describe('translateRefundFact', () => {
 });
 
 describe('translateReconciliationMarkFact (D-6, AC-13b event half)', () => {
-    it('INSERT of a CONTRACARGO mark → payment.refunded kind chargeback at placed_at', async () => {
+    it('INSERT of a CONTRACARGO mark on a subscription → nothing: its hung payment emits', async () => {
         // Act
         const drafts = await translateReconciliationMarkFact({
             fact: fact({
@@ -189,12 +193,34 @@ describe('translateReconciliationMarkFact (D-6, AC-13b event half)', () => {
         });
 
         // Assert
+        expect(drafts).toEqual([]);
+    });
+
+    it('the payment hung on a CONTRACARGO mark → payment.refunded kind chargeback at hung_at', async () => {
+        // Act
+        const drafts = await translateReconciliationMarkPaymentFact({
+            fact: fact({
+                tableName: 'reconciliation_mark_payment',
+                rowId: MARK_PAYMENT_ID,
+                op: 'INSERT',
+                next: {
+                    id: MARK_PAYMENT_ID,
+                    mark_id: MARK_ID,
+                    payment_id: PAYMENT_ID,
+                    manual_payment_id: null,
+                    hung_at: '2027-02-12T10:00:00.25+00:00'
+                }
+            }),
+            read: fakeReadPort({ billing: WORLD })
+        });
+
+        // Assert
         expect(drafts).toHaveLength(1);
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'payment.refunded',
-            occurredAt: new Date('2027-02-12T10:00:00.000Z'),
+            occurredAt: new Date(HUNG_AT),
             subject: SUBJECT,
-            naturalKey: `payment.refunded:chargeback:${MARK_ID}`,
+            naturalKey: `payment.refunded:chargeback:${MARK_ID}:payment:${PAYMENT_ID}`,
             data: {
                 creditId: CREDIT_ID,
                 paymentId: PAYMENT_ID,
@@ -206,7 +232,7 @@ describe('translateReconciliationMarkFact (D-6, AC-13b event half)', () => {
                 kind: 'chargeback',
                 amountMinor: 200000,
                 partial: false,
-                executedAt: '2027-02-12T10:00:00.000Z',
+                executedAt: HUNG_AT,
                 currency: 'ARS'
             }
         });
@@ -237,7 +263,7 @@ describe('translateReconciliationMarkFact (D-6, AC-13b event half)', () => {
             type: 'payment.chargeback_reversed',
             occurredAt: new Date('2027-03-02T09:30:00.000Z'),
             subject: SUBJECT,
-            naturalKey: `payment.chargeback_reversed:${MARK_ID}`,
+            naturalKey: `payment.chargeback_reversed:${MARK_ID}:payment:${PAYMENT_ID}`,
             data: {
                 creditId: CREDIT_ID,
                 markId: MARK_ID,

@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     translateReconciliationMarkFact,
+    translateReconciliationMarkPaymentFact,
     translateRefundFact
 } from '../../../../src/services/integration';
 import {
@@ -130,9 +131,38 @@ const reversed = fact({
     next: markRow({ chargeback_outcome: 'REVERSED', lifted_at: '2027-03-02T09:30:00+00:00' })
 });
 
-/** The world with the mark's hung payment set. */
+/** The world with the mark's payment hung on it (a subscription mark). */
 function markWorld(paymentId: string): FakeBillingWorld {
-    return { ...WORLD, markPayments: { [MARK_ID]: { paymentId, manualPaymentId: null } } };
+    return {
+        ...WORLD,
+        markReasons: { [MARK_ID]: 'CONTRACARGO' },
+        markPayments: { [MARK_ID]: [{ paymentId, manualPaymentId: null }] }
+    };
+}
+
+/** The world with the mark's payment named only by its opening event (the addon path). */
+function addonMarkWorld(paymentId: string): FakeBillingWorld {
+    return {
+        ...WORLD,
+        markReasons: { [MARK_ID]: 'CONTRACARGO' },
+        markOpenedPayments: { [MARK_ID]: { paymentId, manualPaymentId: null } }
+    };
+}
+
+/** The INSERT fact of `paymentId` hung on the mark at {@link PLACED_AT}. */
+function hungPayment(paymentId: string) {
+    return fact({
+        tableName: 'reconciliation_mark_payment',
+        rowId: 'dd29a1b2-3c4d-4e5f-8a6b-7c8d9e0f1a2b',
+        op: 'INSERT',
+        next: {
+            id: 'dd29a1b2-3c4d-4e5f-8a6b-7c8d9e0f1a2b',
+            mark_id: MARK_ID,
+            payment_id: paymentId,
+            manual_payment_id: null,
+            hung_at: '2027-02-12T10:00:00+00:00'
+        }
+    });
 }
 
 describe('translateRefundFact: payment without a covered period', () => {
@@ -251,7 +281,7 @@ describe('translateReconciliationMarkFact: payment without a covered period', ()
         // Act
         const drafts = await translateReconciliationMarkFact({
             fact: opened,
-            read: fakeReadPort({ billing: markWorld(ADDON_PAYMENT_ID) })
+            read: fakeReadPort({ billing: addonMarkWorld(ADDON_PAYMENT_ID) })
         });
 
         // Assert
@@ -259,7 +289,7 @@ describe('translateReconciliationMarkFact: payment without a covered period', ()
             type: 'payment.refunded',
             occurredAt: new Date(PLACED_AT),
             subject: { userId: USER_ID, vertical: 'venue' },
-            naturalKey: `payment.refunded:chargeback:${MARK_ID}`,
+            naturalKey: `payment.refunded:chargeback:${MARK_ID}:payment:${ADDON_PAYMENT_ID}`,
             data: {
                 creditId: null,
                 paymentId: ADDON_PAYMENT_ID,
@@ -280,13 +310,13 @@ describe('translateReconciliationMarkFact: payment without a covered period', ()
     it('REVERSED on a one-time addon instance → payment.chargeback_reversed with the four fields null', async () => {
         const drafts = await translateReconciliationMarkFact({
             fact: reversed,
-            read: fakeReadPort({ billing: markWorld(ADDON_PAYMENT_ID) })
+            read: fakeReadPort({ billing: addonMarkWorld(ADDON_PAYMENT_ID) })
         });
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'payment.chargeback_reversed',
             occurredAt: new Date(LIFTED_AT),
             subject: { userId: USER_ID, vertical: 'venue' },
-            naturalKey: `payment.chargeback_reversed:${MARK_ID}`,
+            naturalKey: `payment.chargeback_reversed:${MARK_ID}:payment:${ADDON_PAYMENT_ID}`,
             data: {
                 creditId: null,
                 markId: MARK_ID,
@@ -303,20 +333,15 @@ describe('translateReconciliationMarkFact: payment without a covered period', ()
     });
 
     it('CONTRACARGO on an uncredited subscription payment keeps subscriptionId and chainId', async () => {
-        const drafts = await translateReconciliationMarkFact({
-            fact: fact({
-                tableName: 'reconciliation_mark',
-                rowId: MARK_ID,
-                op: 'INSERT',
-                next: markRow({ subscription_id: SUCCESSOR_ID, addon_instance_id: null })
-            }),
+        const drafts = await translateReconciliationMarkPaymentFact({
+            fact: hungPayment(PAYMENT_ID),
             read: fakeReadPort({ billing: markWorld(PAYMENT_ID) })
         });
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'payment.refunded',
             occurredAt: new Date(PLACED_AT),
             subject: SUBJECT,
-            naturalKey: `payment.refunded:chargeback:${MARK_ID}`,
+            naturalKey: `payment.refunded:chargeback:${MARK_ID}:payment:${PAYMENT_ID}`,
             data: {
                 creditId: null,
                 paymentId: PAYMENT_ID,
@@ -354,7 +379,7 @@ describe('translateReconciliationMarkFact: payment without a covered period', ()
             type: 'payment.chargeback_reversed',
             occurredAt: new Date(LIFTED_AT),
             subject: SUBJECT,
-            naturalKey: `payment.chargeback_reversed:${MARK_ID}`,
+            naturalKey: `payment.chargeback_reversed:${MARK_ID}:payment:${PAYMENT_ID}`,
             data: {
                 creditId: null,
                 markId: MARK_ID,
@@ -372,14 +397,14 @@ describe('translateReconciliationMarkFact: payment without a covered period', ()
 
     it('a CONTRACARGO mark on a LAPIDA payment stays refused (PAYMENT_WITHOUT_OWNER)', async () => {
         await expect(
-            translateReconciliationMarkFact({
-                fact: opened,
+            translateReconciliationMarkPaymentFact({
+                fact: hungPayment(TOMBSTONE_PAYMENT_ID),
                 read: fakeReadPort({ billing: markWorld(TOMBSTONE_PAYMENT_ID) })
             })
         ).rejects.toMatchObject({ code: 'PAYMENT_WITHOUT_OWNER' });
     });
 
-    it('a CONTRACARGO mark with no hung payment stays refused (CHARGEBACK_WITHOUT_PAYMENT)', async () => {
+    it('a CONTRACARGO addon mark with neither a hung nor a named payment stays refused (CHARGEBACK_WITHOUT_PAYMENT)', async () => {
         await expect(
             translateReconciliationMarkFact({
                 fact: opened,

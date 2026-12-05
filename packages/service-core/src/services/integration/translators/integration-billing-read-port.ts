@@ -16,6 +16,7 @@ import {
     plans,
     planVersions,
     reconciliationMarkPayments,
+    reconciliationMarks,
     subscriptions
 } from '@repo/db';
 import { readAddonFactSnapshot } from '../../billing/addon/addon-fact-emit';
@@ -118,7 +119,7 @@ export interface IntegrationPaymentRef {
 /**
  * The billing half of the translators' read port (HOS-2780 PR 3, spec 7.4): chain
  * lookup, plan catalog, billing option amounts, previous credits of a chain, payment
- * amounts and the chargeback mark's payment. Every method is a read.
+ * amounts and the payments of a chargeback mark. Every method is a read.
  *
  * Methods that take `asOfFactId` return a mutable value (a billing option amount, an
  * addon product price) as it was right after that fact, never a price committed
@@ -179,12 +180,23 @@ export interface IntegrationBillingReadPort {
     readonly readCreditOfPayment: (
         input: IntegrationPaymentRef
     ) => Promise<IntegrationCredit | null>;
+    /** The reason of a reconciliation mark, or null when the id matches nothing. */
+    readonly readMarkReason: (input: { readonly markId: string }) => Promise<string | null>;
     /**
-     * The payment of a reconciliation mark: the first hung (`reconciliation_mark_payment`),
-     * else the `payment.id` its opening event names (a one-time addon chargeback hangs
-     * none, HOS-2391; see `readMarkOpenedEventPaymentId`). Null when neither exists.
+     * Every payment hung on a reconciliation mark (`reconciliation_mark_payment`), in
+     * hanging order. An open mark ACCUMULATES one row per further payment of the same
+     * reason (`openReconciliationMark`), so a `CONTRACARGO` mark carries one row per
+     * charged-back payment.
      */
-    readonly readMarkPayment: (input: {
+    readonly readMarkPayments: (input: {
+        readonly markId: string;
+    }) => Promise<readonly IntegrationPaymentRef[]>;
+    /**
+     * The provider payment a mark's opening event names (`payment.id`), or null. Only
+     * the one-time addon chargeback (`markAddonPaymentChargeback`, HOS-2391) needs it:
+     * it hangs no payment. See `readMarkOpenedEventPaymentId`.
+     */
+    readonly readMarkOpenedPayment: (input: {
         readonly markId: string;
     }) => Promise<IntegrationPaymentRef | null>;
     /** When an S38 change onto this pair took effect (its recorded `effective_at`). */
@@ -383,17 +395,27 @@ export function createIntegrationBillingReadPort(input: {
                 .limit(1);
             return row ?? null;
         },
-        readMarkPayment: async ({ markId }) => {
+        readMarkReason: async ({ markId }) => {
             const [row] = await tx
+                .select({ reason: reconciliationMarks.reason })
+                .from(reconciliationMarks)
+                .where(eq(reconciliationMarks.id, markId))
+                .limit(1);
+            return row?.reason ?? null;
+        },
+        readMarkPayments: async ({ markId }) =>
+            tx
                 .select({
                     paymentId: reconciliationMarkPayments.paymentId,
                     manualPaymentId: reconciliationMarkPayments.manualPaymentId
                 })
                 .from(reconciliationMarkPayments)
                 .where(eq(reconciliationMarkPayments.markId, markId))
-                .orderBy(asc(reconciliationMarkPayments.hungAt), asc(reconciliationMarkPayments.id))
-                .limit(1);
-            if (row) return row;
+                .orderBy(
+                    asc(reconciliationMarkPayments.hungAt),
+                    asc(reconciliationMarkPayments.id)
+                ),
+        readMarkOpenedPayment: async ({ markId }) => {
             const paymentId = await readMarkOpenedEventPaymentId({ tx, markId });
             return paymentId ? { paymentId, manualPaymentId: null } : null;
         },

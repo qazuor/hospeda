@@ -15,7 +15,8 @@
 -- integration-captured-tables.ts). AC-4 checks both, and pg_trigger against the
 -- active set. PR 1 activated none; PR 2 activated users, the listing tables,
 -- partners, trial and the three catalog tables; PR 3 activates the billing tables
--- (subscription, covered_period, refund, reconciliation_mark): every target table.
+-- (subscription, covered_period, refund, reconciliation_mark,
+-- reconciliation_mark_payment): every target table.
 --
 -- integration_capture_attach(table, keys, watched) creates, per table:
 --   "integration_capture"         AFTER INSERT.
@@ -195,6 +196,7 @@ BEGIN
 			('covered_period', 'id,subscription_id,period_start,payment_id,manual_payment_id,credited_at', 'released_at', true),
 			('refund', 'id,payment_id,manual_payment_id,amount', 'status', true),
 			('reconciliation_mark', 'id,subscription_id,addon_instance_id,reason,placed_at,lifted_at', 'chargeback_outcome', true),
+			('reconciliation_mark_payment', 'id,mark_id,payment_id,manual_payment_id,hung_at', '', true),
 			('billing_option', 'id,plan_version_id,cycle,currency', 'amount', true),
 			('plan_version', 'id,plan_id,vertical', 'sellable,current', true),
 			('addon_product', 'id,addon_id', 'version_id,price,retired_at', true)

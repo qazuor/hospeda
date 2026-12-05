@@ -60,6 +60,7 @@ describe('capture set (PR 2 + PR 3)', () => {
                 'partners',
                 'plan_version',
                 'reconciliation_mark',
+                'reconciliation_mark_payment',
                 'refund',
                 'subscription',
                 'trial',

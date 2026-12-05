@@ -358,6 +358,13 @@ describe('AC-4 trigger attachments match INTEGRATION_ACTIVE_CAPTURE_TABLES (D-10
         expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark.keys).toContain('lifted_at');
     });
 
+    it('captures reconciliation_mark_payment on INSERT only, with its mark, payment and hung_at', () => {
+        expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark_payment).toEqual({
+            keys: ['id', 'mark_id', 'payment_id', 'manual_payment_id', 'hung_at'],
+            watched: []
+        });
+    });
+
     it('runs the capture function with a pinned search_path', async () => {
         const { rows } = await getTestPool().query<{ config: string[] | null }>(
             `SELECT p.proconfig AS config FROM pg_proc p

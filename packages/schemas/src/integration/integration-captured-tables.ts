@@ -48,6 +48,11 @@ export interface IntegrationCapturedTable {
  * - `reconciliation_mark` watches `chargeback_outcome` (D-6, migration 0264) and
  *   copies `lifted_at` as a key: the lift writes both in one UPDATE, and
  *   `payment.chargeback_reversed.reversedAt` is that `lifted_at`.
+ * - `reconciliation_mark_payment` is captured on INSERT only (nothing watched): each
+ *   payment hung on a `CONTRACARGO` mark is one charged-back payment, and an open
+ *   mark ACCUMULATES a second chargeback by hanging one more row and inserting no
+ *   mark (`openReconciliationMark`). `hung_at` is the instant that chargeback was
+ *   recorded, so it is copied as a key.
  */
 export const INTEGRATION_CAPTURED_TABLES = {
     users: {
@@ -145,6 +150,10 @@ export const INTEGRATION_CAPTURED_TABLES = {
         keys: ['id', 'subscription_id', 'addon_instance_id', 'reason', 'placed_at', 'lifted_at'],
         watched: ['chargeback_outcome']
     },
+    reconciliation_mark_payment: {
+        keys: ['id', 'mark_id', 'payment_id', 'manual_payment_id', 'hung_at'],
+        watched: []
+    },
     billing_option: {
         keys: ['id', 'plan_version_id', 'cycle', 'currency'],
         watched: ['amount']
@@ -176,7 +185,8 @@ export const INTEGRATION_CAPTURED_TABLE_NAMES = Object.keys(
  *
  * PR 2 activated the non-billing tables (users, listings, partners, trials and the
  * three catalog tables); PR 3 adds the billing ones (subscriptions, covered periods,
- * refunds and reconciliation marks), so every target table is captured. Its order
+ * refunds, reconciliation marks and the payments hung on them), so every target
+ * table is captured. Its order
  * follows the extras' spec list. The `active` flags of
  * `packages/db/src/migrations/extras/061-hos2780-integration-capture.trigger.sql`
  * must match it (AC-4), and a service-core test fails if it drifts from the
@@ -193,6 +203,7 @@ export const INTEGRATION_ACTIVE_CAPTURE_TABLES: readonly IntegrationCapturedTabl
     'covered_period',
     'refund',
     'reconciliation_mark',
+    'reconciliation_mark_payment',
     'billing_option',
     'plan_version',
     'addon_product'

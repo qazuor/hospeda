@@ -1,6 +1,6 @@
 /**
- * The credit-side reads shared by the HOS-2780 `covered_period`, `refund` and
- * `reconciliation_mark` translators (spec 7.5, 7.13): the subscription, chain and
+ * The credit-side reads shared by the HOS-2780 `covered_period`, `refund`,
+ * `reconciliation_mark` and `reconciliation_mark_payment` translators (spec 7.5, 7.13): the subscription, chain and
  * `sequence` of a credit, the amount of a payment, and what a refunded or charged-back
  * payment's events say about it.
  */

@@ -1,41 +1,65 @@
 import { IntegrationFactUndecidedError } from '../integration-relay.errors';
-import type { IntegrationTranslator } from '../integration-translator.types';
-import { readRefundedPayment } from './billing-credit';
+import type { IntegrationEventDraft, IntegrationTranslator } from '../integration-translator.types';
+import {
+    CHARGEBACK_REASON,
+    chargebackPaymentKey,
+    chargebackRefundedDraft,
+    chargebackReversedDraft
+} from './chargeback-drafts';
 import { factDate, factString } from './fact-values';
+import type { IntegrationPaymentRef } from './integration-billing-read-port';
 import type { IntegrationReadPort } from './integration-read-port';
-
-/** Reason 17 (MOT:17): the payer disputed a credited charge with their bank. */
-const CHARGEBACK_REASON = 'CONTRACARGO';
 
 /** The outcome that gives the money back to Hospeda (D-6). */
 const REVERSED = 'REVERSED';
 
+/** A mark with no payment to name: its amount is unknown, so nothing can be emitted. */
+function withoutPayment(markId: string): IntegrationFactUndecidedError {
+    return new IntegrationFactUndecidedError({
+        code: 'CHARGEBACK_WITHOUT_PAYMENT',
+        detail: `mark ${markId}`
+    });
+}
+
+/**
+ * The payment a one-time addon chargeback names only in the mark's opening event, when
+ * it is not also hung on the mark (`markAddonPaymentChargeback` hangs none, HOS-2391).
+ * Null for a subscription mark: those always hang their payment.
+ */
+async function openedOnlyPayment(input: {
+    readonly read: IntegrationReadPort;
+    readonly markId: string;
+    readonly onAddonInstance: boolean;
+    readonly hung: readonly IntegrationPaymentRef[];
+}): Promise<IntegrationPaymentRef | null> {
+    if (!input.onAddonInstance) return null;
+    const opened = await input.read.readMarkOpenedPayment({ markId: input.markId });
+    if (!opened) return null;
+    const key = chargebackPaymentKey(opened);
+    return input.hung.some((payment) => chargebackPaymentKey(payment) === key) ? null : opened;
+}
+
 /**
  * Translates a `reconciliation_mark` fact (HOS-2780 D-6, spec 7.3, 7.13; contract v1
- * event 11 and addendum event 13). Only `CONTRACARGO` marks produce events.
+ * event 11 and addendum event 13). Only `CONTRACARGO` marks produce events, and every
+ * event names ONE charged-back payment of the mark (owner decision, 2026-12-05).
  *
- * - INSERT of a `CONTRACARGO` mark → `payment.refunded` with `kind: 'chargeback'`:
- *   `refundId: null`, `partial: false`, `amountMinor` = the payment's amount,
- *   `executedAt` = `placed_at`. The payment is the one hung on the mark
- *   (`reconciliation_mark_payment`) or named by its opening event, both written in the
- *   same transaction as the INSERT.
- * - `chargeback_outcome` becomes `REVERSED` → `payment.chargeback_reversed`, at
- *   `lifted_at` (the lift writes both in one UPDATE). `UPHELD` emits nothing: the
- *   chargeback already counted.
+ * - INSERT of a `CONTRACARGO` mark: nothing for the payments hung on it. Each hung
+ *   payment is one `reconciliation_mark_payment` INSERT, and that fact emits its
+ *   `payment.refunded` (`translateReconciliationMarkPaymentFact`), which also covers a
+ *   second chargeback ACCUMULATED on the open mark. The one exception is a one-time
+ *   addon chargeback (`markAddonPaymentChargeback`, HOS-2391): it hangs no payment and
+ *   names it only in the opening event, so this INSERT emits that payment's
+ *   `payment.refunded` (`kind: 'chargeback'`) at `placed_at`. A mark with neither a
+ *   hung nor a named payment is refused as `CHARGEBACK_WITHOUT_PAYMENT`.
+ * - `chargeback_outcome` becomes `REVERSED` → one `payment.chargeback_reversed` per
+ *   payment of the mark (the hung ones, plus the opening event's for an addon mark),
+ *   at `lifted_at` (the lift writes both in one UPDATE). The mark is lifted, so no
+ *   payment can hang on it any more: the set is final. `UPHELD` emits nothing.
  *
- * The payment's fields resolve as for refunds (spec 7.13, `readRefundedPayment`): a
- * payment that never had a covered period is emitted with `creditId` and `sequence`
- * null (owner decision, 2026-12-05); a mark on a one-time addon instance (HOS-2391)
- * has no subscription, so `subscriptionId` and `chainId` are null too, and its subject
- * is the instance owner. A `LAPIDA` payment (no owner) stays refused. The payment is
- * the one hung on the mark, or, for a one-time addon chargeback (which hangs none), the
- * one its opening event names (`readMarkPayment`); a mark with neither is refused as
- * `CHARGEBACK_WITHOUT_PAYMENT`, since the amount is unknown.
- *
- * Known v1 limit: a second chargeback on another payment of the same subscription
- * while the mark is open ACCUMULATES on that mark (`openReconciliationMark` hangs one
- * more payment and inserts no mark), so it produces no fact. The natural keys are per
- * mark (spec 8.2), so the events carry the first payment hung on it.
+ * The payment's fields resolve as for refunds (`readRefundedPayment`, spec 7.13): no
+ * covered period → `creditId` and `sequence` null; a one-time addon instance → no
+ * subscription either, the subject is the instance owner; a `LAPIDA` stays refused.
  */
 export const translateReconciliationMarkFact: IntegrationTranslator<IntegrationReadPort> = async ({
     fact,
@@ -43,67 +67,49 @@ export const translateReconciliationMarkFact: IntegrationTranslator<IntegrationR
 }) => {
     if (factString({ row: fact.new, column: 'reason' }) !== CHARGEBACK_REASON) return [];
     const markId = fact.rowId;
-    const placedAt = factDate({ row: fact.new, column: 'placed_at' });
+    const onAddonInstance = factString({ row: fact.new, column: 'addon_instance_id' }) !== null;
+
+    if (fact.op === 'INSERT') {
+        const placedAt = factDate({ row: fact.new, column: 'placed_at' });
+        if (placedAt === null || !onAddonInstance) return [];
+        const hung = await read.readMarkPayments({ markId });
+        const opened = await openedOnlyPayment({ read, markId, onAddonInstance, hung });
+        if (opened) {
+            return [
+                await chargebackRefundedDraft({
+                    read,
+                    markId,
+                    payment: opened,
+                    executedAt: placedAt,
+                    asOfFactId: fact.id
+                })
+            ];
+        }
+        if (hung.length === 0) throw withoutPayment(markId);
+        return [];
+    }
+
     const reversedNow =
-        fact.op === 'UPDATE' &&
         factString({ row: fact.new, column: 'chargeback_outcome' }) === REVERSED &&
         factString({ row: fact.old, column: 'chargeback_outcome' }) !== REVERSED;
-    if (fact.op === 'UPDATE' && !reversedNow) return [];
-    if (fact.op === 'INSERT' && placedAt === null) return [];
-
-    const payment = await read.readMarkPayment({ markId });
-    if (!payment) {
-        throw new IntegrationFactUndecidedError({
-            code: 'CHARGEBACK_WITHOUT_PAYMENT',
-            detail: `mark ${markId}`
-        });
-    }
-    const charged = await readRefundedPayment({ read, payment, asOfFactId: fact.id });
-
-    if (fact.op === 'INSERT' && placedAt !== null) {
-        return [
-            {
-                type: 'payment.refunded',
-                occurredAt: placedAt,
-                subject: charged.subject,
-                naturalKey: `payment.refunded:chargeback:${markId}`,
-                data: {
-                    creditId: charged.creditId,
-                    paymentId: payment.paymentId,
-                    manualPaymentId: payment.manualPaymentId,
-                    refundId: null,
-                    subscriptionId: charged.subscriptionId,
-                    chainId: charged.chainId,
-                    sequence: charged.sequence,
-                    kind: 'chargeback',
-                    amountMinor: charged.amountMinor,
-                    partial: false,
-                    executedAt: placedAt.toISOString(),
-                    currency: 'ARS'
-                }
-            }
-        ];
-    }
+    if (!reversedNow) return [];
+    const hung = await read.readMarkPayments({ markId });
+    const opened = await openedOnlyPayment({ read, markId, onAddonInstance, hung });
+    const payments = opened ? [...hung, opened] : hung;
+    if (payments.length === 0) throw withoutPayment(markId);
 
     const reversedAt = factDate({ row: fact.new, column: 'lifted_at' }) ?? fact.capturedAt;
-    return [
-        {
-            type: 'payment.chargeback_reversed',
-            occurredAt: reversedAt,
-            subject: charged.subject,
-            naturalKey: `payment.chargeback_reversed:${markId}`,
-            data: {
-                creditId: charged.creditId,
+    const drafts: IntegrationEventDraft[] = [];
+    for (const payment of payments) {
+        drafts.push(
+            await chargebackReversedDraft({
+                read,
                 markId,
-                paymentId: payment.paymentId,
-                manualPaymentId: payment.manualPaymentId,
-                subscriptionId: charged.subscriptionId,
-                chainId: charged.chainId,
-                sequence: charged.sequence,
-                amountMinor: charged.amountMinor,
-                reversedAt: reversedAt.toISOString(),
-                currency: 'ARS'
-            }
-        }
-    ];
+                payment,
+                reversedAt,
+                asOfFactId: fact.id
+            })
+        );
+    }
+    return drafts;
 };
