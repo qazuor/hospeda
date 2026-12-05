@@ -103,6 +103,12 @@ describe('isAllowedMcpRedirectUri', () => {
         ['a Google redirect on another path', 'https://oauth-redirect.googleusercontent.com/x/abc'],
         ['an empty Google redirect id', 'https://oauth-redirect.googleusercontent.com/r/'],
         ['a nested Google redirect path', 'https://oauth-redirect.googleusercontent.com/r/a/b'],
+        ['a dot-dot Google redirect id', 'https://oauth-redirect.googleusercontent.com/r/..'],
+        ['a dot Google redirect id', 'https://oauth-redirect.googleusercontent.com/a/.'],
+        [
+            'a Google redirect id starting with a dot',
+            'https://oauth-redirect.googleusercontent.com/r/.x'
+        ],
         [
             'a Google redirect with a query',
             'https://oauth-redirect.googleusercontent.com/r/abc?x=1'
