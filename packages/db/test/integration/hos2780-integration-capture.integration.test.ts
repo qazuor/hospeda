@@ -4,8 +4,10 @@
  *
  * - AC-1: a change in a transaction that rolls back leaves no fact.
  * - AC-3: integration_event rejects UPDATE/DELETE outside the two session flags.
- * - AC-4: every table of INTEGRATION_CAPTURED_TABLES carries the trigger watching
- *   exactly the declared columns, and no other table carries it.
+ * - AC-4: every table of INTEGRATION_CAPTURED_TABLES carries the INSERT trigger
+ *   with exactly the declared columns, every table that watches something carries
+ *   the WHEN-gated UPDATE trigger over exactly those columns, and no other table
+ *   carries either.
  * - AC-5: a raw SQL `UPDATE subscription SET status = ...` that no service knows
  *   about still produces a fact.
  */
@@ -169,8 +171,14 @@ function triggerArgs(raw: Buffer): readonly string[] {
 }
 
 describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
-    it('attaches integration_capture with exactly the declared keys and watched columns', async () => {
-        // Arrange
+    type Attachment = {
+        readonly keys: readonly string[];
+        readonly watched: readonly string[];
+        readonly def: string;
+        readonly enabled: string;
+    };
+
+    async function attachments(name: string): Promise<Readonly<Record<string, Attachment>>> {
         const { rows } = await getTestPool().query<{
             relname: string;
             tgargs: Buffer;
@@ -181,9 +189,10 @@ describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
              FROM pg_trigger t
              JOIN pg_class c ON c.oid = t.tgrelid
              JOIN pg_namespace n ON n.oid = c.relnamespace
-             WHERE n.nspname = 'public' AND t.tgname = 'integration_capture' AND NOT t.tgisinternal`
+             WHERE n.nspname = 'public' AND t.tgname = $1 AND NOT t.tgisinternal`,
+            [name]
         );
-        const actual = Object.fromEntries(
+        return Object.fromEntries(
             rows.map((row) => {
                 const [keys = '', watched = ''] = triggerArgs(row.tgargs);
                 return [
@@ -197,20 +206,77 @@ describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
                 ];
             })
         );
-        const declared = Object.keys(INTEGRATION_CAPTURED_TABLES) as IntegrationCapturedTableName[];
+    }
 
-        // Assert: same table set
+    const declared = Object.keys(INTEGRATION_CAPTURED_TABLES) as IntegrationCapturedTableName[];
+
+    it('attaches integration_capture AFTER INSERT with exactly the declared keys and watched columns', async () => {
+        // Arrange
+        const actual = await attachments('integration_capture');
+
+        // Assert: same table set, same columns, row-level, enabled
         expect(Object.keys(actual).sort()).toEqual([...declared].sort());
-        // Assert: same columns, AFTER INSERT OR UPDATE, row-level, enabled
         for (const table of declared) {
             const spec = INTEGRATION_CAPTURED_TABLES[table];
             expect(actual[table]?.keys, table).toEqual([...spec.keys]);
             expect(actual[table]?.watched, table).toEqual([...spec.watched]);
             expect(actual[table]?.def, table).toContain(
-                `AFTER INSERT OR UPDATE ON public.${table} FOR EACH ROW EXECUTE FUNCTION integration_capture(`
+                `AFTER INSERT ON public.${table} FOR EACH ROW EXECUTE FUNCTION integration_capture(`
             );
             expect(actual[table]?.enabled, table).toBe('O');
         }
+    });
+
+    it('attaches integration_capture_update with a WHEN clause over exactly the watched columns', async () => {
+        // Arrange
+        const actual = await attachments('integration_capture_update');
+        const withWatched = declared.filter(
+            (table) => INTEGRATION_CAPTURED_TABLES[table].watched.length > 0
+        );
+
+        // Assert: one per table that watches something
+        expect(Object.keys(actual).sort()).toEqual([...withWatched].sort());
+        for (const table of withWatched) {
+            const spec = INTEGRATION_CAPTURED_TABLES[table];
+            const def = actual[table]?.def ?? '';
+            expect(def, table).toContain(`AFTER UPDATE ON public.${table} FOR EACH ROW WHEN (`);
+            expect(actual[table]?.watched, table).toEqual([...spec.watched]);
+            expect(actual[table]?.enabled, table).toBe('O');
+            const whenColumns = [...def.matchAll(/\(?old\.(\w+)/g)].map((match) => match[1]);
+            expect(whenColumns, table).toEqual([...spec.watched]);
+        }
+    });
+
+    it('watches nothing on reconciliation_mark on purpose until HOS-2780 PR 3', () => {
+        // The empty list is intentional (TODO in integration-captured-tables.ts):
+        // chargeback_outcome does not exist yet. PR 3 changes this expectation.
+        expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark.watched).toEqual([]);
+    });
+
+    it('still captures from a session whose search_path does not include public', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = randomUUID();
+            await client.query('SET LOCAL search_path TO pg_catalog');
+            await client.query(
+                `INSERT INTO public.users (id, slug, email, display_name, email_verified, lifecycle_state)
+                 VALUES ($1, $2, $3, 'Path Test', true, 'ACTIVE')`,
+                [id, `user-${id}`, `path-${id}@example.com`]
+            );
+            const { rows } = await client.query<{ n: number }>(
+                'SELECT count(*)::int AS n FROM public.integration_fact WHERE row_id = $1',
+                [id]
+            );
+            expect(rows[0]?.n).toBe(1);
+        });
+    });
+
+    it('runs the capture function with a pinned search_path', async () => {
+        const { rows } = await getTestPool().query<{ config: string[] | null }>(
+            `SELECT p.proconfig AS config FROM pg_proc p
+             JOIN pg_namespace n ON n.oid = p.pronamespace
+             WHERE n.nspname = 'public' AND p.proname = 'integration_capture'`
+        );
+        expect(rows[0]?.config).toEqual(['search_path=public, pg_temp']);
     });
 
     it('declares only columns that exist on each table', async () => {
@@ -280,6 +346,40 @@ describe('AC-3 integration_event is append-only', () => {
             await client.query(`SET LOCAL app.integration_retention = 'on'`);
             const deleted = await client.query('DELETE FROM integration_event WHERE id = $1', [id]);
             expect(deleted.rowCount).toBe(1);
+        });
+    });
+
+    it('rejects a pseudonymise UPDATE that changes anything but data, and a pseudonymise DELETE', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = await insertEvent(client);
+            await client.query(`SET LOCAL app.integration_pseudonymise = 'on'`);
+            const seq = await rejection(
+                client,
+                `UPDATE integration_event SET seq = seq + 1000000, data = '{}' WHERE id = $1`,
+                id
+            );
+            const historical = await rejection(
+                client,
+                'UPDATE integration_event SET historical = true WHERE id = $1',
+                id
+            );
+            const del = await rejection(client, 'DELETE FROM integration_event WHERE id = $1', id);
+            expect(sqlStatesOf(seq)).toContain('P0001');
+            expect(sqlStatesOf(historical)).toContain('P0001');
+            expect(sqlStatesOf(del)).toContain('P0001');
+        });
+    });
+
+    it('rejects any UPDATE under app.integration_retention (DELETE only)', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = await insertEvent(client);
+            await client.query(`SET LOCAL app.integration_retention = 'on'`);
+            const update = await rejection(
+                client,
+                `UPDATE integration_event SET data = '{"reason":"plan_published"}' WHERE id = $1`,
+                id
+            );
+            expect(sqlStatesOf(update)).toContain('P0001');
         });
     });
 
