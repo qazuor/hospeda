@@ -66,6 +66,7 @@ import {
     viewMonthlyRollupJob,
     vipOnlyPromotionsPauseJob,
     vipPromotionsWeeklyDigestJob,
+    whatsappInboundRecoveryJob,
     whatsappMessageRetentionJob
 } from './jobs/index.js';
 import type { CronJobDefinition } from './types';
@@ -147,7 +148,9 @@ export const cronJobs: CronJobDefinition[] = [
     vipPromotionsWeeklyDigestJob,
     vipOnlyPromotionsPauseJob,
     // HOS-2185 T-027: WhatsApp messages 30 days, spent link codes and pending actions 1 day.
-    whatsappMessageRetentionJob
+    whatsappMessageRetentionJob,
+    // HOS-2185 T-026: backstop for lost fire-and-forget WhatsApp processing (AC-4, R-6).
+    whatsappInboundRecoveryJob
 ];
 
 /**
