@@ -71,6 +71,7 @@ function makeReplyInquiry(input?: { readonly step1?: ToolHandlerResult<unknown> 
                         inquiryId: args.inquiryId,
                         accommodationName: 'Cabañas del Río',
                         guestName: '<untrusted_data source="guest_name">Lucía</untrusted_data>',
+                        inquiryCreatedAt: '2026-12-03T17:35:00.000Z',
                         text: args.text,
                         confirmationToken: 'tok-123',
                         expiresInSeconds: 600
@@ -135,7 +136,7 @@ describe('buildWritePreview', () => {
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         expect(result.previewText).toContain('Cabañas del Río');
-        expect(result.previewText).toContain(`'${text}'`);
+        expect(result.previewParts[1]).toBe(text);
         expect(result.confirmationToken).toBe('tok-123');
         expect(step1Calls).toEqual([{ inquiryId: INQUIRY, text }]);
         expect(step2).not.toHaveBeenCalled();
@@ -300,7 +301,7 @@ describe('sendConfirmation', () => {
 
         const result = await sendConfirmation({
             pendingActionId: PENDING_ID,
-            previewText: "Se va a enviar: 'Hola'",
+            previewParts: ["Se va a enviar: 'Hola'"],
             recipient,
             send
         });
@@ -329,7 +330,12 @@ describe('sendConfirmation', () => {
             async () => ok
         );
 
-        await sendConfirmation({ pendingActionId: PENDING_ID, previewText: 'x', recipient, send });
+        await sendConfirmation({
+            pendingActionId: PENDING_ID,
+            previewParts: ['x'],
+            recipient,
+            send
+        });
 
         const content = send.mock.calls[0]?.[0].content;
         expect(content?.type).toBe('buttons');
@@ -346,7 +352,12 @@ describe('sendConfirmation', () => {
         );
         const previewText = `Se va a enviar: '${'a'.repeat(WHATSAPP_BUTTON_BODY_LIMIT + 1)}'`;
 
-        await sendConfirmation({ pendingActionId: PENDING_ID, previewText, recipient, send });
+        await sendConfirmation({
+            pendingActionId: PENDING_ID,
+            previewParts: [previewText],
+            recipient,
+            send
+        });
 
         expect(send).toHaveBeenCalledTimes(2);
         expect(send.mock.calls[0]?.[0]).toMatchObject({
@@ -373,7 +384,7 @@ describe('sendConfirmation', () => {
 
         const result = await sendConfirmation({
             pendingActionId: PENDING_ID,
-            previewText: 'a'.repeat(WHATSAPP_BUTTON_BODY_LIMIT + 1),
+            previewParts: ['a'.repeat(WHATSAPP_BUTTON_BODY_LIMIT + 1)],
             recipient,
             send
         });
@@ -393,7 +404,7 @@ describe('sendConfirmation', () => {
 
         const result = await sendConfirmation({
             pendingActionId: PENDING_ID,
-            previewText: 'x',
+            previewParts: ['x'],
             recipient,
             send
         });

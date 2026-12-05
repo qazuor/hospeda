@@ -31,6 +31,12 @@ export const WHATSAPP_COPY = {
     confirmCancelTitle: 'Cancelar',
     /** Closing question of every write preview. */
     confirmQuestion: '¿Lo confirmás?',
+    /** Closing question of a preview whose exact text was sent in the message above it. */
+    confirmExactTextQuestion:
+        '¿Lo confirmás? Si tocás Enviar, se manda exactamente el texto de arriba, sin cambios.',
+    /** The write was refused before any preview: its target cannot be shown in WhatsApp. */
+    previewRefused:
+        'Esto no lo puedo confirmar desde WhatsApp porque no puedo mostrarte con claridad sobre qué se aplica. No se hizo nada: hacelo desde tu panel de Hospeda.',
     /** Body of the buttons message that follows a preview too long to be its body. */
     confirmButtonsPrompt: 'Tocá Enviar para confirmar o Cancelar para descartarlo.',
     /** The buttons could not be delivered, so the pending action was discarded. */
@@ -61,23 +67,73 @@ export function buildUnlinkedNotice(input: { readonly panelUrl: string }): strin
 }
 
 /**
- * Preview of a reply to a guest inquiry (spec 6.6, 8): names the listing and
- * quotes the owner's text verbatim.
+ * The messages of a preview whose outgoing text must reach the owner unchanged
+ * (spec 6.6, 8): the frame, then the EXACT text alone in its own message, then
+ * the closing question that goes with the buttons. The text is never quoted
+ * inside the frame, so nothing in it can close a quote or imitate the frame.
  *
- * @param input - `listingName` (`null` when the listing no longer exists) and the owner's literal `text`.
- * @returns The preview shown before the Enviar / Cancelar buttons.
+ * @param input - `frameLines` (already sanitized), the literal `exactText` and the closing `question`.
+ * @returns The messages, in the order they are sent: frame, exact text, question.
  */
-export function buildReplyInquiryPreview(input: {
-    readonly listingName: string | null;
-    readonly text: string;
-}): string {
-    const where = input.listingName ? ` de "${input.listingName}"` : '';
-    return `Respuesta a la consulta${where}.\nSe va a enviar: '${input.text}'\n\n${WHATSAPP_COPY.confirmQuestion}`;
+export function buildExactTextPreviewParts(input: {
+    readonly frameLines: readonly string[];
+    readonly exactText: string;
+    readonly question: string;
+}): readonly string[] {
+    return [input.frameLines.join('\n'), input.exactText, input.question];
 }
 
 /**
- * Preview of any other write (spec 6.6, 8): the action, the listing it
- * affects when known, and one line per change.
+ * Preview of a reply to a guest inquiry (spec 6.6, 8): three messages. The
+ * frame names the listing, the date the inquiry was opened and the guest's
+ * first name; the owner's text follows verbatim in its own message.
+ *
+ * @param input - Sanitized `listingName` (`null` when the listing no longer exists), `guestFirstName`
+ *   (`''` when unknown), `receivedAt` and the owner's literal `text`.
+ * @returns The messages to send before the buttons, in order.
+ */
+export function buildReplyInquiryPreview(input: {
+    readonly listingName: string | null;
+    readonly guestFirstName: string;
+    readonly receivedAt: string;
+    readonly text: string;
+}): readonly string[] {
+    const where = input.listingName ? ` de "${input.listingName}"` : '';
+    const guest = input.guestFirstName
+        ? `del huésped ${input.guestFirstName}`
+        : 'de un huésped sin nombre';
+    return buildExactTextPreviewParts({
+        frameLines: [
+            `Respuesta a una consulta${where}.`,
+            `Consulta del ${input.receivedAt}, ${guest}.`,
+            'El mensaje que sigue es el texto exacto que va a recibir:'
+        ],
+        exactText: input.text,
+        question: WHATSAPP_COPY.confirmExactTextQuestion
+    });
+}
+
+/**
+ * The head of a write preview (spec 6.6, 8): the action, the listing it
+ * affects when known, and one line per change. Every dynamic value must
+ * already be sanitized.
+ *
+ * @param input - Tool `title`, optional `listingName` and the `lines` that show the new values.
+ * @returns The preview without its closing question.
+ */
+export function buildWritePreviewHead(input: {
+    readonly title: string;
+    readonly listingName: string | null;
+    readonly lines: readonly string[];
+}): string {
+    const where = input.listingName ? ` en "${input.listingName}"` : '';
+    const body = input.lines.map((line) => `• ${line}`).join('\n');
+    return `${input.title}${where}:\n${body}`;
+}
+
+/**
+ * Preview of any other write (spec 6.6, 8): {@link buildWritePreviewHead} plus
+ * the closing question.
  *
  * @param input - Tool `title`, optional `listingName` and the `lines` that show the new values.
  * @returns The preview shown before the Enviar / Cancelar buttons.
@@ -87,7 +143,5 @@ export function buildWritePreviewText(input: {
     readonly listingName: string | null;
     readonly lines: readonly string[];
 }): string {
-    const where = input.listingName ? ` en "${input.listingName}"` : '';
-    const body = input.lines.map((line) => `• ${line}`).join('\n');
-    return `${input.title}${where}:\n${body}\n\n${WHATSAPP_COPY.confirmQuestion}`;
+    return `${buildWritePreviewHead(input)}\n\n${WHATSAPP_COPY.confirmQuestion}`;
 }

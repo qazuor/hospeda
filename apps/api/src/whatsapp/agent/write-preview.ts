@@ -21,16 +21,19 @@
  * pending action or buttons follow (AC-9). `createMessage` runs them again on
  * send.
  *
- * The guest's name that step 1 returns is third-party text inside an
- * `<untrusted_data>` envelope meant for the model. It is not shown in the
- * preview, so the owner never sees envelope markup and no third-party text
- * reaches the confirmation message.
+ * Third-party text that step 1 returns (a guest or provider name, a usage
+ * note) arrives inside an `<untrusted_data>` envelope meant for the model. The
+ * builders (`write-preview-builders.ts`) unwrap and sanitize it before it enters
+ * the frame, and the exact text an action sends is shown unchanged in a message
+ * of its own, so nothing in it can pose as part of the frame. A write tool with
+ * no specific preview is refused: no pending action, no buttons.
  *
  * @module whatsapp/agent/write-preview
  */
 
 import type { Actor } from '@repo/service-core';
 import { z } from 'zod';
+import { readVerticalCatalog } from '../../mcp/tools/listing/catalog-reader';
 import { getListingTool } from '../../mcp/tools/listing/get-listing';
 import { runTool } from '../../mcp/tools/run-tool';
 import type { ToolContext, ToolDefinition } from '../../mcp/tools/tool-definition';
@@ -43,8 +46,20 @@ import {
     sendWhatsAppMessage
 } from '../channel/outbound-sender';
 import { WHATSAPP_BUTTON_BODY_LIMIT } from '../channel/whatsapp-client';
-import { buildReplyInquiryPreview, buildWritePreviewText, WHATSAPP_COPY } from '../copy';
+import { WHATSAPP_COPY } from '../copy';
 import { toButtonIds } from './pending-action-store';
+import {
+    previewRefusedFailure,
+    REFUSED_WRITE_TOOLS,
+    WRITE_PREVIEW_BUILDERS
+} from './write-preview-builders';
+import type {
+    ListingNameResult,
+    ResolvedWritePreviewDeps,
+    WritePreviewDeps
+} from './write-preview-types';
+
+export type { ListingNameResult, WritePreviewDeps };
 
 /**
  * Write tools whose first call is a side-effect-free preview that issues a
@@ -66,40 +81,8 @@ const TwoStepPreviewSchema = z.looseObject({
     accommodationName: z.string().nullish()
 });
 
-/** Spanish labels of the fields a listing edit may carry. */
-const FIELD_LABELS: Readonly<Record<string, string>> = {
-    name: 'Nombre',
-    summary: 'Resumen',
-    description: 'Descripción',
-    phone: 'Teléfono',
-    website: 'Sitio web',
-    openingHours: 'Horarios',
-    contactInfo: 'Contacto',
-    amenityIds: 'Comodidades',
-    featureIds: 'Características'
-};
-
-/** Fields that identify the target, not a value to show as a change. */
-const HIDDEN_FIELDS: ReadonlySet<string> = new Set(['vertical', 'id', 'confirmationToken']);
-
-/** Result of reading a listing's name. */
-export type ListingNameResult =
-    | { readonly ok: true; readonly name: string }
-    | { readonly ok: false; readonly failure: ToolFailure };
-
-/** Ports of {@link buildWritePreview}. */
-export interface WritePreviewDeps {
-    /** Reads the name of a listing the actor owns (a foreign or missing one fails as not found). */
-    readonly readListingName: (input: {
-        readonly actor: Actor;
-        readonly context: ToolContext;
-        readonly vertical: string;
-        readonly id: string;
-    }) => Promise<ListingNameResult>;
-}
-
 /** Reads the name through `get_listing`: same ownership rules as any read. */
-const readListingNameViaTool: WritePreviewDeps['readListingName'] = async (input) => {
+const readListingNameViaTool: ResolvedWritePreviewDeps['readListingName'] = async (input) => {
     const outcome = await runTool({
         definition: getListingTool,
         actor: input.actor,
@@ -117,49 +100,21 @@ const readListingNameViaTool: WritePreviewDeps['readListingName'] = async (input
 export type WritePreviewResult =
     | {
           readonly ok: true;
-          /** The text the owner confirms, built from the exact stored input. */
+          /**
+           * The messages the owner reads, in order; the last one goes with the
+           * buttons. A preview whose outgoing text must stay exact has the text
+           * alone in its own message.
+           */
+          readonly previewParts: readonly string[];
+          /** The canonical text stored with the pending action: the parts, joined. */
           readonly previewText: string;
           /** Step-1 token of a two-step tool, `null` for the others. */
           readonly confirmationToken: string | null;
       }
     | { readonly ok: false; readonly failure: ToolFailure };
 
-function formatValue(value: unknown): string {
-    if (typeof value === 'string') return value;
-    if (Array.isArray(value)) return `${value.length} elemento(s)`;
-    return JSON.stringify(value);
-}
-
-/** One line per field the call changes, in Spanish. */
-function describeFields(input: Readonly<Record<string, unknown>>): string[] {
-    return Object.entries(input)
-        .filter(([key, value]) => !HIDDEN_FIELDS.has(key) && value !== undefined)
-        .map(([key, value]) => `${FIELD_LABELS[key] ?? key}: ${formatValue(value)}`);
-}
-
-/** The lines of the preview for one tool: what exactly will change. */
-function describeChange(input: {
-    readonly toolName: string;
-    readonly args: Readonly<Record<string, unknown>>;
-}): string[] {
-    const { toolName, args } = input;
-    if (toolName === 'set_listing_publication') {
-        return [
-            args.action === 'pause'
-                ? 'Pausar la publicación: deja de verse en el sitio'
-                : 'Volver a poner la publicación en línea'
-        ];
-    }
-    if (toolName === 'update_listing_amenities') {
-        const count = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
-        return [
-            `Categoría: ${formatValue(args.category)} (${formatValue(args.kind)})`,
-            `Agregar: ${count(args.add)}`,
-            `Quitar: ${count(args.remove)}`
-        ];
-    }
-    return describeFields(args);
-}
+/** Separator of the preview parts in the stored text. */
+export const PREVIEW_PARTS_SEPARATOR = '\n\n';
 
 function isNonEmptyString(value: unknown): value is string {
     return typeof value === 'string' && value.length > 0;
@@ -183,11 +138,29 @@ export async function buildWritePreview(input: {
 }): Promise<WritePreviewResult> {
     const { definition, actor, context } = input;
     const args = input.input;
-    const readListingName = (input.deps ?? { readListingName: readListingNameViaTool })
-        .readListingName;
+    const deps: ResolvedWritePreviewDeps = {
+        readListingName: input.deps?.readListingName ?? readListingNameViaTool,
+        readCatalog: input.deps?.readCatalog ?? readVerticalCatalog
+    };
+
+    // Fail closed, before anything runs: a tool with no specific preview (or an
+    // explicitly refused one) never reaches its handler from a preview.
+    const builder = Object.hasOwn(WRITE_PREVIEW_BUILDERS, definition.name)
+        ? WRITE_PREVIEW_BUILDERS[definition.name]
+        : undefined;
+    if (builder === undefined) {
+        if (!REFUSED_WRITE_TOOLS.has(definition.name)) {
+            apiLogger.error(
+                { tool: definition.name },
+                'Write tool has no WhatsApp preview builder; refusing to preview it'
+            );
+        }
+        return { ok: false, failure: previewRefusedFailure() };
+    }
 
     let confirmationToken: string | null = null;
     let listingName: string | null = null;
+    let step1: Readonly<Record<string, unknown>> | null = null;
 
     if (TWO_STEP_WRITE_TOOLS.has(definition.name)) {
         if (!('confirmationToken' in definition.inputSchema.shape)) {
@@ -210,8 +183,9 @@ export async function buildWritePreview(input: {
         }
         confirmationToken = preview.data.confirmationToken;
         listingName = preview.data.accommodationName ?? null;
+        step1 = preview.data;
     } else if (isNonEmptyString(args.vertical) && isNonEmptyString(args.id)) {
-        const read = await readListingName({
+        const read = await deps.readListingName({
             actor,
             context,
             vertical: args.vertical,
@@ -221,20 +195,20 @@ export async function buildWritePreview(input: {
         listingName = read.name;
     }
 
-    if (definition.name === 'reply_inquiry' && typeof args.text === 'string') {
-        return {
-            ok: true,
-            previewText: buildReplyInquiryPreview({ listingName, text: args.text }),
-            confirmationToken
-        };
-    }
+    const built = await builder({
+        title: definition.title,
+        toolName: definition.name,
+        actor,
+        args,
+        step1,
+        listingName,
+        deps
+    });
+    if (!built.ok) return { ok: false, failure: built.failure };
     return {
         ok: true,
-        previewText: buildWritePreviewText({
-            title: definition.title,
-            listingName: listingName ?? (isNonEmptyString(args.name) ? args.name : null),
-            lines: describeChange({ toolName: definition.name, args })
-        }),
+        previewParts: built.parts,
+        previewText: built.parts.join(PREVIEW_PARTS_SEPARATOR),
         confirmationToken
     };
 }
@@ -256,15 +230,17 @@ export type SendConfirmationResult =
 
 /**
  * Sends the preview with the Enviar / Cancelar buttons, whose ids reference the
- * pending action. A preview that does not fit in a button message body is sent
- * first as plain text, whole and unchanged, then the buttons follow.
+ * pending action. Every part but the last goes first, each as plain text, whole
+ * and unchanged and in order; the last one is the body of the buttons. A last
+ * part that does not fit in a button message body is sent as text too, and the
+ * buttons follow with a short prompt.
  *
- * @param input - Pending action id, the preview, the recipient and an optional sender.
+ * @param input - Pending action id, the preview parts, the recipient and an optional sender.
  * @returns `{ ok: true }`, or the sender's error code (the preview did not reach the owner).
  */
 export async function sendConfirmation(input: {
     readonly pendingActionId: string;
-    readonly previewText: string;
+    readonly previewParts: readonly string[];
     readonly recipient: ConfirmationRecipient;
     readonly send?: (input: SendWhatsAppMessageInput) => Promise<SendWhatsAppMessageResult>;
 }): Promise<SendConfirmationResult> {
@@ -276,14 +252,16 @@ export async function sendConfirmation(input: {
     ] as const;
     const base = { ...input.recipient, kind: 'confirmation' } as const;
 
-    let buttonsBody = input.previewText;
-    if (input.previewText.length > WHATSAPP_BUTTON_BODY_LIMIT) {
-        const preview = await send({
-            ...base,
-            content: { type: 'text', body: input.previewText }
-        });
-        if (!preview.ok) return { ok: false, errorCode: preview.error.code };
+    const last = input.previewParts.at(-1) ?? '';
+    const texts = input.previewParts.slice(0, -1);
+    let buttonsBody = last;
+    if (last.length > WHATSAPP_BUTTON_BODY_LIMIT) {
+        texts.push(last);
         buttonsBody = WHATSAPP_COPY.confirmButtonsPrompt;
+    }
+    for (const body of texts) {
+        const sent = await send({ ...base, content: { type: 'text', body } });
+        if (!sent.ok) return { ok: false, errorCode: sent.error.code };
     }
 
     const result = await send({

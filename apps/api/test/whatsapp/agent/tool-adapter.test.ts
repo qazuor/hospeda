@@ -57,15 +57,25 @@ const readTool = defineTool({
     handler: readHandler
 });
 const writeTool = defineTool({
-    name: 'fake_write',
+    name: 'update_listing_basic',
     title: 'Fake write',
     description: 'writes',
-    inputSchema: z.object({ listingId: z.uuid(), text: z.string().min(1) }).strict(),
+    inputSchema: z
+        .object({
+            vertical: z.enum(['accommodation']),
+            id: z.uuid(),
+            description: z.string().min(1)
+        })
+        .strict(),
     isWrite: true,
     hints: { destructiveHint: false },
     handler: writeHandler
 });
 const LISTING = '11111111-2222-4333-8444-555555555555';
+const writeInput = { vertical: 'accommodation', id: LISTING, description: 'hola' } as const;
+const previewDeps = {
+    readListingName: async () => ({ ok: true as const, name: 'Cabañas del Río' })
+};
 
 describe('buildAgentTools', () => {
     it('should map every registry tool without silently dropping any', () => {
@@ -96,21 +106,22 @@ describe('buildAgentTools', () => {
             actor,
             context,
             definitions: [writeTool],
+            previewDeps,
             now: () => NOW,
             pendingDeps: deps
         });
-        const { output } = await tool!.execute({ input: { listingId: LISTING, text: 'hola' } });
+        const { output } = await tool!.execute({ input: writeInput });
         expect(writeHandler).not.toHaveBeenCalled();
         expect(output).toMatchObject({
             status: 'awaiting_confirmation',
-            tool: 'fake_write',
+            tool: 'update_listing_basic',
             pendingActionId: PENDING_ID
         });
         expect(created).toHaveLength(1);
         expect(created[0]).toMatchObject({
             userId: USER_ID,
-            toolName: 'fake_write',
-            input: { listingId: LISTING, text: 'hola' }
+            toolName: 'update_listing_basic',
+            input: writeInput
         });
     });
 
@@ -140,6 +151,7 @@ describe('buildAgentTools', () => {
             data: {
                 status: 'confirmation_required',
                 accommodationName: 'Cabañas del Río',
+                inquiryCreatedAt: '2026-12-03T17:35:00.000Z',
                 confirmationToken: 'tok-step1'
             }
         });
@@ -216,9 +228,10 @@ describe('buildAgentTools', () => {
             actor,
             context,
             definitions: [writeTool],
+            previewDeps,
             pendingDeps: deps
         });
-        const { output } = await tool!.execute({ input: { listingId: LISTING, text: 'x' } });
+        const { output } = await tool!.execute({ input: writeInput });
         expect(output).toMatchObject({ status: 'error', code: 'SERVICE_UNAVAILABLE' });
     });
     describe('confirmation message (T-035)', () => {
@@ -230,6 +243,7 @@ describe('buildAgentTools', () => {
                 data: {
                     status: 'confirmation_required',
                     accommodationName: 'Cabañas del Río',
+                    inquiryCreatedAt: '2026-12-03T17:35:00.000Z',
                     confirmationToken: 'tok-step1'
                 }
             });
@@ -252,14 +266,21 @@ describe('buildAgentTools', () => {
 
             await replyTool(deps).execute({ input: replyInput });
 
-            expect(created[0]?.previewText).toContain("Se va a enviar: 'Hola, 'sí' hay lugar'");
             expect(created[0]?.previewText).toContain('Cabañas del Río');
-            expect(send).toHaveBeenCalledTimes(1);
-            const sent = send.mock.calls[0]![0];
+            expect(created[0]?.previewText).toContain(replyInput.text);
+            // Frame and exact text are separate messages; the buttons close the preview.
+            expect(send).toHaveBeenCalledTimes(3);
+            const bodies = send.mock.calls.map((call) => {
+                const content = call[0].content;
+                return content.type === 'text' || content.type === 'buttons' ? content.body : '';
+            });
+            expect(bodies[1]).toBe(replyInput.text);
+            expect(bodies.join('\n\n')).toBe(created[0]?.previewText);
+            const sent = send.mock.calls[2]![0];
             expect(sent).toMatchObject({ kind: 'confirmation', userId: USER_ID });
             expect(sent.content).toMatchObject({
                 type: 'buttons',
-                body: created[0]?.previewText,
+                body: bodies[2],
                 buttons: [
                     { id: `wa_send:${PENDING_ID}`, title: 'Enviar' },
                     { id: `wa_cancel:${PENDING_ID}`, title: 'Cancelar' }

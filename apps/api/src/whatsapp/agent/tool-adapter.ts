@@ -169,7 +169,7 @@ function buildWriteTool(
                 );
                 const delivered = await sendConfirmation({
                     pendingActionId: id,
-                    previewText: preview.previewText,
+                    previewParts: preview.previewParts,
                     recipient: { userId: input.actor.id, ...input.reply },
                     send: input.send
                 });
