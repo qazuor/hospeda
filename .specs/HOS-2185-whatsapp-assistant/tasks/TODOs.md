@@ -281,7 +281,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-030, T-045
   - Blocks: T-056
 
-- [ ] **T-050** (complexity: 3) - Add the staff pilot cost report (LLM + Meta per person)
+- [x] **T-050** (complexity: 3) - Add the staff pilot cost report (LLM + Meta per person)
   - Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer)...
   - Blocked by: T-015, T-010
   - Blocks: none
@@ -291,7 +291,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: none
   - Blocks: T-055
 
-- [ ] **T-054** (complexity: 2) - Add web API client functions for the link endpoints
+- [x] **T-054** (complexity: 2) - Add web API client functions for the link endpoints
   - Web uses only /protected/ endpoints. Precedent: apps/web/src/lib/api/endpoints-protected-ai-usage.ts...
   - Blocked by: T-030
   - Blocks: T-055

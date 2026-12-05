@@ -1830,36 +1830,36 @@
         {
             "id": "T-050",
             "title": "Add the staff pilot cost report (LLM + Meta per person)",
-            "description": "Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer): an admin endpoint gated by the existing `PermissionEnum.AI_SETTINGS_MANAGE` (covers usage reports, packages/schemas/src/enums/permission.enum.ts:900), so no new permission and no permission seed data-migration. If a new permission is preferred, that is seed data → dual-write.\n\nFiles:\n- apps/api/src/whatsapp/reporting/cost-report.ts (new): per person for a month: interactions (`whatsapp_assistant` rows), LLM cost (sum `cost_estimate_micro_usd` of `whatsapp_assistant_step`), delivered service messages (outbound `delivered|read`), summed limit (T-045 is optional here, include if cheap), cost per interaction. Meta per-message price is NOT hard-coded (G7): accept it as a query parameter or leave the Meta cost column as a count until OQ-4 rates are read manually.\n- apps/api/src/routes/whatsapp-assistant/admin/cost-report.ts (`GET /api/v1/admin/whatsapp-assistant/cost-report?month=YYYY-MM`, `createAdminListRoute` uses page+pageSize).\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/cost-report.test.ts: 403 without permission (permission gate before lookup); aggregates for two users; step rows count as cost, not as interactions.",
-            "status": "pending",
+            "description": "Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer): an admin endpoint gated by the existing `PermissionEnum.AI_SETTINGS_MANAGE` (covers usage reports, packages/schemas/src/enums/permission.enum.ts:900), so no new permission and no permission seed data-migration. If a new permission is preferred, that is seed data → dual-write.\n\nFiles:\n- apps/api/src/whatsapp/reporting/cost-report.ts (new): per person for a month: interactions (`whatsapp_assistant` rows), LLM cost (sum `cost_estimate_micro_usd` of `whatsapp_assistant_step`), delivered service messages (outbound `delivered|read`), summed limit (T-045 is optional here, include if cheap), cost per interaction. Meta per-message price is NOT hard-coded (G7): accept it as a query parameter or leave the Meta cost column as a count until OQ-4 rates are read manually.\n- apps/api/src/routes/whatsapp-assistant/admin/cost-report.ts (`GET /api/v1/admin/whatsapp-assistant/cost-report?month=YYYY-MM`, `createAdminListRoute` uses page+pageSize).\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/cost-report.test.ts: 403 without permission (permission gate before lookup); aggregates for two users; step rows count as cost, not as interactions.\n\nDONE (2026-12-05, 242bf1396b). OPEN OWNER QUESTIONS: Meta service-message price (OQ-4, ARS→micro-USD conversion; passed as a query param, never hard-coded); whether to apply the 1,000 free service messages per number per month (not applied: Meta cost is an upper bound); whether to show name/email next to userId.",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-015", "T-010"],
             "blocks": [],
             "subtasks": [
                 {
                     "title": "Report query",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Admin route",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "admin", "reporting", "pilot"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T21:25:06Z",
+                "completed": "2026-12-05T21:25:06Z"
             }
         },
         {
@@ -1987,31 +1987,31 @@
             "id": "T-054",
             "title": "Add web API client functions for the link endpoints",
             "description": "Web uses only /protected/ endpoints. Precedent: apps/web/src/lib/api/endpoints-protected-ai-usage.ts.\n\nFiles:\n- apps/web/src/lib/api/endpoints-protected-whatsapp-assistant.ts (new): `createLinkCode`, `getLinkStatus`, `unlink` using native fetch through the existing client (apps/web/src/lib/api/client.ts), response parsed with the @repo/schemas schemas.\n\nTests (AAA): apps/web/test/lib/api/endpoints-protected-whatsapp-assistant.test.ts: correct method/path/credentials; 404 (flag off) maps to a `disabled` result; schema mismatch → typed error.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-030"],
             "blocks": ["T-055"],
             "subtasks": [
                 {
                     "title": "Client functions",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["web", "api-client"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T21:25:06Z",
+                "completed": "2026-12-05T21:25:06Z"
             }
         },
         {
