@@ -4,8 +4,8 @@
  * Takes one `whatsapp_inbound_message` row: claims it under a lease, marks it
  * read, then dispatches it. Non-text, non-button messages get the `non_text`
  * copy. Everything else goes to the injected ports in order: `linking`
- * (T-029) and, when linking did not handle it, `conversation` (T-047/T-048).
- * Both ports default to no-ops so this module works alone.
+ * (T-029, composed in `defaultDeps`) and, when linking did not handle it,
+ * `conversation` (T-047/T-048, still a no-op until composed).
  *
  * Failure model: the processor NEVER throws. A lost claim does nothing. A
  * thrown port error is logged and the row is left `processing`: the lease
@@ -27,6 +27,7 @@ import type { InboundDispatch } from '../channel/ingest';
 import type { OutboundKind, OutboundSenderErrorCode } from '../channel/outbound-sender';
 import { createDefaultWhatsAppClient, sendWhatsAppMessage } from '../channel/outbound-sender';
 import { WHATSAPP_COPY } from '../copy';
+import { createLinkingPort } from '../linking/linking-port';
 
 /** Lease taken on a row while it is being processed. */
 export const INBOUND_LEASE_MS = 2 * 60_000;
@@ -74,19 +75,11 @@ export interface ProcessInboundResult {
     readonly outcome: 'done' | 'lost_claim' | 'error';
 }
 
-const noopLinking: LinkingPort = { tryHandle: async () => ({ handled: false }) };
 const noopConversation: ConversationPort = { handle: async () => undefined };
 
 /** Real dependencies, resolved lazily so importing this module needs no DB. */
-const defaultDeps = (): InboundProcessorDeps => ({
-    inbound: whatsappInboundMessageModel,
-    markAsRead: async ({ wamid }) => {
-        const client = createDefaultWhatsAppClient();
-        if (!client) return;
-        const result = await client.markAsRead({ wamid });
-        if (!result.ok) throw new Error(`markAsRead failed: ${result.error.code}`);
-    },
-    sendReply: async (input) => {
+const defaultDeps = (): InboundProcessorDeps => {
+    const sendReply: InboundProcessorDeps['sendReply'] = async (input) => {
         const result = await sendWhatsAppMessage({
             userId: input.userId,
             toE164: input.toE164,
@@ -95,10 +88,20 @@ const defaultDeps = (): InboundProcessorDeps => ({
             content: { type: 'text', body: input.text }
         });
         return result.ok ? { ok: true } : { ok: false, code: result.error.code };
-    },
-    linking: noopLinking,
-    conversation: noopConversation
-});
+    };
+    return {
+        inbound: whatsappInboundMessageModel,
+        markAsRead: async ({ wamid }) => {
+            const client = createDefaultWhatsAppClient();
+            if (!client) return;
+            const result = await client.markAsRead({ wamid });
+            if (!result.ok) throw new Error(`markAsRead failed: ${result.error.code}`);
+        },
+        sendReply,
+        linking: createLinkingPort({ sendReply }),
+        conversation: noopConversation
+    };
+};
 
 /** Reply failures that a retry cannot fix: the row is finished anyway. */
 const FINAL_SEND_FAILURES: ReadonlySet<OutboundSenderErrorCode> = new Set([
@@ -137,7 +140,7 @@ async function dispatchRow(input: {
  * Processes one inbound row. Never throws.
  *
  * @param input - The row id and optional injected dependencies. The default
- *   ports are no-ops until T-029 and T-047 are composed in.
+ *   conversation port is a no-op until T-047 is composed in.
  * @returns `done`, `lost_claim` (another worker owns it) or `error` (left for retry).
  */
 export async function processInbound(input: {
