@@ -1,0 +1,144 @@
+# Contract v1 — Hospeda → integration clients (owner's source text)
+
+Verbatim copy of the wire-contract sections of the owner's document "Spec 113
+— Contrato de integración Hospeda → CRM (v1)" (2026-12-04), kept in its
+original language because it is shared with the CRM repository. If the
+contract changes, it changes there first and is versioned (`version` of the
+event). How Hospeda implements it, and its single internal deviation (`seq`
+assigned after commit), are in `../spec.md`.
+
+---
+
+## Entrega HTTP (push)
+
+```
+POST {webhook_url}
+Content-Type: application/json
+X-Hospeda-Event-Id: <uuid del evento>
+X-Hospeda-Event-Type: payment.credited
+X-Hospeda-Delivery-Id: <uuid de la entrega>
+X-Hospeda-Timestamp: <unix seconds>
+X-Hospeda-Signature: v1=<hex>
+```
+
+- **Cada intento se firma de nuevo** con el timestamp del intento.
+- Firma: `HMAC-SHA256(secret, "<timestamp>.<raw body>")` en hex minúscula. Durante una rotación, el header lleva dos firmas separadas por coma: `v1=<nueva>,v1=<anterior>`.
+- El consumidor rechaza timestamps con más de 5 minutos de diferencia (anti-replay) y compara en tiempo constante.
+- Cuerpo: un único sobre de evento. Máximo 256 KiB.
+- Timeout 10 s. 2xx = entregado. 4xx distinto de 408/429 = `failed` con reintentos igual. 5xx, timeout, 408, 429 = reintento.
+- Backoff: 1 min, 5 min, 30 min, 2 h, 6 h y después cada 12 h hasta 7 días desde el primer intento; luego `dead`.
+- No se garantiza orden de entrega. El consumidor ordena por `seq` y deduplica por `id`. Reentregar un evento ya entregado es válido.
+
+## Feed (pull)
+
+```
+GET /api/v1/integrations/events?after=<seq>&limit=<1..500>
+x-hospeda-integration-key: <clave del cliente>
+```
+
+Respuesta `200`:
+
+```json
+{ "events": [ { "...sobre de evento..." } ], "nextAfter": 18452, "hasMore": true }
+```
+
+- `after` por defecto 0; orden ascendente por `seq`; `limit` por defecto 200.
+- `401` sin clave o clave inválida; `403` cliente inactivo; `400` parámetros inválidos.
+- Devuelve solo los tipos a los que el cliente está suscripto.
+
+## Catálogo de planes y precios (lectura)
+
+```
+GET /api/v1/integrations/catalog
+x-hospeda-integration-key: <clave del cliente>
+```
+
+Respuesta `200` (solo planes vendibles y vigentes; `ETag` y soporte de `If-None-Match` → `304`):
+
+```ts
+{
+  generatedAt: string;
+  verticals: Array<{
+    vertical: 'accommodation'|'venue'|'experience'|'tourist'|'partner';
+    trialDays: number|null;                 // null si la vertical no tiene prueba
+    plans: Array<{
+      planId; planSlug; planName; planVersionId; rank: number;
+      options: Array<{ billingOptionId; billingCycle: string; cycleMonths: number; amountMinor: number; currency: 'ARS' }>;
+    }>;
+  }>;
+  addons: Array<{ addonId; slug; name; chargeKind: 'UNA_VEZ'|'PERIODICO'; cycle|null; priceMinor: number; currency: 'ARS'; compatibleVerticals: string[] }>;
+}
+```
+
+Evento **`catalog.changed`** (`subject.userId = null`, `subject.vertical` = la vertical afectada o `null`; `data: { reason: 'price_set'|'plan_published'|'plan_retired'|'addon_published'|'addon_retired' }`).
+
+## Sobre de evento
+
+```json
+{
+  "id": "6f1c2b9e-…",
+  "seq": 18452,
+  "type": "payment.credited",
+  "version": 1,
+  "occurredAt": "2026-12-04T15:02:11.000Z",
+  "emittedAt": "2026-12-04T15:02:11.420Z",
+  "historical": false,
+  "naturalKey": "payment.credited:9b2d…",
+  "subject": { "userId": "a3e1…", "vertical": "accommodation" },
+  "data": { }
+}
+```
+
+- `subject.vertical`: `accommodation` | `venue` | `experience` | `tourist` | `partner` | `null` (eventos de usuario).
+- Importes: enteros en unidades menores (`…Minor`) con `currency` (hoy `ARS`). Fechas: ISO 8601 UTC.
+- Campos desconocidos se ignoran del lado consumidor; agregar campos opcionales no cambia la versión. Quitar o cambiar el significado de un campo sube `version`.
+
+## Eventos v1
+
+```ts
+type PlanRef = {
+  planId: string; planSlug: string; planName: string; planVersionId: string;
+  vertical: 'accommodation'|'venue'|'experience'|'tourist'|'partner';
+  billingCycle: string;   // valor de BILLING_CYCLES; abierto para ciclos futuros
+  cycleMonths: number;    // el CRM decide solo por este número
+  listAmountMinor: number;
+  monthlyListAmountMinor: number;
+  currency: 'ARS';
+};
+```
+
+1. **`user.created`** / **`user.updated`** (solo cuando cambian estos campos). `subject.vertical = null`.
+   `{ userId; email; displayName|null; firstName|null; lastName|null; phones: { mobile|null; whatsapp|null; work|null; home|null }; city|null; region|null; createdAt }`
+2. **`listing.created`**, **`listing.updated`** (nombre, ciudad, contacto, slug), **`listing.status_changed`**.
+   `{ listingId; vertical; ownerUserId; name; slug; publicUrl|null; city|null; destinationName|null; email|null; phone|null; whatsapp|null; status: 'DRAFT'|'PUBLISHED'|'UNPUBLISHED_BY_BILLING'|'ARCHIVED'|'MODERATED'|'PURGED'; previousStatus|null }`
+
+`trial.*`, `subscription.*` y `payment.*` siempre traen `subject.vertical` no nulo.
+
+3. **`trial.started`**: `{ trialId; startedAt; endsAt }`.
+4. **`trial.extended`**: `{ trialId; endsAt; previousEndsAt }`.
+5. **`trial.ended`**: `{ trialId; outcome: 'expired'|'converted'; endedAt }`.
+6. **`subscription.created`** (`PRINCIPAL` o `COMPLEMENTO`; nunca `LAPIDA`):
+   `{ subscriptionId; class; chainId; succeedsSubscriptionId|null; plan: PlanRef|null; addon: { addonId; slug; name; chargeKind; cycle|null; priceMinor }|null; paymentMethod: 'CARD'|'MANUAL'; status }`
+7. **`subscription.status_changed`**: `{ subscriptionId; chainId; from; to; cancellationReason|null; serviceEndsAt|null }`.
+8. **`subscription.plan_changed`**: `{ chainId; direction: 'upgrade'|'downgrade'; fromSubscriptionId; toSubscriptionId; from: PlanRef; to: PlanRef; effectiveAt }`.
+9. **`payment.credited`** (no para cortesías, grants permanentes ni promociones sin pago):
+   `{ creditId; paymentId|null; manualPaymentId|null; source: 'card'|'manual'; subscriptionId; chainId; subscriptionClass; sequence: number; kind: 'period'|'proration'; periodStart; periodEnd; creditedAt; plan: PlanRef|null; addonInstanceId|null; chargedAmountMinor: number; currency: 'ARS' }`
+10. **`payment.released`**: `{ creditId; subscriptionId; chainId; sequence; reason: 'refund'|'reimputed'|'other'; releasedAt }`.
+11. **`payment.refunded`**: `{ creditId|null; paymentId|null; manualPaymentId|null; refundId|null; subscriptionId; chainId; sequence; kind: 'refund'|'chargeback'; amountMinor; partial: boolean; executedAt; currency: 'ARS' }`.
+12. **`account.closed`**: `{ userId }`. Desde acá los eventos de ese usuario no traen datos personales.
+
+## Casos borde exigidos
+
+- Pagos con promo: `chargedAmountMinor` es lo cobrado real; `listAmountMinor` y `monthlyListAmountMinor` son precio de lista.
+- Suscripción `MANUAL` sin `payment` (solo `manual_payment` `REGISTERED`): `source: 'manual'`, `paymentId: null`, `chargedAmountMinor` = monto de la opción de facturación del período.
+- Webhooks de MercadoPago repetidos: un mismo hecho no genera dos `payment.credited`.
+- Carga histórica y emisión en vivo concurrentes no duplican.
+- Usuario sin ficha publicada, con prueba: válido.
+- Partners: sin prueba pero con suscripciones y pagos; se emiten igual.
+- El catálogo incluye planes con precio sin prueba, y verticales sin planes vendibles (lista vacía).
+
+## Configuración para el CRM
+
+- Cliente `crm`, suscripto a todos los tipos v1.
+- `webhook_url`: `https://crm.hospeda.com.ar/_api/integrations/hospeda/events` en producción; la de staging la da el propietario.
+- El propietario carga en el CRM `HOSPEDA_WEBHOOK_SECRET`, `HOSPEDA_INTEGRATION_KEY`, `HOSPEDA_API_URL`.
