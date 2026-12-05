@@ -8,7 +8,10 @@ import {
     createWhatsAppSignedBodyHandler,
     type IngestDeps
 } from '../../../src/whatsapp/channel/ingest';
-import { createProcessInboundDispatch } from '../../../src/whatsapp/processing/inbound-processor';
+import {
+    createProcessInboundDispatch,
+    type ProcessInboundResult
+} from '../../../src/whatsapp/processing/inbound-processor';
 
 /**
  * HOS-2185 T-025: processing runs fire-and-forget after the webhook answers
@@ -87,7 +90,9 @@ describe('WhatsApp webhook: fire-and-forget processing (T-025)', () => {
         vi.restoreAllMocks();
     });
 
-    const mount = (process: Parameters<typeof createProcessInboundDispatch>[0]['process']) => {
+    const mount = (
+        process: (args: { readonly inboundId: string }) => Promise<ProcessInboundResult>
+    ) => {
         const dispatch = createProcessInboundDispatch({ process });
         const app = createWhatsAppWebhookRoutes({
             onSignedBody: createWhatsAppSignedBodyHandler({ deps: fakeDeps(), dispatch })
