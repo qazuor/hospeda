@@ -356,8 +356,11 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  * HOS-2685 added HOSPEDA_DIRECT_EMAIL_FROM_EMAIL (293 + 1 = 294).
  * HOS-2751 added HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST (294 + 1 = 295).
  * HOS-2184 added HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN (295 + 1 = 296).
+ * HOS-2185 added the six HOSPEDA_WHATSAPP_* vars (ASSISTANT_ENABLED,
+ * ACCESS_TOKEN, PHONE_NUMBER_ID, APP_SECRET, VERIFY_TOKEN, GRAPH_API_VERSION;
+ * features category, api only) (296 + 6 = 302).
  */
-const EXPECTED_VAR_COUNT = 296;
+const EXPECTED_VAR_COUNT = 302;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;

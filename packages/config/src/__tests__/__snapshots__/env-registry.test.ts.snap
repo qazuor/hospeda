@@ -16,7 +16,7 @@ exports[`ENV_REGISTRY > var count per category > should match expected distribut
   "debugging": 1,
   "docker": 5,
   "email": 7,
-  "features": 16,
+  "features": 22,
   "i18n": 2,
   "integrations": 44,
   "messaging": 2,

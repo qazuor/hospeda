@@ -348,6 +348,24 @@ export const ApiEnvBaseSchema = z.object({
         .string()
         .default('Too many webhook requests, please try again later.'),
 
+    // WhatsApp assistant (HOS-2185). Secrets are optional: the webhook answers
+    // 500 while the app secret is unset, and the flag stays off by default.
+    /** Master switch for the WhatsApp assistant; webhook answers 404 when false */
+    HOSPEDA_WHATSAPP_ASSISTANT_ENABLED: boolEnv(false),
+    /** Permanent System User token for the WhatsApp Cloud API */
+    HOSPEDA_WHATSAPP_ACCESS_TOKEN: z.string().trim().min(1).optional(),
+    /** Phone number id of the WhatsApp Business number */
+    HOSPEDA_WHATSAPP_PHONE_NUMBER_ID: z.string().trim().min(1).optional(),
+    /** Meta app secret; verifies X-Hub-Signature-256 */
+    HOSPEDA_WHATSAPP_APP_SECRET: z.string().trim().min(1).optional(),
+    /** Token Meta echoes in the webhook verification GET */
+    HOSPEDA_WHATSAPP_VERIFY_TOKEN: z.string().trim().min(1).optional(),
+    /** Pinned Graph API version, format vNN.N */
+    HOSPEDA_WHATSAPP_GRAPH_API_VERSION: z
+        .string()
+        .regex(/^v\d+\.\d+$/, 'Must look like v27.0')
+        .default('v27.0'),
+
     // MCP server (HOS-2184)
     /** Master switch for the MCP server; endpoints are not mounted when false */
     HOSPEDA_MCP_ENABLED: boolEnv(false),

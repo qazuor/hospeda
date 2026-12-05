@@ -96,6 +96,12 @@ pnpm env:check
 | Variable | Type | Required | Secret | Default | Description |
 |----------|------|----------|--------|---------|-------------|
 | `HOSPEDA_MAX_COLLECTIONS_PER_USER` | number | no | no | `10` | Maximum active collections per user. Soft-deleted excluded. Range 1–10000. |
+| `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` | boolean | no | no | `false` | Master switch for the WhatsApp assistant (HOS-2185). Webhook answers 404 and nothing is processed or sent when false |
+| `HOSPEDA_WHATSAPP_ACCESS_TOKEN` | string | no | yes | - | Permanent Meta System User token for the WhatsApp Cloud API (never the 24h temporary token) |
+| `HOSPEDA_WHATSAPP_PHONE_NUMBER_ID` | string | no | no | - | Phone number id (not the number) of the WhatsApp Business number |
+| `HOSPEDA_WHATSAPP_APP_SECRET` | string | no | yes | - | Meta app secret; verifies `X-Hub-Signature-256`. The webhook answers 500 while it is unset |
+| `HOSPEDA_WHATSAPP_VERIFY_TOKEN` | string | no | yes | - | Token Meta echoes in the webhook verification GET (`hub.verify_token`) |
+| `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` | string | no | no | `v27.0` | Pinned Graph API version (`vNN.N`); bumping it is a deliberate change |
 | `HOSPEDA_MCP_ENABLED` | boolean | no | no | `false` | Master switch for the MCP server and its OAuth surface (HOS-2184). Endpoints are not mounted when false |
 | `HOSPEDA_MCP_RESOURCE_URL` | url | no | no | - | Canonical public MCP URL (OAuth token audience). Optional while the server is disabled; **required** when `HOSPEDA_MCP_ENABLED=true` |
 | `HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN` | string | no | no | - | OpenAI apps domain-verification token (ChatGPT directory). Served as plain text at `/.well-known/openai-apps-challenge`; 404 while unset or empty |
