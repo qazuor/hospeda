@@ -91,7 +91,7 @@ describe('AnthropicAdapter.runAgent', () => {
         expect(params.model).toBe(FAKE_LANGUAGE_MODEL);
         expect(params.system).toBe('You are the Hospeda assistant.');
         expect(params.messages).toEqual([{ role: 'user', content: '¿Cuántas visitas tuve?' }]);
-        expect(params.stopWhen).toBe(STOP_MARKER);
+        expect(params.stopWhen[0]).toBe(STOP_MARKER);
         expect(Object.keys(params.tools)).toEqual(['get_listing_stats']);
         expect(params.tools.get_listing_stats.description).toBe(
             'Returns the stats of one listing.'

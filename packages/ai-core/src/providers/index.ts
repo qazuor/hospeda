@@ -57,7 +57,8 @@ export type {
     AiToolExecuteInput,
     AiToolExecuteOutput,
     RunAgentRequest,
-    RunAgentResponse
+    RunAgentResponse,
+    RunAgentStepEvent
 } from './tool-calling.types.js';
 export { ToolExecutionError } from './tool-error.js';
 export type { AnthropicAdapterOptions } from './vercel-anthropic.adapter.js';

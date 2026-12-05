@@ -59,7 +59,8 @@ export type {
     RunAgentBlockedOutput,
     RunAgentCapabilityInput,
     RunAgentCapabilityOutput,
-    RunAgentCompletedOutput
+    RunAgentCompletedOutput,
+    RunAgentMeteringOptions
 } from './run-agent.capability.js';
 export { executeRunAgent } from './run-agent.capability.js';
 // streamText (T-024)

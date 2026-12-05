@@ -126,6 +126,16 @@ export interface AiStepUsage {
     readonly finishReason: string;
 }
 
+/**
+ * Event delivered to `RunAgentRequest.onStep` after each model step finishes.
+ */
+export interface RunAgentStepEvent extends AiStepUsage {
+    /** The provider that served the step. */
+    readonly provider: AiProviderId;
+    /** The model identifier that served the step. */
+    readonly model: string;
+}
+
 // ---------------------------------------------------------------------------
 // runAgent request / response
 // ---------------------------------------------------------------------------
@@ -145,6 +155,18 @@ export interface RunAgentRequest extends AiCapabilityRequestBase {
     readonly tools: readonly AiToolDefinition[];
     /** Hard cap on model steps (each tool round-trip is one step). Positive integer. */
     readonly maxSteps: number;
+    /**
+     * Optional per-step hook, awaited after each model step finishes and
+     * before the loop decides whether to continue (metering, HOS-2185 T-006).
+     * Providers call it once per step, in order. A rejection propagates.
+     */
+    readonly onStep?: (event: RunAgentStepEvent) => Promise<void>;
+    /**
+     * Optional stop predicate, awaited after `onStep` for each step. Resolving
+     * `true` ends the loop: no further model call is made. `stepsCompleted` is
+     * the number of model steps run so far.
+     */
+    readonly shouldStop?: (input: { readonly stepsCompleted: number }) => Promise<boolean>;
 }
 
 /**

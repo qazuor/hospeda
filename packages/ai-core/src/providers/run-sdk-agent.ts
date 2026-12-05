@@ -12,7 +12,13 @@
 import type { AiProviderId } from '@repo/schemas';
 import type { LanguageModel } from 'ai';
 import { generateText, stepCountIs } from 'ai';
-import { fromSdkSteps, resolveAgentFinishReason, toSdkTools } from './adapter-mappers.js';
+import {
+    fromSdkSteps,
+    mapFinishReason,
+    mapSdkUsage,
+    resolveAgentFinishReason,
+    toSdkTools
+} from './adapter-mappers.js';
 import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
 
 /** Provider-specific `generateText` options an adapter may add. */
@@ -49,12 +55,25 @@ export interface RunSdkAgentInput {
  */
 export async function runSdkAgent(input: RunSdkAgentInput): Promise<RunAgentResponse> {
     const { request, extra } = input;
+    let stepIndex = 0;
     const sdkResult = await generateText({
         model: input.languageModel,
         system: request.system,
         messages: [...request.messages],
         tools: toSdkTools({ tools: request.tools }),
-        stopWhen: stepCountIs(request.maxSteps),
+        stopWhen: [
+            stepCountIs(request.maxSteps),
+            async ({ steps }) => request.shouldStop?.({ stepsCompleted: steps.length }) ?? false
+        ],
+        onStepFinish: async (step) => {
+            await request.onStep?.({
+                stepIndex: stepIndex++,
+                usage: mapSdkUsage(step.usage),
+                finishReason: mapFinishReason(step.finishReason),
+                provider: input.provider,
+                model: input.model
+            });
+        },
         temperature: request.params?.temperature,
         maxOutputTokens: request.params?.maxTokens,
         topP: request.params?.topP,

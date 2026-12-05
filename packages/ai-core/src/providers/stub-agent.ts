@@ -82,6 +82,8 @@ const runToolCall = async (input: {
  *   input that fails `inputSchema`, or an `execute` that throws becomes an
  *   error record; nothing is rethrown.
  * - A text step ends the loop with `finishReason: 'stop'`.
+ * - `onStep` runs after every step; `shouldStop` resolving `true` after a tool
+ *   step ends the loop there (`finishReason: 'tool-calls'`).
  * - Reaching `maxSteps` before a text step ends it with `'max-steps'` and empty
  *   text. A script that runs out without a text step ends with `'stop'`.
  * - Without a script, one text step echoes the last message as
@@ -109,7 +111,13 @@ export const runStubAgent = async (input: RunStubAgentInput): Promise<RunAgentRe
         }
         const stepIndex = steps.length;
         if ('text' in step) {
-            steps.push({ stepIndex, usage: { ...stepUsage }, finishReason: 'stop' });
+            const textStep: AiStepUsage = {
+                stepIndex,
+                usage: { ...stepUsage },
+                finishReason: 'stop'
+            };
+            steps.push(textStep);
+            await request.onStep?.({ ...textStep, provider, model });
             text = step.text;
             finishReason = 'stop';
             break;
@@ -117,7 +125,17 @@ export const runStubAgent = async (input: RunStubAgentInput): Promise<RunAgentRe
         for (const call of step.toolCalls) {
             toolCalls.push(await runToolCall({ call, stepIndex, tools: request.tools }));
         }
-        steps.push({ stepIndex, usage: { ...stepUsage }, finishReason: 'tool-calls' });
+        const toolStep: AiStepUsage = {
+            stepIndex,
+            usage: { ...stepUsage },
+            finishReason: 'tool-calls'
+        };
+        steps.push(toolStep);
+        await request.onStep?.({ ...toolStep, provider, model });
+        if (await request.shouldStop?.({ stepsCompleted: steps.length })) {
+            finishReason = 'tool-calls';
+            break;
+        }
     }
 
     const usage = sumUsage({ usages: steps.map((step) => step.usage) });

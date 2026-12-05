@@ -81,7 +81,7 @@ describe('OpenAiAdapter.runAgent', () => {
         const params = sdk.generateText.mock.calls[0]?.[0];
         expect(params.system).toBe('You are the Hospeda assistant.');
         expect(params.messages).toEqual([{ role: 'user', content: '¿Cuántas visitas tuve?' }]);
-        expect(params.stopWhen).toBe(STOP_MARKER);
+        expect(params.stopWhen[0]).toBe(STOP_MARKER);
         expect(Object.keys(params.tools)).toEqual(['get_listing_stats']);
         expect(params.maxRetries).toBe(0);
         expect(params).not.toHaveProperty('providerOptions');
@@ -146,5 +146,46 @@ describe('OpenAiAdapter.runAgent', () => {
 
         // Assert
         expect(result.finishReason).toBe('max-steps');
+    });
+
+    it('wires onStep to onStepFinish and shouldStop to a stop condition', async () => {
+        // Arrange
+        const onStep = vi.fn(async () => undefined);
+        const shouldStop = vi.fn(async () => true);
+        const adapter = new OpenAiAdapter({ apiKey: 'k' });
+        await adapter.runAgent(buildRequest({ onStep, shouldStop }));
+        const params = sdk.generateText.mock.calls[0]?.[0];
+
+        // Act
+        await params.onStepFinish({ finishReason: 'tool-calls', usage: USAGE });
+        await params.onStepFinish({ finishReason: 'stop', usage: USAGE });
+        const stop = await params.stopWhen[1]({ steps: [{}, {}] });
+
+        // Assert
+        expect(onStep).toHaveBeenCalledTimes(2);
+        expect(onStep).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                stepIndex: 1,
+                provider: 'openai',
+                finishReason: 'stop',
+                usage: { promptTokens: 15, completionTokens: 25, totalTokens: 40 }
+            })
+        );
+        expect(shouldStop).toHaveBeenCalledWith({ stepsCompleted: 2 });
+        expect(stop).toBe(true);
+    });
+
+    it('never stops early when no shouldStop is given', async () => {
+        // Arrange
+        const adapter = new OpenAiAdapter({ apiKey: 'k' });
+        await adapter.runAgent(buildRequest());
+        const params = sdk.generateText.mock.calls[0]?.[0];
+
+        // Act / Assert
+        expect(await params.stopWhen[1]({ steps: [{}] })).toBe(false);
+        await expect(
+            params.onStepFinish({ finishReason: 'stop', usage: USAGE })
+        ).resolves.toBeUndefined();
     });
 });
