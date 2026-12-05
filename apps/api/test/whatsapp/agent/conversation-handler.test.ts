@@ -283,7 +283,8 @@ describe('handleLinkedMessage: the gate', () => {
         const h = makeHarness({
             gate: {
                 decision: 'deny_not_in_plan',
-                notice: { kind: 'not_in_plan', text: 'no está en tu plan' }
+                notice: { kind: 'not_in_plan', text: 'no está en tu plan' },
+                release: async () => undefined
             }
         });
 
