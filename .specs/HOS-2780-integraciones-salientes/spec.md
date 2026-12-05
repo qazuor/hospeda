@@ -63,6 +63,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-11 | 2026-12-05 | `subscription.plan_changed.data.direction` becomes `'upgrade' \| 'downgrade' \| 'cycle_change'` (additive, `version` stays 1). `cycle_change` = same plan (`from.planId === to.planId`), different cycle (`cycleMonths`), decided by the translator before `changeDirection`. When the plan changes, `direction` stays the verticals' `changeDirection` verdict (section 7.4, contract addendum). |
 | D-12 | 2026-12-05 | A refund or `CONTRACARGO` chargeback of a payment that never had a covered period is **emitted**, not left failed: `payment.refunded` (both kinds) and `payment.chargeback_reversed` carry `creditId`, `subscriptionId`, `chainId` and `sequence` = `null` only when the thing they name does not exist (`subscriptionId` is kept whenever a subscription exists). `subject.userId` is always set. The CRM already accepts null for the four fields (CRM PR #415). Sections 7.4 and 7.13, contract addendum. |
 | D-13 | 2026-12-05 | **One chargeback event per charged-back payment.** A second chargeback accumulated on an open `CONTRACARGO` mark emits its own `payment.refunded` (`kind: 'chargeback'`), and a `REVERSED` lift emits one `payment.chargeback_reversed` per payment of the mark. Source: `reconciliation_mark_payment` INSERT (captured from PR 3); the mark INSERT emits only for the one-time addon path, which hangs no payment. Keys become per (mark, payment) (sections 7.3, 7.13, 8.2, contract addendum). |
+| D-14 | 2026-12-05 | **Two dates the CRM stores come from new columns, never from the capture instant.** `subscription.succeeded_at` (written by S18's `linkClosedPredecessor` in the same UPDATE as `succeeded_by_id`, CHECK `ck_subscription_succeeded_pair`, migration 0265) is the succession `subscription.plan_changed` `effectiveAt`, and so part of its natural key. `refund.executed_at` (written by RF3, RF4 and the remainder settlement in the statement that sets `EXECUTED`, CHECK `ck_refund_executed_at_pair`, migration 0266) is `payment.refunded.executedAt` (`kind: 'refund'`). Both are copied as capture keys, so the PR 5 backfill rebuilds the same values from the rows. A fact missing either is refused with a typed `IntegrationFactUndecidedError` (`SUCCESSION_WITHOUT_CLOSE_INSTANT`, `REFUND_WITHOUT_EXECUTION_INSTANT`). Rows written before the migrations carry an approximate date: `updated_at` for closed successions, `created_at` for executed refunds (sections 7.4, 7.11, 8.1, 8.2). Field shapes do not change. |
 | D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
 | D-10 | 2026-12-05 | Each table's capture trigger is attached in the PR that ships its translator; PR 1 attaches none. Raw facts never wait for a missing translator (spec 7.12). Intermediate changes between PR deploys are not captured; the PR 5 backfill builds the initial state. |
 
@@ -271,9 +272,9 @@ table is attached are not captured; the PR 5 backfill builds the initial state.
 | `accommodations`, `venues`, `experiences` | INSERT; `name`, `slug`, contact and location columns, `destination_id`, `owner_id`, `publication_status` | `listing.created`, `listing.updated`, `listing.status_changed` |
 | `partners` | INSERT; `name`, `slug`, `contact_info`, `owner_user_id`, `presence_moderated`, `content_approved_at`, `revoked_at`, `deleted_at` | `listing.*` (mapping 8.6) |
 | `trial` | INSERT; `status`, `ends_at` | `trial.started`, `trial.extended`, `trial.ended` |
-| `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
+| `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` (keys also copy `cancellation_reason`, `service_ends_at`, `succeeded_at`) | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
 | `covered_period` | INSERT; `released_at` | `payment.credited`, `payment.released` |
-| `refund` | `status` | `payment.refunded` (`kind: 'refund'`) |
+| `refund` | `status` (keys also copy `executed_at`, D-14) | `payment.refunded` (`kind: 'refund'`) |
 | `reconciliation_mark` | INSERT; `chargeback_outcome` | `payment.refunded` (`kind: 'chargeback'`) on INSERT of a `CONTRACARGO` mark on a one-time addon instance only (its payment is not hung, 7.13); one `payment.chargeback_reversed` per payment of the mark when `chargeback_outcome` becomes `REVERSED` (D-6, D-13, 7.13) |
 | `reconciliation_mark_payment` | INSERT | `payment.refunded` (`kind: 'chargeback'`) when its mark is `CONTRACARGO`: one per charged-back payment, including a second chargeback accumulated on an open mark (D-13, 7.13) |
 | `billing_option` | `amount`; INSERT | `catalog.changed` (`price_set`), and the price-history read in 7.4 |
@@ -339,6 +340,28 @@ dependency. Otherwise the verticals' `changeDirection` verdict (`upgrade` /
 `downgrade`), the one billing routes by. A same-plan, same-cycle move to
 another plan version (a `PRICE_INCREASE` migration applied by S38) is not a
 cycle change and carries that verdict.
+
+**Dates the CRM stores come from the row (D-14).** Every event field that is
+part of a natural key, or a date the CRM stores, must be reproducible from
+stored data, because the PR 5 backfill builds synthetic facts from current
+rows. Two such fields used to be the fact's `capturedAt` and now read a
+column copied as a capture key:
+
+- a succession's `subscription.plan_changed` `effectiveAt` (and `occurredAt`,
+  and the `<effectiveAt>` of its natural key) is the predecessor's
+  `succeeded_at`, written by S18 with `succeeded_by_id`;
+- `payment.refunded.executedAt` (`kind: 'refund'`) is the refund's
+  `executed_at`, written by the statement that moved it to `EXECUTED`.
+
+Both columns are paired with their trigger by a CHECK, so a fact without them
+cannot be produced; if one appears anyway, the translator refuses it with
+`IntegrationFactUndecidedError` (`SUCCESSION_WITHOUT_CLOSE_INSTANT`,
+`REFUND_WITHOUT_EXECUTION_INSTANT`) instead of falling back to `capturedAt`.
+Successions closed and refunds executed before migrations 0265 / 0266 carry an
+**approximate** date: the predecessor's `updated_at` and the refund's
+`created_at` at migration time. The successor plan of a succession is still
+read as of the capture instant (`readAnchorAt`); the S38 `effectiveAt` already
+came from the recorded scheduled change.
 
 **Account closure**: when the user is closed at translation time, the
 translator drops personal fields from any event for that user (7.12 covers past events).
@@ -511,6 +534,11 @@ A service plus an admin route and a script
   cannot duplicate in either order.
 - Backfill events are **not** pushed: the client pulls them from the feed.
   The admin route reports how many were inserted and skipped.
+- Dates are read from the rows, never from the backfill instant (D-14):
+  a succession's `effectiveAt` is the predecessor's `succeeded_at` and a
+  refund's `executedAt` its `executed_at`. For rows written before migrations
+  0265 / 0266 those dates are approximate (`updated_at` / `created_at` at
+  migration time); the backfill output and the CRM guide say so.
 - Intermediate history that was never recorded (past subscription statuses
   between creation and now, past user field values) cannot be rebuilt and is
   not invented. The backfill output and the CRM guide say so.
@@ -565,6 +593,8 @@ reversed it in our favour" from "handled, the chargeback stands".
       `amountMinor` = payment amount, `partial: false`, `refundId: null`,
       `executedAt` = `occurredAt` = the row's `hung_at` (when that chargeback
       was recorded; the first row is hung in the mark's opening transaction).
+      A stored instant, as `refund.executed_at` is for `kind: 'refund'` (D-14),
+      so the backfill rebuilds the same value.
     - mark INSERT with `CONTRACARGO` → nothing for hung payments, so the first
       payment is emitted once. The one exception is the one-time addon path
       (`markAddonPaymentChargeback`, HOS-2391), which hangs no payment: that
@@ -621,6 +651,13 @@ reversed it in our favour" from "handled, the chargeback stands".
 ## 8. Data model / contracts
 
 ### 8.1 Tables (new migration, next free number at implementation time)
+
+Columns added to billing tables (D-14): `subscription.succeeded_at`
+timestamptz NULL with CHECK `(succeeded_by_id IS NULL) = (succeeded_at IS
+NULL)` (migration 0265, backfilled from `updated_at`), and `refund.executed_at`
+timestamptz NULL with CHECK `(status = 'EXECUTED') = (executed_at IS NOT NULL)`
+(migration 0266, backfilled from `created_at`). Both backfills run before
+their CHECK.
 
 `integration_fact`: `id` bigint identity, `txid` xid8 NOT NULL default
 `pg_current_xact_id()`, `table_name`, `op` (`INSERT`/`UPDATE`), `row_id`
@@ -689,6 +726,11 @@ stays idempotent. Consumers deduplicate by `id`, never by `naturalKey` (contract
 | payment.chargeback_reversed | `payment.chargeback_reversed:<markId>:<payment>` |
 | account.closed | `account.closed:<userId>` |
 | catalog.changed | `catalog.changed:<reason>:<entityId>:<txid>:<factId>` |
+
+`<effectiveAt>` of a succession `subscription.plan_changed` is the
+predecessor's `succeeded_at`; of an S38 change, the scheduled change's
+recorded `effective_at` (D-14). Both are stored, so live translation and the
+backfill write the same key.
 
 `<payment>` names the charged-back payment by source: `payment:<payment.id>`
 for a provider payment, `manual_payment:<manual_payment.id>` for a manual
