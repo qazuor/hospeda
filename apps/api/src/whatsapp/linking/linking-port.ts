@@ -38,7 +38,7 @@ import { createReplyWindow, type ReplyWindowPort } from './reply-window';
 export const UNLINKED_NOTICE_WINDOW_MS = 24 * 60 * 60_000;
 
 /** Path of the assistant panel page, appended to the site URL. */
-const PANEL_PATH = '/es/mi-cuenta/asistentes-ia/';
+export const PANEL_PATH = '/es/mi-cuenta/asistentes-ia/';
 
 /** Everything the linking port depends on. */
 export interface LinkingPortDeps {

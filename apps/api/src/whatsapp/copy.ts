@@ -164,3 +164,39 @@ export function buildWritePreviewText(input: {
 }): string {
     return `${buildWritePreviewHead(input)}\n\n${WHATSAPP_COPY.confirmQuestion}`;
 }
+
+/**
+ * Reply to a linked user whose plan has no WhatsApp assistant (spec 6.5 step 3,
+ * AC-14). Sent at most once per window.
+ *
+ * @param input - `plansUrl`: absolute URL of the plans page.
+ * @returns The reply text.
+ */
+export function buildNotInPlanNotice(input: { readonly plansUrl: string }): string {
+    return `El asistente por WhatsApp no está incluido en tu plan actual. Podés ver los planes que lo incluyen acá: ${input.plansUrl}`;
+}
+
+/**
+ * Warning sent once per month when the interaction being answered reaches 80%
+ * of the monthly limit (spec 6.7, AC-15).
+ *
+ * @param input - `used`: interactions used including this one. `limit`: the monthly limit.
+ * @returns The warning text.
+ */
+export function buildQuotaWarningNotice(input: {
+    readonly used: number;
+    readonly limit: number;
+}): string {
+    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de este mes. Cuando llegues al límite no te voy a poder responder hasta el mes que viene.`;
+}
+
+/**
+ * Cut-off sent once per month when the monthly limit is exhausted (spec 6.7,
+ * AC-15). Suggests the panel or the MCP (HOS-2184), which are not metered here.
+ *
+ * @param input - `panelUrl`: absolute URL of the assistant panel page.
+ * @returns The cut-off text.
+ */
+export function buildQuotaCutOffNotice(input: { readonly panelUrl: string }): string {
+    return `Llegaste al límite de consultas de WhatsApp de este mes, así que hasta el mes que viene no te voy a poder responder por acá. Mientras tanto podés seguir gestionando todo desde tu panel (${input.panelUrl}) o conectando tu asistente de IA por MCP.`;
+}
