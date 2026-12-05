@@ -25,6 +25,8 @@ function translated(
     overrides: Partial<Awaited<ReturnType<IntegrationRelayDeps['translate']>>> = {}
 ): Awaited<ReturnType<IntegrationRelayDeps['translate']>> {
     return {
+        skippedReason: null,
+        stoppedEarly: false,
         facts: 4,
         translated: 4,
         drafts: 3,
@@ -78,6 +80,8 @@ describe('integrationRelayJob', () => {
         expect(integrationRelayJob.name).toBe('integration-relay');
         expect(integrationRelayJob.schedule).toBe('* * * * *');
         expect(integrationRelayJob.enabled).toBe(true);
+        // Overlap is the try-lock's job: `exclusive` is reserved for MP-calling crons.
+        expect(integrationRelayJob.exclusive).toBeUndefined();
         expect(integrationRelayJob.timeoutMs).toBeLessThan(60_000);
     });
 
@@ -223,6 +227,38 @@ describe('integrationRelayJob', () => {
             expect.objectContaining({ naturalKey: 'user.created:x' }),
             { capture: true }
         );
+    });
+
+    it('reports skipped: lock_held when another run holds the relay lock', async () => {
+        const deps = makeDeps({
+            translate: vi.fn(async () => translated({ skippedReason: 'lock_held', facts: 0 }))
+        });
+
+        const result = await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(
+            makeCronContext()
+        );
+
+        expect(result).toMatchObject({
+            success: true,
+            processed: 0,
+            details: { skipped: 'lock_held' }
+        });
+        expect(deps.readBacklog).not.toHaveBeenCalled();
+    });
+
+    it('passes the run signal and deadline to the translate step and reports an early stop', async () => {
+        const controller = new AbortController();
+        const deadlineAt = new Date(STARTED_AT.getTime() + 50_000);
+        const deps = makeDeps({
+            translate: vi.fn(async () => translated({ stoppedEarly: true, translated: 1 }))
+        });
+
+        const result = await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(
+            makeCronContext({ signal: controller.signal, deadlineAt })
+        );
+
+        expect(deps.translate).toHaveBeenCalledWith({ signal: controller.signal, deadlineAt });
+        expect(result.details).toMatchObject({ stoppedEarly: true, translated: 1 });
     });
 
     it('fails the run, without throwing, when the translate step throws', async () => {

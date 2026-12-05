@@ -16,6 +16,10 @@
  * A quarantined draft and a failed fact are each logged as an error with Sentry
  * capture.
  *
+ * The translate step only TRIES the relay lock (a run that does not get it reports
+ * `skipped: lock_held`), and the run's signal and deadline stop it between facts:
+ * the facts already done are committed.
+ *
  * A dry run translates nothing and only reports the backlog.
  *
  * @module cron/jobs/integration-relay
@@ -31,7 +35,10 @@ export const INTEGRATION_RELAY_SCHEDULE = '* * * * *';
 /** Dependencies of the relay run; tests inject fakes. */
 export interface IntegrationRelayDeps {
     /** Runs one translate step with the production registry. */
-    readonly translate: () => Promise<TranslateIntegrationFactsResult>;
+    readonly translate: (input: {
+        readonly signal?: AbortSignal;
+        readonly deadlineAt?: Date;
+    }) => Promise<TranslateIntegrationFactsResult>;
     /** Reads the untranslated-fact backlog, per table. */
     readonly readBacklog: () => Promise<IntegrationFactBacklog>;
     /** The tables the production registry has a translator for. */
@@ -53,7 +60,8 @@ async function buildDefaultDeps(): Promise<IntegrationRelayDeps> {
     ] = await Promise.all([import('@repo/service-core'), import('@repo/db')]);
     const production = createIntegrationTranslatorRegistry();
     return {
-        translate: () => translateIntegrationFacts(production),
+        translate: ({ signal, deadlineAt }) =>
+            translateIntegrationFacts({ ...production, signal, deadlineAt }),
         readBacklog: () => integrationFactModel.readBacklog(),
         registeredTables: registeredIntegrationTables({ registry: production.registry }),
         lagWarningMs: INTEGRATION_RELAY_LAG_WARNING_MS
@@ -172,6 +180,12 @@ export function createIntegrationRelayJob(
             'Translate committed integration facts into integration events in commit-safe order (HOS-2780); fan-out and delivery arrive in a later step',
         schedule: INTEGRATION_RELAY_SCHEDULE,
         enabled: true,
+        // NOT `exclusive`: mp-cron-stagger.guard.test.ts reserves `exclusive` for jobs
+        // that call Mercado Pago and fails a "stale exclusive" elsewhere. Overlap is
+        // handled here instead: the translate step only TRIES the relay lock (an
+        // overlapping run skips at once and releases its connection), and the run's
+        // signal and deadline, which the runner sets for every job, stop it between
+        // facts before the timeout abandons it.
         timeoutMs: 55_000,
         handler: async (ctx) => {
             try {
@@ -194,7 +208,21 @@ export function createIntegrationRelayJob(
                     });
                 }
 
-                const translated = await deps.translate();
+                const translated = await deps.translate({
+                    ...(ctx.signal ? { signal: ctx.signal } : {}),
+                    ...(ctx.deadlineAt ? { deadlineAt: ctx.deadlineAt } : {})
+                });
+                if (translated.skippedReason === 'lock_held') {
+                    ctx.logger.info('Integration relay skipped: another run holds the relay lock');
+                    return result({
+                        ctx,
+                        success: true,
+                        message: 'Skipped: lock_held',
+                        processed: 0,
+                        errors: 0,
+                        details: { skipped: 'lock_held' }
+                    });
+                }
                 for (const entry of translated.quarantined) {
                     ctx.logger.error(
                         'Integration relay: an event draft failed validation and was quarantined',
@@ -216,6 +244,7 @@ export function createIntegrationRelayJob(
                     lagWarningMs: deps.lagWarningMs
                 });
                 const details = {
+                    stoppedEarly: translated.stoppedEarly,
                     facts: translated.facts,
                     translated: translated.translated,
                     failed: translated.failed.length,
