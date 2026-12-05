@@ -2254,6 +2254,21 @@
       "howToObtainEs": "Usá una versión soportada del changelog de la Graph API (developers.facebook.com/docs/graph-api/changelog). Formato vNN.N."
     },
     {
+      "name": "HOSPEDA_WHATSAPP_DISPLAY_PHONE",
+      "description": "Public phone number of the WhatsApp assistant in E.164 format (e.g. +5493442000000). The panel builds the https://wa.me link that opens the chat with the link code prefilled. When unset the link endpoint still answers the code, without the wa.me link.",
+      "descriptionEs": "Número público del asistente de WhatsApp en formato E.164 (ej: +5493442000000). El panel arma con él el link https://wa.me que abre el chat con el código de vinculación prellenado. Sin setear, el endpoint igual devuelve el código, pero sin el link wa.me.",
+      "type": "string",
+      "required": false,
+      "secret": false,
+      "exampleValue": "+5493442000000",
+      "apps": [
+        "api"
+      ],
+      "category": "features",
+      "howToObtain": "The phone number of the WhatsApp Business number, written with country code and a leading + (Meta app dashboard → WhatsApp → API Setup → the \"From\" number). It is NOT the phone number id.",
+      "howToObtainEs": "El número de teléfono del número de WhatsApp Business, con código de país y un + adelante (panel de la app de Meta → WhatsApp → API Setup → número \"From\"). NO es el phone number id."
+    },
+    {
       "name": "HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN",
       "description": "Domain-verification token the OpenAI portal shows when submitting the MCP server to the ChatGPT directory. Served verbatim as plain text at GET /.well-known/openai-apps-challenge; the route answers 404 while it is unset or empty. It is a public token, not a secret.",
       "descriptionEs": "Token de verificación de dominio que muestra el portal de OpenAI al enviar el servidor MCP al directorio de ChatGPT. Se sirve tal cual, como texto plano, en GET /.well-known/openai-apps-challenge; la ruta responde 404 mientras no esté seteado o esté vacío. Es un token público, no un secreto.",

@@ -365,6 +365,12 @@ export const ApiEnvBaseSchema = z.object({
         .string()
         .regex(/^v\d+\.\d+$/, 'Must look like v27.0')
         .default('v27.0'),
+    /** Public number of the assistant in E.164 (builds the wa.me link); optional */
+    HOSPEDA_WHATSAPP_DISPLAY_PHONE: z
+        .string()
+        .trim()
+        .regex(/^\+[1-9]\d{7,14}$/, 'Must be an E.164 number like +5493442000000')
+        .optional(),
 
     // MCP server (HOS-2184)
     /** Master switch for the MCP server; endpoints are not mounted when false */
