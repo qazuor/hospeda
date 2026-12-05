@@ -10,8 +10,10 @@
  * 2. A button reply goes to {@link ConversationHandlerDeps.resolveButton}: no
  *    model, no gate, never counted. Its text is never given to the model, not
  *    even when the payload is missing.
- * 3. A text goes through the gate (T-046): silent sends nothing, a deny sends
- *    its notice, and the agent is not called for either.
+ * 3. A text whose 24 h reply window already closed (a late recovery) finishes
+ *    without a gate or a model call. Otherwise it goes through the gate
+ *    (T-046): silent sends nothing, a deny sends its notice, and the agent is
+ *    not called for either.
  * 4. The agent runs with the stored history and the tools the user may use.
  *    Every model step is metered (`whatsapp_assistant_step`).
  * 5. The answer is sent, the turn is stored, and ONE `ai_usage` row
@@ -53,7 +55,7 @@ import {
 import type { AiMessage, AiModelRate } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { apiLogger } from '../../utils/logger';
-import type { OutboundKind } from '../channel/outbound-sender';
+import { type OutboundKind, WHATSAPP_WINDOW_MS } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { WHATSAPP_COPY } from '../copy';
 import type { WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
@@ -370,6 +372,17 @@ async function handleText(turn: Turn): Promise<void> {
     const text = inbound.body?.trim() ?? '';
     if (text.length === 0) {
         await sendBestEffort({ turn, kind: 'non_text', text: WHATSAPP_COPY.nonText });
+        return;
+    }
+
+    // A recovered turn can outlive the customer-service window: nothing can be
+    // sent any more, so do not pay for a model run (or claim a notice slot) whose
+    // answer the sender would refuse. Same bound as the sender's own check.
+    if (deps.now().getTime() - inbound.receivedAt.getTime() > WHATSAPP_WINDOW_MS) {
+        apiLogger.warn({
+            message: 'WhatsApp message past the 24 h window; row finished without a reply',
+            inboundId: inbound.id
+        });
         return;
     }
 

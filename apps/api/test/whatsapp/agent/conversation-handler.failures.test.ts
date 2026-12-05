@@ -7,7 +7,8 @@ import {
     inbound,
     interactionRows,
     LINK,
-    makeHarness
+    makeHarness,
+    NOW
 } from './conversation-handler.fixtures';
 
 /**
@@ -197,6 +198,35 @@ describe('handleLinkedMessage: delivery and retry', () => {
         await expect(run).resolves.toBeUndefined();
         expect(interactionRows(h.usage)).toHaveLength(0);
         expect(h.appended).toEqual([]);
+    });
+
+    it('should finish without any model call when a recovered turn has its 24 h window closed', async () => {
+        // Arrange: the recovery cron picks the row up 25 h after the message
+        const h = makeHarness();
+        const stale = inbound({ receivedAt: new Date(NOW.getTime() - 25 * 60 * 60_000) });
+
+        // Act
+        const run = handleLinkedMessage({ link: LINK, inbound: stale, deps: h.deps });
+
+        // Assert: no gate (it would claim a notice slot), no LLM, no send, nothing counted
+        await expect(run).resolves.toBeUndefined();
+        expect(h.runAgent).not.toHaveBeenCalled();
+        expect(h.getAiService).not.toHaveBeenCalled();
+        expect(h.evaluateGate).not.toHaveBeenCalled();
+        expect(h.sent).toEqual([]);
+        expect(h.usage).toEqual([]);
+    });
+
+    it('should still run the agent exactly at the end of the 24 h window', async () => {
+        // Arrange: the sender accepts a reply up to and including 24 h
+        const h = makeHarness();
+        const edge = inbound({ receivedAt: new Date(NOW.getTime() - 24 * 60 * 60_000) });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: edge, deps: h.deps });
+
+        // Assert
+        expect(h.runAgent).toHaveBeenCalledTimes(1);
     });
 
     it('should not resend the answer when recording the interaction fails', async () => {
