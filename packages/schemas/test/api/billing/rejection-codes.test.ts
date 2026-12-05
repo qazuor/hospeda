@@ -39,7 +39,7 @@ describe('HOS-2110 billing rejection code tuples', () => {
         expect(SETTLE_REFUND_REMAINDER_REJECTIONS).toHaveLength(16);
         expect(SETTLE_EXTERNAL_REFUND_REJECTIONS).toHaveLength(15);
         expect(SETTLE_EXTERNAL_CHARGE_REJECTIONS).toHaveLength(6);
-        expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toHaveLength(7);
+        expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toHaveLength(9);
         expect(PROMO_CODE_ADMIN_REJECTIONS).toHaveLength(5);
     });
 
@@ -53,6 +53,8 @@ describe('HOS-2110 billing rejection code tuples', () => {
         expect(SETTLE_EXTERNAL_REFUND_REJECTIONS).toContain('RETAINED_PAYMENT_SUCCESSION_OPEN');
         expect(SETTLE_EXTERNAL_CHARGE_REJECTIONS).toContain('CHARGE_ALREADY_RECORDED');
         expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toContain('MARK_CLOSES_ONLY_BY_REFUND');
+        expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toContain('CHARGEBACK_OUTCOME_REQUIRED');
+        expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toContain('CHARGEBACK_OUTCOME_NOT_ALLOWED');
         expect(PROMO_CODE_ADMIN_REJECTIONS).toContain('INVALID_PROMO_CODE_INPUT');
     });
 });

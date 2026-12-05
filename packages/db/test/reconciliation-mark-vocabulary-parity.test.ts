@@ -1,5 +1,6 @@
 import {
     AdminSubscriptionStatusSchema,
+    CHARGEBACK_OUTCOME_VALUES,
     RECONCILIATION_ADDON_INSTANCE_STATUS_VALUES,
     RECONCILIATION_EVENT_ACTOR_TYPE_VALUES,
     RECONCILIATION_MANUAL_PAYMENT_STATUS_VALUES,
@@ -11,7 +12,10 @@ import { DOMAIN_EVENT_ACTOR_TYPES } from '../src/schemas/domain-event/domain_eve
 import { ADDON_INSTANCE_STATUSES } from '../src/schemas/vertical/addon-product.dbschema.ts';
 import { MANUAL_PAYMENT_STATUSES } from '../src/schemas/vertical/manual-payment.dbschema.ts';
 import { PAYMENT_STATUSES } from '../src/schemas/vertical/payment.dbschema.ts';
-import { RECONCILIATION_MARK_REASONS } from '../src/schemas/vertical/reconciliation-mark-reasons.ts';
+import {
+    CHARGEBACK_OUTCOMES,
+    RECONCILIATION_MARK_REASONS
+} from '../src/schemas/vertical/reconciliation-mark-reasons.ts';
 import { SUBSCRIPTION_STATUSES } from '../src/schemas/vertical/subscription.dbschema.ts';
 
 describe('HOS-1761 the admin vocabulary copies in @repo/schemas match @repo/db', () => {
@@ -60,6 +64,14 @@ describe('HOS-1761 the admin vocabulary copies in @repo/schemas match @repo/db',
         const expected = [...DOMAIN_EVENT_ACTOR_TYPES];
         // Act
         const actual = RECONCILIATION_EVENT_ACTOR_TYPE_VALUES;
+        // Assert
+        expect(actual).toEqual(expected);
+    });
+    it('keeps chargeback outcomes in parity (HOS-2780 D-6)', () => {
+        // Arrange
+        const expected = [...CHARGEBACK_OUTCOMES];
+        // Act
+        const actual = CHARGEBACK_OUTCOME_VALUES;
         // Assert
         expect(actual).toEqual(expected);
     });
