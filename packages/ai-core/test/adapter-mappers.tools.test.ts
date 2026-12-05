@@ -53,7 +53,7 @@ describe('toSdkTools', () => {
         expect(output).toEqual({ views: 42 });
     });
 
-    it('lets an execute error propagate so the SDK records a tool-error', async () => {
+    it('rethrows an execute error as a model-safe error, keeping the original as cause', async () => {
         // Arrange
         const sdkTools = toSdkTools({
             tools: [
@@ -70,7 +70,11 @@ describe('toSdkTools', () => {
         );
 
         // Assert
-        await expect(run).rejects.toThrow('db down');
+        await expect(run).rejects.toThrow('Tool get_listing_stats failed');
+        await expect(run).rejects.not.toThrow('db down');
+        await expect(run).rejects.toMatchObject({
+            cause: expect.objectContaining({ message: 'db down' })
+        });
     });
 
     it('rejects two tools with the same name', () => {

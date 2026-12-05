@@ -59,6 +59,7 @@ export type {
     RunAgentRequest,
     RunAgentResponse
 } from './tool-calling.types.js';
+export { ToolExecutionError } from './tool-error.js';
 export type { AnthropicAdapterOptions } from './vercel-anthropic.adapter.js';
 export { AnthropicAdapter } from './vercel-anthropic.adapter.js';
 export type { OpenAiAdapterOptions } from './vercel-openai.adapter.js';

@@ -151,7 +151,11 @@ describe('StubProvider.runAgent (scripted tool calls)', () => {
 
         // Assert
         expect(result.text).toBe('Hubo un problema.');
-        expect(result.toolCalls[0]).toMatchObject({ status: 'error', error: 'db down' });
+        expect(result.toolCalls[0]).toMatchObject({
+            status: 'error',
+            error: 'Tool get_listing_stats failed'
+        });
+        expect(JSON.stringify(result)).not.toContain('db down');
     });
 
     it('records input that fails the tool schema as an error call', async () => {

@@ -7,6 +7,7 @@ import type {
     RunAgentRequest,
     RunAgentResponse
 } from './tool-calling.types.js';
+import { ToolExecutionError } from './tool-error.js';
 
 /**
  * Scripted agent loop used by `StubProvider.runAgent` (HOS-2185 T-002, AC-13).
@@ -67,8 +68,10 @@ const runToolCall = async (input: {
         const { output } = await tool.execute({ input: parsed.data });
         return { ...base, status: 'success', output };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { ...base, status: 'error', error: message };
+        // Same model-safe message as the Vercel adapters; the raw error never
+        // reaches the record.
+        const safe = new ToolExecutionError({ toolName: call.name, cause: error });
+        return { ...base, status: 'error', error: safe.message };
     }
 };
 

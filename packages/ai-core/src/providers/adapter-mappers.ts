@@ -20,6 +20,7 @@ import type { LanguageModelUsage, StepResult, ToolSet } from 'ai';
 import { tool, zodSchema } from 'ai';
 import { sumUsage } from './sum-usage.js';
 import type { AiStepUsage, AiToolCallRecord, AiToolDefinition } from './tool-calling.types.js';
+import { ToolExecutionError } from './tool-error.js';
 
 // ---------------------------------------------------------------------------
 // Usage mapping
@@ -118,9 +119,11 @@ export function asProviderId(id: string): AiProviderId {
  *
  * Each tool becomes `tool({ description, inputSchema: zodSchema(schema),
  * execute })`, keyed by its name. The SDK validates the model's input against
- * the schema before calling `execute`; an error thrown by the caller's
- * `execute` propagates to the SDK, which records it as a `tool-error` part and
- * reports it to the model instead of failing the loop.
+ * the schema before calling `execute`. An error thrown by the caller's
+ * `execute` is rethrown as a {@link ToolExecutionError} whose message is a
+ * generic `Tool <name> failed` (the original stays as `cause`, never sent to
+ * the model); the SDK records it as a `tool-error` part instead of failing
+ * the loop.
  *
  * @param input - The caller's tools.
  * @returns The SDK tool set to pass as `generateText({ tools })`.
@@ -136,8 +139,12 @@ export function toSdkTools(input: { readonly tools: readonly AiToolDefinition[] 
             description: definition.description,
             inputSchema: zodSchema(definition.inputSchema),
             execute: async (toolInput: Record<string, unknown>) => {
-                const { output } = await definition.execute({ input: toolInput });
-                return output;
+                try {
+                    const { output } = await definition.execute({ input: toolInput });
+                    return output;
+                } catch (error) {
+                    throw new ToolExecutionError({ toolName: definition.name, cause: error });
+                }
             }
         });
     }
