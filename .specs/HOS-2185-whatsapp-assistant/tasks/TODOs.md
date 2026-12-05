@@ -313,7 +313,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-048, T-025, T-026
   - Blocks: T-058
 
-- [ ] **T-058** (complexity: 1) - Run repo guards and registry checks before the PR
+- [x] **T-058** (complexity: 1) - Run repo guards and registry checks before the PR
   - AC-16 and root CLAUDE.md Guards. Merge `origin/staging` first.  Run and record results in the PR bod...
   - Blocked by: T-009, T-041, T-042, T-043, T-056, T-057
   - Blocks: T-059, T-062
@@ -330,14 +330,14 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-048, T-030
   - Blocks: none
 
-- [ ] **T-061** (complexity: 2) - Update the 'ai-assistants' help article and its lock
+- [x] **T-061** (complexity: 2) - Update the 'ai-assistants' help article and its lock
   - packages/help has an `ai-assistants` entry anchored to `entitlement:ai_assistant_access`, `page:mi-c...
   - Blocked by: T-056
   - Blocks: none
 
 ### Cleanup Phase
 
-- [ ] **T-062** (complexity: 1) - Final cleanup pass
+- [x] **T-062** (complexity: 1) - Final cleanup pass
   - - Every new file ≤ 500 lines (split apps/api/src/whatsapp/* modules if needed); JSDoc on all exports...
   - Blocked by: T-058
   - Blocks: none

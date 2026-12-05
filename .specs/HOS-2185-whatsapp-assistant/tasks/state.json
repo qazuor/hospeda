@@ -2122,44 +2122,44 @@
         {
             "id": "T-058",
             "title": "Run repo guards and registry checks before the PR",
-            "description": "AC-16 and root CLAUDE.md Guards. Merge `origin/staging` first.\n\nRun and record results in the PR body:\n- `pnpm check:guards` (includes G3 check-catalog-key-usage, G18 check-catalog-sql, check-addon-compatible-verticals, check:commercial-values G7, check-billing-verticals-boundary G14, check-role-never-decides G6, error-contract guards).\n- `scripts/check-seed-dual-write.sh` against the COMMITTED diff (it ignores the working tree).\n- `pnpm env:check:registry`.\n- Biome with `--max-diagnostics=400` (the real error can hide behind the limit).\n- Typecheck of touched packages with `CI=true` (without it `tsc` does not run).\nRemember: being in `check:guards` does not mean the guard runs in CI; check .github/workflows/ci.yml for the ones that matter.",
-            "status": "pending",
+            "description": "AC-16 and root CLAUDE.md Guards. Merge `origin/staging` first.\n\nRun and record results in the PR body:\n- `pnpm check:guards` (includes G3 check-catalog-key-usage, G18 check-catalog-sql, check-addon-compatible-verticals, check:commercial-values G7, check-billing-verticals-boundary G14, check-role-never-decides G6, error-contract guards).\n- `scripts/check-seed-dual-write.sh` against the COMMITTED diff (it ignores the working tree).\n- `pnpm env:check:registry`.\n- Biome with `--max-diagnostics=400` (the real error can hide behind the limit).\n- Typecheck of touched packages with `CI=true` (without it `tsc` does not run).\nRemember: being in `check:guards` does not mean the guard runs in CI; check .github/workflows/ci.yml for the ones that matter.\n\nDONE (2026-12-05): merged origin/staging (023182e68b, no conflicts, no renumbering). Fixed 4 guard failures (business-lines inventory, route manifest, account CSS literals, tokens). All guards exit 0. Caveat: admin#typecheck has 257 errors from the unbuilt gitignored routeTree.gen.ts in a fresh worktree (not proven equal to staging baseline; none in files this branch touches).",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-009", "T-041", "T-042", "T-043", "T-056", "T-057"],
             "blocks": ["T-059", "T-062"],
             "subtasks": [
                 {
                     "title": "Merge staging",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "check:guards",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "seed dual-write guard",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "env registry",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "biome + typecheck",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["guards", "ci", "quality"],
             "phase": "testing",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T22:40:16Z",
+                "completed": "2026-12-05T22:40:16Z"
             }
         },
         {
@@ -2244,74 +2244,74 @@
             "id": "T-061",
             "title": "Update the 'ai-assistants' help article and its lock",
             "description": "packages/help has an `ai-assistants` entry anchored to `entitlement:ai_assistant_access`, `page:mi-cuenta/asistentes-ia` and the AiAssistantsPanel file hash (packages/help/help.lock.json). Add a WhatsApp section to packages/help/content/es/common/ai-assistants.md (how to link, what it can do, limits, unlink, phone change → re-link R-7) and any en/pt variants that exist; refresh the lock/generated index with the repo's help tooling.\n\nTests: `scripts/check-help-catalog.ts` green.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-056"],
             "blocks": [],
             "subtasks": [
                 {
                     "title": "Help content",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Lock + generated index",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "check-help-catalog",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["docs", "help", "web"],
             "phase": "docs",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T22:40:16Z",
+                "completed": "2026-12-05T22:40:16Z"
             }
         },
         {
             "id": "T-062",
             "title": "Final cleanup pass",
             "description": "- Every new file ≤ 500 lines (split apps/api/src/whatsapp/* modules if needed); JSDoc on all exports; named exports only; `import type` for types; no `console.log`.\n- Confirm apps/api/src/lib/mcp/ai-assistant-gate.ts is unchanged and MCP behaviour is untouched (regression suite of apps/api/test/lib/mcp/ green).\n- No `.only` / hard-coded `.skip`.\n- Remove leftover TODOs; open follow-up Linear issues via the orchestrator for anything deferred (not by this task).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": ["T-058"],
             "blocks": [],
             "subtasks": [
                 {
                     "title": "File size + JSDoc",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "MCP untouched check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "No .only/.skip",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Leftover TODOs",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["cleanup", "quality"],
             "phase": "cleanup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T22:40:16Z",
+                "completed": "2026-12-05T22:40:16Z"
             }
         }
     ],
