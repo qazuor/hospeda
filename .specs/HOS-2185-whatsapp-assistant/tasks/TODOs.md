@@ -296,7 +296,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-030
   - Blocks: T-055
 
-- [ ] **T-055** (complexity: 3) - Build the WhatsApp linking island (vincular, code, countdown, desvincular)
+- [x] **T-055** (complexity: 3) - Build the WhatsApp linking island (vincular, code, countdown, desvincular)
   - Spec §6.4 steps 1-2 and 5, §8. Client island so `src/pages` stays session-blind (apps/web/test/pages...
   - Blocked by: T-054, T-053
   - Blocks: T-056

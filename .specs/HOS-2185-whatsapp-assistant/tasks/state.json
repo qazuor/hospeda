@@ -2017,36 +2017,36 @@
         {
             "id": "T-055",
             "title": "Build the WhatsApp linking island (vincular, code, countdown, desvincular)",
-            "description": "Spec §6.4 steps 1-2 and 5, §8. Client island so `src/pages` stays session-blind (apps/web/test/pages/cacheable-pages-are-session-blind.guard.test.ts). Web styling: CSS Modules, no Tailwind; native forms; icons from @repo/icons.\n\nFiles:\n- apps/web/src/components/account/WhatsAppAssistantSection.client.tsx (new) + WhatsAppAssistantSection.module.css: loads status on mount; not linked → 'Vincular' → shows code, `wa.me` link and a 15-min countdown (expired → offer a new code); linked → masked phone + 'Desvincular' with confirmation; flag off (disabled) → renders nothing.\n\nTests (AAA, testing-library):\n- apps/web/test/components/account/WhatsAppAssistantSection.test.tsx: unlinked → click Vincular → code and link shown; countdown reaches zero → new-code action (fake timers); linked → Desvincular calls unlink and shows unlinked; disabled → renders nothing.",
-            "status": "pending",
+            "description": "Spec §6.4 steps 1-2 and 5, §8. Client island so `src/pages` stays session-blind (apps/web/test/pages/cacheable-pages-are-session-blind.guard.test.ts). Web styling: CSS Modules, no Tailwind; native forms; icons from @repo/icons.\n\nFiles:\n- apps/web/src/components/account/WhatsAppAssistantSection.client.tsx (new) + WhatsAppAssistantSection.module.css: loads status on mount; not linked → 'Vincular' → shows code, `wa.me` link and a 15-min countdown (expired → offer a new code); linked → masked phone + 'Desvincular' with confirmation; flag off (disabled) → renders nothing.\n\nTests (AAA, testing-library):\n- apps/web/test/components/account/WhatsAppAssistantSection.test.tsx: unlinked → click Vincular → code and link shown; countdown reaches zero → new-code action (fake timers); linked → Desvincular calls unlink and shows unlinked; disabled → renders nothing.\n\nDONE (2026-12-05, ab51fe6cae + 28777a707e). Not checked in a browser: focus after confirm dialog, screen reader, layout, CSS tokens with fallbacks — verify in the smoke (T-059).",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-054", "T-053"],
             "blocks": ["T-056"],
             "subtasks": [
                 {
                     "title": "Island component",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "CSS module",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Component tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["web", "panel", "island"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T21:31:37Z",
+                "completed": "2026-12-05T21:31:37Z"
             }
         },
         {
