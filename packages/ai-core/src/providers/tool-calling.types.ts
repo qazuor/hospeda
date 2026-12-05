@@ -64,6 +64,13 @@ export interface AiToolDefinition<TInput = Record<string, unknown>> {
     /** Zod schema the model's tool input must satisfy. */
     readonly inputSchema: ZodType<TInput>;
     /**
+     * Opt-in: the tool's output carries third-party text (guest messages,
+     * reviews). The `run-agent` capability then wraps the whole output in the
+     * untrusted-data envelope before the model sees it (HOS-2185 §6.2). The
+     * tool must return RAW text, not text already wrapped.
+     */
+    readonly untrustedOutput?: boolean;
+    /**
      * Runs the tool. Supplied by the caller; adapters never implement it.
      *
      * A thrown error is recorded as an error tool call and reported to the

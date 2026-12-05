@@ -53,6 +53,15 @@ export type {
     ModerateCapabilityOutput
 } from './moderate.capability.js';
 export { executeModerate } from './moderate.capability.js';
+// runAgent (HOS-2185 T-005)
+export type {
+    ExecuteRunAgentInput,
+    RunAgentBlockedOutput,
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput,
+    RunAgentCompletedOutput
+} from './run-agent.capability.js';
+export { executeRunAgent } from './run-agent.capability.js';
 // streamText (T-024)
 export type {
     ExecuteStreamTextInput,
