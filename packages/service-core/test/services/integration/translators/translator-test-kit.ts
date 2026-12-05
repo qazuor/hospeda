@@ -10,6 +10,7 @@ import type {
     IntegrationListingDestination,
     IntegrationReadPort
 } from '../../../../src/services/integration';
+import { type FakeBillingWorld, fakeBillingReadPort } from './billing-test-kit';
 
 export const CAPTURED_AT = new Date('2026-12-04T15:02:11.000Z');
 export const TXID = '884213';
@@ -23,6 +24,8 @@ export interface FakeReadOptions {
     readonly destinations?: Readonly<Record<string, IntegrationListingDestination>>;
     readonly goldOwnerIds?: readonly string[];
     readonly planVersionVerticals?: Readonly<Record<string, string>>;
+    /** The billing state the billing reads answer from (PR 3). */
+    readonly billing?: FakeBillingWorld;
 }
 
 /** A read port backed by plain maps; records every call it receives. */
@@ -31,6 +34,7 @@ export function fakeReadPort(options: FakeReadOptions = {}): IntegrationReadPort
 } {
     const calls: string[] = [];
     return {
+        ...fakeBillingReadPort(options.billing ?? {}, calls),
         calls,
         isUserClosed: async ({ userId }) => {
             calls.push(`isUserClosed:${userId}`);

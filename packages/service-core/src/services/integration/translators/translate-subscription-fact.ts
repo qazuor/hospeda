@@ -1,0 +1,261 @@
+import type {
+    IntegrationEventSubject,
+    IntegrationPlanRef,
+    SubscriptionCreatedData,
+    SubscriptionStatusChangedData
+} from '@repo/schemas';
+import { IntegrationFactUndecidedError } from '../integration-relay.errors';
+import type {
+    IntegrationEventDraft,
+    IntegrationFact,
+    IntegrationTranslator
+} from '../integration-translator.types';
+import { billingSubject, buildPlanRef } from './billing-values';
+import { factDate, factString } from './fact-values';
+import type { IntegrationReadPort } from './integration-read-port';
+
+type SubscriptionStatus = SubscriptionStatusChangedData['to'];
+
+/** The `PlanRef` of a pair, list amount as of the fact (spec 7.4). */
+async function planRefOf(input: {
+    readonly read: IntegrationReadPort;
+    readonly fact: IntegrationFact;
+    readonly planVersionId: string;
+    readonly billingOptionId: string;
+}): Promise<IntegrationPlanRef> {
+    const option = await input.read.readPlanOption({
+        planVersionId: input.planVersionId,
+        billingOptionId: input.billingOptionId,
+        asOfFactId: input.fact.id
+    });
+    if (!option) {
+        throw new IntegrationFactUndecidedError({
+            code: 'SUBSCRIPTION_PLAN_OPTION_MISSING',
+            detail: `subscription ${input.fact.rowId}`
+        });
+    }
+    return buildPlanRef({ option });
+}
+
+/** `subscription.created` for an INSERT (a `PRINCIPAL` sells a plan, a `COMPLEMENTO` an addon). */
+async function createdDraft(input: {
+    readonly read: IntegrationReadPort;
+    readonly fact: IntegrationFact;
+    readonly subject: IntegrationEventSubject;
+    readonly subscriptionClass: 'PRINCIPAL' | 'COMPLEMENTO';
+}): Promise<IntegrationEventDraft | null> {
+    const { read, fact } = input;
+    const subscriptionId = fact.rowId;
+    const status = factString({ row: fact.new, column: 'status' });
+    const paymentMethod = factString({ row: fact.new, column: 'payment_method' });
+    if (status === null || (paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL')) return null;
+    const chain = await read.readChain({ subscriptionId });
+
+    let plan: IntegrationPlanRef | null = null;
+    let addon: SubscriptionCreatedData['addon'] = null;
+    if (input.subscriptionClass === 'PRINCIPAL') {
+        const planVersionId = factString({ row: fact.new, column: 'plan_version_id' });
+        const billingOptionId = factString({ row: fact.new, column: 'billing_option_id' });
+        if (planVersionId === null || billingOptionId === null) return null;
+        plan = await planRefOf({ read, fact, planVersionId, billingOptionId });
+    } else {
+        const complement = await read.readComplementAddon({
+            subscriptionId,
+            asOfFactId: fact.id
+        });
+        if (!complement) {
+            throw new IntegrationFactUndecidedError({
+                code: 'COMPLEMENT_WITHOUT_ADDON',
+                detail: `subscription ${subscriptionId}`
+            });
+        }
+        addon = {
+            addonId: complement.addonId,
+            slug: complement.slug,
+            name: complement.name,
+            chargeKind: complement.chargeKind as 'UNA_VEZ' | 'PERIODICO',
+            cycle: complement.cycle,
+            priceMinor: complement.price
+        };
+    }
+    return {
+        type: 'subscription.created',
+        occurredAt: fact.capturedAt,
+        subject: input.subject,
+        naturalKey: `subscription.created:${subscriptionId}`,
+        data: {
+            subscriptionId,
+            class: input.subscriptionClass,
+            chainId: chain.rootId,
+            succeedsSubscriptionId: factString({ row: fact.new, column: 'succeeds_id' }),
+            plan,
+            addon,
+            paymentMethod,
+            status: status as SubscriptionStatus
+        }
+    };
+}
+
+/** One `subscription.plan_changed` (contract v1, event 8). */
+async function planChangedDraft(input: {
+    readonly read: IntegrationReadPort;
+    readonly fact: IntegrationFact;
+    readonly subject: IntegrationEventSubject;
+    readonly chainId: string;
+    readonly fromSubscriptionId: string;
+    readonly toSubscriptionId: string;
+    readonly from: { readonly planVersionId: string; readonly billingOptionId: string };
+    readonly to: { readonly planVersionId: string; readonly billingOptionId: string };
+    readonly effectiveAt: Date;
+}): Promise<IntegrationEventDraft> {
+    const { read, fact } = input;
+    const direction = await read.readChangeDirection({
+        fromPlanVersionId: input.from.planVersionId,
+        toPlanVersionId: input.to.planVersionId
+    });
+    return {
+        type: 'subscription.plan_changed',
+        occurredAt: input.effectiveAt,
+        subject: input.subject,
+        naturalKey: `subscription.plan_changed:${input.toSubscriptionId}:${input.to.planVersionId}:${input.effectiveAt.toISOString()}`,
+        data: {
+            chainId: input.chainId,
+            direction,
+            fromSubscriptionId: input.fromSubscriptionId,
+            toSubscriptionId: input.toSubscriptionId,
+            from: await planRefOf({ read, fact, ...input.from }),
+            to: await planRefOf({ read, fact, ...input.to }),
+            effectiveAt: input.effectiveAt.toISOString()
+        }
+    };
+}
+
+/** The plan version and billing option pair of one side of a fact, or null. */
+function pairOf(
+    row: IntegrationFact['old']
+): { readonly planVersionId: string; readonly billingOptionId: string } | null {
+    const planVersionId = factString({ row, column: 'plan_version_id' });
+    const billingOptionId = factString({ row, column: 'billing_option_id' });
+    return planVersionId && billingOptionId ? { planVersionId, billingOptionId } : null;
+}
+
+/**
+ * Translates a `subscription` fact (HOS-2780 spec 7.3, 8.2; contract v1 events 6 to 8).
+ *
+ * A `LAPIDA` never produces `subscription.*` (AC-7): only `PRINCIPAL` and `COMPLEMENTO`
+ * rows are translated. Partner subscriptions emit like any other (AC-13a).
+ *
+ * - INSERT → `subscription.created`, with `chainId` and `succeedsSubscriptionId`
+ *   (the successor of an open succession carries `succeeds_id`).
+ * - `status` changed → `subscription.status_changed`, with the row's
+ *   `cancellation_reason` and `service_ends_at` captured in the same fact.
+ * - `subscription.plan_changed`, exactly once per real change, at the write that
+ *   makes the change final:
+ *   - a succession (S2 creates the successor, S18 closes it) → when S18 sets the
+ *     predecessor's `succeeded_by_id`: from = this row, to = the successor. Not at
+ *     the successor's INSERT: an open succession can still be cut (S31 abandons or
+ *     cancels the successor and the predecessor lives on), which is not a plan
+ *     change. `effectiveAt` is the capture instant of that close;
+ *   - a queued change applied by S38 (`plan_version_id` / `billing_option_id` moved
+ *     on the same row; downgrades, price-increase and retirement migrations) → from =
+ *     to = this row, `effectiveAt` = the change's recorded `effective_at`.
+ *   `direction` is the verticals' own verdict (`changeDirection`), the one billing
+ *   itself routes by; the row's write path does not imply it (a cross-cycle downgrade
+ *   is a succession, a price-increase migration goes through S38 as `UP`).
+ */
+export const translateSubscriptionFact: IntegrationTranslator<IntegrationReadPort> = async ({
+    fact,
+    read
+}) => {
+    const subscriptionClass = factString({ row: fact.new, column: 'class' });
+    if (subscriptionClass !== 'PRINCIPAL' && subscriptionClass !== 'COMPLEMENTO') return [];
+    const subject = billingSubject({
+        userId: factString({ row: fact.new, column: 'user_id' }),
+        vertical: factString({ row: fact.new, column: 'vertical' })
+    });
+    if (!subject) return [];
+    const subscriptionId = fact.rowId;
+
+    if (fact.op === 'INSERT') {
+        const draft = await createdDraft({ read, fact, subject, subscriptionClass });
+        return draft ? [draft] : [];
+    }
+
+    const drafts: IntegrationEventDraft[] = [];
+    const chainId = (await read.readChain({ subscriptionId })).rootId;
+
+    const from = factString({ row: fact.old, column: 'status' });
+    const to = factString({ row: fact.new, column: 'status' });
+    if (from !== null && to !== null && from !== to) {
+        drafts.push({
+            type: 'subscription.status_changed',
+            occurredAt: fact.capturedAt,
+            subject,
+            naturalKey: `subscription.status_changed:${subscriptionId}:${from}:${to}:${fact.txid}:${fact.id}`,
+            data: {
+                subscriptionId,
+                chainId,
+                from: from as SubscriptionStatus,
+                to: to as SubscriptionStatus,
+                cancellationReason: factString({ row: fact.new, column: 'cancellation_reason' }),
+                serviceEndsAt:
+                    factDate({ row: fact.new, column: 'service_ends_at' })?.toISOString() ?? null
+            }
+        });
+    }
+
+    const previousPair = pairOf(fact.old);
+    const currentPair = pairOf(fact.new);
+    if (
+        previousPair &&
+        currentPair &&
+        (previousPair.planVersionId !== currentPair.planVersionId ||
+            previousPair.billingOptionId !== currentPair.billingOptionId)
+    ) {
+        const effectiveAt =
+            (await read.readAppliedChangeEffectiveAt({ subscriptionId, ...currentPair })) ??
+            fact.capturedAt;
+        drafts.push(
+            await planChangedDraft({
+                read,
+                fact,
+                subject,
+                chainId,
+                fromSubscriptionId: subscriptionId,
+                toSubscriptionId: subscriptionId,
+                from: previousPair,
+                to: currentPair,
+                effectiveAt
+            })
+        );
+    }
+
+    const successorBefore = factString({ row: fact.old, column: 'succeeded_by_id' });
+    const successorId = factString({ row: fact.new, column: 'succeeded_by_id' });
+    if (successorBefore === null && successorId !== null && currentPair) {
+        const successorPair = await read.readAnchorAt({
+            subscriptionId: successorId,
+            at: fact.capturedAt
+        });
+        if (!successorPair) {
+            throw new IntegrationFactUndecidedError({
+                code: 'SUCCESSOR_WITHOUT_PLAN',
+                detail: `subscription ${successorId}`
+            });
+        }
+        drafts.push(
+            await planChangedDraft({
+                read,
+                fact,
+                subject,
+                chainId,
+                fromSubscriptionId: subscriptionId,
+                toSubscriptionId: successorId,
+                from: currentPair,
+                to: successorPair,
+                effectiveAt: fact.capturedAt
+            })
+        );
+    }
+    return drafts;
+};

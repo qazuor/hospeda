@@ -63,7 +63,6 @@ export async function translate(input: {
         drafts.push(
             ...(await translator({
                 fact,
-                laterFacts: [],
                 read: production.buildRead({ tx: input.tx })
             }))
         );

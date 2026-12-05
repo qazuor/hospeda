@@ -69,3 +69,42 @@ export async function readAnchorInForceAt(input: {
     const billingOptionId = stringChange(next.changes, 'billing_option_id', 'old');
     return planVersionId && billingOptionId ? { planVersionId, billingOptionId } : null;
 }
+
+/**
+ * HOS-2780 (`subscription.plan_changed` from S38): the boundary of the latest applied
+ * change that moved the subscription onto `planVersionId` / `billingOptionId`, read
+ * from the same `subscription.scheduled_change_applied` events as
+ * {@link readAnchorInForceAt}. The queued `effective_at` the event records, or the
+ * instant S38 applied it for events written before HOS-2345.
+ *
+ * @param input.subscriptionId - The subscription S38 changed
+ * @param input.planVersionId - The pair's new plan version
+ * @param input.billingOptionId - The pair's new billing option
+ * @param input.executor - The caller's transaction
+ * @returns The boundary, or `null` when no applied change has that new pair
+ */
+export async function readAppliedChangeBoundary(input: {
+    readonly subscriptionId: string;
+    readonly planVersionId: string;
+    readonly billingOptionId: string;
+    readonly executor: DrizzleClient;
+}): Promise<Date | null> {
+    const events = await input.executor
+        .select({ occurredAt: domainEvent.occurredAt, changes: domainEvent.changes })
+        .from(domainEvent)
+        .where(
+            and(
+                eq(domainEvent.entityType, 'subscription'),
+                eq(domainEvent.entityId, input.subscriptionId),
+                eq(domainEvent.eventType, 'subscription.scheduled_change_applied')
+            )
+        )
+        .orderBy(asc(domainEvent.occurredAt), asc(domainEvent.seq));
+    const matching = events.filter(
+        (event) =>
+            stringChange(event.changes, 'plan_version_id', 'new') === input.planVersionId &&
+            stringChange(event.changes, 'billing_option_id', 'new') === input.billingOptionId
+    );
+    const latest = matching.at(-1);
+    return latest ? boundaryOf(latest) : null;
+}
