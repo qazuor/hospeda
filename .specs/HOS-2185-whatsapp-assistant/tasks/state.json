@@ -1075,43 +1075,43 @@
             "id": "T-030",
             "title": "Add protected endpoints: create link code, link status, unlink",
             "description": "Spec §7 protected endpoints, §6.4 steps 1-2 and 5. Error contract: apps/api/docs/error-contract.md (401 → 403 → 400 → 404 → business). Precedent: apps/api/src/routes/ai-connection/protected/.\n\nFiles:\n- packages/schemas/src/entities/whatsapp/whatsapp-link.schema.ts (new): request/response schemas (`code`, `expiresAt`, `waMeUrl`, `linked`, `phoneMasked`, `linkedAt`).\n- apps/api/src/routes/whatsapp-assistant/protected/{index,link-code,link-status,unlink}.ts (new) with `createProtectedRoute`: `POST /api/v1/protected/whatsapp-assistant/link-code`, `GET /api/v1/protected/whatsapp-assistant/link`, `DELETE /api/v1/protected/whatsapp-assistant/link`. Flag off → 404. Guest actor → 401 via `isGuestActor`. Mount in apps/api/src/routes/index.ts.\n\nOWNER DECISION NEEDED (do not decide): `waMeUrl` needs the Hospeda assistant's display number. The six env vars in spec §7 carry only the phone number ID. Options: (1) add `HOSPEDA_WHATSAPP_DISPLAY_PHONE` (registry flow of T-009); (2) read `display_phone_number` from the Graph API by phone number id at boot and cache it; (3) reuse `BRAND_WHATSAPP_URL` (but spec §12 requires a dedicated number). Leave `waMeUrl` behind a single resolver function until answered.\n\nTests (AAA):\n- apps/api/test/routes/whatsapp-assistant/link-code.test.ts, link-status.test.ts, unlink.test.ts: 401 guest; flag off 404; create code returns code + expiry; status linked/unlinked with masked phone; unlink sets revoked_at and a later status says unlinked; already linked → create code returns 409 business error.\n\nOWNER DECISION (2026-12-05): add HOSPEDA_WHATSAPP_DISPLAY_PHONE (E.164) via the T-009 registry flow; waMeUrl = https://wa.me/<digits>?text=<code>.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-028"],
             "blocks": ["T-049", "T-054", "T-060"],
             "subtasks": [
                 {
                     "title": "Zod schemas",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Three protected routes",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Mount",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Route tests",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Owner decision: display number",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "route", "protected", "schemas"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T18:50:32Z",
+                "completed": "2026-12-05T18:50:32Z"
             }
         },
         {

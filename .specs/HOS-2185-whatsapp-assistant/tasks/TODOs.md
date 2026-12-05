@@ -16,7 +16,7 @@ Tracks:
 - E. Catalog + gate: T-039 -> T-040 -> T-041/T-042, T-043, T-044 -> T-045 -> T-046, T-049, T-050
 - F. Panel: T-053, T-054 -> T-055 -> T-056
 
-Owner decisions pending (marked in the tasks, not decided): T-030 (assistant display number for wa.me), T-041 (Premium monthly limit value; pilot cohort), T-042 (add-on price vs NOT NULL addon_product.price; add-on limit value), T-051 (does the trial plan grant whatsapp_assistant_access).
+Owner decisions pending (marked in the tasks, not decided): T-041 (Premium monthly limit value; pilot cohort), T-042 (add-on price vs NOT NULL addon_product.price; add-on limit value), T-051 (does the trial plan grant whatsapp_assistant_access).
 
 ---
 
@@ -256,7 +256,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-024, T-028
   - Blocks: T-048
 
-- [ ] **T-030** (complexity: 3) - Add protected endpoints: create link code, link status, unlink
+- [x] **T-030** (complexity: 3) - Add protected endpoints: create link code, link status, unlink
   - Spec §7 protected endpoints, §6.4 steps 1-2 and 5. Error contract: apps/api/docs/error-contract.md (...
   - Blocked by: T-028
   - Blocks: T-049, T-054, T-060
