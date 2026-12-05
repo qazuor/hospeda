@@ -513,6 +513,39 @@ describe('WhatsappOutboundMessageModel', () => {
         expect(outOfRange.find((r) => r.userId === user.id)).toBeUndefined();
     });
 
+    it('countDeliveredTotal counts delivered and read messages of every user, and of none, inside a half-open range', async () => {
+        // Arrange: the table is shared, so the assertion is a delta over a unique range
+        const user = await seedUser();
+        const other = await seedUser();
+        const setStatus = async (id: string, status: 'sent' | 'delivered' | 'read' | 'failed') => {
+            await getTestDb()
+                .update(whatsappOutboundMessages)
+                .set({ status })
+                .where(eq(whatsappOutboundMessages.id, id));
+        };
+        const from = new Date(Date.now() - 60_000);
+        const to = new Date(Date.now() + 60_000);
+        const before = await outbound.countDeliveredTotal({ from, to });
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'delivered');
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'read');
+        await setStatus((await seedOutbound({ userId: other.id })).id, 'delivered');
+        await setStatus((await seedOutbound({ userId: null })).id, 'delivered'); // unlinked number
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'sent');
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'failed');
+        await seedOutbound({ userId: user.id }); // stays queued
+
+        // Act
+        const after = await outbound.countDeliveredTotal({ from, to });
+        const outOfRange = await outbound.countDeliveredTotal({
+            from: new Date(0),
+            to: new Date(1000)
+        });
+
+        // Assert
+        expect(after - before).toBe(4);
+        expect(outOfRange).toBe(0);
+    });
+
     it('deleteOlderThan deletes rows created before the cutoff', async () => {
         // Arrange
         const row = await seedOutbound();

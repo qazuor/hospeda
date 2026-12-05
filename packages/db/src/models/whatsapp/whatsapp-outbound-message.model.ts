@@ -80,6 +80,15 @@ export interface DeliveredByUserRow {
     readonly delivered: number;
 }
 
+/** Input of {@link WhatsappOutboundMessageModel.countDeliveredTotal}. */
+export interface CountDeliveredTotalInput {
+    /** Inclusive lower bound on `created_at`. */
+    readonly from: Date;
+    /** Exclusive upper bound on `created_at`. */
+    readonly to: Date;
+    readonly tx?: DrizzleClient;
+}
+
 /** Input of {@link WhatsappOutboundMessageModel.deleteOlderThan}. */
 export interface DeleteOutboundOlderThanInput {
     readonly cutoff: Date;
@@ -260,6 +269,42 @@ export class WhatsappOutboundMessageModel extends BaseModelImpl<SelectWhatsappOu
             failWhatsappModel({
                 entity: this.entityName,
                 method: 'countDeliveredByUser',
+                context,
+                error
+            });
+        }
+    }
+
+    /**
+     * Counts every message Meta reports as `delivered` or `read` in a
+     * half-open `created_at` range, whoever it went to.
+     *
+     * Unlike {@link countDeliveredByUser} it includes messages with no linked
+     * user (link-code replies to an unlinked number, rows of deleted users):
+     * Meta charges those too, and its free service tier is per number, so the
+     * staff cost report needs the whole number's total.
+     *
+     * @returns The number of delivered or read messages.
+     * @throws DbError if the query fails.
+     */
+    async countDeliveredTotal(input: CountDeliveredTotalInput): Promise<number> {
+        const context = { from: input.from.toISOString(), to: input.to.toISOString() };
+        try {
+            const [row] = await this.getClient(input.tx)
+                .select({ delivered: sql<number>`count(*)::int` })
+                .from(whatsappOutboundMessages)
+                .where(
+                    and(
+                        inArray(whatsappOutboundMessages.status, ['delivered', 'read']),
+                        gte(whatsappOutboundMessages.createdAt, input.from),
+                        lt(whatsappOutboundMessages.createdAt, input.to)
+                    )
+                );
+            return Number(row?.delivered ?? 0);
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'countDeliveredTotal',
                 context,
                 error
             });
