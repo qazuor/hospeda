@@ -350,7 +350,7 @@ export const ApiEnvBaseSchema = z.object({
 
     // WhatsApp assistant (HOS-2185). Secrets are optional: the webhook answers
     // 500 while the app secret is unset, and the flag stays off by default.
-    /** Master switch for the WhatsApp assistant; webhook answers 404 when false */
+    /** Master switch for the WhatsApp assistant; webhook still answers (handshake, 200 to POSTs) but nothing is sent when false */
     HOSPEDA_WHATSAPP_ASSISTANT_ENABLED: boolEnv(false),
     /** Permanent System User token for the WhatsApp Cloud API */
     HOSPEDA_WHATSAPP_ACCESS_TOKEN: z.string().trim().min(1).optional(),

@@ -2163,8 +2163,8 @@
     },
     {
       "name": "HOSPEDA_WHATSAPP_ASSISTANT_ENABLED",
-      "description": "Master switch for the WhatsApp assistant (HOS-2185). When false (default) the WhatsApp webhook answers 404, no inbound message is processed and no outbound message is sent.",
-      "descriptionEs": "Interruptor general del asistente de WhatsApp (HOS-2185). En false (por defecto) el webhook de WhatsApp responde 404, no se procesa ningún mensaje entrante y no se envía ninguno.",
+      "description": "Master switch for the WhatsApp assistant (HOS-2185). When false (default) the webhook still answers Meta (GET handshake, 200 to POSTs) but no inbound message is processed and nothing is sent.",
+      "descriptionEs": "Interruptor general del asistente de WhatsApp (HOS-2185). En false (por defecto) el webhook le sigue respondiendo a Meta (handshake GET, 200 a los POST) pero no se procesa ningún mensaje entrante ni se envía nada.",
       "type": "boolean",
       "required": false,
       "secret": false,
