@@ -1,5 +1,5 @@
 {
-  "id": "9c002952-2d3a-4ef4-aa67-76854cb4b5bc",
+  "id": "8f3988ce-7b7f-48ca-a6eb-d56800253ed2",
   "prevId": "2766797d-214c-494a-8855-e671164554a4",
   "version": "7",
   "dialect": "postgresql",
@@ -15392,6 +15392,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "quarantine_reason": {
+          "name": "quarantine_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -15465,6 +15471,10 @@
         "integration_event_data_object_check": {
           "name": "integration_event_data_object_check",
           "value": "jsonb_typeof(\"integration_event\".\"data\") = 'object'"
+        },
+        "integration_event_quarantine_pair_check": {
+          "name": "integration_event_quarantine_pair_check",
+          "value": "(\"integration_event\".\"quarantined_at\" IS NULL) = (\"integration_event\".\"quarantine_reason\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -15533,6 +15543,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failure_reason": {
+          "name": "failure_reason",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -15553,6 +15575,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"integration_fact\".\"failed_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -15563,6 +15586,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "integration_fact_failure_pair_check": {
+          "name": "integration_fact_failure_pair_check",
+          "value": "(\"integration_fact\".\"failed_at\" IS NULL) = (\"integration_fact\".\"failure_reason\" IS NULL)"
+        },
         "integration_fact_op_check": {
           "name": "integration_fact_op_check",
           "value": "\"integration_fact\".\"op\" IN ('INSERT', 'UPDATE')"

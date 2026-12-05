@@ -55,11 +55,13 @@ CREATE TABLE "integration_event" (
 	"data" jsonb NOT NULL,
 	"historical" boolean DEFAULT false NOT NULL,
 	"quarantined_at" timestamp with time zone,
+	"quarantine_reason" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "integration_event_seq_unique" UNIQUE("seq"),
 	CONSTRAINT "integration_event_natural_key_unique" UNIQUE("natural_key"),
 	CONSTRAINT "integration_event_type_check" CHECK ("integration_event"."type" IN ('user.created', 'user.updated', 'listing.created', 'listing.updated', 'listing.status_changed', 'trial.started', 'trial.extended', 'trial.ended', 'subscription.created', 'subscription.status_changed', 'subscription.plan_changed', 'payment.credited', 'payment.released', 'payment.refunded', 'payment.chargeback_reversed', 'account.closed', 'catalog.changed')),
-	CONSTRAINT "integration_event_data_object_check" CHECK (jsonb_typeof("integration_event"."data") = 'object')
+	CONSTRAINT "integration_event_data_object_check" CHECK (jsonb_typeof("integration_event"."data") = 'object'),
+	CONSTRAINT "integration_event_quarantine_pair_check" CHECK (("integration_event"."quarantined_at" IS NULL) = ("integration_event"."quarantine_reason" IS NULL))
 );
 --> statement-breakpoint
 CREATE TABLE "integration_fact" (
@@ -71,6 +73,9 @@ CREATE TABLE "integration_fact" (
 	"old" jsonb,
 	"new" jsonb NOT NULL,
 	"captured_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"failed_at" timestamp with time zone,
+	"failure_reason" varchar(200),
+	CONSTRAINT "integration_fact_failure_pair_check" CHECK (("integration_fact"."failed_at" IS NULL) = ("integration_fact"."failure_reason" IS NULL)),
 	CONSTRAINT "integration_fact_op_check" CHECK ("integration_fact"."op" IN ('INSERT', 'UPDATE'))
 );
 --> statement-breakpoint
@@ -81,4 +86,4 @@ CREATE INDEX "integration_delivery_event_idx" ON "integration_delivery" USING bt
 CREATE INDEX "integration_delivery_due_idx" ON "integration_delivery" USING btree ("next_attempt_at") WHERE "integration_delivery"."status" IN ('pending', 'failed');--> statement-breakpoint
 CREATE INDEX "integration_event_type_seq_idx" ON "integration_event" USING btree ("type","seq");--> statement-breakpoint
 CREATE INDEX "integration_event_subject_user_idx" ON "integration_event" USING btree ("subject_user_id");--> statement-breakpoint
-CREATE INDEX "integration_fact_txid_id_idx" ON "integration_fact" USING btree ("txid","id");
+CREATE INDEX "integration_fact_txid_id_idx" ON "integration_fact" USING btree ("txid","id") WHERE "integration_fact"."failed_at" IS NULL;

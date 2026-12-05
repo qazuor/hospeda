@@ -43,7 +43,8 @@ export const integrationEventSeq = pgSequence('integration_event_seq', {
  * - `seq` has no default on purpose: a row without an explicit
  *   `nextval('integration_event_seq')` cannot be inserted.
  * - `natural_key` is the idempotency key shared by live translation and backfill.
- * - `quarantined_at` marks an invalid or oversized payload: stored, never delivered.
+ * - `quarantined_at` marks an invalid or oversized payload: stored, never delivered;
+ *   `quarantine_reason` says why, without values.
  * - `created_at` becomes the envelope's `emittedAt`.
  */
 export const integrationEvents = pgTable(
@@ -60,6 +61,11 @@ export const integrationEvents = pgTable(
         data: jsonb('data').$type<Readonly<Record<string, unknown>>>().notNull(),
         historical: boolean('historical').notNull().default(false),
         quarantinedAt: timestamp('quarantined_at', { withTimezone: true }),
+        /**
+         * Why the event was quarantined: the Zod issue paths and codes
+         * (`data.email:invalid_format`), or `oversized`. Never values.
+         */
+        quarantineReason: text('quarantine_reason'),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
     },
     (table) => ({
@@ -77,6 +83,10 @@ export const integrationEvents = pgTable(
         integration_event_data_object_check: check(
             'integration_event_data_object_check',
             sql`jsonb_typeof(${table.data}) = 'object'`
+        ),
+        integration_event_quarantine_pair_check: check(
+            'integration_event_quarantine_pair_check',
+            sql`(${table.quarantinedAt} IS NULL) = (${table.quarantineReason} IS NULL)`
         )
     })
 );

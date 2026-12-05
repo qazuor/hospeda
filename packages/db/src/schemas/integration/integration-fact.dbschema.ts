@@ -24,6 +24,9 @@ const xid8 = customType<{ data: string; driverData: string }>({
 /** Row operations the capture trigger records. DELETE is never captured. */
 export const INTEGRATION_FACT_OPS = ['INSERT', 'UPDATE'] as const;
 
+/** Longest `integration_fact.failure_reason` the column holds. */
+export const INTEGRATION_FACT_FAILURE_REASON_MAX_LENGTH = 200;
+
 /** One operation of {@link INTEGRATION_FACT_OPS}. */
 export type IntegrationFactOp = (typeof INTEGRATION_FACT_OPS)[number];
 
@@ -31,12 +34,14 @@ export type IntegrationFactOp = (typeof INTEGRATION_FACT_OPS)[number];
  * Raw row changes captured for the outbound integrations relay (HOS-2780 D-1, D-2;
  * spec sections 7.2, 7.3, 8.1).
  *
- * WRITTEN ONLY BY THE DATABASE. The generic `integration_capture()` trigger
+ * INSERTED ONLY BY THE DATABASE. The generic `integration_capture()` trigger
  * (`extras/061-hos2780-integration-capture.trigger.sql`) inserts one row per watched
  * change of a captured table, in the same transaction as the change: a rollback
- * leaves no fact. No TypeScript code inserts or updates this table
- * (`scripts/check-integration-outbox-writers.ts`, AC-20); the relay's translate step
- * is the only code that deletes from it, in the transaction that translates the rows.
+ * leaves no fact. No TypeScript code inserts into this table
+ * (`scripts/check-integration-outbox-writers.ts`, AC-20). The relay's translate step
+ * deletes the facts it translated and marks the ones whose translator threw
+ * (`failed_at`); `IntegrationFactModel.requeueFailedFacts` clears that mark. A fact
+ * of a table with no registered translator is never read, so it waits in place.
  *
  * - `txid` is the producing transaction (`pg_current_xact_id()`). The relay reads only
  *   facts with `txid < pg_snapshot_xmin(pg_current_snapshot())`, ordered by
@@ -63,12 +68,25 @@ export const integrationFacts = pgTable(
         /** Key and watched columns after the change. */
         new: jsonb('new').$type<Readonly<Record<string, unknown>>>().notNull(),
         /** When the trigger captured it. */
-        capturedAt: timestamp('captured_at', { withTimezone: true }).defaultNow().notNull()
+        capturedAt: timestamp('captured_at', { withTimezone: true }).defaultNow().notNull(),
+        /**
+         * Set when the fact's translator threw. A failed fact is kept, never re-read by
+         * the relay, and becomes readable again only through
+         * `IntegrationFactModel.requeueFailedFacts`.
+         */
+        failedAt: timestamp('failed_at', { withTimezone: true }),
+        /** Why it failed: an error name or code, never row values. */
+        failureReason: varchar('failure_reason', {
+            length: INTEGRATION_FACT_FAILURE_REASON_MAX_LENGTH
+        })
     },
     (table) => ({
-        integration_fact_txid_id_idx: index('integration_fact_txid_id_idx').on(
-            table.txid,
-            table.id
+        integration_fact_txid_id_idx: index('integration_fact_txid_id_idx')
+            .on(table.txid, table.id)
+            .where(sql`${table.failedAt} IS NULL`),
+        integration_fact_failure_pair_check: check(
+            'integration_fact_failure_pair_check',
+            sql`(${table.failedAt} IS NULL) = (${table.failureReason} IS NULL)`
         ),
         integration_fact_op_check: check(
             'integration_fact_op_check',
