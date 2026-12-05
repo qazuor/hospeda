@@ -1156,40 +1156,40 @@
         {
             "id": "T-032",
             "title": "Resolve OQ-5: run reply_inquiry from the WhatsApp channel",
-            "description": "Spec OQ-5, §6.6, G-2, AC-9. `apps/api/src/mcp/tools/inquiry/reply-inquiry.ts` binds its single-use token to `{ userId, clientId, conversationId, text }` and refuses when `context.clientId` is undefined (line ~254).\n\nDefault approach (implementer decision, record it): the WhatsApp channel passes `clientId = WHATSAPP_TOOL_CLIENT_ID` (a fixed reserved id that can never be an OAuth client id, e.g. prefixed `channel:whatsapp`); the preview step runs at pending-action creation and its token is stored in `whatsapp_pending_action.confirmation_token`; **Enviar** runs step 2 with that token. The MCP contract does not change: MCP calls still require a real OAuth clientId, and a token issued for the whatsapp client id cannot be consumed from MCP (different binding).\n\nFiles: apps/api/src/mcp/tools/inquiry/reply-inquiry.ts only if a guard against the reserved id arriving from MCP is needed; apps/api/src/whatsapp/agent/channel-context.ts.\n\nTests (AAA):\n- apps/api/test/mcp/tools/inquiry/reply-inquiry.whatsapp.test.ts (new): whatsapp step 1 → token; step 2 with that token sends the exact text; token from whatsapp rejected when presented with an MCP clientId; regression: MCP call without clientId still refuses; text changed between steps → rejected (hash binding).",
-            "status": "pending",
+            "description": "Spec OQ-5, §6.6, G-2, AC-9. `apps/api/src/mcp/tools/inquiry/reply-inquiry.ts` binds its single-use token to `{ userId, clientId, conversationId, text }` and refuses when `context.clientId` is undefined (line ~254).\n\nDefault approach (implementer decision, record it): the WhatsApp channel passes `clientId = WHATSAPP_TOOL_CLIENT_ID` (a fixed reserved id that can never be an OAuth client id, e.g. prefixed `channel:whatsapp`); the preview step runs at pending-action creation and its token is stored in `whatsapp_pending_action.confirmation_token`; **Enviar** runs step 2 with that token. The MCP contract does not change: MCP calls still require a real OAuth clientId, and a token issued for the whatsapp client id cannot be consumed from MCP (different binding).\n\nFiles: apps/api/src/mcp/tools/inquiry/reply-inquiry.ts only if a guard against the reserved id arriving from MCP is needed; apps/api/src/whatsapp/agent/channel-context.ts.\n\nTests (AAA):\n- apps/api/test/mcp/tools/inquiry/reply-inquiry.whatsapp.test.ts (new): whatsapp step 1 → token; step 2 with that token sends the exact text; token from whatsapp rejected when presented with an MCP clientId; regression: MCP call without clientId still refuses; text changed between steps → rejected (hash binding).\n\nDECISION (2026-12-05): no change to reply-inquiry.ts. The WhatsApp channel passes clientId = WHATSAPP_TOOL_CLIENT_ID ('channel:whatsapp', not a URL, so never an MCP OAuth client id). The token binding already hashes { userId, clientId, conversationId, text }, so tokens are channel-bound in both directions; proven by apps/api/test/mcp/tools/inquiry/reply-inquiry.whatsapp.test.ts (mutation of the clientId binding fails 2 tests). The token store is Redis (600s TTL) and the pending action (Postgres, 10 min) stores the token.",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-031"],
             "blocks": ["T-035"],
             "subtasks": [
                 {
                     "title": "Reserved channel client id",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Token stored for step 2",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Cross-channel rejection",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Regression tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "mcp", "inquiry", "security"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:11:48Z",
+                "completed": "2026-12-05T16:11:48Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 43,
+        "pending": 42,
         "inProgress": 0,
-        "completed": 17,
+        "completed": 18,
         "blocked": 2,
         "averageComplexity": 2.4
     }

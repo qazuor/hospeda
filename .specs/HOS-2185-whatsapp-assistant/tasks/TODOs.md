@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 17/62 tasks (27%)
+## Progress: 18/62 tasks (29%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -139,7 +139,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: none
   - Blocks: T-032, T-034
 
-- [ ] **T-032** (complexity: 3) - Resolve OQ-5: run reply_inquiry from the WhatsApp channel
+- [x] **T-032** (complexity: 3) - Resolve OQ-5: run reply_inquiry from the WhatsApp channel
   - Spec OQ-5, §6.6, G-2, AC-9. `apps/api/src/mcp/tools/inquiry/reply-inquiry.ts` binds its single-use t...
   - Blocked by: T-031
   - Blocks: T-035
