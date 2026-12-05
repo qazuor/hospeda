@@ -61,6 +61,10 @@ vi.mock('@repo/db', async () => {
     return createRealAuthDbMock();
 });
 vi.mock('../../../src/lib/mcp/record-tool-call', () => ({ recordMcpToolCall: vi.fn() }));
+const { refusedRedirectLog } = vi.hoisted(() => ({ refusedRedirectLog: vi.fn() }));
+vi.mock('../../../src/lib/auth-mcp-redirect-log', () => ({
+    logRefusedMcpRedirect: refusedRedirectLog
+}));
 vi.mock('../../../src/middlewares/actor', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../../src/middlewares/actor')>()),
     buildActorForUser: vi.fn(
@@ -373,6 +377,8 @@ describe('OAuth + MCP, end to end', () => {
             ['Claude', ['https://claude.ai/api/mcp/auth_callback']],
             ['Claude (claude.com)', ['https://claude.com/api/mcp/auth_callback']],
             ['ChatGPT', ['https://chatgpt.com/connector_platform_oauth_redirect']],
+            ['Perplexity', ['https://www.perplexity.ai/rest/connections/oauth_callback']],
+            ['Grok', ['https://grok.com/connectors-oauth-exchange-code/']],
             [
                 // HOS-2184: Gemini registers with Google's six redirects at once.
                 'Gemini',
@@ -402,6 +408,7 @@ describe('OAuth + MCP, end to end', () => {
 
         it('refuses the whole registration when one of several redirect URIs is off the allowlist', async () => {
             const before = (authMemoryStore.oauthClient as unknown[]).length;
+            refusedRedirectLog.mockClear();
 
             const res = await postJson('/api/auth/oauth2/register', {
                 client_name: 'Phisher',
@@ -417,6 +424,15 @@ describe('OAuth + MCP, end to end', () => {
             expect(res.status).toBe(400);
             expect(((await res.json()) as { error: string }).error).toBe('invalid_redirect_uri');
             expect((authMemoryStore.oauthClient as unknown[]).length).toBe(before);
+            // HOS-2184: the refusal is logged so an unknown client's callback can be read.
+            expect(refusedRedirectLog).toHaveBeenCalledWith({
+                stage: 'registration',
+                redirectUris: [
+                    'https://claude.ai/api/mcp/auth_callback',
+                    'https://evil.example/cb'
+                ],
+                clientName: 'Phisher'
+            });
         });
 
         it.each([
