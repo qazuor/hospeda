@@ -18,8 +18,8 @@
     font-size: var(--app-stat-size);
     letter-spacing: 0.08em;
     color: var(--core-foreground);
-    background: var(--core-muted, transparent);
-    border: 1px solid var(--core-border, currentcolor);
+    background: var(--core-card);
+    border: 1px solid var(--core-foreground-a08);
     border-radius: var(--radius-md);
     user-select: all;
 }
