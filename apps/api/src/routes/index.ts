@@ -251,6 +251,7 @@ import {
 import { adminWebhookRouter } from './webhooks/admin';
 import { wellKnownRoutes } from './well-known';
 import { protectedWhatsNewRoutes } from './whats-new';
+import { protectedWhatsAppAssistantRoutes } from './whatsapp-assistant';
 
 const rootRoute = createSimpleRoute({
     method: 'get',
@@ -517,6 +518,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Connected AI assistants: list and revoke (HOS-2184 T-026). Not behind the
         // MCP flag: a user can still disconnect while the feature is off.
         app.route('/api/v1/protected/ai-connections', protectedAiConnectionRoutes);
+        // WhatsApp assistant linking (HOS-2185 T-030). Each route answers 404 while
+        // HOSPEDA_WHATSAPP_ASSISTANT_ENABLED is off, after the session check.
+        app.route('/api/v1/protected/whatsapp-assistant', protectedWhatsAppAssistantRoutes);
         // Search history (SPEC-289 — entitlement-gated, plan-limited)
         app.route('/api/v1/protected/search-history', protectedSearchHistoryRoutes);
         // Price alerts (SPEC-286 — entitlement-gated, plan-limited)
