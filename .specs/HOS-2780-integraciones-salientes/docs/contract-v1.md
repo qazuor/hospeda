@@ -145,7 +145,7 @@ type PlanRef = {
 
 ---
 
-## Addendum propuesto (HOS-2780, D-6) — pendiente de aplicar al documento del propietario
+## Addendum aprobado (HOS-2780, D-6) — aprobado por el propietario el 2026-12-05 y sumado al contrato del CRM
 
 13. **`payment.chargeback_reversed`**: un contracargo (`payment.refunded` con `kind: 'chargeback'`) se revirtió a favor de Hospeda. Aditivo, `version` 1.
     `{ creditId|null; markId; paymentId|null; manualPaymentId|null; subscriptionId; chainId; sequence; amountMinor; reversedAt; currency: 'ARS' }`
