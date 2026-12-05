@@ -46,6 +46,7 @@ import {
     sanitizeDisplayText,
     summarizeList
 } from './display-text';
+import { describeMapsLocation } from './write-preview-location';
 import type {
     PreviewBuilder,
     PreviewBuilderInput,
@@ -139,11 +140,7 @@ function frameName(name: string | null): string | null {
     return clean.length > 0 ? clean : null;
 }
 
-/**
- * A write preview whose `values` were rendered by {@link renderPreviewValues}:
- * one message when every value fits inline, otherwise the frame, each exact
- * value alone in its own message, and the closing question.
- */
+/** A preview of rendered values: one message if all fit inline, else frame, each exact value alone, question. */
 function framedPreview(input: {
     readonly title: string;
     readonly listingName: string | null;
@@ -291,39 +288,6 @@ const CreateListingStep1Schema = z.looseObject({
         businessLines: z.array(z.string()).nullish()
     })
 });
-
-const MapsLocationSchema = z.looseObject({
-    location: z
-        .looseObject({
-            coordinates: z.object({ lat: z.number(), lng: z.number() }).nullish(),
-            addressHint: z.string().nullish()
-        })
-        .nullish()
-});
-
-/** Longest address hint of a link shown in the frame. */
-const MAPS_HINT_MAX_LENGTH = 100;
-
-/**
- * The location line of a `create_listing` preview: what the link RESOLVED to
- * (step 1 parsed it with the tool's own parser, no fetch here), never the link
- * itself. No link gives no line; a link with no resolved point gives `null`, so
- * the preview is refused instead of asking for a blind confirmation.
- */
-function describeMapsLocation(input: PreviewBuilderInput): string[] | null {
-    if (typeof input.args.mapsUrl !== 'string') return [];
-    const parsed = MapsLocationSchema.safeParse(input.step1);
-    const point = parsed.success ? parsed.data.location?.coordinates : null;
-    if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
-    const hint = sanitizeDisplayText({
-        text: parsed.success ? parsed.data.location?.addressHint : null,
-        maxLength: MAPS_HINT_MAX_LENGTH
-    });
-    const coordinates = `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
-    return [
-        `Ubicación (según el link de Google Maps): ${hint.length > 0 ? `${hint} · ` : ''}${coordinates}`
-    ];
-}
 
 /** `create_listing`: type and destination by name (from step 1), never by code or id. */
 const buildCreateListing: PreviewBuilder = async (input) => {
