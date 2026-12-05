@@ -251,7 +251,10 @@ import {
 import { adminWebhookRouter } from './webhooks/admin';
 import { wellKnownRoutes } from './well-known';
 import { protectedWhatsNewRoutes } from './whats-new';
-import { protectedWhatsAppAssistantRoutes } from './whatsapp-assistant';
+import {
+    adminWhatsAppAssistantRoutes,
+    protectedWhatsAppAssistantRoutes
+} from './whatsapp-assistant';
 
 const rootRoute = createSimpleRoute({
     method: 'get',
@@ -784,6 +787,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/ai/usage', adminAiUsageRoutes);
         app.route('/api/v1/admin/ai/translate', adminAiTranslateRoute);
         app.route('/api/v1/admin/ai/post-generate', adminAiPostGenerateRoute);
+        // HOS-2185 T-050: staff pilot cost report (AI_SETTINGS_MANAGE)
+        app.route('/api/v1/admin/whatsapp-assistant', adminWhatsAppAssistantRoutes);
 
         // SPEC-254 T-052: tag every social-automation route for Sentry grouping.
         // Registered at the mount-point prefixes (before the routes below) so the

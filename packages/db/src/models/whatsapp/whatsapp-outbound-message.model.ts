@@ -4,7 +4,7 @@
  * Model for `whatsapp_outbound_message` (HOS-2185 T-015, spec 6.3 and 6.8).
  */
 
-import { and, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type SelectWhatsappOutboundMessage,
@@ -62,6 +62,22 @@ export interface CountOutboundByKindInput {
     /** Exclusive upper bound on `created_at`. */
     readonly to: Date;
     readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappOutboundMessageModel.countDeliveredByUser}. */
+export interface CountDeliveredByUserInput {
+    /** Inclusive lower bound on `created_at`. */
+    readonly from: Date;
+    /** Exclusive upper bound on `created_at`. */
+    readonly to: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** One row of {@link WhatsappOutboundMessageModel.countDeliveredByUser}. */
+export interface DeliveredByUserRow {
+    readonly userId: string;
+    /** Messages Meta reports as `delivered` or `read`. */
+    readonly delivered: number;
 }
 
 /** Input of {@link WhatsappOutboundMessageModel.deleteOlderThan}. */
@@ -203,6 +219,47 @@ export class WhatsappOutboundMessageModel extends BaseModelImpl<SelectWhatsappOu
             failWhatsappModel({
                 entity: this.entityName,
                 method: 'countByKindInRange',
+                context,
+                error
+            });
+        }
+    }
+
+    /**
+     * Counts, per user, the messages Meta reports as `delivered` or `read` in
+     * `[from, to)`. Meta charges per delivered message, so this is the count
+     * behind the staff cost report. Rows with no user (deleted account) are
+     * left out: there is no person to attribute them to.
+     *
+     * @throws DbError if the query fails.
+     */
+    async countDeliveredByUser(input: CountDeliveredByUserInput): Promise<DeliveredByUserRow[]> {
+        const context = { from: input.from.toISOString(), to: input.to.toISOString() };
+        try {
+            const rows = await this.getClient(input.tx)
+                .select({
+                    userId: whatsappOutboundMessages.userId,
+                    delivered: sql<number>`count(*)::int`
+                })
+                .from(whatsappOutboundMessages)
+                .where(
+                    and(
+                        isNotNull(whatsappOutboundMessages.userId),
+                        inArray(whatsappOutboundMessages.status, ['delivered', 'read']),
+                        gte(whatsappOutboundMessages.createdAt, input.from),
+                        lt(whatsappOutboundMessages.createdAt, input.to)
+                    )
+                )
+                .groupBy(whatsappOutboundMessages.userId);
+            return rows.flatMap((row) =>
+                row.userId === null
+                    ? []
+                    : [{ userId: row.userId, delivered: Number(row.delivered) }]
+            );
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'countDeliveredByUser',
                 context,
                 error
             });

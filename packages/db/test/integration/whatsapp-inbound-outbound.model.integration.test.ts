@@ -478,6 +478,41 @@ describe('WhatsappOutboundMessageModel', () => {
         expect(outOfRange).toBe(0);
     });
 
+    it('countDeliveredByUser counts only delivered and read messages per user inside a half-open range', async () => {
+        // Arrange
+        const user = await seedUser();
+        const other = await seedUser();
+        const setStatus = async (id: string, status: 'sent' | 'delivered' | 'read' | 'failed') => {
+            await getTestDb()
+                .update(whatsappOutboundMessages)
+                .set({ status })
+                .where(eq(whatsappOutboundMessages.id, id));
+        };
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'delivered');
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'read');
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'sent');
+        await setStatus((await seedOutbound({ userId: user.id })).id, 'failed');
+        await seedOutbound({ userId: user.id }); // stays queued
+        await setStatus((await seedOutbound({ userId: other.id })).id, 'delivered');
+        await setStatus((await seedOutbound({ userId: null })).id, 'delivered');
+        const from = new Date(Date.now() - 60_000);
+        const to = new Date(Date.now() + 60_000);
+
+        // Act
+        const inRange = await outbound.countDeliveredByUser({ from, to });
+        const outOfRange = await outbound.countDeliveredByUser({
+            from: new Date(0),
+            to: new Date(1000)
+        });
+
+        // Assert
+        const byUser = new Map(inRange.map((r) => [r.userId, r.delivered]));
+        expect(byUser.get(user.id)).toBe(2);
+        expect(byUser.get(other.id)).toBe(1);
+        expect(inRange.every((r) => r.userId !== null)).toBe(true);
+        expect(outOfRange.find((r) => r.userId === user.id)).toBeUndefined();
+    });
+
     it('deleteOlderThan deletes rows created before the cutoff', async () => {
         // Arrange
         const row = await seedOutbound();
