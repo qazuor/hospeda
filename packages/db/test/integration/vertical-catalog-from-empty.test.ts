@@ -219,7 +219,7 @@ describe('listing photo packs after db:migrate from empty', () => {
 
 // withCleanSlate discards the commercial catalog, so inspect reference offers first.
 describe('reference rows survive the integration clean slate', () => {
-    it('keeps the 5 verticals and the 87 keys after withCleanSlate', async () => {
+    it('keeps the 5 verticals and the 89 keys after withCleanSlate', async () => {
         await withCleanSlate(async () => {
             const verticals = await getTestPool().query('SELECT 1 FROM vertical');
             const keys = await getTestPool().query('SELECT 1 FROM catalog_key');
@@ -229,7 +229,8 @@ describe('reference rows survive the integration clean slate', () => {
             // 82 + vip_only_promotions + max_free_visible_promotions (HOS-2589 D-4, M-4)
             // + ai_assistant_access (HOS-2184 G-6)
             // + max_photos_per_venue + max_photos_per_experience (HOS-2495).
-            expect(keys.rowCount).toBe(87);
+            // + whatsapp_assistant_access + max_whatsapp_interactions_per_month (HOS-2185 T-039).
+            expect(keys.rowCount).toBe(89);
         });
     });
 });
@@ -252,7 +253,8 @@ describe('load-bearing catalog_key rows are pinned independently of the code cat
             'ai_assistant_access',
             'has_verification_badge',
             'priority_support',
-            'vip_support'
+            'vip_support',
+            'whatsapp_assistant_access'
         ]);
     });
 });
