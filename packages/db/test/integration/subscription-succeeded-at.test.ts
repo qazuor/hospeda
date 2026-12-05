@@ -8,7 +8,9 @@
  *   here, inside a rolled-back transaction, after dropping the CHECK.
  *
  * Rows are `LAPIDA` subscriptions: the CHECK is table-wide and a tombstone needs no plan; its
- * provider-link trigger fires only at COMMIT, and every test rolls back.
+ * provider-link trigger fires only at COMMIT, and every test rolls back. The backfill replay
+ * keeps that deferred trigger ENABLED and gives each tombstone its provider link: the pending
+ * events it leaves are what made 0265 fail on staging, so the replay must carry them.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -155,11 +157,9 @@ describe('HOS-2780 D-14 migration 0265 backfill', () => {
         await withRollback(async (client) => {
             // Arrange: the table as it was before 0265's CHECK (column present, no CHECK yet).
             await client.query(`ALTER TABLE subscription DROP CONSTRAINT ${PAIR}`);
-            // The tombstone's deferred provider-link trigger would leave pending events that
-            // block the migration's ALTER TABLE; it is irrelevant here and rolled back with the rest.
-            await client.query(
-                'ALTER TABLE subscription DISABLE TRIGGER trg_subscription_tombstone_provider_link'
-            );
+            // The deferred provider-link trigger stays ENABLED: the events it leaves pending are
+            // what refused 0265's ALTER TABLE on staging. Each tombstone gets its provider link so
+            // that firing them early (SET CONSTRAINTS ALL IMMEDIATE) passes.
             const lastWrite = new Date('2026-10-01T09:30:00.000Z');
             const keptAt = new Date('2026-09-15T00:00:00.000Z');
             const successor = await tombstone(client);
@@ -172,6 +172,12 @@ describe('HOS-2780 D-14 migration 0265 backfill', () => {
                 succeededById: successor,
                 succeededAt: keptAt
             });
+            for (const subscriptionId of [successor, closed, alreadyDated]) {
+                await client.query(
+                    "INSERT INTO provider_link (subscription_id, provider, provider_id) VALUES ($1, 'MERCADO_PAGO', $2)",
+                    [subscriptionId, `hos2780-0265-${crypto.randomUUID()}`]
+                );
+            }
 
             // Act: every statement of 0265 after the ADD COLUMN, in file order.
             for (const statement of STATEMENTS.slice(1)) await client.query(statement);
