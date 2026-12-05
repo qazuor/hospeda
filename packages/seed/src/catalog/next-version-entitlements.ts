@@ -271,10 +271,10 @@ export const PRODUCTION_PLAN_FEATURED_LISTING_GRANTS = [
  * `whatsapp_assistant_access` key plus 300 interactions per month. The value is
  * catalog data, adjustable later without code.
  *
- * Data only: NO data-migration reads it yet. Granting it to every Premium version
- * would open the assistant to ALL Premium customers, and the owner wants a pilot
- * cohort first, so the migration that applies it ships when the owner opens the
- * assistant. Deliberately absent: Basico and Pro, the `trial` and `pre-trial` plans
+ * Read by data-migration 0202, which grants both keys to EVERY version of these
+ * plans through the bounded additive-grant lane, so live subscribers (pinned to
+ * their version) receive them too. The pilot cohort is narrowed in the WhatsApp gate
+ * by `HOSPEDA_WHATSAPP_PILOT_USER_IDS` (T-046), not here. Deliberately absent: Basico and Pro, the `trial` and `pre-trial` plans
  * and the `floor` plans.
  */
 export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
