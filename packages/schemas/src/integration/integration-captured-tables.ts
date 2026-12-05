@@ -31,11 +31,13 @@ export interface IntegrationCapturedTable {
  * Column names are the real SQL names (verified against the Drizzle schemas):
  * - `users`: account closure writes `deleted_at` (pseudonymisation +
  *   soft delete, `account-closure.model.ts`), so `deleted_at` is watched next to
- *   `lifecycle_state` for `account.closed`.
- * - The listing tables keep their contact data in the `contact_info` jsonb and
- *   their place in `location` (accommodations, venues) or `meeting_point`
- *   (experiences have no `location` column); `publication_status` is the
- *   listing state (HOS-1478).
+ *   `lifecycle_state` for `account.closed`. `created_at` is a key (never watched):
+ *   `user.created` / `user.updated` carry it as `createdAt` (HOS-2780 PR 2).
+ * - The listing tables keep their contact data in the `contact_info` jsonb;
+ *   `publication_status` is the listing state (HOS-1478). Their place
+ *   (`location` on accommodations and venues, the free-text `meeting_point` on
+ *   experiences) is NOT watched: the contract's `city` and `destinationName` come
+ *   from `destination_id`, so capturing it would only copy addresses into facts.
  * - `addon_product` also watches `version_id` and `price`: admin action 20
  *   publishes an addon version by re-pointing both on the existing row
  *   (`addon-version-publication.service.ts`), with no INSERT and no `retired_at`.
@@ -44,7 +46,7 @@ export interface IntegrationCapturedTable {
  */
 export const INTEGRATION_CAPTURED_TABLES = {
     users: {
-        keys: ['id'],
+        keys: ['id', 'created_at'],
         watched: [
             'email',
             'display_name',
@@ -62,7 +64,6 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'name',
             'slug',
             'contact_info',
-            'location',
             'destination_id',
             'owner_id',
             'publication_status'
@@ -74,7 +75,6 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'name',
             'slug',
             'contact_info',
-            'location',
             'destination_id',
             'owner_id',
             'publication_status'
@@ -86,7 +86,6 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'name',
             'slug',
             'contact_info',
-            'meeting_point',
             'destination_id',
             'owner_id',
             'publication_status'
@@ -163,9 +162,20 @@ export const INTEGRATION_CAPTURED_TABLE_NAMES = Object.keys(
  * translator; changes made before that are not captured, and the PR 5 backfill
  * builds the initial state.
  *
- * EMPTY in PR 1. The `active` flags of
+ * PR 2 activates the non-billing tables (users, listings, partners, trials and the
+ * three catalog tables); PR 3 adds the billing ones. The `active` flags of
  * `packages/db/src/migrations/extras/061-hos2780-integration-capture.trigger.sql`
  * must match it (AC-4), and a service-core test fails if it drifts from the
  * production translator registry.
  */
-export const INTEGRATION_ACTIVE_CAPTURE_TABLES: readonly IntegrationCapturedTableName[] = [];
+export const INTEGRATION_ACTIVE_CAPTURE_TABLES: readonly IntegrationCapturedTableName[] = [
+    'users',
+    'accommodations',
+    'venues',
+    'experiences',
+    'partners',
+    'trial',
+    'billing_option',
+    'plan_version',
+    'addon_product'
+];

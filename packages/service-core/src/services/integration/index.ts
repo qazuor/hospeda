@@ -1,7 +1,8 @@
 /**
- * Outbound integrations (HOS-2780): the relay's translate step and the only writer
- * of `integration_event`. Fan-out, delivery, backfill and the translators arrive in
- * later PRs of the spec.
+ * Outbound integrations (HOS-2780): the relay's translate step, the non-billing
+ * translators, the pseudonymisation of a closed account's past events, and the only
+ * writer of `integration_event`. Billing translators, fan-out, delivery and backfill
+ * arrive in later PRs of the spec.
  */
 export {
     acquireIntegrationRelayLock,
@@ -17,4 +18,11 @@ export * from './integration-relay.constants';
 export * from './integration-relay.errors';
 export * from './integration-translator.types';
 export * from './integration-translator-registry';
+export * from './pseudonymise-integration-data';
 export * from './translate-integration-facts';
+export * from './translators/integration-read-port';
+export * from './translators/translate-catalog-facts';
+export * from './translators/translate-listing-fact';
+export * from './translators/translate-partner-fact';
+export * from './translators/translate-trial-fact';
+export * from './translators/translate-user-fact';

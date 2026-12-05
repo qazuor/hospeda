@@ -3,30 +3,58 @@ import type {
     IntegrationReadPortFactory,
     IntegrationTranslatorRegistry
 } from './integration-translator.types';
+import {
+    createIntegrationReadPort,
+    type IntegrationReadPort,
+    type IntegrationTranslatorDeps
+} from './translators/integration-read-port';
+import {
+    translateAddonProductFact,
+    translateBillingOptionFact,
+    translatePlanVersionFact
+} from './translators/translate-catalog-facts';
+import { createListingTranslator } from './translators/translate-listing-fact';
+import { translatePartnerFact } from './translators/translate-partner-fact';
+import { translateTrialFact } from './translators/translate-trial-fact';
+import { translateUserFact } from './translators/translate-user-fact';
 
 /**
- * The read port the production translators receive. Empty in HOS-2780 PR 1: the
- * translators and the reads they need arrive with PR 2 (non-billing) and PR 3
- * (billing).
+ * The production translators (HOS-2780 spec 7.4, section 13). PR 2 ships the
+ * non-billing ones: users (with account closure), the three listing tables,
+ * partners, trials and the catalog. PR 3 adds subscriptions, covered periods,
+ * refunds and chargebacks.
+ *
+ * Its tables must equal `INTEGRATION_ACTIVE_CAPTURE_TABLES` (D-10: a table is
+ * captured only once its translator ships; a unit test fails on drift).
  */
-export type IntegrationReadPort = Readonly<Record<string, never>>;
+const PRODUCTION_TRANSLATORS: IntegrationTranslatorRegistry<IntegrationReadPort> = {
+    users: translateUserFact,
+    accommodations: createListingTranslator({ vertical: 'accommodation' }),
+    venues: createListingTranslator({ vertical: 'venue' }),
+    experiences: createListingTranslator({ vertical: 'experience' }),
+    partners: translatePartnerFact,
+    trial: translateTrialFact,
+    billing_option: translateBillingOptionFact,
+    plan_version: translatePlanVersionFact,
+    addon_product: translateAddonProductFact
+};
 
 /**
- * Builds the production translator registry.
+ * Builds the production translator registry and its read port factory.
  *
- * EMPTY in PR 1 (spec section 13, item 1). Its tables must equal
- * `INTEGRATION_ACTIVE_CAPTURE_TABLES` (D-10: a table is captured only once its
- * translator ships; a unit test fails on drift), so in PR 1 nothing is captured.
- * Translators for users, listings, partners, trials, account closure and the catalog
- * come in PR 2; subscriptions, covered periods, refunds and chargebacks in PR 3.
- *
+ * @param deps - The reads injected by the composition root (`apps/api`): the
+ *   listing public URL builder and the partner public-page entitlement. Without
+ *   them every `publicUrl` is null.
  * @returns `{ registry, buildRead }` for `translateIntegrationFacts`.
  */
-export function createIntegrationTranslatorRegistry(): {
+export function createIntegrationTranslatorRegistry(deps: IntegrationTranslatorDeps = {}): {
     readonly registry: IntegrationTranslatorRegistry<IntegrationReadPort>;
     readonly buildRead: IntegrationReadPortFactory<IntegrationReadPort>;
 } {
-    return { registry: {}, buildRead: () => ({}) };
+    return {
+        registry: PRODUCTION_TRANSLATORS,
+        buildRead: ({ tx }) => createIntegrationReadPort({ tx, deps })
+    };
 }
 
 /**

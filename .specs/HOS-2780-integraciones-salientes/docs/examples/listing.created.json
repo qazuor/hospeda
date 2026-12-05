@@ -1,0 +1,29 @@
+{
+    "id": "2b8e5c30-ad4f-4091-9c32-d4e5f6071823",
+    "seq": 18448,
+    "type": "listing.created",
+    "version": 1,
+    "occurredAt": "2026-12-02T11:15:00.000Z",
+    "emittedAt": "2026-12-02T11:15:44.903Z",
+    "historical": false,
+    "naturalKey": "listing.created:accommodation:7b2e9f40-1c3d-4e5f-9a6b-2c4d6e8f0a1b",
+    "subject": {
+        "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+        "vertical": "accommodation"
+    },
+    "data": {
+        "listingId": "7b2e9f40-1c3d-4e5f-9a6b-2c4d6e8f0a1b",
+        "vertical": "accommodation",
+        "ownerUserId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+        "name": "Cabañas del Río",
+        "slug": "cabanas-del-rio",
+        "publicUrl": null,
+        "city": "Colón",
+        "destinationName": "Colón",
+        "email": "reservas@cabanasdelrio.example.com",
+        "phone": "+5493447444555",
+        "whatsapp": "+5493447444555",
+        "status": "DRAFT",
+        "previousStatus": null
+    }
+}

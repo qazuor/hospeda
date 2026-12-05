@@ -5,7 +5,7 @@
  * - AC-1: a change in a transaction that rolls back leaves no fact.
  * - AC-3: integration_event rejects UPDATE/DELETE outside the two session flags.
  * - AC-4 (D-10): pg_trigger carries the capture triggers on exactly
- *   INTEGRATION_ACTIVE_CAPTURE_TABLES (none in PR 1); the extras' spec list equals
+ *   INTEGRATION_ACTIVE_CAPTURE_TABLES (the PR 2 set); the extras' spec list equals
  *   INTEGRATION_CAPTURED_TABLES and its `active` flags equal the active set; and
  *   attaching every target table (inside a rolled-back transaction) yields the
  *   INSERT trigger plus the WHEN-gated UPDATE trigger over exactly the watched
@@ -13,9 +13,10 @@
  * - AC-5: a raw SQL `UPDATE subscription SET status = ...` that no service knows
  *   about still produces a fact.
  *
- * No table is active in PR 1, so AC-1 and AC-5 attach `users` / `subscription`
- * with the extras' own `integration_capture_attach()` for the length of their block
- * and detach them after.
+ * `users` is active since PR 2, so AC-1 uses its real trigger and never detaches
+ * it (other suites share this database). `subscription` is not active until PR 3,
+ * so AC-5 attaches it with the extras' own `integration_capture_attach()` for the
+ * length of its block and detaches it after.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -105,8 +106,11 @@ async function factsOf(client: PoolClient, rowId: string): Promise<readonly Fact
 }
 
 describe('AC-1 transactional capture', () => {
-    beforeAll(() => attachCapture({ table: 'users' }));
-    afterAll(() => detachCapture('users'));
+    beforeAll(() => {
+        // Active since PR 2: the extras attached it. Detaching here would strip the
+        // trigger from every other suite sharing this database.
+        expect(INTEGRATION_ACTIVE_CAPTURE_TABLES).toContain('users');
+    });
 
     it('captures inside the transaction and leaves no fact after a rollback', async () => {
         // Arrange / Act
@@ -132,7 +136,10 @@ describe('AC-1 transactional capture', () => {
             const id = await insertUser(client);
             const [fact] = await factsOf(client, id);
             expect(Object.keys(fact?.new ?? {}).sort()).toEqual(
-                ['id', ...INTEGRATION_CAPTURED_TABLES.users.watched].sort()
+                [
+                    ...INTEGRATION_CAPTURED_TABLES.users.keys,
+                    ...INTEGRATION_CAPTURED_TABLES.users.watched
+                ].sort()
             );
             expect(fact?.old).toBeNull();
             const { rows } = await client.query<{ same: boolean }>(
@@ -292,7 +299,7 @@ describe('AC-4 trigger attachments match INTEGRATION_ACTIVE_CAPTURE_TABLES (D-10
         }
     }
 
-    it('attaches the capture triggers to exactly the active tables (none in PR 1)', async () => {
+    it('attaches the capture triggers to exactly the active tables (the PR 2 set)', async () => {
         const inserts = await attachments({ name: 'integration_capture' });
         const updates = await attachments({ name: 'integration_capture_update' });
         expectAttached({ tables: INTEGRATION_ACTIVE_CAPTURE_TABLES, inserts, updates });

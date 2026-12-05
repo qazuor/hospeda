@@ -1,0 +1,17 @@
+{
+    "id": "81e4b296-03a5-46f7-b298-3a4b5c6d7e89",
+    "seq": 18640,
+    "type": "account.closed",
+    "version": 1,
+    "occurredAt": "2027-02-10T14:00:00.000Z",
+    "emittedAt": "2027-02-10T14:00:47.215Z",
+    "historical": false,
+    "naturalKey": "account.closed:a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+    "subject": {
+        "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+        "vertical": null
+    },
+    "data": {
+        "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d"
+    }
+}

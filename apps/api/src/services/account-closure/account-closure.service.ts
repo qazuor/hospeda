@@ -12,7 +12,12 @@ import {
     listingPublicationModel
 } from '@repo/db';
 import { type AccountClosurePreview, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
-import { type Actor, ServiceError } from '@repo/service-core';
+import {
+    type Actor,
+    acquireIntegrationRelayLock,
+    pseudonymiseIntegrationDataOfUser,
+    ServiceError
+} from '@repo/service-core';
 import { trialMachineLockKey } from '@repo/verticals';
 import { getRequestCorrelationId } from '../../lib/request-context';
 import { getClock } from '../../utils/clock';
@@ -79,6 +84,16 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  * personal fields it replaced, never their old values (H5): the log is
  * append-only.
  *
+ * Outbound integrations (HOS-2780 spec 7.12, AC-22): in the same transaction it
+ * pseudonymises the account's past `user.*` and `listing.*` integration events and
+ * scrubs its failed integration facts. The transaction takes the relay advisory
+ * lock FIRST, waiting for it, before any row or advisory lock of its own: a relay
+ * run in flight commits before the closure reads anything, its events are then
+ * rewritten too, and while the closure waits it holds nothing a relay or another
+ * request could queue behind (the relay only tries the lock, so this cannot
+ * deadlock). The `users` UPDATE itself is captured and becomes `account.closed`;
+ * from then on the translators drop that account's personal fields.
+ *
  * `canCharge` is the ONLY billing read (H7): no billing table is read here.
  * Residue (H8), still open: the real `canCharge` (B4.3, HOS-1534) reads
  * committed state with its own connection, outside this transaction, because
@@ -89,13 +104,31 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  */
 export class AccountClosureService {
     private readonly billing: Pick<BillingForVerticals, 'canCharge'> | undefined;
+    private readonly acquireIntegrationRelayLock: typeof acquireIntegrationRelayLock;
+    private readonly pseudonymiseIntegrationData: typeof pseudonymiseIntegrationDataOfUser;
 
     /**
      * @param input.billing - The `canCharge` port; defaults, on each call, to the
      *   production listing-access billing port.
+     * @param input.acquireIntegrationRelayLock - Takes the integration relay lock,
+     *   waiting, first in the closure transaction; defaults to
+     *   `acquireIntegrationRelayLock` (HOS-2780 AC-22).
+     * @param input.pseudonymiseIntegrationData - Rewrites the account's past
+     *   integration events and failed facts inside the closure transaction;
+     *   defaults to `pseudonymiseIntegrationDataOfUser` (HOS-2780 AC-22).
      */
-    constructor(input: { readonly billing?: Pick<BillingForVerticals, 'canCharge'> } = {}) {
+    constructor(
+        input: {
+            readonly billing?: Pick<BillingForVerticals, 'canCharge'>;
+            readonly acquireIntegrationRelayLock?: typeof acquireIntegrationRelayLock;
+            readonly pseudonymiseIntegrationData?: typeof pseudonymiseIntegrationDataOfUser;
+        } = {}
+    ) {
         this.billing = input.billing;
+        this.acquireIntegrationRelayLock =
+            input.acquireIntegrationRelayLock ?? acquireIntegrationRelayLock;
+        this.pseudonymiseIntegrationData =
+            input.pseudonymiseIntegrationData ?? pseudonymiseIntegrationDataOfUser;
     }
 
     /**
@@ -157,6 +190,8 @@ export class AccountClosureService {
 
         const written = await getDb().transaction(async (rawTx) => {
             const tx = rawTx as DrizzleClient;
+            // HOS-2780: the relay lock before any lock of our own (see the class doc).
+            await this.acquireIntegrationRelayLock({ tx });
             const read = await this.readLockedPreconditions({ tx, actor, userId });
             const rejection = selectAccountClosureRejection(read).reason;
             if (rejection !== null) {
@@ -177,6 +212,7 @@ export class AccountClosureService {
                 actorId: actor.id,
                 at
             });
+            await this.pseudonymiseIntegrationData({ tx, userId });
             await domainEventModel.insert({
                 tx,
                 eventType: 'account.closed_on_request',
