@@ -142,3 +142,12 @@ type PlanRef = {
 - Cliente `crm`, suscripto a todos los tipos v1.
 - `webhook_url`: `https://crm.hospeda.com.ar/_api/integrations/hospeda/events` en producción; la de staging la da el propietario.
 - El propietario carga en el CRM `HOSPEDA_WEBHOOK_SECRET`, `HOSPEDA_INTEGRATION_KEY`, `HOSPEDA_API_URL`.
+
+---
+
+## Addendum propuesto (HOS-2780, D-6) — pendiente de aplicar al documento del propietario
+
+13. **`payment.chargeback_reversed`**: un contracargo (`payment.refunded` con `kind: 'chargeback'`) se revirtió a favor de Hospeda. Aditivo, `version` 1.
+    `{ markId; paymentId|null; manualPaymentId|null; subscriptionId; chainId; sequence; amountMinor; reversedAt; currency: 'ARS' }`
+    - Se emite cuando un admin cierra la marca `CONTRACARGO` con resultado «Revertido a favor de Hospeda». Si el resultado es «Contracargo firme» no se emite nada.
+    - `payment.refunded` con `kind: 'chargeback'` se emite al abrirse la marca: `refundId: null`, `partial: false`, `amountMinor` = monto del pago.

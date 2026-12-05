@@ -42,18 +42,19 @@ The external contract (envelope, headers, signature, feed, catalog, the 12
 event types and their `data`) is the owner's document **"Spec 113 — Contrato
 de integración Hospeda → CRM (v1)"**, reproduced in `docs/contract-v1.md` of
 this folder. This spec does not restate it; it says how Hospeda fulfils it.
-The wire contract is unchanged. Internally, `seq` is assigned after commit,
-not at insert (6.2).
+The wire contract is unchanged except one additive event type (D-6).
+Internally, `seq` is assigned after commit, not at insert (7.2).
 
 ## 2. Owner decisions
 
 | # | Date | Decision |
 |---|---|---|
-| D-1 | 2026-12-04 | `seq` is assigned after commit by the relay, in commit-safe order (OQ-2, section 6.2). |
-| D-2 | 2026-12-04 | **One capture mechanism, one logic language.** A single generic trigger captures row changes with no business logic; TypeScript translators build every event. Mixing TS emitters and per-event triggers was rejected ("two paths for the same kind of thing") (OQ-3, section 6.3). |
-| D-3 | 2026-12-04 | The relay runs **every minute**. An idle run is one query on an empty partial index; event-driven wake-up (`LISTEN/NOTIFY`) was not needed (section 6.1). |
+| D-1 | 2026-12-04 | `seq` is assigned after commit by the relay, in commit-safe order (OQ-2, section 7.2). |
+| D-2 | 2026-12-04 | **One capture mechanism, one logic language.** A single generic trigger captures row changes with no business logic; TypeScript translators build every event. Mixing TS emitters and per-event triggers was rejected ("two paths for the same kind of thing") (OQ-3, sections 7.3 and 7.4). |
+| D-3 | 2026-12-04 | The relay runs **every minute**. An idle run is one query on an empty partial index; event-driven wake-up (`LISTEN/NOTIFY`) was not needed (section 7.1). |
 | D-4 | 2026-12-04 | `kind: 'proration'`: investigate first, and if a prorated credit path exists add an explicit `covered_period.credit_kind` set by each insert site. Never infer it heuristically. Investigation found none, so v1 emits `period` only and billing is untouched (section 7.5, OQ-8). |
 | D-5 | 2026-12-04 | New machine route tier `/api/v1/integrations/*`, documented as a fourth tier in `apps/api/docs/route-architecture.md` next to `/api/v1/ai/social/*` (OQ-1, section 7.9). |
+| D-6 | 2026-12-04 | Chargebacks: `payment.refunded` (`kind: 'chargeback'`) when a `CONTRACARGO` mark opens, and a new event `payment.chargeback_reversed` when it is lifted as reversed in Hospeda's favour. Lifting a `CONTRACARGO` mark requires an explicit outcome (`UPHELD` / `REVERSED`), because a bare lift does not say whether the chargeback stood. Inferring reversal from the lift alone was rejected (OQ-4, section 7.13). |
 
 ## 3. Problem
 
@@ -95,8 +96,9 @@ Hospeda has no way to tell an external system what happened.
   model leaves room for key scopes (`scopes text[]`, only `events:read` and
   `catalog:read` exist in v1).
 - **NG-2** Commission or earnings logic. The CRM does it.
-- **NG-3** Changing billing behaviour. No billing service changes; the
-  capture trigger sits on billing tables without altering their writes.
+- **NG-3** Changing billing behaviour. The capture trigger sits on billing
+  tables without altering their writes. The one billing change is D-6: lifting
+  a `CONTRACARGO` mark now records its outcome (7.13).
 - **NG-4** Ordered delivery. Consumers order by `seq` and dedupe by `id`.
 - **NG-5** Replacing `domain_event`. Both coexist; they answer different
   questions (audit vs. integration).
@@ -254,7 +256,7 @@ Captured tables and watched columns:
 | `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
 | `covered_period` | INSERT; `released_at` | `payment.credited`, `payment.released` |
 | `refund` | `status` | `payment.refunded` (`kind: 'refund'`) |
-| reconciliation mark table | INSERT | `payment.refunded` (`kind: 'chargeback'`) when the reason is `CONTRACARGO` (OQ-4) |
+| `reconciliation_mark` | INSERT; `chargeback_outcome` | `payment.refunded` (`kind: 'chargeback'`) on INSERT with reason `CONTRACARGO`; `payment.chargeback_reversed` when `chargeback_outcome` becomes `REVERSED` (D-6, 7.13) |
 | `billing_option` | `amount`; INSERT | `catalog.changed` (`price_set`), and the price-history read in 7.4 |
 | `plan_version` | `sellable`, `current` | `catalog.changed` (`plan_published` / `plan_retired`) |
 | `addon_product` | INSERT; `retired_at` | `catalog.changed` (`addon_published` / `addon_retired`) |
@@ -472,6 +474,38 @@ A service plus an admin route and a script
   of that user are overwritten with the account's pseudonym by the closure
   transaction. The CRM is told to delete what it stored.
 
+### 7.13 Chargeback outcome (D-6)
+
+Hospeda records a chargeback only as a `CONTRACARGO` reconciliation mark
+(`reconciliation-mark.dbschema.ts`, opened by
+`reconciliation/chargeback/chargeback-detection.ts`). Lifting a mark sets
+`lifted_at` / `lifted_by` and nothing else, so a lift cannot tell "the bank
+reversed it in our favour" from "handled, the chargeback stands".
+
+- New nullable column `reconciliation_mark.chargeback_outcome`
+  (`UPHELD` | `REVERSED`), with a CHECK: non-null only when `reason =
+  'CONTRACARGO'`, and required when such a mark has `lifted_at` set. Existing
+  lifted `CONTRACARGO` rows are backfilled as `UPHELD` in the same migration,
+  which is the conservative reading (no commission is given back).
+- `lift-reconciliation-mark.service.ts` and
+  `lift-reconciliation-mark-by-admin.service.ts` take `chargebackOutcome`,
+  required for `CONTRACARGO` and rejected for any other reason (typed
+  `ServiceError`, 400 from the route).
+- The admin lift dialog shows a required choice for `CONTRACARGO` marks:
+  "Contracargo firme" / "Revertido a favor de Hospeda".
+- Events:
+  - mark INSERT with `CONTRACARGO` → `payment.refunded` with `kind:
+    'chargeback'`, `amountMinor` = payment amount, `partial: false`,
+    `refundId: null`, `executedAt` = `placed_at`. The payment comes from
+    `reconciliation_mark_payment`.
+  - `chargeback_outcome` → `REVERSED` → `payment.chargeback_reversed`:
+    `{ markId; paymentId|null; manualPaymentId|null; subscriptionId;
+    chainId; sequence; amountMinor; reversedAt; currency: 'ARS' }`.
+  - `UPHELD` emits nothing; the chargeback already counted.
+- **Contract change.** `payment.chargeback_reversed` is a new event type
+  (additive, version 1). It must be added to the owner's contract document
+  first. `docs/contract-v1.md` carries it as a proposed addendum until then.
+
 ## 8. Data model / contracts
 
 ### 8.1 Tables (new migration, next free number at implementation time)
@@ -534,6 +568,7 @@ CASCADE, UNIQUE `(client_id, event_id)`, `status` (`pending`, `delivered`,
 | payment.credited | `payment.credited:<covered_period.id>` |
 | payment.released | `payment.released:<covered_period.id>` |
 | payment.refunded | `payment.refunded:<refundId>` / `payment.refunded:chargeback:<markId>` |
+| payment.chargeback_reversed | `payment.chargeback_reversed:<markId>` |
 | account.closed | `account.closed:<userId>` |
 | catalog.changed | `catalog.changed:<reason>:<entityId>:<txid>` |
 
@@ -637,6 +672,11 @@ Translators (unit tests with a fake `read`, one per transition)
   `payment.credited`.
 - **AC-13a** Partner subscriptions and payments emit normally; partners emit
   no `trial.*`.
+- **AC-13b** Opening a `CONTRACARGO` mark emits `payment.refunded` (`kind:
+  'chargeback'`). Lifting it requires an outcome: `UPHELD` emits nothing more
+  and `REVERSED` emits `payment.chargeback_reversed`. Lifting it without an
+  outcome is rejected (service and admin UI). Lifting a mark with any other
+  reason does not ask for an outcome.
 
 Delivery
 
@@ -680,7 +720,7 @@ Backfill, admin, retention
 Hand-off
 
 - **AC-24** `docs/examples/<type>.json` with one realistic synthetic event
-  per type (13 files) and `docs/crm-setup.md` with the staging setup steps.
+  per type (14 files) and `docs/crm-setup.md` with the staging setup steps.
 
 ## 11. Risks
 
@@ -696,8 +736,10 @@ Hand-off
 - **R-4 Write overhead on hot tables.** One extra insert per watched change,
   skipped early when no watched column changed. Bulk data migrations can turn
   capture off (7.3).
-- **R-5 Billing surface.** No billing service changes, but triggers sit on
-  billing tables. Per repo rules the staging billing smoke runs before merge.
+- **R-5 Billing surface.** Triggers sit on billing tables, and D-6 changes an
+  admin billing operation (the lift of a reconciliation mark). Per repo rules
+  the staging billing smoke runs before merge. Admin billing ops count as
+  billing CORE, so the production section runs too for the PR carrying D-6.
 - **R-6 Translation reads live state.** Bounded to one cycle and made exact
   for prices (7.4). Any other mutable field read at translation time must
   get the same treatment; the translator review checks it.
@@ -709,11 +751,7 @@ Each has a recommendation, and the spec is written assuming it.
 - **OQ-1** Decided: D-5.
 - **OQ-2** Decided: D-1.
 - **OQ-3** Decided: D-2.
-- **OQ-4 Chargeback source.** No persisted chargeback state exists.
-  Recommended: emit `payment.refunded` with `kind: 'chargeback'` when the
-  `CONTRACARGO` reconciliation mark opens, `amountMinor` = the payment
-  amount, `partial: false`. Alternative: leave chargebacks out of v1 until
-  `CHARGED_BACK` is actually written.
+- **OQ-4** Decided: D-6.
 - **OQ-5 `payment.released` reason `reimputed`.** Today no credited period
   is ever moved, so it is never emitted. Recommended: keep it in the schema
   and document it as unused in v1.
@@ -734,7 +772,9 @@ the last.
 2. **PR 2 — Translators, non-billing:** users, listings, partners, trials,
    account closure, catalog (AC-6, 13a, 22).
 3. **PR 3 — Translators, billing:** subscription, covered period, refund,
-   chargeback, plan changes, `sequence` (AC-7..12). Billing staging smoke.
+   chargeback, plan changes, `sequence`, plus the D-6 mark outcome (column,
+   lift service, admin field) (AC-7..12, 13b). Billing smoke: staging and
+   production sections.
 4. **PR 4 — Delivery + feed + catalog:** clients, auth middleware, fan-out
    and delivery steps, routes, env vars (AC-13..18).
 5. **PR 5 — Admin + backfill + retention + hand-off docs** (AC-19, 21, 23,
