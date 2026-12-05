@@ -8,11 +8,11 @@
  *
  * @module test/routes/whatsapp-assistant/cost-report
  */
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, type WhatsAppCostReportBaseRow } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { anonymousHeaders } from './harness';
 
-const { loadMock } = vi.hoisted(() => ({ loadMock: vi.fn() }));
+const { loadMock, attachMock } = vi.hoisted(() => ({ loadMock: vi.fn(), attachMock: vi.fn() }));
 
 vi.mock('../../../src/utils/logger', () => ({
     apiLogger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() }
@@ -20,6 +20,13 @@ vi.mock('../../../src/utils/logger', () => ({
 vi.mock('../../../src/whatsapp/reporting/cost-report', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../../src/whatsapp/reporting/cost-report')>()),
     loadWhatsAppCostReport: loadMock
+}));
+
+vi.mock('../../../src/whatsapp/reporting/cost-report-identities', async (importOriginal) => ({
+    ...(await importOriginal<
+        typeof import('../../../src/whatsapp/reporting/cost-report-identities')
+    >()),
+    attachWhatsAppCostReportIdentities: attachMock
 }));
 
 const { initApp } = await import('../../../src/app.js');
@@ -45,7 +52,9 @@ const REPORT_ADMIN = adminHeaders([
     PermissionEnum.AI_SETTINGS_MANAGE
 ]);
 
-const row = (userId: string, interactions: number) => ({
+const MONTH_TOTAL = 99;
+
+const row = (userId: string, interactions: number): WhatsAppCostReportBaseRow => ({
     userId,
     interactions,
     llmCalls: interactions * 2,
@@ -61,7 +70,19 @@ describe('GET /api/v1/admin/whatsapp-assistant/cost-report', () => {
 
     beforeEach(() => {
         loadMock.mockReset();
-        loadMock.mockResolvedValue([row(ANA, 4), row(BETO, 2)]);
+        loadMock.mockResolvedValue({
+            rows: [row(ANA, 4), row(BETO, 2)],
+            totalDeliveredServiceMessages: MONTH_TOTAL
+        });
+        attachMock.mockReset();
+        attachMock.mockImplementation(
+            async ({ rows }: { rows: readonly WhatsAppCostReportBaseRow[] }) =>
+                rows.map((r) => ({
+                    ...r,
+                    name: `Name of ${r.userId}`,
+                    email: `${r.userId}@example.test`
+                }))
+        );
     });
 
     it('answers 401 without a session and reads nothing', async () => {
@@ -157,5 +178,66 @@ describe('GET /api/v1/admin/whatsapp-assistant/cost-report', () => {
             month: 11,
             metaMessagePriceMicroUsd: undefined
         });
+    });
+
+    it('adds the month total of delivered service messages and flags Meta cost as an upper bound', async () => {
+        // Act
+        const res = await app.request(`${URL}?month=2026-11`, { headers: REPORT_ADMIN });
+
+        // Assert
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as {
+            data: {
+                summary: {
+                    month: string;
+                    totalDeliveredServiceMessages: number;
+                    metaCostIsUpperBound: boolean;
+                    metaCostNote: string;
+                };
+            };
+        };
+        expect(body.data.summary).toMatchObject({
+            month: '2026-11',
+            totalDeliveredServiceMessages: MONTH_TOTAL,
+            metaCostIsUpperBound: true
+        });
+        expect(body.data.summary.metaCostNote).toMatch(/free/i);
+    });
+
+    it('keeps the month total over every person when a page holds only some of them', async () => {
+        // Act: the rows of the page deliver 2 messages, the month delivered 99
+        const res = await app.request(`${URL}?month=2026-11&page=2&pageSize=1`, {
+            headers: REPORT_ADMIN
+        });
+
+        // Assert
+        const body = (await res.json()) as {
+            data: { summary: { totalDeliveredServiceMessages: number } };
+        };
+        expect(body.data.summary.totalDeliveredServiceMessages).toBe(MONTH_TOTAL);
+    });
+
+    it('attaches name and email to the rows of the page only, in one call', async () => {
+        // Act
+        const res = await app.request(`${URL}?month=2026-11&page=2&pageSize=1`, {
+            headers: REPORT_ADMIN
+        });
+
+        // Assert
+        const body = (await res.json()) as {
+            data: { items: Array<{ userId: string; name: string | null; email: string | null }> };
+        };
+        expect(attachMock).toHaveBeenCalledTimes(1);
+        const attached = attachMock.mock.calls[0]?.[0] as {
+            rows: readonly WhatsAppCostReportBaseRow[];
+        };
+        expect(attached.rows.map((r) => r.userId)).toEqual([BETO]);
+        expect(body.data.items).toEqual([
+            expect.objectContaining({
+                userId: BETO,
+                name: `Name of ${BETO}`,
+                email: `${BETO}@example.test`
+            })
+        ]);
     });
 });

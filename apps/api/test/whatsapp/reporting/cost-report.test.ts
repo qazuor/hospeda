@@ -173,12 +173,13 @@ describe('loadWhatsAppCostReport', () => {
             feature === 'whatsapp_assistant' ? [usage(ANA, 2, 0)] : [usage(ANA, 5, 800)]
         );
         const countDeliveredByUser = vi.fn(async () => [{ userId: ANA, delivered: 4 }]);
+        const countDeliveredTotal = vi.fn(async () => 4);
 
         // Act
-        const rows = await loadWhatsAppCostReport({
+        const { rows } = await loadWhatsAppCostReport({
             year: 2026,
             month: 11,
-            deps: { getUsageByUser, countDeliveredByUser }
+            deps: { getUsageByUser, countDeliveredByUser, countDeliveredTotal }
         });
 
         // Assert
@@ -204,5 +205,26 @@ describe('loadWhatsAppCostReport', () => {
                 deliveredServiceMessages: 4
             })
         ]);
+    });
+
+    it('reports the month total from the whole-number count, not from the per-person rows', async () => {
+        // Arrange: 7 delivered in the month, only 4 attributable to a person
+        const getUsageByUser = vi.fn(async () => [usage(ANA, 1, 10)]);
+        const countDeliveredByUser = vi.fn(async () => [{ userId: ANA, delivered: 4 }]);
+        const countDeliveredTotal = vi.fn(async () => 7);
+
+        // Act
+        const report = await loadWhatsAppCostReport({
+            year: 2026,
+            month: 11,
+            deps: { getUsageByUser, countDeliveredByUser, countDeliveredTotal }
+        });
+
+        // Assert
+        expect(report.totalDeliveredServiceMessages).toBe(7);
+        expect(countDeliveredTotal).toHaveBeenCalledWith({
+            from: new Date('2026-11-01T03:00:00.000Z'),
+            to: new Date('2026-12-01T03:00:00.000Z')
+        });
     });
 });

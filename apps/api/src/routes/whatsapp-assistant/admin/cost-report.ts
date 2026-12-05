@@ -12,30 +12,38 @@
  * @module routes/whatsapp-assistant/admin/cost-report
  */
 import {
+    PaginationQuerySchema,
     PermissionEnum,
     WhatsAppCostReportQuerySchema,
-    WhatsAppCostReportRowSchema
+    WhatsAppCostReportResponseSchema
 } from '@repo/schemas';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination';
-import { createAdminListRoute } from '../../../utils/route-factory';
-import { loadWhatsAppCostReport } from '../../../whatsapp/reporting/cost-report';
+import { createAdminRoute } from '../../../utils/route-factory';
+import {
+    buildWhatsAppCostReportSummary,
+    loadWhatsAppCostReport
+} from '../../../whatsapp/reporting/cost-report';
+import { attachWhatsAppCostReportIdentities } from '../../../whatsapp/reporting/cost-report-identities';
 
 /**
  * GET /api/v1/admin/whatsapp-assistant/cost-report
- * Cost per person of one month, paginated with `page` + `pageSize`.
+ * Cost per person of one month, paginated with `page` + `pageSize`, plus the
+ * month-wide summary. It is a plain admin route (not the list factory) because
+ * the response carries `summary` next to `items` and `pagination`.
  */
-export const getWhatsAppCostReportRoute = createAdminListRoute({
+export const getWhatsAppCostReportRoute = createAdminRoute({
     method: 'get',
     path: '/cost-report',
     summary: 'WhatsApp assistant cost report',
     description:
-        'Returns, per person for the Argentina calendar month `month` (YYYY-MM), the interactions answered, the LLM cost (micro-USD, from ai_usage) and the delivered service messages. ' +
+        'Returns, per person for the Argentina calendar month `month` (YYYY-MM), the interactions answered, the LLM cost (micro-USD, from ai_usage), the delivered service messages and the person name and email (null for deleted users). ' +
         'Meta cost columns are null unless `metaMessagePriceMicroUsd` (price of one delivered message, micro-USD) is given; the price is not stored in the code. ' +
+        '`summary` holds the month total of delivered service messages over the whole number (not just the page) and flags Meta cost as an upper bound, because Meta free service tier (per number) is not applied. ' +
         'Rows are ordered by interactions, then LLM cost. Requires AI_SETTINGS_MANAGE permission.',
     tags: ['WhatsApp Assistant'],
     requiredPermissions: [PermissionEnum.AI_SETTINGS_MANAGE],
-    requestQuery: WhatsAppCostReportQuerySchema.shape,
-    responseSchema: WhatsAppCostReportRowSchema,
+    requestQuery: { ...PaginationQuerySchema.shape, ...WhatsAppCostReportQuerySchema.shape },
+    responseSchema: WhatsAppCostReportResponseSchema,
     handler: async (_ctx, _params, _body, query) => {
         const { page, pageSize } = extractPaginationParams(query ?? {});
         const { month, metaMessagePriceMicroUsd } = WhatsAppCostReportQuerySchema.parse(
@@ -43,16 +51,20 @@ export const getWhatsAppCostReportRoute = createAdminListRoute({
         );
         const [year, monthNumber] = month.split('-').map(Number);
 
-        const rows = await loadWhatsAppCostReport({
+        const { rows, totalDeliveredServiceMessages } = await loadWhatsAppCostReport({
             year: year as number,
             month: monthNumber as number,
             metaMessagePriceMicroUsd
         });
 
         const start = (page - 1) * pageSize;
+        const items = await attachWhatsAppCostReportIdentities({
+            rows: rows.slice(start, start + pageSize)
+        });
         return {
-            items: rows.slice(start, start + pageSize),
-            pagination: getPaginationResponse(rows.length, { page, pageSize })
+            items,
+            pagination: getPaginationResponse(rows.length, { page, pageSize }),
+            summary: buildWhatsAppCostReportSummary({ month, totalDeliveredServiceMessages })
         };
     }
 });

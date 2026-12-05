@@ -10,14 +10,17 @@
  *   `whatsapp_assistant_step` rows (one per model call);
  * - Meta: outbound messages Meta reports as `delivered` or `read`. The price
  *   per message is NOT in the code (G7, spec OQ-4): the caller passes it, and
- *   without it the Meta cost columns stay `null`.
+ *   without it the Meta cost columns stay `null`. Meta's free service tier
+ *   (per number, not per person) is deliberately NOT applied, so the Meta cost
+ *   is an upper bound; the month total of delivered messages over the whole
+ *   number is reported next to it so staff can discount the tier by hand.
  *
  * @module whatsapp/reporting/cost-report
  */
 
 import { getQuotaMonthRangeForYearMonth, getUsageByUser } from '@repo/ai-core';
 import { whatsappOutboundMessageModel } from '@repo/db';
-import type { WhatsAppCostReportRow } from '@repo/schemas';
+import type { WhatsAppCostReportBaseRow, WhatsAppCostReportSummary } from '@repo/schemas';
 import { WHATSAPP_INTERACTION_FEATURE, WHATSAPP_STEP_FEATURE } from '../agent/conversation-handler';
 
 /** One `ai_usage` aggregate row of a person, as `getUsageByUser` returns it. */
@@ -57,6 +60,11 @@ export interface WhatsAppCostReportDeps {
         readonly from: Date;
         readonly to: Date;
     }) => Promise<readonly CostReportDeliveredRow[]>;
+    /** Delivered or read messages of the whole number, linked to a person or not. */
+    readonly countDeliveredTotal: (input: {
+        readonly from: Date;
+        readonly to: Date;
+    }) => Promise<number>;
 }
 
 /** Input of {@link loadWhatsAppCostReport}. */
@@ -75,7 +83,8 @@ export interface LoadWhatsAppCostReportInput {
 export function createDefaultWhatsAppCostReportDeps(): WhatsAppCostReportDeps {
     return {
         getUsageByUser: (input) => getUsageByUser(input),
-        countDeliveredByUser: (input) => whatsappOutboundMessageModel.countDeliveredByUser(input)
+        countDeliveredByUser: (input) => whatsappOutboundMessageModel.countDeliveredByUser(input),
+        countDeliveredTotal: (input) => whatsappOutboundMessageModel.countDeliveredTotal(input)
     };
 }
 
@@ -104,7 +113,7 @@ function perInteraction({ total, count }: { readonly total: number; readonly cou
  */
 export function buildWhatsAppCostReport(
     input: BuildWhatsAppCostReportInput
-): readonly WhatsAppCostReportRow[] {
+): readonly WhatsAppCostReportBaseRow[] {
     const { interactions, steps, delivered, metaMessagePriceMicroUsd } = input;
     const people = new Map<string, { userId: string | null }>();
     const touch = (userId: string | null): string => {
@@ -133,7 +142,7 @@ export function buildWhatsAppCostReport(
         deliveredByKey.set(key, (deliveredByKey.get(key) ?? 0) + row.delivered);
     }
 
-    const rows = [...people.entries()].map(([key, { userId }]): WhatsAppCostReportRow => {
+    const rows = [...people.entries()].map(([key, { userId }]): WhatsAppCostReportBaseRow => {
         const interactionCount = interactionsByKey.get(key) ?? 0;
         const step = stepsByKey.get(key) ?? { calls: 0, costMicroUsd: 0 };
         const deliveredCount = deliveredByKey.get(key) ?? 0;
@@ -178,29 +187,68 @@ function compareUserIds({ a, b }: { readonly a: string | null; readonly b: strin
     return a < b ? -1 : 1;
 }
 
+/** Result of {@link loadWhatsAppCostReport}. */
+export interface LoadedWhatsAppCostReport {
+    /** One row per person, in report order (not paginated, no identity yet). */
+    readonly rows: readonly WhatsAppCostReportBaseRow[];
+    /** Delivered or read messages of the whole number in the month, linked to a person or not. */
+    readonly totalDeliveredServiceMessages: number;
+}
+
+/** Why the Meta cost columns are an upper bound; shown next to the month total. */
+export const META_COST_UPPER_BOUND_NOTE =
+    "Meta cost is an upper bound: it prices every delivered service message at the given price and does not subtract Meta's monthly free service-message tier, which applies per phone number, not per person.";
+
+/**
+ * Builds the month-wide summary of the report.
+ *
+ * @param input - The reported `YYYY-MM` month and the month total of delivered service messages
+ * @returns The summary, always flagged as an upper bound for Meta cost
+ *
+ * @example
+ * ```ts
+ * buildWhatsAppCostReportSummary({ month: '2026-11', totalDeliveredServiceMessages: 120 });
+ * ```
+ */
+export function buildWhatsAppCostReportSummary(input: {
+    readonly month: string;
+    readonly totalDeliveredServiceMessages: number;
+}): WhatsAppCostReportSummary {
+    return {
+        month: input.month,
+        totalDeliveredServiceMessages: input.totalDeliveredServiceMessages,
+        metaCostIsUpperBound: true,
+        metaCostNote: META_COST_UPPER_BOUND_NOTE
+    };
+}
+
 /**
  * Loads the cost report of one Argentina calendar month.
  *
  * @param input - See {@link LoadWhatsAppCostReportInput}
- * @returns One row per person, ordered as {@link buildWhatsAppCostReport}
+ * @returns The rows ordered as {@link buildWhatsAppCostReport} and the month total of delivered messages
  *
  * @example
  * ```ts
- * const rows = await loadWhatsAppCostReport({ year: 2026, month: 11 });
+ * const { rows, totalDeliveredServiceMessages } = await loadWhatsAppCostReport({ year: 2026, month: 11 });
  * ```
  */
 export async function loadWhatsAppCostReport(
     input: LoadWhatsAppCostReportInput
-): Promise<readonly WhatsAppCostReportRow[]> {
+): Promise<LoadedWhatsAppCostReport> {
     const { year, month, metaMessagePriceMicroUsd } = input;
     const deps = input.deps ?? createDefaultWhatsAppCostReportDeps();
     const { monthStart, monthEnd } = getQuotaMonthRangeForYearMonth({ year, month });
 
-    const [interactions, steps, delivered] = await Promise.all([
+    const [interactions, steps, delivered, totalDeliveredServiceMessages] = await Promise.all([
         deps.getUsageByUser({ year, month, feature: WHATSAPP_INTERACTION_FEATURE }),
         deps.getUsageByUser({ year, month, feature: WHATSAPP_STEP_FEATURE }),
-        deps.countDeliveredByUser({ from: monthStart, to: monthEnd })
+        deps.countDeliveredByUser({ from: monthStart, to: monthEnd }),
+        deps.countDeliveredTotal({ from: monthStart, to: monthEnd })
     ]);
 
-    return buildWhatsAppCostReport({ interactions, steps, delivered, metaMessagePriceMicroUsd });
+    return {
+        rows: buildWhatsAppCostReport({ interactions, steps, delivered, metaMessagePriceMicroUsd }),
+        totalDeliveredServiceMessages
+    };
 }
