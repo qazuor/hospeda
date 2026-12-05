@@ -114,6 +114,43 @@ export class IntegrationFactModel {
     }
 
     /**
+     * The capture instant of the oldest pending (not failed) fact of `tables`: the
+     * cheap lag probe the relay runs when its read returned nothing (a long
+     * transaction holding the snapshot xmin back leaves facts unreadable).
+     *
+     * @param input - The tables to look at, and an optional transaction.
+     * @returns The oldest capture instant, or null when no such fact exists.
+     * @throws DbError if the query fails.
+     */
+    async readOldestPending(input: {
+        readonly tables: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<Date | null> {
+        if (input.tables.length === 0) return null;
+        try {
+            const [row] = await this.client(input.tx)
+                .select({
+                    oldest: sql<string | null>`min(${integrationFacts.capturedAt})::text`
+                })
+                .from(integrationFacts)
+                .where(
+                    and(
+                        sql`${integrationFacts.failedAt} IS NULL`,
+                        inArray(integrationFacts.tableName, [...input.tables])
+                    )
+                );
+            return row?.oldest ? new Date(row.oldest) : null;
+        } catch (error) {
+            failIntegrationModel({
+                entity: ENTITY_NAME,
+                method: 'readOldestPending',
+                context: { tables: input.tables.length },
+                error
+            });
+        }
+    }
+
+    /**
      * Makes failed facts readable again by clearing `failed_at` and `failure_reason`.
      * The admin requeue action (HOS-2780 PR 5) calls this; a fact that is not
      * failed is left untouched.

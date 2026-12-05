@@ -69,6 +69,7 @@ function makeDeps(overrides: Partial<IntegrationRelayDeps> = {}): IntegrationRel
     return {
         translate: vi.fn(async () => translated()),
         readBacklog: vi.fn(backlogOf([])),
+        readOldestPending: vi.fn(async () => null),
         registeredTables: ['users'],
         lagWarningMs: 10 * MINUTE,
         ...overrides
@@ -173,6 +174,48 @@ describe('integrationRelayJob', () => {
                 { tableName: 'users', pending: 5, failed: 1, oldestFactAgeMs: 300 * MINUTE }
             ]
         });
+    });
+
+    it('pays nothing for the backlog on an idle run with no registered table', async () => {
+        const deps = makeDeps({
+            registeredTables: [],
+            translate: vi.fn(async () => translated({ facts: 0, translated: 0 }))
+        });
+        const result = await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(
+            makeCronContext()
+        );
+        expect(deps.readBacklog).not.toHaveBeenCalled();
+        expect(deps.readOldestPending).not.toHaveBeenCalled();
+        expect(result.details).toMatchObject({ pending: 0, oldestFactAgeMs: null });
+    });
+
+    it('probes only the oldest pending fact on an idle run, and stays quiet when it is young', async () => {
+        const deps = makeDeps({
+            translate: vi.fn(async () => translated({ facts: 0, translated: 0 })),
+            readOldestPending: vi.fn(async () => new Date(STARTED_AT.getTime() - 2 * MINUTE))
+        });
+        const ctx = makeCronContext();
+        const result = await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(
+            ctx
+        );
+        expect(deps.readOldestPending).toHaveBeenCalledTimes(1);
+        expect(deps.readBacklog).not.toHaveBeenCalled();
+        expect(ctx.logger.warn).not.toHaveBeenCalled();
+        expect(result.details).toMatchObject({ oldestFactAgeMs: 2 * MINUTE });
+    });
+
+    it('reads the full backlog and warns when an idle run finds an old unreadable fact', async () => {
+        const deps = makeDeps({
+            translate: vi.fn(async () => translated({ facts: 0, translated: 0 })),
+            readOldestPending: vi.fn(async () => new Date(STARTED_AT.getTime() - 30 * MINUTE)),
+            readBacklog: vi.fn(
+                backlogOf([tableBacklog({ tableName: 'users', pending: 4, ageMinutes: 30 })])
+            )
+        });
+        const ctx = makeCronContext();
+        await createIntegrationRelayJob({ buildDeps: async () => deps }).handler(ctx);
+        expect(deps.readBacklog).toHaveBeenCalledTimes(1);
+        expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
     });
 
     it('logs every failed fact as a captured error and counts it', async () => {

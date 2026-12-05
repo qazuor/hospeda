@@ -5,8 +5,9 @@
  * relay advisory lock it reads the committed facts of the tables that have a
  * translator, in commit-safe order, translates each in its own savepoint, writes the
  * events with their final `seq` and deletes the translated facts. The registry is
- * empty until PR 2/3, so in PR 1 every captured fact waits in `integration_fact`
- * until its table's translator ships. Fan-out and push delivery are added by PR 4.
+ * empty until PR 2/3 and, by D-10, a table is captured only once its translator
+ * ships, so in PR 1 the relay reads nothing and an idle run costs no query beyond
+ * its transaction. Fan-out and push delivery are added by PR 4.
  *
  * After translating it reads the backlog per table. It warns when the oldest fact of
  * a table WITH a translator is older than 10 minutes: a long transaction anywhere in
@@ -41,6 +42,8 @@ export interface IntegrationRelayDeps {
     }) => Promise<TranslateIntegrationFactsResult>;
     /** Reads the untranslated-fact backlog, per table. */
     readonly readBacklog: () => Promise<IntegrationFactBacklog>;
+    /** Cheap probe: the oldest pending fact of the registered tables. */
+    readonly readOldestPending: () => Promise<Date | null>;
     /** The tables the production registry has a translator for. */
     readonly registeredTables: readonly string[];
     /** Age past which the backlog is warned about, in ms. */
@@ -59,11 +62,14 @@ async function buildDefaultDeps(): Promise<IntegrationRelayDeps> {
         { integrationFactModel }
     ] = await Promise.all([import('@repo/service-core'), import('@repo/db')]);
     const production = createIntegrationTranslatorRegistry();
+    const registeredTables = registeredIntegrationTables({ registry: production.registry });
     return {
         translate: ({ signal, deadlineAt }) =>
             translateIntegrationFacts({ ...production, signal, deadlineAt }),
         readBacklog: () => integrationFactModel.readBacklog(),
-        registeredTables: registeredIntegrationTables({ registry: production.registry }),
+        readOldestPending: () =>
+            integrationFactModel.readOldestPending({ tables: registeredTables }),
+        registeredTables,
         lagWarningMs: INTEGRATION_RELAY_LAG_WARNING_MS
     };
 }
@@ -164,6 +170,41 @@ function reportBacklog(input: {
     return report;
 }
 
+/** The backlog report of an idle run: nothing read, nothing known to be pending. */
+const IDLE_BACKLOG: ReportedBacklog = {
+    pending: 0,
+    oldestFactAgeMs: null,
+    failedFacts: 0,
+    withoutTranslator: []
+};
+
+/**
+ * Reports the backlog without making an idle run pay for it (D-10). When the read
+ * returned facts, the full per-table count runs. When it returned none: with no
+ * registered table there is nothing to look at (no table is captured either); else
+ * one cheap probe of the oldest pending fact decides, and only a lagging one (a long
+ * transaction holding the xmin back) triggers the full count and the warning.
+ */
+async function idleAwareBacklog(input: {
+    readonly ctx: CronJobContext;
+    readonly deps: IntegrationRelayDeps;
+    readonly factsRead: number;
+}): Promise<ReportedBacklog> {
+    const { ctx, deps } = input;
+    const full = async () =>
+        reportBacklog({
+            ctx,
+            backlog: await deps.readBacklog(),
+            registeredTables: deps.registeredTables,
+            lagWarningMs: deps.lagWarningMs
+        });
+    if (input.factsRead > 0) return full();
+    if (deps.registeredTables.length === 0) return IDLE_BACKLOG;
+    const age = ageMs({ ctx, at: await deps.readOldestPending() });
+    if (age !== null && age > deps.lagWarningMs) return full();
+    return { ...IDLE_BACKLOG, oldestFactAgeMs: age };
+}
+
 /**
  * Builds the relay job. Exported so tests can inject the dependencies.
  *
@@ -237,12 +278,7 @@ export function createIntegrationRelayJob(
                         { capture: true }
                     );
                 }
-                const backlog = reportBacklog({
-                    ctx,
-                    backlog: await deps.readBacklog(),
-                    registeredTables: deps.registeredTables,
-                    lagWarningMs: deps.lagWarningMs
-                });
+                const backlog = await idleAwareBacklog({ ctx, deps, factsRead: translated.facts });
                 const details = {
                     stoppedEarly: translated.stoppedEarly,
                     facts: translated.facts,
