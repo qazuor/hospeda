@@ -83,6 +83,11 @@ The allowlist (`isAllowedMcpRedirectUri`) is:
 - `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`
 - `https://chatgpt.com/connector_platform_oauth_redirect`
 - `https://chatgpt.com/connector/oauth/<callback_id>`
+- Perplexity: `https://www.perplexity.ai/rest/connections/oauth_callback` and
+  `https://enterprise.perplexity.ai/rest/connections/oauth_callback` (documented by Perplexity).
+- Grok: `https://grok.com/connectors-oauth-exchange-code/` and
+  `https://console.x.ai/connectors-oauth-exchange-code/`. Not in xAI's docs, so
+  the staging smoke is what confirms it. `grok.com` is also a CIMD host.
 - Gemini (Google connected apps): `https://oauth-redirect.googleusercontent.com`,
   `https://oauth-redirect-sandbox.googleusercontent.com` and
   `https://oauth-redirect-test.googleusercontent.com`, each under `/r/<id>` or
@@ -91,6 +96,13 @@ The allowlist (`isAllowedMcpRedirectUri`) is:
   ([Google's guide](https://developers.google.com/connected-apps/mcp/oauth)).
 - `http://localhost` or `http://127.0.0.1` on any port and path (CLI clients). No
   credentials and no fragment.
+
+Every refusal, at registration or at authorize, logs a warning
+`[mcp-oauth] redirect URI refused by the allowlist` with the stage, up to 10
+refused URIs (each cut to 300 characters) and the `client_name`. To add an AI
+client whose callback is not documented (Mistral Le Chat, for example), have
+somebody try to connect it against staging and read the URI from
+`hops --target=staging logs api` (`auth-mcp-redirect-log.ts`).
 
 ### Disabled endpoints
 

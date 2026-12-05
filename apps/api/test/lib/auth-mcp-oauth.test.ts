@@ -35,13 +35,30 @@ describe('isAllowedMcpRedirectUri', () => {
         expect(allowed).toBe(true);
     });
 
-    it('lists exactly the Claude and ChatGPT callbacks', () => {
+    it('lists exactly the Claude, ChatGPT, Perplexity and Grok callbacks', () => {
         // Arrange / Act / Assert
         expect([...MCP_ALLOWED_REDIRECT_URIS]).toEqual([
             'https://claude.ai/api/mcp/auth_callback',
             'https://claude.com/api/mcp/auth_callback',
-            'https://chatgpt.com/connector_platform_oauth_redirect'
+            'https://chatgpt.com/connector_platform_oauth_redirect',
+            'https://www.perplexity.ai/rest/connections/oauth_callback',
+            'https://enterprise.perplexity.ai/rest/connections/oauth_callback',
+            'https://grok.com/connectors-oauth-exchange-code/',
+            'https://console.x.ai/connectors-oauth-exchange-code/'
         ]);
+    });
+
+    it.each([
+        'https://www.perplexity.ai/rest/connections/oauth_callback',
+        'https://enterprise.perplexity.ai/rest/connections/oauth_callback',
+        'https://grok.com/connectors-oauth-exchange-code/',
+        'https://console.x.ai/connectors-oauth-exchange-code/'
+    ])('accepts the Perplexity / Grok callback %s (HOS-2184)', (redirectUri) => {
+        // Arrange / Act
+        const allowed = isAllowedMcpRedirectUri({ redirectUri });
+
+        // Assert
+        expect(allowed).toBe(true);
     });
 
     it("accepts ChatGPT's callback-ID redirect", () => {
@@ -114,6 +131,10 @@ describe('isAllowedMcpRedirectUri', () => {
             'https://oauth-redirect.googleusercontent.com/r/abc?x=1'
         ],
         ['http on a Google redirect', 'http://oauth-redirect.googleusercontent.com/r/abc'],
+        ['Perplexity without www', 'https://perplexity.ai/rest/connections/oauth_callback'],
+        ['another Perplexity path', 'https://www.perplexity.ai/rest/connections/other'],
+        ['Grok without the trailing slash', 'https://grok.com/connectors-oauth-exchange-code'],
+        ['a Grok subdomain', 'https://evil.grok.com/connectors-oauth-exchange-code/'],
         ['https on loopback', 'https://localhost:3000/callback'],
         ['a private LAN address', 'http://192.168.1.10:8080/callback'],
         ['IPv6 loopback', 'http://[::1]:8080/callback'],
