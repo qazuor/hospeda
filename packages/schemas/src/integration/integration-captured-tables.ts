@@ -28,8 +28,9 @@ export interface IntegrationCapturedTable {
  * - `users`: account closure writes `deleted_at` (pseudonymisation +
  *   soft delete, `account-closure.model.ts`), so `deleted_at` is watched next to
  *   `lifecycle_state` for `account.closed`.
- * - The three listing tables keep their contact and location data in the
- *   `contact_info` and `location` jsonb columns; `publication_status` is the
+ * - The listing tables keep their contact data in the `contact_info` jsonb and
+ *   their place in `location` (accommodations, venues) or `meeting_point`
+ *   (experiences have no `location` column); `publication_status` is the
  *   listing state (HOS-1478).
  * - `addon_product` also watches `version_id` and `price`: admin action 20
  *   publishes an addon version by re-pointing both on the existing row
@@ -81,7 +82,7 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'name',
             'slug',
             'contact_info',
-            'location',
+            'meeting_point',
             'destination_id',
             'owner_id',
             'publication_status'
