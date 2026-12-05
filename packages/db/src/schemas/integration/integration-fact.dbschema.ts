@@ -40,8 +40,9 @@ export type IntegrationFactOp = (typeof INTEGRATION_FACT_OPS)[number];
  * leaves no fact. No TypeScript code inserts into this table
  * (`scripts/check-integration-outbox-writers.ts`, AC-20). The relay's translate step
  * deletes the facts it translated and marks the ones whose translator threw
- * (`failed_at`); `IntegrationFactModel.requeueFailedFacts` clears that mark. A fact
- * of a table with no registered translator is never read, so it waits in place.
+ * (`failed_at`); `IntegrationFactModel.requeueFailedFacts` clears that mark. Only
+ * the tables with a registered translator carry the trigger (D-10), so a fact never
+ * waits for a missing translator.
  *
  * - `txid` is the producing transaction (`pg_current_xact_id()`). The relay reads only
  *   facts with `txid < pg_snapshot_xmin(pg_current_snapshot())`, ordered by

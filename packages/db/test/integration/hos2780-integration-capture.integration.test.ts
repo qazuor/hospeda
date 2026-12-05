@@ -4,15 +4,27 @@
  *
  * - AC-1: a change in a transaction that rolls back leaves no fact.
  * - AC-3: integration_event rejects UPDATE/DELETE outside the two session flags.
- * - AC-4: every table of INTEGRATION_CAPTURED_TABLES carries the INSERT trigger
- *   with exactly the declared columns, every table that watches something carries
- *   the WHEN-gated UPDATE trigger over exactly those columns, and no other table
- *   carries either.
+ * - AC-4 (D-10): pg_trigger carries the capture triggers on exactly
+ *   INTEGRATION_ACTIVE_CAPTURE_TABLES (none in PR 1); the extras' spec list equals
+ *   INTEGRATION_CAPTURED_TABLES and its `active` flags equal the active set; and
+ *   attaching every target table (inside a rolled-back transaction) yields the
+ *   INSERT trigger plus the WHEN-gated UPDATE trigger over exactly the watched
+ *   columns.
  * - AC-5: a raw SQL `UPDATE subscription SET status = ...` that no service knows
  *   about still produces a fact.
+ *
+ * No table is active in PR 1, so AC-1 and AC-5 attach `users` / `subscription`
+ * with the extras' own `integration_capture_attach()` for the length of their block
+ * and detach them after.
  */
 import { randomUUID } from 'node:crypto';
-import { INTEGRATION_CAPTURED_TABLES, type IntegrationCapturedTableName } from '@repo/schemas';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+    INTEGRATION_ACTIVE_CAPTURE_TABLES,
+    INTEGRATION_CAPTURED_TABLES,
+    type IntegrationCapturedTableName
+} from '@repo/schemas';
 import type { PoolClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeTestPool, getTestPool, testData } from './helpers.ts';
@@ -49,6 +61,22 @@ async function inRolledBackTx<T>(fn: (client: PoolClient) => Promise<T>): Promis
     }
 }
 
+/** Attaches the capture triggers to `table` with its declared columns, on `client` or the pool. */
+async function attachCapture(input: {
+    readonly table: IntegrationCapturedTableName;
+    readonly client?: PoolClient;
+}): Promise<void> {
+    const spec = INTEGRATION_CAPTURED_TABLES[input.table];
+    await (input.client ?? getTestPool()).query(
+        'SELECT public.integration_capture_attach($1, $2, $3)',
+        [input.table, spec.keys.join(','), spec.watched.join(',')]
+    );
+}
+
+async function detachCapture(table: IntegrationCapturedTableName): Promise<void> {
+    await getTestPool().query('SELECT public.integration_capture_detach($1)', [table]);
+}
+
 /** Inserts a minimal user through raw SQL and returns its id. */
 async function insertUser(client: PoolClient): Promise<string> {
     const user = testData.user();
@@ -77,6 +105,9 @@ async function factsOf(client: PoolClient, rowId: string): Promise<readonly Fact
 }
 
 describe('AC-1 transactional capture', () => {
+    beforeAll(() => attachCapture({ table: 'users' }));
+    afterAll(() => detachCapture('users'));
+
     it('captures inside the transaction and leaves no fact after a rollback', async () => {
         // Arrange / Act
         const userId = await inRolledBackTx(async (client) => {
@@ -127,6 +158,23 @@ describe('AC-1 transactional capture', () => {
         });
     });
 
+    it('still captures from a session whose search_path does not include public', async () => {
+        await inRolledBackTx(async (client) => {
+            const id = randomUUID();
+            await client.query('SET LOCAL search_path TO pg_catalog');
+            await client.query(
+                `INSERT INTO public.users (id, slug, email, display_name, email_verified, lifecycle_state)
+                 VALUES ($1, $2, $3, 'Path Test', true, 'ACTIVE')`,
+                [id, `user-${id}`, `path-${id}@example.com`]
+            );
+            const { rows } = await client.query<{ n: number }>(
+                'SELECT count(*)::int AS n FROM public.integration_fact WHERE row_id = $1',
+                [id]
+            );
+            expect(rows[0]?.n).toBe(1);
+        });
+    });
+
     it('skips capture when the session sets app.integration_capture = off', async () => {
         await inRolledBackTx(async (client) => {
             await client.query(`SET LOCAL app.integration_capture = 'off'`);
@@ -137,6 +185,9 @@ describe('AC-1 transactional capture', () => {
 });
 
 describe('AC-5 raw SQL subscription status change', () => {
+    beforeAll(() => attachCapture({ table: 'subscription' }));
+    afterAll(() => detachCapture('subscription'));
+
     it('produces a subscription fact with old and new status', async () => {
         await inRolledBackTx(async (client) => {
             // Arrange: a COMPLEMENTO needs an account but no plan or billing option.
@@ -170,7 +221,7 @@ function triggerArgs(raw: Buffer): readonly string[] {
     return parts.slice(0, parts.length - 1);
 }
 
-describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
+describe('AC-4 trigger attachments match INTEGRATION_ACTIVE_CAPTURE_TABLES (D-10)', () => {
     type Attachment = {
         readonly keys: readonly string[];
         readonly watched: readonly string[];
@@ -178,8 +229,11 @@ describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
         readonly enabled: string;
     };
 
-    async function attachments(name: string): Promise<Readonly<Record<string, Attachment>>> {
-        const { rows } = await getTestPool().query<{
+    async function attachments(input: {
+        readonly name: string;
+        readonly client?: PoolClient;
+    }): Promise<Readonly<Record<string, Attachment>>> {
+        const { rows } = await (input.client ?? getTestPool()).query<{
             relname: string;
             tgargs: Buffer;
             def: string;
@@ -190,7 +244,7 @@ describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
              JOIN pg_class c ON c.oid = t.tgrelid
              JOIN pg_namespace n ON n.oid = c.relnamespace
              WHERE n.nspname = 'public' AND t.tgname = $1 AND NOT t.tgisinternal`,
-            [name]
+            [input.name]
         );
         return Object.fromEntries(
             rows.map((row) => {
@@ -208,66 +262,88 @@ describe('AC-4 trigger attachments match INTEGRATION_CAPTURED_TABLES', () => {
         );
     }
 
-    const declared = Object.keys(INTEGRATION_CAPTURED_TABLES) as IntegrationCapturedTableName[];
-
-    it('attaches integration_capture AFTER INSERT with exactly the declared keys and watched columns', async () => {
-        // Arrange
-        const actual = await attachments('integration_capture');
-
-        // Assert: same table set, same columns, row-level, enabled
-        expect(Object.keys(actual).sort()).toEqual([...declared].sort());
-        for (const table of declared) {
-            const spec = INTEGRATION_CAPTURED_TABLES[table];
-            expect(actual[table]?.keys, table).toEqual([...spec.keys]);
-            expect(actual[table]?.watched, table).toEqual([...spec.watched]);
-            expect(actual[table]?.def, table).toContain(
-                `AFTER INSERT ON public.${table} FOR EACH ROW EXECUTE FUNCTION integration_capture(`
-            );
-            expect(actual[table]?.enabled, table).toBe('O');
-        }
-    });
-
-    it('attaches integration_capture_update with a WHEN clause over exactly the watched columns', async () => {
-        // Arrange
-        const actual = await attachments('integration_capture_update');
-        const withWatched = declared.filter(
+    /** Asserts the two triggers of `tables` carry exactly their declared columns. */
+    function expectAttached(input: {
+        readonly tables: readonly IntegrationCapturedTableName[];
+        readonly inserts: Readonly<Record<string, Attachment>>;
+        readonly updates: Readonly<Record<string, Attachment>>;
+    }): void {
+        const withWatched = input.tables.filter(
             (table) => INTEGRATION_CAPTURED_TABLES[table].watched.length > 0
         );
-
-        // Assert: one per table that watches something
-        expect(Object.keys(actual).sort()).toEqual([...withWatched].sort());
+        expect(Object.keys(input.inserts).sort()).toEqual([...input.tables].sort());
+        expect(Object.keys(input.updates).sort()).toEqual([...withWatched].sort());
+        for (const table of input.tables) {
+            const spec = INTEGRATION_CAPTURED_TABLES[table];
+            expect(input.inserts[table]?.keys, table).toEqual([...spec.keys]);
+            expect(input.inserts[table]?.watched, table).toEqual([...spec.watched]);
+            expect(input.inserts[table]?.def, table).toContain(
+                `AFTER INSERT ON public.${table} FOR EACH ROW EXECUTE FUNCTION integration_capture(`
+            );
+            expect(input.inserts[table]?.enabled, table).toBe('O');
+        }
         for (const table of withWatched) {
             const spec = INTEGRATION_CAPTURED_TABLES[table];
-            const def = actual[table]?.def ?? '';
+            const def = input.updates[table]?.def ?? '';
             expect(def, table).toContain(`AFTER UPDATE ON public.${table} FOR EACH ROW WHEN (`);
-            expect(actual[table]?.watched, table).toEqual([...spec.watched]);
-            expect(actual[table]?.enabled, table).toBe('O');
+            expect(input.updates[table]?.watched, table).toEqual([...spec.watched]);
             const whenColumns = [...def.matchAll(/\(?old\.(\w+)/g)].map((match) => match[1]);
             expect(whenColumns, table).toEqual([...spec.watched]);
         }
+    }
+
+    it('attaches the capture triggers to exactly the active tables (none in PR 1)', async () => {
+        const inserts = await attachments({ name: 'integration_capture' });
+        const updates = await attachments({ name: 'integration_capture_update' });
+        expectAttached({ tables: INTEGRATION_ACTIVE_CAPTURE_TABLES, inserts, updates });
+    });
+
+    it('attaching every target table yields the declared columns and WHEN clauses', async () => {
+        await inRolledBackTx(async (client) => {
+            const all = Object.keys(INTEGRATION_CAPTURED_TABLES) as IntegrationCapturedTableName[];
+            for (const table of all) await attachCapture({ table, client });
+            expectAttached({
+                tables: all,
+                inserts: await attachments({ name: 'integration_capture', client }),
+                updates: await attachments({ name: 'integration_capture_update', client })
+            });
+        });
+    });
+
+    it('keeps the extras spec list equal to INTEGRATION_CAPTURED_TABLES and its active flags', () => {
+        // Arrange: the VALUES rows of the extras' DO block.
+        const sql = readFileSync(
+            join(
+                import.meta.dirname,
+                '../../src/migrations/extras/061-hos2780-integration-capture.trigger.sql'
+            ),
+            'utf8'
+        );
+        const rows = [
+            ...sql.matchAll(/^\s*\('(\w+)', '([\w,]*)', '([\w,]*)', (true|false)\),?$/gm)
+        ].map((match) => ({
+            table: match[1] ?? '',
+            keys: (match[2] ?? '').split(','),
+            watched: match[3] ? match[3].split(',') : [],
+            active: match[4] === 'true'
+        }));
+
+        // Assert
+        expect(rows.map((row) => row.table)).toEqual(Object.keys(INTEGRATION_CAPTURED_TABLES));
+        for (const row of rows) {
+            const spec = INTEGRATION_CAPTURED_TABLES[row.table as IntegrationCapturedTableName];
+            expect(row.keys, row.table).toEqual([...spec.keys]);
+            expect(row.watched, row.table).toEqual([...spec.watched]);
+        }
+        expect(rows.filter((row) => row.active).map((row) => row.table)).toEqual([
+            ...INTEGRATION_ACTIVE_CAPTURE_TABLES
+        ]);
     });
 
     it('watches nothing on reconciliation_mark on purpose until HOS-2780 PR 3', () => {
         // The empty list is intentional (TODO in integration-captured-tables.ts):
         // chargeback_outcome does not exist yet. PR 3 changes this expectation.
         expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark.watched).toEqual([]);
-    });
-
-    it('still captures from a session whose search_path does not include public', async () => {
-        await inRolledBackTx(async (client) => {
-            const id = randomUUID();
-            await client.query('SET LOCAL search_path TO pg_catalog');
-            await client.query(
-                `INSERT INTO public.users (id, slug, email, display_name, email_verified, lifecycle_state)
-                 VALUES ($1, $2, $3, 'Path Test', true, 'ACTIVE')`,
-                [id, `user-${id}`, `path-${id}@example.com`]
-            );
-            const { rows } = await client.query<{ n: number }>(
-                'SELECT count(*)::int AS n FROM public.integration_fact WHERE row_id = $1',
-                [id]
-            );
-            expect(rows[0]?.n).toBe(1);
-        });
     });
 
     it('runs the capture function with a pinned search_path', async () => {
