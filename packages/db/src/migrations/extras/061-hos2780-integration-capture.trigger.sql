@@ -13,8 +13,9 @@
 -- equal INTEGRATION_ACTIVE_CAPTURE_TABLES, and the table/column lists MUST equal
 -- INTEGRATION_CAPTURED_TABLES (packages/schemas/src/integration/
 -- integration-captured-tables.ts). AC-4 checks both, and pg_trigger against the
--- active set. PR 1 activated none; PR 2 activates users, the listing tables,
--- partners, trial and the three catalog tables; PR 3 the billing tables.
+-- active set. PR 1 activated none; PR 2 activated users, the listing tables,
+-- partners, trial and the three catalog tables; PR 3 activates the billing tables
+-- (subscription, covered_period, refund, reconciliation_mark): every target table.
 --
 -- integration_capture_attach(table, keys, watched) creates, per table:
 --   "integration_capture"         AFTER INSERT.
@@ -190,12 +191,10 @@ BEGIN
 			('experiences', 'id', 'name,slug,contact_info,destination_id,owner_id,publication_status', true),
 			('partners', 'id', 'name,slug,contact_info,owner_user_id,presence_moderated,content_approved_at,revoked_at,deleted_at', true),
 			('trial', 'id,user_id,vertical,started_at', 'status,ends_at', true),
-			('subscription', 'id,user_id,vertical,class,payment_method,succeeds_id', 'status,plan_version_id,billing_option_id,succeeded_by_id', false),
-			('covered_period', 'id,subscription_id,period_start,payment_id,manual_payment_id,credited_at', 'released_at', false),
-			('refund', 'id,payment_id,manual_payment_id,amount', 'status', false),
-			-- TODO(HOS-2780 PR 3): watch chargeback_outcome once PR 3 adds it. Empty on
-			-- purpose until then: INSERT-only capture, no update trigger.
-			('reconciliation_mark', 'id,subscription_id,addon_instance_id,reason,placed_at', '', false),
+			('subscription', 'id,user_id,vertical,class,payment_method,succeeds_id,cancellation_reason,service_ends_at', 'status,plan_version_id,billing_option_id,succeeded_by_id', true),
+			('covered_period', 'id,subscription_id,period_start,payment_id,manual_payment_id,credited_at', 'released_at', true),
+			('refund', 'id,payment_id,manual_payment_id,amount', 'status', true),
+			('reconciliation_mark', 'id,subscription_id,addon_instance_id,reason,placed_at,lifted_at', 'chargeback_outcome', true),
 			('billing_option', 'id,plan_version_id,cycle,currency', 'amount', true),
 			('plan_version', 'id,plan_id,vertical', 'sellable,current', true),
 			('addon_product', 'id,addon_id', 'version_id,price,retired_at', true)
