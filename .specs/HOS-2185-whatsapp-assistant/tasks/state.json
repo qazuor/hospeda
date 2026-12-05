@@ -1309,35 +1309,35 @@
             "id": "T-036",
             "title": "Resolve Enviar/Cancelar button replies without the model",
             "description": "Spec §6.5 step 5, §6.6, AC-8, AC-9.\n\nFiles:\n- apps/api/src/whatsapp/agent/confirmation-resolver.ts (new): `resolveButtonReply({ actor, buttonId, now })`: parse id; `wa_cancel` → resolve as cancelled, short ack; `wa_send` → resolve once, then execute the STORED input with `runTool` exactly as previewed (reply_inquiry: step 2 with the stored token; moderation runs again on send); expired/resolved/foreign → copy 'esa acción venció, pedímela de nuevo' (kind `expired_action`). Never calls the model.\n- apps/api/src/whatsapp/copy.ts: expired action, sent ack, cancelled ack.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/confirmation-resolver.test.ts: Enviar executes exactly the stored input (deep equal) once; second Enviar → expired copy and no second execution; Cancelar executes nothing; expired → nothing executed (AC-8); moderation rejects on send → reported, nothing sent (AC-9); model provider spy never called.\n\nNOTE from T-035 (2026-12-05): BuildAgentToolsInput now requires `reply` ({ toE164, inboundId }); the processor must supply it. The step-1 confirmation token expires after ~600 s (Redis) while the pending action lives 10 min: treat a rejected token as 'venció' (expired) with its own copy, not as a generic failure. Follow-up: benefit-usage previews show only the usage id (needs an unwrap helper for the untrusted provider name).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-035", "T-021"],
             "blocks": ["T-047"],
             "subtasks": [
                 {
                     "title": "Resolver",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Copy",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Resolver tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "agent", "confirmation"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T19:29:02Z",
+                "completed": "2026-12-05T19:29:02Z"
             }
         },
         {
@@ -1717,7 +1717,7 @@
         {
             "id": "T-047",
             "title": "Implement the conversation handler (gate → confirm or agent → reply → meter)",
-            "description": "Spec §6.5 steps 2-6, §6.7 counting, G-1, AC-7, AC-10, AC-11, AC-12.\n\nFiles:\n- apps/api/src/whatsapp/agent/conversation-handler.ts (new): `handleLinkedMessage({ link, inbound, deps })`: build the actor with `buildActorForUser` (apps/api/src/middlewares/actor.ts:241); gate (T-046); button reply → `resolveButtonReply` (T-036), no model, not counted; text → `aiService.runAgent({ feature: 'whatsapp_assistant_step', system: resolved prompt (T-037), messages: history window (T-038), tools: adapter (T-034), maxSteps: constant })` → send final text (split by T-021) → append turn → record ONE `ai_usage` row (`feature 'whatsapp_assistant'`, status `success`, zero tokens) so `getMonthlyCallCount` counts interactions; warning appended after the reply when the gate said `allow_with_warning`. Agent failure or `ceiling_reached` → internal-failure copy, no interaction row.\n\nTests (AAA, stub provider):\n- apps/api/test/whatsapp/agent/conversation-handler.test.ts: '¿Cuántas vistas tuvo mi cabaña este mes?' with a stub script calling `get_listing_stats` → reply contains the tool's numbers (AC-7); exactly one interaction row and N step rows (AC-12); foreign listing → not-found answer (AC-10); off-topic 'escribime un poema' → stub refusal and the prompt passed contains the scope rule (AC-11); button reply → no model call, no interaction row; ceiling reached → failure copy, no interaction row.",
+            "description": "Spec §6.5 steps 2-6, §6.7 counting, G-1, AC-7, AC-10, AC-11, AC-12.\n\nFiles:\n- apps/api/src/whatsapp/agent/conversation-handler.ts (new): `handleLinkedMessage({ link, inbound, deps })`: build the actor with `buildActorForUser` (apps/api/src/middlewares/actor.ts:241); gate (T-046); button reply → `resolveButtonReply` (T-036), no model, not counted; text → `aiService.runAgent({ feature: 'whatsapp_assistant_step', system: resolved prompt (T-037), messages: history window (T-038), tools: adapter (T-034), maxSteps: constant })` → send final text (split by T-021) → append turn → record ONE `ai_usage` row (`feature 'whatsapp_assistant'`, status `success`, zero tokens) so `getMonthlyCallCount` counts interactions; warning appended after the reply when the gate said `allow_with_warning`. Agent failure or `ceiling_reached` → internal-failure copy, no interaction row.\n\nTests (AAA, stub provider):\n- apps/api/test/whatsapp/agent/conversation-handler.test.ts: '¿Cuántas vistas tuvo mi cabaña este mes?' with a stub script calling `get_listing_stats` → reply contains the tool's numbers (AC-7); exactly one interaction row and N step rows (AC-12); foreign listing → not-found answer (AC-10); off-topic 'escribime un poema' → stub refusal and the prompt passed contains the scope rule (AC-11); button reply → no model call, no interaction row; ceiling reached → failure copy, no interaction row.\n\nNOTE from T-035/T-036 (2026-12-05): wire `resolveButtonReply` (apps/api/src/whatsapp/agent/confirmation-resolver.ts) in the conversation port: read inbound.buttonPayload, build the actor from the phone link, send result.text with result.kind, and do NOT count a button reply as an interaction. The processor must pass `reply` ({ toE164, inboundId }) to buildAgentTools.",
             "status": "pending",
             "complexity": 3,
             "blockedBy": ["T-007", "T-034", "T-036", "T-037", "T-038", "T-046"],

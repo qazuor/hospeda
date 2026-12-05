@@ -159,7 +159,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-034, T-032
   - Blocks: T-036
 
-- [ ] **T-036** (complexity: 3) - Resolve Enviar/Cancelar button replies without the model
+- [x] **T-036** (complexity: 3) - Resolve Enviar/Cancelar button replies without the model
   - Spec §6.5 step 5, §6.6, AC-8, AC-9.  Files: - apps/api/src/whatsapp/agent/confirmation-resolver.ts (...
   - Blocked by: T-035, T-021
   - Blocks: T-047
