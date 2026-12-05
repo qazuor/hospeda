@@ -16,6 +16,10 @@
  * publish entries and language/theme. Signed-in users get their identity, the
  * «Ir a mi cuenta» button, the site sections and the publish entries; they do
  * NOT get language, theme or sign-out (those live in Mi perfil).
+ *
+ * Layout: the sheet runs the full height with square bottom corners, so it never
+ * reads as ending early, and a bottom fade says there is more below until the
+ * end sentinel scrolls into view (HOS-2756 visual review).
  */
 
 import { ChevronRightIcon, HamburgerIcon, UserIcon } from '@repo/icons';
@@ -27,6 +31,7 @@ import { PUBLISH_CTA_OPTIONS } from '@/config/discovery-doors';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useNavigationDialog } from '@/hooks/use-navigation-dialog';
 import { usePendingItems } from '@/hooks/use-pending-items';
+import { useScrollEndSentinel } from '@/hooks/use-scroll-end-sentinel';
 import type { AuthMeUser } from '@/lib/auth-cache';
 import { getAvatarDisplayName, getInitials } from '@/lib/avatar-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -105,6 +110,7 @@ export function MainMenu({
         triggerRef.current?.focus();
     }, []);
     const { onLinkClick } = useNavigationDialog({ open, onClose: close });
+    const { sentinelRef, atEnd } = useScrollEndSentinel();
 
     const user = sessionEnded ? null : resolvedUser;
     const userId = user?.id ?? null;
@@ -188,6 +194,7 @@ export function MainMenu({
                 side="right"
                 claimHistoryEntry={false}
                 overlayClassName={styles.overlay}
+                className={styles.panel}
             >
                 <div
                     className={styles.content}
@@ -278,6 +285,19 @@ export function MainMenu({
                         </section>
                     ) : null}
                 </div>
+                {/* End sentinel and the «more below» fade (sticky to the scroll area's bottom). */}
+                <div
+                    ref={sentinelRef}
+                    className={styles.scrollSentinel}
+                    aria-hidden="true"
+                    data-main-menu-end=""
+                />
+                <div
+                    className={styles.scrollFade}
+                    aria-hidden="true"
+                    data-main-menu-fade=""
+                    data-visible={atEnd ? undefined : ''}
+                />
             </Drawer>
         </>
     );
@@ -400,6 +420,7 @@ function SignedInHeader({
             >
                 <UserIcon
                     size={22}
+                    duotoneColor="currentColor"
                     aria-hidden="true"
                 />
                 {t('nav.mainMenu.goToAccount', 'Go to my account')}

@@ -1,19 +1,17 @@
 ---
 /**
  * @file AccountHubList.astro
- * @description Big-row list shared by the hubs «Mis viajes» and «Mi perfil»
- * (HOS-2756 section 6.4). Static markup: each row is a link with an icon and a
- * word. The only hydrated piece is the What's New count on its row.
+ * @description One group of the hubs «Mis viajes», «Mi perfil» and «Mis
+ * negocios» (HOS-2756 section 6.4). The rows (`AccountHubRows`) sit in the kit
+ * `Section` card, flush, the same surface every other Mi cuenta page uses
+ * (HOS-2756 visual review). `bare` renders the rows alone, for a list that
+ * already lives inside another card.
  */
 
-import { ChevronRightIcon } from '@repo/icons';
 import type { HubRow } from '@/lib/account/hub-pages';
-import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
-import { SubscriptionPlanName } from '@/components/account/SubscriptionPlanName.client';
-import { WhatsNewCountPill } from '@/components/shared/whats-new/WhatsNewCountPill.client';
-import { buildUrl } from '@/lib/urls';
-import styles from './AccountHub.module.css';
+import { type HelpAnchor, Section } from '@/components/account/ui';
+import AccountHubRows from './AccountHubRows.astro';
 
 interface Props {
 	readonly locale: SupportedLocale;
@@ -23,42 +21,21 @@ interface Props {
 	readonly sectionId: string;
 	/** Signed-in user id; needed only by the row whose subtitle is the plan name. */
 	readonly userId?: string;
+	/** Help anchor of the card (the kit `Section` requires one). */
+	readonly helpId: HelpAnchor;
+	/** Render the rows without the card (they already sit inside one). */
+	readonly bare?: boolean;
 }
 
-const { locale, rows, title, sectionId, userId } = Astro.props;
-const { t } = createTranslations(locale);
-const headingId = `hub-${sectionId}`;
+const { locale, rows, title, sectionId, userId, helpId, bare = false } = Astro.props;
 ---
 
-<section class={styles.section} aria-labelledby={title ? headingId : undefined} data-hub-section={sectionId}>
-	{title && <h2 id={headingId} class={styles.title}>{title}</h2>}
-	<ul class={styles.list}>
-		{
-			rows.map((row) => {
-				const Icon = row.icon;
-				return (
-					<li>
-						<a
-							class={styles.row}
-							href={row.external ? row.path : buildUrl({ locale, path: row.path })}
-							data-row={row.id}
-						>
-							<span class={styles.icon} aria-hidden="true">
-								<Icon size={28} />
-							</span>
-							<span class={styles.text}>
-								<span class={styles.label}>{row.label ?? t(row.labelKey)}</span>
-								{row.descriptionKey && <span class={styles.description}>{t(row.descriptionKey)}</span>}
-								{row.descriptionIsland === 'planName' && userId && (
-									<span class={styles.description}><SubscriptionPlanName account={userId} client:idle /></span>
-								)}
-							</span>
-							{row.trailing === 'whatsNew' && <WhatsNewCountPill locale={locale} client:idle />}
-							<span class={styles.chevron} aria-hidden="true"><ChevronRightIcon size={20} /></span>
-						</a>
-					</li>
-				);
-			})
-		}
-	</ul>
-</section>
+{
+	bare ? (
+		<AccountHubRows locale={locale} rows={rows} sectionId={sectionId} userId={userId} />
+	) : (
+		<Section title={title} helpId={helpId} flush>
+			<AccountHubRows locale={locale} rows={rows} sectionId={sectionId} userId={userId} />
+		</Section>
+	)
+}

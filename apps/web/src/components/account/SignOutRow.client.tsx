@@ -51,7 +51,11 @@ export function SignOutRow({ locale }: SignOutRowProps) {
                 className={styles.icon}
                 aria-hidden="true"
             >
-                <LogoutIcon size={28} />
+                {/* currentColor: the duotone default is the brand blue, which clashed on red. */}
+                <LogoutIcon
+                    size={28}
+                    duotoneColor="currentColor"
+                />
             </span>
             <span className={styles.text}>
                 <span className={styles.label}>{t('account.pages.profile.signOut')}</span>

@@ -30,8 +30,6 @@ interface Props {
 	readonly activeSection?: string;
 	/** Page template of the account shell (`list`, `form`, `dashboard`, `reading`, `editor`). */
 	readonly template?: AccountShellTemplate;
-	/** Hides the bottom tab bar (editor pages, where `StickySaveBar` owns the bottom). */
-	readonly hideTabBar?: boolean;
 }
 
 const {
@@ -40,7 +38,6 @@ const {
 	description,
 	activeSection = 'mi-cuenta',
 	template,
-	hideTabBar = false,
 } = Astro.props;
 
 const { t } = createTranslations(locale);
@@ -120,7 +117,6 @@ const activeTabIsRoot = isActiveTabRoot({ activeSection });
 	tabs={tabs}
 	activeTab={activeTab}
 	activeTabIsRoot={activeTabIsRoot}
-	hideTabBar={hideTabBar}
 >
 	<slot name="head-early" slot="head-early" />
 	<slot />

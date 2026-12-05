@@ -6,6 +6,8 @@
  * listing), «Para anfitriones», «Contenido» and, for staff without listings,
  * «Accesos de dueño». The sections come from `buildBusinessPageModel`, which
  * reshapes the nav model, so the gating is the sidebar's and never a copy.
+ * Every section is a kit `Section` card, like the rest of Mi cuenta; the
+ * «Áreas» rows of «Mis fichas» follow it as their own card, never nested.
  * @route /{lang}/mi-cuenta/negocios/
  * @rendering SSR
  */
@@ -13,7 +15,7 @@
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import AccountHubList from '@/components/account/AccountHubList.astro';
 import BusinessListingList from '@/components/account/BusinessListingList.astro';
-import { PageHeader } from '@/components/account/ui';
+import { PageHeader, Section } from '@/components/account/ui';
 import { PageLoadError } from '@/components/account/PageLoadError.client';
 import { fetchBusinessListings } from '@/lib/account/business-listings';
 import { buildBusinessPageModel } from '@/lib/account/business-page';
@@ -50,6 +52,7 @@ const model = buildBusinessPageModel({
 });
 const title = t(model.titleKey);
 const description = t(model.descriptionKey);
+const helpId = 'section:account.business-hub';
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="negocios">
@@ -58,33 +61,39 @@ const description = t(model.descriptionKey);
 		{
 			model.sections.map((section) =>
 				section.id === 'listings' ? (
-					<section class={styles.section} aria-labelledby="hub-listings" data-hub-section="listings">
-						<h2 id="hub-listings" class={styles.title}>{t(section.titleKey)}</h2>
-						{section.loadState === 'failed' && (
-							<PageLoadError
-								locale={locale}
-								title={t('account.pages.business.loadFailedTitle')}
-								description={t('account.pages.business.loadFailedDescription')}
-								client:idle
-							/>
-						)}
-						{section.listings.length > 0 && <BusinessListingList locale={locale} listings={section.listings} />}
-						{section.emptyRows.length > 0 && (
-							<>
-								<p class={styles.emptyText} data-business-empty>{t('account.pages.business.empty')}</p>
-								<AccountHubList locale={locale} rows={section.emptyRows} sectionId="empty" />
-							</>
-						)}
+					<>
+						<Section title={t(section.titleKey)} helpId={helpId} flush>
+							<div data-hub-section="listings">
+								{section.loadState === 'failed' && (
+									<div class={styles.inset}>
+										<PageLoadError
+											locale={locale}
+											title={t('account.pages.business.loadFailedTitle')}
+											description={t('account.pages.business.loadFailedDescription')}
+											client:idle
+										/>
+									</div>
+								)}
+								{section.listings.length > 0 && <BusinessListingList locale={locale} listings={section.listings} />}
+								{section.emptyRows.length > 0 && (
+									<>
+										<p class:list={[styles.emptyText, styles.inset]} data-business-empty>{t('account.pages.business.empty')}</p>
+										<AccountHubList locale={locale} rows={section.emptyRows} sectionId="empty" helpId={helpId} bare />
+									</>
+								)}
+							</div>
+						</Section>
 						{section.areaRows.length > 0 && (
-							<AccountHubList locale={locale} rows={section.areaRows} sectionId="areas" title={t('account.pages.business.areasTitle')} />
+							<AccountHubList locale={locale} rows={section.areaRows} sectionId="areas" title={t('account.pages.business.areasTitle')} helpId={helpId} />
 						)}
-					</section>
+					</>
 				) : (
 					<AccountHubList
 						locale={locale}
 						rows={section.rows}
 						sectionId={section.id}
 						title={t(section.titleKey)}
+						helpId={helpId}
 					/>
 				),
 			)
