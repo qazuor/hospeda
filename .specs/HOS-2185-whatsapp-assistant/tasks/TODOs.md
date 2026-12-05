@@ -22,7 +22,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
 
 ### Setup Phase
 
-- [ ] **T-008** (complexity: 1) - Resolve OQ-1, OQ-3 and OQ-6 (storage and durability choices)
+- [x] **T-008** (complexity: 1) - Resolve OQ-1, OQ-3 and OQ-6 (storage and durability choices)
   - Spec §11, implementer questions (not owner decisions). No code, no tests. Record the decision in thi...
   - Blocked by: none
   - Blocks: T-011, T-012, T-013
@@ -54,7 +54,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-001
   - Blocks: T-004
 
-- [ ] **T-004** (complexity: 2) - Implement runAgent in the OpenAI adapter
+- [x] **T-004** (complexity: 2) - Implement runAgent in the OpenAI adapter
   - Spec §6.2. Same mapping as T-003, reusing `toSdkTools`/`fromSdkSteps` from adapter-mappers.ts.  File...
   - Blocked by: T-003
   - Blocks: none

@@ -113,31 +113,31 @@
             "id": "T-004",
             "title": "Implement runAgent in the OpenAI adapter",
             "description": "Spec §6.2. Same mapping as T-003, reusing `toSdkTools`/`fromSdkSteps` from adapter-mappers.ts.\n\nFiles:\n- packages/ai-core/src/providers/vercel-openai.adapter.ts: `runAgent` via `generateText` + `stopWhen: stepCountIs(maxSteps)`; keep the reasoning-effort handling consistent with `generateText` (see test/openai-reasoning-effort.test.ts).\n\nTests (AAA):\n- packages/ai-core/test/vercel-openai.adapter.test.ts: (1) tools and step cap forwarded; (2) steps mapped to records + per-step usage; (3) reasoning effort still applied on runAgent.\n- packages/ai-core/test/ai-sweep-provider-parity.test.ts: if it enumerates provider methods, extend it so both adapters expose `runAgent`.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-003"],
             "blocks": [],
             "subtasks": [
                 {
                     "title": "OpenAI runAgent",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Adapter tests and parity check",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["ai-core", "providers", "openai"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T15:54:09Z",
+                "completed": "2026-12-05T15:56:19Z"
             }
         },
         {
@@ -252,27 +252,27 @@
         {
             "id": "T-008",
             "title": "Resolve OQ-1, OQ-3 and OQ-6 (storage and durability choices)",
-            "description": "Spec §11, implementer questions (not owner decisions). No code, no tests. Record the decision in this task description and in the PR body.\n\n- OQ-1: tool-call storage: columns on `ai_messages` (packages/db/src/schemas/ai/ai_messages.dbschema.ts) vs a side table `ai_message_tool_call`. Read how `ai_messages` is queried by admin conversation views (packages/schemas/src/entities/ai/ai-conversations-admin.schema.ts) before choosing.\n- OQ-3: pending actions and link codes in Postgres (`whatsapp_pending_action`, `whatsapp_link_code`) vs Redis with TTL. Note `apps/api/src/mcp/tools/confirmation-token-store.ts` already uses Redis `set`/`getdel` for single-use tokens; Postgres gives auditability and survives Redis flushes. Spec §7 lists the tables, so Postgres is the default unless code shows a reason.\n- OQ-6: fire-and-forget + `whatsapp-inbound-recovery` cron (spec §6.3 default) vs the HOS-2780 `integration_event` relay (packages/db/src/schemas/integration/, apps/api/src/cron/jobs/integration-relay.job.ts). Check whether the relay is outbound-only by design before choosing.\n\nThe remaining tasks are written for the spec defaults (side table or columns per OQ-1; Postgres for OQ-3; fire-and-forget + cron for OQ-6). If a decision differs, run /task-master:replan for T-011..T-016, T-024..T-026, T-033.",
-            "status": "pending",
+            "description": "Spec §11, implementer questions (not owner decisions). No code, no tests. Record the decision in this task description and in the PR body.\n\n- OQ-1: tool-call storage: columns on `ai_messages` (packages/db/src/schemas/ai/ai_messages.dbschema.ts) vs a side table `ai_message_tool_call`. Read how `ai_messages` is queried by admin conversation views (packages/schemas/src/entities/ai/ai-conversations-admin.schema.ts) before choosing.\n- OQ-3: pending actions and link codes in Postgres (`whatsapp_pending_action`, `whatsapp_link_code`) vs Redis with TTL. Note `apps/api/src/mcp/tools/confirmation-token-store.ts` already uses Redis `set`/`getdel` for single-use tokens; Postgres gives auditability and survives Redis flushes. Spec §7 lists the tables, so Postgres is the default unless code shows a reason.\n- OQ-6: fire-and-forget + `whatsapp-inbound-recovery` cron (spec §6.3 default) vs the HOS-2780 `integration_event` relay (packages/db/src/schemas/integration/, apps/api/src/cron/jobs/integration-relay.job.ts). Check whether the relay is outbound-only by design before choosing.\n\nThe remaining tasks are written for the spec defaults (side table or columns per OQ-1; Postgres for OQ-3; fire-and-forget + cron for OQ-6). If a decision differs, run /task-master:replan for T-011..T-016, T-024..T-026, T-033.DECISION (2026-12-05, implementer):\n- OQ-1 → nullable `tool_calls` jsonb (+ `channel` varchar) on `ai_messages`, no side table. Evidence: every admin read selects explicit columns (apps/api/src/services/ai-conversations-admin.service.ts:213-221), nothing parses `SELECT *` into a strict schema, the retention job's raw DELETE (apps/api/src/services/ai-listing-questions-retention.ts:80-100) purges the calls with their message for free, and no feature needs per-call queries (per-step cost goes to ai_usage via recordAiUsage). Store data-minimised records: toolName, stepIndex, input, status, the model-safe error message (ToolExecutionError), and an output summary, never the full tool output (it can hold guest data).\n- OQ-3 → Postgres (`whatsapp_pending_action`, `whatsapp_link_code`), the spec §7 default. confirmation-token-store.ts (Redis SET+GETDEL, 600s TTL, fail-closed) would work, but a confirmed write action on someone's listing needs an audit trail (who confirmed what, when) that survives a Redis flush, and Redis is optional outside production (apps/api/src/utils/env.ts:86-95) so local/test flows would answer UNAVAILABLE. Single-use stays atomic with a conditional UPDATE ... WHERE consumed_at IS NULL RETURNING.\n- OQ-6 → fire-and-forget + `whatsapp-inbound-recovery` cron, the spec §6.3 default. The integration relay is outbound by design (schedules.manifest.ts:450-455 \"Relay de integraciones salientes\"; integration-client.dbschema.ts:33), its translators are keyed by captured DB tables, and an inbound Meta payload is not a row change.\nNo replan needed: all three match the task defaults (T-013 takes the columns option).",
+            "status": "completed",
             "complexity": 1,
             "blockedBy": [],
             "blocks": ["T-011", "T-012", "T-013"],
             "subtasks": [
                 {
                     "title": "Decide OQ-1",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Decide OQ-3",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Decide OQ-6",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Record decisions",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["research", "db", "decision"],
@@ -284,8 +284,8 @@
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T15:54:35Z",
+                "completed": "2026-12-05T15:54:35Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 57,
+        "pending": 55,
         "inProgress": 0,
-        "completed": 3,
+        "completed": 5,
         "blocked": 2,
         "averageComplexity": 2.4
     }
