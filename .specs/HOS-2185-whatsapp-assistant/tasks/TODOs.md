@@ -184,7 +184,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-039, T-014
   - Blocks: T-041, T-042, T-051
 
-- [ ] **T-041** (complexity: 3) - Grant the key and monthly limit to Premium plans (seed dual-write)
+- [x] **T-041** (complexity: 3) - Grant the key and monthly limit to Premium plans (seed dual-write)
   - Spec §7 ('key on Premium of the three verticals'), AC-14. Precedent: `PRODUCTION_PLAN_AI_ASSISTANT_A...
   - Blocked by: T-040
   - Blocks: T-058
