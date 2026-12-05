@@ -90,12 +90,12 @@ describe('processInbound', () => {
         expect(deps.inbound.markDone).toHaveBeenCalledWith({ id: 'in-1' });
     });
 
-    it('claims with the 2 minute lease', async () => {
+    it('claims with the 5 minute lease', async () => {
         const { deps } = setup();
 
         await processInbound({ inboundId: 'in-1', deps });
 
-        expect(INBOUND_LEASE_MS).toBe(120_000);
+        expect(INBOUND_LEASE_MS).toBe(300_000);
         expect(deps.inbound.claimForProcessing).toHaveBeenCalledWith({
             id: 'in-1',
             leaseMs: INBOUND_LEASE_MS

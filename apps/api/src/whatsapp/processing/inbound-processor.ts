@@ -15,7 +15,7 @@
  *
  * Failure model: the processor NEVER throws. A lost claim does nothing. A
  * thrown port error is logged and the row is left `processing`: the lease
- * (2 min) expires on its own and the recovery cron retries it, up to the
+ * (5 min) expires on its own and the recovery cron retries it, up to the
  * attempt cap (there is no explicit "release lease" operation on the model).
  *
  * Logs carry ids only, never message bodies or phone numbers.
@@ -38,8 +38,16 @@ import { WHATSAPP_COPY } from '../copy';
 import { createLinkingPort } from '../linking/linking-port';
 import { FINAL_SEND_FAILURES } from './send-failures';
 
-/** Lease taken on a row while it is being processed. */
-export const INBOUND_LEASE_MS = 2 * 60_000;
+/**
+ * Lease taken on a row while it is being processed.
+ *
+ * There is no lease renewal, so a turn must finish inside it or the recovery
+ * cron would start a parallel one on a live row. The agent run is bounded by
+ * `WHATSAPP_AGENT_TURN_TIMEOUT_MS` (90 s); the lease is at least 3x that, which
+ * leaves the margin for the gate, the sends and the history. A crashed worker
+ * is retried once this expires.
+ */
+export const INBOUND_LEASE_MS = 5 * 60_000;
 
 /** A claimed inbound row. */
 export type InboundRow = SelectWhatsappInboundMessage;

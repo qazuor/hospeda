@@ -37,7 +37,7 @@ Meta Cloud API
   -> ingest (channel/ingest.ts)          idempotent insert on wamid, delivery-status callbacks
   -> whatsapp_inbound_message            status pending
   -> processor (processing/inbound-processor.ts)
-       claim under a 2 minute lease, mark as read
+       claim under a 5 minute lease, mark as read
        non-text, non-button message  -> fixed "only text" reply
        linking (linking/)            -> link code or unlinked sender, answered here
        conversation (agent/)
@@ -57,7 +57,7 @@ Steps in order, with where each lives:
    `wamid`, so a Meta redelivery is a no-op. Delivery-status callbacks update the
    outbound rows. The ids of the NEWLY inserted rows are dispatched fire-and-forget.
    With the flag off nothing is parsed or stored.
-3. **Processor.** Takes a lease on the row (2 minutes), marks the message as read and
+3. **Processor.** Takes a lease on the row (5 minutes), marks the message as read and
    dispatches it. It never throws: a lost claim does nothing, and a thrown port error
    leaves the row `processing` so the lease expires and the recovery cron retries it.
 4. **Linking.** Handles a link code and answers an unlinked sender (see below). When
@@ -80,9 +80,23 @@ Failure model:
 
 - The agent failing, hitting a cost ceiling, ending with no text, or being blocked by
   the injection guard is ANSWERED with a friendly text and is not an interaction.
-- A reply that cannot be delivered throws (retryable) before anything is counted or
-  stored, so a retry never double counts. A final failure (the 24 hour window is
-  closed) finishes the row uncounted.
+- Once the agent ran, nothing is thrown: its steps are metered and a write tool may
+  already have stored a pending action and sent its confirmation buttons, so a
+  recovery pass would repeat them. A final reply that cannot be delivered (any
+  reason) is logged and finishes the row uncounted and unstored. Only a failure
+  BEFORE the agent (gate, actor, history) leaves the row for the recovery cron. A
+  delivered `confirmation` counts as the answer to its inbound row.
+- A banned or soft-deleted user keeps a live link, but gets silence: the actor is
+  resolved through the same active-account check as the MCP bearer token, and no gate,
+  model or tool runs.
+- A recovered turn whose 24 hour window already closed finishes uncounted, with no
+  model call.
+- **One turn is bounded.** The row lease has no renewal, so the agent run has a global
+  timeout (90 seconds) and the lease is 5 minutes (at least 3x the timeout, leaving the
+  margin for the gate, sends and storage). Past the timeout the loop stops at its next
+  step boundary (no further model step or tool call) and the user gets the failure
+  copy. This is what keeps the recovery cron from starting a parallel turn on a row
+  that is still running.
 - After the answer left, a failure to store the history or to count is logged and
   never thrown: a retry would send the answer twice.
 - The recovery cron retries `pending` rows and rows stuck under an expired lease, up

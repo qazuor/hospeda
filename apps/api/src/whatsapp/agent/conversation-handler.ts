@@ -40,11 +40,12 @@
  * @module whatsapp/agent/conversation-handler
  */
 
-import type {
-    AiService,
-    AiToolCallRecord,
-    RecordAiUsageInput,
-    RunAgentMeteringOptions
+import {
+    AiCeilingHitError,
+    type AiService,
+    type AiToolCallRecord,
+    type RecordAiUsageInput,
+    type RunAgentMeteringOptions
 } from '@repo/ai-core';
 import {
     type AiMessageToolCall,
@@ -71,6 +72,15 @@ import type { buildAgentTools } from './tool-adapter';
 
 /** Max model steps of one agent run. */
 export const WHATSAPP_AGENT_MAX_STEPS = 8;
+
+/**
+ * Global bound of one agent run. The inbound row's lease (`INBOUND_LEASE_MS`)
+ * has no renewal operation, so the run must end well inside it: past this the
+ * loop stops at its next step boundary and the user gets the failure copy. The
+ * lease is kept at least 3x this value so sending, storing and counting fit in
+ * the margin.
+ */
+export const WHATSAPP_AGENT_TURN_TIMEOUT_MS = 90_000;
 
 /** Feature of the ONE `ai_usage` row that counts an interaction (spec 6.7). */
 export const WHATSAPP_INTERACTION_FEATURE = 'whatsapp_assistant' as const;
@@ -111,6 +121,8 @@ export interface ConversationHandlerDeps {
         readonly appendTurn: typeof appendTurn;
     };
     readonly buildTools: typeof buildAgentTools;
+    /** Global bound of one agent run; defaults to {@link WHATSAPP_AGENT_TURN_TIMEOUT_MS}. */
+    readonly turnTimeoutMs?: number;
     readonly metering: {
         /** Writes one `ai_usage` row (normally `recordAiUsage`). */
         readonly recordUsage: (input: RecordAiUsageInput) => Promise<unknown>;
@@ -257,10 +269,27 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     });
 
     const startedAt = deps.now();
+    const turnTimeoutMs = deps.turnTimeoutMs ?? WHATSAPP_AGENT_TURN_TIMEOUT_MS;
+    const deadline = startedAt.getTime() + turnTimeoutMs;
+    // The ceiling check runs before every model step: past the deadline it stops
+    // the loop there, so a run that outlived the timeout cannot keep calling the
+    // model or its tools after the row was finished.
+    const checkCeiling: RunAgentMeteringOptions['checkCeiling'] = async (args) => {
+        if (deps.now().getTime() >= deadline) {
+            throw new AiCeilingHitError({
+                scope: 'feature',
+                feature: args.feature,
+                spentMicroUsd: 0,
+                ceilingMicroUsd: 0
+            });
+        }
+        return deps.metering.checkCeiling(args);
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
         const system = await deps.resolveSystemPrompt();
         const aiService = await deps.getAiService();
-        const result = await aiService.runAgent({
+        const running = aiService.runAgent({
             feature: WHATSAPP_STEP_FEATURE,
             userId,
             system,
@@ -271,7 +300,7 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
                 stepFeature: WHATSAPP_STEP_FEATURE,
                 now: deps.now,
                 recordUsage: deps.metering.recordUsage,
-                checkCeiling: deps.metering.checkCeiling,
+                checkCeiling,
                 ...(rateOverrides ? { rateOverrides } : {}),
                 ...(deps.metering.onMissingRate
                     ? { onMissingRate: deps.metering.onMissingRate }
@@ -285,6 +314,16 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
                     })
             }
         });
+        // A call that never returns (a hung provider) must not hold the row.
+        const timeout = new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(
+                () => reject(new Error(`agent turn timed out after ${turnTimeoutMs} ms`)),
+                turnTimeoutMs
+            );
+        });
+        // The abandoned run may still reject later; that must not go unhandled.
+        running.catch(() => undefined);
+        const result = await Promise.race([running, timeout]);
         return { conversationId, startedAt, rateOverrides, result };
     } catch (error) {
         // A ceiling hit before the first step, a kill switch, a provider outage:
@@ -295,6 +334,8 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
             error: errorText(error)
         });
         return null;
+    } finally {
+        if (timer !== undefined) clearTimeout(timer);
     }
 }
 
