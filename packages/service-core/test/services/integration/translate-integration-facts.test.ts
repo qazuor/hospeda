@@ -272,16 +272,19 @@ describe('translateIntegrationFacts', () => {
         expect(calls).not.toContain('insert:1');
     });
 
-    it('reads nothing with the empty PR 1 registry and never deletes an untranslated fact', async () => {
+    it('reads nothing with an empty registry and never deletes an untranslated fact', async () => {
         // Arrange
-        const { registry, buildRead } = createIntegrationTranslatorRegistry();
         const { tx, calls } = fakeTx({ facts: [fact()] });
 
         // Act
-        const result = await translateIntegrationFacts({ registry, buildRead, tx, now: NOW });
+        const result = await translateIntegrationFacts({
+            registry: {},
+            buildRead: noRead,
+            tx,
+            now: NOW
+        });
 
         // Assert
-        expect(registry).toEqual({});
         expect(calls).toEqual([]);
         expect(result).toMatchObject({ facts: 0, translated: 0, registeredTables: [] });
     });
