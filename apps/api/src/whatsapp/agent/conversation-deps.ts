@@ -1,0 +1,100 @@
+/**
+ * Real ports of the conversation handler (HOS-2185 T-047).
+ *
+ * Kept apart from the handler so importing the handler (and its tests) does not
+ * load the AI service factory, the actor builder or the gate. Every port
+ * resolves its real dependency lazily, on first use.
+ *
+ * @module whatsapp/agent/conversation-deps
+ */
+
+import {
+    checkCostCeiling,
+    composeSystemPrompt,
+    recordAiUsage,
+    resolveSystemPrompt
+} from '@repo/ai-core';
+import { whatsappOutboundMessageModel } from '@repo/db';
+import { buildActorForUser } from '../../middlewares/actor';
+import { createAiCostThresholdAlertHook } from '../../services/ai-cost-alert.service';
+import { createConfiguredAiService } from '../../services/ai-service.factory';
+import { warnMissingModelRate } from '../../utils/ai-missing-model-rate';
+import { loadModelRateOverrides } from '../../utils/ai-rate-overrides';
+import type { OutboundKind } from '../channel/outbound-sender';
+import { evaluateWhatsAppGate } from '../gate/whatsapp-assistant-gate';
+import type { ConversationPort, InboundProcessorDeps } from '../processing/inbound-processor';
+import { resolveButtonReply } from './confirmation-resolver';
+import {
+    type ConversationHandlerDeps,
+    createConversationPort,
+    WHATSAPP_INTERACTION_FEATURE
+} from './conversation-handler';
+import { appendTurn, getOrCreateConversation, loadRecentMessages } from './history-store';
+import { buildAgentTools } from './tool-adapter';
+
+/** Kinds that mean "this inbound message got its answer". */
+const ANSWER_KINDS: ReadonlySet<OutboundKind> = new Set([
+    'reply',
+    'expired_action',
+    'not_in_plan',
+    'quota_cut_off'
+]);
+
+/** Delivery states in which an answer certainly left. */
+const DELIVERED_STATUSES: ReadonlySet<string> = new Set(['sent', 'delivered', 'read']);
+
+/**
+ * Builds the real {@link ConversationHandlerDeps}.
+ *
+ * @param input - `sendReply`: the processor's reply sender.
+ * @returns The production ports.
+ */
+export function createDefaultConversationDeps(input: {
+    readonly sendReply: InboundProcessorDeps['sendReply'];
+}): ConversationHandlerDeps {
+    return {
+        now: () => new Date(),
+        send: input.sendReply,
+        buildActor: ({ userId }) => buildActorForUser({ user: { id: userId } }),
+        evaluateGate: ({ userId, now }) => evaluateWhatsAppGate({ userId, now }),
+        resolveButton: ({ actor, buttonId, now }) => resolveButtonReply({ actor, buttonId, now }),
+        wasAnswered: async ({ inboundId }) => {
+            const { items } = await whatsappOutboundMessageModel.findAll({ inboundId });
+            return items.some(
+                (row) => ANSWER_KINDS.has(row.kind) && DELIVERED_STATUSES.has(row.status)
+            );
+        },
+        getAiService: createConfiguredAiService,
+        resolveSystemPrompt: async () => {
+            const { content, rules } = await resolveSystemPrompt({
+                feature: WHATSAPP_INTERACTION_FEATURE
+            });
+            return composeSystemPrompt({ content, rules });
+        },
+        history: { getOrCreateConversation, loadRecentMessages, appendTurn },
+        buildTools: buildAgentTools,
+        metering: {
+            recordUsage: recordAiUsage,
+            checkCeiling: ({ feature, now }) =>
+                checkCostCeiling({
+                    feature,
+                    now,
+                    onThresholdAlert: createAiCostThresholdAlertHook()
+                }),
+            loadRateOverrides: loadModelRateOverrides,
+            onMissingRate: warnMissingModelRate
+        }
+    };
+}
+
+/**
+ * Builds the conversation port the inbound processor uses by default.
+ *
+ * @param input - `sendReply`: the processor's reply sender.
+ * @returns The production {@link ConversationPort}.
+ */
+export function createDefaultConversationPort(input: {
+    readonly sendReply: InboundProcessorDeps['sendReply'];
+}): ConversationPort {
+    return createConversationPort({ deps: createDefaultConversationDeps(input) });
+}

@@ -4,8 +4,8 @@
  * Takes one `whatsapp_inbound_message` row: claims it under a lease, marks it
  * read, then dispatches it. Non-text, non-button messages get the `non_text`
  * copy. Everything else goes to the injected ports in order: `linking`
- * (T-029, composed in `defaultDeps`) and, when linking did not handle it,
- * `conversation` (T-047/T-048, still a no-op until composed).
+ * (T-029) and, when linking did not handle it, `conversation` (T-047: gate,
+ * button resolution or the agent). Both are composed in `defaultDeps`.
  *
  * Failure model: the processor NEVER throws. A lost claim does nothing. A
  * thrown port error is logged and the row is left `processing`: the lease
@@ -23,11 +23,13 @@ import {
     whatsappInboundMessageModel
 } from '@repo/db';
 import { apiLogger } from '../../utils/logger';
+import { createDefaultConversationPort } from '../agent/conversation-deps';
 import type { InboundDispatch } from '../channel/ingest';
 import type { OutboundKind, OutboundSenderErrorCode } from '../channel/outbound-sender';
 import { createDefaultWhatsAppClient, sendWhatsAppMessage } from '../channel/outbound-sender';
 import { WHATSAPP_COPY } from '../copy';
 import { createLinkingPort } from '../linking/linking-port';
+import { FINAL_SEND_FAILURES } from './send-failures';
 
 /** Lease taken on a row while it is being processed. */
 export const INBOUND_LEASE_MS = 2 * 60_000;
@@ -48,7 +50,7 @@ export interface LinkingPort {
     }) => Promise<{ readonly handled: boolean }>;
 }
 
-/** Conversation port (T-047/T-048): runs the agent or resolves a button. */
+/** Conversation port (T-047): runs the agent or resolves a button. */
 export interface ConversationPort {
     readonly handle: (input: { readonly inbound: InboundRow }) => Promise<void>;
 }
@@ -75,8 +77,6 @@ export interface ProcessInboundResult {
     readonly outcome: 'done' | 'lost_claim' | 'error';
 }
 
-const noopConversation: ConversationPort = { handle: async () => undefined };
-
 /** Real dependencies, resolved lazily so importing this module needs no DB. */
 const defaultDeps = (): InboundProcessorDeps => {
     const sendReply: InboundProcessorDeps['sendReply'] = async (input) => {
@@ -99,15 +99,9 @@ const defaultDeps = (): InboundProcessorDeps => {
         },
         sendReply,
         linking: createLinkingPort({ sendReply }),
-        conversation: noopConversation
+        conversation: createDefaultConversationPort({ sendReply })
     };
 };
-
-/** Reply failures that a retry cannot fix: the row is finished anyway. */
-const FINAL_SEND_FAILURES: ReadonlySet<OutboundSenderErrorCode> = new Set([
-    'window_closed',
-    'invalid_recipient'
-]);
 
 /** Text and button replies are processable; everything else is `non_text`. */
 const isReadable = (row: InboundRow): boolean => row.type === 'text' || row.type === 'interactive';
@@ -139,8 +133,7 @@ async function dispatchRow(input: {
 /**
  * Processes one inbound row. Never throws.
  *
- * @param input - The row id and optional injected dependencies. The default
- *   conversation port is a no-op until T-047 is composed in.
+ * @param input - The row id and optional injected dependencies.
  * @returns `done`, `lost_claim` (another worker owns it) or `error` (left for retry).
  */
 export async function processInbound(input: {
