@@ -16,6 +16,15 @@ export const SCHEDULED_CHANGE_EFFECTIVE_AT_FIELD = 'effective_at';
  */
 export const SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD = 'plan_migration_subscription_id';
 
+/**
+ * Field the S38 event uses to record the transaction that applied the change, as
+ * `pg_current_xact_id()::text` read in that same transaction (HOS-2780 D-16). It equals
+ * the `txid` the capture trigger stores on the `integration_fact` of the subscription
+ * UPDATE, savepoints included (`pg_current_xact_id()` is the top-level transaction id,
+ * unlike a row's `xmin`). Events written before it lack the field.
+ */
+export const SCHEDULED_CHANGE_TXID_FIELD = 'txid';
+
 /** One applied S38 change, as {@link readAppliedChange} reads it from its event. */
 export interface AppliedScheduledChange {
     /** The instant the new pair governs charges from (see `boundaryOf`). */
@@ -24,7 +33,8 @@ export interface AppliedScheduledChange {
     readonly planMigrationSubscriptionId: string | null;
 }
 
-interface EventChange {
+/** One entry of a domain event's `changes`. */
+export interface EventChange {
     readonly field: string;
     readonly old?: unknown;
     readonly new?: unknown;
@@ -85,28 +95,120 @@ export async function readAnchorInForceAt(input: {
     return planVersionId && billingOptionId ? { planVersionId, billingOptionId } : null;
 }
 
+/** One `subscription.scheduled_change_applied` event, as {@link selectAppliedChange} reads it. */
+export interface AppliedChangeEvent {
+    readonly occurredAt: Date;
+    readonly changes: readonly EventChange[];
+}
+
 /**
- * HOS-2780 (`subscription.plan_changed` from S38): the latest applied change that moved
- * the subscription onto `planVersionId` / `billingOptionId`, read from the same
- * `subscription.scheduled_change_applied` events as {@link readAnchorInForceAt}.
+ * The outcome of looking up the applied change behind one subscription fact:
+ * - `FOUND`: exactly one event explains the fact;
+ * - `NONE`: no S38 event explains it (an anchor move with no S38 event, such as the
+ *   seed's `reanchorSubscriptionsToVersion`);
+ * - `AMBIGUOUS`: several events could explain it and nothing tells them apart. The
+ *   caller must refuse the fact, never pick one.
+ */
+export type AppliedChangeSelection =
+    | { readonly outcome: 'FOUND'; readonly change: AppliedScheduledChange }
+    | { readonly outcome: 'NONE' }
+    | { readonly outcome: 'AMBIGUOUS'; readonly candidates: number };
+
+function appliedChangeOf(event: AppliedChangeEvent): AppliedScheduledChange {
+    return {
+        effectiveAt: boundaryOf(event),
+        planMigrationSubscriptionId: stringChange(
+            event.changes,
+            SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD,
+            'new'
+        )
+    };
+}
+
+function exactlyOne(events: readonly AppliedChangeEvent[]): AppliedChangeSelection {
+    const [only] = events;
+    if (!only) return { outcome: 'NONE' };
+    if (events.length > 1) return { outcome: 'AMBIGUOUS', candidates: events.length };
+    return { outcome: 'FOUND', change: appliedChangeOf(only) };
+}
+
+/**
+ * HOS-2780 D-16: picks, among a subscription's S38 events, the one that applied the
+ * change a subscription fact captured. Pure: {@link readAppliedChange} feeds it.
+ *
+ * Only events whose `new` pair is `planVersionId` / `billingOptionId` are candidates.
+ * Among them:
+ * 1. the events whose recorded `txid` equals `factTxid` (the fact and the event were
+ *    written by the same transaction): exactly one → it; several → `AMBIGUOUS`;
+ * 2. none → the events with NO recorded `txid` (written before D-16): exactly one →
+ *    it; several → `AMBIGUOUS` (a row that went A→B, B→A, A→B before D-16 has two
+ *    A→B events and nothing says which one this fact is);
+ * 3. none of either → `NONE`. An event whose recorded `txid` is another transaction's
+ *    is never picked: it applied a different change onto the same pair.
+ *
+ * Why the txid and not "the latest event to the pair": the latest is right only when
+ * the fact is translated before the row changes again. A row going A→B, B→A, A→B makes
+ * the first A→B fact, translated late, read the second A→B event; both facts then build
+ * the same natural key `subscription.plan_changed:<to>:<toPlanVersionId>:<effectiveAt>`
+ * and `ON CONFLICT DO NOTHING` drops one real change. The txid ties each fact to its
+ * own event regardless of when it is translated, so live translation is stable under
+ * any relay lag, and the PR 5 backfill, which builds one synthetic fact per recorded
+ * event with the fact's txid set to that event's recorded txid, resolves each synthetic
+ * fact to the event it was built from and writes the same key the live relay wrote.
+ *
+ * @param input.events - The subscription's S38 events, any order
+ * @param input.planVersionId - The fact's new plan version
+ * @param input.billingOptionId - The fact's new billing option
+ * @param input.factTxid - The fact's `txid` (`xid8` as text)
+ * @returns The selection; see {@link AppliedChangeSelection}
+ */
+export function selectAppliedChange(input: {
+    readonly events: readonly AppliedChangeEvent[];
+    readonly planVersionId: string;
+    readonly billingOptionId: string;
+    readonly factTxid: string;
+}): AppliedChangeSelection {
+    const matching = input.events.filter(
+        (event) =>
+            stringChange(event.changes, 'plan_version_id', 'new') === input.planVersionId &&
+            stringChange(event.changes, 'billing_option_id', 'new') === input.billingOptionId
+    );
+    const txidOf = (event: AppliedChangeEvent) =>
+        stringChange(event.changes, SCHEDULED_CHANGE_TXID_FIELD, 'new');
+    const anchored = matching.filter((event) => txidOf(event) === input.factTxid);
+    if (anchored.length > 0) return exactlyOne(anchored);
+    return exactlyOne(matching.filter((event) => txidOf(event) === null));
+}
+
+/**
+ * HOS-2780 (`subscription.plan_changed` from S38): the applied change that moved the
+ * subscription onto `planVersionId` / `billingOptionId` in the fact's own transaction,
+ * read from the same `subscription.scheduled_change_applied` events as
+ * {@link readAnchorInForceAt} and chosen by {@link selectAppliedChange} (D-16).
  *
  * - `effectiveAt`: the queued `effective_at` the event records, or the instant S38
  *   applied it for events written before HOS-2345.
  * - `planMigrationSubscriptionId`: the plan migration participant the event records
  *   (D-15), null for a subscriber's change and for events written before D-15.
  *
+ * Returns the selection instead of throwing on `AMBIGUOUS`: billing does not know the
+ * integration relay's errors; the integration read port turns it into
+ * `IntegrationFactUndecidedError` (`APPLIED_CHANGE_AMBIGUOUS`).
+ *
  * @param input.subscriptionId - The subscription S38 changed
  * @param input.planVersionId - The pair's new plan version
  * @param input.billingOptionId - The pair's new billing option
+ * @param input.factTxid - The `txid` of the fact being translated (`xid8` as text)
  * @param input.executor - The caller's transaction
- * @returns The applied change, or `null` when no applied change has that new pair
+ * @returns The selection; see {@link AppliedChangeSelection}
  */
 export async function readAppliedChange(input: {
     readonly subscriptionId: string;
     readonly planVersionId: string;
     readonly billingOptionId: string;
+    readonly factTxid: string;
     readonly executor: DrizzleClient;
-}): Promise<AppliedScheduledChange | null> {
+}): Promise<AppliedChangeSelection> {
     const events = await input.executor
         .select({ occurredAt: domainEvent.occurredAt, changes: domainEvent.changes })
         .from(domainEvent)
@@ -118,19 +220,10 @@ export async function readAppliedChange(input: {
             )
         )
         .orderBy(asc(domainEvent.occurredAt), asc(domainEvent.seq));
-    const matching = events.filter(
-        (event) =>
-            stringChange(event.changes, 'plan_version_id', 'new') === input.planVersionId &&
-            stringChange(event.changes, 'billing_option_id', 'new') === input.billingOptionId
-    );
-    const latest = matching.at(-1);
-    if (!latest) return null;
-    return {
-        effectiveAt: boundaryOf(latest),
-        planMigrationSubscriptionId: stringChange(
-            latest.changes,
-            SCHEDULED_CHANGE_PLAN_MIGRATION_FIELD,
-            'new'
-        )
-    };
+    return selectAppliedChange({
+        events,
+        planVersionId: input.planVersionId,
+        billingOptionId: input.billingOptionId,
+        factTxid: input.factTxid
+    });
 }

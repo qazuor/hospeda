@@ -25,6 +25,7 @@ import {
     readAnchorInForceAt,
     readAppliedChange
 } from '../../billing/reconciliation/sweep/comparisons/applied-change-anchor';
+import { IntegrationFactUndecidedError } from '../integration-relay.errors';
 import { type IntegrationChain, resolveSubscriptionChain } from './billing-values';
 import {
     numberAsOf,
@@ -204,15 +205,20 @@ export interface IntegrationBillingReadPort {
         readonly markId: string;
     }) => Promise<IntegrationPaymentRef | null>;
     /**
-     * The latest S38 change onto this pair: when it took effect (its recorded
-     * `effective_at`) and the plan migration participant that queued it, null for a
-     * subscriber's change or an event written before D-15. Null when no S38 event
-     * moved the subscription onto the pair.
+     * The S38 change onto this pair applied by the fact's own transaction (D-16): when
+     * it took effect (its recorded `effective_at`) and the plan migration participant
+     * that queued it, null for a subscriber's change or an event written before D-15.
+     * The event is the one whose recorded `txid` equals `factTxid`; failing that, the
+     * only event to the pair written before D-16 (no `txid`). Null when no S38 event
+     * explains the fact. Throws `IntegrationFactUndecidedError`
+     * (`APPLIED_CHANGE_AMBIGUOUS`) when several events could and nothing tells them
+     * apart (see `selectAppliedChange`).
      */
     readonly readAppliedChange: (input: {
         readonly subscriptionId: string;
         readonly planVersionId: string;
         readonly billingOptionId: string;
+        readonly factTxid: string;
     }) => Promise<IntegrationAppliedChange | null>;
     /** The direction of a plan change, by the verticals' own verdict (`changeDirection`). */
     readonly readChangeDirection: (input: {
@@ -429,7 +435,16 @@ export function createIntegrationBillingReadPort(input: {
             const paymentId = await readMarkOpenedEventPaymentId({ tx, markId });
             return paymentId ? { paymentId, manualPaymentId: null } : null;
         },
-        readAppliedChange: (args) => readAppliedChange({ ...args, executor: tx }),
+        readAppliedChange: async (args) => {
+            const selection = await readAppliedChange({ ...args, executor: tx });
+            if (selection.outcome === 'AMBIGUOUS') {
+                throw new IntegrationFactUndecidedError({
+                    code: 'APPLIED_CHANGE_AMBIGUOUS',
+                    detail: `subscription ${args.subscriptionId}: ${selection.candidates} applied changes onto plan version ${args.planVersionId}`
+                });
+            }
+            return selection.outcome === 'FOUND' ? selection.change : null;
+        },
         readChangeDirection: async ({ fromPlanVersionId, toPlanVersionId }) => {
             if (!deps?.changeDirection) {
                 throw Object.assign(new Error('changeDirection is not wired into the relay'), {

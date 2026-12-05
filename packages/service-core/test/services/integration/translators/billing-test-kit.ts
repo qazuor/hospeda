@@ -111,7 +111,8 @@ export function fakeBillingReadPort(
             calls.push(`readMarkOpenedPayment:${markId}`);
             return world.markOpenedPayments?.[markId] ?? null;
         },
-        readAppliedChange: async ({ subscriptionId }) => {
+        readAppliedChange: async ({ subscriptionId, factTxid }) => {
+            calls.push(`readAppliedChange:${subscriptionId}@${factTxid}`);
             const effectiveAt = world.appliedEffectiveAt?.[subscriptionId];
             return effectiveAt
                 ? {

@@ -216,7 +216,11 @@ function pairOf(
  *     instant;
  *   - a queued change applied by S38 (`plan_version_id` / `billing_option_id` moved
  *     on the same row; downgrades, price-increase and retirement migrations) → from =
- *     to = this row, `effectiveAt` = the change's recorded `effective_at`.
+ *     to = this row, `effectiveAt` = the change's recorded `effective_at`. The change
+ *     is the S38 event whose recorded `txid` is this fact's (D-16); an event written
+ *     before D-16 is used only when it is the sole one onto the pair, and several are
+ *     refused (`APPLIED_CHANGE_AMBIGUOUS`), never resolved to the latest. With no S38
+ *     event at all (the seed's raw-SQL reanchor) the capture instant stands in.
  *   `direction` is `plan_migration` when S38 applied a plan migration's change (D-15),
  *   else `cycle_change` when the plan stays and only the cycle changes, else the
  *   verticals' own verdict (`changeDirection`), the one billing itself routes by (see
@@ -273,7 +277,13 @@ export const translateSubscriptionFact: IntegrationTranslator<IntegrationReadPor
         (previousPair.planVersionId !== currentPair.planVersionId ||
             previousPair.billingOptionId !== currentPair.billingOptionId)
     ) {
-        const applied = await read.readAppliedChange({ subscriptionId, ...currentPair });
+        // The S38 event of THIS fact's transaction (D-16), never merely the latest
+        // event onto the pair: a row back on a pair it held before has several.
+        const applied = await read.readAppliedChange({
+            subscriptionId,
+            ...currentPair,
+            factTxid: fact.txid
+        });
         drafts.push(
             await planChangedDraft({
                 read,

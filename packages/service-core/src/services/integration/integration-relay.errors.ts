@@ -31,6 +31,9 @@ export class IntegrationEventDraftError extends Error {
  * - a row the event names cannot be read (plan option, successor plan, addon of a
  *   complement, payment or its owner, payment amount, billing cycle);
  * - a dependency is not wired (`INTEGRATION_CHANGE_DIRECTION_UNWIRED`).
+ * - several S38 events could have applied the plan change a fact captured and
+ *   nothing ties one to the fact's transaction (`APPLIED_CHANGE_AMBIGUOUS`, D-16):
+ *   events written before D-16 record no `txid`.
  *
  * A thing that genuinely does not exist is NOT one of these: since D-12 a refund or
  * chargeback of a payment that never had a covered period is emitted with null

@@ -1,11 +1,14 @@
 import {
+    and,
     billingDeadlineVersions,
     DomainEventModel,
     eq,
     inArray,
+    integrationFacts,
     planMigrationSubscriptions,
     planMigrations,
     promoRedemptions,
+    sql,
     subscriptionScheduledChanges,
     subscriptions
 } from '@repo/db';
@@ -125,8 +128,55 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:15 S38 scheduled change a
             },
             { field: 'effective_at', new: dueAt.toISOString() },
             // HOS-2780 D-15: a subscriber's change records no plan migration.
-            { field: 'plan_migration_subscription_id', new: null }
+            { field: 'plan_migration_subscription_id', new: null },
+            // HOS-2780 D-16: the applying transaction (asserted against the fact below).
+            { field: 'txid', new: expect.stringMatching(/^\d+$/) }
         ]);
+    });
+
+    it('HOS-2780 D-16: records the txid of the subscription fact captured in its transaction, even inside a savepoint', async () => {
+        // Arrange
+        const seeded = await scheduled();
+
+        // Act: S38 runs inside a savepoint, where a row's xmin would be the subxact's xid.
+        const { result, txid } = await getServiceTestDb().transaction(async (tx) => {
+            const applied = await tx.transaction((savepoint) =>
+                applyScheduledChangeInTx({
+                    subscriptionId: seeded.predecessor.id,
+                    now: successionClock.now(),
+                    tx: savepoint
+                })
+            );
+            const current = await tx.execute<{ txid: string }>(
+                sql`select pg_current_xact_id()::text as txid`
+            );
+            return { result: applied, txid: current.rows[0]?.txid };
+        });
+
+        // Assert
+        expect(result.outcome).toBe('APPLIED');
+        const audit = await eventFor(seeded.predecessor.id);
+        expect(audit).toHaveLength(1);
+        const recorded = audit[0]?.changes.find((change) => change.field === 'txid')?.new;
+        expect(recorded).toBe(txid);
+        const facts = await getServiceTestDb()
+            .select({
+                txid: sql<string>`${integrationFacts.txid}::text`,
+                new: integrationFacts.new
+            })
+            .from(integrationFacts)
+            .where(
+                and(
+                    eq(integrationFacts.tableName, 'subscription'),
+                    eq(integrationFacts.rowId, seeded.predecessor.id),
+                    eq(integrationFacts.op, 'UPDATE')
+                )
+            );
+        const planChangeFacts = facts.filter(
+            (fact) => fact.new.plan_version_id === seeded.targetPlanVersionId
+        );
+        expect(planChangeFacts).toHaveLength(1);
+        expect(planChangeFacts[0]?.txid).toBe(recorded);
     });
 
     it.each([

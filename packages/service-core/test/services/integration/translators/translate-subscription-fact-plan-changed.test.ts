@@ -27,7 +27,7 @@ import {
     SUCCESSOR_ID
 } from './billing-test-kit';
 import { ROOT_ID, ROW, SUCCEEDED_AT, translate, WORLD } from './subscription-fact-test-kit';
-import { CAPTURED_AT, expectContractValid } from './translator-test-kit';
+import { CAPTURED_AT, expectContractValid, TXID } from './translator-test-kit';
 
 describe('translateSubscriptionFact — subscription.plan_changed', () => {
     it('S38 moved the anchor → one plan_changed on the same row at the recorded effective_at', async () => {
@@ -44,7 +44,7 @@ describe('translateSubscriptionFact — subscription.plan_changed', () => {
         };
 
         // Act
-        const { drafts } = await translate({
+        const { drafts, calls } = await translate({
             tableName: 'subscription',
             rowId: SUBSCRIPTION_ID,
             op: 'UPDATE',
@@ -54,6 +54,8 @@ describe('translateSubscriptionFact — subscription.plan_changed', () => {
         });
 
         // Assert
+        // D-16: the applied change is looked up by the fact's own transaction.
+        expect(calls).toContain(`readAppliedChange:${SUBSCRIPTION_ID}@${TXID}`);
         expect(drafts).toHaveLength(1);
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'subscription.plan_changed',
