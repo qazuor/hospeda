@@ -731,6 +731,7 @@
             "notInPlan": {
                 "title": "Seu plano não inclui o assistente pelo WhatsApp",
                 "body": "Você pode adicioná-lo ao seu plano como complemento.",
+                "bodyNoAddon": "Mude para um plano que o inclua para usá-lo.",
                 "cta": "Ver o complemento"
             },
             "errors": {

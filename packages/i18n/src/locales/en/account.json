@@ -731,6 +731,7 @@
             "notInPlan": {
                 "title": "Your plan doesn't include the WhatsApp assistant",
                 "body": "You can add it to your plan as an add-on.",
+                "bodyNoAddon": "Switch to a plan that includes it to use it.",
                 "cta": "See the add-on"
             },
             "errors": {
