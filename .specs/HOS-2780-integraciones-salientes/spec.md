@@ -57,6 +57,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-6 | 2026-12-04 | Chargebacks: `payment.refunded` (`kind: 'chargeback'`) when a `CONTRACARGO` mark opens, and a new event `payment.chargeback_reversed` when it is lifted as reversed in Hospeda's favour. Lifting a `CONTRACARGO` mark requires an explicit outcome (`UPHELD` / `REVERSED`), because a bare lift does not say whether the chargeback stood. Inferring reversal from the lift alone was rejected (OQ-4, section 7.13). |
 | D-7 | 2026-12-05 | `payment.released` keeps reason `reimputed` in the schema, documented as unused in v1: manual reimputation never releases a credited period today (section 6.3). The contract does not change. |
 | D-8 | 2026-12-05 | No coupling with HOS-2686. `integration_client` with `scopes` is the auth HOS-2686 can reuse (e.g. a future `email-templates:read` scope) if it picks "Hospeda as source"; no template scope is added now (YAGNI). |
+| D-9 | 2026-12-05 | Pool timeouts (`statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`) stay out of this spec; evaluated in HOS-2781. HOS-2780 tolerates long transactions by design (7.2). |
 
 ## 3. Problem
 
@@ -748,7 +749,7 @@ Hand-off
 
 ## 12. Open questions (owner)
 
-Each has a recommendation, and the spec is written assuming it.
+All resolved; see section 2.
 
 - **OQ-1** Decided: D-5.
 - **OQ-2** Decided: D-1.
@@ -756,8 +757,7 @@ Each has a recommendation, and the spec is written assuming it.
 - **OQ-4** Decided: D-6.
 - **OQ-5** Decided: D-7.
 - **OQ-6** Decided: D-8.
-- **OQ-7 Pool timeouts.** Recommended: open a separate issue to evaluate
-  `idle_in_transaction_session_timeout` on the API pool; not in this spec.
+- **OQ-7** Decided: D-9.
 - **OQ-8** Decided: D-4.
 
 ## 13. Implementation notes
