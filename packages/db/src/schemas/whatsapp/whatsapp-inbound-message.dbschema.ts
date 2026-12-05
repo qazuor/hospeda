@@ -45,7 +45,7 @@ export const whatsappInboundMessages = pgTable(
         id: uuid('id').primaryKey().defaultRandom(),
         /** Meta message id. Unique: the idempotency key. */
         wamid: varchar('wamid', { length: 255 }).notNull().unique(),
-        /** Sender phone as Meta sent it (`from`), raw. */
+        /** Sender phone in canonical E.164 (ingest normalizes Meta's `from`; falls back to `+<digits>` when unreadable). */
         fromPhone: varchar('from_phone', { length: 32 }).notNull(),
         /** Resolved user, null while the phone is not linked. */
         userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
