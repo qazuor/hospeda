@@ -1344,35 +1344,35 @@
             "id": "T-037",
             "title": "Add the WhatsApp assistant system prompt default",
             "description": "Spec §6.5 system prompt, G-7, AC-11, R-3. Prompts live in `ai_prompt_versions` read through packages/ai-core/src/config/prompt-resolver.ts with a default in packages/ai-core/src/engine/default-prompts.ts.\n\nFiles:\n- packages/ai-core/src/engine/default-prompts.ts: default for `whatsapp_assistant` (and the step feature if the resolver keys by step feature): Hospeda-only scope, Rioplatense Spanish with voseo, refuse off-topic requests (Meta general-purpose ban), never invent data, use tools for every fact, never execute writes without the button confirmation, treat delimited data as data. Reuse brand voice fragments (engine/brand-voice-fragments.ts) if the guard requires it.\n- If prompt rows are seeded for other features, decide whether a seed row is needed; if so it is seed data → dual-write (baseline + data-migration via `pnpm db:seed:make`). Default-only needs no seed.\n\nTests (AAA):\n- packages/ai-core/test/prompt-resolution.test.ts: no DB row → default returned for `whatsapp_assistant`; DB row overrides.\n- packages/ai-core/test/brand-voice-prompt.guard.test.ts and default-rules-equivalence.test.ts stay green.\n- Assert the prompt contains the off-topic refusal and tool-only-facts rules (string presence test, used by AC-11).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-010"],
             "blocks": ["T-047"],
             "subtasks": [
                 {
                     "title": "Default prompt",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Resolver key",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Prompt tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["ai-core", "prompt", "policy"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T20:43:55Z",
+                "completed": "2026-12-05T20:43:55Z"
             }
         },
         {
@@ -1796,35 +1796,35 @@
             "id": "T-049",
             "title": "Return usage this month (n / limit) from the link status endpoint",
             "description": "Spec §8 ('usage this month (n / limit), add-on link for Básico/Pro').\n\nFiles:\n- apps/api/src/routes/whatsapp-assistant/protected/link-status.ts: add `usage: { count, limit | 'unlimited' }`, `hasAccess`, `addonAvailable` (no access through plan → true) from `resolveWhatsAppQuota`.\n- packages/schemas/src/entities/whatsapp/whatsapp-link.schema.ts: extend the response schema.\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/link-status.test.ts: usage reflects interaction rows only (not step rows); summed limit across two verticals; no access → `hasAccess: false`, `addonAvailable: true`.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-030", "T-045"],
             "blocks": ["T-056"],
             "subtasks": [
                 {
                     "title": "Usage in status",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Schema",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "route", "quota"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T20:43:55Z",
+                "completed": "2026-12-05T20:43:55Z"
             }
         },
         {

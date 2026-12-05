@@ -164,7 +164,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-035, T-021
   - Blocks: T-047
 
-- [ ] **T-037** (complexity: 2) - Add the WhatsApp assistant system prompt default
+- [x] **T-037** (complexity: 2) - Add the WhatsApp assistant system prompt default
   - Spec §6.5 system prompt, G-7, AC-11, R-3. Prompts live in `ai_prompt_versions` read through packages...
   - Blocked by: T-010
   - Blocks: T-047
@@ -276,7 +276,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-047, T-029
   - Blocks: T-057, T-060
 
-- [ ] **T-049** (complexity: 2) - Return usage this month (n / limit) from the link status endpoint
+- [x] **T-049** (complexity: 2) - Return usage this month (n / limit) from the link status endpoint
   - Spec §8 ('usage this month (n / limit), add-on link for Básico/Pro').  Files: - apps/api/src/routes/...
   - Blocked by: T-030, T-045
   - Blocks: T-056
