@@ -185,9 +185,9 @@ BEGIN
 	FOR v_spec IN
 		SELECT * FROM (VALUES
 			('users', 'id,created_at', 'email,display_name,first_name,last_name,contact_info,location,lifecycle_state,deleted_at', true),
-			('accommodations', 'id', 'name,slug,contact_info,location,destination_id,owner_id,publication_status', true),
-			('venues', 'id', 'name,slug,contact_info,location,destination_id,owner_id,publication_status', true),
-			('experiences', 'id', 'name,slug,contact_info,meeting_point,destination_id,owner_id,publication_status', true),
+			('accommodations', 'id', 'name,slug,contact_info,destination_id,owner_id,publication_status', true),
+			('venues', 'id', 'name,slug,contact_info,destination_id,owner_id,publication_status', true),
+			('experiences', 'id', 'name,slug,contact_info,destination_id,owner_id,publication_status', true),
 			('partners', 'id', 'name,slug,contact_info,owner_user_id,presence_moderated,content_approved_at,revoked_at,deleted_at', true),
 			('trial', 'id,user_id,vertical,started_at', 'status,ends_at', true),
 			('subscription', 'id,user_id,vertical,class,payment_method,succeeds_id', 'status,plan_version_id,billing_option_id,succeeded_by_id', false),

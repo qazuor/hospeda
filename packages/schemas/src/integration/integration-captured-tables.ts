@@ -33,10 +33,11 @@ export interface IntegrationCapturedTable {
  *   soft delete, `account-closure.model.ts`), so `deleted_at` is watched next to
  *   `lifecycle_state` for `account.closed`. `created_at` is a key (never watched):
  *   `user.created` / `user.updated` carry it as `createdAt` (HOS-2780 PR 2).
- * - The listing tables keep their contact data in the `contact_info` jsonb and
- *   their place in `location` (accommodations, venues) or `meeting_point`
- *   (experiences have no `location` column); `publication_status` is the
- *   listing state (HOS-1478).
+ * - The listing tables keep their contact data in the `contact_info` jsonb;
+ *   `publication_status` is the listing state (HOS-1478). Their place
+ *   (`location` on accommodations and venues, the free-text `meeting_point` on
+ *   experiences) is NOT watched: the contract's `city` and `destinationName` come
+ *   from `destination_id`, so capturing it would only copy addresses into facts.
  * - `addon_product` also watches `version_id` and `price`: admin action 20
  *   publishes an addon version by re-pointing both on the existing row
  *   (`addon-version-publication.service.ts`), with no INSERT and no `retired_at`.
@@ -63,7 +64,6 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'name',
             'slug',
             'contact_info',
-            'location',
             'destination_id',
             'owner_id',
             'publication_status'
@@ -75,7 +75,6 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'name',
             'slug',
             'contact_info',
-            'location',
             'destination_id',
             'owner_id',
             'publication_status'
@@ -87,7 +86,6 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'name',
             'slug',
             'contact_info',
-            'meeting_point',
             'destination_id',
             'owner_id',
             'publication_status'

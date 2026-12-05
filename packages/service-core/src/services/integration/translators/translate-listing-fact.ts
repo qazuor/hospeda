@@ -39,8 +39,8 @@ function listingSide(input: {
  * - INSERT → `listing.created`.
  * - `publication_status` changed → `listing.status_changed`.
  * - name, slug, destination, owner or contact (as mapped by `listingContact`)
- *   changed → `listing.updated`. A change of `location` / `meeting_point` alone emits
- *   nothing: the contract's `city` derives from the destination.
+ *   changed → `listing.updated`. `location` / `meeting_point` are not captured:
+ *   the contract's `city` derives from the destination.
  *
  * `city` and `destinationName` come from the current destination; `publicUrl` is
  * set only while the listing is `PUBLISHED` (any other status has no public page).

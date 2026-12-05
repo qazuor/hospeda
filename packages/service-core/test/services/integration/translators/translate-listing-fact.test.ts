@@ -37,7 +37,6 @@ const ROW = {
         workPhone: '+5493447400000',
         whatsapp: '+5493447444555'
     },
-    location: { street: 'Costanera', number: '100' },
     destination_id: DESTINATION_ID,
     owner_id: OWNER_ID,
     publication_status: 'DRAFT'
@@ -188,7 +187,6 @@ describe('createListingTranslator', () => {
     });
 
     it.each([
-        ['location only', { location: { street: 'Otra', number: '1' } }],
         [
             'an unmapped contact key',
             { contact_info: { ...ROW.contact_info, website: 'https://x.example.com' } }
@@ -209,12 +207,11 @@ describe('createListingTranslator', () => {
     it('venues and experiences emit with their own vertical; experiences have no city of their own', async () => {
         // Arrange
         const experiences = createListingTranslator({ vertical: 'experience' });
-        const { location: _location, ...rest } = ROW;
         const input = fact({
             tableName: 'experiences',
             rowId: LISTING_ID,
             op: 'INSERT',
-            next: { ...rest, meeting_point: 'Plaza principal' }
+            next: ROW
         });
 
         // Act
