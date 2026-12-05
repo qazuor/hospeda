@@ -18,7 +18,7 @@ export * from './integration-relay.constants';
 export * from './integration-relay.errors';
 export * from './integration-translator.types';
 export * from './integration-translator-registry';
-export * from './pseudonymise-integration-events';
+export * from './pseudonymise-integration-data';
 export * from './translate-integration-facts';
 export * from './translators/integration-read-port';
 export * from './translators/translate-catalog-facts';

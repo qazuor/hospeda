@@ -24,10 +24,10 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { PoolClient } from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+    acquireIntegrationRelayLock,
     createIntegrationReadPort,
     insertIntegrationEvents,
-    pseudonymiseIntegrationEventsOfUser,
-    tryAcquireIntegrationRelayLock
+    pseudonymiseIntegrationDataOfUser
 } from '../../../src/services/integration';
 import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
 
@@ -39,17 +39,27 @@ function clientDb(client: PoolClient): DrizzleClient {
     return drizzle({ client, schema }) as unknown as DrizzleClient;
 }
 
-/** Waits until `pid` is blocked on a lock, or `done()` is true; max ~5 s. */
+/** Whether `pid` is queued on an advisory lock (the relay lock) right now. */
+async function waitsOnAdvisoryLock(pid: number): Promise<boolean> {
+    const { rows } = await getServiceTestPool().query<{ count: string }>(
+        `SELECT count(*) AS count FROM pg_locks
+         WHERE pid = $1 AND locktype = 'advisory' AND NOT granted`,
+        [pid]
+    );
+    return Number(rows[0]?.count) > 0;
+}
+
+/**
+ * Waits until `pid` is queued on the advisory lock, or `done()` is true; max ~10 s.
+ * Only the advisory wait counts: a wait on another lock (another suite holding
+ * `users`, say) is not the serialisation under test.
+ */
 async function untilBlockedOrDone(input: {
     readonly pid: number;
     readonly done: () => boolean;
 }): Promise<void> {
-    for (let i = 0; i < 100 && !input.done(); i++) {
-        const { rows } = await getServiceTestPool().query<{ waiting: boolean }>(
-            `SELECT wait_event_type = 'Lock' AS waiting FROM pg_stat_activity WHERE pid = $1`,
-            [input.pid]
-        );
-        if (rows[0]?.waiting) return;
+    for (let i = 0; i < 200 && !input.done(); i++) {
+        if (await waitsOnAdvisoryLock(input.pid)) return;
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
 }
@@ -77,7 +87,10 @@ describe('AC-22 closure racing an in-flight relay run', () => {
             // Act 1: the relay run takes the lock, reads "not closed", writes PII.
             await relay.query('BEGIN');
             const relayTx = clientDb(relay);
-            expect(await tryAcquireIntegrationRelayLock({ tx: relayTx })).toBe(true);
+            // The production relay TRIES the lock; here it waits for it, because
+            // other suites sharing this database run relays too. Either way, from
+            // here on this connection holds it, which is the state under test.
+            await acquireIntegrationRelayLock({ tx: relayTx });
             const read = createIntegrationReadPort({ tx: relayTx });
             expect(await read.isUserClosed({ userId })).toBe(false);
             await insertIntegrationEvents({
@@ -117,7 +130,7 @@ describe('AC-22 closure racing an in-flight relay run', () => {
                     actorId: userId,
                     at: new Date()
                 });
-                await pseudonymiseIntegrationEventsOfUser({ tx: closureTx, userId });
+                await pseudonymiseIntegrationDataOfUser({ tx: closureTx, userId });
             })().finally(() => {
                 closureDone = true;
             });
@@ -128,7 +141,10 @@ describe('AC-22 closure racing an in-flight relay run', () => {
                 await closure.query('COMMIT');
                 await relay.query('COMMIT');
             } else {
-                // Serialised: the closure waits for the relay to commit.
+                // Serialised: the closure waits for the relay to commit. Prove it is
+                // waiting on the advisory (relay) lock, not merely slow: a slow CI
+                // that timed out the poll must not take this branch and pass.
+                expect(await waitsOnAdvisoryLock(closurePid)).toBe(true);
                 await relay.query('COMMIT');
                 await closing;
                 await closure.query('COMMIT');

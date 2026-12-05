@@ -26,7 +26,6 @@ import {
     integrationFacts,
     sql
 } from '@repo/db';
-import { INTEGRATION_CAPTURED_TABLES } from '@repo/schemas';
 import type { PoolClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -83,16 +82,11 @@ const buildRead = () => null;
 
 beforeAll(async () => {
     getServiceTestDb();
-    // `users` is active since PR 2. Attaching again is idempotent and keeps this
-    // suite independent of the active set; it is never detached (other suites share
-    // the database). A missing helper means the extras did not apply: a red, never a
-    // skip.
-    const spec = INTEGRATION_CAPTURED_TABLES.users;
-    await getServiceTestPool().query('SELECT public.integration_capture_attach($1, $2, $3)', [
-        'users',
-        spec.keys.join(','),
-        spec.watched.join(',')
-    ]);
+    // `users` is active since PR 2: the extras attached its capture trigger. It is
+    // only CHECKED here, never re-attached: re-attaching drops and recreates the
+    // trigger under an ACCESS EXCLUSIVE lock on `users`, which stalls every suite
+    // running against this database at the same time. A missing trigger means the
+    // extras did not apply: a red, never a skip.
     const { rows } = await getServiceTestPool().query<{ n: number }>(
         `SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'integration_capture' AND tgrelid = 'users'::regclass`
     );
