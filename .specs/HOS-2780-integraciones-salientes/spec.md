@@ -192,7 +192,8 @@ A takes seq 9, B takes seq 10, B commits, a reader serves 10 and advances,
 then A commits and 9 is never served. Without a statement or idle timeout on
 the pool (5.3), "older than 60 s" does not fix it.
 
-**Decision: `seq` is assigned after commit by the relay, not at insert.**
+**Decision (owner, 2026-12-04, OQ-2): `seq` is assigned after commit by the
+relay, not at insert.**
 
 - Each row is inserted with `seq NULL` and `txid xid8 NOT NULL DEFAULT
   pg_current_xact_id()`.
@@ -657,9 +658,10 @@ Each has a recommendation; the spec is written assuming it.
   fourth documented tier next to `/api/v1/ai/social/*`. Alternative:
   `/api/v1/public/integrations/*` with key auth, which mislabels a
   credentialed surface as public.
-- **OQ-2 `seq` assigned after commit (6.2).** Recommended: yes. Wire contract
-  unchanged, internal deviation from "identity at insert". Alternative:
-  add a cluster-wide transaction timeout and use the 60 s window.
+- **OQ-2 `seq` assigned after commit (6.2).** **DECIDED by the owner
+  (2026-12-04): yes.** The relay sequences committed rows by `txid`; the
+  wire contract is unchanged. The 60 s window plus a cluster-wide
+  transaction timeout is rejected.
 - **OQ-3 Triggers for subscription, user and listing field changes (6.3).**
   Recommended: yes (robust; covers the 52 sites and future ones).
   Alternative: TS calls at every site plus a static guard, a much larger and
