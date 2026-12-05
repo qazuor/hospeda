@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     bindFromInbound,
     issueLinkCode,
+    LINK_CODE_MAX_FAILED_ATTEMPTS,
     type LinkServiceDeps,
     parseLinkCode,
     WhatsappAlreadyLinkedError
@@ -10,6 +11,7 @@ import {
 
 const NOW = new Date('2026-12-05T12:00:00Z');
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
+const SAMPLE = 'HOS-K7PM-3QXD';
 
 /** Same shape as `WhatsappLinkConflictError` (the global @repo/db mock does not export it). */
 class FakeLinkConflictError extends Error {
@@ -35,6 +37,7 @@ function createFakes(input?: { readonly links?: LinkRow[] }) {
     const codes: CodeRow[] = [];
     const links: LinkRow[] = input?.links ?? [];
     const contactInfoWrites: unknown[] = [];
+    const failures = new Map<string, number>();
     const deps: LinkServiceDeps = {
         codes: {
             async create(args) {
@@ -73,43 +76,54 @@ function createFakes(input?: { readonly links?: LinkRow[] }) {
                 links.push({ userId: args.userId, phoneE164: args.phoneE164 });
                 return {} as never;
             }
+        },
+        attempts: {
+            async isBlocked(args) {
+                return (failures.get(args.phoneE164) ?? 0) >= LINK_CODE_MAX_FAILED_ATTEMPTS;
+            },
+            async recordFailure(args) {
+                failures.set(args.phoneE164, (failures.get(args.phoneE164) ?? 0) + 1);
+            }
         }
     };
-    return { deps, codes, links, contactInfoWrites };
+    return { deps, codes, links, contactInfoWrites, failures };
 }
 
 describe('parseLinkCode', () => {
     it('should accept the canonical form', () => {
-        expect(parseLinkCode({ text: 'HOS-482913' })).toEqual({ code: 'HOS-482913' });
+        expect(parseLinkCode({ text: SAMPLE })).toEqual({ code: SAMPLE });
     });
 
     it.each([
-        'hos-482913',
-        '  HOS 482913 ',
-        'hos482913',
-        'HOS - 482913.',
-        'Hos-482913\n'
+        'hos-k7pm-3qxd',
+        '  HOS K7PM 3QXD ',
+        'hosk7pm3qxd',
+        'HOS - K7PM-3QXD.',
+        'Hos-K7pm3qxd\n'
     ])('should be tolerant to case, spaces and missing dash: %j', (text) => {
-        expect(parseLinkCode({ text })).toEqual({ code: 'HOS-482913' });
+        expect(parseLinkCode({ text })).toEqual({ code: SAMPLE });
     });
 
     it.each([
         'hola',
         '',
-        'HOS-12345',
-        'HOS-1234567',
-        'mi codigo es HOS-482913 gracias',
-        '482913'
+        'HOS-482913',
+        'HOS-K7PM-3QX',
+        'HOS-K7PM-3QXDA',
+        'HOS-K7PM-3QX0',
+        'HOS-K7PM-3QXI',
+        'mi codigo es HOS-K7PM-3QXD gracias',
+        'K7PM3QXD'
     ])('should return null for non-code text: %j', (text) => {
         expect(parseLinkCode({ text })).toEqual({ code: null });
     });
 });
 
 describe('issueLinkCode', () => {
-    it('should issue HOS-NNNNNN expiring in 15 minutes', async () => {
+    it('should issue HOS-XXXX-XXXX from the unambiguous alphabet, expiring in 15 minutes', async () => {
         const { deps } = createFakes();
         const result = await issueLinkCode({ userId: 'u1', now: NOW }, deps);
-        expect(result.code).toMatch(/^HOS-\d{6}$/);
+        expect(result.code).toMatch(/^HOS-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
         expect(result.expiresAt).toEqual(new Date(NOW.getTime() + 15 * 60_000));
     });
 
@@ -119,7 +133,7 @@ describe('issueLinkCode', () => {
         expect(codes).toHaveLength(1);
         expect(codes[0]?.codeHash).toBe(sha256(result.code));
         expect(JSON.stringify(codes)).not.toContain(result.code);
-        expect(JSON.stringify(codes)).not.toContain(result.code.slice(4));
+        expect(JSON.stringify(codes)).not.toContain(result.code.slice(4, 8));
     });
 
     it('should invalidate the previous pending code of the user', async () => {
@@ -168,7 +182,7 @@ describe('bindFromInbound', () => {
     it('should return invalid_code for an unknown code', async () => {
         const { deps, links } = createFakes();
         const result = await bindFromInbound(
-            { text: 'HOS-000000', fromE164: '+5491122334455', now: NOW },
+            { text: 'HOS-AAAA-AAAA', fromE164: '+5491122334455', now: NOW },
             deps
         );
         expect(result).toEqual({ status: 'invalid_code' });
@@ -238,6 +252,51 @@ describe('bindFromInbound', () => {
         const { code } = await issueLinkCode({ userId: 'u1', now: NOW }, deps);
         await bindFromInbound({ text: code, fromE164: '+5491122334455', now: NOW }, deps);
         expect(contactInfoWrites).toHaveLength(0);
-        expect(Object.keys(deps)).toEqual(['codes', 'links']);
+        expect(Object.keys(deps)).toEqual(['codes', 'links', 'attempts']);
+    });
+
+    describe('failed-attempt cap (brute-force guard)', () => {
+        const PHONE = '+5491122334455';
+
+        it('should count each invalid code against the sender', async () => {
+            // Arrange
+            const { deps, failures } = createFakes();
+
+            // Act
+            await bindFromInbound({ text: 'HOS-AAAA-AAAA', fromE164: PHONE, now: NOW }, deps);
+
+            // Assert
+            expect(failures.get(PHONE)).toBe(1);
+        });
+
+        it('should refuse even a valid code once the sender hit the cap, without consuming it', async () => {
+            // Arrange
+            const { deps, codes, links } = createFakes();
+            for (let i = 0; i < LINK_CODE_MAX_FAILED_ATTEMPTS; i += 1) {
+                await bindFromInbound({ text: 'HOS-AAAA-AAAA', fromE164: PHONE, now: NOW }, deps);
+            }
+            const { code } = await issueLinkCode({ userId: 'u1', now: NOW }, deps);
+
+            // Act
+            const result = await bindFromInbound({ text: code, fromE164: PHONE, now: NOW }, deps);
+
+            // Assert
+            expect(result).toEqual({ status: 'too_many_attempts' });
+            expect(links).toHaveLength(0);
+            expect(codes[0]?.usedAt).toBeNull();
+        });
+
+        it('should not count a successful link or a non-code message', async () => {
+            // Arrange
+            const { deps, failures } = createFakes();
+            const { code } = await issueLinkCode({ userId: 'u1', now: NOW }, deps);
+
+            // Act
+            await bindFromInbound({ text: 'hola', fromE164: PHONE, now: NOW }, deps);
+            await bindFromInbound({ text: code, fromE164: PHONE, now: NOW }, deps);
+
+            // Assert
+            expect(failures.get(PHONE)).toBeUndefined();
+        });
     });
 });
