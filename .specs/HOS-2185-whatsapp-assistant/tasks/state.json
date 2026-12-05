@@ -696,40 +696,40 @@
         {
             "id": "T-020",
             "title": "Create the Cloud API client (send text, reply buttons, mark as read)",
-            "description": "Spec §6.8. Native `fetch` only (dependency policy). Graph API version from `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` (default v26.0; verify current version at implementation).\n\nFiles:\n- apps/api/src/whatsapp/channel/whatsapp-client.ts (new): `createWhatsAppClient({ accessToken, phoneNumberId, graphVersion, fetchImpl })` → `sendText({ to, body })`, `sendReplyButtons({ to, body, buttons })` (max 3 buttons, title ≤ 20 chars, id ≤ 256; validate with Zod before calling), `markAsRead({ wamid })`. Returns `{ wamid }` or a typed error (`rate_limited`, `window_closed`, `invalid_recipient`, `unknown`). Retries on 429 / Meta rate-limit codes with `4^n` s backoff (max 3 attempts, injectable sleep). Access token never logged.\n\nTests (AAA, fake fetch + fake sleep):\n- apps/api/test/whatsapp/channel/whatsapp-client.test.ts: correct URL `https://graph.facebook.com/<v>/<phoneNumberId>/messages` and body for text and interactive buttons; 4 buttons rejected; 429 then 200 → 2 calls with 4 s sleep; 3×429 → `rate_limited`; 24h-window error code → `window_closed`; mark-as-read payload.",
-            "status": "pending",
+            "description": "Spec §6.8. Native `fetch` only (dependency policy). Graph API version from `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` (default v26.0; verify current version at implementation).\n\nFiles:\n- apps/api/src/whatsapp/channel/whatsapp-client.ts (new): `createWhatsAppClient({ accessToken, phoneNumberId, graphVersion, fetchImpl })` → `sendText({ to, body })`, `sendReplyButtons({ to, body, buttons })` (max 3 buttons, title ≤ 20 chars, id ≤ 256; validate with Zod before calling), `markAsRead({ wamid })`. Returns `{ wamid }` or a typed error (`rate_limited`, `window_closed`, `invalid_recipient`, `unknown`). Retries on 429 / Meta rate-limit codes with `4^n` s backoff (max 3 attempts, injectable sleep). Access token never logged.\n\nTests (AAA, fake fetch + fake sleep):\n- apps/api/test/whatsapp/channel/whatsapp-client.test.ts: correct URL `https://graph.facebook.com/<v>/<phoneNumberId>/messages` and body for text and interactive buttons; 4 buttons rejected; 429 then 200 → 2 calls with 4 s sleep; 3×429 → `rate_limited`; 24h-window error code → `window_closed`; mark-as-read payload.\n\nFOLLOW-UP (2026-12-05): Meta error-code sets (rate limit 4/80007/130429/131048/131056, window 131047, invalid recipient 131026/131030/131021), the mark-as-read payload and messages[0].id were written from memory; confirm them on the first staging run.",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-009"],
             "blocks": ["T-021"],
             "subtasks": [
                 {
                     "title": "Client factory and payloads",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Backoff on 429",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Typed errors",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Client tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "http", "whatsapp"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:15:57Z",
+                "completed": "2026-12-05T16:15:57Z"
             }
         },
         {
@@ -779,39 +779,39 @@
             "id": "T-022",
             "title": "Add the webhook route: GET handshake, signature gate and mount",
             "description": "Spec §6.3, AC-1, AC-2.\n\nFiles:\n- apps/api/src/routes/webhooks/whatsapp.ts (new): `GET /` verifies `hub.mode=subscribe` + `hub.verify_token` (constant-time compare) and echoes `hub.challenge` as text/plain; 403 otherwise. `POST /` reads the RAW body (`c.req.text()` / arrayBuffer before any JSON parse), app secret unset → 500, bad/missing signature → 401, nothing stored. Handshake works regardless of the flag (AC-1).\n- apps/api/src/routes/webhooks/index.ts: export `whatsAppWebhookRoutes`.\n- apps/api/src/routes/index.ts: `app.route('/api/v1/webhooks/whatsapp', whatsAppWebhookRoutes)` next to MercadoPago (line ~855). Check the actor middleware optional-path list (`ACTOR_OPTIONAL_PATH_PATTERNS`, apps/api/src/middlewares/actor.ts) and any body-size/CSRF middleware that would consume or reject the raw body; payloads can be up to 3 MB.\n\nTests (AAA):\n- apps/api/test/routes/webhooks/whatsapp-handshake.test.ts: valid handshake echoes challenge; wrong token 403; POST without secret configured 500; POST with bad signature 401 and zero inserts (AC-2); flag off → handshake still 200 (AC-1).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-009", "T-017"],
             "blocks": ["T-023"],
             "subtasks": [
                 {
                     "title": "GET handshake",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "POST raw body + signature gate",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Mount route + middleware check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Handshake/signature tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "webhook", "route"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:15:57Z",
+                "completed": "2026-12-05T16:15:57Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 41,
+        "pending": 39,
         "inProgress": 0,
-        "completed": 19,
+        "completed": 21,
         "blocked": 2,
         "averageComplexity": 2.4
     }

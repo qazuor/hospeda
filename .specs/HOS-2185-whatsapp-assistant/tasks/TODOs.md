@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 19/62 tasks (30%)
+## Progress: 21/62 tasks (33%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -119,7 +119,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: none
   - Blocks: T-021, T-028
 
-- [ ] **T-020** (complexity: 3) - Create the Cloud API client (send text, reply buttons, mark as read)
+- [x] **T-020** (complexity: 3) - Create the Cloud API client (send text, reply buttons, mark as read)
   - Spec §6.8. Native `fetch` only (dependency policy). Graph API version from `HOSPEDA_WHATSAPP_GRAPH_A...
   - Blocked by: T-009
   - Blocks: T-021
@@ -221,7 +221,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
 
 ### Integration Phase
 
-- [ ] **T-022** (complexity: 2) - Add the webhook route: GET handshake, signature gate and mount
+- [x] **T-022** (complexity: 2) - Add the webhook route: GET handshake, signature gate and mount
   - Spec §6.3, AC-1, AC-2.  Files: - apps/api/src/routes/webhooks/whatsapp.ts (new): `GET /` verifies `h...
   - Blocked by: T-009, T-017
   - Blocks: T-023
