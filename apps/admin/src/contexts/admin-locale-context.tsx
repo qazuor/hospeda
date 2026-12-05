@@ -21,7 +21,7 @@
 
 import { LocaleProvider, resolveDisplayLocale } from '@repo/i18n';
 import type { UserSettings } from '@repo/schemas';
-import { type ReactNode, useEffect } from 'react';
+import { createContext, type ReactNode, useContext, useEffect } from 'react';
 import { env } from '@/env';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { getSupportedLocales } from '@/lib/locale';
@@ -65,6 +65,23 @@ export const resolveAdminLocale = ({
 };
 
 /**
+ * Whether the panel's language is final. It is `false` only while the live profile is still
+ * loading: until then the language comes from the session cookie, which the auth layer may serve
+ * stale for minutes after the account changed it, so the copy can switch language when the profile
+ * arrives (HOS-2788). Defaults to `true` outside a provider.
+ */
+const AdminLocaleSettledContext = createContext<boolean>(true);
+
+/**
+ * Reads whether the panel's language is final (see {@link AdminLocaleSettledContext}).
+ *
+ * @returns `false` while the live profile that may still change the language is loading.
+ */
+export function useAdminLocaleSettled(): boolean {
+    return useContext(AdminLocaleSettledContext);
+}
+
+/**
  * Props for {@link AdminLocaleProvider}.
  */
 export interface AdminLocaleProviderProps {
@@ -87,7 +104,8 @@ export function AdminLocaleProvider({
     initialLanguage,
     children
 }: AdminLocaleProviderProps) {
-    const { data: profile } = useUserProfile({ userId });
+    const { data: profile, isPending } = useUserProfile({ userId });
+    const settled = !userId || !isPending;
     const locale = resolveAdminLocale({
         profileSettings: profile?.settings,
         initialLanguage,
@@ -107,5 +125,11 @@ export function AdminLocaleProvider({
         };
     }, [locale]);
 
-    return <LocaleProvider locale={locale}>{children}</LocaleProvider>;
+    return (
+        <LocaleProvider locale={locale}>
+            <AdminLocaleSettledContext.Provider value={settled}>
+                {children}
+            </AdminLocaleSettledContext.Provider>
+        </LocaleProvider>
+    );
 }
