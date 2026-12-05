@@ -339,35 +339,35 @@
             "id": "T-010",
             "title": "Append whatsapp_assistant and whatsapp_assistant_step to AiFeatureSchema",
             "description": "Spec §6.2 / §6.7: steps are metered under `whatsapp_assistant_step`, interactions under `whatsapp_assistant`.\n\nFiles:\n- packages/schemas/src/entities/ai/ai-provider.schema.ts: append both values to `AiFeatureSchema` (line ~78; append-only policy in the file header).\n- packages/ai-core/src/config/feature-coverage.ts and default ceilings / default prompts maps if they are keyed exhaustively by feature (follow the TypeScript errors).\n\nTests (AAA):\n- packages/schemas/src/entities/ai/__tests__/ai-feature.schema.test.ts: both values parse; the order of existing values is unchanged.\n- Known gotcha: a new enum value trips frozen guards/inventories in several packages (counts, mocks). Run the targeted suites of schemas, ai-core (default-ceilings.test.ts, config tests) and apps/api tests that snapshot the feature list, and update counts deliberately.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-037", "T-038", "T-044", "T-050"],
             "subtasks": [
                 {
                     "title": "Append enum values",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Update exhaustive feature maps",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Schema test + frozen guard updates",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["schemas", "ai", "enum"],
             "phase": "setup",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
             }
         },
         {
@@ -736,43 +736,43 @@
             "id": "T-021",
             "title": "Implement the outbound sender (record, split, pace)",
             "description": "Spec §6.7 (record each outbound message), §6.8 (pair limit, split), AC-12.\n\nFiles:\n- apps/api/src/whatsapp/channel/outbound-sender.ts (new): `sendWhatsAppMessage({ userId, toE164, kind, inboundId, content })` where content is text or buttons; creates the `whatsapp_outbound_message` row (`queued`), calls the client, sets `sent` + wamid or `failed`; splits text over WhatsApp's 4096-char limit on paragraph/sentence boundaries; spaces consecutive parts to the same recipient ≥ 6 s (injectable sleep); refuses to send when the inbound `received_at` is older than 24 h (window closed) and records nothing sent.\n\nTests (AAA):\n- apps/api/test/whatsapp/channel/outbound-sender.test.ts: one row per part with the right kind; 9000-char text → 3 parts, 2 sleeps of ≥6 s; client failure → row `failed`, typed error returned; window closed → no client call.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-020", "T-015", "T-019"],
             "blocks": ["T-024", "T-036", "T-046"],
             "subtasks": [
                 {
                     "title": "Record-then-send",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Split long text",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Pair-limit pacing",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "24h window check",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Sender tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "whatsapp", "metering"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
             }
         },
         {
@@ -817,40 +817,40 @@
         {
             "id": "T-023",
             "title": "Ingest inbound messages and status callbacks idempotently",
-            "description": "Spec §6.3 steps 2-3, status callbacks; AC-1, AC-3, AC-12.\n\nFiles:\n- apps/api/src/routes/webhooks/whatsapp.ts: after the signature passes, parse with the T-018 schema; for each message `insertIfNew` (normalize `from` with T-019 into the row, keep the raw value too); for each status `updateStatusByWamid`; respond 200 fast. Flag off (`HOSPEDA_WHATSAPP_ASSISTANT_ENABLED=false`) → 200 and nothing processed (implementer decision whether rows are still stored for audit; record it). A parse failure on a signed payload → 200 + warn log (Meta would retry forever otherwise).\n- apps/api/src/whatsapp/channel/ingest.ts (new, keeps the route thin): returns the ids of newly inserted rows for T-025.\n\nTests (AAA):\n- apps/api/test/routes/webhooks/whatsapp-ingest.test.ts: same wamid posted twice → one row (AC-3); batch of 2 entries → 2 rows; status `delivered` updates the outbound row; flag off → 200 and no processing; malformed signed payload → 200, nothing stored.",
-            "status": "pending",
+            "description": "Spec §6.3 steps 2-3, status callbacks; AC-1, AC-3, AC-12.\n\nFiles:\n- apps/api/src/routes/webhooks/whatsapp.ts: after the signature passes, parse with the T-018 schema; for each message `insertIfNew` (normalize `from` with T-019 into the row, keep the raw value too); for each status `updateStatusByWamid`; respond 200 fast. Flag off (`HOSPEDA_WHATSAPP_ASSISTANT_ENABLED=false`) → 200 and nothing processed (implementer decision whether rows are still stored for audit; record it). A parse failure on a signed payload → 200 + warn log (Meta would retry forever otherwise).\n- apps/api/src/whatsapp/channel/ingest.ts (new, keeps the route thin): returns the ids of newly inserted rows for T-025.\n\nTests (AAA):\n- apps/api/test/routes/webhooks/whatsapp-ingest.test.ts: same wamid posted twice → one row (AC-3); batch of 2 entries → 2 rows; status `delivered` updates the outbound row; flag off → 200 and no processing; malformed signed payload → 200, nothing stored.\n\nNOTE (2026-12-05): from_phone stores the normalised E.164 (the column comment says raw; the raw wa_id is not kept). Verify the real wa_id against the first staging webhook (see phone.ts UNVERIFIED note) and fix the column comment then.",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-022", "T-018", "T-015"],
             "blocks": ["T-025"],
             "subtasks": [
                 {
                     "title": "ingest.ts",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Status callbacks",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Flag-off behaviour",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Ingest tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "webhook", "idempotency"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
             }
         },
         {
@@ -962,35 +962,35 @@
             "id": "T-027",
             "title": "Add the whatsapp-message-retention cron (30 days)",
             "description": "Spec §6.3 ('Rows retained for 30 days … a retention job prunes'), R-8 (keep ≥ 7 days). Precedent: apps/api/src/cron/jobs/mcp-audit-retention.job.ts.\n\nFiles:\n- apps/api/src/cron/jobs/whatsapp-message-retention.job.ts (new): daily; deletes inbound and outbound rows older than 30 days, used/expired link codes older than 1 day, resolved/expired pending actions older than 1 day. Does NOT touch `whatsapp_link`.\n- apps/api/src/cron/schedules.manifest.ts + registry.ts.\n\nTests (AAA):\n- apps/api/test/cron/whatsapp-message-retention.job.test.ts: 31-day row deleted, 29-day row kept; links untouched; counts reported in the job result.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-015", "T-016"],
             "blocks": [],
             "subtasks": [
                 {
                     "title": "Retention job",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Manifest + registry",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Job tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "cron", "retention"],
             "phase": "integration",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
             }
         },
         {
@@ -1418,39 +1418,39 @@
             "id": "T-039",
             "title": "Add the whatsapp_assistant_access and max_whatsapp_interactions_per_month catalog keys",
             "description": "Spec §7 catalog, §6.7, AC-16. Keys live in code (packages/schemas/src/catalog/), values are DB rows.\n\nFiles:\n- packages/schemas/src/catalog/entitlement-keys.ts: `['whatsapp_assistant_access', 'global', 'MAX', 'NONE', 'COMMERCIAL']` (same shape as `ai_assistant_access`, line ~73).\n- packages/schemas/src/catalog/limit-keys.ts: `['max_whatsapp_interactions_per_month', 'vertical', 'SUM', 'DISABLE', 'COMMERCIAL']` (metered keys must be vertical-scoped, `MeteredKeyGlobalScopeError`).\n- packages/schemas/src/catalog/key-enums.ts: enum members.\n- Window: the counting window of this key (calendar vs anchored month) is decided by HOS-2783; until then it uses the existing AR calendar month (`usage/reporting/month-range.ts`). This task does NOT depend on HOS-2783.\n- `max_whatsapp_interactions_per_trial` is NOT added here (T-051, blocked).\n\nTests (AAA):\n- packages/schemas/test/catalog/key-catalog.test.ts: both keys present with the right scope/aggregation; update frozen counts deliberately.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": [],
             "blocks": ["T-040", "T-043", "T-044"],
             "subtasks": [
                 {
                     "title": "Entitlement key",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Limit key",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Enums",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Catalog tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["schemas", "catalog", "billing"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 37,
+        "pending": 32,
         "inProgress": 0,
-        "completed": 23,
+        "completed": 28,
         "blocked": 2,
         "averageComplexity": 2.4
     }

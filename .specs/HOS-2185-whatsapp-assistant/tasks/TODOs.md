@@ -1,6 +1,6 @@
 # HOS-2185: Hospeda WhatsApp assistant
 
-## Progress: 23/62 tasks (37%)
+## Progress: 28/62 tasks (45%)
 
 **Average Complexity:** 2.4/10 (all tasks ≤ 3)
 **Critical Path:** T-008 -> T-012 -> T-014 -> T-016 -> T-033 -> T-034 -> T-035 -> T-036 -> T-047 -> T-048 -> T-057 -> T-058 -> T-059 (13 steps)
@@ -32,7 +32,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: none
   - Blocks: T-020, T-022, T-058
 
-- [ ] **T-010** (complexity: 2) - Append whatsapp_assistant and whatsapp_assistant_step to AiFeatureSchema
+- [x] **T-010** (complexity: 2) - Append whatsapp_assistant and whatsapp_assistant_step to AiFeatureSchema
   - Spec §6.2 / §6.7: steps are metered under `whatsapp_assistant_step`, interactions under `whatsapp_as...
   - Blocked by: none
   - Blocks: T-037, T-038, T-044, T-050
@@ -124,7 +124,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-009
   - Blocks: T-021
 
-- [ ] **T-021** (complexity: 3) - Implement the outbound sender (record, split, pace)
+- [x] **T-021** (complexity: 3) - Implement the outbound sender (record, split, pace)
   - Spec §6.7 (record each outbound message), §6.8 (pair limit, split), AC-12.  Files: - apps/api/src/wh...
   - Blocked by: T-020, T-015, T-019
   - Blocks: T-024, T-036, T-046
@@ -174,7 +174,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-013, T-010
   - Blocks: T-047
 
-- [ ] **T-039** (complexity: 2) - Add the whatsapp_assistant_access and max_whatsapp_interactions_per_month catalog keys
+- [x] **T-039** (complexity: 2) - Add the whatsapp_assistant_access and max_whatsapp_interactions_per_month catalog keys
   - Spec §7 catalog, §6.7, AC-16. Keys live in code (packages/schemas/src/catalog/), values are DB rows....
   - Blocked by: none
   - Blocks: T-040, T-043, T-044
@@ -226,7 +226,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-009, T-017
   - Blocks: T-023
 
-- [ ] **T-023** (complexity: 3) - Ingest inbound messages and status callbacks idempotently
+- [x] **T-023** (complexity: 3) - Ingest inbound messages and status callbacks idempotently
   - Spec §6.3 steps 2-3, status callbacks; AC-1, AC-3, AC-12.  Files: - apps/api/src/routes/webhooks/wha...
   - Blocked by: T-022, T-018, T-015
   - Blocks: T-025
@@ -246,7 +246,7 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: T-024
   - Blocks: T-057
 
-- [ ] **T-027** (complexity: 2) - Add the whatsapp-message-retention cron (30 days)
+- [x] **T-027** (complexity: 2) - Add the whatsapp-message-retention cron (30 days)
   - Spec §6.3 ('Rows retained for 30 days … a retention job prunes'), R-8 (keep ≥ 7 days). Precedent: ap...
   - Blocked by: T-015, T-016
   - Blocks: none
