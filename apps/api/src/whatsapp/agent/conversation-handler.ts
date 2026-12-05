@@ -23,9 +23,11 @@
  * - The agent failing, hitting a cost ceiling, ending with no text or being
  *   blocked by the injection guard is ANSWERED with a friendly text and is not
  *   an interaction: nothing is counted or stored.
- * - A reply that cannot be delivered throws (retryable) before anything is
- *   counted or stored, so a retry never double counts. A final failure (the
- *   24 h window closed) finishes the row uncounted.
+ * - Once the agent ran, nothing is thrown: its steps are metered and a write
+ *   tool may already have stored a pending action and sent its confirmation
+ *   buttons, so a recovery pass would repeat them. A final reply that cannot
+ *   be delivered (any reason) is logged and finishes the row uncounted and
+ *   unstored. Only reads BEFORE the agent (gate, actor, history) throw.
  * - After the answer left, storing the history or counting failing is logged
  *   and never thrown: a retry would send the answer twice.
  * - Button results and notices never throw on a send failure: the button
@@ -60,7 +62,6 @@ import type {
     InboundProcessorDeps,
     InboundRow
 } from '../processing/inbound-processor';
-import { FINAL_SEND_FAILURES } from '../processing/send-failures';
 import { buildWhatsAppToolContext } from './channel-context';
 import type { ButtonReplyResult } from './confirmation-resolver';
 import type { appendTurn, getOrCreateConversation, loadRecentMessages } from './history-store';
@@ -308,6 +309,41 @@ async function recordInteraction(input: {
     }
 }
 
+/**
+ * Sends the model's answer. Never throws.
+ *
+ * @returns Whether the answer left. When it did not, the row is finished
+ *   anyway (uncounted, unstored): the failure is logged for the operator.
+ */
+async function sendFinalReply(input: {
+    readonly turn: Turn;
+    readonly text: string;
+}): Promise<boolean> {
+    const { turn, text } = input;
+    try {
+        const sent = await turn.deps.send({
+            userId: turn.userId,
+            toE164: turn.toE164,
+            inboundId: turn.inbound.id,
+            kind: 'reply',
+            text
+        });
+        if (sent.ok) return true;
+        apiLogger.warn({
+            message: 'WhatsApp answer could not be delivered; row finished uncounted',
+            inboundId: turn.inbound.id,
+            code: sent.code
+        });
+    } catch (error) {
+        apiLogger.error({
+            message: 'WhatsApp answer could not be sent; row finished uncounted',
+            inboundId: turn.inbound.id,
+            error: errorText(error)
+        });
+    }
+    return false;
+}
+
 /** A text message: gate, agent, answer, history, count (spec 6.5 steps 3-6). */
 async function handleText(turn: Turn): Promise<void> {
     const { deps, inbound, userId } = turn;
@@ -354,25 +390,10 @@ async function handleText(turn: Turn): Promise<void> {
         return fail();
     }
 
-    const sent = await deps.send({
-        userId,
-        toE164: turn.toE164,
-        inboundId: inbound.id,
-        kind: 'reply',
-        text: result.text
-    });
-    if (!sent.ok) {
-        if (FINAL_SEND_FAILURES.has(sent.code)) {
-            apiLogger.warn({
-                message: 'WhatsApp answer could not be delivered; row finished uncounted',
-                inboundId: inbound.id,
-                code: sent.code
-            });
-            return;
-        }
-        // Nothing is counted or stored yet, so the retry cannot double count.
-        throw new Error(`reply failed: ${sent.code}`);
-    }
+    // The agent already ran (its steps are metered and a write tool may have
+    // stored a pending action and sent its buttons). Never throw from here on:
+    // a recovery pass would run the agent, and its write tools, a second time.
+    if (!(await sendFinalReply({ turn, text: result.text }))) return;
 
     try {
         await deps.history.appendTurn({
@@ -404,9 +425,8 @@ async function handleText(turn: Turn): Promise<void> {
  * Handles one inbound message of a linked sender.
  *
  * @param input - See {@link HandleLinkedMessageInput}
- * @throws When an infrastructure read fails before anything was sent, or when
- *   the answer could not be delivered for a retryable reason (nothing was
- *   counted or stored). The processor leaves the row for the recovery cron.
+ * @throws When an infrastructure read fails before the agent started. The
+ *   processor leaves the row for the recovery cron. Never after the agent ran.
  */
 export async function handleLinkedMessage(input: HandleLinkedMessageInput): Promise<void> {
     const { link, inbound, deps } = input;

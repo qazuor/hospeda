@@ -10,8 +10,16 @@
 
 import type { OutboundSenderErrorCode } from '../channel/outbound-sender';
 
-/** Reply failures that a retry cannot fix: the row is finished anyway. */
+/**
+ * Reply failures that a retry cannot fix: the row is finished anyway.
+ *
+ * `not_configured` (no token) and `invalid_request` (a payload the API
+ * rejects) fail identically on every attempt, so retrying them only loops the
+ * agent up to the attempt cap.
+ */
 export const FINAL_SEND_FAILURES: ReadonlySet<OutboundSenderErrorCode> = new Set([
     'window_closed',
-    'invalid_recipient'
+    'invalid_recipient',
+    'not_configured',
+    'invalid_request'
 ]);

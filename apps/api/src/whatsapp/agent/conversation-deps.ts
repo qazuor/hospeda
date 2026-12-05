@@ -33,9 +33,14 @@ import {
 import { appendTurn, getOrCreateConversation, loadRecentMessages } from './history-store';
 import { buildAgentTools } from './tool-adapter';
 
-/** Kinds that mean "this inbound message got its answer". */
+/**
+ * Kinds that mean "this inbound message got its answer". `confirmation` is the
+ * answer of a write tool (preview and buttons): a turn that left one already
+ * ran the agent and must not be run again by a recovery pass.
+ */
 const ANSWER_KINDS: ReadonlySet<OutboundKind> = new Set([
     'reply',
+    'confirmation',
     'expired_action',
     'not_in_plan',
     'quota_cut_off'

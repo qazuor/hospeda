@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { handleLinkedMessage } from '../../../src/whatsapp/agent/conversation-handler';
 import { WHATSAPP_COPY } from '../../../src/whatsapp/copy';
+import { FINAL_SEND_FAILURES } from '../../../src/whatsapp/processing/send-failures';
 import {
     ceilingError,
     inbound,
@@ -12,7 +13,9 @@ import {
 /**
  * HOS-2185 T-047: what happens when the agent cannot answer, when the reply
  * cannot be sent, and on a retry. Processor contract: a thrown error leaves
- * the row for the recovery cron, a normal return marks it done.
+ * the row for the recovery cron, a normal return marks it done. Once the agent
+ * ran nothing is thrown, because a recovery pass would run it (and its write
+ * tools) again.
  */
 
 const expectFriendlyFailureOnly = (h: ReturnType<typeof makeHarness>) => {
@@ -109,33 +112,66 @@ describe('handleLinkedMessage: agent failures', () => {
 });
 
 describe('handleLinkedMessage: delivery and retry', () => {
-    it('should throw for a retryable send failure, leaving nothing counted or stored', async () => {
+    it('should finish the row, uncounted and unstored, when the final reply fails for a retryable reason', async () => {
         // Arrange
         const h = makeHarness({ sendResults: [{ ok: false, code: 'rate_limited' }] });
 
         // Act
         const run = handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
 
-        // Assert
-        await expect(run).rejects.toThrow('reply failed');
-        expect(h.usage.filter((row) => row.feature === 'whatsapp_assistant')).toEqual([]);
+        // Assert: a throw would leave the row for a recovery that reruns the agent
+        await expect(run).resolves.toBeUndefined();
+        expect(h.runAgent).toHaveBeenCalledTimes(1);
+        expect(interactionRows(h.usage)).toEqual([]);
         expect(h.appended).toEqual([]);
     });
 
-    it('should count exactly one interaction across a failed attempt and its retry', async () => {
+    it('should finish the row when sending the final reply throws', async () => {
         // Arrange
-        const h = makeHarness({ sendResults: [{ ok: false, code: 'rate_limited' }, { ok: true }] });
-        const row = inbound();
+        const h = makeHarness();
+        h.send.mockRejectedValueOnce(new Error('socket hang up'));
 
         // Act
-        await expect(
-            handleLinkedMessage({ link: LINK, inbound: row, deps: h.deps })
-        ).rejects.toThrow();
+        const run = handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        await expect(run).resolves.toBeUndefined();
+        expect(h.runAgent).toHaveBeenCalledTimes(1);
+        expect(interactionRows(h.usage)).toEqual([]);
+    });
+
+    it('should not run the agent again in a recovery pass once the turn left a confirmation', async () => {
+        // Arrange: the first pass ran the agent, a write tool sent its confirmation
+        // buttons, and then the final reply failed. The recovery pass finds an
+        // answer (the confirmation) already delivered for this inbound row.
+        const h = makeHarness({ sendResults: [{ ok: false, code: 'rate_limited' }] });
+        const row = inbound();
+        await handleLinkedMessage({ link: LINK, inbound: row, deps: h.deps });
+        vi.mocked(h.deps.wasAnswered).mockResolvedValue(true);
+
+        // Act
         await handleLinkedMessage({ link: LINK, inbound: row, deps: h.deps });
 
         // Assert
-        expect(interactionRows(h.usage)).toHaveLength(1);
-        expect(h.appended).toHaveLength(1);
+        expect(h.runAgent).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        'not_configured',
+        'invalid_request',
+        'invalid_recipient',
+        'window_closed'
+    ] as const)('should finish without a retry when the reply fails with %s', async (code) => {
+        // Arrange
+        const h = makeHarness({ sendResults: [{ ok: false, code }] });
+
+        // Act
+        const run = handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        await expect(run).resolves.toBeUndefined();
+        expect(FINAL_SEND_FAILURES.has(code)).toBe(true);
+        expect(interactionRows(h.usage)).toHaveLength(0);
     });
 
     it('should do nothing when the message was already answered (retry after a crash)', async () => {

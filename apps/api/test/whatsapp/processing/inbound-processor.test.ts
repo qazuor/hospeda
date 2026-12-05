@@ -184,6 +184,21 @@ describe('processInbound', () => {
         expect(deps.inbound.markDone).toHaveBeenCalled();
     });
 
+    it.each([
+        'not_configured',
+        'invalid_request'
+    ] as const)('marks done when the non_text reply fails with %s, which a retry cannot fix', async (code) => {
+        const { deps } = setup({
+            claimed: row({ type: 'other', body: null }),
+            sendResult: { ok: false, code }
+        });
+
+        const result = await processInbound({ inboundId: 'in-1', deps });
+
+        expect(result.outcome).toBe('done');
+        expect(deps.inbound.markDone).toHaveBeenCalled();
+    });
+
     it('leaves the row for retry when the non_text reply fails transiently', async () => {
         const { deps } = setup({
             claimed: row({ type: 'other', body: null }),
