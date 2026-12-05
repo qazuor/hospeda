@@ -420,6 +420,7 @@ function SignedInHeader({
             >
                 <UserIcon
                     size={22}
+                    duotoneColor="currentColor"
                     aria-hidden="true"
                 />
                 {t('nav.mainMenu.goToAccount', 'Go to my account')}

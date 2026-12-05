@@ -449,6 +449,18 @@ describe('MainMenu', () => {
     });
 
     describe('visual review (HOS-2756)', () => {
+        it('paints the «Ir a mi cuenta» icon in the button text colour, not the duotone brand blue', async () => {
+            mocks.getPending.mockResolvedValue(pendingResponse({ total: 0 }));
+            renderMenu({ user: ANA });
+            const dialog = within(openMenu());
+
+            const account = dialog.getByRole('link', { name: /Ir a mi cuenta/ });
+            const icon = account.querySelector('svg');
+
+            expect(icon).not.toBeNull();
+            expect(icon).toHaveAttribute('fill', 'currentColor');
+        });
+
         it('ends the scroll area with a sentinel and a fade that starts hidden', () => {
             renderMenu();
             const dialog = openMenu();
