@@ -182,7 +182,10 @@ function pairOf(
  *     predecessor's `succeeded_by_id`: from = this row, to = the successor. Not at
  *     the successor's INSERT: an open succession can still be cut (S31 abandons or
  *     cancels the successor and the predecessor lives on), which is not a plan
- *     change. `effectiveAt` is the capture instant of that close;
+ *     change. `effectiveAt` is the predecessor's `succeeded_at`, the close instant
+ *     S18 writes in the same UPDATE (D-14), so the backfill rebuilds the same natural
+ *     key from the row. A close fact without it is refused
+ *     (`SUCCESSION_WITHOUT_CLOSE_INSTANT`), never dated with the capture instant;
  *   - a queued change applied by S38 (`plan_version_id` / `billing_option_id` moved
  *     on the same row; downgrades, price-increase and retirement migrations) → from =
  *     to = this row, `effectiveAt` = the change's recorded `effective_at`.
@@ -262,6 +265,13 @@ export const translateSubscriptionFact: IntegrationTranslator<IntegrationReadPor
     const successorBefore = factString({ row: fact.old, column: 'succeeded_by_id' });
     const successorId = factString({ row: fact.new, column: 'succeeded_by_id' });
     if (successorBefore === null && successorId !== null && currentPair) {
+        const succeededAt = factDate({ row: fact.new, column: 'succeeded_at' });
+        if (!succeededAt) {
+            throw new IntegrationFactUndecidedError({
+                code: 'SUCCESSION_WITHOUT_CLOSE_INSTANT',
+                detail: `subscription ${subscriptionId}`
+            });
+        }
         const successorPair = await read.readAnchorAt({
             subscriptionId: successorId,
             at: fact.capturedAt
@@ -282,7 +292,7 @@ export const translateSubscriptionFact: IntegrationTranslator<IntegrationReadPor
                 toSubscriptionId: successorId,
                 from: currentPair,
                 to: successorPair,
-                effectiveAt: fact.capturedAt
+                effectiveAt: succeededAt
             })
         );
     }

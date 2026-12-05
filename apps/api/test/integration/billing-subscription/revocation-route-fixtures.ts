@@ -198,7 +198,8 @@ export async function seedPrincipal(input: {
             paymentMethod: input.paymentMethod ?? 'CARD',
             status: input.status ?? 'ACTIVE',
             class: 'PRINCIPAL',
-            succeededById: input.succeededById ?? null
+            succeededById: input.succeededById ?? null,
+            succeededAt: input.succeededById ? new Date() : null
         })
         .returning({ id: subscriptions.id });
     if (!row) throw new Error('Expected subscription');

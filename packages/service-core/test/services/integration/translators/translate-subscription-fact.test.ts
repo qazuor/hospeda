@@ -43,6 +43,8 @@ import {
 } from './translator-test-kit';
 
 const ROOT_ID = '9fd6e7f8-091a-4b2c-8d4e-f8091a2b3c4d';
+/** The close instant S18 stored on the predecessor; deliberately not the capture instant (D-14). */
+const SUCCEEDED_AT = new Date('2026-11-30T08:15:42.123Z');
 
 /** A subscription fact side: keys + watched columns, as the trigger copies them. */
 const ROW = {
@@ -57,7 +59,8 @@ const ROW = {
     status: 'ACTIVE',
     plan_version_id: PLAN_VERSION_ID,
     billing_option_id: OPTION_ID,
-    succeeded_by_id: null
+    succeeded_by_id: null,
+    succeeded_at: null
 };
 
 const WORLD: FakeBillingWorld = {
@@ -370,7 +373,11 @@ describe('translateSubscriptionFact — subscription.plan_changed', () => {
             rowId: SUBSCRIPTION_ID,
             op: 'UPDATE',
             old,
-            next: { ...old, succeeded_by_id: SUCCESSOR_ID },
+            next: {
+                ...old,
+                succeeded_by_id: SUCCESSOR_ID,
+                succeeded_at: '2026-11-30T08:15:42.123+00:00'
+            },
             world
         });
 
@@ -378,9 +385,9 @@ describe('translateSubscriptionFact — subscription.plan_changed', () => {
         expect(drafts).toHaveLength(1);
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'subscription.plan_changed',
-            occurredAt: CAPTURED_AT,
+            occurredAt: SUCCEEDED_AT,
             subject: SUBJECT,
-            naturalKey: `subscription.plan_changed:${SUCCESSOR_ID}:${PRO_PLAN_VERSION_ID}:${CAPTURED_AT.toISOString()}`,
+            naturalKey: `subscription.plan_changed:${SUCCESSOR_ID}:${PRO_PLAN_VERSION_ID}:${SUCCEEDED_AT.toISOString()}`,
             data: {
                 chainId: ROOT_ID,
                 direction: 'upgrade',
@@ -388,11 +395,38 @@ describe('translateSubscriptionFact — subscription.plan_changed', () => {
                 toSubscriptionId: SUCCESSOR_ID,
                 from: MONTHLY_REF,
                 to: PRO_MONTHLY_REF,
-                effectiveAt: CAPTURED_AT.toISOString()
+                effectiveAt: SUCCEEDED_AT.toISOString()
             }
         });
         // The successor's plan as it stood at the close (a later S38 does not leak in).
         expect(calls).toContain(`readAnchorAt:${SUCCESSOR_ID}@${CAPTURED_AT.toISOString()}`);
+    });
+
+    it('a succession close without succeeded_at fails the fact instead of dating it with the capture instant', async () => {
+        // Arrange: a close fact whose row lacks the close instant (D-14 makes it impossible
+        // in the database; the translator still refuses rather than guess).
+        const old = { ...ROW, status: 'CANCELLED' };
+        const world: FakeBillingWorld = {
+            ...WORLD,
+            subscriptions: {
+                [SUBSCRIPTION_ID]: PRINCIPAL,
+                [SUCCESSOR_ID]: { ...PRINCIPAL, id: SUCCESSOR_ID }
+            }
+        };
+
+        // Act
+        const attempt = translate({
+            tableName: 'subscription',
+            rowId: SUBSCRIPTION_ID,
+            op: 'UPDATE',
+            old,
+            next: { ...old, succeeded_by_id: SUCCESSOR_ID, succeeded_at: null },
+            world
+        });
+
+        // Assert
+        await expect(attempt).rejects.toBeInstanceOf(IntegrationFactUndecidedError);
+        await expect(attempt).rejects.toMatchObject({ code: 'SUCCESSION_WITHOUT_CLOSE_INSTANT' });
     });
 
     it('the successor INSERT alone emits no plan_changed (a succession can still be cut)', async () => {
@@ -572,7 +606,11 @@ describe('translateSubscriptionFact — subscription.plan_changed direction (cyc
             rowId: SUBSCRIPTION_ID,
             op: 'UPDATE',
             old,
-            next: { ...old, succeeded_by_id: SUCCESSOR_ID },
+            next: {
+                ...old,
+                succeeded_by_id: SUCCESSOR_ID,
+                succeeded_at: '2026-11-30T08:15:42.123+00:00'
+            },
             world: successionWorld
         });
 
@@ -580,9 +618,9 @@ describe('translateSubscriptionFact — subscription.plan_changed direction (cyc
         expect(drafts).toHaveLength(1);
         expect(expectContractValid(drafts[0])).toEqual({
             type: 'subscription.plan_changed',
-            occurredAt: CAPTURED_AT,
+            occurredAt: SUCCEEDED_AT,
             subject: SUBJECT,
-            naturalKey: `subscription.plan_changed:${SUCCESSOR_ID}:${PLAN_VERSION_ID}:${CAPTURED_AT.toISOString()}`,
+            naturalKey: `subscription.plan_changed:${SUCCESSOR_ID}:${PLAN_VERSION_ID}:${SUCCEEDED_AT.toISOString()}`,
             data: {
                 chainId: ROOT_ID,
                 direction: 'cycle_change',
@@ -590,7 +628,7 @@ describe('translateSubscriptionFact — subscription.plan_changed direction (cyc
                 toSubscriptionId: SUCCESSOR_ID,
                 from: ANNUAL_REF,
                 to: MONTHLY_REF,
-                effectiveAt: CAPTURED_AT.toISOString()
+                effectiveAt: SUCCEEDED_AT.toISOString()
             }
         });
     });

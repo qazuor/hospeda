@@ -46,16 +46,16 @@ async function closedSuccession(f: RevocationFixture, hops: 1 | 2) {
     if (mother) {
         await db
             .update(subscriptions)
-            .set({ succeededById: mother.id })
+            .set({ succeededById: mother.id, succeededAt: new Date() })
             .where(eq(subscriptions.id, f.subscriptionId));
         await db
             .update(subscriptions)
-            .set({ succeededById: successor.id })
+            .set({ succeededById: successor.id, succeededAt: new Date() })
             .where(eq(subscriptions.id, mother.id));
     } else
         await db
             .update(subscriptions)
-            .set({ succeededById: successor.id })
+            .set({ succeededById: successor.id, succeededAt: new Date() })
             .where(eq(subscriptions.id, f.subscriptionId));
     return successor;
 }

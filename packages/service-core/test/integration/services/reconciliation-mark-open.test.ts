@@ -369,10 +369,10 @@ describe('TEST:B3:14 S14 reconciliation marks', () => {
             authorizationWindowDeadlineVersion: 1,
             authorizationWindowEndsAt: new Date('2027-01-01T00:00:00Z')
         });
-        await getServiceTestPool().query('UPDATE subscription SET succeeded_by_id=$2 WHERE id=$1', [
-            subscriptionId,
-            successor.subscription.id
-        ]);
+        await getServiceTestPool().query(
+            'UPDATE subscription SET succeeded_by_id=$2, succeeded_at=now() WHERE id=$1',
+            [subscriptionId, successor.subscription.id]
+        );
         await getServiceTestPool().query('UPDATE subscription SET succeeds_id=$2 WHERE id=$1', [
             successor.subscription.id,
             subscriptionId

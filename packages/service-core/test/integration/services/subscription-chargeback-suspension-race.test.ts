@@ -38,7 +38,7 @@ afterEach(async () => {
         await db.delete(providerLinks).where(eq(providerLinks.subscriptionId, successor.id));
         await db
             .update(subscriptions)
-            .set({ succeededById: null })
+            .set({ succeededById: null, succeededAt: null })
             .where(eq(subscriptions.id, successor.predecessorId));
         await db.delete(idempotencyKeys).where(eq(idempotencyKeys.subjectId, successor.id));
         await db.delete(subscriptions).where(eq(subscriptions.id, successor.id));

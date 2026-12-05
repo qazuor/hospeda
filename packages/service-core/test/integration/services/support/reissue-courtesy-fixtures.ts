@@ -112,7 +112,7 @@ export async function retireReissueCourtesyCase(input: {
     await db.delete(providerLinks).where(eq(providerLinks.subscriptionId, input.ids.successor.id));
     await db
         .update(subscriptions)
-        .set({ succeededById: null })
+        .set({ succeededById: null, succeededAt: null })
         .where(eq(subscriptions.id, input.ids.predecessor.id));
     await db.delete(subscriptions).where(eq(subscriptions.id, subIds[0]!));
     await db.delete(subscriptions).where(eq(subscriptions.id, subIds[1]!));

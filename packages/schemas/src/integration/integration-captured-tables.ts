@@ -44,7 +44,9 @@ export interface IntegrationCapturedTable {
  * - `subscription` copies `cancellation_reason` and `service_ends_at` as keys:
  *   `subscription.status_changed` carries both, and they are written in the same
  *   UPDATE as the status, so the fact holds their value at that change instead of
- *   a later one read live (spec 7.4, R-6).
+ *   a later one read live (spec 7.4, R-6). It also copies `succeeded_at` as a key:
+ *   S18 writes it with `succeeded_by_id`, and it is the succession `plan_changed`
+ *   `effectiveAt` (D-14), reproducible from the row by the backfill.
  * - `reconciliation_mark` watches `chargeback_outcome` (D-6, migration 0264) and
  *   copies `lifted_at` as a key: the lift writes both in one UPDATE, and
  *   `payment.chargeback_reversed.reversedAt` is that `lifted_at`.
@@ -127,7 +129,8 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'payment_method',
             'succeeds_id',
             'cancellation_reason',
-            'service_ends_at'
+            'service_ends_at',
+            'succeeded_at'
         ],
         watched: ['status', 'plan_version_id', 'billing_option_id', 'succeeded_by_id']
     },

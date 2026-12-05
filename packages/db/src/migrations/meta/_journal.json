@@ -1856,6 +1856,13 @@
       "when": 1796463279307,
       "tag": "0264_hos2780_chargeback_outcome",
       "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1796496375408,
+      "tag": "0265_hos2780_subscription_succeeded_at",
+      "breakpoints": true
     }
   ]
 }

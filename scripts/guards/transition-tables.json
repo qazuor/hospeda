@@ -767,6 +767,7 @@
             "writes": [
                 "domain_event.changes",
                 "subscription.succeeded_by_id",
+                "subscription.succeeded_at",
                 "subscription_grant.motivo_cierre",
                 "subscription_grant.saldo_meses"
             ]
