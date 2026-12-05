@@ -56,6 +56,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-5 | 2026-12-04 | New machine route tier `/api/v1/integrations/*`, documented as a fourth tier in `apps/api/docs/route-architecture.md` next to `/api/v1/ai/social/*` (OQ-1, section 7.9). |
 | D-6 | 2026-12-04 | Chargebacks: `payment.refunded` (`kind: 'chargeback'`) when a `CONTRACARGO` mark opens, and a new event `payment.chargeback_reversed` when it is lifted as reversed in Hospeda's favour. Lifting a `CONTRACARGO` mark requires an explicit outcome (`UPHELD` / `REVERSED`), because a bare lift does not say whether the chargeback stood. Inferring reversal from the lift alone was rejected (OQ-4, section 7.13). |
 | D-7 | 2026-12-05 | `payment.released` keeps reason `reimputed` in the schema, documented as unused in v1: manual reimputation never releases a credited period today (section 6.3). The contract does not change. |
+| D-8 | 2026-12-05 | No coupling with HOS-2686. `integration_client` with `scopes` is the auth HOS-2686 can reuse (e.g. a future `email-templates:read` scope) if it picks "Hospeda as source"; no template scope is added now (YAGNI). |
 
 ## 3. Problem
 
@@ -754,8 +755,7 @@ Each has a recommendation, and the spec is written assuming it.
 - **OQ-3** Decided: D-2.
 - **OQ-4** Decided: D-6.
 - **OQ-5** Decided: D-7.
-- **OQ-6 HOS-2686.** Recommended: no coupling now. `integration_client` with
-  scopes is the auth HOS-2686 can reuse if it picks "Hospeda as source".
+- **OQ-6** Decided: D-8.
 - **OQ-7 Pool timeouts.** Recommended: open a separate issue to evaluate
   `idle_in_transaction_session_timeout` on the API pool; not in this spec.
 - **OQ-8** Decided: D-4.
