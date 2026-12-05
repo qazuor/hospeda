@@ -8,13 +8,24 @@
  *   the snapshot xmin that A holds back), and after A commits both get a seq larger
  *   than every event served before, A first.
  * - Translated facts are deleted; quarantined drafts are stored; natural keys dedupe.
+ * - A fact of a table without a translator survives a run and is translated once a
+ *   translator for its table is registered.
+ * - A throwing translator marks only its fact failed; a failed fact is not re-read
+ *   until `requeueFailedFacts` clears it.
  *
  * Other workers share this database and may commit captured rows or hold
  * transactions open, so: the fake translator only translates this file's rows, and
  * "eventually translated" is polled with a deadline instead of asserted once.
  */
 import { randomUUID } from 'node:crypto';
-import { type DrizzleClient, eq, integrationEvents, integrationFacts, sql } from '@repo/db';
+import {
+    type DrizzleClient,
+    eq,
+    integrationEvents,
+    integrationFactModel,
+    integrationFacts,
+    sql
+} from '@repo/db';
 import type { PoolClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -29,10 +40,15 @@ const POLL_INTERVAL_MS = 250;
 
 /** Rows created by this file; the fake translator ignores everything else. */
 const ownedUserIds = new Set<string>();
+/** Owned users whose translation throws, and how often each was attempted. */
+const throwingUserIds = new Set<string>();
+const attempts = new Map<string, number>();
 
 /** Translates an owned `users` INSERT into `user.created`; anything else into nothing. */
 const usersTranslator: IntegrationTranslator<null> = async ({ fact }) => {
     if (fact.op !== 'INSERT' || !ownedUserIds.has(fact.rowId)) return [];
+    attempts.set(fact.rowId, (attempts.get(fact.rowId) ?? 0) + 1);
+    if (throwingUserIds.has(fact.rowId)) throw new Error(`translator bug on ${fact.rowId}`);
     const email = String(fact.new.email ?? '');
     const draft: IntegrationEventDraft = {
         type: 'user.created',
@@ -56,7 +72,8 @@ const usersTranslator: IntegrationTranslator<null> = async ({ fact }) => {
         : [draft];
 };
 
-const REGISTRY = { users: usersTranslator } as const;
+const REGISTRY = { users: usersTranslator };
+const buildRead = () => null;
 
 beforeAll(async () => {
     getServiceTestDb();
@@ -90,7 +107,7 @@ async function insertUser(client: PoolClient, emailPrefix = 'relay'): Promise<st
 
 /** Runs one translate step on its own transaction. */
 async function translateOnce() {
-    return translateIntegrationFacts({ registry: REGISTRY, read: null });
+    return translateIntegrationFacts({ registry: REGISTRY, buildRead });
 }
 
 async function eventOf(userId: string) {
@@ -101,6 +118,18 @@ async function eventOf(userId: string) {
         })
         .from(integrationEvents)
         .where(eq(integrationEvents.naturalKey, `user.created:${userId}`));
+    return row ?? null;
+}
+
+async function factOf(userId: string) {
+    const [row] = await getServiceTestDb()
+        .select({
+            id: integrationFacts.id,
+            failedAt: integrationFacts.failedAt,
+            failureReason: integrationFacts.failureReason
+        })
+        .from(integrationFacts)
+        .where(eq(integrationFacts.rowId, userId));
     return row ?? null;
 }
 
@@ -220,5 +249,64 @@ describe('translate step writes', () => {
         );
         expect(rows[0]?.n).toBe(1);
         expect(await factCount(getServiceTestDb(), id)).toBe(0);
+    });
+});
+
+describe('facts of a table without a translator', () => {
+    it('survive a run and are translated once their table is registered', async () => {
+        // Arrange: a committed, readable fact.
+        const id = await withClient((client) => insertUser(client));
+
+        // Act 1: the empty PR 1 registry.
+        const empty = await translateIntegrationFacts({ registry: {}, buildRead });
+
+        // Assert 1: nothing read, the fact is still there.
+        expect(empty.facts).toBe(0);
+        expect(await factCount(getServiceTestDb(), id)).toBe(1);
+
+        // Act 2: the users translator is registered.
+        await translateUntilEvents([id]);
+
+        // Assert 2
+        expect(await eventOf(id)).not.toBeNull();
+        expect(await factCount(getServiceTestDb(), id)).toBe(0);
+    });
+});
+
+describe('a throwing translator', () => {
+    it('fails only its fact, which is not re-read until requeued', async () => {
+        // Arrange
+        const bad = await withClient((client) => insertUser(client));
+        const good = await withClient((client) => insertUser(client));
+        throwingUserIds.add(bad);
+
+        // Act 1: translate until the good one lands (the bad one fails on the way).
+        await translateUntilEvents([good]);
+
+        // Assert 1: the bad fact is kept, marked failed, with a value-free reason.
+        const failed = await factOf(bad);
+        expect(failed?.failedAt).not.toBeNull();
+        expect(failed?.failureReason).toBe('Error');
+        expect(await eventOf(bad)).toBeNull();
+        const attemptsBefore = attempts.get(bad);
+
+        // Act 2: more runs do not read it again.
+        await translateOnce();
+        await translateOnce();
+
+        // Assert 2
+        expect(attempts.get(bad)).toBe(attemptsBefore);
+
+        // Act 3: requeue, with the translator fixed.
+        throwingUserIds.delete(bad);
+        const requeued = await integrationFactModel.requeueFailedFacts({
+            ids: [failed?.id ?? -1]
+        });
+        await translateUntilEvents([bad]);
+
+        // Assert 3
+        expect(requeued.requeued).toBe(1);
+        expect(await eventOf(bad)).not.toBeNull();
+        expect(await factCount(getServiceTestDb(), bad)).toBe(0);
     });
 });

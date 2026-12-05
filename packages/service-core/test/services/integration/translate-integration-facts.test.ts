@@ -5,13 +5,12 @@
  * `test/integration/services/integration-relay-translate.test.ts`.
  */
 import type { DrizzleClient } from '@repo/db';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     createIntegrationTranslatorRegistry,
     type IntegrationEventDraft,
     IntegrationEventDraftError,
     type IntegrationFact,
-    IntegrationTranslationError,
     type IntegrationTranslator,
     insertIntegrationEvents,
     translateIntegrationFacts
@@ -20,17 +19,25 @@ import {
 const USER_ID = '6f1c2b9e-1111-4222-8333-444455556666';
 const NOW = new Date('2026-12-05T10:00:00.000Z');
 
-type InsertedRow = { readonly naturalKey: string; readonly quarantinedAt: Date | null };
+type InsertedRow = {
+    readonly naturalKey: string;
+    readonly quarantinedAt: Date | null;
+    readonly quarantineReason: string | null;
+};
 
-/** A transaction double that records the order of the relay's statements. */
+/**
+ * A transaction double that records the order of the relay's statements. A nested
+ * `transaction` (a savepoint) runs on the same double and rethrows, as drizzle does.
+ */
 function fakeTx(input: {
     readonly facts?: readonly IntegrationFact[];
     readonly existingKeys?: readonly string[];
 }) {
     const calls: string[] = [];
     const inserted: InsertedRow[] = [];
+    const updates: Array<Record<string, unknown>> = [];
     const existing = new Set(input.existingKeys ?? []);
-    const tx = {
+    const tx: Record<string, unknown> = {
         execute: async () => {
             calls.push('lock');
             return { rows: [] };
@@ -62,13 +69,25 @@ function fakeTx(input: {
                 };
             }
         }),
+        update: () => ({
+            set: (values: Record<string, unknown>) => ({
+                where: async () => {
+                    calls.push('mark-failed');
+                    updates.push(values);
+                }
+            })
+        }),
         delete: () => ({
             where: async () => {
                 calls.push('delete');
             }
         })
     };
-    return { tx: tx as unknown as DrizzleClient, calls, inserted };
+    tx.transaction = async (fn: (savepoint: unknown) => Promise<unknown>) => {
+        calls.push('savepoint');
+        return fn(tx);
+    };
+    return { tx: tx as unknown as DrizzleClient, calls, inserted, updates };
 }
 
 function fact(overrides: Partial<IntegrationFact> = {}): IntegrationFact {
@@ -95,8 +114,10 @@ function accountClosed(naturalKey: string, userId = USER_ID): IntegrationEventDr
     };
 }
 
+const noRead = () => null;
+
 describe('translateIntegrationFacts', () => {
-    it('locks, reads, inserts and deletes in that order, passing later facts of the batch', async () => {
+    it('locks, reads, translates each fact in a savepoint, inserts and deletes, in that order', async () => {
         // Arrange
         const facts = [
             fact({ id: 1 }),
@@ -113,13 +134,22 @@ describe('translateIntegrationFacts', () => {
         // Act
         const result = await translateIntegrationFacts({
             registry: { users: translator },
-            read: null,
+            buildRead: noRead,
             tx,
             now: NOW
         });
 
         // Assert
-        expect(calls).toEqual(['lock', 'select:1000', 'lock', 'insert:3', 'delete']);
+        expect(calls).toEqual([
+            'lock',
+            'select:1000',
+            'savepoint',
+            'savepoint',
+            'savepoint',
+            'lock',
+            'insert:3',
+            'delete'
+        ]);
         expect(seen).toEqual([
             { id: 1, later: [2, 3] },
             { id: 2, later: [3] },
@@ -127,36 +157,34 @@ describe('translateIntegrationFacts', () => {
         ]);
         expect(result).toMatchObject({
             facts: 3,
-            untranslated: 0,
+            translated: 3,
             drafts: 3,
             inserted: 3,
-            skipped: 0
+            skipped: 0,
+            failed: [],
+            registeredTables: ['users']
         });
     });
 
-    it('consumes facts of a table without a translator and writes no event (the empty PR 1 registry)', async () => {
+    it('reads nothing with the empty PR 1 registry, so every captured fact waits in place', async () => {
         // Arrange
-        const { registry, read } = createIntegrationTranslatorRegistry();
-        const { tx, calls, inserted } = fakeTx({
-            facts: [fact(), fact({ id: 2, tableName: 'subscription' })]
-        });
+        const { registry, buildRead } = createIntegrationTranslatorRegistry();
+        const { tx, calls } = fakeTx({ facts: [fact()] });
 
         // Act
-        const result = await translateIntegrationFacts({ registry, read, tx, now: NOW });
+        const result = await translateIntegrationFacts({ registry, buildRead, tx, now: NOW });
 
         // Assert
         expect(registry).toEqual({});
-        expect(result).toMatchObject({ facts: 2, untranslated: 2, drafts: 0, inserted: 0 });
-        expect(inserted).toEqual([]);
-        expect(calls).toContain('delete');
-        expect(calls).not.toContain('insert:0');
+        expect(calls).toEqual([]);
+        expect(result).toMatchObject({ facts: 0, translated: 0, registeredTables: [] });
     });
 
-    it('does nothing past the read when no committed fact is visible', async () => {
+    it('does nothing past the read when no readable fact is visible', async () => {
         const { tx, calls } = fakeTx({ facts: [] });
         const result = await translateIntegrationFacts({
-            registry: {},
-            read: null,
+            registry: { users: async () => [] },
+            buildRead: noRead,
             tx,
             batchSize: 5
         });
@@ -164,26 +192,103 @@ describe('translateIntegrationFacts', () => {
         expect(result.facts).toBe(0);
     });
 
-    it('rolls the run back with a typed error when a translator throws', async () => {
+    it('marks a throwing fact failed and translates the rest of the batch', async () => {
         // Arrange
-        const { tx, calls } = fakeTx({ facts: [fact({ id: 7, tableName: 'trial' })] });
-        const failing: IntegrationTranslator<null> = async () => {
-            throw new Error('boom');
+        const facts = [fact({ id: 1 }), fact({ id: 2 }), fact({ id: 3 })];
+        const { tx, calls, updates } = fakeTx({ facts });
+        const translator: IntegrationTranslator<null> = async ({ fact: current }) => {
+            if (current.id === 2) throw new Error('boom with ana@example.com');
+            return [accountClosed(`account.closed:${current.id}`)];
         };
 
         // Act
-        const run = translateIntegrationFacts({ registry: { trial: failing }, read: null, tx });
+        const result = await translateIntegrationFacts({
+            registry: { users: translator },
+            buildRead: noRead,
+            tx,
+            now: NOW
+        });
 
         // Assert
-        await expect(run).rejects.toBeInstanceOf(IntegrationTranslationError);
-        await expect(run).rejects.toMatchObject({ factId: 7, tableName: 'trial' });
-        expect(calls).not.toContain('delete');
+        expect(result.failed).toEqual([{ factId: 2, tableName: 'users', reason: 'Error' }]);
+        expect(result).toMatchObject({ facts: 3, translated: 2, inserted: 2 });
+        expect(updates).toEqual([{ failedAt: NOW, failureReason: 'Error' }]);
+        expect(calls).toEqual([
+            'lock',
+            'select:1000',
+            'savepoint',
+            'savepoint',
+            'mark-failed',
+            'savepoint',
+            'lock',
+            'insert:2',
+            'delete'
+        ]);
     });
 
-    it('ignores a fact whose table name is an inherited object key', async () => {
-        const { tx } = fakeTx({ facts: [fact({ tableName: 'constructor' })] });
-        const result = await translateIntegrationFacts({ registry: {}, read: null, tx });
-        expect(result.untranslated).toBe(1);
+    it('stores an error code, never the message, as the failure reason', async () => {
+        const { tx } = fakeTx({ facts: [fact()] });
+        const pgError = Object.assign(new Error('duplicate key (email)=(ana@example.com)'), {
+            code: '23505'
+        });
+        const result = await translateIntegrationFacts({
+            registry: {
+                users: async () => {
+                    throw pgError;
+                }
+            },
+            buildRead: noRead,
+            tx
+        });
+        expect(result.failed[0]?.reason).toBe('Error:23505');
+    });
+
+    it('fails only its fact when a translator returns a draft that cannot be stored', async () => {
+        const { tx, calls } = fakeTx({ facts: [fact({ id: 9 })] });
+        const unknownType = {
+            ...accountClosed('x:1'),
+            type: 'user.deleted'
+        } as unknown as IntegrationEventDraft;
+        const result = await translateIntegrationFacts({
+            registry: { users: async () => [unknownType] },
+            buildRead: noRead,
+            tx
+        });
+        expect(result.failed).toEqual([
+            {
+                factId: 9,
+                tableName: 'users',
+                reason: 'IntegrationEventDraftError:type is outside INTEGRATION_EVENT_TYPES'
+            }
+        ]);
+        expect(calls).not.toContain('delete');
+        expect(calls).not.toContain('insert:1');
+    });
+
+    it('builds the read port per fact, bound to that fact savepoint', async () => {
+        const { tx } = fakeTx({ facts: [fact({ id: 1 }), fact({ id: 2 })] });
+        const buildRead = vi.fn(() => 'port');
+        const reads: unknown[] = [];
+        await translateIntegrationFacts({
+            registry: {
+                users: async ({ read }) => {
+                    reads.push(read);
+                    return [];
+                }
+            },
+            buildRead,
+            tx
+        });
+        expect(buildRead).toHaveBeenCalledTimes(2);
+        expect(buildRead).toHaveBeenCalledWith({ tx });
+        expect(reads).toEqual(['port', 'port']);
+    });
+
+    it('ignores an inherited object key as a registered table', async () => {
+        const { tx, calls } = fakeTx({ facts: [fact({ tableName: 'constructor' })] });
+        const result = await translateIntegrationFacts({ registry: {}, buildRead: noRead, tx });
+        expect(result.registeredTables).toEqual([]);
+        expect(calls).toEqual([]);
     });
 });
 
@@ -210,8 +315,12 @@ describe('insertIntegrationEvents', () => {
         expect(result.inserted).toBe(2);
         expect(result.quarantined).toHaveLength(1);
         expect(result.quarantined[0]?.naturalKey).toBe('catalog.changed:price_set:x:1');
-        expect(result.quarantined[0]?.reason).toContain('subject');
+        expect(result.quarantined[0]?.reason).toMatch(/^subject[.\w]*:\w+/);
         expect(inserted.map((row) => row.quarantinedAt)).toEqual([NOW, null]);
+        expect(inserted.map((row) => row.quarantineReason)).toEqual([
+            result.quarantined[0]?.reason,
+            null
+        ]);
     });
 
     it('quarantines an undeclared data field (strict) and an oversized envelope', async () => {
@@ -234,7 +343,9 @@ describe('insertIntegrationEvents', () => {
             'account.closed:leak',
             'catalog.changed:xxxx'
         ]);
-        expect(result.quarantined[1]?.reason).toContain('bytes');
+        expect(result.quarantined[0]?.reason).toBe('data:unrecognized_keys');
+        expect(result.quarantined[0]?.reason).not.toContain('x@y.z');
+        expect(result.quarantined[1]?.reason).toBe('oversized');
     });
 
     it('skips a natural key that already exists and takes the lock before inserting', async () => {

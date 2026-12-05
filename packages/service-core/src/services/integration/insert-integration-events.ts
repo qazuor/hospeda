@@ -16,7 +16,10 @@ import type { IntegrationEventDraft } from './integration-translator.types';
 export interface QuarantinedIntegrationEvent {
     readonly naturalKey: string;
     readonly type: IntegrationEventDraft['type'];
-    /** Why it was quarantined: the validation issues or the oversize. */
+    /**
+     * Why it was quarantined, as stored in `quarantine_reason`: the Zod issue paths
+     * and codes (`data.email:invalid_format`), or `oversized`. Never values.
+     */
     readonly reason: string;
 }
 
@@ -41,6 +44,12 @@ export interface InsertIntegrationEventsInput {
     /** Instant written as `quarantined_at`. Defaults to the current time. */
     readonly now?: Date;
 }
+
+/** `quarantine_reason` of an envelope over {@link INTEGRATION_EVENT_MAX_ENVELOPE_BYTES}. */
+export const INTEGRATION_EVENT_OVERSIZED_REASON = 'oversized';
+
+/** Longest `quarantine_reason` written. */
+const QUARANTINE_REASON_MAX_LENGTH = 1000;
 
 /** Placeholder envelope values for validation: the real ones exist only after insert. */
 const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000000';
@@ -83,24 +92,35 @@ function quarantineReason(input: {
     };
     const parsed = IntegrationEventSchema.safeParse(envelope);
     if (!parsed.success) {
-        return parsed.error.issues
-            .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+        // Paths and codes only: a Zod message can quote the offending value.
+        return [
+            ...new Set(
+                parsed.error.issues.map(
+                    (issue) => `${issue.path.map(String).join('.') || '(root)'}:${issue.code}`
+                )
+            )
+        ]
             .join('; ')
-            .slice(0, 1000);
+            .slice(0, QUARANTINE_REASON_MAX_LENGTH);
     }
     const bytes = Buffer.byteLength(JSON.stringify(envelope), 'utf8');
-    if (bytes > INTEGRATION_EVENT_MAX_ENVELOPE_BYTES) {
-        return `envelope is ${bytes} bytes, over the ${INTEGRATION_EVENT_MAX_ENVELOPE_BYTES}-byte limit`;
-    }
+    if (bytes > INTEGRATION_EVENT_MAX_ENVELOPE_BYTES) return INTEGRATION_EVENT_OVERSIZED_REASON;
     return null;
 }
 
-/** Rejects a draft that cannot be stored even as quarantined. */
-function assertStorable(draft: IntegrationEventDraft): void {
+/**
+ * Rejects a draft that cannot be stored even as quarantined: a type outside the
+ * catalog, an invalid `occurredAt` or an empty natural key. The translate step runs
+ * it inside each fact's savepoint, so such a draft fails only its own fact.
+ *
+ * @param draft - The draft to check.
+ * @throws IntegrationEventDraftError when the draft cannot be stored.
+ */
+export function assertIntegrationEventDraftStorable(draft: IntegrationEventDraft): void {
     if (!IntegrationEventTypeSchema.safeParse(draft.type).success) {
         throw new IntegrationEventDraftError({
             naturalKey: String(draft.naturalKey),
-            reason: `type "${String(draft.type)}" is outside INTEGRATION_EVENT_TYPES`
+            reason: 'type is outside INTEGRATION_EVENT_TYPES'
         });
     }
     if (!(draft.occurredAt instanceof Date) || Number.isNaN(draft.occurredAt.getTime())) {
@@ -156,7 +176,7 @@ function storableSubject(draft: IntegrationEventDraft): {
 export async function insertIntegrationEvents(
     input: InsertIntegrationEventsInput
 ): Promise<InsertIntegrationEventsResult> {
-    for (const draft of input.drafts) assertStorable(draft);
+    for (const draft of input.drafts) assertIntegrationEventDraftStorable(draft);
     if (input.drafts.length === 0) return { inserted: 0, skipped: 0, quarantined: [] };
 
     const now = input.now ?? new Date();
@@ -175,7 +195,8 @@ export async function insertIntegrationEvents(
             naturalKey: draft.naturalKey,
             data: draft.data as Readonly<Record<string, unknown>>,
             historical: draft.historical ?? false,
-            quarantinedAt: reason === null ? null : now
+            quarantinedAt: reason === null ? null : now,
+            quarantineReason: reason
         };
     });
 

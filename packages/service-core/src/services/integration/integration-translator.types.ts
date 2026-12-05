@@ -1,4 +1,4 @@
-import type { IntegrationFactOp } from '@repo/db';
+import type { DrizzleClient, IntegrationFactOp } from '@repo/db';
 import type {
     IntegrationCapturedTableName,
     IntegrationEventData,
@@ -60,9 +60,16 @@ export type IntegrationTranslator<TRead> = (
 ) => Promise<readonly IntegrationEventDraft[]>;
 
 /**
- * Captured table → its translator. A table without one yields zero events and its
- * facts are still consumed (deleted) by the translate step.
+ * Captured table → its translator. The translate step reads only the facts of the
+ * tables registered here; the facts of any other table wait in place until a
+ * translator for it is registered.
  */
 export type IntegrationTranslatorRegistry<TRead> = Readonly<
     Partial<Record<IntegrationCapturedTableName, IntegrationTranslator<TRead>>>
 >;
+
+/**
+ * Builds the read port for one fact, bound to that fact's savepoint: a failed read
+ * rolls back only its own fact.
+ */
+export type IntegrationReadPortFactory<TRead> = (input: { readonly tx: DrizzleClient }) => TRead;
