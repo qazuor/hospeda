@@ -1,0 +1,117 @@
+/**
+ * @file webhooks/whatsapp.ts
+ *
+ * WhatsApp Cloud API webhook (HOS-2185 T-022, spec §6.3, AC-1, AC-2).
+ *
+ *   GET  /api/v1/webhooks/whatsapp  verify-token handshake (echoes `hub.challenge`)
+ *   POST /api/v1/webhooks/whatsapp  signed delivery from Meta
+ *
+ * The handshake works regardless of `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED`
+ * (AC-1): Meta must be able to subscribe before the assistant is switched on.
+ *
+ * POST reads the RAW body with `c.req.text()` before anything parses it, then
+ * verifies `X-Hub-Signature-256` over those exact bytes. App secret unset
+ * answers 500, a bad or missing signature answers 401, and in both cases
+ * nothing reaches the ingestion seam, so nothing is stored (AC-2).
+ *
+ * Seam for T-023: {@link CreateWhatsAppWebhookRoutesInput.onSignedBody}
+ * receives the verified raw body. T-023 supplies the implementation (parse,
+ * idempotent insert, status callbacks, flag-off behaviour); it must swallow
+ * parse failures itself and only throw when storage failed, which answers 500
+ * so Meta redelivers (inserts are idempotent on `wamid`).
+ *
+ * Body size: the global 10 MB cap in `middlewares/body-limit.ts` covers
+ * Meta's 3 MB maximum, so no dedicated limit is registered here.
+ */
+
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { createRouter } from '../../utils/create-app';
+import { env } from '../../utils/env';
+import { apiLogger } from '../../utils/logger';
+import { verifyWhatsAppSignature } from '../../whatsapp/channel/whatsapp-signature';
+
+/** Ingestion hook that runs only for a request whose signature verified. */
+export type WhatsAppSignedBodyHandler = (input: { readonly rawBody: string }) => Promise<void>;
+
+/** Input object for {@link createWhatsAppWebhookRoutes}. */
+export interface CreateWhatsAppWebhookRoutesInput {
+    /** T-023 seam; defaults to a no-op until ingestion is wired. */
+    readonly onSignedBody?: WhatsAppSignedBodyHandler;
+}
+
+const noopHandler: WhatsAppSignedBodyHandler = async () => undefined;
+
+/** Constant-time string equality (digests first, so lengths never leak). */
+function safeEqual(a: string, b: string): boolean {
+    const digest = (value: string) => createHash('sha256').update(value).digest();
+    return timingSafeEqual(digest(a), digest(b));
+}
+
+/**
+ * Builds the WhatsApp webhook router.
+ *
+ * @param input - Optional ingestion seam.
+ * @returns The Hono router, to be mounted at `/api/v1/webhooks/whatsapp`.
+ */
+export function createWhatsAppWebhookRoutes(input: CreateWhatsAppWebhookRoutesInput = {}) {
+    const onSignedBody = input.onSignedBody ?? noopHandler;
+    const router = createRouter();
+
+    router.get('/', (c) => {
+        const verifyToken = env?.HOSPEDA_WHATSAPP_VERIFY_TOKEN;
+        const mode = c.req.query('hub.mode');
+        const token = c.req.query('hub.verify_token');
+        const challenge = c.req.query('hub.challenge');
+
+        if (
+            !verifyToken ||
+            mode !== 'subscribe' ||
+            token === undefined ||
+            challenge === undefined ||
+            !safeEqual(token, verifyToken)
+        ) {
+            apiLogger.warn({ message: 'WhatsApp webhook handshake rejected' });
+            return c.text('Forbidden', 403);
+        }
+        return c.text(challenge, 200);
+    });
+
+    router.post('/', async (c) => {
+        const appSecret = env?.HOSPEDA_WHATSAPP_APP_SECRET;
+        if (!appSecret) {
+            apiLogger.error({ message: 'WhatsApp app secret is not configured' });
+            return c.json({ received: false }, 500);
+        }
+
+        // RAW body: it must be read before any JSON parsing touches it.
+        const rawBody = await c.req.text();
+        const verification = verifyWhatsAppSignature({
+            rawBody,
+            header: c.req.header('x-hub-signature-256'),
+            appSecret
+        });
+        if (!verification.valid) {
+            apiLogger.warn({
+                message: 'Invalid WhatsApp webhook signature',
+                reason: verification.reason
+            });
+            return c.json({ received: false }, 401);
+        }
+
+        try {
+            await onSignedBody({ rawBody });
+        } catch (error) {
+            apiLogger.error({
+                message: 'WhatsApp webhook ingestion failed',
+                error: error instanceof Error ? error.message : String(error)
+            });
+            return c.json({ received: false }, 500);
+        }
+        return c.json({ received: true }, 200);
+    });
+
+    return router;
+}
+
+/** Router mounted by `routes/index.ts` (no ingestion until T-023 wires one). */
+export const whatsAppWebhookRoutes = createWhatsAppWebhookRoutes();

@@ -242,7 +242,12 @@ import { protectedUserBookmarkCollectionRoutes } from './user-bookmark-collectio
 import { adminVenueRoutes, protectedVenueRoutes, publicVenueRoutes } from './venue';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
-import { brevoWebhookRoutes, mercadoPagoWebhookRoutes, webhookHealthRoutes } from './webhooks';
+import {
+    brevoWebhookRoutes,
+    mercadoPagoWebhookRoutes,
+    webhookHealthRoutes,
+    whatsAppWebhookRoutes
+} from './webhooks';
 import { adminWebhookRouter } from './webhooks/admin';
 import { wellKnownRoutes } from './well-known';
 import { protectedWhatsNewRoutes } from './whats-new';
@@ -853,6 +858,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // ═══════════════════════════════════════════════════════════════════════
 
         app.route('/api/v1/webhooks/mercadopago', mercadoPagoWebhookRoutes);
+        // HOS-2185: WhatsApp Cloud API webhook (handshake always on; signature-gated POST).
+        app.route('/api/v1/webhooks/whatsapp', whatsAppWebhookRoutes);
         app.route('/api/v1/webhooks', webhookHealthRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated

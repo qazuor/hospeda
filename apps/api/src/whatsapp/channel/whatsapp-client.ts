@@ -1,0 +1,278 @@
+/**
+ * WhatsApp Cloud API client (HOS-2185 T-020, spec §6.8).
+ *
+ * A thin wrapper over the Graph API `messages` endpoint: send text, send
+ * interactive reply buttons and mark an inbound message as read. Native
+ * `fetch` only; `fetch`, `sleep` and the config are injected so the client is
+ * testable without a network. The access token is only ever placed in the
+ * `Authorization` header: it is never logged and never part of a returned
+ * error.
+ *
+ * Callers pass `to` already in the Graph form (see `toGraphRecipient`).
+ *
+ * @module whatsapp/channel/whatsapp-client
+ */
+
+import { z } from 'zod';
+
+/** Maximum send attempts (the first call plus retries) on a rate limit. */
+const MAX_ATTEMPTS = 3;
+
+/** Backoff base: the wait before retry `n` is `4^n` seconds (4 s, 16 s). */
+const BACKOFF_BASE_SECONDS = 4;
+
+/** Per-request timeout. */
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+/** Graph API host. */
+const GRAPH_HOST = 'https://graph.facebook.com';
+
+/**
+ * Meta error codes by meaning. Isolated here so a change in Meta's catalogue
+ * touches one place. Source: WhatsApp Cloud API "Error codes" reference.
+ */
+const RATE_LIMIT_CODES: ReadonlySet<number> = new Set([
+    4, // app-level call limit
+    80007, // WhatsApp Business Management rate limit
+    130429, // Cloud API throughput limit
+    131048, // spam rate limit
+    131056 // business/consumer pair rate limit
+]);
+/** 24 h customer-service window closed ("re-engagement message"). */
+const WINDOW_CLOSED_CODES: ReadonlySet<number> = new Set([131047]);
+/** Recipient cannot receive messages / is not a WhatsApp user. */
+const INVALID_RECIPIENT_CODES: ReadonlySet<number> = new Set([131026, 131030, 131021]);
+
+/** Typed failure kinds returned by the client. */
+export type WhatsAppClientErrorCode =
+    | 'rate_limited'
+    | 'window_closed'
+    | 'invalid_recipient'
+    | 'invalid_request'
+    | 'unknown';
+
+/** A typed client error. Never contains secret material. */
+export interface WhatsAppClientError {
+    readonly code: WhatsAppClientErrorCode;
+    readonly message: string;
+    /** HTTP status, when a response was received. */
+    readonly status?: number;
+    /** Meta's numeric error code, when the response carried one. */
+    readonly metaCode?: number;
+}
+
+/** Result of a send call. */
+export type WhatsAppSendResult =
+    | { readonly ok: true; readonly wamid: string }
+    | { readonly ok: false; readonly error: WhatsAppClientError };
+
+/** Result of {@link WhatsAppClient.markAsRead}. */
+export type WhatsAppMarkReadResult =
+    | { readonly ok: true }
+    | { readonly ok: false; readonly error: WhatsAppClientError };
+
+/** Minimal `fetch` shape the client needs. */
+export type WhatsAppFetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** Configuration for {@link createWhatsAppClient}. */
+export interface CreateWhatsAppClientInput {
+    /** System User access token (`HOSPEDA_WHATSAPP_ACCESS_TOKEN`). */
+    readonly accessToken: string;
+    /** Phone number id (`HOSPEDA_WHATSAPP_PHONE_NUMBER_ID`). */
+    readonly phoneNumberId: string;
+    /** Graph API version such as `v26.0` (`HOSPEDA_WHATSAPP_GRAPH_API_VERSION`). */
+    readonly graphVersion: string;
+    /** Injected `fetch`; defaults to the global one. */
+    readonly fetchImpl?: WhatsAppFetch;
+    /** Injected sleep (milliseconds); defaults to a timer. */
+    readonly sleep?: (ms: number) => Promise<void>;
+    /** Per-request timeout in milliseconds. */
+    readonly timeoutMs?: number;
+}
+
+/** Public surface of the client. */
+export interface WhatsAppClient {
+    /** Sends a plain text message. */
+    readonly sendText: (input: {
+        readonly to: string;
+        readonly body: string;
+    }) => Promise<WhatsAppSendResult>;
+    /** Sends an interactive message with up to 3 reply buttons. */
+    readonly sendReplyButtons: (input: {
+        readonly to: string;
+        readonly body: string;
+        readonly buttons: readonly { readonly id: string; readonly title: string }[];
+    }) => Promise<WhatsAppSendResult>;
+    /** Marks an inbound message as read. */
+    readonly markAsRead: (input: { readonly wamid: string }) => Promise<WhatsAppMarkReadResult>;
+}
+
+const toSchema = z.string().min(1);
+const sendTextSchema = z.object({ to: toSchema, body: z.string().min(1).max(4096) });
+const sendButtonsSchema = z.object({
+    to: toSchema,
+    body: z.string().min(1).max(1024),
+    buttons: z
+        .array(z.object({ id: z.string().min(1).max(256), title: z.string().min(1).max(20) }))
+        .min(1)
+        .max(3)
+});
+const markReadSchema = z.object({ wamid: z.string().min(1) });
+
+const sendResponseSchema = z.object({
+    messages: z.array(z.object({ id: z.string().min(1) })).min(1)
+});
+
+const errorBodySchema = z.object({
+    error: z.object({ code: z.number().optional(), message: z.string().optional() })
+});
+
+const defaultSleep = (ms: number): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Maps a failed response to a typed error. */
+function classifyError(input: {
+    readonly status: number;
+    readonly metaCode: number | undefined;
+    readonly message: string;
+}): WhatsAppClientError {
+    const { status, metaCode, message } = input;
+    const base = { message, status, ...(metaCode === undefined ? {} : { metaCode }) };
+    if (status === 429 || (metaCode !== undefined && RATE_LIMIT_CODES.has(metaCode))) {
+        return { code: 'rate_limited', ...base };
+    }
+    if (metaCode !== undefined && WINDOW_CLOSED_CODES.has(metaCode)) {
+        return { code: 'window_closed', ...base };
+    }
+    if (metaCode !== undefined && INVALID_RECIPIENT_CODES.has(metaCode)) {
+        return { code: 'invalid_recipient', ...base };
+    }
+    return { code: 'unknown', ...base };
+}
+
+/**
+ * Creates a WhatsApp Cloud API client.
+ *
+ * @param input - Token, phone number id, Graph version and injectable I/O.
+ * @returns The client.
+ *
+ * @example
+ * ```ts
+ * const client = createWhatsAppClient({
+ *   accessToken: env.HOSPEDA_WHATSAPP_ACCESS_TOKEN,
+ *   phoneNumberId: env.HOSPEDA_WHATSAPP_PHONE_NUMBER_ID,
+ *   graphVersion: env.HOSPEDA_WHATSAPP_GRAPH_API_VERSION
+ * });
+ * const sent = await client.sendText({ to: '5493442123456', body: 'Hola' });
+ * ```
+ */
+export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsAppClient {
+    const fetchImpl: WhatsAppFetch = input.fetchImpl ?? ((url, init) => fetch(url, init));
+    const sleep = input.sleep ?? defaultSleep;
+    const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const url = `${GRAPH_HOST}/${input.graphVersion}/${input.phoneNumberId}/messages`;
+
+    /** POSTs a payload, retrying only on rate limits. Returns the parsed body or a typed error. */
+    const post = async (
+        payload: Record<string, unknown>
+    ): Promise<
+        | { readonly ok: true; readonly json: unknown }
+        | { readonly ok: false; readonly error: WhatsAppClientError }
+    > => {
+        for (let attempt = 1; ; attempt++) {
+            let response: Response;
+            try {
+                response = await fetchImpl(url, {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${input.accessToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload),
+                    signal: AbortSignal.timeout(timeoutMs)
+                });
+            } catch (error) {
+                const name = error instanceof Error ? error.name : 'Error';
+                return {
+                    ok: false,
+                    error: { code: 'unknown', message: `Request failed (${name})` }
+                };
+            }
+
+            const json: unknown = await response.json().catch(() => undefined);
+            if (response.ok) return { ok: true, json };
+
+            const parsed = errorBodySchema.safeParse(json);
+            const metaCode = parsed.success ? parsed.data.error.code : undefined;
+            const message = (parsed.success && parsed.data.error.message) || 'WhatsApp API error';
+            const error = classifyError({ status: response.status, metaCode, message });
+
+            if (error.code === 'rate_limited' && attempt < MAX_ATTEMPTS) {
+                await sleep(BACKOFF_BASE_SECONDS ** attempt * 1000);
+                continue;
+            }
+            return { ok: false, error };
+        }
+    };
+
+    const invalid = (error: z.ZodError): { ok: false; error: WhatsAppClientError } => ({
+        ok: false,
+        error: { code: 'invalid_request', message: error.issues[0]?.message ?? 'Invalid request' }
+    });
+
+    const send = async (payload: Record<string, unknown>): Promise<WhatsAppSendResult> => {
+        const result = await post(payload);
+        if (!result.ok) return result;
+        const parsed = sendResponseSchema.safeParse(result.json);
+        if (!parsed.success) {
+            return { ok: false, error: { code: 'unknown', message: 'Unexpected response shape' } };
+        }
+        return { ok: true, wamid: parsed.data.messages[0]?.id ?? '' };
+    };
+
+    return {
+        async sendText(args) {
+            const parsed = sendTextSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            return send({
+                messaging_product: 'whatsapp',
+                recipient_type: 'individual',
+                to: parsed.data.to,
+                type: 'text',
+                text: { body: parsed.data.body }
+            });
+        },
+
+        async sendReplyButtons(args) {
+            const parsed = sendButtonsSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            return send({
+                messaging_product: 'whatsapp',
+                recipient_type: 'individual',
+                to: parsed.data.to,
+                type: 'interactive',
+                interactive: {
+                    type: 'button',
+                    body: { text: parsed.data.body },
+                    action: {
+                        buttons: parsed.data.buttons.map((b) => ({
+                            type: 'reply',
+                            reply: { id: b.id, title: b.title }
+                        }))
+                    }
+                }
+            });
+        },
+
+        async markAsRead(args) {
+            const parsed = markReadSchema.safeParse(args);
+            if (!parsed.success) return invalid(parsed.error);
+            const result = await post({
+                messaging_product: 'whatsapp',
+                status: 'read',
+                message_id: parsed.data.wamid
+            });
+            return result.ok ? { ok: true } : result;
+        }
+    };
+}
