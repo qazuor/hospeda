@@ -55,6 +55,7 @@ Internally, `seq` is assigned after commit, not at insert (7.2).
 | D-4 | 2026-12-04 | `kind: 'proration'`: investigate first, and if a prorated credit path exists add an explicit `covered_period.credit_kind` set by each insert site. Never infer it heuristically. Investigation found none, so v1 emits `period` only and billing is untouched (section 7.5, OQ-8). |
 | D-5 | 2026-12-04 | New machine route tier `/api/v1/integrations/*`, documented as a fourth tier in `apps/api/docs/route-architecture.md` next to `/api/v1/ai/social/*` (OQ-1, section 7.9). |
 | D-6 | 2026-12-04 | Chargebacks: `payment.refunded` (`kind: 'chargeback'`) when a `CONTRACARGO` mark opens, and a new event `payment.chargeback_reversed` when it is lifted as reversed in Hospeda's favour. Lifting a `CONTRACARGO` mark requires an explicit outcome (`UPHELD` / `REVERSED`), because a bare lift does not say whether the chargeback stood. Inferring reversal from the lift alone was rejected (OQ-4, section 7.13). |
+| D-7 | 2026-12-05 | `payment.released` keeps reason `reimputed` in the schema, documented as unused in v1: manual reimputation never releases a credited period today (section 6.3). The contract does not change. |
 
 ## 3. Problem
 
@@ -752,9 +753,7 @@ Each has a recommendation, and the spec is written assuming it.
 - **OQ-2** Decided: D-1.
 - **OQ-3** Decided: D-2.
 - **OQ-4** Decided: D-6.
-- **OQ-5 `payment.released` reason `reimputed`.** Today no credited period
-  is ever moved, so it is never emitted. Recommended: keep it in the schema
-  and document it as unused in v1.
+- **OQ-5** Decided: D-7.
 - **OQ-6 HOS-2686.** Recommended: no coupling now. `integration_client` with
   scopes is the auth HOS-2686 can reuse if it picks "Hospeda as source".
 - **OQ-7 Pool timeouts.** Recommended: open a separate issue to evaluate
