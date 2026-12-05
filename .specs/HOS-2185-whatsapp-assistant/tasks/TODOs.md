@@ -251,7 +251,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-015, T-016
   - Blocks: none
 
-- [ ] **T-029** (complexity: 3) - Handle linking messages and unlinked numbers in the processor
+- [x] **T-029** (complexity: 3) - Handle linking messages and unlinked numbers in the processor
   - Spec §6.4 steps 3 and 5, AC-5, AC-6.  Files: - apps/api/src/whatsapp/linking/linking-port.ts (new): ...
   - Blocked by: T-024, T-028
   - Blocks: T-048
