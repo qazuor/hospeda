@@ -215,7 +215,7 @@ Operational rules:
 
 ## Quotas and metering
 
-Entitlement and limit keys (catalog, migration `0265`):
+Entitlement and limit keys (catalog, migration `0268`):
 
 - `whatsapp_assistant_access`: global boolean entitlement.
 - `max_whatsapp_interactions_per_month`: vertical-scoped limit, aggregated with SUM.
@@ -226,7 +226,7 @@ Who has it:
   limit of **300** interactions a month, granted to EVERY version of those plans by seed
   data-migration `0202-hos-2185-whatsapp-assistant-grant`, so subscribers pinned to an
   older version receive it too.
-- **Add-on `whatsapp-assistant`** (migration `0266`): user-scoped, grants the entitlement
+- **Add-on `whatsapp-assistant`** (migration `0269`): user-scoped, grants the entitlement
   and **300** interactions a month. It ships WITHOUT an `addon_product` row on purpose
   (owner decision 2026-12-05), so it cannot be bought until it is priced; pricing it is
   one later migration that adds the product row.

@@ -17,7 +17,7 @@
  * new to a version may be inserted, nothing existing is changed. Idempotent: a
  * version that already holds a key is skipped. `contentOnly`: no baseline writes
  * these rows, so a fresh database runs it for real. Both keys already exist in
- * `catalog_key` (`0265_hos2185_whatsapp_catalog_keys.sql`), so no versioned SQL
+ * `catalog_key` (`0268_hos2185_whatsapp_catalog_keys.sql`), so no versioned SQL
  * migration is needed (G3, G18).
  */
 import { sql } from '@repo/db';

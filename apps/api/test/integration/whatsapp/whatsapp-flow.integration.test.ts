@@ -12,7 +12,7 @@
  * fixtures) and the LLM, which is the scripted `StubProvider`.
  *
  * It also proves two migrations on a database built from empty by the suite's
- * global setup: SQL migration 0266 (the add-on) and seed data-migration 0202
+ * global setup: SQL migration 0269 (the add-on) and seed data-migration 0202
  * (the Premium grant, run for real by `seedPremiumCatalog`).
  *
  * Run with a private database so it never races another session:
@@ -140,7 +140,7 @@ afterEach(() => {
 });
 
 describe('migrations on a database built from empty', () => {
-    it('ships the WhatsApp add-on of migration 0266 with its grants and no product', async () => {
+    it('ships the WhatsApp add-on of migration 0269 with its grants and no product', async () => {
         const { rows } = await getDb().execute<{
             validity: string;
             scope_type: string;
