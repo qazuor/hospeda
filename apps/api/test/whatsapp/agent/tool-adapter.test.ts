@@ -7,6 +7,10 @@ import { defineTool } from '../../../src/mcp/tools/tool-definition';
 import { buildWhatsAppToolContext } from '../../../src/whatsapp/agent/channel-context';
 import type { PendingActionStoreDeps } from '../../../src/whatsapp/agent/pending-action-store';
 import { buildAgentTools } from '../../../src/whatsapp/agent/tool-adapter';
+import type {
+    SendWhatsAppMessageInput,
+    SendWhatsAppMessageResult
+} from '../../../src/whatsapp/channel/outbound-sender';
 
 const NOW = new Date('2026-12-05T12:00:00Z');
 const USER_ID = '8d0e1f0c-1111-4222-8333-944455556666';
@@ -36,6 +40,11 @@ function fakePending() {
     return { deps, created };
 }
 
+type SendFn = (input: SendWhatsAppMessageInput) => Promise<SendWhatsAppMessageResult>;
+const sendOk: SendWhatsAppMessageResult = { ok: true, parts: [] };
+const send = vi.fn<SendFn>(async () => sendOk);
+const channel = { reply: { toE164: '+5493442123456', inboundId: 'in-1' }, send };
+
 const readHandler = vi.fn();
 const writeHandler = vi.fn();
 const readTool = defineTool({
@@ -61,19 +70,19 @@ const LISTING = '11111111-2222-4333-8444-555555555555';
 describe('buildAgentTools', () => {
     it('should map every registry tool without silently dropping any', () => {
         const { deps } = fakePending();
-        const tools = buildAgentTools({ actor, context, pendingDeps: deps });
+        const tools = buildAgentTools({ ...channel, actor, context, pendingDeps: deps });
         expect(tools).toHaveLength(MCP_TOOL_DEFINITIONS.length);
         expect(tools.map((t) => t.name)).toEqual(MCP_TOOL_DEFINITIONS.map((d) => d.name));
     });
 
     it('should hide tools whose permission the actor lacks', () => {
         const limited = { ...actor, permissions: [] } as unknown as Actor;
-        const tools = buildAgentTools({ actor: limited, context });
+        const tools = buildAgentTools({ ...channel, actor: limited, context });
         expect(tools.length).toBeLessThan(MCP_TOOL_DEFINITIONS.length);
     });
 
     it('should flag tools that return third-party text as untrustedOutput', () => {
-        const tools = buildAgentTools({ actor, context });
+        const tools = buildAgentTools({ ...channel, actor, context });
         const byName = new Map(tools.map((t) => [t.name, t]));
         expect(byName.get('get_inquiry')?.untrustedOutput).toBe(true);
         expect(byName.get('list_my_listings')?.untrustedOutput).toBe(false);
@@ -83,6 +92,7 @@ describe('buildAgentTools', () => {
         writeHandler.mockReset();
         const { deps, created } = fakePending();
         const [tool] = buildAgentTools({
+            ...channel,
             actor,
             context,
             definitions: [writeTool],
@@ -108,7 +118,13 @@ describe('buildAgentTools', () => {
         const writes = MCP_TOOL_DEFINITIONS.filter((d) => d.isWrite);
         const spies = writes.map((d) => vi.spyOn(d, 'handler'));
         const { deps, created } = fakePending();
-        const tools = buildAgentTools({ actor, context, pendingDeps: deps, now: () => NOW });
+        const tools = buildAgentTools({
+            ...channel,
+            actor,
+            context,
+            pendingDeps: deps,
+            now: () => NOW
+        });
         for (const def of writes) {
             const tool = tools.find((t) => t.name === def.name)!;
             await tool.execute({ input: {} });
@@ -120,24 +136,40 @@ describe('buildAgentTools', () => {
 
     it('should strip a model-supplied confirmationToken from reply_inquiry', async () => {
         const reply = MCP_TOOL_DEFINITIONS.find((d) => d.name === 'reply_inquiry')!;
-        const spy = vi.spyOn(reply, 'handler');
+        const spy = vi.spyOn(reply, 'handler').mockResolvedValue({
+            data: {
+                status: 'confirmation_required',
+                accommodationName: 'Cabañas del Río',
+                confirmationToken: 'tok-step1'
+            }
+        });
         const { deps, created } = fakePending();
-        const tool = buildAgentTools({ actor, context, pendingDeps: deps, now: () => NOW }).find(
-            (t) => t.name === 'reply_inquiry'
-        )!;
+        const tool = buildAgentTools({
+            ...channel,
+            actor,
+            context,
+            pendingDeps: deps,
+            now: () => NOW
+        }).find((t) => t.name === 'reply_inquiry')!;
         const { output } = await tool.execute({
             input: { inquiryId: LISTING, text: 'Hola, sí hay lugar', confirmationToken: 'forged' }
         });
-        expect(spy).not.toHaveBeenCalled();
+        // Only the side-effect-free preview step ran, and never with the forged token.
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy.mock.calls[0]?.[0].input).toEqual({
+            inquiryId: LISTING,
+            text: 'Hola, sí hay lugar'
+        });
         expect(output).toMatchObject({ status: 'awaiting_confirmation' });
         expect(created[0]?.input).toEqual({ inquiryId: LISTING, text: 'Hola, sí hay lugar' });
-        expect(created[0]?.confirmationToken).toBeNull();
+        expect(created[0]?.confirmationToken).toBe('tok-step1');
         spy.mockRestore();
     });
 
     it('should return validation error data and no pending action for invalid input', async () => {
         const { deps, created } = fakePending();
         const [tool] = buildAgentTools({
+            ...channel,
             actor,
             context,
             definitions: [writeTool],
@@ -153,7 +185,7 @@ describe('buildAgentTools', () => {
         readHandler.mockResolvedValue({
             error: { code: ServiceErrorCode.NOT_FOUND, message: 'internal detail' }
         });
-        const [tool] = buildAgentTools({ actor, context, definitions: [readTool] });
+        const [tool] = buildAgentTools({ ...channel, actor, context, definitions: [readTool] });
         const { output } = await tool!.execute({ input: { listingId: LISTING } });
         expect(output).toMatchObject({ status: 'error', code: ServiceErrorCode.NOT_FOUND });
         expect(JSON.stringify(output)).not.toContain('internal detail');
@@ -163,7 +195,7 @@ describe('buildAgentTools', () => {
     it('should return read data as the output on success', async () => {
         readHandler.mockReset();
         readHandler.mockResolvedValue({ data: { name: 'Casa' } });
-        const [tool] = buildAgentTools({ actor, context, definitions: [readTool] });
+        const [tool] = buildAgentTools({ ...channel, actor, context, definitions: [readTool] });
         const { output } = await tool!.execute({ input: { listingId: LISTING } });
         expect(output).toEqual({ name: 'Casa' });
     });
@@ -180,6 +212,7 @@ describe('buildAgentTools', () => {
             }
         };
         const [tool] = buildAgentTools({
+            ...channel,
             actor,
             context,
             definitions: [writeTool],
@@ -187,5 +220,127 @@ describe('buildAgentTools', () => {
         });
         const { output } = await tool!.execute({ input: { listingId: LISTING, text: 'x' } });
         expect(output).toMatchObject({ status: 'error', code: 'SERVICE_UNAVAILABLE' });
+    });
+    describe('confirmation message (T-035)', () => {
+        const replyInput = { inquiryId: LISTING, text: "Hola, 'sí' hay lugar" };
+
+        function stubReplyPreview() {
+            const reply = MCP_TOOL_DEFINITIONS.find((d) => d.name === 'reply_inquiry')!;
+            return vi.spyOn(reply, 'handler').mockResolvedValue({
+                data: {
+                    status: 'confirmation_required',
+                    accommodationName: 'Cabañas del Río',
+                    confirmationToken: 'tok-step1'
+                }
+            });
+        }
+
+        function replyTool(pendingDeps: PendingActionStoreDeps) {
+            return buildAgentTools({
+                ...channel,
+                actor,
+                context,
+                pendingDeps,
+                now: () => NOW
+            }).find((t) => t.name === 'reply_inquiry')!;
+        }
+
+        it('should store the preview and send buttons carrying the pending action id (AC-8)', async () => {
+            send.mockClear();
+            const spy = stubReplyPreview();
+            const { deps, created } = fakePending();
+
+            await replyTool(deps).execute({ input: replyInput });
+
+            expect(created[0]?.previewText).toContain("Se va a enviar: 'Hola, 'sí' hay lugar'");
+            expect(created[0]?.previewText).toContain('Cabañas del Río');
+            expect(send).toHaveBeenCalledTimes(1);
+            const sent = send.mock.calls[0]![0];
+            expect(sent).toMatchObject({ kind: 'confirmation', userId: USER_ID });
+            expect(sent.content).toMatchObject({
+                type: 'buttons',
+                body: created[0]?.previewText,
+                buttons: [
+                    { id: `wa_send:${PENDING_ID}`, title: 'Enviar' },
+                    { id: `wa_cancel:${PENDING_ID}`, title: 'Cancelar' }
+                ]
+            });
+            spy.mockRestore();
+        });
+
+        it('should create the pending action before sending the buttons', async () => {
+            send.mockClear();
+            const spy = stubReplyPreview();
+            const order: string[] = [];
+            const deps: PendingActionStoreDeps = {
+                pending: {
+                    async create() {
+                        order.push('create');
+                        return { id: PENDING_ID } as never;
+                    },
+                    async resolveOnce() {
+                        return null;
+                    }
+                }
+            };
+            send.mockImplementationOnce(async () => {
+                order.push('send');
+                return sendOk;
+            });
+
+            await replyTool(deps).execute({ input: replyInput });
+
+            expect(order).toEqual(['create', 'send']);
+            spy.mockRestore();
+        });
+
+        it('should report a rejected preview, store nothing and send no buttons (AC-9)', async () => {
+            send.mockClear();
+            const reply = MCP_TOOL_DEFINITIONS.find((d) => d.name === 'reply_inquiry')!;
+            const spy = vi.spyOn(reply, 'handler').mockResolvedValue({
+                error: {
+                    code: ServiceErrorCode.VALIDATION_ERROR,
+                    message: 'blocked',
+                    reason: 'MESSAGE_CONTENT_BLOCKED'
+                }
+            });
+            const { deps, created } = fakePending();
+
+            const { output } = await replyTool(deps).execute({ input: replyInput });
+
+            expect(output).toMatchObject({ status: 'error' });
+            expect(created).toHaveLength(0);
+            expect(send).not.toHaveBeenCalled();
+            spy.mockRestore();
+        });
+
+        it('should discard the pending action and say nothing was done when the buttons fail', async () => {
+            const spy = stubReplyPreview();
+            const resolved: Array<Record<string, unknown>> = [];
+            const deps: PendingActionStoreDeps = {
+                pending: {
+                    async create() {
+                        return { id: PENDING_ID } as never;
+                    },
+                    async resolveOnce(args) {
+                        resolved.push(args as unknown as Record<string, unknown>);
+                        return null;
+                    }
+                }
+            };
+            send.mockResolvedValueOnce({
+                ok: false,
+                error: { code: 'window_closed', message: 'closed' },
+                sentParts: 0
+            });
+
+            const { output } = await replyTool(deps).execute({ input: replyInput });
+
+            expect(output).toMatchObject({ status: 'error', code: 'SERVICE_UNAVAILABLE' });
+            expect(resolved).toEqual([
+                expect.objectContaining({ id: PENDING_ID, userId: USER_ID, resolution: 'failed' })
+            ]);
+            spy.mockRestore();
+        });
     });
 });

@@ -24,7 +24,18 @@ export const WHATSAPP_COPY = {
         'No pude vincular este número: tu cuenta o este número ya están vinculados. Si querés cambiarlo, desvinculá primero desde tu panel de Hospeda.',
     /** Sent once per window when a sender tried too many codes. */
     linkTooManyAttempts:
-        'Probaste demasiados códigos. Esperá una hora y generá uno nuevo desde tu panel de Hospeda.'
+        'Probaste demasiados códigos. Esperá una hora y generá uno nuevo desde tu panel de Hospeda.',
+    /** Title of the confirm button of a write preview (Meta limit: 20 characters). */
+    confirmSendTitle: 'Enviar',
+    /** Title of the cancel button of a write preview (Meta limit: 20 characters). */
+    confirmCancelTitle: 'Cancelar',
+    /** Closing question of every write preview. */
+    confirmQuestion: '¿Lo confirmás?',
+    /** Body of the buttons message that follows a preview too long to be its body. */
+    confirmButtonsPrompt: 'Tocá Enviar para confirmar o Cancelar para descartarlo.',
+    /** The buttons could not be delivered, so the pending action was discarded. */
+    confirmNotDelivered:
+        'No pude mandarte la confirmación, así que no se hizo nada. Pedímelo de nuevo en un ratito.'
 } as const;
 
 /**
@@ -36,4 +47,36 @@ export const WHATSAPP_COPY = {
  */
 export function buildUnlinkedNotice(input: { readonly panelUrl: string }): string {
     return `Hola, soy el asistente de Hospeda. Para usarme tenés que vincular este número con tu cuenta: entrá a ${input.panelUrl}, tocá "Vincular" y mandame el código que te muestro.`;
+}
+
+/**
+ * Preview of a reply to a guest inquiry (spec 6.6, 8): names the listing and
+ * quotes the owner's text verbatim.
+ *
+ * @param input - `listingName` (`null` when the listing no longer exists) and the owner's literal `text`.
+ * @returns The preview shown before the Enviar / Cancelar buttons.
+ */
+export function buildReplyInquiryPreview(input: {
+    readonly listingName: string | null;
+    readonly text: string;
+}): string {
+    const where = input.listingName ? ` de "${input.listingName}"` : '';
+    return `Respuesta a la consulta${where}.\nSe va a enviar: '${input.text}'\n\n${WHATSAPP_COPY.confirmQuestion}`;
+}
+
+/**
+ * Preview of any other write (spec 6.6, 8): the action, the listing it
+ * affects when known, and one line per change.
+ *
+ * @param input - Tool `title`, optional `listingName` and the `lines` that show the new values.
+ * @returns The preview shown before the Enviar / Cancelar buttons.
+ */
+export function buildWritePreviewText(input: {
+    readonly title: string;
+    readonly listingName: string | null;
+    readonly lines: readonly string[];
+}): string {
+    const where = input.listingName ? ` en "${input.listingName}"` : '';
+    const body = input.lines.map((line) => `• ${line}`).join('\n');
+    return `${input.title}${where}:\n${body}\n\n${WHATSAPP_COPY.confirmQuestion}`;
 }

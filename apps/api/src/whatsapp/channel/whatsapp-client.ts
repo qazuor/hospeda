@@ -107,15 +107,29 @@ export interface WhatsAppClient {
     readonly markAsRead: (input: { readonly wamid: string }) => Promise<WhatsAppMarkReadResult>;
 }
 
+/** Meta limit: characters in the body of an interactive reply-button message. */
+export const WHATSAPP_BUTTON_BODY_LIMIT = 1024;
+
+/** Meta limit: characters in a reply-button title. */
+export const WHATSAPP_BUTTON_TITLE_LIMIT = 20;
+
+/** Meta limit: reply buttons per interactive message. */
+export const WHATSAPP_MAX_BUTTONS = 3;
+
 const toSchema = z.string().min(1);
 const sendTextSchema = z.object({ to: toSchema, body: z.string().min(1).max(4096) });
 const sendButtonsSchema = z.object({
     to: toSchema,
-    body: z.string().min(1).max(1024),
+    body: z.string().min(1).max(WHATSAPP_BUTTON_BODY_LIMIT),
     buttons: z
-        .array(z.object({ id: z.string().min(1).max(256), title: z.string().min(1).max(20) }))
+        .array(
+            z.object({
+                id: z.string().min(1).max(256),
+                title: z.string().min(1).max(WHATSAPP_BUTTON_TITLE_LIMIT)
+            })
+        )
         .min(1)
-        .max(3)
+        .max(WHATSAPP_MAX_BUTTONS)
 });
 const markReadSchema = z.object({ wamid: z.string().min(1) });
 

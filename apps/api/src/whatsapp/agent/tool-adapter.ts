@@ -18,6 +18,12 @@
  * which sends nothing) and the token are produced by the preview builder
  * (T-035) when it fills the pending action, never by a model step.
  *
+ * T-035: for a write, `buildWritePreview` produces the exact text and the
+ * step-1 token, the pending action stores both, and `sendConfirmation` sends
+ * the Enviar / Cancelar buttons. A rejected preview (content rules, not found)
+ * stores nothing and sends nothing. If the buttons cannot be delivered the
+ * pending action is discarded, so nothing can be confirmed unseen.
+ *
  * @module whatsapp/agent/tool-adapter
  */
 
@@ -30,7 +36,18 @@ import type { ToolFailure } from '../../mcp/tools/tool-errors';
 import { isToolVisibleTo } from '../../mcp/tools/tool-visibility';
 import { UNTRUSTED_DATA_NOTICE } from '../../mcp/tools/untrusted-data';
 import { apiLogger } from '../../utils/logger';
-import { createPendingAction, type PendingActionStoreDeps } from './pending-action-store';
+import { WHATSAPP_COPY } from '../copy';
+import {
+    createPendingAction,
+    type PendingActionStoreDeps,
+    resolvePendingAction
+} from './pending-action-store';
+import {
+    buildWritePreview,
+    type ConfirmationRecipient,
+    sendConfirmation,
+    type WritePreviewDeps
+} from './write-preview';
 
 /** Input of {@link buildAgentTools}. */
 export interface BuildAgentToolsInput {
@@ -44,6 +61,12 @@ export interface BuildAgentToolsInput {
     readonly definitions?: readonly ToolDefinition[];
     /** Pending-action persistence port (defaults to the real model). */
     readonly pendingDeps?: PendingActionStoreDeps;
+    /** Where the Enviar / Cancelar confirmation of a write goes (the linked owner's number). */
+    readonly reply: Omit<ConfirmationRecipient, 'userId'>;
+    /** Outbound sender override (defaults to `sendWhatsAppMessage`). */
+    readonly send?: Parameters<typeof sendConfirmation>[0]['send'];
+    /** Preview ports override (defaults to `get_listing`). */
+    readonly previewDeps?: WritePreviewDeps;
 }
 
 /** What a tool answers the model with when it refuses (error as data). */
@@ -120,17 +143,49 @@ function buildWriteTool(
             if (!parsed.ok) {
                 return { output: toErrorData(parsed.failure) };
             }
+            const stored = stripConfirmationToken(parsed.input as Record<string, unknown>);
+            const preview = await buildWritePreview({
+                definition,
+                actor: input.actor,
+                input: stored,
+                context: input.context,
+                deps: input.previewDeps
+            });
+            if (!preview.ok) {
+                return { output: toErrorData(preview.failure) };
+            }
+            const now = input.now ?? (() => new Date());
             try {
                 const { id } = await createPendingAction(
                     {
                         userId: input.actor.id,
                         toolName: definition.name,
-                        input: stripConfirmationToken(parsed.input as Record<string, unknown>),
-                        previewText: definition.title,
-                        now: (input.now ?? (() => new Date()))()
+                        input: stored,
+                        previewText: preview.previewText,
+                        confirmationToken: preview.confirmationToken,
+                        now: now()
                     },
                     input.pendingDeps
                 );
+                const delivered = await sendConfirmation({
+                    pendingActionId: id,
+                    previewText: preview.previewText,
+                    recipient: { userId: input.actor.id, ...input.reply },
+                    send: input.send
+                });
+                if (!delivered.ok) {
+                    await resolvePendingAction(
+                        { id, userId: input.actor.id, resolution: 'failed', now: now() },
+                        input.pendingDeps
+                    );
+                    return {
+                        output: {
+                            status: 'error',
+                            code: 'SERVICE_UNAVAILABLE',
+                            message: WHATSAPP_COPY.confirmNotDelivered
+                        } satisfies AgentToolError
+                    };
+                }
                 const output: AwaitingConfirmation = {
                     status: 'awaiting_confirmation',
                     tool: definition.name,
@@ -144,7 +199,7 @@ function buildWriteTool(
                         tool: definition.name,
                         error: error instanceof Error ? error.message : String(error)
                     },
-                    'WhatsApp agent could not store a pending action'
+                    'WhatsApp agent could not prepare a write confirmation'
                 );
                 return {
                     output: {
