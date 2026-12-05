@@ -1,9 +1,14 @@
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, type SubscriptionOpenRefund } from '@repo/schemas';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasAllPermissions, useHasPermission } from '@/hooks/use-user-permissions';
 import { ProposedRefundActions } from '../../billing-refunds/components/ProposedRefundActions';
 import { formatProposedRefundAmount } from '../../billing-refunds/refund-amount';
-import { useSubscriptionOpenRefunds } from '../hooks/useSubscriptionOpenRefunds';
+import {
+    subscriptionOpenRefundsQueryKey,
+    useSubscriptionOpenRefunds
+} from '../hooks/useSubscriptionOpenRefunds';
 import { formatRevocationInstant } from '../revocation-format';
 import { RevocationRefundSettlement } from './RevocationRefundSettlement';
 
@@ -42,6 +47,54 @@ function RevocationRefundConfirm({
     );
 }
 
+/** One open refund: the provider rejection if any, its confirm action and its settlement form. */
+function OpenRefundRow({
+    item,
+    locale,
+    t,
+    onSettled
+}: {
+    readonly item: SubscriptionOpenRefund;
+    readonly locale: string;
+    readonly t: ReturnType<typeof useTranslations>['t'];
+    readonly onSettled: (input: { readonly refundId: string; readonly message: string }) => void;
+}) {
+    return (
+        <>
+            {item.status === 'FAILED' && item.providerRejection ? (
+                <div
+                    role="status"
+                    data-testid="subscription-revocation-failed-refund"
+                    data-refund-id={item.refundId}
+                >
+                    {t('admin-billing.subscriptionRevocation.openRefunds.failed.notice', {
+                        refundId: item.refundId,
+                        at: formatRevocationInstant({
+                            iso: item.providerRejection.rejectedAt,
+                            locale
+                        }),
+                        message: item.providerRejection.message,
+                        detail:
+                            item.providerRejection.detail ??
+                            t('admin-billing.subscriptionRevocation.openRefunds.failed.noDetail')
+                    })}
+                </div>
+            ) : null}
+            {item.status === 'REQUESTED' ? (
+                <RevocationRefundConfirm
+                    refundId={item.refundId}
+                    amountMinor={item.refundAmount}
+                />
+            ) : null}
+            <RevocationRefundSettlement
+                result={item}
+                failedRefund={item.status === 'FAILED'}
+                onSettled={({ message }) => onSettled({ refundId: item.refundId, message })}
+            />
+        </>
+    );
+}
+
 /** Props for {@link RevocationOpenRefunds}. RO-RO. */
 export interface RevocationOpenRefundsProps {
     /** Subscription whose open refund requests are shown. */
@@ -50,8 +103,13 @@ export interface RevocationOpenRefundsProps {
 
 /**
  * Lists the subscription's RF1 requests so AC:B5:41 can be settled after a reload,
- * when the S36 result held only in memory is gone (D-1 option 2). The query key
- * stays outside `billing-reconciliation` so settlement invalidation preserves success.
+ * when the S36 result held only in memory is gone (D-1 option 2).
+ *
+ * After a settlement the list is read again (HOS-2788), so a refund that is no longer open, and the
+ * provider-rejection notice that went with it, stop showing. The settlement success text is kept
+ * here, by refund id, because the settled row may be gone from the refreshed list. The query key
+ * stays outside `billing-reconciliation` so the settlement mutation's own invalidation does not
+ * refresh the list before that text has been kept.
  */
 export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsProps) {
     const { locale, t } = useTranslations();
@@ -60,6 +118,20 @@ export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsP
         PermissionEnum.BILLING_SETTLE_EXTERNAL
     ]);
     const query = useSubscriptionOpenRefunds({ subscriptionId, enabled: allowed });
+    const queryClient = useQueryClient();
+    const [settled, setSettled] = useState<ReadonlyMap<string, string>>(() => new Map());
+    const handleSettled = useCallback(
+        ({ refundId, message }: { readonly refundId: string; readonly message: string }) => {
+            setSettled((current) => new Map(current).set(refundId, message));
+            void queryClient.invalidateQueries({
+                queryKey: subscriptionOpenRefundsQueryKey({ subscriptionId })
+            });
+        },
+        [queryClient, subscriptionId]
+    );
+
+    const items = query.data?.items ?? [];
+    const liveIds = new Set(items.map((item) => item.refundId));
 
     if (!allowed)
         return (
@@ -83,54 +155,58 @@ export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsP
                 <p role="alert">
                     {t('admin-billing.subscriptionRevocation.openRefunds.loadError')}
                 </p>
-            ) : query.data?.items.length === 0 ? (
+            ) : query.data?.items.length === 0 && settled.size === 0 ? (
                 <p data-testid="subscription-revocation-open-refunds-empty">
                     {t('admin-billing.subscriptionRevocation.openRefunds.empty')}
                 </p>
             ) : (
                 <ul className="space-y-3">
-                    {query.data?.items.map((item) => (
-                        <li
-                            data-testid="subscription-revocation-open-refund"
-                            data-refund-id={item.refundId}
-                            key={item.refundId}
-                        >
-                            {item.status === 'FAILED' && item.providerRejection ? (
-                                <div
+                    {items.map((item) => {
+                        const settledMessage = settled.get(item.refundId);
+                        // While the refresh runs, the row just settled still holds its old state:
+                        // show only its success so the rejection notice never sits beside it.
+                        const showRow = settledMessage === undefined || !query.isFetching;
+                        return (
+                            <li
+                                data-testid="subscription-revocation-open-refund"
+                                data-refund-id={item.refundId}
+                                key={item.refundId}
+                            >
+                                {settledMessage === undefined ? null : (
+                                    <p
+                                        role="status"
+                                        data-testid="subscription-revocation-settled-refund"
+                                    >
+                                        {settledMessage}
+                                    </p>
+                                )}
+                                {showRow ? (
+                                    <OpenRefundRow
+                                        item={item}
+                                        locale={locale}
+                                        t={t}
+                                        onSettled={handleSettled}
+                                    />
+                                ) : null}
+                            </li>
+                        );
+                    })}
+                    {[...settled].map(([refundId, message]) =>
+                        liveIds.has(refundId) ? null : (
+                            <li
+                                data-testid="subscription-revocation-open-refund"
+                                data-refund-id={refundId}
+                                key={refundId}
+                            >
+                                <p
                                     role="status"
-                                    data-testid="subscription-revocation-failed-refund"
-                                    data-refund-id={item.refundId}
+                                    data-testid="subscription-revocation-settled-refund"
                                 >
-                                    {t(
-                                        'admin-billing.subscriptionRevocation.openRefunds.failed.notice',
-                                        {
-                                            refundId: item.refundId,
-                                            at: formatRevocationInstant({
-                                                iso: item.providerRejection.rejectedAt,
-                                                locale
-                                            }),
-                                            message: item.providerRejection.message,
-                                            detail:
-                                                item.providerRejection.detail ??
-                                                t(
-                                                    'admin-billing.subscriptionRevocation.openRefunds.failed.noDetail'
-                                                )
-                                        }
-                                    )}
-                                </div>
-                            ) : null}
-                            {item.status === 'REQUESTED' ? (
-                                <RevocationRefundConfirm
-                                    refundId={item.refundId}
-                                    amountMinor={item.refundAmount}
-                                />
-                            ) : null}
-                            <RevocationRefundSettlement
-                                result={item}
-                                failedRefund={item.status === 'FAILED'}
-                            />
-                        </li>
-                    ))}
+                                    {message}
+                                </p>
+                            </li>
+                        )
+                    )}
                 </ul>
             )}
         </section>
