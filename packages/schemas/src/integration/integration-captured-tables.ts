@@ -9,7 +9,8 @@
  *   returns early when none of them is distinct from its old value. An empty list
  *   captures INSERTs only.
  *
- * Every captured table is captured on INSERT and on UPDATE (never on DELETE).
+ * An active table is captured on INSERT, and on an UPDATE that changes a watched
+ * column (never on DELETE).
  */
 export interface IntegrationCapturedTable {
     readonly keys: readonly [string, ...string[]];
@@ -17,12 +18,15 @@ export interface IntegrationCapturedTable {
 }
 
 /**
- * Table → columns captured by the `integration_capture()` trigger (HOS-2780 section 7.3).
+ * Table → columns the `integration_capture()` trigger copies: the FULL target watch
+ * list of HOS-2780 (section 7.3). A table listed here is NOT necessarily captured:
+ * only the tables in {@link INTEGRATION_ACTIVE_CAPTURE_TABLES} carry the trigger
+ * (D-10).
  *
  * This is the TypeScript side of a contract the SQL side must match exactly:
  * `packages/db/src/migrations/extras/061-hos2780-integration-capture.trigger.sql`
- * attaches the trigger with these same lists, and an integration test reads
- * `pg_trigger` and fails if the two disagree (AC-4). Change both together.
+ * validates these same lists against the real columns on every apply, and AC-4
+ * fails if the two disagree. Change both together.
  *
  * Column names are the real SQL names (verified against the Drizzle schemas):
  * - `users`: account closure writes `deleted_at` (pseudonymisation +
@@ -151,3 +155,17 @@ export type IntegrationCapturedTableName = keyof typeof INTEGRATION_CAPTURED_TAB
 export const INTEGRATION_CAPTURED_TABLE_NAMES = Object.keys(
     INTEGRATION_CAPTURED_TABLES
 ) as readonly IntegrationCapturedTableName[];
+
+/**
+ * The tables whose capture trigger is attached: exactly the tables with a
+ * registered translator (owner decision D-10, 2026-12-05). A table joins this list
+ * in the PR that ships its translator, so a raw fact never waits for a missing
+ * translator; changes made before that are not captured, and the PR 5 backfill
+ * builds the initial state.
+ *
+ * EMPTY in PR 1. The `active` flags of
+ * `packages/db/src/migrations/extras/061-hos2780-integration-capture.trigger.sql`
+ * must match it (AC-4), and a service-core test fails if it drifts from the
+ * production translator registry.
+ */
+export const INTEGRATION_ACTIVE_CAPTURE_TABLES: readonly IntegrationCapturedTableName[] = [];
