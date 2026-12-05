@@ -381,8 +381,8 @@ describe('HOS-2780 D-6 AC-13b the chargeback outcome choice', () => {
         // Arrange
         state.permissions = [PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK];
         state.mutateAsync.mockRejectedValue(
-            new ApiError('Bad Request', {
-                status: 400,
+            new ApiError('Unprocessable Entity', {
+                status: 422,
                 body: { error: { reason: 'CHARGEBACK_OUTCOME_REQUIRED' } }
             })
         );
