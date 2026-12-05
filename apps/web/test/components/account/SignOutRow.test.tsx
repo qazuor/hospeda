@@ -38,6 +38,12 @@ describe('SignOutRow', () => {
         expect(button.querySelector('svg')).not.toBeNull();
     });
 
+    it('paints the icon in the button foreground, not the duotone brand blue', () => {
+        render(<SignOutRow locale="es" />);
+        const icon = screen.getByRole('button', { name: 'Cerrar sesión' }).querySelector('svg');
+        expect(icon).toHaveAttribute('fill', 'currentColor');
+    });
+
     it('ends the session, clears the pending snapshot and lands on the locale home', async () => {
         mocks.signOut.mockResolvedValue(undefined);
         writeCachedPendingItems({ response: { total: 1, items: [], partial: false } });
