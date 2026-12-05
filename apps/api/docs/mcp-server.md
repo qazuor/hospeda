@@ -266,8 +266,35 @@ to link to; 503 when it cannot be decided).
 
 The gate is MCP-channel-specific on purpose. It lives in the MCP binder
 (`handleMcpToolCall`), not in `executeTool`, because each assistant channel is
-gated by its own entitlement key: the WhatsApp channel (HOS-2185) will check its
-own key at its own entry point and must not inherit this one.
+gated by its own entitlement key: the WhatsApp channel (HOS-2185) checks its
+own key (`whatsapp_assistant_access`) at its own entry point and does not inherit
+this one.
+
+## The tool layer has a second channel: WhatsApp (HOS-2185)
+
+The tool registry is shared with the WhatsApp assistant, which is a second
+channel over the same tools (`ToolChannel = 'mcp' | 'whatsapp'`). The model never
+sees an OAuth token there: the linked user's actor is built server side and the
+tool context carries `channel: 'whatsapp'` and the fixed client id
+`channel:whatsapp` (what the two-step `confirmationToken` binds to).
+
+Differences a tool author must know:
+
+- **Read tools** run through `runTool` exactly as on MCP.
+- **Write tools never run from a model step on WhatsApp.** The call is validated,
+  a pending action is stored and the owner confirms with an Enviar / Cancelar
+  button; the handler runs only after the tap, without the model. A new write
+  tool needs a preview builder in
+  `apps/api/src/whatsapp/agent/write-preview-builders.ts` (or an entry in
+  `REFUSED_WRITE_TOOLS`), and a registry test fails when it has neither. A tool
+  with no preview is refused on WhatsApp but keeps working on MCP.
+- `undo_benefit_rejection` is refused on WhatsApp (its input is only a usage id,
+  so no preview could show the owner what is being undone).
+- Tools that return third-party text carry `UNTRUSTED_DATA_NOTICE` on both
+  channels; on WhatsApp the preview additionally sanitizes that text.
+
+Architecture, quotas and the runbook are in
+[whatsapp-assistant.md](whatsapp-assistant.md).
 
 ## Tool visibility (HOS-2184 T-042)
 
