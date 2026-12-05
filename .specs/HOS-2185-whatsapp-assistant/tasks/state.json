@@ -1644,41 +1644,41 @@
             "id": "T-045",
             "title": "Implement the cross-vertical WhatsApp quota resolver",
             "description": "Owner decision 2026-12-05 (spec §6.7 cross-vertical rule): the person's limit = SUM of the resolved `max_whatsapp_interactions_per_month` of every vertical where they have `whatsapp_assistant_access` (plan + add-on per vertical, as the effective set resolves it); ONE counter per person over all their interactions. A resolver in the WhatsApp gate on top of `evaluateAiQuota`'s per-vertical resolution (apps/api/src/utils/listing-access/ai-quota-gate.ts); the catalog SUM aggregation is NOT changed.\n\nFiles:\n- apps/api/src/whatsapp/gate/whatsapp-quota-resolver.ts (new): `resolveWhatsAppQuota({ userId, now, deps })` → `{ hasAccess, limit: number | 'unlimited', count, verticalsWithAccess }`: for each of ACCOMMODATION/VENUE/EXPERIENCE use `resolveEntitlementStep` and the limit resolution from `@repo/verticals` via `getListingAccessPorts().effectiveSet`; sum limits of verticals with access; any unlimited (packages/schemas/src/catalog/unlimited-limit.ts) → unlimited; `count = getMonthlyCallCount({ userId, features: ['whatsapp_assistant'] })`.\n- Keep it ≤ 1 effective-set read per vertical per call.\n\nTests (AAA, fake ports):\n- apps/api/test/whatsapp/gate/whatsapp-quota-resolver.test.ts: one vertical 300 → 300; two verticals 300 + 100 → 400; access in one, limit row in another without access → only the one with access counts; no access anywhere → hasAccess false; unlimited in any → unlimited; count is per person regardless of vertical. Mutation: replacing sum with max must fail a test.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-044"],
             "blocks": ["T-046", "T-049", "T-052"],
             "subtasks": [
                 {
                     "title": "Resolver",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Unlimited handling",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Resolver tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["api", "quota", "verticals"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T20:02:22Z",
+                "completed": "2026-12-05T20:02:22Z"
             }
         },
         {
             "id": "T-046",
             "title": "Create the WhatsApp access gate with not-in-plan, 80% and cut-off notices",
-            "description": "Spec §6.5 steps 3-4, §6.7, §8, AC-14, AC-15. Separate from apps/api/src/lib/mcp/ai-assistant-gate.ts (stays MCP-only).\n\nFiles:\n- apps/api/src/whatsapp/gate/whatsapp-assistant-gate.ts (new): `evaluateWhatsAppGate({ userId, now })` → `allow` | `allow_with_warning` | `deny_not_in_plan` | `deny_limit` | `silent`. No access → `deny_not_in_plan` with one reply (plans page link), rate-limited like T-029. count+1 > limit → first time this month send `quota_cut_off` (suggest the panel or the MCP, HOS-2184), later → `silent` (no reply). Crossing 80% → one `quota_warning_80` per month. 'Once per month' = `countByKindInRange` on whatsapp_outbound_message within the AR calendar month (month-range.ts).\n- apps/api/src/whatsapp/copy.ts: not-in-plan, warning, cut-off.\n\nTests (AAA, fake clock):\n- apps/api/test/whatsapp/gate/whatsapp-assistant-gate.test.ts: Básico/Pro without add-on → not-in-plan (AC-14); add-on holder allowed; at 80% exactly one warning per month; over limit one cut-off then silence (AC-15); new month → counter and notices reset (AC-15); notice messages are not interactions (no `whatsapp_assistant` usage row).",
+            "description": "Spec §6.5 steps 3-4, §6.7, §8, AC-14, AC-15. Separate from apps/api/src/lib/mcp/ai-assistant-gate.ts (stays MCP-only).\n\nFiles:\n- apps/api/src/whatsapp/gate/whatsapp-assistant-gate.ts (new): `evaluateWhatsAppGate({ userId, now })` → `allow` | `allow_with_warning` | `deny_not_in_plan` | `deny_limit` | `silent`. No access → `deny_not_in_plan` with one reply (plans page link), rate-limited like T-029. count+1 > limit → first time this month send `quota_cut_off` (suggest the panel or the MCP, HOS-2184), later → `silent` (no reply). Crossing 80% → one `quota_warning_80` per month. 'Once per month' = `countByKindInRange` on whatsapp_outbound_message within the AR calendar month (month-range.ts).\n- apps/api/src/whatsapp/copy.ts: not-in-plan, warning, cut-off.\n\nTests (AAA, fake clock):\n- apps/api/test/whatsapp/gate/whatsapp-assistant-gate.test.ts: Básico/Pro without add-on → not-in-plan (AC-14); add-on holder allowed; at 80% exactly one warning per month; over limit one cut-off then silence (AC-15); new month → counter and notices reset (AC-15); notice messages are not interactions (no `whatsapp_assistant` usage row).\n\nNOTE from T-045 (2026-12-05): resolveWhatsAppQuota (apps/api/src/whatsapp/gate/whatsapp-quota-resolver.ts) takes deps { effectiveSet, getMonthlyCallCount } and has NO default wiring; this task must pass the real ports.",
             "status": "pending",
             "complexity": 3,
             "blockedBy": ["T-045", "T-021"],

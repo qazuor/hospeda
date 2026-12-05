@@ -199,7 +199,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-039, T-010
   - Blocks: T-045
 
-- [ ] **T-045** (complexity: 3) - Implement the cross-vertical WhatsApp quota resolver
+- [x] **T-045** (complexity: 3) - Implement the cross-vertical WhatsApp quota resolver
   - Owner decision 2026-12-05 (spec §6.7 cross-vertical rule): the person's limit = SUM of the resolved ...
   - Blocked by: T-044
   - Blocks: T-046, T-049, T-052
