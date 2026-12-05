@@ -6,7 +6,7 @@
  * a read followed by a write, so a code can be used once even under concurrency.
  */
 
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type SelectWhatsappLinkCode,
@@ -35,6 +35,12 @@ export interface ConsumeLinkCodeInput {
 export interface InvalidatePendingLinkCodesInput {
     readonly userId: string;
     readonly now: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappLinkCodeModel.deleteStale}. */
+export interface DeleteStaleLinkCodesInput {
+    readonly cutoff: Date;
     readonly tx?: DrizzleClient;
 }
 
@@ -145,6 +151,37 @@ export class WhatsappLinkCodeModel extends BaseModelImpl<SelectWhatsappLinkCode>
                 context,
                 error
             });
+        }
+    }
+
+    /**
+     * Deletes codes that are no longer usable: used before the cutoff, or
+     * expired before it (retention).
+     *
+     * @returns The number of deleted rows.
+     * @throws DbError if the delete fails.
+     */
+    async deleteStale(input: DeleteStaleLinkCodesInput): Promise<number> {
+        const context = { cutoff: input.cutoff.toISOString() };
+        try {
+            const rows = await this.getClient(input.tx)
+                .delete(whatsappLinkCodes)
+                .where(
+                    or(
+                        lt(whatsappLinkCodes.usedAt, input.cutoff),
+                        lt(whatsappLinkCodes.expiresAt, input.cutoff)
+                    )
+                )
+                .returning({ id: whatsappLinkCodes.id });
+            logWhatsappOk({
+                entity: this.entityName,
+                method: 'deleteStale',
+                context,
+                result: { deleted: rows.length }
+            });
+            return rows.length;
+        } catch (error) {
+            failWhatsappModel({ entity: this.entityName, method: 'deleteStale', context, error });
         }
     }
 }

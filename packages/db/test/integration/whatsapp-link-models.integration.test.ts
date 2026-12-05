@@ -4,7 +4,7 @@
  * single-use claims are atomic conditional updates) and deleted in `afterEach`.
  */
 import { createHash } from 'node:crypto';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { setDb } from '../../src/client.ts';
 import { WhatsappLinkModel } from '../../src/models/whatsapp/whatsapp-link.model.ts';
@@ -222,6 +222,57 @@ describe('WhatsappLinkCodeModel (AC-5)', () => {
         expect(await codes.consumeByHash({ codeHash: mine, now: NOW })).toBeNull();
         expect(await codes.consumeByHash({ codeHash: theirs, now: NOW })).toBe(other.id);
     });
+    describe('deleteStale', () => {
+        const DAY = 86_400_000;
+        const CUTOFF = new Date(NOW.getTime() - DAY);
+
+        /** Whether a code row still exists. */
+        async function exists(codeHash: string): Promise<boolean> {
+            const rows = await getTestDb()
+                .select({ id: whatsappLinkCodes.id })
+                .from(whatsappLinkCodes)
+                .where(eq(whatsappLinkCodes.codeHash, codeHash));
+            return rows.length > 0;
+        }
+
+        it('deletes codes used or expired before the cutoff and keeps the rest, links untouched', async () => {
+            // Arrange
+            const user = await seedUser();
+            const oldExpired = hash(`HOS-${crypto.randomUUID()}`);
+            const oldUsed = hash(`HOS-${crypto.randomUUID()}`);
+            const recentExpired = hash(`HOS-${crypto.randomUUID()}`);
+            const live = hash(`HOS-${crypto.randomUUID()}`);
+            const past = (ms: number) => new Date(NOW.getTime() - ms);
+            await codes.create({
+                userId: user.id,
+                codeHash: oldExpired,
+                expiresAt: past(2 * DAY)
+            });
+            await codes.create({ userId: user.id, codeHash: oldUsed, expiresAt: IN_15_MIN });
+            await getTestDb()
+                .update(whatsappLinkCodes)
+                .set({ usedAt: past(2 * DAY) })
+                .where(eq(whatsappLinkCodes.codeHash, oldUsed));
+            await codes.create({
+                userId: user.id,
+                codeHash: recentExpired,
+                expiresAt: past(DAY / 2)
+            });
+            await codes.create({ userId: user.id, codeHash: live, expiresAt: IN_15_MIN });
+            await links.createActive({ userId: user.id, phoneE164: phone() });
+
+            // Act
+            const deleted = await codes.deleteStale({ cutoff: CUTOFF });
+
+            // Assert
+            expect(deleted).toBeGreaterThanOrEqual(2);
+            expect(await exists(oldExpired)).toBe(false);
+            expect(await exists(oldUsed)).toBe(false);
+            expect(await exists(recentExpired)).toBe(true);
+            expect(await exists(live)).toBe(true);
+            expect(await links.findActiveByUser({ userId: user.id })).not.toBeNull();
+        });
+    });
 });
 
 describe('WhatsappPendingActionModel (AC-8)', () => {
@@ -342,5 +393,33 @@ describe('WhatsappPendingActionModel (AC-8)', () => {
         // Assert
         expect(none).toBe(0);
         expect(deleted).toBeGreaterThanOrEqual(1);
+    });
+
+    it('deleteStale deletes actions resolved or expired before the cutoff and keeps the rest', async () => {
+        // Arrange
+        const DAY = 86_400_000;
+        const cutoff = new Date(NOW.getTime() - DAY);
+        const user = await seedUser();
+        const oldExpired = await seedAction(user.id, new Date(NOW.getTime() - 2 * DAY));
+        const oldResolved = await seedAction(user.id, IN_10_MIN);
+        await getTestDb()
+            .update(whatsappPendingActions)
+            .set({ resolvedAt: new Date(NOW.getTime() - 2 * DAY), resolution: 'sent' })
+            .where(eq(whatsappPendingActions.id, oldResolved.id));
+        const recentExpired = await seedAction(user.id, new Date(NOW.getTime() - DAY / 2));
+        const live = await seedAction(user.id, IN_10_MIN);
+
+        // Act
+        const deleted = await actions.deleteStale({ cutoff });
+
+        // Assert
+        expect(deleted).toBeGreaterThanOrEqual(2);
+        const remaining = await getTestDb()
+            .select({ id: whatsappPendingActions.id })
+            .from(whatsappPendingActions)
+            .where(eq(whatsappPendingActions.userId, user.id));
+        const ids = remaining.map((r) => r.id).sort();
+        expect(ids).toEqual([recentExpired.id, live.id].sort());
+        expect(ids).not.toContain(oldExpired.id);
     });
 });

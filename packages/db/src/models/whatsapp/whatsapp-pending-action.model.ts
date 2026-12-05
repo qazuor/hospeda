@@ -7,7 +7,7 @@
  * both win.
  */
 
-import { and, eq, gt, isNull, lt } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type SelectWhatsappPendingAction,
@@ -40,6 +40,12 @@ export interface ResolvePendingActionInput {
 
 /** Input of {@link WhatsappPendingActionModel.deleteOlderThan}. */
 export interface DeletePendingActionsOlderThanInput {
+    readonly cutoff: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappPendingActionModel.deleteStale}. */
+export interface DeleteStalePendingActionsInput {
     readonly cutoff: Date;
     readonly tx?: DrizzleClient;
 }
@@ -154,6 +160,37 @@ export class WhatsappPendingActionModel extends BaseModelImpl<SelectWhatsappPend
                 context,
                 error
             });
+        }
+    }
+
+    /**
+     * Deletes actions that are over: resolved before the cutoff, or expired
+     * before it (retention).
+     *
+     * @returns The number of deleted rows.
+     * @throws DbError if the delete fails.
+     */
+    async deleteStale(input: DeleteStalePendingActionsInput): Promise<number> {
+        const context = { cutoff: input.cutoff.toISOString() };
+        try {
+            const rows = await this.getClient(input.tx)
+                .delete(whatsappPendingActions)
+                .where(
+                    or(
+                        lt(whatsappPendingActions.resolvedAt, input.cutoff),
+                        lt(whatsappPendingActions.expiresAt, input.cutoff)
+                    )
+                )
+                .returning({ id: whatsappPendingActions.id });
+            logWhatsappOk({
+                entity: this.entityName,
+                method: 'deleteStale',
+                context,
+                result: { deleted: rows.length }
+            });
+            return rows.length;
+        } catch (error) {
+            failWhatsappModel({ entity: this.entityName, method: 'deleteStale', context, error });
         }
     }
 }

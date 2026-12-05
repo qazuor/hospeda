@@ -75,3 +75,4 @@ export { venueEventsPastCleanupJob } from './venue-events-past-cleanup.job.js';
 export { viewMonthlyRollupJob } from './view-monthly-rollup.job.js';
 export { vipOnlyPromotionsPauseJob } from './vip-only-promotions-pause.job.js';
 export { vipPromotionsWeeklyDigestJob } from './vip-promotions-weekly-digest.job.js';
+export { whatsappMessageRetentionJob } from './whatsapp-message-retention.job.js';
