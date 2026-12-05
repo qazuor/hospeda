@@ -19,7 +19,8 @@ const RESULT: ReconciliationMarkLiftResponse = {
     liftedAt: '2026-10-18T12:00:00.000Z',
     liftedBy: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
     version: 4,
-    resolvedWithoutRefund: [{ source: 'PAYMENT', paymentId: PAYMENT_ID }]
+    resolvedWithoutRefund: [{ source: 'PAYMENT', paymentId: PAYMENT_ID }],
+    chargebackOutcome: null
 };
 
 function wrapper(queryClient: QueryClient) {
@@ -75,6 +76,24 @@ describe('TEST:1697:13 AC:1697:5 hook', () => {
             path: `/api/v1/admin/billing-reconciliation/marks/${MARK_ID}/lift`,
             method: 'POST',
             body: { expectedVersion: 3, resolveWithoutRefund: [] }
+        });
+    });
+
+    it('sends the chargeback outcome when one is given (HOS-2780 D-6)', async () => {
+        mockedFetchApi.mockResolvedValue({ data: { success: true, data: RESULT }, status: 200 });
+        const { result } = renderHook(() => useLiftReconciliationMarkMutation(), {
+            wrapper: wrapper(client())
+        });
+        await result.current.mutateAsync({
+            markId: MARK_ID,
+            expectedVersion: 3,
+            resolveWithoutRefund: [],
+            chargebackOutcome: 'REVERSED'
+        });
+        expect(mockedFetchApi).toHaveBeenCalledWith({
+            path: `/api/v1/admin/billing-reconciliation/marks/${MARK_ID}/lift`,
+            method: 'POST',
+            body: { expectedVersion: 3, resolveWithoutRefund: [], chargebackOutcome: 'REVERSED' }
         });
     });
 

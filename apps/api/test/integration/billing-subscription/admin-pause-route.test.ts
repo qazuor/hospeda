@@ -355,7 +355,8 @@ describe('TEST:B8b:22 AC:B8b:22 administrative action 9 routes', () => {
                 paymentMethod: 'CARD',
                 status: 'CANCELLED',
                 class: 'PRINCIPAL',
-                succeededById: seeded.subscriptionId
+                succeededById: seeded.subscriptionId,
+                succeededAt: new Date()
             })
             .returning({ id: subscriptions.id });
         if (!predecessor) throw new Error('Expected predecessor');

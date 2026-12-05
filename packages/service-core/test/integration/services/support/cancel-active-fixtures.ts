@@ -166,7 +166,7 @@ export async function seedCancelActive(input: {
         if (predecessorId && input.credit?.closed)
             await tx
                 .update(subscriptions)
-                .set({ succeededById: sub.id })
+                .set({ succeededById: sub.id, succeededAt: new Date() })
                 .where(eq(subscriptions.id, predecessorId));
         if ((input.paymentMethod ?? 'CARD') === 'CARD' && input.withLink !== false)
             await tx.insert(providerLinks).values({

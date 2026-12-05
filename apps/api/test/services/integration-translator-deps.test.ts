@@ -1,5 +1,5 @@
 /**
- * HOS-2780 PR 2: the reads the API injects into the integration translators.
+ * HOS-2780 PR 2 and PR 3: the reads the API injects into the integration translators.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,5 +51,21 @@ describe('buildIntegrationTranslatorDeps', () => {
         // Assert
         expect(result).toBe(expected);
         expect(mocks.readPartnerPresenceKeys).toHaveBeenCalledWith({ userId: OWNER_ID });
+    });
+
+    it('wires the verticals changeDirection the billing routes plan changes by (PR 3)', () => {
+        // Act
+        const deps = buildIntegrationTranslatorDeps({ siteUrl: 'https://hospeda.com.ar' });
+
+        // Assert
+        expect(deps.changeDirection).toBeTypeOf('function');
+    });
+
+    it('wires the verticals listing reader for addon instance verticals (spec 7.13)', () => {
+        // Act
+        const deps = buildIntegrationTranslatorDeps({ siteUrl: 'https://hospeda.com.ar' });
+
+        // Assert
+        expect(deps.listing).toBeTypeOf('function');
     });
 });

@@ -151,4 +151,38 @@ type PlanRef = {
     `{ creditId|null; markId; paymentId|null; manualPaymentId|null; subscriptionId; chainId; sequence; amountMinor; reversedAt; currency: 'ARS' }`
     - `creditId` (igual que en `payment.refunded`): el `covered_period.id` cuyo `payment_id` / `manual_payment_id` es el pago contracargado, abierto o liberado. `null` solo si ese pago nunca tuvo período cubierto (pago único de una instancia de add-on, cobro duplicado marcado `COBRO_DUPLICADO`, o una `LAPIDA`). `sequence` es la de ese crédito.
     - Se emite cuando un admin cierra la marca `CONTRACARGO` con resultado «Revertido a favor de Hospeda». Si el resultado es «Contracargo firme» no se emite nada.
-    - `payment.refunded` con `kind: 'chargeback'` se emite al abrirse la marca: `refundId: null`, `partial: false`, `amountMinor` = monto del pago.
+    - `payment.refunded` con `kind: 'chargeback'` se emite al abrirse la marca: `refundId: null`, `partial: false`, `amountMinor` = monto del pago. Desde el 2026-12-05 es uno por pago contracargado (ver «Un evento por pago contracargado» más abajo).
+
+### Cambio aditivo en el evento 8 (decisión del propietario, 2026-12-05)
+
+8. **`subscription.plan_changed`**: `direction` pasa a `'upgrade'|'downgrade'|'cycle_change'`. Aditivo, `version` 1; el resto de `data` no cambia.
+    - `cycle_change`: el suscriptor sigue en el mismo plan (`from.planId === to.planId`) y solo cambia el ciclo de facturación (`from.cycleMonths !== to.cycleMonths`), por ejemplo Pro mensual → Pro anual o al revés. La versión del plan puede diferir (un suscriptor de una versión vieja que pasa a la opción anual de la versión vigente sigue siendo un cambio de ciclo).
+    - Si cambia el plan, `direction` sigue siendo el veredicto de verticales (`changeDirection`), con o sin cambio de ciclo: `upgrade` o `downgrade`.
+    - Mismo plan y mismo ciclo con otra versión (una migración `PRICE_INCREASE` aplicada por S38) no es `cycle_change`: lleva el veredicto de `changeDirection`.
+    - Un consumidor que solo conocía `upgrade`/`downgrade` debe tratar un valor desconocido de `direction` como «cambio sin dirección de plan», no como error.
+
+### Cambio aditivo en el evento 8: `plan_migration` (decisión del propietario, 2026-12-05, D-15)
+
+8. **`subscription.plan_changed`**: `direction` pasa a `'upgrade'|'downgrade'|'cycle_change'|'plan_migration'`. Aditivo, `version` 1; el CRM ya acepta el valor. El resto de `data` no cambia.
+    - `plan_migration`: el cambio no lo pidió el suscriptor; lo aplicó Hospeda al ejecutar una migración de plan que lanzó (`PRICE_INCREASE` o `RETIREMENT`). Gana sobre las demás reglas: una migración `PRICE_INCREASE` del mismo plan y el mismo ciclo, o una que además cambia el ciclo, llevan `plan_migration`, no `upgrade` ni `cycle_change`.
+    - Los cambios aplicados antes de esta decisión siguen con las reglas anteriores (`upgrade` / `downgrade` / `cycle_change`): no se reconstruye a posteriori cuáles vinieron de una migración.
+    - Una sucesión (el suscriptor cambia de plan creando una suscripción nueva) nunca es `plan_migration`.
+
+### Cambio aditivo en los eventos 11 y 13: pagos sin período cubierto (decisión del propietario, 2026-12-05)
+
+11 y 13. **`payment.refunded`** (ambos `kind`) y **`payment.chargeback_reversed`**: `creditId`, `subscriptionId`, `chainId` y `sequence` aceptan `null`. Aditivo, `version` 1; el CRM ya acepta `null` en los cuatro (PR #415 del CRM).
+    `payment.refunded`: `{ creditId|null; paymentId|null; manualPaymentId|null; refundId|null; subscriptionId|null; chainId|null; sequence|null; kind: 'refund'|'chargeback'; amountMinor; partial: boolean; executedAt; currency: 'ARS' }`
+    `payment.chargeback_reversed`: `{ creditId|null; markId; paymentId|null; manualPaymentId|null; subscriptionId|null; chainId|null; sequence|null; amountMinor; reversedAt; currency: 'ARS' }`
+    - Antes, un reembolso o contracargo de un pago que nunca tuvo período cubierto no se emitía. Ahora se emite, y cada uno de los cuatro campos es `null` solo cuando lo que nombra no existe:
+      - Pago de una suscripción que nunca acreditó período (un cobro duplicado marcado `COBRO_DUPLICADO`, un pago manual sin crédito): `creditId` y `sequence` en `null`; `subscriptionId` y `chainId` presentes.
+      - Pago único de una instancia de add-on (también un contracargo sobre la instancia): los cuatro en `null`. `subject.userId` es el dueño de la instancia.
+    - `subject.userId` siempre viene. `subject.vertical` viene siempre salvo en un caso: pago único de una instancia de add-on (`subscriptionId: null`) cuyo producto es compatible con varias verticales y la compra no guardó ninguna, o cuya ficha ya no se puede leer. Ahí `subject.vertical` es `null`. Para el resto de `payment.*` la regla «siempre traen `subject.vertical` no nulo» sigue igual.
+    - Una `LAPIDA` (cobro de una autorización desconocida) no tiene usuario: su reembolso o contracargo no se emite por ahora (pregunta abierta del propietario).
+
+### Un evento por pago contracargado (decisión del propietario, 2026-12-05)
+
+11 y 13. **`payment.refunded`** (`kind: 'chargeback'`) y **`payment.chargeback_reversed`**: un evento por cada pago contracargado, no uno por marca. Sin cambio de forma, `version` 1.
+    - Si llega un segundo contracargo de otro pago de la misma suscripción mientras la marca `CONTRACARGO` sigue abierta, Hospeda lo suma a esa marca (no abre otra). Antes ese segundo contracargo no emitía nada; ahora emite su propio `payment.refunded` con `kind: 'chargeback'`, con `markId` implícito en la `naturalKey` y su `paymentId` / `manualPaymentId`.
+    - `executedAt` (y `occurredAt`) de un contracargo es el momento en que Hospeda registró ESE pago en la marca. Para el primer pago coincide con la apertura de la marca.
+    - Cuando la marca se cierra «Revertido a favor de Hospeda», se emite un `payment.chargeback_reversed` por cada pago de la marca, todos con el mismo `markId` y `reversedAt`.
+    - `naturalKey`: `payment.refunded:chargeback:<markId>:payment:<paymentId>` o `payment.refunded:chargeback:<markId>:manual_payment:<manualPaymentId>`, y `payment.chargeback_reversed:<markId>:payment:<paymentId>` o `…:<markId>:manual_payment:<manualPaymentId>`. Como siempre, el consumidor deduplica por `id`, no por `naturalKey`.

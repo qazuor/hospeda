@@ -210,7 +210,7 @@ export async function closedSuccessionFixture(input: {
 }): Promise<void> {
     await getServiceTestDb()
         .update(subscriptions)
-        .set({ succeededById: input.successorId })
+        .set({ succeededById: input.successorId, succeededAt: new Date() })
         .where(eq(subscriptions.id, input.predecessorId));
 }
 

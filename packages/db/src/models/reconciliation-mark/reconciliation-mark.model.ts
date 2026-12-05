@@ -6,7 +6,10 @@ import {
     type SelectReconciliationMark
 } from '../../schemas/vertical/reconciliation-mark.dbschema.ts';
 import { reconciliationMarkPayments } from '../../schemas/vertical/reconciliation-mark-payment.dbschema.ts';
-import type { ReconciliationMarkReason } from '../../schemas/vertical/reconciliation-mark-reasons.ts';
+import type {
+    ChargebackOutcome,
+    ReconciliationMarkReason
+} from '../../schemas/vertical/reconciliation-mark-reasons.ts';
 import type { DrizzleClient } from '../../types.ts';
 
 /** Exactly one subject for a reconciliation mark (B3.md AC:B3:16). */
@@ -72,6 +75,11 @@ export interface LiftReconciliationMarkInput extends ReconciliationMarkIdInput {
     readonly expectedVersion: number;
     readonly liftedBy: string;
     readonly now: Date;
+    /**
+     * Outcome of a `CONTRACARGO` mark (HOS-2780 D-6). The service decides when it is required;
+     * the model only writes it, and leaves it null when omitted.
+     */
+    readonly chargebackOutcome?: ChargebackOutcome;
 }
 
 /** Outcome of one optimistic lift (B3.md AC:B3:15). */
@@ -249,6 +257,9 @@ export class ReconciliationMarkModel {
             .set({
                 liftedAt: input.now,
                 liftedBy: input.liftedBy,
+                ...(input.chargebackOutcome === undefined
+                    ? {}
+                    : { chargebackOutcome: input.chargebackOutcome }),
                 version: sql`${reconciliationMarks.version} + 1`
             })
             .where(

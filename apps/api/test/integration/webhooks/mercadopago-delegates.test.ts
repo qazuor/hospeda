@@ -283,7 +283,7 @@ describe('TEST:1676:6 the three delegates are registered in the API, one notice 
             .where(eq(subscriptions.id, successor.subscriptionId));
         await getDb()
             .update(subscriptions)
-            .set({ succeededById: successor.subscriptionId })
+            .set({ succeededById: successor.subscriptionId, succeededAt: new Date() })
             .where(eq(subscriptions.id, predecessor.subscriptionId));
         // Its first charge is rejected ⇒ S4's successor branch opens grace.
         server.mercadoPagoDeliveries({ webhookSecret: SIGNING_KEY });

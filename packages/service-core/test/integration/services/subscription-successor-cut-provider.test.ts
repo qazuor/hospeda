@@ -51,7 +51,7 @@ afterEach(async () => {
         await db.delete(providerLinks).where(eq(providerLinks.subscriptionId, successor.id));
         await db
             .update(subscriptions)
-            .set({ succeededById: null })
+            .set({ succeededById: null, succeededAt: null })
             .where(eq(subscriptions.id, successor.predecessorId));
         await db.delete(subscriptions).where(eq(subscriptions.id, successor.id));
     }
@@ -429,7 +429,7 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:13 S31 provider half', ()
         cutSuccessors.push({ id: successor.id, predecessorId: predecessor.id });
         await db
             .update(subscriptions)
-            .set({ succeededById: successor.id })
+            .set({ succeededById: successor.id, succeededAt: new Date() })
             .where(eq(subscriptions.id, predecessor.id));
         await db.insert(providerLinks).values({
             subscriptionId: successor.id,

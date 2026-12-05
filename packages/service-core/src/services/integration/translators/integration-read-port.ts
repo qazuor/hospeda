@@ -7,6 +7,11 @@ import {
     users
 } from '@repo/db';
 import type { DestinationTypeEnum } from '@repo/schemas';
+import {
+    createIntegrationBillingReadPort,
+    type IntegrationBillingDeps,
+    type IntegrationBillingReadPort
+} from './integration-billing-read-port';
 
 /** A listing vertical as the contract names it (partner maps to a listing, spec 8.6). */
 export type IntegrationListingVerticalName = 'accommodation' | 'venue' | 'experience' | 'partner';
@@ -25,9 +30,10 @@ export interface IntegrationListingDestination {
 /**
  * The narrow read port the HOS-2780 translators receive (spec 7.4): the state a
  * translator needs that is not in the fact. Every method is a read; translators stay
- * pure given this port, so each case is a unit test with a fake.
+ * pure given this port, so each case is a unit test with a fake. The billing reads
+ * (PR 3) live in {@link IntegrationBillingReadPort}.
  */
-export interface IntegrationReadPort {
+export interface IntegrationReadPort extends IntegrationBillingReadPort {
     /**
      * Whether the account is closed now (action 24: `deleted_at` set over a
      * pseudonymised mailbox). From `account.closed` on, no event of that user carries
@@ -56,9 +62,10 @@ export interface IntegrationReadPort {
 
 /**
  * The reads that live outside service-core and are injected by the composition root
- * (`apps/api`): the web's public URLs and the partner effective set.
+ * (`apps/api`): the web's public URLs, the partner effective set and the verticals'
+ * plan-change direction.
  */
-export interface IntegrationTranslatorDeps {
+export interface IntegrationTranslatorDeps extends IntegrationBillingDeps {
     /** Builds a listing's public URL; absent → every `publicUrl` is null. */
     readonly listingPublicUrl?: IntegrationReadPort['listingPublicUrl'];
     /** Reads the partner public-page entitlement; absent → every partner reads as silver. */
@@ -86,6 +93,7 @@ export function createIntegrationReadPort(input: {
 }): IntegrationReadPort {
     const { tx, deps } = input;
     return {
+        ...createIntegrationBillingReadPort({ tx, deps }),
         isUserClosed: async ({ userId }) => {
             const [row] = await tx
                 .select({ email: users.email, deletedAt: users.deletedAt })

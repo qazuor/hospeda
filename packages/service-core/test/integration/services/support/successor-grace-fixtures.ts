@@ -159,7 +159,7 @@ export async function successorGraceFixture({
     // `sucedida_por` is written at declaration and survives the succession's close (INV:D15).
     await getServiceTestDb()
         .update(subscriptions)
-        .set({ succeededById: started.subscriptionId })
+        .set({ succeededById: started.subscriptionId, succeededAt: new Date() })
         .where(eq(subscriptions.id, directPredecessorId));
     return {
         middleId,
@@ -214,7 +214,7 @@ async function insertMiddleHop({
     if (!middle) throw new Error('Middle hop fixture row missing');
     await db
         .update(subscriptions)
-        .set({ succeededById: middle.id })
+        .set({ succeededById: middle.id, succeededAt: new Date() })
         .where(eq(subscriptions.id, rootId));
     return middle.id;
 }

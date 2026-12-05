@@ -17,6 +17,7 @@ import { recordChargeFact } from '../../../src/services/billing/payment/record-c
 import { exitGraceOnCreditedPayment } from '../../../src/services/billing/subscription/exit-grace.service.js';
 import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 afterAll(closeServiceTestPool);
 
@@ -34,7 +35,7 @@ afterEach(async () => {
             .where(inArray(successionRetainedPayments.subscriptionId, subscriptionIds));
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: userId }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, subscriptionIds),

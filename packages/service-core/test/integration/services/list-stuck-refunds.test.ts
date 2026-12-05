@@ -161,7 +161,9 @@ describe('HOS-2560 listStuckRefunds', () => {
             for (const status of ['REQUESTED', 'EXECUTED', 'FAILED'] as const) {
                 const seeded = await refundOnPayment({
                     status,
-                    ...(status === 'EXECUTED' ? { executedVia: 'PROVIDER' } : {})
+                    ...(status === 'EXECUTED'
+                        ? { executedVia: 'PROVIDER', executedAt: new Date() }
+                        : {})
                 });
                 await addCall({ refundId: seeded.refundId, createdAt: hoursAgo(1) });
                 ids.push(seeded.refundId);

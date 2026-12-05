@@ -767,6 +767,7 @@
             "writes": [
                 "domain_event.changes",
                 "subscription.succeeded_by_id",
+                "subscription.succeeded_at",
                 "subscription_grant.motivo_cierre",
                 "subscription_grant.saldo_meses"
             ]
@@ -1191,7 +1192,7 @@
             "guard": {},
             "reads": ["refund.status", "refund.executed_via"],
             "inputs": ["provider:read_by_id"],
-            "writes": ["refund.status", "domain_event.changes"]
+            "writes": ["refund.status", "domain_event.changes", "refund.executed_at"]
         },
         {
             "id": "TRANS:B:RF4",
@@ -1208,7 +1209,8 @@
                 "refund.manual_payment_id",
                 "refund.amount",
                 "refund.reason",
-                "refund.executed_via"
+                "refund.executed_via",
+                "refund.executed_at"
             ]
         },
         {

@@ -382,6 +382,8 @@ async function settleUnderClaim(
                     externalRef: input.reference,
                     settledBy: input.actor.id,
                     version: refund.version + 1,
+                    // HOS-2780 D-14: the execution instant, from the injected clock.
+                    executedAt: ports.clock.now(),
                     updatedAt: ports.clock.now()
                 })
                 .where(

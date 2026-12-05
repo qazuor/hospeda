@@ -2252,6 +2252,12 @@
             "cancel": "Cancel",
             "success": "Mark lifted",
             "error": "Could not lift the mark.",
+            "chargebackOutcome": {
+                "label": "How did the chargeback end?",
+                "upheld": "Chargeback upheld",
+                "reversed": "Reversed in Hospeda's favour",
+                "required": "Choose how the chargeback ended before lifting the mark."
+            },
             "reasons": {
                 "MARK_NOT_FOUND": "The mark does not exist.",
                 "ADMINISTRATIVE_ACTION_FORBIDDEN": "You do not have permission to lift this mark, or it belongs to your own account.",
@@ -2259,7 +2265,9 @@
                 "MARK_VERSION_CONFLICT": "The mark changed since you opened it. Review it and confirm again.",
                 "MARK_HAS_UNRESOLVED_PAYMENTS": "Some hung payments remain unresolved.",
                 "MARK_PAYMENT_NOT_HUNG": "A selected payment is no longer an unresolved hung payment on this mark.",
-                "MARK_CLOSES_ONLY_BY_REFUND": "This mark holds a charge that is closed only by refunding it. It cannot be resolved without a refund."
+                "MARK_CLOSES_ONLY_BY_REFUND": "This mark holds a charge that is closed only by refunding it. It cannot be resolved without a refund.",
+                "CHARGEBACK_OUTCOME_REQUIRED": "Lifting a chargeback mark requires saying how it ended.",
+                "CHARGEBACK_OUTCOME_NOT_ALLOWED": "Only a chargeback mark records how it ended."
             }
         }
     },

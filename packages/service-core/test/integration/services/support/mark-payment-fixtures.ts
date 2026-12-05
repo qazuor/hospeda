@@ -14,6 +14,7 @@ import {
 import type { BillingDeadlineValues } from '@repo/schemas';
 import type { HangablePayment } from '../../../../src/services/billing/reconciliation/reconciliation-mark-payments.port.js';
 import { getServiceTestDb, getServiceTestPool } from '../helpers.js';
+import { liftedMarkColumns } from './lifted-mark-columns';
 import { nextPlanVersionRank } from './plan-version-rank.js';
 
 /** Fixed clock shared by the mark-payment suites (TEST:B5:19, TEST:B5:20). */
@@ -176,7 +177,7 @@ export async function retireMarkPaymentFixtures(): Promise<void> {
                 );
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: userId }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, [subscriptionId]),

@@ -17,6 +17,7 @@ import {
     seedCommittedComplement
 } from './support/complement-fixtures.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 const fixtures: { subscriptionId: string; userId: string }[] = [];
 afterEach(async () => {
@@ -24,7 +25,7 @@ afterEach(async () => {
     for (const row of fixtures.splice(0)) {
         await getServiceTestDb()
             .update(reconciliationMarks)
-            .set({ liftedAt: complementNow, liftedBy: row.userId })
+            .set(liftedMarkColumns({ liftedAt: complementNow, liftedBy: row.userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, row.subscriptionId),

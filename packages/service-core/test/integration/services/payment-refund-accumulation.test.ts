@@ -48,7 +48,8 @@ async function seedRefund(input: {
             amount: input.amount,
             reason: 'CUSTOMER_REQUEST',
             status: input.status,
-            executedVia: input.status === 'EXECUTED' ? 'EXTERNAL' : null
+            executedVia: input.status === 'EXECUTED' ? 'EXTERNAL' : null,
+            executedAt: input.status === 'EXECUTED' ? new Date() : null
         })
         .returning();
     if (!refund) throw new Error('refund seed missing');

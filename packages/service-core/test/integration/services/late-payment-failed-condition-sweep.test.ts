@@ -26,6 +26,7 @@ import {
     handleCharge,
     unknownCharge
 } from './reconciliation-tombstone-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 afterAll(closeServiceTestPool);
 beforeAll(() => getServiceTestDb());
@@ -36,7 +37,7 @@ afterEach(async () => {
     for (const row of owned.splice(0)) {
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: row.userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: row.userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, row.subscriptionId),

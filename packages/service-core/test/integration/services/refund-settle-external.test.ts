@@ -52,7 +52,9 @@ describe('TEST:B5:6 AC:B5:10 RF4 settles an out-of-flow refund born EXECUTED', (
                 confirmedBy: null,
                 amount: 10000,
                 reason: 'OUT_OF_FLOW_REFUND',
-                paymentId: credited.payment.id
+                paymentId: credited.payment.id,
+                // HOS-2780 D-14: born EXECUTED with the instant of the settlement.
+                executedAt: credited.fixture.clock.now()
             });
             expect(await paymentRow(credited.payment.id)).toMatchObject({
                 status: 'REFUNDED',
@@ -203,7 +205,9 @@ describe('TEST:B5:6 AC:B5:41 RF4 closes the open REQUESTED of RF1', () => {
                 externalChannel: 'PROVIDER_PANEL',
                 externalRef: reference,
                 settledBy: admin.id,
-                confirmedBy: null
+                confirmedBy: null,
+                // HOS-2780 D-14: closing the request writes the instant of the settlement.
+                executedAt: credited.fixture.clock.now()
             });
             expect((await paymentRow(credited.payment.id))?.status).toBe('REFUNDED');
         }

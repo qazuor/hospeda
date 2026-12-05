@@ -28,6 +28,7 @@ import type { BeforeCancelNotice } from '../../../src/services/billing/subscript
 import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
 import { liftOpenMarkAsAdmin } from './support/admin-lift-fixtures.js';
 import { graceFixture, graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 afterAll(closeServiceTestPool);
 
@@ -41,7 +42,7 @@ afterEach(async () => {
     for (const { subscriptionId, userId } of seeded.splice(0)) {
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, subscriptionId),

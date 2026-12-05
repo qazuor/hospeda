@@ -136,9 +136,9 @@ describe('translateIntegrationFacts', () => {
             fact({ id: 3, txid: '1002' })
         ];
         const { tx, calls } = fakeTx({ facts });
-        const seen: Array<{ readonly id: number; readonly later: readonly number[] }> = [];
-        const translator: IntegrationTranslator<null> = async ({ fact: current, laterFacts }) => {
-            seen.push({ id: current.id, later: laterFacts.map((later) => later.id) });
+        const seen: number[] = [];
+        const translator: IntegrationTranslator<null> = async ({ fact: current }) => {
+            seen.push(current.id);
             return [accountClosed(`account.closed:${current.id}`)];
         };
 
@@ -162,11 +162,9 @@ describe('translateIntegrationFacts', () => {
             'insert:1',
             'delete'
         ]);
-        expect(seen).toEqual([
-            { id: 1, later: [2, 3] },
-            { id: 2, later: [3] },
-            { id: 3, later: [] }
-        ]);
+        // In (txid, id) order. No batch look-ahead input: prices as of a fact are
+        // read by the read port from the whole fact table (spec 7.4, R-6).
+        expect(seen).toEqual([1, 2, 3]);
         expect(result).toMatchObject({
             skippedReason: null,
             stoppedEarly: false,

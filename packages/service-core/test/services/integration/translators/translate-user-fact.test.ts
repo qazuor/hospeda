@@ -56,7 +56,6 @@ describe('translateUserFact', () => {
         // Act
         const drafts = await translateUserFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort()
         });
 
@@ -80,7 +79,6 @@ describe('translateUserFact', () => {
         // Act
         const drafts = await translateUserFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort()
         });
 
@@ -117,9 +115,7 @@ describe('translateUserFact', () => {
         });
 
         // Act / Assert
-        expect(
-            await translateUserFact({ fact: input, laterFacts: [], read: fakeReadPort() })
-        ).toEqual([]);
+        expect(await translateUserFact({ fact: input, read: fakeReadPort() })).toEqual([]);
     });
 
     it('the closure UPDATE → account.closed only, at deleted_at, with no personal field', async () => {
@@ -143,7 +139,7 @@ describe('translateUserFact', () => {
         const read = fakeReadPort({ closedUserIds: [USER_ID] });
 
         // Act
-        const drafts = await translateUserFact({ fact: input, laterFacts: [], read });
+        const drafts = await translateUserFact({ fact: input, read });
 
         // Assert
         expect(drafts).toHaveLength(1);
@@ -167,9 +163,7 @@ describe('translateUserFact', () => {
         });
 
         // Act / Assert: no contract field changed, so nothing at all.
-        expect(
-            await translateUserFact({ fact: input, laterFacts: [], read: fakeReadPort() })
-        ).toEqual([]);
+        expect(await translateUserFact({ fact: input, read: fakeReadPort() })).toEqual([]);
     });
 
     it.each([
@@ -187,7 +181,7 @@ describe('translateUserFact', () => {
         const read = fakeReadPort({ closedUserIds: [USER_ID] });
 
         // Act
-        const drafts = await translateUserFact({ fact: input, laterFacts: [], read });
+        const drafts = await translateUserFact({ fact: input, read });
 
         // Assert
         expect(drafts).toEqual([]);
@@ -206,7 +200,6 @@ describe('translateUserFact', () => {
         // Act
         const [draft] = await translateUserFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort()
         });
 

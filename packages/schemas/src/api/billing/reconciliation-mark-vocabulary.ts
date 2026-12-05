@@ -81,3 +81,11 @@ export type ReconciliationEventActorTypeValue =
 export const RECONCILIATION_MARK_OUTCOME_VALUES = ['OPENED', 'ACCUMULATED'] as const;
 /** One reconciliation mark opening outcome. */
 export type ReconciliationMarkOutcomeValue = (typeof RECONCILIATION_MARK_OUTCOME_VALUES)[number];
+
+/**
+ * How a lifted `CONTRACARGO` mark ended (HOS-2780 D-6): the chargeback stood (`UPHELD`) or the
+ * bank reversed it in Hospeda's favour (`REVERSED`). Copy of `CHARGEBACK_OUTCOMES` in @repo/db.
+ */
+export const CHARGEBACK_OUTCOME_VALUES = ['UPHELD', 'REVERSED'] as const;
+/** One recorded outcome of a lifted chargeback mark. */
+export type ChargebackOutcomeValue = (typeof CHARGEBACK_OUTCOME_VALUES)[number];

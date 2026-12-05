@@ -48,16 +48,21 @@ import {
 
 afterAll(closeServiceTestPool);
 
-describe('PR 2 capture set', () => {
-    it('activates exactly users, the listing tables, partners, trial and the catalog tables', () => {
+describe('capture set (PR 2 + PR 3)', () => {
+    it('activates users, the listing tables, partners, trial, the catalog and the billing tables', () => {
         expect([...INTEGRATION_ACTIVE_CAPTURE_TABLES].sort()).toEqual(
             [
                 'accommodations',
                 'addon_product',
                 'billing_option',
+                'covered_period',
                 'experiences',
                 'partners',
                 'plan_version',
+                'reconciliation_mark',
+                'reconciliation_mark_payment',
+                'refund',
+                'subscription',
                 'trial',
                 'users',
                 'venues'

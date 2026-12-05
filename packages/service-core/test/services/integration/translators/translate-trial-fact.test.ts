@@ -21,7 +21,7 @@ const ACTIVE = {
 const SUBJECT = { userId: USER_ID, vertical: 'accommodation' };
 
 async function translate(input: Parameters<typeof fact>[0]) {
-    return translateTrialFact({ fact: fact(input), laterFacts: [], read: fakeReadPort() });
+    return translateTrialFact({ fact: fact(input), read: fakeReadPort() });
 }
 
 describe('translateTrialFact', () => {

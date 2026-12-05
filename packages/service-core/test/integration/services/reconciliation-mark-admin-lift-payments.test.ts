@@ -118,7 +118,8 @@ describe('TEST:1697:6 AC:1697:2 named no-refund payment resolution', () => {
             liftedAt: clock.now(),
             liftedBy: admin.id,
             version: mark.version + 1,
-            resolvedWithoutRefund: [one, two]
+            resolvedWithoutRefund: [one, two],
+            chargebackOutcome: null
         });
         expect(await resolved(one)).toMatchObject([{ resolvedAt: clock.now(), refundId: null }]);
         expect(await resolved(two)).toMatchObject([{ resolvedAt: clock.now(), refundId: null }]);

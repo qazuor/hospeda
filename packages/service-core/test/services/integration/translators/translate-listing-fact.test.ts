@@ -77,7 +77,6 @@ describe('createListingTranslator', () => {
         // Act
         const drafts = await accommodations({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort(READ_OPTIONS)
         });
 
@@ -106,7 +105,6 @@ describe('createListingTranslator', () => {
         // Act
         const drafts = await accommodations({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort(READ_OPTIONS)
         });
 
@@ -146,7 +144,6 @@ describe('createListingTranslator', () => {
         // Act
         const drafts = await accommodations({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort(READ_OPTIONS)
         });
 
@@ -174,7 +171,6 @@ describe('createListingTranslator', () => {
         // Act
         const drafts = await accommodations({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort(READ_OPTIONS)
         });
 
@@ -199,9 +195,7 @@ describe('createListingTranslator', () => {
             old: ROW,
             next: { ...ROW, ...change }
         });
-        expect(
-            await accommodations({ fact: input, laterFacts: [], read: fakeReadPort(READ_OPTIONS) })
-        ).toEqual([]);
+        expect(await accommodations({ fact: input, read: fakeReadPort(READ_OPTIONS) })).toEqual([]);
     });
 
     it('venues and experiences emit with their own vertical; experiences have no city of their own', async () => {
@@ -217,7 +211,6 @@ describe('createListingTranslator', () => {
         // Act
         const [draft] = await experiences({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort({
                 destinations: { [DESTINATION_ID]: { name: 'Barrio Norte', city: null } }
             })
@@ -246,7 +239,6 @@ describe('createListingTranslator', () => {
         // Act
         const [draft] = await accommodations({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort({ ...READ_OPTIONS, closedUserIds: [OWNER_ID] })
         });
 
@@ -342,7 +334,6 @@ describe('translatePartnerFact', () => {
         // Act
         const drafts = await translatePartnerFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort()
         });
 
@@ -391,12 +382,10 @@ describe('translatePartnerFact', () => {
         // Act
         const onInsert = await translatePartnerFact({
             fact: insert,
-            laterFacts: [],
             read: fakeReadPort()
         });
         const onClaim = await translatePartnerFact({
             fact: claim,
-            laterFacts: [],
             read: fakeReadPort()
         });
 
@@ -420,7 +409,6 @@ describe('translatePartnerFact', () => {
         // Act
         const drafts = await translatePartnerFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort({ goldOwnerIds: [OWNER_ID] })
         });
 
@@ -447,7 +435,6 @@ describe('translatePartnerFact', () => {
         });
         const [draft] = await translatePartnerFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort()
         });
         expect(expectContractValid(draft).data).toMatchObject({
@@ -463,9 +450,7 @@ describe('translatePartnerFact', () => {
         const input = fact({ tableName: 'partners', rowId: PARTNER_ID, op: 'UPDATE', old, next });
 
         // Act / Assert
-        expect(
-            await translatePartnerFact({ fact: input, laterFacts: [], read: fakeReadPort() })
-        ).toEqual([]);
+        expect(await translatePartnerFact({ fact: input, read: fakeReadPort() })).toEqual([]);
     });
 
     it('revocation → status_changed to ARCHIVED; a closed owner drops the contact (AC-22)', async () => {
@@ -479,7 +464,6 @@ describe('translatePartnerFact', () => {
         });
         const [draft] = await translatePartnerFact({
             fact: input,
-            laterFacts: [],
             read: fakeReadPort({ closedUserIds: [OWNER_ID] })
         });
         expect(expectContractValid(draft).data).toMatchObject({

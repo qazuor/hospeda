@@ -5,7 +5,7 @@
  * - AC-1: a change in a transaction that rolls back leaves no fact.
  * - AC-3: integration_event rejects UPDATE/DELETE outside the two session flags.
  * - AC-4 (D-10): pg_trigger carries the capture triggers on exactly
- *   INTEGRATION_ACTIVE_CAPTURE_TABLES (the PR 2 set); the extras' spec list equals
+ *   INTEGRATION_ACTIVE_CAPTURE_TABLES (every target table since PR 3); the extras' spec list equals
  *   INTEGRATION_CAPTURED_TABLES and its `active` flags equal the active set; and
  *   attaching every target table (inside a rolled-back transaction) yields the
  *   INSERT trigger plus the WHEN-gated UPDATE trigger over exactly the watched
@@ -13,10 +13,9 @@
  * - AC-5: a raw SQL `UPDATE subscription SET status = ...` that no service knows
  *   about still produces a fact.
  *
- * `users` is active since PR 2, so AC-1 uses its real trigger and never detaches
- * it (other suites share this database). `subscription` is not active until PR 3,
- * so AC-5 attaches it with the extras' own `integration_capture_attach()` for the
- * length of its block and detaches it after.
+ * `users` (active since PR 2) and `subscription` (active since PR 3) carry the real
+ * triggers the extras attached, so AC-1 and AC-5 use them and never detach them:
+ * other suites share this database.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -72,10 +71,6 @@ async function attachCapture(input: {
         'SELECT public.integration_capture_attach($1, $2, $3)',
         [input.table, spec.keys.join(','), spec.watched.join(',')]
     );
-}
-
-async function detachCapture(table: IntegrationCapturedTableName): Promise<void> {
-    await getTestPool().query('SELECT public.integration_capture_detach($1)', [table]);
 }
 
 /** Inserts a minimal user through raw SQL and returns its id. */
@@ -192,8 +187,11 @@ describe('AC-1 transactional capture', () => {
 });
 
 describe('AC-5 raw SQL subscription status change', () => {
-    beforeAll(() => attachCapture({ table: 'subscription' }));
-    afterAll(() => detachCapture('subscription'));
+    beforeAll(() => {
+        // Active since PR 3: the extras attached it. Detaching here would strip the
+        // trigger from every other suite sharing this database.
+        expect(INTEGRATION_ACTIVE_CAPTURE_TABLES).toContain('subscription');
+    });
 
     it('produces a subscription fact with old and new status', async () => {
         await inRolledBackTx(async (client) => {
@@ -299,7 +297,7 @@ describe('AC-4 trigger attachments match INTEGRATION_ACTIVE_CAPTURE_TABLES (D-10
         }
     }
 
-    it('attaches the capture triggers to exactly the active tables (the PR 2 set)', async () => {
+    it('attaches the capture triggers to exactly the active tables (every target table)', async () => {
         const inserts = await attachments({ name: 'integration_capture' });
         const updates = await attachments({ name: 'integration_capture_update' });
         expectAttached({ tables: INTEGRATION_ACTIVE_CAPTURE_TABLES, inserts, updates });
@@ -347,10 +345,24 @@ describe('AC-4 trigger attachments match INTEGRATION_ACTIVE_CAPTURE_TABLES (D-10
         ]);
     });
 
-    it('watches nothing on reconciliation_mark on purpose until HOS-2780 PR 3', () => {
-        // The empty list is intentional (TODO in integration-captured-tables.ts):
-        // chargeback_outcome does not exist yet. PR 3 changes this expectation.
-        expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark.watched).toEqual([]);
+    it('captures every target table since PR 3', () => {
+        expect([...INTEGRATION_ACTIVE_CAPTURE_TABLES].sort()).toEqual(
+            Object.keys(INTEGRATION_CAPTURED_TABLES).sort()
+        );
+    });
+
+    it('watches chargeback_outcome on reconciliation_mark (D-6) and copies lifted_at', () => {
+        expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark.watched).toEqual([
+            'chargeback_outcome'
+        ]);
+        expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark.keys).toContain('lifted_at');
+    });
+
+    it('captures reconciliation_mark_payment on INSERT only, with its mark, payment and hung_at', () => {
+        expect(INTEGRATION_CAPTURED_TABLES.reconciliation_mark_payment).toEqual({
+            keys: ['id', 'mark_id', 'payment_id', 'manual_payment_id', 'hung_at'],
+            watched: []
+        });
     });
 
     it('runs the capture function with a pinned search_path', async () => {
