@@ -3,11 +3,13 @@
  * @description HOS-2780 AC-20: the outbound integrations outbox has exactly the
  * writers the design allows.
  *
- * - `integration_event` is written ONLY by the integration service
- *   (`packages/service-core/src/services/integration/`), whose
- *   `insertIntegrationEvents` takes the relay advisory lock and assigns
- *   `seq = nextval(...)`. Any other writer would break the commit-order guarantee
- *   of `seq` (D-1). Retention and pseudonymisation arrive in that same folder.
+ * - `integration_event` is INSERTed ONLY by
+ *   `packages/service-core/src/services/integration/insert-integration-events.ts`,
+ *   whose writers run under the relay advisory lock and assign
+ *   `seq = nextval(...)`. Any other writer would break the guarantee that `seq`
+ *   never goes back below a served value (D-1). UPDATE and DELETE (retention,
+ *   pseudonymisation) are allowed only in the integration service folder, and the
+ *   append-only trigger gates them further.
  * - `integration_fact` is inserted ONLY by the capture trigger (D-2,
  *   `packages/db/src/migrations/extras/061-*.sql`); no TypeScript inserts into it.
  *   The integration service deletes the facts it translated and marks failed ones
@@ -16,7 +18,8 @@
  *
  * ## The predicate (what a red proves, and nothing more)
  *
- * A production code file (`apps/*\/src/**` or `packages/*\/src/**`, extensions
+ * A production code file (`apps/*\/src/**`, `packages/*\/src/**`, `scripts/**` or
+ * `apps/*\/scripts/**`, extensions
  * `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; test files and `test`/`__tests__`
  * folders excluded), with its comments blanked out, fails when it spells:
  * - a Drizzle write: `.insert(integrationEvents`, `.update(integrationEvents`,
@@ -26,9 +29,9 @@
  *   `public.`-qualified, never `integration_event_seq`) or by an interpolated
  *   `${integrationEvents}` / `${integrationFacts}`.
  *
- * Event writes and fact deletes and updates are allowed inside the integration
- * service folder; a fact update is also allowed in the fact model file; a fact
- * insert is allowed nowhere.
+ * An event INSERT is allowed only in the writer file; event updates and deletes,
+ * and fact deletes and updates, inside the integration service folder; a fact
+ * update also in the fact model file; a fact insert nowhere.
  *
  * NOT seen, on purpose: a table name built at runtime, a write through a variable
  * holding the table object, and SQL files (the capture trigger IS the fact writer).
@@ -52,11 +55,14 @@ import { join, resolve } from 'node:path';
 import { withoutComments } from './check-billing-verticals-boundary.js';
 
 const CODE_FILE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-const PRODUCTION_FILE = /^(?:apps|packages)\/[^/]+\/src\//;
+const PRODUCTION_FILE = /^(?:(?:apps|packages)\/[^/]+\/src\/|scripts\/|apps\/[^/]+\/scripts\/)/;
 const TEST_FILE = /(?:^|\/)(?:test|tests|__tests__|__mocks__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
-/** The only folder allowed to write `integration_event` and delete `integration_fact`. */
+/** The folder allowed to update/delete `integration_event` and delete/mark `integration_fact`. */
 export const INTEGRATION_SERVICE_DIR = 'packages/service-core/src/services/integration/';
+
+/** The ONLY file allowed to INSERT into `integration_event` (it holds the lock and `nextval`). */
+export const INTEGRATION_EVENT_WRITER_FILE = `${INTEGRATION_SERVICE_DIR}insert-integration-events.ts`;
 
 /** The model whose `requeueFailedFacts` clears a fact's failure mark (UPDATE only). */
 export const INTEGRATION_FACT_MODEL_FILE =
@@ -103,7 +109,9 @@ function verbOf(match: RegExpExecArray): Verb {
 /** Whether `file` may perform `verb` on `table`. */
 function isAllowed(args: { readonly file: string; readonly table: Table; readonly verb: Verb }) {
     const inService = args.file.startsWith(INTEGRATION_SERVICE_DIR);
-    if (args.table === 'integration_event') return inService;
+    if (args.table === 'integration_event') {
+        return args.verb === 'insert' ? args.file === INTEGRATION_EVENT_WRITER_FILE : inService;
+    }
     if (args.verb === 'insert') return false;
     if (inService) return true;
     return args.verb === 'update' && args.file === INTEGRATION_FACT_MODEL_FILE;

@@ -36,7 +36,7 @@ function makeTree({ files }: { readonly files: Readonly<Record<string, string>> 
 
 /** A green tree: the service writes events and deletes/marks facts; the model requeues. */
 const GREEN: Readonly<Record<string, string>> = {
-    [`${SERVICE}/insert.ts`]:
+    [`${SERVICE}/insert-integration-events.ts`]:
         'export const w = (tx, rows) => tx.insert(integrationEvents).values(rows);\nexport const d = (tx) => tx.delete(integrationFacts);\n',
     'packages/db/src/models/integration/fact.ts':
         "export const r = (db) => db.select().from(integrationFacts);\nexport const s = sql`SELECT nextval('integration_event_seq')`;\n",
@@ -113,6 +113,33 @@ describe('AC-20 broken on purpose', () => {
         expect(exitCode).toBe(1);
     });
 
+    it('is red on an event insert in another file of the integration service', () => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/translate.ts`]:
+                'export const x = (tx) => tx.insert(integrationEvents).values({});\n'
+        });
+        expect(output).toContain(`${SERVICE}/translate.ts:1  insert integration_event`);
+        expect(exitCode).toBe(1);
+    });
+
+    it('allows an event delete elsewhere in the integration service (retention)', () => {
+        const { exitCode } = guardOver({
+            [`${SERVICE}/retention.ts`]: 'export const x = (tx) => tx.delete(integrationEvents);\n'
+        });
+        expect(exitCode).toBe(0);
+    });
+
+    it.each([
+        'scripts/backfill-events.ts',
+        'apps/api/scripts/fix-events.ts'
+    ])('is red on a raw event insert in %s', (file) => {
+        const { exitCode, output } = guardOver({
+            [file]: 'await db.execute(sql`INSERT INTO integration_event (seq) VALUES (1)`);\n'
+        });
+        expect(output).toContain(`${file}:1  insert integration_event`);
+        expect(exitCode).toBe(1);
+    });
+
     it('is red on a fact insert even inside the integration service', () => {
         const { exitCode, output } = guardOver({
             [`${SERVICE}/rogue.ts`]:
@@ -151,7 +178,8 @@ describe('AC-20 broken on purpose', () => {
 
     it('fails loud when the integration service folder is gone', () => {
         const files = { ...GREEN };
-        delete (files as Record<string, string>)[`${SERVICE}/insert.ts`];
+        delete (files as Record<string, string>)[`${SERVICE}/insert-integration-events.ts`];
+        delete (files as Record<string, string>)[`${SERVICE}/mark.ts`];
         const { exitCode, output } = run({ root: makeTree({ files }) });
         expect(output).toContain('ERROR:');
         expect(exitCode).toBe(1);
