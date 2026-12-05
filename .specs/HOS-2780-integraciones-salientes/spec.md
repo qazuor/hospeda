@@ -21,12 +21,18 @@ areas:
 
 Hospeda publishes business facts (users, listings, trials, subscriptions,
 credited payments, refunds, plan changes, catalog changes) to **integration
-clients** that subscribe to them. Every fact is written to an outbox table in
-the same transaction as the domain change that produces it. A cron relay
-gives each committed fact a commit-safe sequence number, fans it out to the
-subscribed clients and pushes it to their webhook with an HMAC signature and
-retries. Clients can also pull the same events from a feed, and read the
-current plan catalog.
+clients** that subscribe to them.
+
+- **Capture:** one generic database trigger records every relevant row
+  change in a capture table (`integration_fact`), in the same transaction as
+  the change. It holds no business logic.
+- **Translation:** a cron relay, every minute, reads the facts whose
+  transactions have finished, in commit-safe order. Pure TypeScript
+  translators turn them into the contract's events, which are written to
+  `integration_event` with a final `seq`.
+- **Delivery:** the same relay fans each event out to the subscribed clients
+  and pushes it to their webhook, HMAC-signed, with retries. Clients can also
+  pull the events from a feed and read the current plan catalog.
 
 The first client is the Hospeda CRM (`crm`). Nothing in the design is
 CRM-specific: a new consumer is a new `integration_client` row with its own
@@ -35,11 +41,19 @@ event types, secret and key.
 The external contract (envelope, headers, signature, feed, catalog, the 12
 event types and their `data`) is the owner's document **"Spec 113 — Contrato
 de integración Hospeda → CRM (v1)"**, reproduced in `docs/contract-v1.md` of
-this folder. This spec does not restate it; it says how Hospeda fulfils it
-and where it deviates (section 6.2, one internal deviation that keeps the
-wire contract intact).
+this folder. This spec does not restate it; it says how Hospeda fulfils it.
+The wire contract is unchanged. Internally, `seq` is assigned after commit,
+not at insert (6.2).
 
-## 2. Problem
+## 2. Owner decisions
+
+| # | Date | Decision |
+|---|---|---|
+| D-1 | 2026-12-04 | `seq` is assigned after commit by the relay, in commit-safe order (OQ-2, section 6.2). |
+| D-2 | 2026-12-04 | **One capture mechanism, one logic language.** A single generic trigger captures row changes with no business logic; TypeScript translators build every event. Mixing TS emitters and per-event triggers was rejected ("two paths for the same kind of thing") (OQ-3, section 6.3). |
+| D-3 | 2026-12-04 | The relay runs **every minute**. An idle run is one query on an empty partial index; event-driven wake-up (`LISTEN/NOTIFY`) was not needed (section 6.1). |
+
+## 3. Problem
 
 Hospeda has no way to tell an external system what happened.
 
@@ -48,15 +62,15 @@ Hospeda has no way to tell an external system what happened.
 - It lacks most facts the CRM needs: there is no event for a credited
   payment, a trial start or end, a refund, a subscription status change
   (subscription status is written from **52 call sites in 43 files**, see
-  5.3) or a user change.
+  6.2) or a user change.
 - The only machine-auth tier (`createApiKeyRoute`, `/api/v1/ai/social/*`)
   checks one static key from env. It cannot hold several clients or two live
   keys during a rotation.
 - There is no outbound HMAC signing anywhere in the codebase.
 
-## 3. Goals
+## 4. Goals
 
-- **G-1** Transactional outbox `integration_event`: rollback means no event.
+- **G-1** Transactional capture: rollback means no fact and no event.
 - **G-2** Commit-safe ordering: a reader by `after=seq` never skips an event
   that committed late.
 - **G-3** Generic clients (`integration_client`) with subscribed types,
@@ -64,8 +78,8 @@ Hospeda has no way to tell an external system what happened.
 - **G-4** Push deliveries (`integration_delivery`) with the contract's retry
   policy, signed per attempt.
 - **G-5** Pull feed and catalog endpoints authenticated per client.
-- **G-6** All 12 v1 event types plus `catalog.changed`, emitted from every
-  code path that produces the fact.
+- **G-6** All 12 v1 event types plus `catalog.changed`, from every code path
+  that produces the fact, current or future.
 - **G-7** Idempotent historical backfill per client.
 - **G-8** Admin: clients, rotation, activation, failed/dead deliveries,
   requeue, audited.
@@ -73,30 +87,29 @@ Hospeda has no way to tell an external system what happened.
   enforced by a contract test, plus one synthetic example per type for the
   CRM's own contract tests.
 
-## 4. Non-goals
+## 5. Non-goals
 
 - **NG-1** Commands from a client into Hospeda (next phase). The client
   model leaves room for key scopes (`scopes text[]`, only `events:read` and
   `catalog:read` exist in v1).
 - **NG-2** Commission or earnings logic. The CRM does it.
-- **NG-3** Changing billing behaviour. Billing code only gains emitter calls.
+- **NG-3** Changing billing behaviour. No billing service changes; the
+  capture trigger sits on billing tables without altering their writes.
 - **NG-4** Ordered delivery. Consumers order by `seq` and dedupe by `id`.
 - **NG-5** Replacing `domain_event`. Both coexist; they answer different
   questions (audit vs. integration).
-- **NG-6** Email templates for the CRM (HOS-2686). Coordination only: the
-  `integration_client` model is the auth that HOS-2686 can reuse if it picks
-  "Hospeda as source" (OQ-6).
+- **NG-6** Email templates for the CRM (HOS-2686). Coordination only (OQ-6).
 
-## 5. Current baseline
+## 6. Current baseline
 
 Verified against `origin/staging` on 2026-12-04. Paths are relative to the
 repo root.
 
-### 5.1 Infrastructure to reuse
+### 6.1 Infrastructure to reuse
 
 | Need | Existing piece |
 |---|---|
-| Outbox with lease and `FOR UPDATE SKIP LOCKED` | `email_outbox` + `emailOutboxModel.claim()` (`packages/db/src/models/email-outbox/email-outbox.model.ts`), sender job `apps/api/src/cron/jobs/email-outbox-sender.job.ts` |
+| Outbox with lease and `FOR UPDATE SKIP LOCKED` | `email_outbox` + `emailOutboxModel.claim()` (`packages/db/src/models/email-outbox/email-outbox.model.ts`), sender job `apps/api/src/cron/jobs/email-outbox-sender.job.ts` (every minute) |
 | Cron registration | `apps/api/src/cron/schedules.manifest.ts` + `registry.ts` + `jobs/index.ts` (a sync test keeps them aligned), `cron-lock.ts`, `record-run.ts` |
 | Retention job | `apps/api/src/cron/jobs/provider-notification-retention.job.ts` |
 | Secrets at rest | `apps/api/src/utils/secret-vault-crypto.ts` (`encryptSecret` / `decryptSecret`, AES-256-GCM, per-domain master key) |
@@ -109,29 +122,29 @@ repo root.
 | Cycle → months | `BILLING_CYCLE_MONTHS` (`packages/schemas/src/catalog/plan-publication.schema.ts:26`) |
 | Listing public URL | `buildListingPublicUrl` (`apps/api/src/services/listing-qr-sheet/qr-sheet-content.ts:146`); two more copies exist (brochure, certificate) |
 
-### 5.2 Where each fact is produced today
+### 6.2 Where each fact is produced today
 
-| Event | Producer(s) | Choke point? |
+This table is why the design captures at the database (D-2): several facts
+have no single writer.
+
+| Event | Table / column that changes | Writers today |
 |---|---|---|
-| `user.created` | Better Auth `databaseHooks.user.create.after` (`apps/api/src/lib/auth.ts:837`) | Yes |
-| `user.updated` | `UserService.update` (`packages/service-core/src/services/user/user.service.ts`), Better Auth email change, admin edits; no `user.update` hook | **No** |
-| `listing.created/updated` | Accommodation, venue, experience services; partner create/update in `alliance-lead.partner-provisioning.ts`, `partner-direct-create.service.ts`, `routes/partners/admin/*`, `partner.service.ts` | **No** |
-| `listing.status_changed` | `listingPublicationModel.setPublicationStatus` + `insertStatusChangedEvent` via `apps/api/src/utils/listing-publication/ports.ts:157,163` | Yes (3 verticals). Partner has no publication status (5.4) |
-| `trial.started` | `trial-machine-ports.ts:78`, `listing-publication/ports.ts:278`, `cutover-v6-trials.ts:231` (one-off cutover) | 2 live sites |
-| `trial.extended` | `trial-machine-ports.ts:148` `moveEndsAt` (already writes `domain_event` at :185) | Yes |
-| `trial.ended` | `trial-machine-ports.ts:120` `markConverted`, `:132` `markExpired` | Yes |
-| `subscription.created` | Subscription insert sites (checkout, succession successor, complement, manual) | **No** (to count in T-001) |
-| `subscription.status_changed` | **52 `.update(subscriptions)` sites in 43 files**, no central transition function | **No** |
-| `subscription.plan_changed` (upgrade) | Succession closes in `succession-close-writes.ts:45,65` and `successor-cut-writes.ts:56` (S18) | Yes |
-| `subscription.plan_changed` (downgrade) | `apply-scheduled-change.service.ts:103` (S38, writes `subscription.scheduled_change_applied`) | Yes |
-| `payment.credited` | `covered_period` inserts: `credit-payment.service.ts:196`, `register-manual-payment.service.ts:233`, `manual-payment-reimputation.ts:44`, `register-unallocated-manual-payment.service.ts:195` | 4 sites, no model method |
-| `payment.released` | `covered_period.released_at` writers: `apply-executed-refund.service.ts:78`, `settle-external-refund.service.ts:238` | 2 sites |
-| `payment.refunded` | Same two refund services (refund `EXECUTED`) | 2 sites |
-| chargeback | **No persisted transition.** `CHARGED_BACK` is declared and never written; detection opens reconciliation mark `CONTRACARGO` (`reconciliation/chargeback/chargeback-detection.ts:24`) and triggers S6/S12 | See OQ-4 |
-| `account.closed` | `account-closure.service.ts:182` | Yes |
-| `catalog.changed` | `setCyclePrice` (`pricing/cycle-price.service.ts:196`), `publishPlanVersion` (`plan-publication.service.ts:110`), addon version publication (`addon-version-publication.service.ts:206`), plan retirement, addon retirement | Yes, per action |
+| `user.created` | `users` INSERT | Better Auth `user.create` hooks (`apps/api/src/lib/auth.ts:801,837`) |
+| `user.updated` | `users` personal columns | `UserService.update`, Better Auth email change, admin edits; no single writer |
+| `listing.created/updated` | `accommodations`, `venues`, `experiences`, `partners` | Per-vertical services; partners in `alliance-lead.partner-provisioning.ts`, `partner-direct-create.service.ts`, `routes/partners/admin/*`, `partner.service.ts` |
+| `listing.status_changed` | `publication_status` on the 3 listing tables; partner visibility columns | `listingPublicationModel.setPublicationStatus` (`ports.ts:157`); partners have no publication status (6.4) |
+| `trial.*` | `trial` INSERT, `status`, `ends_at` | `trial-machine-ports.ts`, `listing-publication/ports.ts:278`, `cutover-v6-trials.ts:231` |
+| `subscription.created` | `subscription` INSERT | Several insert sites (checkout, successor, complement, manual) |
+| `subscription.status_changed` | `subscription.status` | **52 `.update(subscriptions)` sites in 43 files**, no central function |
+| `subscription.plan_changed` | `subscription.succeeded_by_id` (upgrade, S18 `succession-close-writes.ts`, `successor-cut-writes.ts`); `subscription.plan_version_id` (downgrade, S38 `apply-scheduled-change.service.ts:103`) | 3 sites |
+| `payment.credited` | `covered_period` INSERT | `credit-payment.service.ts:196`, `register-manual-payment.service.ts:233`, `manual-payment-reimputation.ts:44`, `register-unallocated-manual-payment.service.ts:195` |
+| `payment.released` | `covered_period.released_at` | `apply-executed-refund.service.ts:78`, `settle-external-refund.service.ts:238` |
+| `payment.refunded` | `refund.status → EXECUTED` | Same two refund services |
+| chargeback | reconciliation mark INSERT with reason `CONTRACARGO` | `reconciliation/chargeback/chargeback-detection.ts:24`. `payment.status = CHARGED_BACK` is declared and never written |
+| `account.closed` | `users` lifecycle state → closed | `account-closure.service.ts` |
+| `catalog.changed` | `billing_option.amount`; `plan_version.sellable/current`; `addon_product` INSERT and `retired_at` | `setCyclePrice`, `publishPlanVersion`, plan retirement, addon version publication and retirement |
 
-### 5.3 Facts about the data that shape the design
+### 6.3 Facts about the data that shape the design
 
 - `covered_period` rows exist **only** for real money: a CHECK forces exactly
   one of `payment_id` / `manual_payment_id`. Courtesy grants, permanent grants
@@ -140,211 +153,224 @@ repo root.
 - `covered_period` has no `period_end`, no `kind` and no release reason.
 - Manual reimputation (`register-late-manual-payment.service.ts`) never
   releases a covered period: the declared-unpaid installment has no row; the
-  row is first inserted at the new period. So `payment.released` with
-  `reason: 'reimputed'` only appears if a credited manual period is later
-  moved, which the current code does not do (OQ-5).
+  row is first inserted at the new period.
 - Proration has no table or column. `succession_retained_payment` is a
   separate table with its own release reasons, not linked to
   `covered_period`.
 - `users.contact_info` (jsonb: `mobilePhone`, `whatsapp`, `workPhone`,
   `homePhone`, …) and `users.location` (jsonb: `city`, `region`, …) hold the
-  personal fields.
-- Account closure overwrites personal fields with a pseudonym
+  personal fields. Account closure overwrites them with a pseudonym
   (`buildAccountEmailPseudonym`, `ACCOUNT_CLOSURE_PERSONAL_FIELDS`).
 - The main pg pool sets **no** `statement_timeout`, `lock_timeout` or
   `idle_in_transaction_session_timeout`. A transaction can stay open for an
   unbounded time, so a "skip the last 60 s" cursor is not safe here.
 
-### 5.4 Partners
+### 6.4 Partners
 
 A partner is not a listing: it has no `publication_status`. Its visibility is
 `presence_moderated`, `content_approved_at`, `revoked_at`, `deleted_at`, and
 only gold partners have a public page (HOS-294). The contract still lists
-partner as a listing vertical. Mapping in 7.6.
+partner as a listing vertical. Mapping in 8.6.
 
-## 6. Proposed design
+## 7. Proposed design
 
-### 6.1 Components
+### 7.1 Components
 
 ```
-domain transaction ──► integration_event (seq NULL, txid = pg_current_xact_id())
-                              │
-cron integration-relay (every minute, advisory lock)
-  1. sequence:  assign seq to committed rows, in commit-safe order
-  2. fan-out:   one integration_delivery per (active client subscribed to type)
+domain transaction ──► AFTER trigger integration_capture()
+                         └► integration_fact (txid, table, op, row_id, old, new)
+
+cron integration-relay (every minute, pg_advisory_xact_lock)
+  1. translate: facts with txid < snapshot xmin, ordered by (txid, id)
+                → TS translators → integration_event (seq = nextval)
+                → delete the translated facts
+  2. fan-out:   one integration_delivery per active subscribed client
   3. deliver:   claim due deliveries (SKIP LOCKED), sign, POST, schedule retry
-                              │
-GET /api/v1/integrations/events   ◄── reads sequenced rows only
+
+GET /api/v1/integrations/events   ◄── integration_event by seq
 GET /api/v1/integrations/catalog  ◄── live read + ETag
 ```
 
-New code lives in a new service folder
-`packages/service-core/src/services/integration/` (emit helper, sequencer,
-fan-out, delivery, backfill, catalog) and `apps/api/src/routes/integrations/`
-(feed, catalog, admin). The emit helper is the only writer of
-`integration_event`; a static guard enforces it (AC-20).
+New code lives in `packages/service-core/src/services/integration/`
+(translators, relay steps, delivery, backfill, catalog) and
+`apps/api/src/routes/integrations/` (feed, catalog, admin). Only the relay and
+the backfill write `integration_event`; a static guard enforces it (AC-20).
 
-### 6.2 Commit-safe cursor (the one deviation, internal only)
+The relay runs every minute (D-3). Each step is bounded (batch sizes in 7.5)
+and an idle run costs one query on an empty partial index.
 
-The contract suggests `seq bigint identity` and leaves the safe-cursor
-mechanism to this spec. An identity assigned at insert is unsafe: transaction
-A takes seq 9, B takes seq 10, B commits, a reader serves 10 and advances,
-then A commits and 9 is never served. Without a statement or idle timeout on
-the pool (5.3), "older than 60 s" does not fix it.
+### 7.2 Commit-safe ordering (D-1)
 
-**Decision (owner, 2026-12-04, OQ-2): `seq` is assigned after commit by the
-relay, not at insert.**
+An identity `seq` assigned at insert is unsafe: transaction A takes 9, B
+takes 10, B commits, a reader serves 10 and advances, A commits and 9 is
+never served. Without timeouts on the pool (6.3), "older than 60 s" does not
+fix it.
 
-- Each row is inserted with `seq NULL` and `txid xid8 NOT NULL DEFAULT
+- Each `integration_fact` row stores `txid xid8 DEFAULT
   pg_current_xact_id()`.
-- The relay's sequencing step runs under `pg_advisory_xact_lock` (one
-  sequencer at a time) and assigns `seq = nextval(integration_event_seq)` to
-  rows where `seq IS NULL AND txid < pg_snapshot_xmin(pg_current_snapshot())`,
-  ordered by `(txid, created_at, id)`, in batches.
-- `txid < xmin` means the producing transaction is finished. A visible row
-  with a finished txid is committed. Any row that becomes visible later has a
-  txid ≥ today's xmin, so it is sequenced later and gets a larger `seq`.
-  Every sequenced `seq` is final and gaps never get filled afterwards.
-- The feed and push only ever see rows with `seq IS NOT NULL`.
+- The translate step runs under `pg_advisory_xact_lock` (one relay at a
+  time, also across API replicas). It reads facts where `txid <
+  pg_snapshot_xmin(pg_current_snapshot())`, ordered by `(txid, id)`.
+- `txid < xmin` means the producing transaction is finished, so a visible
+  fact is committed. Any fact that becomes visible later has `txid ≥` today's
+  xmin and is translated in a later run.
+- Events are inserted with `seq = nextval(...)` inside that locked
+  transaction, and the lock is held until commit. So `seq` grows in commit
+  order and no committed `seq` is ever filled in later. The backfill takes the
+  same lock to insert its events.
 
-The wire contract does not change: `seq` is still unique and monotonic,
-`after=<seq>` still works, and consumers still order by `seq`. The cost is
-latency: an event becomes visible at the next relay run (≤ 1 min), and a
-long-running transaction anywhere in the cluster holds the xmin back and
-delays (never loses) events. The relay exports the oldest unsequenced age as
-a metric and logs a warning past 10 minutes.
+The wire contract does not change. The cost is latency (≤ 1 relay cycle),
+and a long-running transaction anywhere in the cluster holds the xmin back
+and delays (never loses) events. The relay exports the age of the oldest
+untranslated fact and warns past 10 minutes.
 
-Rejected alternatives:
+### 7.3 Capture: one generic trigger (D-2)
 
-1. *Serve only `created_at < now() - 60 s`* — needs a hard transaction
-   timeout the pool does not have; adding one cluster-wide is a separate,
-   risky change.
-2. *Expose `(txid, seq)` as an opaque cursor* — breaks the contract's numeric
-   `after`/`nextAfter`.
+One plpgsql function, `integration_capture()`, attached `AFTER INSERT OR
+UPDATE` to each captured table. It contains **no business logic**:
 
-### 6.3 Emitting: choke points first, triggers where there are none
+- Trigger arguments name the columns to watch for that table.
+- On UPDATE it returns early when none of the watched columns changed
+  (`OLD.col IS DISTINCT FROM NEW.col`).
+- It inserts one `integration_fact` with the table name, the operation, the
+  row id, and `old` / `new` as jsonb **restricted to the watched columns plus
+  the row's keys** (not the whole row).
+- It never raises for business reasons, so it cannot fail a domain
+  transaction except on infrastructure errors.
+- Session flag `app.integration_capture = 'off'` skips capture. Only data
+  migrations and seeds that rewrite history in bulk may set it; the backfill
+  covers what they skip.
 
-Two emit mechanisms, chosen per fact by one rule: **use a TypeScript emitter
-at a domain choke point when one exists (or can be created by moving the
-write into a model method); use a database trigger only when the fact is a
-column change on one table, its payload is derivable from that row, and no
-choke point exists.**
+Captured tables and watched columns:
 
-| Event | Mechanism | Where |
+| Table | Watched | Becomes |
 |---|---|---|
-| `user.created` | TS | Better Auth `user.create.after`. That hook runs after the insert commits, so the emit goes in a `user.create` **database hook in the same transaction** if Better Auth exposes one; otherwise via the trigger below on `INSERT` (T-001 verifies which) |
-| `user.updated` | Trigger | `AFTER UPDATE ON users` when any of `email`, `display_name`, `first_name`, `last_name`, `contact_info` phone keys, `location.city/region` changed, and the user is not closed |
-| `listing.created/updated` | Trigger | `AFTER INSERT/UPDATE` on `accommodations`, `venues`, `experiences`, `partners`, filtered to the contract's fields (name, slug, city, destination, email, phone, whatsapp) |
-| `listing.status_changed` | TS | Publication ports, next to `insertStatusChangedEvent`. Partner: trigger on the visibility columns, mapped per 7.6 |
-| `trial.*` | TS | `trial-machine-ports.ts` and `listing-publication/ports.ts` |
-| `subscription.created` | Trigger | `AFTER INSERT ON subscription` where `class <> 'LAPIDA'` |
-| `subscription.status_changed` | Trigger | `AFTER UPDATE OF status ON subscription` where old ≠ new and `class <> 'LAPIDA'` |
-| `subscription.plan_changed` | TS | S18 succession close (upgrade), S38 apply-scheduled-change (downgrade) |
-| `payment.credited` | TS | New `coveredPeriodModel.insertCredit({…, tx})`; the 4 insert sites call it |
-| `payment.released`, `payment.refunded` | TS | New `coveredPeriodModel.release({…, reason, tx})`; the 2 refund services call it |
-| `account.closed` | TS | `account-closure.service.ts`, same transaction |
-| `catalog.changed` | TS | `setCyclePrice`, `publishPlanVersion`, plan retirement, addon version publication, addon retirement |
+| `users` | INSERT; `email`, `display_name`, `first_name`, `last_name`, `contact_info`, `location`, lifecycle state | `user.created`, `user.updated`, `account.closed` |
+| `accommodations`, `venues`, `experiences` | INSERT; `name`, `slug`, contact and location columns, `destination_id`, `owner_id`, `publication_status` | `listing.created`, `listing.updated`, `listing.status_changed` |
+| `partners` | INSERT; `name`, `slug`, `contact_info`, `owner_user_id`, `presence_moderated`, `content_approved_at`, `revoked_at`, `deleted_at` | `listing.*` (mapping 8.6) |
+| `trial` | INSERT; `status`, `ends_at` | `trial.started`, `trial.extended`, `trial.ended` |
+| `subscription` | INSERT; `status`, `plan_version_id`, `billing_option_id`, `succeeded_by_id` | `subscription.created`, `subscription.status_changed`, `subscription.plan_changed` |
+| `covered_period` | INSERT; `released_at` | `payment.credited`, `payment.released` |
+| `refund` | `status` | `payment.refunded` (`kind: 'refund'`) |
+| reconciliation mark table | INSERT | `payment.refunded` (`kind: 'chargeback'`) when the reason is `CONTRACARGO` (OQ-4) |
+| `billing_option` | `amount`; INSERT | `catalog.changed` (`price_set`), and the price-history read in 7.4 |
+| `plan_version` | `sellable`, `current` | `catalog.changed` (`plan_published` / `plan_retired`) |
+| `addon_product` | INSERT; `retired_at` | `catalog.changed` (`addon_published` / `addon_retired`) |
 
-Why triggers for `subscription.*`: 52 write sites with no central function.
-Hooking each one in TypeScript is a large diff that the next new write site
-silently escapes. A trigger covers every current and future writer, in the
-same transaction, by construction. The same reasoning applies to user and
-listing field edits.
+The trigger attachments live in one extras file
+(`packages/db/src/migrations/extras/0NN-integration-capture.sql`,
+idempotent, `RAISE EXCEPTION` on a missing table per HOS-1794). A test reads
+`pg_trigger` and fails if any table in the TS list `INTEGRATION_CAPTURED_TABLES`
+lacks the trigger or watches different columns, so the SQL and the TS list
+cannot drift.
 
-Triggers live in the extras carril
-(`packages/db/src/migrations/extras/0NN-integration-event-triggers.sql`,
-idempotent, `RAISE EXCEPTION` on a missing table per HOS-1794). The payload
-pieces that both mechanisms need (`PlanRef`, `chainId`) are **one SQL
-function each** (`integration_plan_ref(plan_version_id, billing_option_id)`,
-`integration_chain_id(subscription_id)`); the TS emitters call the same
-functions through the transaction, so there is one definition.
+### 7.4 Translation: pure TypeScript
 
-A trigger may write only the envelope columns plus a `data` built from the
-row and those functions. It never calls out and never fails the domain
-transaction for a payload problem: payload validity is enforced by the
-contract test (AC-17) and by a relay-side Zod check that moves an invalid
-event to a quarantine status instead of delivering it (7.1).
+One translator per captured table:
+`translate({ fact, read }) → IntegrationEventDraft[]`.
 
-### 6.4 `sequence` for `payment.credited`
+- `fact` is the captured row change. `read` is a narrow read port: plan
+  catalog, chain lookup, listing URL, user-closed check, previous credits of
+  a chain.
+- Translators are pure given `read`, so every case is a unit test with a fake
+  `read`. This fulfils the contract's "unit tests per emitter".
+- A fact can yield zero events (a watched column changed to a value no event
+  cares about, a `LAPIDA` subscription) or several (a subscription INSERT
+  with a successor link).
+- Every draft is validated against its Zod schema before insert. A draft
+  that fails, or an envelope over 256 KiB, is stored with `quarantined_at`
+  set and never delivered. It is visible in admin and logged as an error.
+
+**Reading state that is not in the fact.** Some fields come from other rows
+at translation time, for example the plan name and the list price of a
+billing option. Translation runs up to one cycle after the commit, so a
+change committed in between could leak in. The rule that keeps it exact:
+facts are translated in commit order within the batch. Before reading a
+`billing_option` amount for a fact, the translator checks the rest of the
+batch for a later `billing_option` fact on the same option, and if one
+exists uses that fact's `old` amount. Plan versions are immutable once
+published, so names and entitlements need no such check.
+
+**`subject.vertical`**: from the row (`subscription.vertical`,
+`trial.vertical`, the listing table, partner = `partner`). It is never null
+for `trial.*`, `subscription.*` and `payment.*`.
+
+**Account closure**: when the user is closed at translation time, the
+translator drops personal fields from any event for that user (7.12 covers past events).
+
+### 7.5 `sequence` for `payment.credited`
 
 Hospeda computes it because only Hospeda knows the chain.
 
 - **Chain:** follow `succeeds_id` back to the root subscription; `chainId` is
-  the root's id. A `COMPLEMENTO` is its own chain (its own root).
+  the root's id. A `COMPLEMENTO` is its own chain.
 - **Rule:** `sequence` = the 1-based rank of this period's `period_start`
   among the distinct `period_start` values of the chain that have ever had a
   credited `covered_period` (released or not), counting only `kind =
   'period'`.
 - Consequences, each covered by a test (AC-10):
-  - The first annual payment is `sequence = 1`. Any cycle length counts as
+  - The first annual payment is `sequence = 1`; any cycle length counts as
     one period.
   - A released and re-credited period keeps its `sequence` and gets a new
     `creditId` (new `covered_period.id`).
   - A pause adds no period, so it does not advance `sequence`.
-  - A late manual payment reimputed to a new `period_start` (5.3) counts at
+  - A late manual payment reimputed to a new `period_start` (6.3) counts at
     its new position, once.
   - After a succession (upgrade), the successor continues the predecessor's
     count.
-- **`kind = 'proration'`**: a covered period credited through the succession
-  window credit (`successor-window-credit.ts`) or a retained payment moved by
-  succession. It repeats the `sequence` of the last `period` credit and does
-  not advance it. T-001 confirms these are the only proration paths before
-  the emitter is written; if another exists, the spec is amended first.
+- **`kind = 'proration'`**: pending owner decision (OQ-8). Today nothing in
+  `covered_period` says how a period was credited.
 - `periodEnd = periodStart + cycleMonths` (from the period's billing option).
 
-Concurrency: two credits for the same chain serialise on the chain root row
-(`SELECT … FOR UPDATE` on the root subscription inside `insertCredit`), so
-two concurrent credits cannot get the same rank.
+Concurrency is not an issue: one relay translates at a time (7.2), in commit
+order.
 
-### 6.5 Delivery
+### 7.6 Delivery
 
 Copies the `email_outbox` pattern.
 
 - Fan-out creates `integration_delivery (client_id, event_id)` UNIQUE for
-  every active client whose `event_types` include the event type. A client
-  activated later does not get old events by push; it uses the feed or the
-  backfill.
+  every active client whose `event_types` include the event type, for
+  non-historical, non-quarantined events. A client activated later does not
+  get old events by push; it uses the feed or the backfill.
 - Claim: `UPDATE … WHERE id IN (SELECT … WHERE status IN ('pending','failed')
-  AND next_attempt_at <= now() ORDER BY next_attempt_at LIMIT n FOR UPDATE
-  SKIP LOCKED) RETURNING …`, setting a lease (`locked_until`).
-  Expired leases are recovered.
-- Request: contract headers, body = the envelope, 10 s timeout, body ≤ 256
-  KiB (an oversized event is quarantined, never truncated). Each attempt is
-  signed with the attempt's own timestamp. During a secret rotation the
-  header carries `v1=<new>,v1=<old>`.
+  AND next_attempt_at <= now() ORDER BY next_attempt_at LIMIT 100 FOR UPDATE
+  SKIP LOCKED) RETURNING …`, with a lease (`locked_until`); expired leases are
+  recovered. Translate batches are 1000 facts per run.
+- Request: contract headers, body = the envelope, 10 s timeout. Each attempt
+  is signed with its own timestamp. During a secret rotation the header
+  carries `v1=<new>,v1=<old>`.
 - Outcome: 2xx → `delivered`. 5xx, timeout, network error, 408, 429 →
   `failed`, retry. Other 4xx → `failed`, retry too (contract).
 - Backoff from the first attempt: 1 min, 5 min, 30 min, 2 h, 6 h, then every
-  12 h; when the next attempt would fall more than 7 days after the first,
+  12 h. When the next attempt would fall more than 7 days after the first,
   the delivery becomes `dead`.
 - `last_error` stores a class and a short message (`timeout`, `http_503`,
   `dns`, …), never a response body (it may echo personal data).
-- No SSRF guard is needed beyond the obvious, since only admins set
-  `webhook_url`, but the URL must be `https://` outside development and must
-  not resolve to a private range in production (AC-13).
+- `webhook_url` must be `https://` outside development and must not resolve
+  to a private range in production (AC-13).
+- Kill switch `HOSPEDA_INTEGRATIONS_RELAY_ENABLED=false` stops fan-out and
+  delivery; translation and the feed keep working.
 
-### 6.6 Clients, keys and secrets
+### 7.7 Clients, keys and secrets
 
 - **API key:** 32 random bytes, shown once on creation or rotation, stored as
-  `HMAC-SHA256(pepper, key)` hex in `api_key_hash` (pepper =
-  `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY`-derived). Lookup is by hash, so it
-  is an indexed equality and the comparison of the found row is still done in
-  constant time. During rotation `previous_api_key_hash` is accepted until
-  `previous_api_key_expires_at`.
+  `HMAC-SHA256(pepper, key)` hex in `api_key_hash`. The pepper is derived from
+  `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY`. Lookup is an indexed equality on the
+  hash, and the found row is still compared in constant time. During rotation
+  `previous_api_key_hash` is accepted until `previous_api_key_expires_at`.
 - **Signing secret:** must be recoverable to sign, so it is encrypted with
-  `encryptSecret` under the new master key
-  `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` (own blast radius, like AI and
-  social). Rotation keeps `previous_signing_secret_enc` until
-  `previous_signing_secret_expires_at`; while it is set, every attempt is
-  double-signed.
+  `encryptSecret` under `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY`, its own blast
+  radius like AI and social. Rotation keeps `previous_signing_secret_enc`
+  until `previous_signing_secret_expires_at`; while it is set, every attempt
+  is double-signed.
 - Rotation grace period: request parameter, default 24 h, max 7 days.
-- Neither value is ever logged; admin responses never return them except the
+- Neither value is ever logged. Admin responses never return them except the
   one-time reveal on creation or rotation.
 
-### 6.7 Feed auth middleware
+### 7.8 Feed auth middleware
 
-New `integrationClientAuth` middleware (not a change to `apiKeyMiddleware`,
-which stays single-key):
+New `integrationClientAuth` middleware (`apiKeyMiddleware` stays single-key):
 
 1. No `x-hospeda-integration-key` → 401.
 2. Hash the key, look up `api_key_hash = $1 OR (previous_api_key_hash = $1
@@ -357,7 +383,7 @@ which stays single-key):
 Rate limit: the existing rate-limit middleware, keyed by client id, 120
 requests/min.
 
-### 6.8 Routes
+### 7.9 Routes
 
 A new machine tier, `/api/v1/integrations/*`, mounted next to
 `/api/v1/ai/social/*` and added to `apps/api/docs/route-architecture.md`.
@@ -376,73 +402,74 @@ This is a route-architecture change and needs owner approval (OQ-1).
 | POST | `/api/v1/admin/integrations/deliveries/requeue` (`{ ids }` or `{ clientId, status }`) | `INTEGRATION_CLIENT_MANAGE` |
 | POST | `/api/v1/admin/integrations/clients/:id/backfill` | `INTEGRATION_CLIENT_MANAGE` |
 
-Every admin mutation calls `auditLog`. Requeue resets `attempts`, `status =
-'pending'`, `next_attempt_at = now()` and starts a new 7-day window.
+The feed serves only non-quarantined events of the client's subscribed
+types, with `seq > after` ascending. Every admin mutation calls `auditLog`.
+Requeue resets `attempts`, sets `status = 'pending'` and `next_attempt_at =
+now()`, and starts a new 7-day window.
 
-### 6.9 Catalog endpoint
+### 7.10 Catalog endpoint
 
 Reuses `readSellablePlanCatalog` for plans and adds sellable addon products
 (`retired_at IS NULL`). `trialDays` per vertical comes from the trial-role
-plan version; `null` when the vertical's activation event is `null`
+plan version, and is `null` when the vertical's activation event is `null`
 (partner). Verticals without sellable plans appear with `plans: []`. `ETag`
-= SHA-256 of the canonical JSON body without `generatedAt`; `If-None-Match`
-→ 304.
+is the SHA-256 of the canonical JSON body without `generatedAt`;
+`If-None-Match` → 304.
 
-### 6.10 Historical backfill
+### 7.11 Historical backfill
 
-A service plus an admin route and a `hops`-runnable script
+A service plus an admin route and a script
 (`pnpm integrations:backfill --client=crm [--dry-run]`).
 
-- Generates, from current tables, the events that would have been emitted:
-  `user.created`, `listing.created` (+ current `listing.status_changed` as
-  one event with `previousStatus: null`), `trial.started` /
-  `trial.ended`, `subscription.created`, `subscription.status_changed` for
-  the current status, `subscription.plan_changed` from succession and
-  `subscription.scheduled_change_applied` history, `payment.credited` and
-  `payment.released` from `covered_period`, `payment.refunded` from `refund`
-  `EXECUTED`, `account.closed`.
+- It runs the **same translators** over synthetic facts built from current
+  rows (INSERT facts for users, listings, trials, subscriptions, covered
+  periods, executed refunds; plus the recorded history of
+  `subscription.scheduled_change_applied` and successions). There is no
+  second implementation of the payload logic.
 - `historical = true`, `occurred_at` = the real fact time, inserted in
-  `occurred_at` order so they get increasing `seq`.
-- Idempotency is the `natural_key` UNIQUE index: the live emitter and the
-  backfill write the same key for the same fact (`ON CONFLICT (natural_key)
-  DO NOTHING`), so they cannot duplicate in either order.
-- Backfill events are **not** pushed (a burst of thousands of webhooks): the
-  route only inserts them; the client pulls them from the feed. The admin
-  route shows how many were inserted and skipped.
+  `occurred_at` order under the relay lock, so they get increasing `seq`.
+- Idempotency is the `natural_key` UNIQUE index (`ON CONFLICT DO NOTHING`).
+  Live translation and backfill write the same key for the same fact, so they
+  cannot duplicate in either order.
+- Backfill events are **not** pushed: the client pulls them from the feed.
+  The admin route reports how many were inserted and skipped.
 - Intermediate history that was never recorded (past subscription statuses
   between creation and now, past user field values) cannot be rebuilt and is
-  not invented. This limit is written in the backfill's output and in the
-  CRM guide.
+  not invented. The backfill output and the CRM guide say so.
 
-### 6.11 Retention and account closure
+### 7.12 Retention and account closure
 
-- Daily job `integration-event-retention`: deletes events older than 400 days
-  whose deliveries are all `delivered` or `dead`; deliveries go with them
-  (FK cascade). Append-only is enforced by a trigger that rejects UPDATE of
-  any column other than `seq` (set once, NULL → value) and rejects DELETE
-  unless the session sets `app.integration_retention = 'on'`, which only the
-  retention job does.
-- **`account.closed`**: after it, the emitters write no personal fields for
-  that user (`user.updated` is suppressed; `listing.*` keep listing data but
-  drop owner-personal fields). Past events are pseudonymised in place by the
-  closure transaction: personal fields in `data` of that user's `user.*`
-  events are overwritten with the same pseudonym the account gets (the
-  append-only trigger allows this one update via the same session flag,
-  `app.integration_pseudonymise = 'on'`). The CRM is told to delete what it
-  stored.
+- `integration_fact` rows are deleted in the same transaction that translates
+  them. Raw personal data never outlives one relay cycle, except while the
+  relay is stopped.
+- Daily job `integration-event-retention` deletes events older than 400 days
+  whose deliveries are all `delivered` or `dead`; deliveries go with them (FK
+  cascade).
+- `integration_event` is append-only by trigger: UPDATE and DELETE are
+  rejected unless the session sets `app.integration_retention = 'on'`
+  (retention job) or `app.integration_pseudonymise = 'on'` (account
+  closure).
+- **`account.closed`**: from that point the translators drop personal fields
+  for that user (7.4). Past `user.*` and owner-personal `listing.*` fields
+  of that user are overwritten with the account's pseudonym by the closure
+  transaction. The CRM is told to delete what it stored.
 
-## 7. Data model / contracts
+## 8. Data model / contracts
 
-### 7.1 Tables (new migration, next free number at implementation time)
+### 8.1 Tables (new migration, next free number at implementation time)
+
+`integration_fact`: `id` bigint identity, `txid` xid8 NOT NULL default
+`pg_current_xact_id()`, `table_name`, `op` (`INSERT`/`UPDATE`), `row_id`
+text, `old` jsonb NULL, `new` jsonb NOT NULL, `captured_at`. Index `(txid,
+id)`.
 
 `integration_event`
 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | envelope `id` |
-| seq | bigint UNIQUE NULL | set once by the sequencer |
-| txid | xid8 NOT NULL default `pg_current_xact_id()` | |
-| type | varchar(64) NOT NULL | CHECK against the TS catalog `INTEGRATION_EVENT_TYPES` |
+| seq | bigint NOT NULL UNIQUE | from `integration_event_seq`, only under the relay lock |
+| type | varchar(64) NOT NULL | CHECK against `INTEGRATION_EVENT_TYPES` |
 | version | smallint NOT NULL default 1 | |
 | occurred_at | timestamptz NOT NULL | |
 | subject_user_id | uuid NULL | `null` for `catalog.changed` |
@@ -450,11 +477,10 @@ A service plus an admin route and a `hops`-runnable script
 | natural_key | text NOT NULL UNIQUE | |
 | data | jsonb NOT NULL | |
 | historical | boolean NOT NULL default false | |
-| quarantined_at | timestamptz NULL | invalid payload or oversized; never delivered, visible in admin |
+| quarantined_at | timestamptz NULL | invalid payload or oversized |
 | created_at | timestamptz NOT NULL default now() | becomes `emittedAt` |
 
-Indexes: partial `(txid, created_at, id) WHERE seq IS NULL`; `(seq)`;
-`(subject_user_id)`; `(type, seq)`.
+Indexes: `(type, seq)`, `(subject_user_id)`.
 
 `integration_client`: `id`, `slug` UNIQUE, `name`, `active`, `webhook_url`
 NULL, `event_types varchar[]` (CHECK ⊆ catalog), `scopes varchar[]`,
@@ -470,7 +496,9 @@ CASCADE, UNIQUE `(client_id, event_id)`, `status` (`pending`, `delivered`,
 `created_at`, `updated_at`. Partial index `(next_attempt_at) WHERE status IN
 ('pending','failed')`.
 
-### 7.2 Natural keys
+### 8.2 Natural keys
+
+`<txid>` is the producing transaction's id, taken from the fact.
 
 | Event | natural_key |
 |---|---|
@@ -491,37 +519,37 @@ CASCADE, UNIQUE `(client_id, event_id)`, `status` (`pending`, `delivered`,
 | account.closed | `account.closed:<userId>` |
 | catalog.changed | `catalog.changed:<reason>:<entityId>:<txid>` |
 
-MercadoPago repeating a webhook cannot produce two `payment.credited`: the
-second attempt hits the open-period unique index on `covered_period` before
-any emit, and even if it did not, `natural_key` would reject it.
+A repeated MercadoPago webhook cannot produce two `payment.credited`: the
+second attempt hits the open-period unique index on `covered_period` and
+inserts no row, so there is no fact; and even if there were, `natural_key`
+would reject it.
 
-### 7.3 Zod schemas
+### 8.3 Zod schemas
 
 `packages/schemas/src/integration/`: `integration-event-envelope.schema.ts`,
 one `<type>.data.schema.ts` per event, `plan-ref.schema.ts`,
-`integration-catalog.schema.ts`, `integration-client.schema.ts` (admin
-DTOs), and `INTEGRATION_EVENT_TYPES` as the single catalog (the DB CHECK is
-generated from it, like `DOMAIN_EVENT_TYPES`). All `data` schemas are
-`.passthrough()` on read for forward compatibility and `.strict()` in the
-contract test so Hospeda never emits an undeclared field by accident.
+`integration-catalog.schema.ts`, `integration-client.schema.ts` (admin DTOs),
+`INTEGRATION_EVENT_TYPES` (the DB CHECK is generated from it, like
+`DOMAIN_EVENT_TYPES`) and `INTEGRATION_CAPTURED_TABLES`. Translators validate
+with `.strict()`, so Hospeda never emits an undeclared field by accident.
 
-### 7.4 Env vars
+### 8.4 Env vars
 
 | Var | Purpose |
 |---|---|
 | `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` | Encrypts signing secrets and peppers key hashes. Secret, required in staging and prod when any client exists |
-| `HOSPEDA_INTEGRATIONS_RELAY_ENABLED` | Kill switch for push (default `true`); the feed keeps working when off |
+| `HOSPEDA_INTEGRATIONS_RELAY_ENABLED` | Kill switch for push (default `true`) |
 
 Both go through the full env workflow (registry, `env.ts`, `.env.example`,
-Coolify). Owner sets them; no redeploy without asking.
+Coolify). The owner sets them; no redeploy without asking.
 
-### 7.5 Permissions
+### 8.5 Permissions
 
 `INTEGRATION_CLIENT_VIEW`, `INTEGRATION_CLIENT_MANAGE` (SUPER_ADMIN and
 ADMIN), following the HOS-2349 template: enum, seed mapping, data migration,
 route `requiredPermissions`, admin `beforeLoad` and sidebar.
 
-### 7.6 Partner as a listing
+### 8.6 Partner as a listing
 
 | Partner state | Contract `status` |
 |---|---|
@@ -530,74 +558,77 @@ route `requiredPermissions`, admin `beforeLoad` and sidebar.
 | `content_approved_at` set (gold or silver) | `PUBLISHED` |
 | otherwise | `DRAFT` |
 
-`publicUrl` is the partner page for gold, `null` for silver (no page,
-HOS-294). `listing.status_changed` for partners comes from a trigger on
-those four columns, emitting only when the mapped status changes.
+`publicUrl` is the partner page for gold and `null` for silver (no page,
+HOS-294). `listing.status_changed` is emitted only when the mapped status
+changes.
 
-## 8. UX / UI behavior
+## 9. UX / UI behavior
 
 Admin section **Plataforma → Integraciones** (admin-only, Tailwind +
 Shadcn, TanStack Table):
 
 - Client list: name, slug, active, webhook URL, subscribed types, pending /
-  failed / dead counts, oldest unsequenced event age.
+  failed / dead counts, age of the oldest untranslated fact.
 - Client detail: edit name, URL, types, active; "Rotar clave" and "Rotar
   secreto" with grace period, one-time reveal dialog with copy button and
   the warning that it will not be shown again.
 - Deliveries tab: filter by status, last HTTP status and error, attempts,
   next attempt; "Reencolar" per row and "Reencolar todas las fallidas /
   muertas".
+- Quarantined events list with the validation error.
 - "Carga histórica" button with dry-run preview of counts.
 
 All strings in `@repo/i18n` (es, en, pt).
 
-## 9. Acceptance criteria
+## 10. Acceptance criteria
 
-Outbox and cursor
+Capture and ordering
 
-- **AC-1** An emit inside a transaction that rolls back leaves no
-  `integration_event` row (integration test).
-- **AC-2** Two concurrent transactions: A inserts first and commits last. The
-  feed never serves B's event before A's is sequenced, and a reader that
-  polled between the two commits still receives A's event afterwards, with a
-  larger `seq` than everything it already saw (integration test with two
-  connections).
-- **AC-3** `integration_event` rejects UPDATE (except `seq` NULL → value) and
-  DELETE outside the retention and pseudonymisation session flags.
+- **AC-1** A change in a transaction that rolls back leaves no
+  `integration_fact` and no `integration_event` (integration test).
+- **AC-2** Two concurrent transactions: A writes first and commits last. A
+  reader that polled between the two commits still receives A's event
+  afterwards, with a larger `seq` than everything it already saw
+  (integration test with two connections).
+- **AC-3** `integration_event` rejects UPDATE and DELETE outside the
+  retention and pseudonymisation session flags.
+- **AC-4** Every table in `INTEGRATION_CAPTURED_TABLES` has the capture
+  trigger watching exactly the declared columns (test over `pg_trigger`).
+- **AC-5** A subscription status change made through a raw SQL update that no
+  service knows about still produces `subscription.status_changed`.
 
-Emitters (unit + integration, one test per transition)
+Translators (unit tests with a fake `read`, one per transition)
 
-- **AC-4** Every row in table 6.3 has a test asserting the event type, the
-  `subject` and the full `data` for its producing transition.
-- **AC-5** Every one of the 52 current subscription status write sites emits
-  `subscription.status_changed` (covered by the trigger; one test updates
-  status through a raw model call that no emitter knows about).
-- **AC-6** `LAPIDA` subscriptions never produce `subscription.*`.
-- **AC-7** Courtesy grants, permanent grants and promos never produce
+- **AC-6** Every row of the table in 7.3 has unit tests asserting event type,
+  `subject` and the full `data`.
+- **AC-7** `LAPIDA` subscriptions never produce `subscription.*`.
+- **AC-8** Courtesy grants, permanent grants and promos never produce
   `payment.credited`.
-- **AC-8** A promo-discounted payment emits `chargedAmountMinor` = amount
-  charged and list prices in `plan`.
-- **AC-9** A `MANUAL` subscription credited by a `REGISTERED` manual payment
+- **AC-9** A promo-discounted payment emits `chargedAmountMinor` = amount
+  charged, and list prices in `plan`. A price change committed between a
+  credit and its translation does not leak into that credit's `plan` (7.4).
+- **AC-10** A `MANUAL` subscription credited by a `REGISTERED` manual payment
   emits `source: 'manual'`, `paymentId: null`, `chargedAmountMinor` = the
   period's billing option amount.
-- **AC-10** `sequence` cases from 6.4 each have a test: first monthly, first
+- **AC-11** `sequence` cases from 7.5 each have a test: first monthly, first
   annual, renewal, release + re-credit, pause, late manual reimputation,
-  upgrade succession, proration.
-- **AC-11** A repeated MercadoPago webhook for the same payment produces one
+  upgrade succession (and proration per OQ-8).
+- **AC-12** A repeated MercadoPago webhook for the same payment produces one
   `payment.credited`.
-- **AC-12** Partner subscriptions and payments emit normally; partners emit
+- **AC-13a** Partner subscriptions and payments emit normally; partners emit
   no `trial.*`.
 
 Delivery
 
-- **AC-13** Push request carries the contract headers; the signature
-  verifies with the secret over `<timestamp>.<raw body>`; each retry has a
-  fresh timestamp; during rotation two signatures are sent and each verifies
-  with its secret. Non-https URLs are rejected outside development.
+- **AC-13** Push carries the contract headers; the signature verifies with
+  the secret over `<timestamp>.<raw body>`; each retry has a fresh timestamp;
+  during rotation two signatures are sent and each verifies with its secret.
+  Non-https URLs are rejected outside development.
 - **AC-14** Backoff schedule and `dead` after 7 days, driven by the test
-  clock; 2xx, 4xx, 408, 429, 5xx and timeout each map as in 6.5.
+  clock. 2xx, 4xx, 408, 429, 5xx and timeout each map as in 7.6.
 - **AC-15** A client not subscribed to a type gets no delivery for it; an
-  inactive client gets none.
+  inactive client gets none; quarantined and historical events are never
+  pushed.
 
 Feed and catalog
 
@@ -605,109 +636,101 @@ Feed and catalog
   bad params, filters to subscribed types, paginates with `after`/`limit`,
   `hasMore` correct, old key accepted during the grace period and rejected
   after it.
-- **AC-17** Contract test: every emitted `data` in the test suite and every
+- **AC-17** Contract test: every translator output in the suite and every
   file in `docs/examples/` validates `.strict()` against its Zod schema.
 - **AC-18** Catalog returns only sellable current plans, empty `plans` for
-  verticals without any, `trialDays: null` for partner, and 304 on a
-  matching `If-None-Match`.
+  verticals without any, `trialDays: null` for partner, and 304 on a matching
+  `If-None-Match`.
 
 Backfill, admin, retention
 
-- **AC-19** Backfill twice yields the same events; backfill concurrent with
-  live emission duplicates nothing; events come out in `occurred_at` order
+- **AC-19** Backfill twice yields the same events. Backfill concurrent with
+  live translation duplicates nothing. Events come out in `occurred_at` order
   with `historical: true`.
-- **AC-20** A static guard fails if anything other than the emit helper and
-  the trigger SQL writes `integration_event`, and if a `covered_period`
-  insert or release happens outside `coveredPeriodModel`.
-- **AC-21** Admin endpoints enforce permissions, audit every mutation, never
-  return a stored key or secret except the one-time reveal.
+- **AC-20** A static guard fails if anything other than the relay and the
+  backfill writes `integration_event`, or anything other than the capture
+  trigger writes `integration_fact`.
+- **AC-21** Admin endpoints enforce permissions, audit every mutation, and
+  never return a stored key or secret except the one-time reveal.
 - **AC-22** After `account.closed`, no event for that user carries personal
-  fields, and that user's past `user.*` events are pseudonymised.
+  fields, and that user's past events are pseudonymised.
 - **AC-23** Retention removes only events past 400 days whose deliveries are
-  all terminal.
+  all terminal. Translated facts are gone after the relay run.
 
 Hand-off
 
 - **AC-24** `docs/examples/<type>.json` with one realistic synthetic event
   per type (13 files) and `docs/crm-setup.md` with the staging setup steps.
 
-## 10. Risks
+## 11. Risks
 
-- **R-1 Triggers hide logic from TypeScript readers.** Mitigation: one
-  extras file, a header in each affected schema file pointing at it, and the
-  contract test exercising every trigger.
-- **R-2 A long transaction delays the feed.** Never loses events (6.2).
-  Mitigation: lag metric + warning; the same work exposes the absence of
-  `idle_in_transaction_session_timeout` as a separate finding (OQ-7).
-- **R-3 Personal data leaves Hospeda.** Only `user.*` and `listing.*` carry
-  it, only to subscribed clients, over HTTPS with signatures; account closure
-  propagates.
-- **R-4 A fan-out burst.** Backfill does not push; live volume is low
-  (hundreds per day). Relay batch size is bounded.
-- **R-5 Billing-core touch.** Emitters are added to billing services
-  (credit, refund, succession, scheduled change). Per repo rules this needs
-  the staging billing smoke, and the production section for the core paths.
-- **R-6 Proration paths unknown.** T-001 must confirm them before `kind` is
-  implemented (6.4).
+- **R-1 The trigger is SQL.** Mitigation: it is one generic function with no
+  business logic, its table/column list is checked against TS (AC-4), and
+  each affected schema file gets a header pointing at it.
+- **R-2 A long transaction delays the feed.** Events are never lost (7.2).
+  Mitigation: lag metric and warning.
+- **R-3 Personal data leaves Hospeda, and sits briefly in
+  `integration_fact`.** Only `user.*` and `listing.*` carry it, only to
+  subscribed clients, over HTTPS with signatures. Facts are deleted on
+  translation, and account closure propagates.
+- **R-4 Write overhead on hot tables.** One extra insert per watched change,
+  skipped early when no watched column changed. Bulk data migrations can turn
+  capture off (7.3).
+- **R-5 Billing surface.** No billing service changes, but triggers sit on
+  billing tables. Per repo rules the staging billing smoke runs before merge.
+- **R-6 Translation reads live state.** Bounded to one cycle and made exact
+  for prices (7.4). Any other mutable field read at translation time must
+  get the same treatment; the translator review checks it.
 
-## 11. Open questions (owner)
+## 12. Open questions (owner)
 
-Each has a recommendation; the spec is written assuming it.
+Each has a recommendation, and the spec is written assuming it.
 
 - **OQ-1 New route tier `/api/v1/integrations/*`.** Recommended: yes, as a
   fourth documented tier next to `/api/v1/ai/social/*`. Alternative:
   `/api/v1/public/integrations/*` with key auth, which mislabels a
   credentialed surface as public.
-- **OQ-2 `seq` assigned after commit (6.2).** **DECIDED by the owner
-  (2026-12-04): yes.** The relay sequences committed rows by `txid`; the
-  wire contract is unchanged. The 60 s window plus a cluster-wide
-  transaction timeout is rejected.
-- **OQ-3 Triggers for subscription, user and listing field changes (6.3).**
-  Recommended: yes (robust; covers the 52 sites and future ones).
-  Alternative: TS calls at every site plus a static guard, a much larger and
-  more fragile diff.
+- **OQ-2** Decided: D-1.
+- **OQ-3** Decided: D-2.
 - **OQ-4 Chargeback source.** No persisted chargeback state exists.
   Recommended: emit `payment.refunded` with `kind: 'chargeback'` when the
   `CONTRACARGO` reconciliation mark opens, `amountMinor` = the payment
   amount, `partial: false`. Alternative: leave chargebacks out of v1 until
   `CHARGED_BACK` is actually written.
 - **OQ-5 `payment.released` reason `reimputed`.** Today no credited period
-  is ever moved, so it is never emitted. Recommended: keep it in the schema,
-  document it as unused in v1. Alternative: drop it from v1 (a contract
-  change on the CRM side).
-- **OQ-6 HOS-2686.** Recommended: no coupling now; note that
-  `integration_client` + scopes is the auth HOS-2686 can reuse if it picks
-  "Hospeda as source".
+  is ever moved, so it is never emitted. Recommended: keep it in the schema
+  and document it as unused in v1.
+- **OQ-6 HOS-2686.** Recommended: no coupling now. `integration_client` with
+  scopes is the auth HOS-2686 can reuse if it picks "Hospeda as source".
 - **OQ-7 Pool timeouts.** Recommended: open a separate issue to evaluate
   `idle_in_transaction_session_timeout` on the API pool; not in this spec.
+- **OQ-8 `kind: 'proration'`.** Nothing in `covered_period` records how a
+  period was credited, so neither a trigger nor a translator can tell. Next
+  decision to take.
 
-## 12. Implementation notes
+## 13. Implementation notes
 
-Order, as separate PRs to `staging` (none carries `Closes HOS-2780` except
-the last):
+Order, as separate PRs to `staging`. None carries `Closes HOS-2780` except
+the last.
 
-1. **T-001 Investigation** (no code): count `subscription` insert sites,
-   confirm proration paths, confirm whether Better Auth offers an in-tx user
-   create hook. Amend this spec if any answer differs.
-2. **PR 1 — Foundation:** schemas package, tables + migration, append-only
-   trigger, emit helper, SQL functions, sequencer, static guard (AC-1..3,
-   AC-20 partial).
-3. **PR 2 — Emitters, non-billing:** users, listings, partners, trials,
-   account closure, catalog (AC-4, 12, 22).
-4. **PR 3 — Emitters, billing:** `coveredPeriodModel`, credit / release /
-   refund / chargeback, subscription triggers, plan changes (AC-5..11).
-   Billing smoke required.
-5. **PR 4 — Delivery + feed + catalog:** clients, auth middleware, relay
-   job, routes, env vars (AC-13..18).
-6. **PR 5 — Admin + backfill + retention + hand-off docs** (AC-19, 21, 23,
+1. **PR 1 — Foundation:** schemas package, tables + migration, capture
+   function and trigger attachments, append-only trigger, relay translate
+   step with the ordering, static guards (AC-1..5, AC-20).
+2. **PR 2 — Translators, non-billing:** users, listings, partners, trials,
+   account closure, catalog (AC-6, 13a, 22).
+3. **PR 3 — Translators, billing:** subscription, covered period, refund,
+   chargeback, plan changes, `sequence` (AC-7..12). Billing staging smoke.
+4. **PR 4 — Delivery + feed + catalog:** clients, auth middleware, fan-out
+   and delivery steps, routes, env vars (AC-13..18).
+5. **PR 5 — Admin + backfill + retention + hand-off docs** (AC-19, 21, 23,
    24). Carries `Closes HOS-2780`.
 
 Staging setup for the CRM goes in `docs/crm-setup.md`: create the `crm`
 client in the admin (all v1 types, staging webhook URL from the owner), copy
 the one-time key and secret into the CRM's `HOSPEDA_INTEGRATION_KEY` and
-`HOSPEDA_WEBHOOK_SECRET`, set `HOSPEDA_API_URL`, run the backfill, verify
+`HOSPEDA_WEBHOOK_SECRET`, set `HOSPEDA_API_URL`, run the backfill, and verify
 deliveries in the admin.
 
-## 13. Linear
+## 14. Linear
 
 Canonical tracking: HOS-2780
