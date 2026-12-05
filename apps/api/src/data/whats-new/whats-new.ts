@@ -152,6 +152,77 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4281, #4286
+    {
+        id: '2026-11-11-plan-price-change-notice',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Te avisamos por mail antes de que cambie el precio de tu plan',
+            en: 'We email you before your plan price changes',
+            pt: 'Avisamos você por e-mail antes de o preço do seu plano mudar'
+        },
+        body: {
+            es: 'Cuando el precio de tu plan va a cambiar, te mandamos un mail unos días antes del próximo cobro con el precio actual, el nuevo y la fecha desde la que rige. Si pagás con tarjeta, Mercado Pago también te avisa del cambio de monto.',
+            en: 'When your plan price is about to change, we email you a few days before your next charge with the current price, the new one and the date it starts. If you pay by card, Mercado Pago also notifies you of the amount change.',
+            pt: 'Quando o preço do seu plano vai mudar, enviamos um e-mail alguns dias antes da próxima cobrança com o preço atual, o novo e a data de início. Se você paga com cartão, o Mercado Pago também avisa sobre a mudança de valor.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4657, #4649, #4663, #4674
+    {
+        id: '2026-11-21-account-area-redesign',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Mi cuenta estrena diseño en computadora y celular',
+            en: 'My account has a new look on desktop and mobile',
+            pt: 'Minha conta ganha novo visual no computador e no celular'
+        },
+        body: {
+            es: 'Rediseñamos Mi cuenta: menú lateral y encabezado nuevos, tarjetas y avisos más claros, estados vacíos con una acción principal y una barra «Mi cuenta» fija en el celular. Todas las páginas (inicio, alojamientos, suscripción, consultas, favoritos, perfil y ayuda) comparten ahora el mismo estilo.',
+            en: 'We redesigned My account: a new side menu and header, clearer cards and notices, empty states with a main action and a sticky "My account" bar on mobile. Every page (home, listings, subscription, inquiries, favourites, profile and help) now shares the same style.',
+            pt: 'Redesenhamos a Minha conta: novo menu lateral e cabeçalho, cartões e avisos mais claros, estados vazios com uma ação principal e uma barra «Minha conta» fixa no celular. Todas as páginas (início, hospedagens, assinatura, consultas, favoritos, perfil e ajuda) agora compartilham o mesmo estilo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4655, #4661, #4665
+    {
+        id: '2026-11-21-help-center-in-your-account',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Un centro de ayuda dentro de Mi cuenta',
+            en: 'A help centre inside My account',
+            pt: 'Uma central de ajuda dentro da Minha conta'
+        },
+        body: {
+            es: 'En Mi cuenta → Ayuda encontrás artículos paso a paso para publicar en Hospeda, con buscador e índice de cada artículo. Además, los botones «?» de Suscripción y Complementos te llevan directo al artículo que explica esa pantalla.',
+            en: 'In My account → Help you will find step-by-step articles on publishing on Hospeda, with a search box and a table of contents for each article. The "?" buttons in Subscription and Add-ons also take you straight to the article that explains that screen.',
+            pt: 'Em Minha conta → Ajuda você encontra artigos passo a passo para publicar na Hospeda, com busca e índice em cada artigo. Além disso, os botões «?» de Assinatura e Complementos levam direto ao artigo que explica essa tela.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4324
+    {
+        id: '2026-11-12-partner-installment-card',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['SPONSOR'],
+        title: {
+            es: 'Tu cuota a pagar, a la vista en tu panel de aliado',
+            en: 'Your installment due, visible in your partner panel',
+            pt: 'Sua parcela a pagar, à vista no seu painel de parceiro'
+        },
+        body: {
+            es: 'Si pagás tu plan de aliado por transferencia, en Mi cuenta → Aliado ves una tarjeta «Tu cuota a pagar» con el plan, el monto, la fecha de vencimiento y cómo pagarla. También te avisamos por mail cuando se abre una cuota.',
+            en: 'If you pay your partner plan by bank transfer, My account → Partner shows an "Installment due" card with the plan, amount, due date and how to pay it. We also email you when an installment opens.',
+            pt: 'Se você paga seu plano de parceiro por transferência, em Minha conta → Parceiro aparece um cartão «Parcela a pagar» com o plano, o valor, o vencimento e como pagá-la. Também avisamos por e-mail quando uma parcela é aberta.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4360, #4431, #4797, #4800, #4802, #4809, #4816
     {
         id: '2026-11-14-connect-your-ai-assistant-to-hospeda',
