@@ -35,7 +35,18 @@ export const WHATSAPP_COPY = {
     confirmButtonsPrompt: 'Tocá Enviar para confirmar o Cancelar para descartarlo.',
     /** The buttons could not be delivered, so the pending action was discarded. */
     confirmNotDelivered:
-        'No pude mandarte la confirmación, así que no se hizo nada. Pedímelo de nuevo en un ratito.'
+        'No pude mandarte la confirmación, así que no se hizo nada. Pedímelo de nuevo en un ratito.',
+    /** Enviar / Cancelar tapped on an expired, already resolved, unknown or foreign action (spec 6.6). */
+    expiredAction: 'Esa acción venció, pedímela de nuevo.',
+    /** Enviar was tapped and the action ran. */
+    actionSent: 'Listo, ya está hecho.',
+    /** Cancelar was tapped. */
+    actionCancelled: 'Listo, lo descarté. No se hizo nada.',
+    /** Enviar was tapped but the action could not run for a reason with no copy of its own. */
+    actionNotDone: 'No pude hacerlo, así que no se hizo nada. Pedímelo de nuevo en un ratito.',
+    /** The reply was refused by the content rules when it was sent (moderation runs again on send). */
+    contentBlocked:
+        'No se envió: el mensaje tiene contenido que Hospeda no permite (por ejemplo palabras o links bloqueados). Escribilo de nuevo sin eso y pedímelo otra vez.'
 } as const;
 
 /**
