@@ -13,7 +13,8 @@
 -- equal INTEGRATION_ACTIVE_CAPTURE_TABLES, and the table/column lists MUST equal
 -- INTEGRATION_CAPTURED_TABLES (packages/schemas/src/integration/
 -- integration-captured-tables.ts). AC-4 checks both, and pg_trigger against the
--- active set. In PR 1 no table is active.
+-- active set. PR 1 activated none; PR 2 activates users, the listing tables,
+-- partners, trial and the three catalog tables; PR 3 the billing tables.
 --
 -- integration_capture_attach(table, keys, watched) creates, per table:
 --   "integration_capture"         AFTER INSERT.
@@ -183,21 +184,21 @@ BEGIN
 
 	FOR v_spec IN
 		SELECT * FROM (VALUES
-			('users', 'id', 'email,display_name,first_name,last_name,contact_info,location,lifecycle_state,deleted_at', false),
-			('accommodations', 'id', 'name,slug,contact_info,location,destination_id,owner_id,publication_status', false),
-			('venues', 'id', 'name,slug,contact_info,location,destination_id,owner_id,publication_status', false),
-			('experiences', 'id', 'name,slug,contact_info,meeting_point,destination_id,owner_id,publication_status', false),
-			('partners', 'id', 'name,slug,contact_info,owner_user_id,presence_moderated,content_approved_at,revoked_at,deleted_at', false),
-			('trial', 'id,user_id,vertical,started_at', 'status,ends_at', false),
+			('users', 'id,created_at', 'email,display_name,first_name,last_name,contact_info,location,lifecycle_state,deleted_at', true),
+			('accommodations', 'id', 'name,slug,contact_info,location,destination_id,owner_id,publication_status', true),
+			('venues', 'id', 'name,slug,contact_info,location,destination_id,owner_id,publication_status', true),
+			('experiences', 'id', 'name,slug,contact_info,meeting_point,destination_id,owner_id,publication_status', true),
+			('partners', 'id', 'name,slug,contact_info,owner_user_id,presence_moderated,content_approved_at,revoked_at,deleted_at', true),
+			('trial', 'id,user_id,vertical,started_at', 'status,ends_at', true),
 			('subscription', 'id,user_id,vertical,class,payment_method,succeeds_id', 'status,plan_version_id,billing_option_id,succeeded_by_id', false),
 			('covered_period', 'id,subscription_id,period_start,payment_id,manual_payment_id,credited_at', 'released_at', false),
 			('refund', 'id,payment_id,manual_payment_id,amount', 'status', false),
 			-- TODO(HOS-2780 PR 3): watch chargeback_outcome once PR 3 adds it. Empty on
 			-- purpose until then: INSERT-only capture, no update trigger.
 			('reconciliation_mark', 'id,subscription_id,addon_instance_id,reason,placed_at', '', false),
-			('billing_option', 'id,plan_version_id,cycle,currency', 'amount', false),
-			('plan_version', 'id,plan_id,vertical', 'sellable,current', false),
-			('addon_product', 'id,addon_id', 'version_id,price,retired_at', false)
+			('billing_option', 'id,plan_version_id,cycle,currency', 'amount', true),
+			('plan_version', 'id,plan_id,vertical', 'sellable,current', true),
+			('addon_product', 'id,addon_id', 'version_id,price,retired_at', true)
 		) AS spec(table_name, keys, watched, active)
 	LOOP
 		-- Every target table is validated, active or not (a typo fails the apply).
