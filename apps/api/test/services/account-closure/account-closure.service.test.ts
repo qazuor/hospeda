@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
         lockPartnerPresence: vi.fn(),
         closeAccount: vi.fn(),
         pseudonymise: vi.fn(),
+        relayLock: vi.fn(),
         insert: vi.fn(),
         canCharge: vi.fn(),
         subjectPermissions: new Set<string>()
@@ -99,7 +100,11 @@ function service(): AccountClosureService {
                 return mocks.canCharge(args);
             }
         },
-        pseudonymiseIntegrationEvents: async (args) => {
+        acquireIntegrationRelayLock: async (args) => {
+            mocks.calls.push('relayLock');
+            mocks.relayLock(args);
+        },
+        pseudonymiseIntegrationData: async (args) => {
             mocks.calls.push('pseudonymise');
             return mocks.pseudonymise(args);
         }
@@ -137,7 +142,7 @@ function arrange(input: {
         deletedVerifications: 0
     });
     mocks.insert.mockResolvedValue({});
-    mocks.pseudonymise.mockResolvedValue({ userEvents: 0, listingEvents: 0 });
+    mocks.pseudonymise.mockResolvedValue({ userEvents: 0, listingEvents: 0, facts: 0 });
 }
 
 async function closeError(actor: Actor = support, userId = JUAN) {
@@ -219,6 +224,9 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         expect(result).toEqual({ closed: true });
         expect(mocks.calls).toEqual([
             'transaction',
+            // HOS-2780: the relay lock comes first, before any row or advisory lock,
+            // so a relay run in flight never waits behind the closure's locks.
+            'relayLock',
             'lockAccount',
             'subjectPermissions',
             'lock',
@@ -234,6 +242,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         ]);
         // HOS-2780 AC-22: the account's past integration events are rewritten in the
         // closure transaction.
+        expect(mocks.relayLock).toHaveBeenCalledWith({ tx: { tx: true } });
         expect(mocks.pseudonymise).toHaveBeenCalledWith({ tx: { tx: true }, userId: JUAN });
         expect(mocks.lockKeys).toEqual([
             `trial-start:${JUAN}:accommodation`,
@@ -351,7 +360,12 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         // Assert
         expect(error?.code).toBe(ServiceErrorCode.FORBIDDEN);
         expect(error?.reason).toBe('SUBJECT_OUTRANKS_ACTOR');
-        expect(mocks.calls).toEqual(['transaction', 'lockAccount', 'subjectPermissions']);
+        expect(mocks.calls).toEqual([
+            'transaction',
+            'relayLock',
+            'lockAccount',
+            'subjectPermissions'
+        ]);
         await expect(service().preview({ actor: support, userId: JUAN })).rejects.toMatchObject({
             code: ServiceErrorCode.FORBIDDEN,
             reason: 'SUBJECT_OUTRANKS_ACTOR'

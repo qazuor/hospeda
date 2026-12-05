@@ -20,6 +20,15 @@ import { readPartnerPresenceKeys } from '../partner-presence/partner-presence-re
  * - `partnerHasPublicPage`: the owner's effective `partner_public_page` key, read
  *   exactly as every public partner surface reads it.
  *
+ * `partnerHasPublicPage` does NOT run on the relay's transaction: the effective-set
+ * port (`getListingAccessPorts().effectiveSet`) carries no `tx` in its contract, so
+ * it reads through its own pool connection and the Redis snapshot cache. That is
+ * safe while the relay holds its advisory lock: those reads are plain SELECTs that
+ * take no row lock and wait on none (the relay holds no lock on the billing or
+ * catalog tables they read), and only one relay run holds the lock at a time, so a
+ * run needs at most one extra pooled connection. What it reads is committed live
+ * state, not the state at capture time (spec R-6).
+ *
  * @param input - Optional `siteUrl` override (tests); defaults to `HOSPEDA_SITE_URL`.
  * @returns The dependencies for `createIntegrationTranslatorRegistry`.
  */
