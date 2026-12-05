@@ -204,7 +204,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-044
   - Blocks: T-046, T-049, T-052
 
-- [ ] **T-046** (complexity: 3) - Create the WhatsApp access gate with not-in-plan, 80% and cut-off notices
+- [x] **T-046** (complexity: 3) - Create the WhatsApp access gate with not-in-plan, 80% and cut-off notices
   - Spec §6.5 steps 3-4, §6.7, §8, AC-14, AC-15. Separate from apps/api/src/lib/mcp/ai-assistant-gate.ts...
   - Blocked by: T-045, T-021
   - Blocks: T-047
