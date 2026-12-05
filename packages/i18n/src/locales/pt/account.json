@@ -702,7 +702,7 @@
                 "notLinked": "Você ainda não vinculou nenhum número de WhatsApp."
             },
             "link": {
-                "action": "Vincular WhatsApp",
+                "action": "Vincular o WhatsApp",
                 "instructions": "Envie este código pelo WhatsApp a partir do número que você quer vincular. Ele vale uma única vez.",
                 "codeLabel": "Seu código de vinculação",
                 "openWhatsApp": "Abrir o WhatsApp com o código",
@@ -714,7 +714,7 @@
                 "relinkNote": "Se você trocar de número, desvincule o atual e vincule o novo com um código novo."
             },
             "unlink": {
-                "action": "Desvincular",
+                "action": "Desvincular número",
                 "confirmTitle": "Desvincular seu WhatsApp?",
                 "confirmBody": "O assistente deixa de responder a esse número imediatamente. Você pode vinculá-lo de novo quando quiser.",
                 "confirm": "Sim, desvincular",
