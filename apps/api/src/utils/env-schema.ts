@@ -348,29 +348,31 @@ export const ApiEnvBaseSchema = z.object({
         .string()
         .default('Too many webhook requests, please try again later.'),
 
-    // WhatsApp assistant (HOS-2185). Secrets are optional: the webhook answers
-    // 500 while the app secret is unset, and the flag stays off by default.
+    // WhatsApp assistant (HOS-2185). Everything here is optional and a BLANK
+    // value (Coolify keeps a key with an empty value) reads as unset, so it can
+    // never break API boot, flag on or off. The webhook answers 500 while the
+    // app secret is unset and the flag is on; the flag stays off by default.
     /** Master switch for the WhatsApp assistant; webhook still answers (handshake, 200 to POSTs) but nothing is sent when false */
     HOSPEDA_WHATSAPP_ASSISTANT_ENABLED: boolEnv(false),
     /** Permanent System User token for the WhatsApp Cloud API */
-    HOSPEDA_WHATSAPP_ACCESS_TOKEN: z.string().trim().min(1).optional(),
+    HOSPEDA_WHATSAPP_ACCESS_TOKEN: blankAsUndefined(z.string().trim().min(1)),
     /** Phone number id of the WhatsApp Business number */
-    HOSPEDA_WHATSAPP_PHONE_NUMBER_ID: z.string().trim().min(1).optional(),
+    HOSPEDA_WHATSAPP_PHONE_NUMBER_ID: blankAsUndefined(z.string().trim().min(1)),
     /** Meta app secret; verifies X-Hub-Signature-256 */
-    HOSPEDA_WHATSAPP_APP_SECRET: z.string().trim().min(1).optional(),
+    HOSPEDA_WHATSAPP_APP_SECRET: blankAsUndefined(z.string().trim().min(1)),
     /** Token Meta echoes in the webhook verification GET */
-    HOSPEDA_WHATSAPP_VERIFY_TOKEN: z.string().trim().min(1).optional(),
-    /** Pinned Graph API version, format vNN.N */
-    HOSPEDA_WHATSAPP_GRAPH_API_VERSION: z
-        .string()
-        .regex(/^v\d+\.\d+$/, 'Must look like v27.0')
-        .default('v27.0'),
+    HOSPEDA_WHATSAPP_VERIFY_TOKEN: blankAsUndefined(z.string().trim().min(1)),
+    /** Pinned Graph API version, format vNN.N; blank falls back to the default */
+    HOSPEDA_WHATSAPP_GRAPH_API_VERSION: blankAsUndefined(
+        z.string().regex(/^v\d+\.\d+$/, 'Must look like v27.0')
+    ).default('v27.0'),
     /** Public number of the assistant in E.164 (builds the wa.me link); optional */
-    HOSPEDA_WHATSAPP_DISPLAY_PHONE: z
-        .string()
-        .trim()
-        .regex(/^\+[1-9]\d{7,14}$/, 'Must be an E.164 number like +5493442000000')
-        .optional(),
+    HOSPEDA_WHATSAPP_DISPLAY_PHONE: blankAsUndefined(
+        z
+            .string()
+            .trim()
+            .regex(/^\+[1-9]\d{7,14}$/, 'Must be an E.164 number like +5493442000000')
+    ),
     /**
      * Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs.
      * Unset or blank = every user with `whatsapp_assistant_access` passes; set =

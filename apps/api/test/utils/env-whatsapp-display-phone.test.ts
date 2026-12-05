@@ -55,8 +55,7 @@ describe('HOSPEDA_WHATSAPP_DISPLAY_PHONE', () => {
         '+0493442000000',
         '+54 9 3442 000000',
         'abc',
-        '+123',
-        ''
+        '+123'
     ])('rejects %j', (value) => {
         // Act
         const result = ApiEnvSchema.safeParse(baseEnv({ HOSPEDA_WHATSAPP_DISPLAY_PHONE: value }));

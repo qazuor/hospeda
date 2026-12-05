@@ -177,11 +177,12 @@ channel and has nothing to do with the assistant.
 
 Operational rules:
 
-- **An empty `HOSPEDA_WHATSAPP_DISPLAY_PHONE` must be ABSENT in Coolify, not blank.**
-  The schema validates it as E.164 and has no blank-as-undefined step, so a blank value
-  fails API boot validation. Delete the variable instead of clearing it.
-- `HOSPEDA_WHATSAPP_PILOT_USER_IDS` is the opposite: a blank value is read as unset.
-  Every id must be a UUID or boot validation fails.
+- **A blank WhatsApp variable is read as unset.** `HOSPEDA_WHATSAPP_ACCESS_TOKEN`,
+  `_PHONE_NUMBER_ID`, `_APP_SECRET`, `_VERIFY_TOKEN`, `_DISPLAY_PHONE` and
+  `_PILOT_USER_IDS` accept an empty value (Coolify keeps the key), so a cleared variable
+  never breaks API boot, with the flag on or off. A blank `_GRAPH_API_VERSION` falls back
+  to the default (`v27.0`). A NON-blank value is still validated (E.164, `vNN.N`, UUIDs).
+- Every pilot id must be a UUID or boot validation fails.
 - Set them with `hops env-set <kind> KEY VALUE` (add `--secret` for a masked prompt) or
   the Coolify UI, then redeploy. A restart does NOT pick up a new env var. A redeploy
   needs the owner's approval and a heads-up to other agents.
