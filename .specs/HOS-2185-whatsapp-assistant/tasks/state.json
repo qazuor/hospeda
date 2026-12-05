@@ -43,70 +43,70 @@
             "id": "T-002",
             "title": "Add scripted tool calls to the stub provider",
             "description": "Spec §6.2 ('The stub provider supports scripted tool calls'), AC-13. The agent must be testable without a real model.\n\nFiles:\n- packages/ai-core/src/providers/stub.provider.ts: implement `runAgent` driven by a script: an array of steps, each either `{ toolCalls: [{ name, input }] }` or `{ text }`. For each tool-call step, call the matching `AiToolDefinition.execute` and record the call; stop on a text step or when `maxSteps` is reached. Unknown tool name in the script → record an error tool call (do not throw). Each step reports synthetic usage (fixed token counts).\n\nTests (AAA):\n- packages/ai-core/test/stub-provider-tools.test.ts (new): (1) a script calling `get_listing_stats` then answering text executes the tool once and returns the text; (2) a script longer than `maxSteps` stops at the cap and returns `finishReason: 'max-steps'`; (3) unknown tool name produces an error record, no throw; (4) tool `execute` receives the scripted input verbatim.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-001"],
             "blocks": ["T-005"],
             "subtasks": [
                 {
                     "title": "Script type and runAgent in stub",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Four stub tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["ai-core", "providers", "testing-infra"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T15:26:48Z",
+                "completed": "2026-12-05T15:28:45Z"
             }
         },
         {
             "id": "T-003",
             "title": "Map the tool contract to the Vercel AI SDK in the Anthropic adapter",
             "description": "Spec §6.2. ai-core uses `ai@^6`: in v5+ `maxSteps` was replaced by `stopWhen: stepCountIs(n)` and tools take `inputSchema`. VERIFY the exact v6 API with Context7 (`/vercel/ai`) before coding.\n\nFiles:\n- packages/ai-core/src/providers/adapter-mappers.ts: add `toSdkTools(tools)` (AiToolDefinition → `tool({ description, inputSchema: zodSchema(schema), execute })`) and `fromSdkSteps(steps)` (SDK steps → `AiStepUsage[]` + `AiToolCallRecord[]`). Shared by both adapters.\n- packages/ai-core/src/providers/vercel-anthropic.adapter.ts: implement `runAgent` with `generateText({ system, messages, tools, stopWhen: stepCountIs(maxSteps) })`; import `tool`/`stepCountIs` next to the existing imports (line ~51).\n\nTests (AAA, mock the `ai` module as the existing adapter test does):\n- packages/ai-core/test/vercel-anthropic.adapter.test.ts: (1) `runAgent` passes the mapped tools and the step cap to `generateText`; (2) SDK steps with two tool calls map to two `AiToolCallRecord`s and per-step usage; (3) a tool `execute` throwing becomes an error record, not an unhandled rejection.\n- packages/ai-core/test/adapter-mappers.test.ts (new or existing): unit tests for `toSdkTools` / `fromSdkSteps`.",
-            "status": "pending",
+            "status": "completed",
             "complexity": 3,
             "blockedBy": ["T-001"],
             "blocks": ["T-004"],
             "subtasks": [
                 {
                     "title": "Verify ai v6 tool API with Context7",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "toSdkTools/fromSdkSteps mappers",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Anthropic runAgent",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Adapter and mapper tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["ai-core", "providers", "anthropic"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T15:29:47Z",
+                "completed": "2026-12-05T15:33:09Z"
             }
         },
         {
@@ -2317,9 +2317,9 @@
     ],
     "summary": {
         "total": 62,
-        "pending": 59,
+        "pending": 57,
         "inProgress": 0,
-        "completed": 1,
+        "completed": 3,
         "blocked": 2,
         "averageComplexity": 2.4
     }

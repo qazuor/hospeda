@@ -44,12 +44,12 @@ Owner decisions pending (marked in the tasks, not decided): T-030 (assistant dis
   - Blocked by: none
   - Blocks: T-002, T-003, T-005, T-034
 
-- [ ] **T-002** (complexity: 2) - Add scripted tool calls to the stub provider
+- [x] **T-002** (complexity: 2) - Add scripted tool calls to the stub provider
   - Spec §6.2 ('The stub provider supports scripted tool calls'), AC-13. The agent must be testable with...
   - Blocked by: T-001
   - Blocks: T-005
 
-- [ ] **T-003** (complexity: 3) - Map the tool contract to the Vercel AI SDK in the Anthropic adapter
+- [x] **T-003** (complexity: 3) - Map the tool contract to the Vercel AI SDK in the Anthropic adapter
   - Spec §6.2. ai-core uses `ai@^6`: in v5+ `maxSteps` was replaced by `stopWhen: stepCountIs(n)` and to...
   - Blocked by: T-001
   - Blocks: T-004
