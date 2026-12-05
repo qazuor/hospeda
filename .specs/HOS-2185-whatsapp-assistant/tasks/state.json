@@ -218,35 +218,35 @@
             "id": "T-007",
             "title": "Expose runAgent through AiService and the package index",
             "description": "Spec §6.2: callers (apps/api) must go through ai-core, never the `ai` SDK directly.\n\nFiles:\n- packages/ai-core/src/engine/ai-service.ts: add `runAgent` to the `AiService` interface (line ~190) and `createAiService` (line ~337), resolving provider/model through `config/resolver.ts` for the given feature like `generateText` does.\n- packages/ai-core/src/index.ts: export the capability types and `wrapUntrustedToolOutput`.\n\nTests (AAA):\n- packages/ai-core/test/ai-service.test.ts: `runAgent` resolves the provider for the feature and returns the capability result; unknown feature config falls back like `generateText`.\n- packages/ai-core/test/index.test.ts: new exports present.\n- packages/ai-core/test/ac4-isolation-guard.test.ts: still green (no SDK leak).",
-            "status": "pending",
+            "status": "completed",
             "complexity": 2,
             "blockedBy": ["T-006"],
             "blocks": ["T-047"],
             "subtasks": [
                 {
                     "title": "AiService.runAgent",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Package exports",
-                    "completed": false
+                    "completed": true
                 },
                 {
                     "title": "Service and export tests",
-                    "completed": false
+                    "completed": true
                 }
             ],
             "tags": ["ai-core", "engine", "exports"],
             "phase": "core",
             "qualityGate": {
-                "lint": null,
-                "typecheck": null,
-                "tests": null
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
             },
             "timestamps": {
                 "created": "2026-12-05T10:37:49.000Z",
-                "started": null,
-                "completed": null
+                "started": "2026-12-05T18:54:46Z",
+                "completed": "2026-12-05T18:54:46Z"
             }
         },
         {

@@ -69,7 +69,7 @@ Owner decisions pending (marked in the tasks, not decided): T-041 (Premium month
   - Blocked by: T-005
   - Blocks: T-007
 
-- [ ] **T-007** (complexity: 2) - Expose runAgent through AiService and the package index
+- [x] **T-007** (complexity: 2) - Expose runAgent through AiService and the package index
   - Spec §6.2: callers (apps/api) must go through ai-core, never the `ai` SDK directly.  Files: - packag...
   - Blocked by: T-006
   - Blocks: T-047
