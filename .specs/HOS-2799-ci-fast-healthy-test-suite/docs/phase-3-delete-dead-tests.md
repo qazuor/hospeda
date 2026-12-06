@@ -62,7 +62,7 @@ follows spec section 6.3, and the phase ends with an empty allowlist in
   - `apps/api/test/integration/cutover-v6/` (5);
   - `apps/api/test/scripts/cutover-*` (5; 15-20 s each in the unit job, `appendix.md` C1).
 
-  Their fate is OQ-1.
+  They are deleted (OQ-1 = delete, T-3.8).
 
 ## Scope: files to touch
 
@@ -72,7 +72,9 @@ See the tasks. Everything is under `apps/api/test`, `apps/admin/test`, `apps/web
 - `apps/api/vitest.config.e2e.ts` (narrow its include);
 - `apps/api/package.json` (`test:e2e*` scripts);
 - `scripts/check-no-disabled-tests.ts` (shrink the allowlist);
-- `.github/workflows/ci.yml` (cutover step, per OQ-1);
+- `.github/workflows/ci.yml` (remove the two cutover steps, T-3.8);
+- `scripts/cutover*`, `apps/api/scripts/cutover-*`, `apps/api/src/services/cutover-*`,
+  `packages/service-core/src/services/trial/cutover-v6-trials.ts` (deleted, T-3.8);
 - the new `scripts/check-ci-guard-wiring.ts`.
 
 ## Design
@@ -187,24 +189,33 @@ assertions, delete the line. Files under `test/e2e` are handled by T-3.1.
 - **Ledger:** for each file, list which of its assertions maps to invariant 1-3, or is
   justified (e) as closure evidence for a closed HOS-1352 clause.
 
-### T-3.8 Cutover tests (per OQ-1)
+### T-3.8 Delete the HOS-1352 cutover tooling and its tests (OQ-1 = delete)
 
-- **OQ-1 = (b) path filter (recommended now):**
-  - Move the `Cutover script database tests (U3)` step and the `git fetch c52c57b5…`
-    step behind a `dorny/paths-filter` step inside the packages leg. Filters:
-    `scripts/cutover*/**`, `scripts/__tests__/cutover*/**`, `packages/db/src/migrations/**`.
-    The step also always runs on `github.base_ref == 'main'` and on pushes to `main`.
-  - Exclude `scripts/__tests__/cutover/**` from the default `test:scripts` include. Run
-    it in a step gated by the same filter.
-  - For api `test/integration/cutover-v6/**` and `test/scripts/cutover-*`, add them to
-    `API_INTEGRATION_EXCLUSIONS` with reason "HOS-<F3>: cutover tooling, path-filtered".
-    The coverage guard requires an issue id and freezes the list length, so update that
-    frozen count in the same PR. Run them in a gated step instead.
-- **OQ-1 = (a) delete:** delete all of the listed tests and `scripts/cutover*`, after
-  the owner declares the rollback window closed. Justification: (e) retired, citing the
-  issue that closes the cutover.
+Owner decision 2026-12-06: the cutover ran in prod on 2026-10-30 and there will be no
+rollback, so the tooling is retired, not gated.
+
+- **Delete the tests:** `scripts/__tests__/cutover/**`, `scripts/__tests__/cutover-db/**`,
+  `scripts/__tests__/cutover-v6/**`, `apps/api/test/integration/cutover-v6/**`,
+  `apps/api/test/integration/billing-permanent-grant/cutover-step-3b.test.ts`,
+  `apps/api/test/scripts/cutover-*`, `apps/api/test/services/cutover-v6/**`,
+  `apps/api/test/services/cutover-b9a/**`,
+  `packages/service-core/test/integration/services/cutover-v6-trials.test.ts`.
+- **Delete the code they cover:** `scripts/cutover*`, `apps/api/scripts/cutover-*.ts`,
+  `apps/api/src/services/cutover-v6/**`, `apps/api/src/services/cutover-b9a/**`,
+  `packages/service-core/src/services/trial/cutover-v6-trials.ts`. Before deleting,
+  `rg -n "cutover" apps packages scripts` and confirm no production path imports them;
+  anything that does is moved, not deleted, and recorded in the ledger.
+- **Remove the wiring:** the `Fetch the pre-cutover main commit…` and
+  `Cutover script database tests (U3)` steps in `ci.yml`, the `test:cutover-db` script,
+  any `cutover*` package.json scripts, and their entries in exclusion lists,
+  allowlists and frozen counts (update the frozen counts in the same PR).
 - **db `*-over-data` / `*-from-empty` tests for migrations already in prod** (report 05
-  E1 list): same decision as OQ-1. If they are kept, F5 switches them to template clones.
+  E1 list, including `cutover-passage-table-from-empty` and `b3-schema-over-data`):
+  delete them. The migrations stay; every integration run still applies them from
+  scratch in `globalSetup`.
+- **Linear:** HOS-2365 and HOS-2115 only mattered for a rerun of step 3. Cancel them as
+  obsolete when this PR merges, citing it.
+- **Ledger:** justification (e) retired, citing HOS-1352 and this owner decision.
 
 ## Acceptance criteria
 
@@ -227,9 +238,9 @@ assertions, delete the line. Files under `test/e2e` are handled by T-3.1.
 - **AC-F3-7.** `check-ci-guard-wiring` runs as its own Guards step, is in `check:guards`,
   and fails when a `check:*` is removed from `ci.yml` but left in `check:guards`
   (mutation). The 21 wiring tests are gone, subject to OQ-9.
-- **AC-F3-8.** The cutover tests follow the OQ-1 decision. With (b), a PR that touches
-  no cutover path skips them (log shows the step skipped), and a PR touching
-  `scripts/cutover/x` runs them.
+- **AC-F3-8.** `git ls-files | rg -i cutover` lists no test, script or service of the
+  HOS-1352 cutover (migrations are untouched). `ci.yml` has no cutover step and no
+  `git fetch` of the pre-cutover commit. Typecheck and the full CI run are green.
 - **AC-F3-9.** The deletion ledger is complete. `test:scripts` and the unit and
   integration medians are re-measured and posted.
 
@@ -240,13 +251,14 @@ assertions, delete the line. Files under `test/e2e` are handled by T-3.1.
     excluded.
 - **R-F3-2. Removing the skipIf wrappers changes semantics on machines without a DB.**
   - That is intended: fail loud. Document it in the guide.
-- **R-F3-3. The OQ-1 path filter misses a dependency of the cutover tests.**
-  - Mitigation: always run on PRs and pushes to `main`.
+- **R-F3-3. Some production path imports cutover code.**
+  - Mitigation: the `rg` sweep in T-3.8 before deleting, plus typecheck. Anything still
+    used is moved, not deleted.
 
 ## Rollback
 
 Deleted tests can be restored from git. The codemod revert is one commit. The cutover
-gating is a step-level `if`.
+tooling is restorable from git if ever needed.
 
 ## Local-resource impact
 
@@ -255,8 +267,8 @@ without a DB.
 
 ## Staging-mergeability
 
-Each task is one PR, green on its own. T-3.7 needs OQ-9 and T-3.8 needs OQ-1. Both
-can wait without blocking the rest.
+Each task is one PR, green on its own. T-3.7 needs OQ-9 and can wait without
+blocking the rest. T-3.8 is unblocked (OQ-1 decided).
 
 ## PR plan
 
@@ -267,7 +279,7 @@ can wait without blocking the rest.
 5. `[HOS-<F3>] test(schemas): replace per-ticket permission tests with one completeness test` (T-3.5)
 6. `[HOS-<F3>] test(service-core): fail loud when the integration DB is missing` (T-3.6)
 7. `[HOS-<F3>] ci(guards): one CI-wiring guard replaces the HOS-1352 exit-wiring tests` (T-3.7)
-8. `[HOS-<F3>] ci(cutover): gate cutover tests by path` (T-3.8). The last PR carries `Closes HOS-<F3>`.
+8. `[HOS-<F3>] del(cutover): retire the HOS-1352 cutover tooling and its tests` (T-3.8). The last PR carries `Closes HOS-<F3>`.
 
 ## Tasks
 
@@ -280,7 +292,7 @@ can wait without blocking the rest.
 | T-3.5 | Permission per-ticket tests → completeness test; stubs | S | — |
 | T-3.6 | Fail loud on missing DB (codemod) | M | — |
 | T-3.7 | CI-wiring guard replaces 21 exit-wiring tests | M | OQ-9 |
-| T-3.8 | Cutover tests per OQ-1 | M | OQ-1 |
+| T-3.8 | Delete the cutover tooling and tests | M | — |
 
 ### Verification (targeted only)
 
@@ -293,7 +305,7 @@ can wait without blocking the rest.
 | T-3.5 | `pnpm --filter @repo/schemas exec vitest run test/enums/permission-catalog-completeness.test.ts` |
 | T-3.6 | `pnpm --filter @repo/service-core exec vitest list --config vitest.integration.config.ts test/integration/services/<one file>`, with and without the variable |
 | T-3.7 | `pnpm check:ci-guard-wiring`; `pnpm exec vitest run --config scripts/vitest.config.ts __tests__/check-ci-guard-wiring.test.ts` |
-| T-3.8 | a scratch PR touching a cutover path; one CI run |
+| T-3.8 | `rg -n cutover apps packages scripts`; `pnpm typecheck` for api and service-core; one CI run |
 
 **Definition of done for every task:** its ACs are met and its ledger rows are filled.
 

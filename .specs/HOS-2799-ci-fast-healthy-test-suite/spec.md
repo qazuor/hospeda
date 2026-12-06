@@ -306,8 +306,8 @@ No test is deleted on a report's say-so. A deletion PR must do all of the follow
    - (c) **covered by the compiler**: `tsc` or a generated artifact already fails;
      name the artifact;
    - (d) **covered by a guard**: name the `scripts/check-*` script and its CI step;
-   - (e) **the behaviour was retired**: name the commit or issue. Owner-gated
-     for the HOS-1352 cutover (OQ-1).
+   - (e) **the behaviour was retired**: name the commit or issue. For the
+     HOS-1352 cutover the owner approved it (OQ-1 = delete).
 3. **Mutation check on the covering test.** Break the behaviour in a scratch commit
    that is never pushed, for example by deleting the permission from the route or
    returning a different status. Show that the covering test fails. Run only that one
@@ -583,7 +583,7 @@ None. Developer experience changes:
 Each question carries options, tradeoffs and a recommended option. They are
 batched here on purpose, to be decided one at a time.
 
-**OQ-1. Fate of the HOS-1352 cutover tests.** The cutover ran in prod on 2026-10-30.
+**OQ-1. Fate of the HOS-1352 cutover tests. DECIDED: delete.** The cutover ran in prod on 2026-10-30.
 
 The tests involved:
 
@@ -602,8 +602,9 @@ The tests involved:
 | (b) Path-filter: run only when `scripts/cutover*/**`, their tests or `packages/db/src/migrations/**` change, plus on PRs to `main` | Keeps the safety net while paying almost nothing day to day. Adds filter complexity. |
 | (c) Keep as is | Costs the ~1.5-3 min on every run. |
 
-**Recommended: (b) now. Then (a) once the owner declares the rollback window closed.**
-F3 T-3.8 implements whichever option is chosen.
+**Decided 2026-12-06 (owner): (a) delete.** The cutover ran in prod five weeks ago and
+there will be no rollback. F3 T-3.8 deletes the tests, the cutover scripts and services,
+and the two CI steps; HOS-2365 and HOS-2115 are cancelled as obsolete when it merges.
 
 **OQ-2. Per-worker databases or `isolate: false` for API integration speed.**
 

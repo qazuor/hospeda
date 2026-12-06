@@ -115,7 +115,7 @@ docker restart "$PG"   # existing restart + readiness loop
      env `TURBO_FORCE: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}`.
    - A failed run is never cached, so a flaky failure is not "remembered".
 4. **The cutover-db step** (`ci.yml:1154-1156`) does not go through turbo and is
-   unaffected (see OQ-1).
+   unaffected; F3 T-3.8 deletes it (OQ-1).
 
 ### T-1.4 Correct the unit `test` inputs
 

@@ -25,7 +25,7 @@ Hard dependency: F0 (T-0.1 reports; T-0.3 helper used by the flake-hunt workflow
 | `apps/web/test/static-guards/ssr-protected-cookie-forwarding.test.ts` | 1 | 15 s timeout. A TypeScript AST walk over sources | — |
 | `apps/web/test/components/host/editor/PhotoSection.limit.test.tsx` | 1 | — | — |
 | `AllianceClaimBanner.client.tsx:114` timer after teardown | 1 | `window is not defined` | fixed by `3273ccc022` (2026-12-02); verify only |
-| `packages/db/test/integration/cutover-passage-table-from-empty.test.ts`, `b3-schema-over-data.test.ts` | 1 each | — | see OQ-1 |
+| `packages/db/test/integration/cutover-passage-table-from-empty.test.ts`, `b3-schema-over-data.test.ts` | 1 each | — | deleted by F3 T-3.8 (OQ-1) |
 | e2e `apps/e2e/tests/visual/kit.visual.spec.ts` (3), visual total 4 of 6 e2e failures; `listing-owner-03-owner-edits-type-i18n.spec.ts:251` (2) | — | — | conditional on OQ-7 |
 
 - **The service-core unit suite runs with `retry: 1`**
@@ -135,8 +135,7 @@ likely.
 - **AllianceClaimBanner.** Confirm no failure in any CI run after `3273ccc022`. Use the
   T-0.1 artifacts and a `gh run list` search for "window is not defined". If clean,
   record "fixed by 3273ccc022" and close.
-- **db cutover-passage / b3.** Flake-hunt 20 with Postgres. If they reproduce, fix them;
-  or, if OQ-1 = delete/filter, defer to F3 T-3.8 and record that.
+- **db cutover-passage / b3.** Not hunted: OQ-1 = delete, so F3 T-3.8 removes both. Record that and close.
 
 **T-2.7 e2e visual (only if OQ-7 = b or c).**
 
