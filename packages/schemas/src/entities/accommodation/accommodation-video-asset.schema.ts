@@ -1,0 +1,98 @@
+import { z } from 'zod';
+
+/**
+ * Schemas of the own-MP4 upload of an accommodation (HOS-2033).
+ *
+ * Three audiences, three shapes: the PUBLIC one (approved and ready assets only, no
+ * state), the OWNER one (state, rejection reason and a private preview) and the REVIEW
+ * one (queue entries for moderators).
+ */
+
+/** Processing state of a hosted video. */
+export const AccommodationVideoProcessingStateSchema = z.enum(['RESERVED', 'READY', 'FAILED']);
+
+/** Moderation state of a hosted video. */
+export const AccommodationVideoModerationStateSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
+
+/** Typed refusal codes of the upload route (`error.reason`). */
+export const AccommodationVideoUploadErrorReasonSchema = z.enum([
+    'MISSING_FILE',
+    'EMPTY_FILE',
+    'FILE_TOO_LARGE',
+    'INVALID_TYPE',
+    'CORRUPT_FILE',
+    'DURATION_UNKNOWN',
+    'DURATION_TOO_LONG',
+    'RESOLUTION_TOO_LARGE',
+    'MULTIPLE_VIDEO_TRACKS',
+    'VIDEO_QUOTA_REACHED',
+    'VIDEO_UPLOAD_NOT_ENTITLED',
+    'PROVIDER_VERIFICATION_FAILED',
+    'PROVIDER_UPLOAD_FAILED'
+]);
+
+/** Public projection of an approved, ready hosted video. */
+export const AccommodationHostedVideoPublicSchema = z.object({
+    id: z.string().uuid(),
+    durationSeconds: z.number().int().positive(),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    /** Signed MP4 rendition; the browser fetches it only after the visitor presses play. */
+    playbackUrl: z.string().url(),
+    /** Poster frame shown until then. */
+    posterUrl: z.string().url()
+});
+
+/** Owner view of the hosted video of one listing. */
+export const AccommodationVideoAssetOwnerSchema = z.object({
+    id: z.string().uuid(),
+    processingState: AccommodationVideoProcessingStateSchema,
+    moderationState: AccommodationVideoModerationStateSchema,
+    durationSeconds: z.number().int().positive().nullable(),
+    width: z.number().int().positive().nullable(),
+    height: z.number().int().positive().nullable(),
+    bytes: z.number().int().nonnegative().nullable(),
+    rejectionReason: z.string().nullable(),
+    createdAt: z.string(),
+    /** Private preview URLs (owner only, `no-store`); null until the asset is ready. */
+    previewUrl: z.string().url().nullable(),
+    posterUrl: z.string().url().nullable()
+});
+
+/** Response of the owner `GET`/`POST` video routes. */
+export const AccommodationVideoUploadStatusSchema = z.object({
+    video: AccommodationVideoAssetOwnerSchema.nullable()
+});
+
+/** Review queue entry (admin). Preview URLs are private. */
+export const AccommodationVideoReviewItemSchema = AccommodationVideoAssetOwnerSchema.extend({
+    accommodationId: z.string().uuid()
+});
+
+/** Review queue page (admin). */
+export const AccommodationVideoReviewListSchema = z.object({
+    items: z.array(AccommodationVideoReviewItemSchema)
+});
+
+/** Admin moderation body. */
+export const AccommodationVideoModerationBodySchema = z
+    .object({
+        decision: z.enum(['APPROVED', 'REJECTED', 'PENDING']),
+        rejectionReason: z.string().trim().min(1).max(500).optional()
+    })
+    .refine((value) => value.decision !== 'REJECTED' || value.rejectionReason !== undefined, {
+        message: 'A rejection needs a reason',
+        path: ['rejectionReason']
+    });
+
+/** Path id of one hosted video. */
+export const AccommodationVideoAssetIdSchema = z.string().uuid();
+
+export type AccommodationHostedVideoPublic = z.infer<typeof AccommodationHostedVideoPublicSchema>;
+export type AccommodationVideoAssetOwner = z.infer<typeof AccommodationVideoAssetOwnerSchema>;
+export type AccommodationVideoUploadErrorReason = z.infer<
+    typeof AccommodationVideoUploadErrorReasonSchema
+>;
+export type AccommodationVideoModerationBody = z.infer<
+    typeof AccommodationVideoModerationBodySchema
+>;
