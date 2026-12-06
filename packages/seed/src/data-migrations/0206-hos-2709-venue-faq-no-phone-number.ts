@@ -6,7 +6,7 @@
  * the curated example FAQ of "La Parrilla del Puerto" printed one in its public
  * answer, which travels in the public API payload and the JSON-LD. The baseline
  * fixture (`src/data/venue/faqs/001-venueFaq-la-parrilla-del-puerto.json`) now says
- * reservations are made by WhatsApp from the listing's contact button, and this
+ * to use the listing's contact section for reservations, and this
  * migration brings the already-seeded row to the same text.
  *
  * The row is addressed by its deterministic id (the same UUIDv5 the example seed
@@ -30,7 +30,7 @@ const OLD_ANSWER =
 
 /** The answer without the number (identical to the baseline fixture). */
 const NEW_ANSWER =
-    'Sí, aceptamos reservas para grupos de más de 4 personas. Para grupos de hasta 4 personas recomendamos llegar en los horarios de apertura. Las reservas se hacen por WhatsApp desde el botón de contacto de esta ficha.';
+    'Sí, aceptamos reservas para grupos de más de 4 personas. Para grupos de hasta 4 personas recomendamos llegar en los horarios de apertura. Para hacer una reserva, usa la sección de contacto de esta ficha.';
 
 export const meta = {
     name: '0206-hos-2709-venue-faq-no-phone-number',

@@ -27,7 +27,7 @@ export const WHATSAPP_READ_USER_MAX = 30;
 export const WHATSAPP_READ_IP_MAX = 60;
 
 const WHATSAPP_READ_PATH =
-    /^\/api\/v1\/protected\/(?:accommodations|venues|experiences)\/[^/]+\/whatsapp\/?$/;
+    /^\/api\/v1\/protected\/(?:accommodations|venues|experiences)\/[^/]+\/whatsapp$/;
 
 /**
  * Marks every response of a WhatsApp read as `private, no-store`.
@@ -36,7 +36,10 @@ const WHATSAPP_READ_PATH =
  */
 export function whatsappReadNoStore(): MiddlewareHandler {
     return async (c: Context, next: Next) => {
-        const matches = c.req.method === 'GET' && WHATSAPP_READ_PATH.test(c.req.path);
+        // The app's non-strict router already normalizes c.req.path and dispatches HEAD as GET.
+        const matches =
+            (c.req.method === 'GET' || c.req.method === 'HEAD') &&
+            WHATSAPP_READ_PATH.test(c.req.path);
         await next();
         if (matches) c.header('Cache-Control', 'private, no-store');
     };

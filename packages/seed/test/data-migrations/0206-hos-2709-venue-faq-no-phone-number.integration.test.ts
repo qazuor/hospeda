@@ -34,6 +34,10 @@ const FAQ_ID = deterministicFixtureId({
 const OLD_ANSWER =
     'Sí, aceptamos reservas para grupos de más de 4 personas. Para grupos de hasta 4 personas recomendamos llegar en los horarios de apertura. Las reservas se pueden hacer por WhatsApp al +54 9 3442 500001.';
 
+const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8')) as {
+    faqs: readonly { answer: string }[];
+};
+
 const database = scratchDatabase({ name: 'hospeda_it_hos2709_faq' });
 let pool: Pool;
 let db: DrizzleClient;
@@ -136,7 +140,8 @@ describe('0206-hos-2709-venue-faq-no-phone-number', () => {
 
             expect(first.counts).toEqual({ updated: 1 });
             expect(answer).not.toMatch(/\+54|\d{4} ?\d{6}/);
-            expect(answer).toContain('botón de contacto de esta ficha');
+            expect(answer).toBe(fixture.faqs[0]?.answer);
+            expect(answer).toContain('sección de contacto de esta ficha');
             expect(second.counts).toEqual({ updated: 0 });
         });
     });
@@ -151,16 +156,5 @@ describe('0206-hos-2709-venue-faq-no-phone-number', () => {
             expect(result.counts).toEqual({ updated: 0 });
             expect(await answerOf(tx)).toBe(edited);
         });
-    });
-
-    it('makes the baseline fixture and the migration agree, with no phone number', () => {
-        const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8')) as {
-            faqs: readonly { answer: string }[];
-        };
-        const answer = fixture.faqs[0]?.answer ?? '';
-
-        expect(answer).not.toMatch(/\+54|\d{4} ?\d{6}/);
-        expect(answer).toContain('Las reservas se hacen por WhatsApp desde el botón de contacto');
-        expect(answer).not.toBe(OLD_ANSWER);
     });
 });

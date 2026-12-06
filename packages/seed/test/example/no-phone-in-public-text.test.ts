@@ -35,4 +35,23 @@ describe('curated FAQ answers carry no phone number', () => {
     it('reads at least the venue FAQ fixtures (non-vacuity)', () => {
         expect(readdirSync(path.join(DATA, 'venue/faqs')).length).toBeGreaterThan(0);
     });
+
+    it('does not promise a WhatsApp button when La Parrilla has no configured WhatsApp', () => {
+        const venue = JSON.parse(
+            readFileSync(
+                path.join(DATA, 'venue/001-venue-uruguay-la-parrilla-del-puerto.json'),
+                'utf8'
+            )
+        );
+        const { faqs } = JSON.parse(
+            readFileSync(
+                path.join(DATA, 'venue/faqs/001-venueFaq-la-parrilla-del-puerto.json'),
+                'utf8'
+            )
+        );
+
+        expect(venue.contactInfo.whatsapp).toBeUndefined();
+        expect(faqs[0].answer).not.toMatch(/whatsapp/i);
+        expect(faqs[0].answer).toContain('sección de contacto');
+    });
 });

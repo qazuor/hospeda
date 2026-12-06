@@ -31,10 +31,18 @@ WHERE deleted_at IS NULL
 GROUP BY 1
 ORDER BY 1;
 
--- Venues stored as PUBLIC: their number WAS in the page HTML, and no longer is.
-SELECT count(*) AS former_public_venues
+-- Venues whose stored mode is PUBLIC (any status, with or without a number).
+SELECT count(*) AS public_mode_venues
 FROM venues
 WHERE deleted_at IS NULL AND whatsapp_visibility = 'PUBLIC';
+
+-- Venues that actually exposed a number to guests: published, PUBLIC, number set.
+SELECT count(*) AS former_public_venues_exposed
+FROM venues
+WHERE deleted_at IS NULL
+  AND publication_status = 'PUBLISHED'
+  AND whatsapp_visibility = 'PUBLIC'
+  AND coalesce(btrim(contact_info->>'whatsapp'), '') <> '';
 
 -- Accommodations with a number: it was gated to VIP tourists and is now open to any account.
 SELECT count(*) AS accommodations
@@ -86,8 +94,9 @@ The owner decision is to notify first and switch after a few days.
 ## 3. Deploy order
 
 - [ ] Deploy API first (or together with web). The serializers and readers strip the
-      number before the data migrations matter, so the order of the migrations is not
-      a privacy risk.
+      structured WhatsApp fields before the data migrations matter.
+- [ ] Free text is NOT covered by the serializers: run data migration `0206` (the La
+      Parrilla FAQ) and purge the public caches BEFORE signing off guest privacy.
 - [ ] Run, in this order: `db:migrate`, `db:apply-extras`, `db:seed:migrate`
       (applies `0204`, `0205`, `0206`).
 - [ ] Confirm the ledger shows the three migrations applied, and the count query
