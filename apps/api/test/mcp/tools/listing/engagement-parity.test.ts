@@ -12,10 +12,16 @@ import {
     AccommodationModel,
     EntityFavoriteActivityModel,
     EntityInteractionModel,
-    UserBookmarkModel
+    UserBookmarkModel,
+    VenueModel
 } from '@repo/db';
 import { EntityInteractionKindEnum, PublicationStatusEnum, type VerticalEnum } from '@repo/schemas';
-import { AccommodationService, type Actor, entityViewService } from '@repo/service-core';
+import {
+    AccommodationService,
+    type Actor,
+    entityViewService,
+    VenueService
+} from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,6 +69,9 @@ import { runTool } from '../../../../src/mcp/tools/run-tool';
 const { protectedAccommodationEngagementStatsRoute } = await import(
     '../../../../src/routes/accommodation/protected/engagementStats.js'
 );
+const { protectedVenueEngagementRoute } = await import(
+    '../../../../src/routes/venue/protected/engagement.js'
+);
 const { createErrorHandler } = await import('../../../../src/middlewares/response.js');
 
 const OWNER_ID = '11111111-1111-4111-8111-111111111111';
@@ -77,18 +86,20 @@ const actor = {
 
 describe('panel route and MCP get_listing_stats agree (HOS-2187, AC-4)', () => {
     beforeEach(() => {
+        vi.setSystemTime(new Date('2026-12-06T15:00:00.000Z'));
         latestReviews.mockResolvedValue([]);
         mockLoadFacts.mockResolvedValue({
             facts: { ownerId: OWNER_ID, publicationStatus: PublicationStatusEnum.PUBLISHED },
             ownerId: OWNER_ID
         });
         vi.spyOn(AccommodationModel.prototype, 'findIdsByOwnerId').mockResolvedValue([LISTING_ID]);
+        vi.spyOn(VenueModel.prototype, 'findIdsByOwnerId').mockResolvedValue([LISTING_ID]);
         // Raw rows, not an aggregate: the service must do the summing and filtering itself.
         vi.spyOn(EntityInteractionModel.prototype, 'getEngagementClickRows').mockResolvedValue({
             byKind: [
                 { kind: EntityInteractionKindEnum.PHONE_CLICK, unique: 2, total: 3 },
                 { kind: EntityInteractionKindEnum.WHATSAPP_CLICK, unique: 1, total: 2 },
-                // Not a channel an accommodation offers: must never be reported or summed.
+                // A venue channel, but not an accommodation channel.
                 { kind: EntityInteractionKindEnum.MAP_CLICK, unique: 9, total: 9 }
             ],
             daily: [{ date: '2026-12-06', total: 5 }]
@@ -104,7 +115,7 @@ describe('panel route and MCP get_listing_stats agree (HOS-2187, AC-4)', () => {
             new Date('2026-12-01T12:00:00.000Z')
         );
         vi.spyOn(UserBookmarkModel.prototype, 'countDistinctActiveUsers').mockResolvedValue(3);
-        vi.spyOn(AccommodationService.prototype, 'getById').mockResolvedValue({
+        const listing = {
             data: {
                 id: LISTING_ID,
                 ownerId: OWNER_ID,
@@ -114,7 +125,9 @@ describe('panel route and MCP get_listing_stats agree (HOS-2187, AC-4)', () => {
                 reviewsCount: 0,
                 averageRating: 0
             }
-        } as never);
+        };
+        vi.spyOn(AccommodationService.prototype, 'getById').mockResolvedValue(listing as never);
+        vi.spyOn(VenueService.prototype, 'getById').mockResolvedValue(listing as never);
         vi.spyOn(entityViewService, 'getDailySeriesComparisonForOwnListing').mockResolvedValue({
             data: { current: [{ date: '2026-12-06', total: 1 }], previous: null }
         } as never);
@@ -122,41 +135,62 @@ describe('panel route and MCP get_listing_stats agree (HOS-2187, AC-4)', () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.useRealTimers();
     });
 
-    it.each([
-        '1d',
-        '7d',
-        '30d',
-        '90d'
-    ] as const)('returns identical engagement for %s from the route and from the MCP tool', async (period) => {
+    const cases = (['1d', '7d', '30d', '90d'] as const).flatMap((period) => [
+        {
+            period,
+            vertical: 'accommodation',
+            leaf: 'stats',
+            router: protectedAccommodationEngagementStatsRoute,
+            total: 5
+        },
+        {
+            period,
+            vertical: 'venue',
+            leaf: 'engagement',
+            router: protectedVenueEngagementRoute,
+            total: 14
+        }
+    ]);
+
+    it.each(
+        cases
+    )('returns identical $vertical engagement for $period from the route and MCP', async ({
+        period,
+        vertical,
+        leaf,
+        router,
+        total
+    }) => {
         const app = new Hono<AppBindings>();
         app.onError(createErrorHandler());
         app.use((context, next) => {
             context.set('actor', actor as never);
             return next();
         });
-        app.route('/', protectedAccommodationEngagementStatsRoute);
+        app.route('/', router);
 
-        const response = await app.request(`/${LISTING_ID}/stats?window=${period}`);
+        const response = await app.request(`/${LISTING_ID}/${leaf}?window=${period}`);
         const fromRoute = (await response.json()).data.engagement;
         const outcome = await runTool({
             definition: getListingStatsTool,
             actor,
-            input: { vertical: 'accommodation', listingId: LISTING_ID, period },
+            input: { vertical, listingId: LISTING_ID, period },
             context: { channel: 'mcp' }
         });
         const fromTool = outcome.ok ? (outcome.data as { engagement?: unknown }).engagement : null;
 
         expect(response.status).toBe(200);
         expect(fromTool).toEqual(fromRoute);
-        // Real aggregation: the channel the vertical does not offer is gone from the total.
-        expect(fromRoute.clicks.total).toBe(5);
-        expect(Object.keys(fromRoute.clicks.byKind).sort()).toEqual([
-            'PHONE_CLICK',
-            'WEBSITE_CLICK',
-            'WHATSAPP_CLICK'
-        ]);
+        expect(fromRoute.window).toBe(period);
+        expect(fromRoute.clicks.daily).toHaveLength(Number.parseInt(period, 10));
+        expect(fromRoute.clicks.daily.at(-1)).toMatchObject({ date: '2026-12-06' });
+        expect(fromRoute.clicks.total).toBe(total);
+        expect(fromRoute.clicks.byKind.MAP_CLICK).toEqual(
+            vertical === 'venue' ? { unique: 9, total: 9 } : undefined
+        );
         expect(fromRoute.favorites).toMatchObject({ activeSaves: 3, periodSaves: 4 });
     });
 });
