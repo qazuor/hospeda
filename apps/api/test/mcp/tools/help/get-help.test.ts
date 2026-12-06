@@ -224,6 +224,34 @@ describe('get_help', () => {
             expect(result.note).toBeUndefined();
         });
 
+        it('labels each plans link with the rubro it leads to (HOS-2787)', async () => {
+            // Act
+            const result = await answer({ question: 'cómo subo fotos' });
+
+            // Assert: three plans pages, three different labels
+            const plansLinks = (result.topics[0]?.links ?? []).filter((link) =>
+                link.url.includes('/planes/')
+            );
+            expect(plansLinks.map((link) => link.label)).toEqual([
+                'Ver los planes de Alojamiento',
+                'Ver los planes de Comer y salir',
+                'Ver los planes de Experiencia'
+            ]);
+            const labels = (result.topics[0]?.links ?? []).map((link) => link.label);
+            expect(new Set(labels).size).toBe(labels.length);
+        });
+
+        it('answers "cómo publico mi alojamiento" with the publish requirements too (HOS-2787)', async () => {
+            // Act
+            const result = await answer({ question: 'Cómo publico mi alojamiento' });
+
+            // Assert
+            expect(result.topics.map((topic) => topic.id)).toEqual([
+                'create-listing',
+                'publish-requirements'
+            ]);
+        });
+
         it('returns at most three topics: the first with the body, the others brief (AC-18)', async () => {
             // Act
             const result = await answer({ question: 'quiero publicar mi alojamiento' });
