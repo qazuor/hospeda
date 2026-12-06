@@ -10,15 +10,11 @@
  * A throttled (429, HOS-1976) or incomplete key still recreates, and the search step still
  * runs for a rejected row so a pending preapproval naming it is linked.
  */
-import { creationSweepModel, eq, idempotencyKeys, providerLinks } from '@repo/db';
+import { eq, idempotencyKeys, providerLinks, subscriptionModel } from '@repo/db';
+import { type LogEntry, registerHook, unregisterHook } from '@repo/logger';
 import { PaymentProviderError } from '@repo/payments';
-import type { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAdjustableClock } from '../../../../test-clock/src/adjustable-clock.js';
-import {
-    CREATION_GRACE_MS,
-    runCreationsSweep
-} from '../../../src/services/billing/reconciliation/creations/creations-sweep.service.js';
+import { CREATION_GRACE_MS } from '../../../src/services/billing/reconciliation/creations/creations-sweep.service.js';
 import {
     rejectedCreationResult,
     throttledCreationResult
@@ -27,77 +23,28 @@ import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     createReconciliationFake,
     resetSeededReconciliationInventory,
-    seedPendingCreation,
-    withSeededPendingCreations
+    seedPendingCreation
 } from './reconciliation-sweep-fixtures.js';
+import {
+    attemptOf,
+    authorizeFor,
+    clockAt,
+    creationKeysOf,
+    KEY_CREATED_AT,
+    MINUTE,
+    rejection,
+    setOnlyKey,
+    sweep
+} from './support/creations-sweep-fixtures';
+import {
+    exposed,
+    LEAK_PROBE_EMAIL,
+    LEAK_PROBE_FRAGMENTS,
+    leakyKeyWriteError
+} from './support/leaky-write-error';
 
 afterAll(closeServiceTestPool);
 beforeEach(resetSeededReconciliationInventory);
-
-type Clock = ReturnType<typeof createAdjustableClock>;
-type Row = Awaited<ReturnType<typeof seedPendingCreation>>;
-
-const MINUTE = 60_000;
-const KEY_CREATED_AT = new Date('2026-11-20T12:00:00.000Z');
-
-/** A clock `minutes` after the row's only creation key was written. */
-function clockAt(minutes: number): Clock {
-    return createAdjustableClock({ start: new Date(KEY_CREATED_AT.getTime() + minutes * MINUTE) });
-}
-
-function sweep(fake: FakePaymentProvider, time: Clock) {
-    return withSeededPendingCreations(() =>
-        runCreationsSweep(
-            {},
-            { provider: fake, clock: time, returnUrl: 'https://example.test', random: () => 0 }
-        )
-    );
-}
-
-/** Rewrites the row's only creation key: its age and, when given, its completed result. */
-async function setOnlyKey(row: Row, result: Record<string, unknown> | null): Promise<void> {
-    await getServiceTestDb()
-        .update(idempotencyKeys)
-        .set({
-            createdAt: KEY_CREATED_AT,
-            result,
-            completedAt: result ? KEY_CREATED_AT : null
-        })
-        .where(eq(idempotencyKeys.key, row.key!));
-}
-
-function creationKeysOf(row: Row) {
-    return getServiceTestDb()
-        .select()
-        .from(idempotencyKeys)
-        .where(eq(idempotencyKeys.subjectId, row.subscription.id));
-}
-
-async function attemptOf(row: Row) {
-    const [attempt] = await creationSweepModel.listAttempts({
-        subscriptionIds: [row.subscription.id]
-    });
-    return attempt;
-}
-
-function authorizeFor(fake: FakePaymentProvider, row: Row, reason = 'test') {
-    return fake.authorize({
-        reference: row.subscription.id,
-        amount: { amountMinor: 250000, currency: 'ARS' },
-        cadence: { everyMonths: 1 },
-        reason,
-        returnUrl: 'https://example.test',
-        payerEmail: row.userEmail!
-    });
-}
-
-function rejection(): PaymentProviderError {
-    return new PaymentProviderError({
-        code: 'REJECTED',
-        capability: 'authorize',
-        message: 'Both payer and collector must be real or test users'
-    });
-}
 
 describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
     it('skips a rejected row on every due tick, records the attempt and backs off to 60 minutes', async () => {
@@ -155,7 +102,8 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         const keys = await creationKeysOf(row);
         expect(keys).toHaveLength(2);
         const minted = keys.find((key) => key.key !== row.key);
-        expect(minted?.result).toEqual(rejectedCreationResult());
+        // HOS-2728: the sweep sent the row's lookup email, kept on the key for a later search.
+        expect(minted?.result).toEqual(rejectedCreationResult({ payerEmail: row.userEmail! }));
         expect(await attemptOf(row)).toMatchObject({
             attempts: 1,
             nextSearchAt: new Date(time.now().getTime() + 15 * MINUTE),
@@ -207,7 +155,7 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         expect(authorize).toHaveBeenCalledTimes(1);
         expect(await attemptOf(row)).toBeUndefined();
         const minted = (await creationKeysOf(row)).find((key) => key.key !== row.key);
-        expect(minted?.result).toEqual(throttledCreationResult());
+        expect(minted?.result).toEqual(throttledCreationResult({ payerEmail: row.userEmail! }));
         expect(minted?.completedAt).toBeInstanceOf(Date);
     });
 
@@ -260,7 +208,7 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         await setOnlyKey(row, rejectedCreationResult());
         const older = await authorizeFor(fake, row);
         time.advance({ ms: 1_000 });
-        const newer = await authorizeFor(fake, row, 'late duplicate');
+        const newer = await authorizeFor(fake, row, { reason: 'late duplicate' });
         const authorize = vi.spyOn(fake, 'authorize');
         const cancel = vi.spyOn(fake, 'cancel');
 
@@ -278,5 +226,112 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         expect(link?.providerId).toBe(newer.authorizationId);
         expect(cancel).toHaveBeenCalledExactlyOnceWith({ authorizationId: older.authorizationId });
         expect(authorize).not.toHaveBeenCalled();
+    });
+});
+
+describe('HOS-2728 the sweep searches every unresolved creation, not only the current email', () => {
+    it('409 under email A, then RP21 under email B: finds and links the preapproval under A', async () => {
+        // Arrange: the first creation was sent with A and answered an ambiguous 409, but the
+        // provider kept a preapproval under A. The same-row retry used B and got the measured RP21,
+        // which overwrote the row's declared email with B.
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const emailA = `first-${crypto.randomUUID()}@example.test`;
+        const emailB = `second-${crypto.randomUUID()}@example.test`;
+        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
+        await setOnlyKey(row, rejectedCreationResult({ payerEmail: emailA }));
+        await getServiceTestDb()
+            .insert(idempotencyKeys)
+            .values({
+                key: crypto.randomUUID(),
+                operation: 'PREAPPROVAL_CREATE',
+                subjectId: row.subscription.id,
+                createdAt: new Date(KEY_CREATED_AT.getTime() + MINUTE),
+                completedAt: new Date(KEY_CREATED_AT.getTime() + MINUTE),
+                result: rejectedCreationResult({
+                    refusal: 'PAYER_EMAIL_NOT_ACCEPTED',
+                    ambiguousEarlier: true,
+                    payerEmail: emailB
+                })
+            });
+        const loose = await authorizeFor(fake, row, { payerEmail: emailA });
+        const search = vi.spyOn(fake, 'searchAuthorizations');
+        const read = vi.spyOn(fake, 'readAuthorization');
+        const authorize = vi.spyOn(fake, 'authorize');
+
+        // Act
+        const summary = await sweep(fake, time);
+
+        // Assert: both emails searched, the candidate re-read by id, then linked
+        expect(summary).toMatchObject({ linked: 1, recreated: 0, rowsFailed: 0 });
+        expect(search).toHaveBeenCalledWith({ payerEmail: emailB });
+        expect(search).toHaveBeenCalledWith({ payerEmail: emailA });
+        expect(read).toHaveBeenCalledWith({ authorizationId: loose.authorizationId });
+        const [link] = await getServiceTestDb()
+            .select()
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, row.subscription.id));
+        expect(link?.providerId).toBe(loose.authorizationId);
+        expect(authorize).not.toHaveBeenCalled();
+    });
+
+    it('does not search the email of a measured refusal, which created nothing', async () => {
+        // Arrange
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const measuredEmail = `measured-${crypto.randomUUID()}@example.test`;
+        const row = await seedPendingCreation();
+        await setOnlyKey(
+            row,
+            rejectedCreationResult({ refusal: 'NOT_CREATED', payerEmail: measuredEmail })
+        );
+        const search = vi.spyOn(fake, 'searchAuthorizations');
+
+        // Act
+        await sweep(fake, time);
+
+        // Assert
+        expect(search).not.toHaveBeenCalledWith({ payerEmail: measuredEmail });
+        expect(search).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('HOS-2728 a failed key-result write in the sweep never logs the payer email', () => {
+    it('logs the sanitized failure and leaves the row due', async () => {
+        // Arrange: the sweep recreates a throttled creation; the provider refuses it and the
+        // key update that records the refusal times out
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation({ declaredPayerEmail: LEAK_PROBE_EMAIL });
+        await setOnlyKey(row, throttledCreationResult());
+        vi.spyOn(fake, 'authorize').mockRejectedValueOnce(rejection());
+        vi.spyOn(subscriptionModel, 'recordCreationRejected').mockRejectedValueOnce(
+            leakyKeyWriteError({ payerEmail: LEAK_PROBE_EMAIL })
+        );
+        const entries: LogEntry[] = [];
+        registerHook('hos-2728-sweep-key-write-leak', (entry) => {
+            entries.push(entry);
+        });
+
+        // Act
+        const summary = await sweep(fake, time).finally(() =>
+            unregisterHook('hos-2728-sweep-key-write-leak')
+        );
+
+        // Assert
+        expect(summary).toMatchObject({ recreated: 0, rowsFailed: 1 });
+        expect(summary.failures).toEqual([
+            {
+                subscriptionId: row.subscription.id,
+                message:
+                    'Creation key write failed (operation: recordCreationRejected, sqlstate: 57014)'
+            }
+        ]);
+        const sweepErrors = entries.filter(
+            (entry) => entry.level === 'ERROR' && entry.category === 'billing-creations-sweep'
+        );
+        expect(sweepErrors.length).toBeGreaterThan(0);
+        const seen = exposed({ summary, entries });
+        for (const fragment of LEAK_PROBE_FRAGMENTS) expect(seen).not.toContain(fragment);
     });
 });

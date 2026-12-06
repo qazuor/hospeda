@@ -7,7 +7,7 @@
  *   the matrix rows it comes from (with date and account), and the test that
  *   proves our code resists it. By default the fake tells every lie it
  *   implements; a test may turn one off only by naming it and saying why.
- * - **The provider's own rules and measured behaviour**, RP1..RP12 and RP17..RP20:
+ * - **The provider's own rules and measured behaviour**, RP1..RP12 and RP17..RP21:
  *   rules stay on; a measured behaviour can be turned off by name with a reason.
  *   RP13..RP16 (the order search and order creation/refund rules) and M14 (the order
  *   search total in text) were retired with the one-time order path (HOS-2179 T-7):
@@ -23,7 +23,9 @@
  *
  * Not every row is implemented by the fake yet: the rows whose surface the
  * payment interface does not carry today (M2; RP12) arrive with the
- * units that add that surface. The list
+ * units that add that surface. RP21 (a refused payer email, HOS-2728) is not told by the
+ * fake either: it has no notion of which emails the provider accepts, so tests inject the
+ * adapter's classified refusal directly. The list
  * is closed regardless: a lie the fake tells must have its row here.
  */
 import { z } from 'zod';
@@ -140,7 +142,7 @@ export const FAKE_LISTS: FakeLists = Object.freeze(parseFakeLists({ input: fakeL
 /** The closed list of measured lies, M1..M13 and M15 (M14 retired, HOS-2179 T-7). */
 export const FAKE_LIES: readonly FakeLie[] = FAKE_LISTS.lies;
 
-/** The provider's own rules and measured behaviour, RP1..RP12 and RP17..RP20. */
+/** The provider's own rules and measured behaviour, RP1..RP12 and RP17..RP21. */
 export const FAKE_RULES: readonly FakeRule[] = FAKE_LISTS.rules;
 
 /** What the fake simulates without having measured it. */

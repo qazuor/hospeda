@@ -1017,6 +1017,18 @@
                     "cta": "Empezar de nuevo",
                     "bodyCancellable": "Mercado Pago ya no acepta el pago del plan {{plan}}. No se te cobró nada. Cancelá este intento y después podés empezar de nuevo.",
                     "bodySupport": "Mercado Pago ya no acepta el pago del plan {{plan}}. No se te cobró nada. No podemos cerrar este intento desde acá: escribinos y lo resolvemos."
+                },
+                "rejection": {
+                    "emailTitle": "Mercado Pago no aceptó el email",
+                    "emailBody": "Mercado Pago no aceptó {{email}} como email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
+                    "emailBodyUnknown": "Mercado Pago no aceptó el email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
+                    "failedTitle": "Mercado Pago no pudo crear el pago",
+                    "failedBody": "Probá de nuevo. Si vuelve a pasar, cancelá este intento y empezá otra vez, o escribinos.",
+                    "failedBodySupport": "Probá de nuevo con la misma opción. Si vuelve a pasar, escribinos por WhatsApp y lo resolvemos.",
+                    "emailLabel": "Email de tu cuenta de Mercado Pago",
+                    "emailInvalid": "Escribí un email válido.",
+                    "retry": "Probar de nuevo",
+                    "retrying": "Abriendo Mercado Pago…"
                 }
             },
             "status": {

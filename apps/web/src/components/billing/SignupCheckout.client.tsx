@@ -1,5 +1,5 @@
 import { SignupNoticeResponseSchema } from '@repo/schemas';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LinkButton } from '@/components/account/ui/LinkButton';
 import { PageHeader } from '@/components/account/ui/PageHeader';
 import type { StartSubscriptionResponse } from '@/lib/api/endpoints-protected';
@@ -19,6 +19,7 @@ import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-emai
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import { PaidSignupsPausedNotice } from './PaidSignupsPausedNotice';
+import { PayerEmailInput } from './PayerEmailInput';
 import { PendingAttemptPanel } from './PendingAttemptPanel';
 import { RememberedPayerEmailNote } from './RememberedPayerEmailNote';
 import styles from './SignupCheckout.module.css';
@@ -107,9 +108,12 @@ export function SignupCheckout({
         setPayerEmail(rememberedEmail);
         setUsingRememberedEmail(true);
     }, [rememberedEmail]);
-    const payerEmailInputId = useId();
-    const payerEmailHelpId = useId();
-    const payerEmailErrorId = useId();
+    // HOS-2728: the email Mercado Pago refused. The form comes back with the field open, focused
+    // and this note, so the person corrects it in place; the next start recreates the same row.
+    const [refusedPayerEmail, setRefusedPayerEmail] = useState<string | null>(null);
+    useEffect(() => {
+        if (refusedPayerEmail !== null) payerEmailInputRef.current?.focus();
+    }, [refusedPayerEmail]);
     const { t, tPlural } = useMemo(() => createTranslations(locale), [locale]);
 
     const start = async () => {
@@ -163,10 +167,15 @@ export function SignupCheckout({
                         // Preserve the existing rejection when the refresh cannot be read.
                     }
                 }
-                setView({
-                    state: 'rejected',
-                    rejection: resolveSignupRejection({ error: result.error })
-                });
+                const rejection = resolveSignupRejection({ error: result.error });
+                if (rejection.cause === 'PAYER_EMAIL_NOT_ACCEPTED') {
+                    payerEmailEdited.current = true;
+                    setUsingRememberedEmail(false);
+                    setRefusedPayerEmail(resolvedEmail.email);
+                    setView({ state: 'idle' });
+                    return;
+                }
+                setView({ state: 'rejected', rejection });
                 return;
             }
             const checkoutUrl = resolveSafeExternalUrl(result.data.checkoutUrl);
@@ -267,53 +276,21 @@ export function SignupCheckout({
                             />
                         </div>
                     ) : (
-                        <div className={styles.payerEmailField}>
-                            <label
-                                className={styles.payerEmailLabel}
-                                htmlFor={payerEmailInputId}
-                            >
-                                {t('billing.checkout.signup.payerEmail.label')}
-                            </label>
-                            <p
-                                className={styles.payerEmailHint}
-                                id={payerEmailHelpId}
-                            >
-                                {t('billing.checkout.signup.payerEmail.hint')}
-                            </p>
-                            <input
-                                id={payerEmailInputId}
-                                ref={payerEmailInputRef}
-                                className={styles.payerEmailInput}
-                                type="email"
-                                inputMode="email"
-                                autoComplete="email"
-                                data-testid="signup-checkout-payer-email"
-                                value={payerEmail}
-                                aria-invalid={payerEmailError}
-                                aria-describedby={`${payerEmailHelpId}${payerEmailError ? ` ${payerEmailErrorId}` : ''}`}
-                                onChange={(event) => {
-                                    payerEmailEdited.current = true;
-                                    setPayerEmail(event.currentTarget.value);
-                                    setPayerEmailError(false);
-                                }}
-                                onBlur={(event) => {
-                                    setPayerEmailError(
-                                        !resolveDeclaredPayerEmail({
-                                            value: event.currentTarget.value
-                                        }).ok
-                                    );
-                                }}
-                            />
-                            {payerEmailError && (
-                                <p
-                                    className={styles.payerEmailError}
-                                    id={payerEmailErrorId}
-                                    role="alert"
-                                >
-                                    {t('billing.checkout.signup.payerEmail.invalid')}
-                                </p>
-                            )}
-                        </div>
+                        <PayerEmailInput
+                            locale={locale}
+                            inputRef={payerEmailInputRef}
+                            value={payerEmail}
+                            invalid={payerEmailError}
+                            refused={refusedPayerEmail !== null}
+                            onChange={(value) => {
+                                payerEmailEdited.current = true;
+                                setPayerEmail(value);
+                                setPayerEmailError(false);
+                            }}
+                            onBlur={(value) =>
+                                setPayerEmailError(!resolveDeclaredPayerEmail({ value }).ok)
+                            }
+                        />
                     )}
                     {trialNotice && (
                         <div

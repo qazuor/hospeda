@@ -47,6 +47,7 @@ check answers 403 to someone the server never identified.
 | Well-formed but unprocessable | **422** | `VALIDATION_ERROR` |
 | Provisioning retry on a lead that is not a `service_provider` (`POST /admin/alliance/leads/:id/provision`, `details.reason = NOT_A_SERVICE_PROVIDER`) | **422** | `VALIDATION_ERROR` |
 | Price alert requested for an accommodation with no price («Precio a consultar», HOS-2671) | **422** | `PRICE_ALERT_NO_PRICE` |
+| Card signup refused by the payment provider (S1, `POST /protected/billing/subscriptions`; HOS-2728): `reason: PROVIDER_REJECTED`, `details.cause` is `PAYER_EMAIL_NOT_ACCEPTED` only for a measured refusal (RP21), else `CREATION_FAILED` | **422** | `VALIDATION_ERROR` |
 | State conflict | **409** | `ALREADY_EXISTS` |
 | Provisioning retry on a lead that is not `approved` (`details.reason = LEAD_NOT_APPROVED`) | **409** | `ALREADY_EXISTS` |
 | New self-service paid signups paused (S1 checkout; first publish that would start a trial: reason FIRST_PUBLISH_PAUSED) | **409** | `NEW_PAID_SIGNUPS_FROZEN` |

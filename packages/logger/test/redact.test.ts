@@ -85,6 +85,66 @@ describe('redactSensitiveData', () => {
             );
         });
 
+        it("HOS-2728: redacts every valid local part whole, with ' and a leading + - _", () => {
+            for (const local of [
+                "anne'marie",
+                'anne+marie',
+                '+anne',
+                '-anne',
+                '_anne',
+                "o'brien.x"
+            ]) {
+                const email = `${local}@example.test`;
+                expect(redactSensitiveData(JSON.stringify({ payerEmail: email }))).toBe(
+                    '{"payerEmail":"[REDACTED]"}'
+                );
+                expect(redactSensitiveData(`params: ${email} end`)).toBe('params: [REDACTED] end');
+            }
+        });
+
+        it('HOS-2728: keeps the single-quote delimiters around an address', () => {
+            expect(redactSensitiveData("payer='anne@example.test'")).toBe("payer='[REDACTED]'");
+            expect(redactSensitiveData("payer='anne'marie@example.test'")).toBe(
+                "payer='[REDACTED]'"
+            );
+            expect(redactSensitiveData("where email = '+anne@example.test' and")).toBe(
+                "where email = '[REDACTED]' and"
+            );
+            expect(redactSensitiveData("x ''anne@example.test'' y")).toBe("x ''[REDACTED]'' y");
+        });
+
+        it('HOS-2728: redacts an apostrophe-only local part whole', () => {
+            expect(redactSensitiveData("payer=''@example.test'")).toBe("payer=[REDACTED]'");
+            expect(redactSensitiveData("payer='@example.test")).toBe('payer=[REDACTED]');
+            expect(redactSensitiveData("x '''@example.test y")).toBe('x [REDACTED] y');
+        });
+
+        it('stays linear on apostrophe runs with no @', () => {
+            // Arrange
+            const input = `${"'a".repeat(30000)} ${"''''a".repeat(10000)} done`;
+
+            // Act
+            const startedAt = performance.now();
+            const output = redactSensitiveData(input);
+
+            // Assert
+            expect(output).toBe(input);
+            expect(performance.now() - startedAt).toBeLessThan(500);
+        });
+
+        it('stays linear on a long run of local-part characters with no @', () => {
+            // Arrange
+            const input = `${"a'+".repeat(30000)} done`;
+
+            // Act
+            const startedAt = performance.now();
+            const output = redactSensitiveData(input);
+
+            // Assert
+            expect(output).toBe(input);
+            expect(performance.now() - startedAt).toBeLessThan(500);
+        });
+
         it('redacts an email with a multi-label domain', () => {
             expect(redactSensitiveData('a.b+tag@sub.example.co.uk')).toBe('[REDACTED]');
         });
