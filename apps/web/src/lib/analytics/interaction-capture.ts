@@ -14,7 +14,11 @@
  * that survives it.
  */
 
-import type { EntityInteractionKind, TrackableInteractionEntityType } from '@repo/schemas';
+import {
+    type EntityInteractionKind,
+    EntityTypeEnum,
+    type TrackableInteractionEntityType
+} from '@repo/schemas';
 import { postBeacon } from '@/lib/analytics/view-capture';
 
 /** Input shape for {@link sendInteractionBeacon}. */
@@ -35,7 +39,7 @@ export interface SendInteractionBeaconInput {
  * @param input - Listing vertical and id, interaction kind and, for event kinds, the event id.
  */
 export function sendInteractionBeacon({
-    entityType = 'VENUE',
+    entityType = EntityTypeEnum.VENUE,
     entityId,
     kind,
     eventId

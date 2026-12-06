@@ -1,5 +1,5 @@
 {
-  "contentHash": "311ad53f122f8fbecbe020c503d04a662875236e6cb1293703d92ba93f5020b8",
+  "contentHash": "9ff9637e2bc46b26cf7932b0eaa70f15771d56e41680b116efacaa9e6ba61de2",
   "locales": {
     "es": [
       {
@@ -337,7 +337,7 @@
           "benefit-usage",
           "provider-directory"
         ],
-        "reviewedAt": "2026-12-02",
+        "reviewedAt": "2026-12-06",
         "sections": {
           "canDo": "Registrar usos, descargar tu código QR y confirmar los usos pendientes desde {{link:providerPanel|Mi ficha de proveedor}}.",
           "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.",
@@ -349,7 +349,8 @@
               "El uso queda pendiente hasta que el anfitrión lo confirme y no suma a tus números hasta entonces.",
               "Descargá tu código QR, imprimilo o mostralo en el celular: el anfitrión lo escanea y registra el uso él mismo.",
               "Los usos que registró un anfitrión aparecen en «Esperan tu confirmación»: confirmalos para que cuenten.",
-              "Si ves que no podés registrar usos por ahora, escribinos para revisarlo; tus usos ya confirmados siguen contando."
+              "Si ves que no podés registrar usos por ahora, escribinos para revisarlo; tus usos ya confirmados siguen contando.",
+              "En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición."
             ]
           },
           "notExpect": "- Registrar un uso con un email distinto del que el anfitrión usa en Hospeda.\n- Que un uso pendiente cuente antes de la confirmación.",
@@ -657,7 +658,7 @@
           "addons",
           "fix-request"
         ],
-        "reviewedAt": "2026-11-25",
+        "reviewedAt": "2026-12-06",
         "sections": {
           "canDo": "Eliminar una propiedad desde su tarjeta en {{link:list:accommodation|Mis alojamientos}}.\n\nPara un comercio o una experiencia, {{link:contact|escribinos}}.",
           "expect": "- Antes de confirmar ves los complementos que se pierden con la publicación, sin devolución (mirá {{article:addons|los complementos}}).\n- El borrado es definitivo: textos, fotos y preguntas se borran.",

@@ -27,6 +27,8 @@ import type {
     HostTradeProviderTabCounts,
     HostTradeReviewCreateBody,
     HostTradeReviewUpdateBody,
+    ListingEngagementStats,
+    ListingEngagementWindow,
     ListingNoticesResponse,
     ListingPhotoAllowance,
     ListingPurgePreviewResponse,
@@ -40,6 +42,7 @@ import type {
     PricingSituationResponse,
     PricingSituationVertical,
     ProtectedEffectiveSetResponse,
+    ProviderContactStats,
     PublicationStatusEnum,
     RedeemPromoCodeResponseSchema,
     ReportFixedResponse,
@@ -1825,6 +1828,39 @@ export const hostTradesApi = {
     },
 
     /**
+     * Records that the signed-in viewer followed a provider's OUTBOUND contact
+     * link (HOS-920, delivered by HOS-2187). Fire-and-forget: the caller never
+     * awaits it for navigation, and it answers 202 whether or not the tap was
+     * counted. Opening the contact dialog is NOT a tap and must not call this.
+     *
+     * @param params - The provider `id`.
+     * @returns `{ accepted: true }`, or a typed error nobody needs to act on.
+     */
+    recordContactClick({ id }: { id: string }): Promise<ApiResult<{ accepted: boolean }>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/host-trades/${encodeURIComponent(id)}/contact-click`
+        });
+    },
+
+    /**
+     * The total contact attempts of the caller's own provider listing, since
+     * tracking began (HOS-920). `404` when the caller owns no listing.
+     *
+     * @param params - `cookieHeader` when calling from SSR.
+     * @returns The total and when measuring began.
+     */
+    contactStats({
+        cookieHeader
+    }: {
+        cookieHeader?: string;
+    } = {}): Promise<ApiResult<ProviderContactStats>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/host-trades/mine/contact-stats`,
+            cookieHeader
+        });
+    },
+
+    /**
      * Reads back the caller's own review of a provider (HOS-376 T-049).
      *
      * Answers `{ review: null }` rather than 404 when none exists — that is an
@@ -2808,6 +2844,32 @@ export const listingAnalyticsApi = {
     }): Promise<ApiResult<VenueListingStats>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/venues/${id}/stats`,
+            params: { window: windowParam }
+        });
+    },
+
+    /**
+     * Contact attempts and favorites of one owned accommodation or experience
+     * (HOS-2187). The venue keeps {@link listingAnalyticsApi.getVenueStats}, whose
+     * response carries the same `engagement` block.
+     *
+     * Answers `403 ENTITLEMENT_REQUIRED` (`view_advanced_stats`) for a plan
+     * without advanced stats and `404` for a listing the caller does not own.
+     *
+     * @param params - Vertical, listing id and the rolling window.
+     * @returns The engagement metrics of the window, or the protected route error.
+     */
+    getEngagementStats({
+        vertical,
+        id,
+        window: windowParam
+    }: {
+        readonly vertical: 'accommodation' | 'experience';
+        readonly id: string;
+        readonly window: ListingEngagementWindow;
+    }): Promise<ApiResult<ListingEngagementStats>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/${vertical === 'accommodation' ? 'accommodations' : 'experiences'}/${id}/stats`,
             params: { window: windowParam }
         });
     }

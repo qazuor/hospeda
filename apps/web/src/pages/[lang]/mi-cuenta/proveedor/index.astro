@@ -35,11 +35,17 @@ import AccountLayout from '@/layouts/AccountLayout.astro';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { Alert, EmptyState, NavTabs, PageHeader, Section } from '@/components/account/ui';
 import { HostTradeEditForm } from '@/components/account/HostTradeEditForm.client';
+import { ProviderContactStatsPanel } from '@/components/host/host-trades/ProviderContactStatsPanel';
 import { ProviderQrPanel } from '@/components/host/host-trades/ProviderQrPanel.client';
 import { ProviderReviewsPanel } from '@/components/host/host-trades/ProviderReviewsPanel.client';
 import { ProviderUsagesPanel } from '@/components/host/host-trades/ProviderUsagesPanel.client';
 import { hostTradesApi } from '@/lib/api/endpoints-protected';
-import type { BenefitUsage, LinkedHost, OwnerReviewRow } from '@/lib/api/endpoints-protected';
+import type {
+    BenefitUsage,
+    LinkedHost,
+    OwnerReviewRow
+} from '@/lib/api/endpoints-protected';
+import type { ProviderContactStats } from '@repo/schemas';
 import { PROVIDER_TABS, resolveProviderTab } from '@/lib/host/provider-tabs';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -93,7 +99,8 @@ const TAB_FALLBACK: Record<string, string> = {
     ficha: 'Mi ficha',
     usos: 'Usos',
     valoraciones: 'Valoraciones',
-    qr: 'Mi QR'
+    qr: 'Mi QR',
+    estadisticas: 'Estadísticas'
 };
 
 // Count pills (HOS-2505): read on every tab, so the counts do not appear and
@@ -152,6 +159,7 @@ let qr: {
     slug: string;
     qrSlug: string;
 } | null = null;
+let contactStats: ProviderContactStats | null = null;
 let panelFailed = false;
 
 if (canShowTabs && activeTab === 'usos') {
@@ -211,6 +219,18 @@ if (canShowTabs && activeTab === 'qr') {
     } else {
         panelFailed = true;
         logger.error('[proveedor] Could not load the QR', `status=${result.error.status}`);
+    }
+}
+
+// HOS-920: contact attempts on the provider's outbound links. One read, bound
+// to the session's owner_user_id by the API.
+if (canShowTabs && activeTab === 'estadisticas') {
+    const result = await hostTradesApi.contactStats({ cookieHeader });
+    if (result.ok) {
+        contactStats = result.data;
+    } else {
+        panelFailed = true;
+        logger.error('[proveedor] Could not load contact stats', `status=${result.error.status}`);
     }
 }
 
@@ -314,6 +334,12 @@ const panelError = t(
                             svg={qr.svg}
                             slug={qr.slug}
                             targetUrl={qr.targetUrl}
+                        />
+                    ) : activeTab === 'estadisticas' && contactStats ? (
+                        <ProviderContactStatsPanel
+                            locale={locale}
+                            total={contactStats.total}
+                            measuredSince={contactStats.measuredSince}
                         />
                     ) : (
                         <HostTradeEditForm locale={locale} trade={trade} client:load />

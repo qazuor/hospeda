@@ -1,0 +1,445 @@
+/**
+ * @file ListingEngagementPanel.client.tsx
+ * @description Owner-only panel with the contact attempts and favorites of one
+ * listing (HOS-2187), for accommodations, venues and experiences.
+ *
+ * A client island on purpose: the numbers are per-owner and private, so the
+ * pages that mount it stay session-blind and cacheable and the data is fetched
+ * from the browser, uncached, from the protected `GET /{id}/stats` of the
+ * listing's vertical (the venue route carries the same block additively).
+ *
+ * ## Honest numbers
+ *
+ * - "Contact attempts" are TAPS on a phone, website or WhatsApp link, not proof
+ *   that anybody got in touch. The copy says so.
+ * - A day before counting began is "sin medir", never `0`; `measuredSince` says
+ *   when the count started.
+ * - "Guardados ahora" is the current snapshot; "personas que lo guardaron" is the
+ *   distinct accounts that saved it in the period, even if they un-saved later.
+ * - A plan without advanced stats gets the locked notice, not zeros.
+ */
+
+import type { ListingEngagement } from '@repo/schemas';
+import { type JSX, useEffect, useState } from 'react';
+import { KeyValueList } from '@/components/account/ui/KeyValueList';
+import { Section } from '@/components/account/ui/Section';
+import { Skeleton } from '@/components/account/ui/Skeleton';
+import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
+import styles from './ListingEngagementPanel.module.css';
+
+/** Listing option passed from the owner-only Astro page. */
+export interface ListingEngagementPanelListing {
+    readonly id: string;
+    readonly name: string;
+}
+
+/** Props of {@link ListingEngagementPanel}. */
+export interface ListingEngagementPanelProps {
+    readonly locale: SupportedLocale;
+    /** Vertical of the listings. */
+    readonly vertical: 'accommodation' | 'venue' | 'experience';
+    readonly listings: readonly ListingEngagementPanelListing[];
+    /** Pricing page of the vertical, relative (`planes/...`), for the locked notice. */
+    readonly pricingPath: string;
+    /**
+     * Show the contact-attempts block. Defaults to every vertical except the
+     * venue: its panel (HOS-2261) already shows its own channel counters, so
+     * there only the favorites are added.
+     */
+    readonly showClicks?: boolean;
+}
+
+type WindowValue = ListingEngagement['window'];
+type PanelState =
+    | { readonly status: 'loading' }
+    | { readonly status: 'locked' }
+    | { readonly status: 'error' }
+    | { readonly status: 'ready'; readonly engagement: ListingEngagement };
+
+const WINDOWS_BY_VERTICAL: Readonly<
+    Record<'accommodation' | 'venue' | 'experience', readonly WindowValue[]>
+> = {
+    accommodation: ['1d', '7d', '30d', '90d'],
+    experience: ['1d', '7d', '30d', '90d'],
+    // The venue route predates the `1d` window and keeps its three.
+    venue: ['7d', '30d', '90d']
+};
+
+const WINDOW_FALLBACK: Readonly<Record<WindowValue, string>> = {
+    '1d': 'Hoy',
+    '7d': '7 días',
+    '30d': '30 días',
+    '90d': '90 días'
+};
+
+/** i18n key suffix (under `listing.owner.list.venueStats.channel`) and Spanish fallback per kind. */
+const CHANNELS: Readonly<Record<string, { readonly key: string; readonly fallback: string }>> = {
+    PHONE_CLICK: { key: 'phone', fallback: 'Teléfono' },
+    MAP_CLICK: { key: 'map', fallback: 'Mapa' },
+    WEBSITE_CLICK: { key: 'website', fallback: 'Sitio web' },
+    INSTAGRAM_CLICK: { key: 'instagram', fallback: 'Instagram' },
+    TICKET_CLICK: { key: 'tickets', fallback: 'Entradas' },
+    WHATSAPP_CLICK: { key: 'whatsapp', fallback: 'WhatsApp' }
+};
+
+/** Checks the stable entitlement error shape returned by protected listing gates. */
+function isAdvancedStatsEntitlementError(error: {
+    readonly status: number;
+    readonly code?: string;
+    readonly details?: unknown;
+}): boolean {
+    if (error.status !== 403 || error.code !== 'ENTITLEMENT_REQUIRED') return false;
+    if (typeof error.details !== 'object' || error.details === null) return false;
+    return (
+        'entitlementKey' in error.details && error.details.entitlementKey === 'view_advanced_stats'
+    );
+}
+
+/** Formats the Argentina calendar day an ISO instant falls on. */
+function formatMeasuredSince({
+    iso,
+    locale
+}: {
+    readonly iso: string;
+    readonly locale: SupportedLocale;
+}): string {
+    return new Intl.DateTimeFormat(locale, {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        dateStyle: 'medium'
+    }).format(new Date(iso));
+}
+
+/** Renders a gap-filled daily series; a `null` day is "sin medir", not zero. */
+function DailySeries({
+    items,
+    testId,
+    unmeasuredLabel
+}: {
+    readonly items: readonly { readonly date: string; readonly total: number | null }[];
+    readonly testId: string;
+    readonly unmeasuredLabel: string;
+}): JSX.Element {
+    const max = Math.max(1, ...items.map((item) => item.total ?? 0));
+    return (
+        <ul
+            className={styles.series}
+            data-testid={testId}
+        >
+            {items.map((item) => (
+                <li
+                    key={item.date}
+                    className={styles.seriesRow}
+                >
+                    <time
+                        className={styles.seriesDate}
+                        dateTime={item.date}
+                    >
+                        {item.date.slice(5)}
+                    </time>
+                    <span className={styles.seriesTrack}>
+                        <span
+                            className={styles.seriesBar}
+                            style={{
+                                width: `${item.total === null ? 0 : Math.round((item.total / max) * 100)}%`
+                            }}
+                        />
+                    </span>
+                    <span
+                        className={item.total === null ? styles.unmeasured : styles.seriesValue}
+                        data-unmeasured={item.total === null ? 'true' : undefined}
+                    >
+                        {item.total === null ? unmeasuredLabel : item.total}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** Fetches the engagement of one listing through the route of its vertical. */
+async function fetchEngagement({
+    vertical,
+    id,
+    window: windowValue
+}: {
+    readonly vertical: ListingEngagementPanelProps['vertical'];
+    readonly id: string;
+    readonly window: WindowValue;
+}) {
+    if (vertical === 'venue') {
+        const result = await listingAnalyticsApi.getVenueStats({
+            id,
+            window: windowValue as '7d' | '30d' | '90d'
+        });
+        if (!result.ok) return result;
+        return result.data.engagement
+            ? ({ ok: true, data: result.data.engagement } as const)
+            : ({ ok: false, error: { status: 500 } } as const);
+    }
+    const result = await listingAnalyticsApi.getEngagementStats({
+        vertical,
+        id,
+        window: windowValue
+    });
+    return result.ok ? ({ ok: true, data: result.data.engagement } as const) : result;
+}
+
+/**
+ * Displays contact attempts and favorites for one listing at a time. An empty
+ * listing array returns before any request or client-visible content is produced.
+ */
+export function ListingEngagementPanel({
+    locale,
+    vertical,
+    listings,
+    pricingPath,
+    showClicks: showClicksProp
+}: ListingEngagementPanelProps): JSX.Element | null {
+    const { t } = createTranslations(locale);
+    const showClicks = showClicksProp ?? vertical !== 'venue';
+    const windows = WINDOWS_BY_VERTICAL[vertical];
+    const [selectedId, setSelectedId] = useState(listings[0]?.id ?? '');
+    const [windowValue, setWindowValue] = useState<WindowValue>('30d');
+    const [state, setState] = useState<PanelState>({ status: 'loading' });
+
+    useEffect(() => {
+        if (!selectedId) return;
+        let cancelled = false;
+        setState({ status: 'loading' });
+        void (async () => {
+            const result = await fetchEngagement({
+                vertical,
+                id: selectedId,
+                window: windowValue
+            });
+            if (cancelled) return;
+            if (result.ok) {
+                setState({ status: 'ready', engagement: result.data });
+            } else if (
+                isAdvancedStatsEntitlementError(
+                    result.error as Parameters<typeof isAdvancedStatsEntitlementError>[0]
+                )
+            ) {
+                setState({ status: 'locked' });
+            } else {
+                setState({ status: 'error' });
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [selectedId, vertical, windowValue]);
+
+    if (listings.length === 0) return null;
+    const unmeasuredLabel = t('listing.owner.engagement.unmeasured', 'sin medir');
+
+    return (
+        <div data-testid="listing-engagement-panel">
+            <Section
+                title={t('listing.owner.engagement.title', 'Contactos y favoritos')}
+                helpId="section:comercio.metricas"
+            >
+                <header className={styles.header}>
+                    <div>
+                        {listings.length > 1 && (
+                            <label className={styles.selectorLabel}>
+                                {t('listing.owner.engagement.listing', 'Publicación')}
+                                <select
+                                    value={selectedId}
+                                    onChange={(event) => setSelectedId(event.currentTarget.value)}
+                                >
+                                    {listings.map((listing) => (
+                                        <option
+                                            key={listing.id}
+                                            value={listing.id}
+                                        >
+                                            {listing.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
+                    </div>
+                    <fieldset
+                        className={styles.toggle}
+                        aria-label={t('common.window.ariaLabel', 'Período de tiempo')}
+                    >
+                        {windows.map((value) => (
+                            <button
+                                key={value}
+                                type="button"
+                                className={
+                                    windowValue === value
+                                        ? styles.toggleActive
+                                        : styles.toggleButton
+                                }
+                                onClick={() => setWindowValue(value)}
+                                aria-pressed={windowValue === value}
+                            >
+                                {t(`common.window.${value}`, WINDOW_FALLBACK[value])}
+                            </button>
+                        ))}
+                    </fieldset>
+                </header>
+
+                {state.status === 'loading' && (
+                    <Skeleton
+                        locale={locale}
+                        lines={3}
+                    />
+                )}
+                {state.status === 'error' && (
+                    <p
+                        className={styles.error}
+                        role="alert"
+                    >
+                        {t(
+                            'listing.owner.engagement.error',
+                            'No pudimos cargar los números. Probá de nuevo más tarde.'
+                        )}
+                    </p>
+                )}
+                {state.status === 'locked' && (
+                    <div
+                        className={styles.locked}
+                        data-testid="listing-engagement-locked"
+                    >
+                        <p>
+                            {t(
+                                'listing.owner.engagement.locked',
+                                'Con las estadísticas avanzadas de tu plan ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Los números se van juntando igual: al mejorar el plan ves también lo anterior.'
+                            )}
+                        </p>
+                        <a href={buildUrl({ locale, path: pricingPath })}>
+                            {t('listing.owner.engagement.seePlans', 'Ver planes')}
+                        </a>
+                    </div>
+                )}
+                {state.status === 'ready' && (
+                    <>
+                        {showClicks && (
+                            <>
+                                <h3 className={styles.subheading}>
+                                    {t(
+                                        'listing.owner.engagement.clicksTitle',
+                                        'Toques en tus canales de contacto'
+                                    )}
+                                </h3>
+                                <KeyValueList
+                                    items={[
+                                        {
+                                            key: 'total',
+                                            label: t(
+                                                'listing.owner.engagement.clicksTotal',
+                                                'toques en total'
+                                            ),
+                                            value: state.engagement.clicks.total.toLocaleString(
+                                                locale
+                                            )
+                                        },
+                                        ...Object.entries(state.engagement.clicks.byKind).map(
+                                            ([kind, count]) => ({
+                                                key: kind,
+                                                label: t(
+                                                    `listing.owner.list.venueStats.channel.${CHANNELS[kind]?.key ?? kind}`,
+                                                    CHANNELS[kind]?.fallback ?? kind
+                                                ),
+                                                value: (count?.total ?? 0).toLocaleString(locale)
+                                            })
+                                        )
+                                    ]}
+                                />
+                                <p className={styles.note}>
+                                    {t(
+                                        'listing.owner.engagement.clicksNote',
+                                        'Cuenta toques en el botón o el enlace, no garantiza que la persona se haya comunicado. Varios toques de la misma persona en media hora cuentan como uno.'
+                                    )}
+                                </p>
+                                <p className={styles.note}>
+                                    {state.engagement.clicks.measuredSince
+                                        ? t(
+                                              'listing.owner.engagement.measuredSince',
+                                              'Medimos desde el {{date}}.',
+                                              {
+                                                  date: formatMeasuredSince({
+                                                      iso: state.engagement.clicks.measuredSince,
+                                                      locale
+                                                  })
+                                              }
+                                          )
+                                        : t(
+                                              'listing.owner.engagement.notMeasuredYet',
+                                              'Todavía no medimos esto.'
+                                          )}
+                                </p>
+                                <DailySeries
+                                    items={state.engagement.clicks.daily}
+                                    testId="listing-engagement-daily-clicks"
+                                    unmeasuredLabel={unmeasuredLabel}
+                                />
+                            </>
+                        )}
+
+                        <h3 className={styles.subheading}>
+                            {t('listing.owner.engagement.favoritesTitle', 'Favoritos')}
+                        </h3>
+                        <KeyValueList
+                            items={[
+                                {
+                                    key: 'activeSaves',
+                                    label: t(
+                                        'listing.owner.engagement.activeSaves',
+                                        'guardados ahora'
+                                    ),
+                                    value: state.engagement.favorites.activeSaves.toLocaleString(
+                                        locale
+                                    )
+                                },
+                                {
+                                    key: 'periodSaves',
+                                    label: (
+                                        <>
+                                            {t(
+                                                'listing.owner.engagement.periodSaves',
+                                                'personas que lo guardaron en el período'
+                                            )}
+                                            <p className={styles.muted}>
+                                                {t(
+                                                    'listing.owner.engagement.periodSavesHelp',
+                                                    'Cuenta a cada persona una vez, aunque después lo haya sacado de sus favoritos.'
+                                                )}
+                                            </p>
+                                        </>
+                                    ),
+                                    value: state.engagement.favorites.periodSaves.toLocaleString(
+                                        locale
+                                    )
+                                }
+                            ]}
+                        />
+                        <p className={styles.note}>
+                            {state.engagement.favorites.measuredSince
+                                ? t(
+                                      'listing.owner.engagement.measuredSince',
+                                      'Medimos desde el {{date}}.',
+                                      {
+                                          date: formatMeasuredSince({
+                                              iso: state.engagement.favorites.measuredSince,
+                                              locale
+                                          })
+                                      }
+                                  )
+                                : t(
+                                      'listing.owner.engagement.notMeasuredYet',
+                                      'Todavía no medimos esto.'
+                                  )}
+                        </p>
+                    </>
+                )}
+            </Section>
+        </div>
+    );
+}

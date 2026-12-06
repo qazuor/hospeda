@@ -21,7 +21,11 @@
  * without tapping it, or opening a link from the context menu, does not count.
  */
 
-import { EntityInteractionKindEnum, type TrackableInteractionEntityType } from '@repo/schemas';
+import {
+    EntityInteractionKindEnum,
+    EntityTypeEnum,
+    type TrackableInteractionEntityType
+} from '@repo/schemas';
 import { useEffect } from 'react';
 import { sendInteractionBeacon } from '@/lib/analytics/interaction-capture';
 
@@ -48,7 +52,7 @@ interface ListingInteractionTrackerProps {
  * @returns `null`; no DOM output.
  */
 export function ListingInteractionTracker({
-    entityType = 'VENUE',
+    entityType = EntityTypeEnum.VENUE,
     entityId
 }: ListingInteractionTrackerProps): null {
     useEffect(() => {
