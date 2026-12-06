@@ -32,8 +32,16 @@
  *   safe-integer, boolean and `NULL` literals. Any OTHER statement that writes one of the
  *   tables (`UPDATE`, `DELETE`, `TRUNCATE`, `INSERT ... SELECT`,
  *   `INSERT ... ON CONFLICT`) cannot be folded into the row set, so the guard
- *   FAILS on it instead of guessing; teach it the new shape first. The one exception
- *   is an `UPDATE ... SET` that assigns only columns the load does not compare.
+ *   FAILS on it instead of guessing; teach it the new shape first. Two exceptions:
+ *   an `UPDATE ... SET` that assigns only columns the load does not compare, and
+ *   (HOS-2783) exactly ONE foldable shape,
+ *   `UPDATE "<table>" SET "<col>" = <literal>[, ...] WHERE "<col>" = <literal>`:
+ *   literal assignments and a WHERE of a single equality on a compared column.
+ *   It is applied to every row inserted BEFORE it whose WHERE column equals the
+ *   literal (a row inserted without a column holds `NULL` there, and `NULL`
+ *   never matches). A compound WHERE (`AND`/`OR`), no WHERE, or a non-literal
+ *   value still fails closed. This is how a column added later gets its value on
+ *   the rows that already existed (the `counting_window` backfill).
  * - It does not read the database. That the migration actually applies, and
  *   that the FK rejects an unknown key, is TEST:V1:6
  *   (`packages/db/test/integration/catalog-key-fk-from-empty.test.ts`).
@@ -231,6 +239,61 @@ function updatesOnlyUncomparedColumns({
     return assigned.every((column) => !load.columns.includes(column));
 }
 
+/** One parsed foldable UPDATE: literal assignments plus a single-equality WHERE. */
+export interface FoldableUpdate {
+    readonly assignments: Readonly<Record<string, SqlValue>>;
+    readonly whereColumn: string;
+    readonly whereValue: SqlValue;
+}
+
+const LITERAL = String.raw`'(?:[^']|'')*'|NULL|TRUE|FALSE|-?(?:0|[1-9]\d*)`;
+
+function parseLiteral({ text }: { readonly text: string }): SqlValue {
+    if (text.startsWith("'")) return text.slice(1, -1).replace(/''/g, "'");
+    if (/^NULL$/i.test(text)) return null;
+    if (/^(TRUE|FALSE)$/i.test(text)) return text.toUpperCase() === 'TRUE';
+    return Number(text);
+}
+
+/**
+ * Parses the ONE `UPDATE` shape G18 can fold into the row set (HOS-2783):
+ * `UPDATE "<table>" SET "<col>" = <literal>[, ...] WHERE "<col>" = <literal>`.
+ *
+ * @param input - Parse input.
+ * @param input.statement - One SQL statement, without the trailing `;`.
+ * @param input.table - The load's table.
+ * @param input.load - The load; the WHERE column must be one it compares.
+ * @returns The parsed update, or `undefined` for any other shape (compound or
+ *   missing WHERE, non-literal values, unknown WHERE column).
+ */
+export function parseFoldableUpdate({
+    statement,
+    table,
+    load
+}: {
+    readonly statement: string;
+    readonly table: string;
+    readonly load: CatalogLoad;
+}): FoldableUpdate | undefined {
+    const assignment = String.raw`"?(\w+)"?\s*=\s*(${LITERAL})`;
+    const match = new RegExp(
+        String.raw`^UPDATE\s+(?:"?public"?\.)?"?${escapeRegExp({ text: table })}"?\s+SET\s+((?:${assignment})(?:\s*,\s*${assignment})*)\s+WHERE\s+"?(\w+)"?\s*=\s*(${LITERAL})$`,
+        'i'
+    ).exec(statement.trim());
+    if (!match) return undefined;
+    const whereColumn = match[match.length - 2] as string;
+    if (!load.columns.includes(whereColumn)) return undefined;
+    const assignments: Record<string, SqlValue> = {};
+    for (const part of (match[1] as string).matchAll(new RegExp(assignment, 'gi'))) {
+        assignments[part[1] as string] = parseLiteral({ text: part[2] as string });
+    }
+    return {
+        assignments,
+        whereColumn,
+        whereValue: parseLiteral({ text: match[match.length - 1] as string })
+    };
+}
+
 /**
  * Folds every statement of the migration history that writes `load.table` into
  * one row set keyed by primary key.
@@ -264,6 +327,15 @@ export function collectInsertedRows({
         for (const statement of splitStatements({ sql: file.sql })) {
             if (!touches.test(statement)) continue;
             if (updatesOnlyUncomparedColumns({ statement, table: load.table, load })) continue;
+            const update = parseFoldableUpdate({ statement, table: load.table, load });
+            if (update) {
+                for (const row of rows.values()) {
+                    const current = row.values[update.whereColumn] ?? null;
+                    if (current === null || current !== update.whereValue) continue;
+                    Object.assign(row.values, update.assignments);
+                }
+                continue;
+            }
             const match = plainInsert.exec(statement);
             const parsed = match ? parseValues({ text: match[2] as string }) : undefined;
             if (!match || !parsed || parsed.error || /\bON\s+CONFLICT\b/i.test(statement)) {

@@ -1,5 +1,6 @@
 import {
     AGGREGATION_STRATEGIES,
+    COUNTING_WINDOWS,
     ENFORCEMENT_STRATEGIES,
     KEY_CLASSES,
     KEY_KINDS,
@@ -15,7 +16,7 @@ import { quotedList } from './quoted-list.ts';
  * One row per key declared in the code catalog (`CATALOG_KEY_DEFINITIONS` in
  * `@repo/schemas`), written by the structural migration. Plan assignments will
  * reference `key` by foreign key, so the database rejects a key the code does
- * not know. Names and the four declared attributes only: no values, prices or
+ * not know. Names and the declared attributes only: no values, prices or
  * assignments. Lean reference table: no audit columns, never edited at runtime.
  */
 export const catalogKeys = pgTable(
@@ -32,7 +33,12 @@ export const catalogKeys = pgTable(
         /** What happens to the excess when the effective value drops. */
         enforcementStrategy: varchar('enforcement_strategy', { length: 16 }).notNull(),
         /** `COMMERCIAL` or `BASE` (spec `COMERCIAL` / `DE_ACCESO`); the attribute the `G-R3` validation reads. */
-        keyClass: varchar('key_class', { length: 16 }).notNull()
+        keyClass: varchar('key_class', { length: 16 }).notNull(),
+        /**
+         * Counting window of a limit key (HOS-2783): `calendar_month` or
+         * `trial_period`. Required for limits, `NULL` for entitlements (CHECK).
+         */
+        countingWindow: varchar('counting_window', { length: 16 })
     },
     (t) => ({
         kindCheck: check('ck_catalog_key_kind', sql`${t.kind} IN (${quotedList(KEY_KINDS)})`),
@@ -48,6 +54,10 @@ export const catalogKeys = pgTable(
         classCheck: check(
             'ck_catalog_key_class',
             sql`${t.keyClass} IN (${quotedList(KEY_CLASSES)})`
+        ),
+        countingWindowCheck: check(
+            'ck_catalog_key_counting_window',
+            sql`(${t.kind} = 'limit' AND ${t.countingWindow} IN (${quotedList(COUNTING_WINDOWS)})) OR (${t.kind} = 'entitlement' AND ${t.countingWindow} IS NULL)`
         )
     })
 );

@@ -97,7 +97,8 @@ export function buildCatalogKeyLoad({
             'scope',
             'aggregation_strategy',
             'enforcement_strategy',
-            'key_class'
+            'key_class',
+            'counting_window'
         ],
         rows: definitions.map((d) => [
             d.key,
@@ -105,7 +106,8 @@ export function buildCatalogKeyLoad({
             d.scope,
             d.aggregationStrategy,
             d.enforcementStrategy,
-            d.keyClass
+            d.keyClass,
+            d.countingWindow
         ])
     };
 }
