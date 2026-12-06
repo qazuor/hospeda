@@ -1,0 +1,295 @@
+import { ACCOMMODATION_VIDEO_MAX_BYTES } from '@repo/media';
+import { buildMp4, InMemoryImageProvider } from '@repo/media/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import {
+    deleteAccommodationVideo,
+    runVideoCleanup,
+    uploadAccommodationVideo,
+    type VideoAssetRow,
+    type VideoAssetStore
+} from '../../../src/services/accommodation-video/accommodation-video.service';
+
+const LISTING = '6f1c8b2e-5a43-4f3a-9d3e-0c9b6d0a1111';
+const OTHER_LISTING = '6f1c8b2e-5a43-4f3a-9d3e-0c9b6d0a2222';
+const FOLDER = 'hospeda/test/accommodations/x';
+
+/** In-memory store honouring the single live slot, like the partial unique index. */
+function createStore(options: { failMarkReady?: boolean } = {}) {
+    const rows = new Map<
+        string,
+        VideoAssetRow & { deleted: boolean; pending: boolean; providerDeleted: boolean }
+    >();
+    let seq = 0;
+    const store: VideoAssetStore = {
+        async reserveSlot({ accommodationId, providerPublicId }) {
+            for (const r of rows.values()) {
+                if (r.accommodationId === accommodationId && !r.deleted) return null;
+            }
+            seq += 1;
+            const row = {
+                id: `00000000-0000-4000-8000-${String(seq).padStart(12, '0')}`,
+                accommodationId,
+                providerPublicId,
+                processingState: 'RESERVED' as const,
+                moderationState: 'PENDING' as const,
+                bytes: null,
+                durationMs: null,
+                width: null,
+                height: null,
+                rejectionReason: null,
+                createdAt: new Date(0),
+                deleted: false,
+                pending: false,
+                providerDeleted: false
+            };
+            rows.set(row.id, row);
+            return row;
+        },
+        async markReady(input) {
+            if (options.failMarkReady) throw new Error('db down');
+            const row = rows.get(input.id);
+            if (!row) return null;
+            Object.assign(row, { processingState: 'READY', ...input });
+            return row;
+        },
+        async markFailedAndQueueCleanup({ id }) {
+            const row = rows.get(id);
+            if (row)
+                Object.assign(row, { processingState: 'FAILED', deleted: true, pending: true });
+        },
+        async softDeleteAndQueueCleanup({ id, accommodationId }) {
+            const row = rows.get(id);
+            if (!row || row.deleted || row.accommodationId !== accommodationId) return null;
+            Object.assign(row, { deleted: true, pending: true });
+            return row;
+        },
+        async markProviderDeleted({ id }) {
+            const row = rows.get(id);
+            if (row) row.providerDeleted = true;
+        },
+        async listCleanupBatch() {
+            return [...rows.values()].filter(
+                (r) =>
+                    !r.providerDeleted &&
+                    (r.pending || (r.processingState === 'RESERVED' && !r.deleted))
+            );
+        },
+        async queueStaleReservations({ ids }) {
+            for (const id of ids) {
+                const row = rows.get(id);
+                if (row)
+                    Object.assign(row, { processingState: 'FAILED', deleted: true, pending: true });
+            }
+        }
+    };
+    return { store, rows };
+}
+
+const run = (
+    overrides: Partial<Parameters<typeof uploadAccommodationVideo>[0]> & { buffer?: Buffer },
+    ctx = createStore(),
+    provider = new InMemoryImageProvider()
+) => {
+    let n = 0;
+    return {
+        ...ctx,
+        provider,
+        result: uploadAccommodationVideo({
+            accommodationId: LISTING,
+            buffer: buildMp4({ durationSeconds: 30 }),
+            declaredType: 'video/mp4',
+            folder: FOLDER,
+            newToken: () => `t${++n}`,
+            provider,
+            store: ctx.store,
+            ...overrides
+        })
+    };
+};
+
+describe('uploadAccommodationVideo', () => {
+    it('accepts a valid MP4 and leaves it READY, awaiting review', async () => {
+        const { result, provider } = run({});
+        const outcome = await result;
+        expect(outcome.ok).toBe(true);
+        if (outcome.ok) {
+            expect(outcome.data.processingState).toBe('READY');
+            expect(outcome.data.moderationState).toBe('PENDING');
+            expect(provider.size).toBe(1);
+        }
+    });
+
+    it('accepts exactly 60 seconds and refuses 61', async () => {
+        expect((await run({ buffer: buildMp4({ durationSeconds: 60 }) }).result).ok).toBe(true);
+        const over = await run({ buffer: buildMp4({ durationSeconds: 61 }) }).result;
+        expect(over).toMatchObject({ ok: false, reason: 'DURATION_TOO_LONG' });
+    });
+
+    it('refuses files above the byte cap without touching the provider', async () => {
+        const provider = new InMemoryImageProvider();
+        const over = await run(
+            { buffer: Buffer.alloc(ACCOMMODATION_VIDEO_MAX_BYTES + 1) },
+            createStore(),
+            provider
+        ).result;
+        expect(over).toMatchObject({ ok: false, status: 413, reason: 'FILE_TOO_LARGE' });
+        expect(provider.size).toBe(0);
+    });
+
+    it('refuses a spoofed MIME, a non MP4 body, a corrupt MP4 and an absent duration', async () => {
+        expect(await run({ declaredType: 'video/quicktime' }).result).toMatchObject({
+            reason: 'INVALID_TYPE'
+        });
+        expect(await run({ buffer: Buffer.from('GIF89a'.padEnd(64, 'x')) }).result).toMatchObject({
+            reason: 'INVALID_TYPE'
+        });
+        const full = buildMp4({ padBytes: 100 });
+        expect(await run({ buffer: full.subarray(0, full.length - 40) }).result).toMatchObject({
+            reason: 'CORRUPT_FILE'
+        });
+        expect(await run({ buffer: buildMp4({ withMvhd: false }) }).result).toMatchObject({
+            reason: 'DURATION_UNKNOWN'
+        });
+    });
+
+    it('refuses oversized dimensions and several video tracks', async () => {
+        expect(await run({ buffer: buildMp4({ width: 3840, height: 2160 }) }).result).toMatchObject(
+            { reason: 'RESOLUTION_TOO_LARGE' }
+        );
+        expect(await run({ buffer: buildMp4({ secondVideoTrack: true }) }).result).toMatchObject({
+            reason: 'MULTIPLE_VIDEO_TRACKS'
+        });
+    });
+
+    it('lets only one of two concurrent uploads take the slot', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const [a, b] = await Promise.all([
+            run({}, ctx, provider).result,
+            run({}, ctx, provider).result
+        ]);
+        expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+        const loser = a.ok ? b : a;
+        expect(loser).toMatchObject({ ok: false, status: 409, reason: 'VIDEO_QUOTA_REACHED' });
+    });
+
+    it('releases the slot and queues cleanup when the provider upload fails, without retrying', async () => {
+        const provider = new InMemoryImageProvider();
+        const upload = vi.spyOn(provider, 'upload').mockRejectedValue(new Error('boom'));
+        const ctx = createStore();
+        const outcome = await run({}, ctx, provider).result;
+        expect(outcome).toMatchObject({ ok: false, status: 502, reason: 'PROVIDER_UPLOAD_FAILED' });
+        expect(upload).toHaveBeenCalledTimes(1);
+        expect((await run({}, ctx, new InMemoryImageProvider()).result).ok).toBe(true);
+    });
+
+    it.each([
+        ['an overlong duration', { durationSeconds: 120, width: 1280, height: 720 }],
+        ['a missing duration', { durationSeconds: undefined, width: 1280, height: 720 }],
+        ['oversized dimensions', { durationSeconds: 30, width: 3840, height: 2160 }],
+        ['missing dimensions', { durationSeconds: 30, width: Number.NaN, height: Number.NaN }]
+    ])('deletes the uploaded asset when the provider reports %s', async (_label, report) => {
+        const provider = new InMemoryImageProvider();
+        const real = provider.upload.bind(provider);
+        vi.spyOn(provider, 'upload').mockImplementation(async (o) => ({
+            ...(await real(o)),
+            ...report
+        }));
+        const ctx = createStore();
+        const outcome = await run({}, ctx, provider).result;
+        expect(outcome).toMatchObject({ ok: false, reason: 'PROVIDER_VERIFICATION_FAILED' });
+        expect(provider.size).toBe(0);
+        expect([...ctx.rows.values()][0]).toMatchObject({ deleted: true, providerDeleted: true });
+    });
+
+    it('removes the provider asset when persistence fails after a provider success', async () => {
+        const provider = new InMemoryImageProvider();
+        const ctx = createStore({ failMarkReady: true });
+        const outcome = await run({}, ctx, provider).result;
+        expect(outcome).toMatchObject({ ok: false, reason: 'PROVIDER_UPLOAD_FAILED' });
+        expect(provider.size).toBe(0);
+    });
+});
+
+describe('deleteAccommodationVideo and cleanup', () => {
+    it('hides at once, removes the provider file and is idempotent', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const up = await run({}, ctx, provider).result;
+        if (!up.ok) throw new Error('setup');
+        const first = await deleteAccommodationVideo({
+            accommodationId: LISTING,
+            assetId: up.data.id,
+            provider,
+            store: ctx.store
+        });
+        const second = await deleteAccommodationVideo({
+            accommodationId: LISTING,
+            assetId: up.data.id,
+            provider,
+            store: ctx.store
+        });
+        expect(first).toEqual({ ok: true, data: { deleted: true, providerRemoved: true } });
+        expect(second).toEqual({ ok: false, status: 404 });
+        expect(provider.size).toBe(0);
+    });
+
+    it('answers 404 for an asset of another listing and leaves it untouched', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const up = await run({}, ctx, provider).result;
+        if (!up.ok) throw new Error('setup');
+        const foreign = await deleteAccommodationVideo({
+            accommodationId: OTHER_LISTING,
+            assetId: up.data.id,
+            provider,
+            store: ctx.store
+        });
+        expect(foreign).toEqual({ ok: false, status: 404 });
+        expect(provider.size).toBe(1);
+    });
+
+    it('survives a transient provider failure: hidden now, removed by a later cleanup pass, other listings untouched', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const mine = await run({}, ctx, provider).result;
+        const theirs = await run(
+            { accommodationId: OTHER_LISTING, folder: `${FOLDER}-other` },
+            ctx,
+            provider
+        ).result;
+        if (!mine.ok || !theirs.ok) throw new Error('setup');
+        const del = vi.spyOn(provider, 'delete').mockRejectedValueOnce(new Error('503'));
+        const outcome = await deleteAccommodationVideo({
+            accommodationId: LISTING,
+            assetId: mine.data.id,
+            provider,
+            store: ctx.store
+        });
+        expect(outcome).toEqual({ ok: true, data: { deleted: true, providerRemoved: false } });
+        expect(provider.has(mine.data.providerPublicId)).toBe(true);
+
+        const summary = await runVideoCleanup({
+            provider,
+            store: ctx.store,
+            now: new Date(),
+            staleAfterMs: 3_600_000,
+            batchSize: 50
+        });
+
+        expect(del).toHaveBeenCalledTimes(2);
+        expect(summary).toMatchObject({ removed: 1, failed: 0 });
+        expect(provider.has(mine.data.providerPublicId)).toBe(false);
+        expect(provider.has(theirs.data.providerPublicId)).toBe(true);
+        // A second pass finds nothing: deleted media is never resurrected.
+        expect(
+            await runVideoCleanup({
+                provider,
+                store: ctx.store,
+                now: new Date(),
+                staleAfterMs: 3_600_000,
+                batchSize: 50
+            })
+        ).toMatchObject({ inspected: 0 });
+    });
+});

@@ -1,0 +1,382 @@
+/**
+ * Own-MP4 upload of an accommodation: validation, slot reservation, provider upload,
+ * post-upload verification, deletion and provider cleanup (HOS-2033).
+ *
+ * Ports are injected so every path is testable against a fake provider and a fake model;
+ * the real Cloudinary service is never called from tests.
+ *
+ * Fail-closed rules, in order:
+ * 1. The browser MIME and the provider report are not trusted: the container is read here
+ *    (`inspectMp4`) BEFORE any provider cost.
+ * 2. The slot is reserved BEFORE the provider is called (atomic, one live video).
+ * 3. After the upload the provider's own duration/width/height are checked against the same
+ *    limits; over, or missing, deletes the uploaded asset and rejects.
+ * 4. Any failure after the reservation releases the slot and queues provider removal.
+ *
+ * @module services/accommodation-video
+ */
+import {
+    ACCOMMODATION_VIDEO_MAX_BYTES,
+    ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
+    ACCOMMODATION_VIDEO_MAX_LONG_SIDE,
+    ACCOMMODATION_VIDEO_MAX_SHORT_SIDE,
+    ACCOMMODATION_VIDEO_MIME_TYPE
+} from '@repo/media';
+import type { ImageProvider, VideoDeliveryProvider } from '@repo/media/server';
+import { inspectMp4 } from '@repo/media/server';
+import type {
+    AccommodationVideoAssetOwner,
+    AccommodationVideoUploadErrorReason
+} from '@repo/schemas';
+
+/** A provider able to host and deliver video. */
+export type VideoProvider = ImageProvider & VideoDeliveryProvider;
+
+/** Row shape the service reads (a subset of the Drizzle row). */
+export interface VideoAssetRow {
+    readonly id: string;
+    readonly accommodationId: string;
+    readonly providerPublicId: string;
+    readonly processingState: 'RESERVED' | 'READY' | 'FAILED';
+    readonly moderationState: 'PENDING' | 'APPROVED' | 'REJECTED';
+    readonly bytes: number | null;
+    readonly durationMs: number | null;
+    readonly width: number | null;
+    readonly height: number | null;
+    readonly rejectionReason: string | null;
+    readonly createdAt: Date;
+}
+
+/** Persistence port; implemented by `accommodationVideoAssetModel`. */
+export interface VideoAssetStore {
+    reserveSlot(input: {
+        accommodationId: string;
+        providerPublicId: string;
+    }): Promise<VideoAssetRow | null>;
+    markReady(input: {
+        id: string;
+        bytes: number;
+        durationMs: number;
+        width: number;
+        height: number;
+    }): Promise<VideoAssetRow | null>;
+    markFailedAndQueueCleanup(input: { id: string }): Promise<void>;
+    softDeleteAndQueueCleanup(input: {
+        id: string;
+        accommodationId: string;
+    }): Promise<VideoAssetRow | null>;
+    markProviderDeleted(input: { id: string }): Promise<void>;
+    listCleanupBatch(input: {
+        limit: number;
+        staleBefore: Date;
+    }): Promise<readonly VideoAssetRow[]>;
+    queueStaleReservations(input: { ids: readonly string[] }): Promise<void>;
+}
+
+/** Typed refusal. `status` follows the API error contract. */
+export interface VideoServiceFailure {
+    readonly ok: false;
+    readonly status: 400 | 404 | 409 | 413 | 422 | 502;
+    readonly code: string;
+    readonly reason: AccommodationVideoUploadErrorReason;
+    readonly message: string;
+}
+
+/** Successful outcome carrying data. */
+export interface VideoServiceSuccess<T> {
+    readonly ok: true;
+    readonly data: T;
+}
+
+const fail = (
+    status: VideoServiceFailure['status'],
+    code: string,
+    reason: AccommodationVideoUploadErrorReason,
+    message: string
+): VideoServiceFailure => ({ ok: false, status, code, reason, message });
+
+/** Tolerance, in seconds, between the container duration and the provider's float. */
+const PROVIDER_DURATION_TOLERANCE_SECONDS = 0.5;
+
+/** Whether the pixel size is inside the bound (orientation independent). */
+export function isWithinVideoDimensions(input: {
+    readonly width: number;
+    readonly height: number;
+}): boolean {
+    const long = Math.max(input.width, input.height);
+    const short = Math.min(input.width, input.height);
+    return long <= ACCOMMODATION_VIDEO_MAX_LONG_SIDE && short <= ACCOMMODATION_VIDEO_MAX_SHORT_SIDE;
+}
+
+/** Maps a stored row to the owner view, with private signed previews once ready. */
+export function toOwnerView(input: {
+    readonly row: VideoAssetRow;
+    readonly provider: VideoProvider | null;
+}): AccommodationVideoAssetOwner {
+    const { row, provider } = input;
+    const ready = row.processingState === 'READY' && provider !== null;
+    const delivery = ready ? provider.buildVideoDelivery({ publicId: row.providerPublicId }) : null;
+    return {
+        id: row.id,
+        processingState: row.processingState,
+        moderationState: row.moderationState,
+        durationSeconds:
+            row.durationMs === null ? null : Math.max(1, Math.round(row.durationMs / 1000)),
+        width: row.width,
+        height: row.height,
+        bytes: row.bytes,
+        rejectionReason: row.rejectionReason,
+        createdAt: row.createdAt.toISOString(),
+        previewUrl: delivery?.playbackUrl ?? null,
+        posterUrl: delivery?.posterUrl ?? null
+    };
+}
+
+/**
+ * Validates, reserves, uploads and verifies one MP4.
+ *
+ * @param input.accommodationId - Target listing (already authorized by the route).
+ * @param input.buffer - The whole file.
+ * @param input.declaredType - MIME the client declared (never trusted alone).
+ * @param input.folder - Provider folder of the listing.
+ * @param input.newToken - Unique token for the public id.
+ * @returns The persisted READY row (moderation PENDING) or a typed refusal.
+ */
+export async function uploadAccommodationVideo(input: {
+    readonly accommodationId: string;
+    readonly buffer: Buffer;
+    readonly declaredType: string;
+    readonly folder: string;
+    readonly newToken: () => string;
+    readonly provider: VideoProvider;
+    readonly store: VideoAssetStore;
+}): Promise<VideoServiceSuccess<VideoAssetRow> | VideoServiceFailure> {
+    const { buffer, provider, store, accommodationId } = input;
+
+    if (buffer.length === 0) {
+        return fail(422, 'EMPTY_FILE', 'EMPTY_FILE', 'Uploaded file is empty');
+    }
+    if (buffer.length > ACCOMMODATION_VIDEO_MAX_BYTES) {
+        return fail(413, 'PAYLOAD_TOO_LARGE', 'FILE_TOO_LARGE', 'Video exceeds the size limit');
+    }
+    if (input.declaredType !== ACCOMMODATION_VIDEO_MIME_TYPE) {
+        return fail(422, 'INVALID_FILE_TYPE', 'INVALID_TYPE', 'Only MP4 videos are accepted');
+    }
+
+    const inspection = inspectMp4({ buffer });
+    if (!inspection.ok) {
+        if (inspection.reason === 'NOT_MP4') {
+            return fail(422, 'INVALID_FILE_TYPE', 'INVALID_TYPE', 'The file is not an MP4 video');
+        }
+        if (inspection.reason === 'NO_DURATION') {
+            return fail(422, 'INVALID_VIDEO', 'DURATION_UNKNOWN', 'The video duration is unknown');
+        }
+        if (inspection.reason === 'MULTIPLE_VIDEO_TRACKS') {
+            return fail(
+                422,
+                'INVALID_VIDEO',
+                'MULTIPLE_VIDEO_TRACKS',
+                'The video has more than one video track'
+            );
+        }
+        return fail(422, 'INVALID_VIDEO', 'CORRUPT_FILE', 'The video file is corrupt');
+    }
+    if (inspection.durationMs > ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS * 1000) {
+        return fail(422, 'INVALID_VIDEO', 'DURATION_TOO_LONG', 'The video is longer than allowed');
+    }
+    if (!isWithinVideoDimensions(inspection)) {
+        return fail(
+            422,
+            'INVALID_VIDEO',
+            'RESOLUTION_TOO_LARGE',
+            'The video resolution is too large'
+        );
+    }
+
+    const publicId = `video/${input.newToken()}`;
+    const providerPublicId = `${input.folder}/${publicId}`;
+    const row = await store.reserveSlot({ accommodationId, providerPublicId });
+    if (row === null) {
+        return fail(
+            409,
+            'VIDEO_QUOTA_REACHED',
+            'VIDEO_QUOTA_REACHED',
+            'This listing already has a video'
+        );
+    }
+
+    let uploaded: Awaited<ReturnType<ImageProvider['upload']>>;
+    try {
+        uploaded = await provider.upload({
+            file: buffer,
+            folder: input.folder,
+            publicId,
+            resourceType: 'video',
+            deliveryType: 'authenticated',
+            overwrite: false,
+            timeoutMs: 120_000
+        });
+    } catch {
+        // No automatic retry: a second provider upload could duplicate the asset.
+        await releaseAndQueue({ store, id: row.id });
+        return fail(
+            502,
+            'UPSTREAM_ERROR',
+            'PROVIDER_UPLOAD_FAILED',
+            'The video could not be uploaded, try again'
+        );
+    }
+
+    const { durationSeconds, width, height } = uploaded;
+    const providerOk =
+        typeof durationSeconds === 'number' &&
+        Number.isFinite(durationSeconds) &&
+        durationSeconds > 0 &&
+        durationSeconds <=
+            ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS + PROVIDER_DURATION_TOLERANCE_SECONDS &&
+        Number.isFinite(width) &&
+        Number.isFinite(height) &&
+        width > 0 &&
+        height > 0 &&
+        isWithinVideoDimensions({ width, height });
+    if (!providerOk) {
+        await removeFromProvider({ provider, store, row });
+        return fail(
+            422,
+            'INVALID_VIDEO',
+            'PROVIDER_VERIFICATION_FAILED',
+            'The uploaded video could not be verified'
+        );
+    }
+
+    let ready: VideoAssetRow | null;
+    try {
+        ready = await store.markReady({
+            id: row.id,
+            bytes: buffer.length,
+            durationMs: Math.round((durationSeconds as number) * 1000),
+            width,
+            height
+        });
+    } catch {
+        ready = null;
+    }
+    if (ready === null) {
+        // Provider holds bytes but persistence failed: delete now, the cleanup job retries.
+        await removeFromProvider({ provider, store, row });
+        return fail(
+            502,
+            'UPSTREAM_ERROR',
+            'PROVIDER_UPLOAD_FAILED',
+            'The video could not be saved, try again'
+        );
+    }
+    return { ok: true, data: ready };
+}
+
+async function releaseAndQueue(input: { store: VideoAssetStore; id: string }): Promise<void> {
+    try {
+        await input.store.markFailedAndQueueCleanup({ id: input.id });
+    } catch {
+        // The stale reservation sweep of the cleanup job covers this row.
+    }
+}
+
+/** Deletes the provider asset right away; on any failure the cleanup queue keeps it. */
+async function removeFromProvider(input: {
+    provider: VideoProvider;
+    store: VideoAssetStore;
+    row: VideoAssetRow;
+}): Promise<void> {
+    await releaseAndQueue({ store: input.store, id: input.row.id });
+    try {
+        await input.provider.delete({
+            publicId: input.row.providerPublicId,
+            resourceType: 'video',
+            deliveryType: 'authenticated'
+        });
+        await input.store.markProviderDeleted({ id: input.row.id });
+    } catch {
+        // Left queued: the cleanup job retries and reports.
+    }
+}
+
+/**
+ * Deletes a video: hidden at once, provider removal attempted now and retried by the job.
+ *
+ * @returns `deleted` after the hide; `providerRemoved` tells whether the provider already
+ *   acknowledged. `NOT_FOUND` when the asset is not live on that listing.
+ */
+export async function deleteAccommodationVideo(input: {
+    readonly accommodationId: string;
+    readonly assetId: string;
+    readonly provider: VideoProvider | null;
+    readonly store: VideoAssetStore;
+}): Promise<
+    | VideoServiceSuccess<{ readonly deleted: true; readonly providerRemoved: boolean }>
+    | { readonly ok: false; readonly status: 404 }
+> {
+    const row = await input.store.softDeleteAndQueueCleanup({
+        id: input.assetId,
+        accommodationId: input.accommodationId
+    });
+    if (row === null) return { ok: false, status: 404 };
+    let providerRemoved = false;
+    if (input.provider !== null) {
+        try {
+            await input.provider.delete({
+                publicId: row.providerPublicId,
+                resourceType: 'video',
+                deliveryType: 'authenticated'
+            });
+            await input.store.markProviderDeleted({ id: row.id });
+            providerRemoved = true;
+        } catch {
+            // Hidden already; the cleanup job completes the removal.
+        }
+    }
+    return { ok: true, data: { deleted: true, providerRemoved } };
+}
+
+/** Counters of one cleanup pass. */
+export interface VideoCleanupSummary {
+    readonly inspected: number;
+    readonly removed: number;
+    readonly failed: number;
+}
+
+/**
+ * One cleanup pass: queues abandoned reservations, then removes every queued asset at the
+ * provider. A row leaves the queue only on the provider's acknowledgement (an already absent
+ * asset counts). Each row only ever touches its OWN public id.
+ */
+export async function runVideoCleanup(input: {
+    readonly provider: VideoProvider;
+    readonly store: VideoAssetStore;
+    readonly now: Date;
+    readonly staleAfterMs: number;
+    readonly batchSize: number;
+}): Promise<VideoCleanupSummary> {
+    const batch = await input.store.listCleanupBatch({
+        limit: input.batchSize,
+        staleBefore: new Date(input.now.getTime() - input.staleAfterMs)
+    });
+    const stale = batch.filter((row) => row.processingState === 'RESERVED');
+    await input.store.queueStaleReservations({ ids: stale.map((row) => row.id) });
+    let removed = 0;
+    let failed = 0;
+    for (const row of batch) {
+        try {
+            await input.provider.delete({
+                publicId: row.providerPublicId,
+                resourceType: 'video',
+                deliveryType: 'authenticated'
+            });
+            await input.store.markProviderDeleted({ id: row.id });
+            removed += 1;
+        } catch {
+            failed += 1;
+        }
+    }
+    return { inspected: batch.length, removed, failed };
+}
