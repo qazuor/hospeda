@@ -3,7 +3,9 @@ import { buildMp4, InMemoryImageProvider } from '@repo/media/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import {
     deleteAccommodationVideo,
+    isRemovalAcknowledged,
     runVideoCleanup,
+    UPLOAD_SETTLE_AFTER_MS,
     uploadAccommodationVideo,
     type VideoAssetRow,
     type VideoAssetStore
@@ -292,5 +294,104 @@ describe('deleteAccommodationVideo and cleanup', () => {
                 batchSize: 50
             })
         ).toMatchObject({ inspected: 0 });
+    });
+});
+
+describe('cleanup never acknowledges an in-flight upload from a "not found" (HOS-2033)', () => {
+    const reserve = async (ctx: ReturnType<typeof createStore>) => {
+        const row = await ctx.store.reserveSlot({
+            accommodationId: LISTING,
+            providerPublicId: `${FOLDER}/video/in-flight`
+        });
+        if (!row) throw new Error('setup');
+        return row;
+    };
+    const pass = (
+        ctx: ReturnType<typeof createStore>,
+        provider: InMemoryImageProvider,
+        now: Date
+    ) =>
+        runVideoCleanup({
+            provider,
+            store: ctx.store,
+            now,
+            staleAfterMs: 0,
+            batchSize: 10
+        });
+
+    it('keeps a young RESERVED row pending while the provider reports it absent', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const row = await reserve(ctx);
+
+        const summary = await pass(ctx, provider, new Date(60_000));
+
+        expect(summary).toMatchObject({ removed: 0, deferred: 1, failed: 0 });
+        expect(ctx.rows.get(row.id)?.providerDeleted).toBe(false);
+    });
+
+    it('acknowledges the same row once it is older than the settle threshold', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const row = await reserve(ctx);
+
+        const summary = await pass(ctx, provider, new Date(UPLOAD_SETTLE_AFTER_MS + 1));
+
+        expect(summary).toMatchObject({ removed: 1, deferred: 0 });
+        expect(ctx.rows.get(row.id)?.providerDeleted).toBe(true);
+    });
+
+    it('deletes a late-landing upload instead of orphaning it', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const row = await reserve(ctx);
+        await pass(ctx, provider, new Date(60_000));
+        // The slow upload finally lands after the first pass saw nothing.
+        await provider.upload({
+            file: buildMp4(),
+            folder: FOLDER,
+            publicId: 'video/in-flight',
+            resourceType: 'video'
+        });
+
+        const summary = await pass(ctx, provider, new Date(120_000));
+
+        expect(summary).toMatchObject({ removed: 1 });
+        expect(provider.size).toBe(0);
+        expect(ctx.rows.get(row.id)?.providerDeleted).toBe(true);
+    });
+
+    it('accepts "not found" at once for a READY row (its bytes were confirmed earlier)', async () => {
+        expect(
+            isRemovalAcknowledged({
+                row: { processingState: 'READY', createdAt: new Date(0) },
+                wasPresent: false,
+                now: new Date(1)
+            })
+        ).toBe(true);
+        expect(
+            isRemovalAcknowledged({
+                row: { processingState: 'RESERVED', createdAt: new Date(0) },
+                wasPresent: true,
+                now: new Date(1)
+            })
+        ).toBe(true);
+    });
+
+    it('owner delete of an in-flight upload stays queued on "not found"', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const row = await reserve(ctx);
+
+        const outcome = await deleteAccommodationVideo({
+            accommodationId: LISTING,
+            assetId: row.id,
+            provider,
+            store: ctx.store,
+            now: new Date(1_000)
+        });
+
+        expect(outcome).toEqual({ ok: true, data: { deleted: true, providerRemoved: false } });
+        expect(ctx.rows.get(row.id)?.providerDeleted).toBe(false);
     });
 });

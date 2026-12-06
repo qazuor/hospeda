@@ -106,6 +106,33 @@ export function isWithinVideoDimensions(input: {
     return long <= ACCOMMODATION_VIDEO_MAX_LONG_SIDE && short <= ACCOMMODATION_VIDEO_MAX_SHORT_SIDE;
 }
 
+/**
+ * How long an upload that never settled may still be in flight (its request timeout plus a
+ * wide margin). Until a row is this old, a provider answer of "not found" for it is NOT proof
+ * of absence: the bytes may simply not have landed yet.
+ */
+export const UPLOAD_SETTLE_AFTER_MS = 15 * 60 * 1000;
+
+/**
+ * Whether a provider destroy answer may be recorded as the removal acknowledgement.
+ *
+ * `wasPresent: true` means the provider deleted it just now. `false` ("not found") is only
+ * an acknowledgement once the upload has settled: a `READY` row's bytes were confirmed by the
+ * provider, any other row must be older than {@link UPLOAD_SETTLE_AFTER_MS}. Otherwise the
+ * row stays queued and is retried, so a late-landing upload can never be left orphaned.
+ */
+export function isRemovalAcknowledged(input: {
+    readonly row: Pick<VideoAssetRow, 'processingState' | 'createdAt'>;
+    readonly wasPresent: boolean;
+    readonly now: Date;
+    readonly settleAfterMs?: number;
+}): boolean {
+    if (input.wasPresent) return true;
+    if (input.row.processingState === 'READY') return true;
+    const settleAfterMs = input.settleAfterMs ?? UPLOAD_SETTLE_AFTER_MS;
+    return input.now.getTime() - input.row.createdAt.getTime() >= settleAfterMs;
+}
+
 /** Maps a stored row to the owner view, with private signed previews once ready. */
 export function toOwnerView(input: {
     readonly row: VideoAssetRow;
@@ -309,6 +336,7 @@ export async function deleteAccommodationVideo(input: {
     readonly assetId: string;
     readonly provider: VideoProvider | null;
     readonly store: VideoAssetStore;
+    readonly now?: Date;
 }): Promise<
     | VideoServiceSuccess<{ readonly deleted: true; readonly providerRemoved: boolean }>
     | { readonly ok: false; readonly status: 404 }
@@ -321,13 +349,21 @@ export async function deleteAccommodationVideo(input: {
     let providerRemoved = false;
     if (input.provider !== null) {
         try {
-            await input.provider.delete({
+            const result = await input.provider.delete({
                 publicId: row.providerPublicId,
                 resourceType: 'video',
                 deliveryType: 'authenticated'
             });
-            await input.store.markProviderDeleted({ id: row.id });
-            providerRemoved = true;
+            if (
+                isRemovalAcknowledged({
+                    row,
+                    wasPresent: result.wasPresent,
+                    now: input.now ?? new Date()
+                })
+            ) {
+                await input.store.markProviderDeleted({ id: row.id });
+                providerRemoved = true;
+            }
         } catch {
             // Hidden already; the cleanup job completes the removal.
         }
@@ -339,6 +375,8 @@ export async function deleteAccommodationVideo(input: {
 export interface VideoCleanupSummary {
     readonly inspected: number;
     readonly removed: number;
+    /** Rows the provider reported absent while their upload may still be in flight. */
+    readonly deferred: number;
     readonly failed: number;
 }
 
@@ -353,6 +391,7 @@ export async function runVideoCleanup(input: {
     readonly now: Date;
     readonly staleAfterMs: number;
     readonly batchSize: number;
+    readonly settleAfterMs?: number;
 }): Promise<VideoCleanupSummary> {
     const batch = await input.store.listCleanupBatch({
         limit: input.batchSize,
@@ -361,19 +400,31 @@ export async function runVideoCleanup(input: {
     const stale = batch.filter((row) => row.processingState === 'RESERVED');
     await input.store.queueStaleReservations({ ids: stale.map((row) => row.id) });
     let removed = 0;
+    let deferred = 0;
     let failed = 0;
     for (const row of batch) {
         try {
-            await input.provider.delete({
+            const result = await input.provider.delete({
                 publicId: row.providerPublicId,
                 resourceType: 'video',
                 deliveryType: 'authenticated'
             });
-            await input.store.markProviderDeleted({ id: row.id });
-            removed += 1;
+            if (
+                isRemovalAcknowledged({
+                    row,
+                    wasPresent: result.wasPresent,
+                    now: input.now,
+                    settleAfterMs: input.settleAfterMs
+                })
+            ) {
+                await input.store.markProviderDeleted({ id: row.id });
+                removed += 1;
+            } else {
+                deferred += 1;
+            }
         } catch {
             failed += 1;
         }
     }
-    return { inspected: batch.length, removed, failed };
+    return { inspected: batch.length, removed, deferred, failed };
 }
