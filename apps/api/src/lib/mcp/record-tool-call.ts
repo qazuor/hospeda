@@ -8,6 +8,7 @@
 
 import type { McpActivityOutcome } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
+import type { ToolChannel } from '../../mcp/tools/tool-definition';
 import type { McpAuthContext } from '../../types';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { apiLogger } from '../../utils/logger';
@@ -42,6 +43,11 @@ export interface RecordMcpToolCallInput {
     readonly contentLength?: number;
     /** Scalar extras the tool contributed (e.g. `{ step: 'preview' }`). Never user content. */
     readonly details?: Readonly<Record<string, string | number | boolean>>;
+    /**
+     * Channel the call came through (HOS-2185). Omitted or `mcp` leaves the row
+     * exactly as before; any other channel is recorded as `details.channel`.
+     */
+    readonly channel?: ToolChannel;
 }
 
 /**
@@ -73,8 +79,10 @@ export interface RecordMcpToolCallInput {
  * ```
  */
 export function recordMcpToolCall(input: RecordMcpToolCallInput): void {
-    const { actor, mcpAuth, tool, isWrite, target, outcome, errorCode, contentLength, details } =
+    const { actor, mcpAuth, tool, isWrite, target, outcome, errorCode, contentLength, channel } =
         input;
+    const details =
+        channel === undefined || channel === 'mcp' ? input.details : { ...input.details, channel };
     try {
         auditLog({
             auditEvent: AuditEventType.MCP_TOOL_CALL,

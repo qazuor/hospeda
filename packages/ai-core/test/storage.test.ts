@@ -165,6 +165,20 @@ const VALID_SETTINGS_BLOB = {
             fallbackChain: [],
             model: 'gpt-4o-mini',
             params: {}
+        },
+        whatsapp_assistant: {
+            enabled: false,
+            primaryProvider: 'openai' as const,
+            fallbackChain: [],
+            model: 'gpt-4o-mini',
+            params: {}
+        },
+        whatsapp_assistant_step: {
+            enabled: false,
+            primaryProvider: 'openai' as const,
+            fallbackChain: [],
+            model: 'gpt-4o-mini',
+            params: {}
         }
     }
 } as const;

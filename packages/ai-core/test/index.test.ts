@@ -21,3 +21,18 @@ describe('@repo/ai-core barrel', () => {
         });
     });
 });
+
+describe('@repo/ai-core agent exports', () => {
+    it('should export the run-agent capability and the untrusted-output wrapper', async () => {
+        // Arrange + Act
+        const mod = await import('../src/index.js');
+
+        // Assert
+        expect(typeof mod.executeRunAgent).toBe('function');
+        expect(typeof mod.wrapUntrustedToolOutput).toBe('function');
+        expect(typeof mod.providerSupportsRunAgent).toBe('function');
+        expect(
+            typeof mod.createAiService({ getProvider: () => new mod.StubProvider() }).runAgent
+        ).toBe('function');
+    });
+});

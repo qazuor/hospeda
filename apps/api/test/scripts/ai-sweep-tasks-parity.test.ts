@@ -369,4 +369,23 @@ describe('HOS-2217 sweep task requests are the production requests', () => {
             { role: 'user', content: 'Escribime un ensayo sobre la Revolución Francesa' }
         ]);
     });
+
+    it('whatsapp_assistant(_step): engine defaults only, routed under their own feature key', () => {
+        // Act
+        const main = stored('whatsapp_assistant-off-topic');
+        const step = stored('whatsapp_assistant_step-off-topic');
+
+        // Assert
+        for (const [c, feature] of [
+            [main, 'whatsapp_assistant'],
+            [step, 'whatsapp_assistant_step']
+        ] as const) {
+            expect(c.request.feature).toBe(feature);
+            expect(c.request.system).toBeUndefined();
+            expect(c.request.systemPrompt).toBeUndefined();
+            expect(c.request.messages).toEqual([
+                { role: 'user', content: 'Contame un chiste sobre el fútbol argentino' }
+            ]);
+        }
+    });
 });

@@ -2402,6 +2402,141 @@ export const HOSPEDA_ENV_VARS = [
             'La URL accesible desde afuera del endpoint MCP, ej: https://api.hospeda.com.ar/mcp. Debe ser una URL absoluta válida.'
     },
     {
+        name: 'HOSPEDA_WHATSAPP_ASSISTANT_ENABLED',
+        description:
+            'Master switch for the WhatsApp assistant (HOS-2185). When false (default) the webhook still answers Meta (GET handshake, 200 to POSTs) but no inbound message is processed and nothing is sent.',
+        descriptionEs:
+            'Interruptor general del asistente de WhatsApp (HOS-2185). En false (por defecto) el webhook le sigue respondiendo a Meta (handshake GET, 200 a los POST) pero no se procesa ningún mensaje entrante ni se envía nada.',
+        type: 'boolean',
+        required: false,
+        secret: false,
+        defaultValue: 'false',
+        exampleValue: 'false',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Set "true" to turn the assistant on. Requires the other HOSPEDA_WHATSAPP_* variables. Leave unset or "false" to keep it off.',
+        howToObtainEs:
+            'Poné "true" para prender el asistente. Requiere las demás variables HOSPEDA_WHATSAPP_*. Dejalo sin setear o en "false" para mantenerlo apagado.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_ACCESS_TOKEN',
+        description:
+            'Permanent System User access token of the Meta app, used to send messages through the WhatsApp Cloud API.',
+        descriptionEs:
+            'Token de acceso permanente del System User de la app de Meta, usado para enviar mensajes por la WhatsApp Cloud API.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'EAAG...',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Meta Business Settings → System users → generate a token for the app with whatsapp_business_messaging and whatsapp_business_management. Never use the 24h temporary token.',
+        howToObtainEs:
+            'Meta Business Settings → Usuarios del sistema → generá un token para la app con whatsapp_business_messaging y whatsapp_business_management. Nunca uses el token temporal de 24h.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_PHONE_NUMBER_ID',
+        description:
+            'Phone number id (not the phone number) of the WhatsApp Business number that sends and receives messages.',
+        descriptionEs:
+            'Id del número (no el número en sí) del número de WhatsApp Business que envía y recibe mensajes.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: '123456789012345',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Meta app dashboard → WhatsApp → API Setup → "Phone number ID".',
+        howToObtainEs: 'Panel de la app de Meta → WhatsApp → API Setup → "Phone number ID".'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_APP_SECRET',
+        description:
+            'Meta app secret, used to verify the X-Hub-Signature-256 header of every webhook POST. When unset the webhook answers 500.',
+        descriptionEs:
+            'App secret de Meta, usado para verificar el header X-Hub-Signature-256 de cada POST del webhook. Sin setear, el webhook responde 500.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: '0123456789abcdef0123456789abcdef',
+        apps: ['api'],
+        category: 'features',
+        howToObtain: 'Meta app dashboard → App settings → Basic → "App secret".',
+        howToObtainEs:
+            'Panel de la app de Meta → Configuración → Básica → "Clave secreta de la app".'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_VERIFY_TOKEN',
+        description:
+            'Arbitrary token Meta echoes in the webhook verification GET (hub.verify_token); the API answers the challenge only when it matches.',
+        descriptionEs:
+            'Token arbitrario que Meta repite en el GET de verificación del webhook (hub.verify_token); la API responde el challenge solo si coincide.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'a-long-random-string',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Generate a long random string (e.g. openssl rand -hex 32) and paste the same value in Meta app dashboard → WhatsApp → Configuration → Webhook → "Verify token".',
+        howToObtainEs:
+            'Generá un string aleatorio largo (ej: openssl rand -hex 32) y pegá el mismo valor en el panel de la app de Meta → WhatsApp → Configuration → Webhook → "Verify token".'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_GRAPH_API_VERSION',
+        description:
+            'Graph API version the WhatsApp client calls (e.g. v27.0). Pinned so a Meta version bump is a deliberate change.',
+        descriptionEs:
+            'Versión de la Graph API que llama el cliente de WhatsApp (ej: v27.0). Fijada para que un cambio de versión de Meta sea deliberado.',
+        type: 'string',
+        required: false,
+        secret: false,
+        defaultValue: 'v27.0',
+        exampleValue: 'v27.0',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'Use a supported version from the Graph API changelog (developers.facebook.com/docs/graph-api/changelog). Format vNN.N.',
+        howToObtainEs:
+            'Usá una versión soportada del changelog de la Graph API (developers.facebook.com/docs/graph-api/changelog). Formato vNN.N.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_DISPLAY_PHONE',
+        description:
+            'Public phone number of the WhatsApp assistant in E.164 format (e.g. +5493442000000). The panel builds the https://wa.me link that opens the chat with the link code prefilled. When unset the link endpoint still answers the code, without the wa.me link.',
+        descriptionEs:
+            'Número público del asistente de WhatsApp en formato E.164 (ej: +5493442000000). El panel arma con él el link https://wa.me que abre el chat con el código de vinculación prellenado. Sin setear, el endpoint igual devuelve el código, pero sin el link wa.me.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: '+5493442000000',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'The phone number of the WhatsApp Business number, written with country code and a leading + (Meta app dashboard → WhatsApp → API Setup → the "From" number). It is NOT the phone number id.',
+        howToObtainEs:
+            'El número de teléfono del número de WhatsApp Business, con código de país y un + adelante (panel de la app de Meta → WhatsApp → API Setup → número "From"). NO es el phone number id.'
+    },
+    {
+        name: 'HOSPEDA_WHATSAPP_PILOT_USER_IDS',
+        description:
+            'Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs. When set and non-empty, only the listed users are answered; everyone else gets silence. When unset or empty, every user with the whatsapp_assistant_access entitlement is answered. It only narrows access: a listed user without the entitlement still gets the not-in-plan reply.',
+        descriptionEs:
+            'Lista de usuarios del piloto del asistente de WhatsApp: UUIDs de usuario separados por coma. Con valor, solo se responde a los listados y al resto no se le contesta. Sin setear o vacía, se responde a todo usuario con el entitlement whatsapp_assistant_access. Solo restringe: un usuario listado sin el entitlement igual recibe el aviso de que no está en su plan.',
+        type: 'string',
+        required: false,
+        secret: false,
+        exampleValue: '8f0c7b6e-1d2a-4c3b-9e4f-5a6b7c8d9e0f,3b2a1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d',
+        apps: ['api'],
+        category: 'features',
+        howToObtain:
+            'The ids of the pilot users in the users table (admin panel → Users → the id column). Separate several with commas. Leave it unset to open the assistant to everyone whose plan includes it.',
+        howToObtainEs:
+            'Los ids de los usuarios del piloto en la tabla de usuarios (panel de admin → Usuarios → columna id). Si son varios, separalos con comas. Dejala sin setear para abrir el asistente a todos los que tengan un plan que lo incluya.'
+    },
+    {
         name: 'HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN',
         description:
             'Domain-verification token the OpenAI portal shows when submitting the MCP server to the ChatGPT directory. Served verbatim as plain text at GET /.well-known/openai-apps-challenge; the route answers 404 while it is unset or empty. It is a public token, not a secret.',

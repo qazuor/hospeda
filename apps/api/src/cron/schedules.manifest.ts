@@ -346,6 +346,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Delete Umami session replays and heatmap events older than the configured retention (14, 30 or 60 days), even while recording is switched off (HOS-2347 owner retention decision).'
     },
     {
+        name: 'whatsapp-message-retention',
+        displayName: 'Purga de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '35 4 * * *',
+        description:
+            'Hard-delete WhatsApp assistant messages older than 30 days and used or expired link codes and resolved or expired pending actions older than 1 day; links are never touched (HOS-2185).'
+    },
+    {
+        name: 'whatsapp-inbound-recovery',
+        displayName: 'Recuperación de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '* * * * *',
+        description:
+            'Retry WhatsApp assistant inbound messages left pending or stuck under an expired lease, up to 5 attempts; past the cap mark them failed and send one apology if the 24 h window is open (HOS-2185).'
+    },
+    {
         name: 'venue-events-past-cleanup',
         displayName: 'Limpieza de eventos pasados de locales',
         category: 'system',
