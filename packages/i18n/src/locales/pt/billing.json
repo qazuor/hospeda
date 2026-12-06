@@ -246,6 +246,7 @@
             "planSummary": "{{plan}} · {{amount}} {{cycle}}",
             "back": "Voltar",
             "summary": {
+                "touristCategory": "turista",
                 "title": "Resumo da assinatura",
                 "plan": "Plano",
                 "vertical": "Categoria",
@@ -641,7 +642,7 @@
         "can_view_search_history": "Ver histórico de buscas",
         "can_view_recommendations": "Recomendações personalizadas",
         "ai_text_improve": "Melhoria de textos com IA",
-        "ai_chat": "Consultas sobre a acomodação com IA",
+        "ai_chat": "Consultas sobre seu anúncio com IA",
         "ai_search": "Busca inteligente",
         "multi_property_management": "Gestão de múltiplas propriedades",
         "consolidated_analytics": "Análises consolidadas",

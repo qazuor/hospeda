@@ -833,6 +833,7 @@
                 "courtesyForfeit": "You have gift months until {{date}}. If you pause, you lose the remaining time and it will not return.",
                 "courtesyConfirmation": "When you confirm the pause, your gift months end today and you lose the remaining time.",
                 "listing": "Your listing leaves the public site today and comes back on its own when you resume, if your plan has room. While paused, it is not archived or deleted, and you get no retention notices. When you return, those time limits start from zero.",
+                "tourist": "While paused, you won’t have access to priority support, exclusive promotions, or direct WhatsApp contact with hosts. These benefits return when you resume your subscription.",
                 "addonsVertical": "Recurring add-ons for this vertical pause for the same months and return with the plan:",
                 "addonPauses": "{{name}} pauses because no other compatible vertical remains active.",
                 "addonContinues": "{{name}} stays active because another compatible vertical remains.",
@@ -1001,7 +1002,8 @@
                 "body": "If anything on this page is unclear, message us on WhatsApp and we will help you.",
                 "whatsapp": "Message us on WhatsApp"
             },
-            "emptyDescription": "Pick a plan to publish and manage your listings."
+            "emptyDescription": "Pick a plan to publish and manage your listings.",
+            "granted": "Granted by Hospeda"
         },
         "cancel": {
             "open": "Cancel subscription",
@@ -1044,6 +1046,8 @@
             "subscriptionTitle": "Have a promo code?",
             "trialSectionTitle": "Have an active trial?",
             "label": "Promo code",
+            "empty": "Enter a promo code to redeem it.",
+            "invalid": "Check that the code is complete and matches the one you received.",
             "submit": "Redeem code",
             "pending": "Redeeming…",
             "error": "We could not redeem the code. Try again.",

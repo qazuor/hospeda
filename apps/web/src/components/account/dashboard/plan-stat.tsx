@@ -8,10 +8,13 @@
  */
 
 import type { TrialSummaryResponse, UserStatsResponse } from '@repo/schemas';
-import type { StatValue } from '@/components/account/ui';
+import { StatusPill, type StatValue } from '@/components/account/ui';
 import { resolveDashboardNextStep } from '@/lib/account/dashboard-next-step';
 import { resolveSubscriptionStatText } from '@/lib/account/general-dashboard';
-import { publishApi } from '@/lib/api/endpoints-protected';
+import { resolveHostPlanDateStep } from '@/lib/account/host-plan-step';
+import { billingSubscriptionApi, publishApi } from '@/lib/api/endpoints-protected';
+import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
+import { getPlanName } from '@/lib/billing/plan-name';
 import type { createT, SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
 
@@ -58,13 +61,47 @@ export async function resolvePlanStat({
     stats,
     planNames,
     locale,
-    t
+    t,
+    showSubscriptionDates = false
 }: {
     readonly stats: UserStatsResponse;
     readonly planNames: Readonly<Record<string, string>>;
     readonly locale: SupportedLocale;
     readonly t: ReturnType<typeof createT>;
+    readonly showSubscriptionDates?: boolean;
 }): Promise<PlanStat> {
+    let subscriptionDateStep: string | null = null;
+    try {
+        const mine = await billingSubscriptionApi.listMine({});
+        if (mine.ok && mine.data.permanentGrants?.length) {
+            const grants = mine.data.permanentGrants;
+            return {
+                viewAll: grants.length + mine.data.subscriptions.length > 1,
+                stat: {
+                    value: grants
+                        .map(
+                            ({ plan, vertical }) =>
+                                `${t(resolveMySubscriptionVerticalLabelKey({ vertical }))} · ${getPlanName({ plan, t })}`
+                        )
+                        .join('; '),
+                    hint: (
+                        <StatusPill tone="success">
+                            {t('account.subscription.mine.granted')}
+                        </StatusPill>
+                    )
+                }
+            };
+        }
+        if (mine.ok && showSubscriptionDates) {
+            subscriptionDateStep = resolveHostPlanDateStep({
+                rows: mine.data.subscriptions,
+                locale,
+                now: Date.now()
+            });
+        }
+    } catch {
+        // A failed billing read leaves the existing stats and trial fallback intact.
+    }
     const needsTrial =
         stats.plan === null &&
         stats.activeSubscriptionsCount < 2 &&
@@ -81,13 +118,15 @@ export async function resolvePlanStat({
         viewAll: text.viewAll,
         stat: {
             value: text.value,
-            nextStep: resolveDashboardNextStep({
-                kind: 'subscription',
-                locale,
-                text,
-                trialSummaries,
-                now: Date.now()
-            }),
+            nextStep:
+                subscriptionDateStep ??
+                resolveDashboardNextStep({
+                    kind: 'subscription',
+                    locale,
+                    text,
+                    trialSummaries,
+                    now: Date.now()
+                }),
             detail:
                 [text.hint, ...text.rows.map((row) => `${row.plan} · ${row.status}`), text.action]
                     .filter(Boolean)

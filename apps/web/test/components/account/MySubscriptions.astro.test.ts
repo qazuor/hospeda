@@ -128,7 +128,7 @@ describe('MySubscriptions SSR block', () => {
         );
         expect(article).toContain('PROMO_REDEEM_OFFERED[row.status][row.paymentMethod]');
         expect(article).toContain(
-            '<PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" />'
+            '<PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" subscriptionId={row.id} />'
         );
     });
 
@@ -257,8 +257,10 @@ describe('MySubscriptions plan summary — TEST:1755:9', () => {
         expect(source).toContain('<PlanSummary name={summary.title}');
         expect(article).toContain('data-testid="my-subscription-price"');
         expect(article).toContain('summary.priceLine && <span slot="price"');
-        expect(article).toContain('data-testid="my-subscription-next-charge"');
-        expect(article).toContain('summary.nextChargeLine && <span slot="renewal"');
+        expect(article).toContain(
+            '<SubscriptionNextCharge client:load slot="renewal" initialRow={row}'
+        );
+        expect(article).toContain('offer="SUBSCRIPTION" subscriptionId={row.id}');
         expect(article).toContain('data-testid="my-subscription-vertical"');
     });
 

@@ -10,8 +10,7 @@
 import { CreditCardIcon } from '@repo/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { type AsyncResult, StatCard, type StatValue, settleAsync } from '@/components/account/ui';
-import { resolveHostPlanDateStep } from '@/lib/account/host-plan-step';
-import { billingSubscriptionApi, userApi } from '@/lib/api/endpoints-protected';
+import { userApi } from '@/lib/api/endpoints-protected';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { resolvePlanStat } from './plan-stat';
@@ -50,27 +49,15 @@ export function HostPlanStatCard({ locale, planNames }: HostPlanStatCardProps) {
             setState({ status: 'error', retry });
             return;
         }
-        const plan = await resolvePlanStat({ stats: stats.data, planNames, locale, t });
+        const plan = await resolvePlanStat({
+            stats: stats.data,
+            planNames,
+            locale,
+            t,
+            showSubscriptionDates: true
+        });
         setViewAll(plan.viewAll);
-        // A paid plan: the stats payload carries no dates, so the one next-step line
-        // comes from the owner's own subscription rows. A failed read keeps the plan line.
-        let nextStep = plan.stat.nextStep;
-        if (stats.data.plan !== null || (stats.data.subscriptions?.length ?? 0) > 0) {
-            try {
-                const mine = await billingSubscriptionApi.listMine({});
-                if (mine.ok) {
-                    nextStep =
-                        resolveHostPlanDateStep({
-                            rows: mine.data.subscriptions,
-                            locale,
-                            now: Date.now()
-                        }) ?? nextStep;
-                }
-            } catch {
-                // keep the plan line
-            }
-        }
-        setState({ status: 'ready', data: { ...plan.stat, nextStep } });
+        setState({ status: 'ready', data: plan.stat });
     }, [planNames, locale, t]);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: run once on mount; `load` is its own retry

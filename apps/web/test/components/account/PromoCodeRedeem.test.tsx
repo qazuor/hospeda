@@ -1,9 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PromoCodeRedeem } from '@/components/account/PromoCodeRedeem.client';
-import { promoCodeApi } from '@/lib/api/endpoints-protected';
+import { SubscriptionNextCharge } from '@/components/account/SubscriptionNextCharge.client';
+import { billingSubscriptionApi, promoCodeApi } from '@/lib/api/endpoints-protected';
 
-vi.mock('@/lib/api/endpoints-protected', () => ({ promoCodeApi: { redeem: vi.fn() } }));
+vi.mock('@/lib/api/endpoints-protected', () => ({
+    promoCodeApi: { redeem: vi.fn() },
+    billingSubscriptionApi: { listMine: vi.fn() }
+}));
 beforeEach(() => vi.clearAllMocks());
 const id = '123e4567-e89b-42d3-a456-426614174000';
 const discount = (durationKind: 'N_CHARGES' | 'FIRST_CHARGE' | 'FOREVER') => ({
@@ -22,6 +26,95 @@ const discount = (durationKind: 'N_CHARGES' | 'FIRST_CHARGE' | 'FOREVER') => ({
 });
 
 describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island', () => {
+    it.each(['', '   '])('validates %j beside the field without redeeming', (value) => {
+        render(
+            <PromoCodeRedeem
+                vertical="venue"
+                locale="es"
+                offer="SUBSCRIPTION"
+            />
+        );
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value } });
+        fireEvent.click(screen.getByRole('button', { name: /canjear/i }));
+        expect(promoCodeApi.redeem).not.toHaveBeenCalled();
+        expect(input).toHaveAccessibleDescription(/Ingresá un código promocional/);
+    });
+
+    it.each([
+        [400, 'Revisá que el código esté completo'],
+        [500, 'No pudimos canjear el código']
+    ] as const)('distinguishes HTTP %s from the other error path', async (status, message) => {
+        vi.mocked(promoCodeApi.redeem).mockResolvedValue({
+            ok: false,
+            error: { status, code: 'TEST', message: 'Request failed' }
+        });
+        render(
+            <PromoCodeRedeem
+                vertical="venue"
+                locale="es"
+                offer="SUBSCRIPTION"
+            />
+        );
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'BAD' } });
+        fireEvent.click(screen.getByRole('button', { name: /canjear/i }));
+        expect(await screen.findByText(new RegExp(message))).toBeInTheDocument();
+    });
+
+    it('refreshes the next charge with the policy quote while keeping the redeem notice visible', async () => {
+        const row = {
+            id,
+            vertical: 'venue',
+            status: 'ACTIVE',
+            paymentMethod: 'CARD',
+            serviceEndsAt: null,
+            graceEndsAt: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            paidAfterCancellation: null,
+            pause: null,
+            promo: null,
+            succession: null,
+            plan: { slug: 'test', name: 'Test', amount: 10000, currency: 'ARS', cycle: 'monthly' },
+            nextCharge: { at: '2026-12-29T03:00:00.000Z', amount: 10000, currency: 'ARS' }
+        } as const;
+        vi.mocked(promoCodeApi.redeem).mockResolvedValue(discount('FIRST_CHARGE') as never);
+        vi.mocked(billingSubscriptionApi.listMine).mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        ...row,
+                        promo: { endsAt: null },
+                        nextCharge: { ...row.nextCharge, amount: 7000 }
+                    }
+                ],
+                deferredCourtesies: [],
+                declinedSignups: [],
+                expiredDeclinedSignups: []
+            }
+        });
+        render(
+            <>
+                <SubscriptionNextCharge
+                    initialRow={row}
+                    locale="es"
+                />
+                <PromoCodeRedeem
+                    vertical="venue"
+                    locale="es"
+                    offer="SUBSCRIPTION"
+                    subscriptionId={id}
+                />
+            </>
+        );
+        const header = screen.getByTestId('my-subscription-next-charge');
+        expect(header).toHaveTextContent('$ 100');
+        expect(header).not.toHaveTextContent('$ 100,00');
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'ONE' } });
+        fireEvent.click(screen.getByRole('button', { name: /canjear/i }));
+        expect(await screen.findByTestId('promo-redeem-notice')).toHaveTextContent('$ 70,00');
+        await waitFor(() => expect(header).toHaveTextContent('$ 70,00'));
+    });
     it('announces hydration with data-hydrated only after mount (HOS-2401)', () => {
         render(
             <PromoCodeRedeem

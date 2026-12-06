@@ -110,7 +110,8 @@ export function resolveMySubscriptionSummary({
         ? formatMinor({
               amount: row.nextCharge.amount,
               currency: row.nextCharge.currency,
-              locale
+              locale,
+              showDecimals: discount || row.nextCharge.amount % 100 !== 0
           })
         : null;
     const nextChargeLine = row.nextCharge
@@ -150,16 +151,18 @@ export function resolveMySubscriptionSummary({
 function formatMinor({
     amount,
     currency,
-    locale
+    locale,
+    showDecimals = amount % 100 !== 0
 }: {
     readonly amount: number;
     readonly currency: string;
     readonly locale: SupportedLocale;
+    readonly showDecimals?: boolean;
 }): string {
     return formatPrice({
         amount: amount / 100,
         currency,
         locale,
-        showDecimals: amount % 100 !== 0
+        showDecimals
     });
 }
