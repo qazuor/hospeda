@@ -636,7 +636,8 @@
                 "list_benefit_usages": "Ver tus usos de beneficio",
                 "confirm_benefit_usage": "Confirmar un uso de beneficio",
                 "reject_benefit_usage": "Rechazar un uso de beneficio",
-                "undo_benefit_rejection": "Deshacer el rechazo de un uso de beneficio"
+                "undo_benefit_rejection": "Deshacer el rechazo de un uso de beneficio",
+                "whoami": "Ver tu cuenta y entorno"
             },
             "errorCodes": {
                 "VALIDATION_ERROR": "Los datos que mandó el asistente no eran válidos.",

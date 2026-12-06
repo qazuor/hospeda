@@ -66,7 +66,8 @@ const PINNED: Readonly<Record<string, readonly PermissionEnum[]>> = {
     list_benefit_usages: [],
     confirm_benefit_usage: [],
     reject_benefit_usage: [],
-    undo_benefit_rejection: []
+    undo_benefit_rejection: [],
+    whoami: []
 };
 
 /**

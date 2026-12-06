@@ -207,6 +207,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Período: ['pt'],
     '{{count}} visitante': ['pt'],
     '{{count}} visitantes': ['pt'],
+    // HOS-2790: `whoami` is an MCP tool name with no underscore, so the snake_case rule below
+    // does not cover it; tool names are never translated.
+    whoami: ['en', 'pt'],
     // Same word in Brazilian Portuguese (HOS-2349 assistant activity log).
     Tipo: ['pt'],
     Resultado: ['pt'],

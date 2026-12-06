@@ -208,7 +208,8 @@
                 "list_benefit_usages": "list_benefit_usages",
                 "confirm_benefit_usage": "confirm_benefit_usage",
                 "reject_benefit_usage": "reject_benefit_usage",
-                "undo_benefit_rejection": "undo_benefit_rejection"
+                "undo_benefit_rejection": "undo_benefit_rejection",
+                "whoami": "whoami"
             }
         },
         "outcome": {
