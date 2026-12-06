@@ -42,6 +42,8 @@ const mockRemoveMutateAsync = vi.fn();
 const mockSetFeaturedMutateAsync = vi.fn();
 const mockAddFeaturedMutateAsync = vi.fn();
 const mockUploadEntityImageMutateAsync = vi.fn();
+const mockDeleteImageMutateAsync = vi.fn();
+const mockAuthUser: { current: { id: string } | null } = { current: null };
 
 /**
  * Exhaustive by design — NOT `importOriginal` with a spread. These tests render
@@ -82,8 +84,19 @@ vi.mock('@/hooks/use-media-upload', () => ({
             mutateAsync: mockUploadEntityImageMutateAsync,
             isPending: false,
             isError: false
+        },
+        // HOS-2785: best-effort cleanup of the Cloudinary asset when the add is refused.
+        deleteImage: {
+            mutateAsync: mockDeleteImageMutateAsync,
+            isPending: false,
+            isError: false
         }
     })
+}));
+
+// HOS-2785: the manager reads the signed-in user to tell an own listing from a foreign one.
+vi.mock('@/hooks/use-auth-context', () => ({
+    useAuthContext: () => ({ user: mockAuthUser.current })
 }));
 
 // @repo/schemas mock — provide ModerationStatusEnum (HOS-2495: no listing cap)
@@ -95,6 +108,7 @@ vi.mock('@repo/schemas', () => ({
 // Import component AFTER mocks
 // ---------------------------------------------------------------------------
 
+import { ApiError } from '@/lib/errors';
 import { ListingGalleryManager } from '../ListingGalleryManager';
 
 // ---------------------------------------------------------------------------
@@ -154,6 +168,9 @@ beforeEach(() => {
     mockRemoveMutateAsync.mockReset();
     mockSetFeaturedMutateAsync.mockReset();
     mockUploadEntityImageMutateAsync.mockReset();
+    mockAddFeaturedMutateAsync.mockReset();
+    mockDeleteImageMutateAsync.mockReset();
+    mockAuthUser.current = null;
 });
 
 afterEach(() => {
@@ -688,5 +705,232 @@ describe('ListingGalleryManager — no client-side cap (HOS-2495)', () => {
         });
         expect(screen.queryByText(/admin-pages\.gallery\.grid\.cap/)).toBeNull();
         expect(screen.queryByRole('alert')).toBeNull();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-2785: adding a photo to a listing the admin does not own
+// ---------------------------------------------------------------------------
+
+describe('ListingGalleryManager — foreign listing (HOS-2785)', () => {
+    const OWNER_ID = 'owner-1';
+    const ADMIN_ID = 'admin-1';
+    const file = new File(['data'], 'photo.jpg', { type: 'image/jpeg' });
+
+    function renderWithOwner(entityOwnerId: string | null) {
+        return render(
+            <ListingGalleryManager
+                vertical="venue"
+                entityId="ent-1"
+                entityOwnerId={entityOwnerId}
+            />
+        );
+    }
+
+    function uploadGalleryFile() {
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+    }
+
+    beforeEach(() => {
+        mockUploadEntityImageMutateAsync.mockResolvedValue({
+            url: 'https://cdn.example.com/new.jpg',
+            publicId: 'hospeda/dev/new'
+        });
+    });
+
+    it('does not send a moderation verdict when the signed-in user is not the owner', async () => {
+        mockAuthUser.current = { id: ADMIN_ID };
+        mockAddMutateAsync.mockResolvedValue({ id: 'new-row' });
+
+        renderWithOwner(OWNER_ID);
+        uploadGalleryFile();
+
+        await waitFor(() => {
+            expect(mockAddMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        const payload = mockAddMutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(payload.url).toBe('https://cdn.example.com/new.jpg');
+        expect(payload).not.toHaveProperty('moderationState');
+    });
+
+    it('does not send a moderation verdict on the portada upload either', async () => {
+        mockAuthUser.current = { id: ADMIN_ID };
+        mockAddFeaturedMutateAsync.mockResolvedValue({ id: 'new-row' });
+
+        renderWithOwner(OWNER_ID);
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[0] as HTMLInputElement, { target: { files: [file] } });
+
+        await waitFor(() => {
+            expect(mockAddFeaturedMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        const payload = mockAddFeaturedMutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(payload).not.toHaveProperty('moderationState');
+    });
+
+    it('keeps sending APPROVED when the signed-in user owns the listing', async () => {
+        mockAuthUser.current = { id: OWNER_ID };
+        mockAddMutateAsync.mockResolvedValue({ id: 'new-row' });
+
+        renderWithOwner(OWNER_ID);
+        uploadGalleryFile();
+
+        await waitFor(() => {
+            expect(mockAddMutateAsync).toHaveBeenCalledWith(
+                expect.objectContaining({ moderationState: 'APPROVED' })
+            );
+        });
+    });
+
+    it('shows a message for the refusal reason instead of the generic one', async () => {
+        mockAuthUser.current = { id: ADMIN_ID };
+        mockAddMutateAsync.mockRejectedValue(
+            new ApiError('Forbidden', { status: 403, code: 'FORBIDDEN' })
+        );
+
+        renderWithOwner(OWNER_ID);
+        uploadGalleryFile();
+
+        expect(await screen.findByText('common.apiError.FORBIDDEN')).toBeDefined();
+        expect(screen.queryByText('admin-pages.gallery.errors.addFailed')).toBeNull();
+    });
+
+    it('falls back to the generic add message when the refusal carries no known code', async () => {
+        mockAuthUser.current = { id: ADMIN_ID };
+        mockAddMutateAsync.mockRejectedValue(new Error('boom'));
+
+        renderWithOwner(OWNER_ID);
+        uploadGalleryFile();
+
+        expect(await screen.findByText('admin-pages.gallery.errors.addFailed')).toBeDefined();
+    });
+
+    it('deletes the uploaded Cloudinary asset when the add is refused', async () => {
+        mockAuthUser.current = { id: ADMIN_ID };
+        mockAddMutateAsync.mockRejectedValue(
+            new ApiError('Forbidden', { status: 403, code: 'FORBIDDEN' })
+        );
+        mockDeleteImageMutateAsync.mockResolvedValue({});
+
+        renderWithOwner(OWNER_ID);
+        uploadGalleryFile();
+
+        await waitFor(() => {
+            expect(mockDeleteImageMutateAsync).toHaveBeenCalledWith({
+                publicId: 'hospeda/dev/new'
+            });
+        });
+    });
+
+    it('still reports the refusal when the cleanup itself fails', async () => {
+        mockAuthUser.current = { id: ADMIN_ID };
+        mockAddMutateAsync.mockRejectedValue(
+            new ApiError('Forbidden', { status: 403, code: 'FORBIDDEN' })
+        );
+        mockDeleteImageMutateAsync.mockRejectedValue(new Error('cleanup failed'));
+
+        renderWithOwner(OWNER_ID);
+        uploadGalleryFile();
+
+        expect(await screen.findByText('common.apiError.FORBIDDEN')).toBeDefined();
+    });
+});
+
+describe('ListingGalleryManager — pending approval notice and cleanup scope (HOS-2785)', () => {
+    const NOTICE = 'admin-pages.gallery.notices.pendingApproval';
+    const file = new File(['data'], 'photo.jpg', { type: 'image/jpeg' });
+
+    function renderForeign() {
+        mockAuthUser.current = { id: 'admin-1' };
+        return render(
+            <ListingGalleryManager
+                vertical="venue"
+                entityId="ent-1"
+                entityOwnerId="owner-1"
+            />
+        );
+    }
+
+    beforeEach(() => {
+        mockUploadEntityImageMutateAsync.mockResolvedValue({
+            url: 'https://cdn.example.com/new.jpg',
+            publicId: 'hospeda/dev/new'
+        });
+        mockAddMutateAsync.mockResolvedValue({ id: 'new-row' });
+        mockAddFeaturedMutateAsync.mockResolvedValue({ id: 'new-row' });
+        mockDeleteImageMutateAsync.mockResolvedValue({});
+    });
+
+    it('says the gallery photo is pending approval on a foreign listing', async () => {
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        expect(await screen.findByText(NOTICE)).toBeDefined();
+    });
+
+    it('says the portada photo is pending approval on a foreign listing', async () => {
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[0] as HTMLInputElement, { target: { files: [file] } });
+
+        expect(await screen.findByText(NOTICE)).toBeDefined();
+    });
+
+    it('does not show the notice on an own listing', async () => {
+        mockAuthUser.current = { id: 'owner-1' };
+        render(
+            <ListingGalleryManager
+                vertical="venue"
+                entityId="ent-1"
+                entityOwnerId="owner-1"
+            />
+        );
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        await waitFor(() => expect(mockAddMutateAsync).toHaveBeenCalledTimes(1));
+        expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+
+    it('does not show the notice when the add is refused', async () => {
+        mockAddMutateAsync.mockRejectedValue(
+            new ApiError('Forbidden', { status: 403, code: 'FORBIDDEN' })
+        );
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        expect(await screen.findByText('common.apiError.FORBIDDEN')).toBeDefined();
+        expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+
+    it.each([
+        ['a network error', new Error('Failed to fetch')],
+        ['a 504 timeout', new ApiError('Gateway Timeout', { status: 504 })],
+        ['a 500', new ApiError('boom', { status: 500 })]
+    ])('keeps the Cloudinary asset on %s, because the row may exist', async (_name, failure) => {
+        mockAddMutateAsync.mockRejectedValue(failure);
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        await waitFor(() => expect(mockAddMutateAsync).toHaveBeenCalledTimes(1));
+        await screen.findByRole('alert');
+        expect(mockDeleteImageMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 404, 409])('deletes the Cloudinary asset on a %i refusal', async (status) => {
+        mockAddMutateAsync.mockRejectedValue(new ApiError('refused', { status }));
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        await waitFor(() => {
+            expect(mockDeleteImageMutateAsync).toHaveBeenCalledWith({
+                publicId: 'hospeda/dev/new'
+            });
+        });
     });
 });

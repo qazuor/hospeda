@@ -1821,6 +1821,9 @@
                 "makeCover": "Definir como capa"
             }
         },
+        "notices": {
+            "pendingApproval": "A foto foi adicionada e está pendente de aprovação. Ela não aparecerá na ficha pública até ser aprovada."
+        },
         "errors": {
             "loadFailed": "Não foi possível carregar a galeria. Tente novamente.",
             "addFailed": "Não foi possível adicionar a foto. Tente novamente.",
