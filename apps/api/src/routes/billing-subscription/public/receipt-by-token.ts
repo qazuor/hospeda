@@ -46,7 +46,7 @@ export const publicGetReceiptPdfByTokenRoute = createPublicRoute({
     description:
         'Returns the PDF of one receipt when X-Receipt-Token is a valid token for that receipt. Any other case answers 404.',
     tags: ['Billing subscriptions'],
-    requestParams: { receiptId: z.string().max(64) },
+    requestParams: { receiptId: z.string() },
     responseSchema: z.null(),
     handler: async (ctx, params): Promise<Response> => {
         const token = ctx.req.header(RECEIPT_TOKEN_HEADER);

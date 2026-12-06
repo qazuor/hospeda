@@ -30,7 +30,10 @@ export async function readReceiptByAccessToken(input: {
         .from(receiptAccessTokens)
         .where(
             and(
-                eq(receiptAccessTokens.tokenHash, hashReceiptAccessToken({ token: input.token })),
+                eq(
+                    receiptAccessTokens.tokenHash,
+                    hashReceiptAccessToken({ token: input.token }).hash
+                ),
                 eq(receiptAccessTokens.receiptId, input.receiptId),
                 isNull(receiptAccessTokens.revokedAt),
                 gt(receiptAccessTokens.expiresAt, input.now ?? new Date())

@@ -20,8 +20,10 @@ export const RECEIPT_ACCESS_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
  *
  * @param input.token - The raw token as it appears in the link.
  */
-export function hashReceiptAccessToken(input: { readonly token: string }): string {
-    return createHash('sha256').update(input.token).digest('hex');
+export function hashReceiptAccessToken(input: { readonly token: string }): {
+    readonly hash: string;
+} {
+    return { hash: createHash('sha256').update(input.token).digest('hex') };
 }
 
 /**
@@ -44,7 +46,7 @@ export async function issueReceiptAccessToken(input: {
     await input.tx.insert(receiptAccessTokens).values({
         receiptId: input.receiptId,
         userId: input.userId,
-        tokenHash: hashReceiptAccessToken({ token }),
+        tokenHash: hashReceiptAccessToken({ token }).hash,
         expiresAt: new Date(input.now.getTime() + RECEIPT_ACCESS_TOKEN_TTL_MS)
     });
     return { token };

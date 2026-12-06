@@ -22,7 +22,7 @@ describe('HOS-2765 receipt access token', () => {
         expect(stored).toEqual({
             receiptId: 'r1',
             userId: 'u1',
-            tokenHash: hashReceiptAccessToken({ token }),
+            tokenHash: hashReceiptAccessToken({ token }).hash,
             expiresAt: new Date(now.getTime() + RECEIPT_ACCESS_TOKEN_TTL_MS)
         });
         expect(JSON.stringify(stored)).not.toContain(token);

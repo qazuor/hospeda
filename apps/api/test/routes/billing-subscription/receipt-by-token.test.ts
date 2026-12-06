@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createErrorHandler } from '../../../src/middlewares/response';
 import { publicGetReceiptPdfByTokenRoute } from '../../../src/routes/billing-subscription/public/receipt-by-token';
 import type { AppBindings } from '../../../src/types';
+import { redactSecretPaths } from '../../../src/utils/redact-secret-path';
 
 const mocks = vi.hoisted(() => ({ readByToken: vi.fn(), readDetails: vi.fn() }));
 vi.mock('../../../src/services/payment-receipt/receipt-token-read', () => ({
@@ -108,6 +109,25 @@ describe('GET public receipts/{id}/pdf with X-Receipt-Token', () => {
         );
         expect(response.status).toBe(404);
         expect(mocks.readByToken).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['a one-character id', '1'],
+        ['a 64-character id', 'a'.repeat(64)],
+        ['an overlong id', 'a'.repeat(65)],
+        ['a very long id', 'a'.repeat(2000)]
+    ])('answers %s with the same 404, never the router 400', async (_name, id) => {
+        const response = await app().request(`/public/billing-subscription/receipts/${id}/pdf`, {
+            headers: { 'x-receipt-token': TOKEN }
+        });
+        expect(response.status).toBe(404);
+    });
+
+    it('shares one rate-limit key across receipt ids (the id is redacted from the path)', () => {
+        const key = (id: string) =>
+            redactSecretPaths({ value: `/api/v1/public/billing-subscription/receipts/${id}/pdf` });
+        expect(key(RECEIPT)).toBe(key(crypto.randomUUID()));
+        expect(key(RECEIPT)).not.toContain(RECEIPT);
     });
 
     it('answers the token of another receipt with 404', async () => {

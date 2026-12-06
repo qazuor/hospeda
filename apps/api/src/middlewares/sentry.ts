@@ -88,7 +88,14 @@ export function sentryMiddleware() {
  */
 function sanitizeHeaders(headers: Record<string, string | undefined>): Record<string, string> {
     const sanitized: Record<string, string> = {};
-    const sensitiveHeaders = ['authorization', 'cookie', 'x-api-key', 'x-auth-token'];
+    const sensitiveHeaders = [
+        'authorization',
+        'cookie',
+        'x-api-key',
+        'x-auth-token',
+        // HOS-2765: the emailed receipt link's credential.
+        'x-receipt-token'
+    ];
 
     for (const [key, value] of Object.entries(headers)) {
         if (value !== undefined) {
