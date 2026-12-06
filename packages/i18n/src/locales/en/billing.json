@@ -628,6 +628,7 @@
         "create_promotions": "Create promotions",
         "can_use_rich_description": "Rich descriptions",
         "can_embed_video": "Embed videos in your listing",
+        "can_upload_accommodation_video": "Upload your own video (MP4)",
         "can_use_calendar": "Availability calendar",
         "can_sync_external_calendar": "Sync external calendars",
         "can_contact_whatsapp_display": "Show WhatsApp contact",

@@ -21,6 +21,7 @@ export const ADDON_CATEGORY_BY_KEY: Readonly<Record<string, AddonCategory>> = {
     create_promotions: 'other',
     can_use_rich_description: 'other',
     can_embed_video: 'other',
+    can_upload_accommodation_video: 'other',
     can_use_calendar: 'other',
     can_sync_external_calendar: 'other',
     can_contact_whatsapp_display: 'other',

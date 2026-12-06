@@ -297,3 +297,16 @@ export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
         limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
     }
 ] as const;
+
+/**
+ * HOS-2033 (owner decision, 2026-11-04): the Professional and Premium plans of the
+ * accommodation vertical carry the own-MP4 upload entitlement. Read by data-migration
+ * 0204, which grants `can_upload_accommodation_video` to EVERY version of these plans
+ * through the bounded additive-grant lane, so live subscribers (pinned to their
+ * version) receive it too. Basico gets it through the add-on; the trial plans
+ * (`trial`, `pre-trial`) are deliberately absent (owner decision 2026-12-06).
+ */
+export const PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS = [
+    { vertical: 'accommodation', slug: 'owner-pro' },
+    { vertical: 'accommodation', slug: 'owner-premium' }
+] as const;

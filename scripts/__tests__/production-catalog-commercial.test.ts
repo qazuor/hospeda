@@ -107,7 +107,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads thirteen add-ons, twelve of them sellable, and leaves the properties pack out', () => {
+    it('loads fourteen add-ons, twelve of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -122,13 +122,15 @@ describe('production catalog add-ons', () => {
             'visibility-boost-venue-30d',
             'visibility-boost-experience-7d',
             'visibility-boost-experience-30d',
-            'whatsapp-assistant'
+            'whatsapp-assistant',
+            'accommodation-video-upload'
         ]);
         expect(addon.rows.some((row) => row[1] === 'extra-properties-5')).toBe(false);
-        expect(version.rows).toHaveLength(13);
+        expect(version.rows).toHaveLength(14);
         expect(entitlement.rows.map((row) => row[2])).toEqual([
             ...Array(6).fill('featured_listing'),
-            'whatsapp_assistant_access'
+            'whatsapp_assistant_access',
+            'can_upload_accommodation_video'
         ]);
         expect(limit.rows.map((row) => `${row[2]}+${row[3]}`)).toEqual([
             'max_accommodations+5',
@@ -212,7 +214,8 @@ describe('migration 0176 and GUARD:G18', () => {
             ({ slug }) =>
                 slug !== 'extra-photos-venue-20' &&
                 slug !== 'extra-photos-experience-20' &&
-                slug !== 'whatsapp-assistant'
+                slug !== 'whatsapp-assistant' &&
+                slug !== 'accommodation-video-upload'
         );
         const loads = [buildBillingOptionLoad(), ...buildAddonLoads({ addons: originalAddons })];
         expect(sql.slice(sql.indexOf('\n') + 1)).toBe(

@@ -25,6 +25,9 @@ const ROWS: readonly KeyRow[] = [
     ['create_promotions', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_use_rich_description', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_embed_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
+    // HOS-2033: may the owner upload an own MP4 to an accommodation. A separate right from
+    // the link (`can_embed_video` is granted to every plan by HOS-2037).
+    ['can_upload_accommodation_video', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_use_calendar', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_sync_external_calendar', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['can_contact_whatsapp_display', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],

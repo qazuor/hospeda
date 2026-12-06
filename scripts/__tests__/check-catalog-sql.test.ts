@@ -68,6 +68,11 @@ const MIGRATION_0268 = path.join(
     'packages/db/src/migrations/0268_hos2185_whatsapp_catalog_keys.sql'
 );
 
+const MIGRATION_0273 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0273_hos2033_video_catalog_key.sql'
+);
+
 const GREEN = {
     '0001_unrelated.sql': 'CREATE TABLE "x" ("id" integer);\n',
     '0129_gorgeous_storm.sql': readFileSync(MIGRATION_0129, 'utf8'),
@@ -76,6 +81,7 @@ const GREEN = {
     '0251_hos2589_promotion_catalog_keys.sql': readFileSync(MIGRATION_0251, 'utf8'),
     '0252_hos2184_ai_assistant_access_catalog.sql': readFileSync(MIGRATION_0252, 'utf8'),
     '0268_hos2185_whatsapp_catalog_keys.sql': readFileSync(MIGRATION_0268, 'utf8'),
+    '0273_hos2033_video_catalog_key.sql': readFileSync(MIGRATION_0273, 'utf8'),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,
@@ -105,6 +111,8 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         // HOS-2185 (0268).
                         'whatsapp_assistant_access',
                         'max_whatsapp_interactions_per_month',
+                        // HOS-2033 (0273).
+                        'can_upload_accommodation_video',
                         'max_photos_per_venue',
                         'max_photos_per_experience'
                     ].includes(d.key)

@@ -628,6 +628,7 @@
         "create_promotions": "Criar promoções",
         "can_use_rich_description": "Descrições enriquecidas",
         "can_embed_video": "Inserir vídeos no anúncio",
+        "can_upload_accommodation_video": "Enviar um vídeo próprio (MP4)",
         "can_use_calendar": "Calendário de disponibilidade",
         "can_sync_external_calendar": "Sincronizar calendários externos",
         "can_contact_whatsapp_display": "Mostrar contato por WhatsApp",

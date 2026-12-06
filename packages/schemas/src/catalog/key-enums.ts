@@ -15,6 +15,7 @@ export enum EntitlementKeyEnum {
     CREATE_PROMOTIONS = 'create_promotions',
     CAN_USE_RICH_DESCRIPTION = 'can_use_rich_description',
     CAN_EMBED_VIDEO = 'can_embed_video',
+    CAN_UPLOAD_ACCOMMODATION_VIDEO = 'can_upload_accommodation_video',
     CAN_USE_CALENDAR = 'can_use_calendar',
     CAN_SYNC_EXTERNAL_CALENDAR = 'can_sync_external_calendar',
     CAN_CONTACT_WHATSAPP_DISPLAY = 'can_contact_whatsapp_display',

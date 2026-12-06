@@ -1905,6 +1905,27 @@
       "when": 1796568328879,
       "tag": "0271_hos2765_receipt_access_token",
       "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1796593962588,
+      "tag": "0272_hos2033_accommodation_video_asset",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1796593979723,
+      "tag": "0273_hos2033_video_catalog_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1796594002201,
+      "tag": "0274_hos2033_video_upload_addon",
+      "breakpoints": true
     }
   ]
 }
