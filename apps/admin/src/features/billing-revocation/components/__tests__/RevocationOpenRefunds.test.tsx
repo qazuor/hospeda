@@ -133,7 +133,8 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
         fireEvent.click(within(settlement).getByRole('button', { name: /revisar/i }));
         fireEvent.click(within(settlement).getByRole('button', { name: /asentar/i }));
 
-        await waitFor(() => expect(state.fetchApi).toHaveBeenCalledTimes(2));
+        // The list read, the settlement, and the read that refreshes the list afterwards.
+        await waitFor(() => expect(state.fetchApi).toHaveBeenCalledTimes(3));
         expect(state.fetchApi.mock.calls[1]?.[0]).toMatchObject({
             method: 'POST',
             body: expect.objectContaining({ refundId: failedRefundId })
@@ -141,7 +142,7 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
         expect(state.fetchApi.mock.calls[1]?.[0].body).not.toHaveProperty('onAmountMismatch');
     });
 
-    it('TEST:1711:11 AC:1711:11 loads each request and retains the second request success without refetching the list', async () => {
+    it('TEST:1711:11 AC:1711:11 loads each request and keeps the second request success after the list is read again', async () => {
         let listReads = 0;
         state.fetchApi.mockImplementation((input: { path: string; method?: string }) => {
             if (input.method === 'POST') return Promise.resolve(settlementResult);
@@ -177,11 +178,17 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
         });
         fireEvent.click(within(second).getByRole('button', { name: 'Revisar asiento' }));
         fireEvent.click(within(second).getByRole('button', { name: 'Asentar ahora' }));
-        await waitFor(() =>
-            expect(within(secondRow).getByRole('status')).toHaveTextContent(
-                closedSuccess(REFUND_IDS[1])
-            )
-        );
+        const keptSuccess = () =>
+            within(
+                screen
+                    .getAllByTestId('subscription-revocation-open-refund')
+                    .find(
+                        (row) => row.getAttribute('data-refund-id') === REFUND_IDS[1]
+                    ) as HTMLElement
+            ).getByRole('status');
+        await waitFor(() => expect(keptSuccess()).toHaveTextContent(closedSuccess(REFUND_IDS[1])));
+        // HOS-2788: the settlement is followed by a second read of the list.
+        await waitFor(() => expect(listReads).toBe(2));
         expect(state.fetchApi.mock.calls).toEqual([
             [{ path: getPath }],
             [
@@ -197,12 +204,10 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
                         refundId: REFUND_IDS[1]
                     }
                 }
-            ]
+            ],
+            [{ path: getPath }]
         ]);
-        await waitFor(() => expect(within(secondRow).getByRole('status')).toBeInTheDocument());
-        expect(state.fetchApi.mock.calls.filter(([input]) => input.method !== 'POST')).toHaveLength(
-            1
-        );
+        expect(keptSuccess()).toHaveTextContent(closedSuccess(REFUND_IDS[1]));
     });
 
     it('TEST:1711:11 AC:1711:11 shows an empty list', async () => {

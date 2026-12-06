@@ -16,6 +16,7 @@
  * @module test/routes/venue/admin/media
  */
 import { ModerationStatusEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { assertSupportEditContentOnly } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -161,6 +162,65 @@ describe('Venue media routes — Admin tier (HOS-372)', () => {
                 headers: USER_AGENT
             });
             expect([400, 401, 403]).toContain(res.status);
+        });
+    });
+
+    // ── HOS-2785: an admin who does NOT own the venue ────────────────────────
+    //
+    // The actor (1111...) is not the venue owner (2222...), so the listing-access
+    // chain runs step 3 (action 15) and opens the administrative scope around the
+    // content call. The service helper is replaced by one that applies the REAL
+    // `assertSupportEditContentOnly` gate, which is what the service runs inside
+    // that scope: content only, and never a moderation verdict.
+
+    describe('Admin who is not the venue owner (HOS-2785)', () => {
+        const buildForeignAddImplementation = () =>
+            mockAddVenueMedia.mockImplementation(
+                async (
+                    _model: unknown,
+                    _actor: unknown,
+                    input: { media: Record<string, unknown> }
+                ) => {
+                    assertSupportEditContentOnly({ data: { media: input.media } });
+                    return { data: { media: buildMediaRow(MEDIA_ID_1, 0) }, error: undefined };
+                }
+            );
+
+        it('POST /media — accepts a photo without a moderation verdict', async () => {
+            buildForeignAddImplementation();
+
+            const res = await app.request(BASE, {
+                method: 'POST',
+                headers: { ...ADMIN_HEADERS, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    url: 'https://example.com/photo.jpg',
+                    publicId: 'hospeda/dev/photo'
+                })
+            });
+
+            expect(res.status).toBe(201);
+            const body = await res.json();
+            expect(body.success).toBe(true);
+            expect(mockAddVenueMedia).toHaveBeenCalledTimes(1);
+        });
+
+        it('POST /media — answers 403 FORBIDDEN when the body carries an APPROVED verdict', async () => {
+            buildForeignAddImplementation();
+
+            const res = await app.request(BASE, {
+                method: 'POST',
+                headers: { ...ADMIN_HEADERS, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    url: 'https://example.com/photo.jpg',
+                    publicId: 'hospeda/dev/photo',
+                    moderationState: ModerationStatusEnum.APPROVED
+                })
+            });
+
+            expect(res.status).toBe(403);
+            const body = await res.json();
+            expect(body.success).toBe(false);
+            expect(body.error.code).toBe('FORBIDDEN');
         });
     });
 

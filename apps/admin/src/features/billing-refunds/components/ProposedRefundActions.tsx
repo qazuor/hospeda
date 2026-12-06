@@ -25,12 +25,23 @@ import {
     refundDecisionErrorKey
 } from '../refund-decision-reasons';
 
+/**
+ * The part of a refund the actions read. A proposed refund satisfies it, and so does any other
+ * open refund (a revocation request, HOS-2786): confirming never depends on the refund reason.
+ */
+export type RefundActionsTarget = Pick<ProposedRefund, 'refundId' | 'status' | 'closesHeldCharge'>;
+
 /** Props of the actions of one proposed refund. */
 export interface ProposedRefundActionsProps {
     /** The refund as the list returned it. */
-    readonly refund: ProposedRefund;
+    readonly refund: RefundActionsTarget;
     /** The amount, already formatted for the current locale. */
     readonly amountLabel: string;
+    /**
+     * Whether the decline button is offered. Defaults to true; the revocation screen offers only
+     * confirm, because declining a revocation refund is not part of that flow.
+     */
+    readonly allowDecline?: boolean;
 }
 
 /**
@@ -38,7 +49,11 @@ export interface ProposedRefundActionsProps {
  * stays disabled, with its explanation, for the refund of a held charge: the list says so up
  * front, and a 409 `REFUND_CLOSES_HELD_CHARGE` from the server locks it too.
  */
-export function ProposedRefundActions({ refund, amountLabel }: ProposedRefundActionsProps) {
+export function ProposedRefundActions({
+    refund,
+    amountLabel,
+    allowDecline = true
+}: ProposedRefundActionsProps) {
     const { t } = useTranslations();
     const { addToast } = useToast();
     const confirmMutation = useConfirmRefundMutation();
@@ -126,19 +141,21 @@ export function ProposedRefundActions({ refund, amountLabel }: ProposedRefundAct
                         {t('admin-billing.proposedRefunds.confirm.button')}
                     </Button>
                 ) : null}
-                <Button
-                    data-testid="proposed-refund-decline"
-                    variant="outline"
-                    disabled={busy || declineLocked}
-                    aria-describedby={
-                        declineLocked ? `proposed-refund-locked-${refund.refundId}` : undefined
-                    }
-                    onClick={() => setDialog('decline')}
-                >
-                    {t('admin-billing.proposedRefunds.decline.button')}
-                </Button>
+                {allowDecline ? (
+                    <Button
+                        data-testid="proposed-refund-decline"
+                        variant="outline"
+                        disabled={busy || declineLocked}
+                        aria-describedby={
+                            declineLocked ? `proposed-refund-locked-${refund.refundId}` : undefined
+                        }
+                        onClick={() => setDialog('decline')}
+                    >
+                        {t('admin-billing.proposedRefunds.decline.button')}
+                    </Button>
+                ) : null}
             </div>
-            {canConfirm ? null : (
+            {canConfirm || !allowDecline ? null : (
                 <p
                     data-testid="proposed-refund-confirmed-only-decline"
                     className="text-muted-foreground text-sm"
@@ -146,7 +163,7 @@ export function ProposedRefundActions({ refund, amountLabel }: ProposedRefundAct
                     {t('admin-billing.proposedRefunds.confirmedOnlyDecline')}
                 </p>
             )}
-            {declineLocked ? (
+            {allowDecline && declineLocked ? (
                 <p
                     id={`proposed-refund-locked-${refund.refundId}`}
                     data-testid="proposed-refund-decline-locked"
