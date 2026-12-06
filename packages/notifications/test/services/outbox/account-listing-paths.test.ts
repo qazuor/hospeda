@@ -55,4 +55,14 @@ describe('account listing paths', () => {
             'https://hospeda.com.ar/es/mi-cuenta/recibos/a%2Fb%3Fc/'
         );
     });
+
+    it('appends the access token as `t` so the link opens without a session (HOS-2765)', () => {
+        const receiptId = '33333333-3333-4333-8333-333333333333';
+        expect(
+            buildReceiptUrl({ siteUrl: 'https://hospeda.com.ar', receiptId, token: 'ab-_C9' })
+        ).toBe(`https://hospeda.com.ar/es/mi-cuenta/recibos/${receiptId}/?t=ab-_C9`);
+        expect(buildReceiptUrl({ siteUrl: 'https://hospeda.com.ar', receiptId, token: null })).toBe(
+            `https://hospeda.com.ar/es/mi-cuenta/recibos/${receiptId}/`
+        );
+    });
 });

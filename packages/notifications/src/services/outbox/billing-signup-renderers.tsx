@@ -390,7 +390,14 @@ function paymentCredited(row: EmailOutboxRow, siteUrl: string) {
                 receiptNumber={data.receiptNumber}
                 creditedDate={creditedDate}
                 planName={typeof data.planName === 'string' ? data.planName : null}
-                receiptUrl={buildReceiptUrl({ siteUrl, receiptId: data.receiptId })}
+                receiptUrl={buildReceiptUrl({
+                    siteUrl,
+                    receiptId: data.receiptId,
+                    token:
+                        typeof data.receiptToken === 'string' && data.receiptToken.trim() !== ''
+                            ? data.receiptToken
+                            : null
+                })}
             />
         )
     };

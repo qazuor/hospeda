@@ -137,6 +137,20 @@ describe('TEST:1675:1 AC:1675:1 AC:1675:3 the signup-declined, grace-started and
         expect(html).toContain('Ver recibo');
     });
 
+    it('puts the access token in the «Ver recibo» link when the notice carries one (HOS-2765)', async () => {
+        const token = 'tok_-AbC9'.padEnd(43, 'x');
+        const { html } = await render('billing.payment-credited', {
+            paymentId,
+            subscriptionId,
+            amountMinor: 1800000,
+            currency: 'ARS',
+            receiptId,
+            receiptToken: token,
+            receiptNumber: 42
+        });
+        expect(html).toContain(`/es/mi-cuenta/recibos/${receiptId}/?t=${token}`);
+    });
+
     it('names the plan paid on a subscription receipt', async () => {
         const { html } = await render('billing.payment-credited', {
             paymentId,

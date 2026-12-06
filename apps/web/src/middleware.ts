@@ -76,6 +76,7 @@ import {
     isProfileCompletionRequiredSessionOptionalRoute,
     isProfileCompletionRoute,
     isProtectedRoute,
+    isReceiptTokenRequest,
     isServerIslandRoute,
     isSessionOptionalRoute,
     isSetPasswordRoute,
@@ -417,7 +418,14 @@ async function runMiddlewarePipeline(
         (context.locals as { user: typeof user }).user = user;
 
         // Step 7: Redirect unauthenticated users away from protected routes.
-        if (isProtectedRoute({ path }) && !user) {
+        // HOS-2765: the emailed receipt link carries its own credential (a token the
+        // page hands to the API), so it is the one protected URL that renders without
+        // a session. The page redirects to sign-in itself when the token opens nothing.
+        if (
+            isProtectedRoute({ path }) &&
+            !user &&
+            !isReceiptTokenRequest({ path, search: context.url.search })
+        ) {
             // HOS-2555: keep the query string (pagination, filters, search) so the
             // post-login landing is exactly the URL the visitor asked for.
             const loginUrl = buildLoginRedirect({

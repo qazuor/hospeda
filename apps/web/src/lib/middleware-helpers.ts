@@ -167,6 +167,30 @@ export function isProtectedRoute({ path }: { path: string }): boolean {
 }
 
 /**
+ * Whether a request is the emailed «Ver recibo» link carrying its access token
+ * (HOS-2765): `/{locale}/mi-cuenta/recibos/{uuid}/?t=<token>`. It is the ONE
+ * request under a protected segment that may reach its page without a session,
+ * because the token (checked by the API, never here) is the credential. The page
+ * itself falls back to the sign-in redirect when the token opens nothing.
+ *
+ * @param params.path - The URL pathname.
+ * @param params.search - The raw query string, with or without the leading `?`.
+ * @returns True only for the receipt page with a token-shaped `t` param.
+ */
+export function isReceiptTokenRequest({
+    path,
+    search
+}: {
+    readonly path: string;
+    readonly search: string;
+}): boolean {
+    const onReceiptPage =
+        /^\/[a-z]{2}\/mi-cuenta\/recibos\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/?$/i;
+    if (!onReceiptPage.test(path)) return false;
+    return /^[A-Za-z0-9_-]{20,128}$/.test(new URLSearchParams(search).get('t') ?? '');
+}
+
+/**
  * Checks if the given path is an authentication route.
  * Auth routes match: `/{locale}/{authSegment}/...`
  *

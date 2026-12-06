@@ -26,8 +26,17 @@ vi.mock('@/lib/env', async (importOriginal) => ({
     getInternalRequestSecret: () => env.secret
 }));
 
-import { isReceiptId, openOwnReceiptPdf } from '@/lib/account/receipt-direct';
-import { buildLoginRedirect, isProtectedRoute } from '@/lib/middleware-helpers';
+import {
+    isReceiptId,
+    isReceiptToken,
+    openOwnReceiptPdf,
+    openReceiptPdfWithToken
+} from '@/lib/account/receipt-direct';
+import {
+    buildLoginRedirect,
+    isProtectedRoute,
+    isReceiptTokenRequest
+} from '@/lib/middleware-helpers';
 
 const RECEIPT = '33333333-3333-4333-8333-333333333333';
 const COOKIE = 'hospeda.session_token=abc';
@@ -229,5 +238,75 @@ describe('the receipt route', () => {
         );
         expect(source).toMatch(/outcome\.kind === 'signIn'\) return loginRedirect\(\)/);
         expect(source).toMatch(/if \(!Astro\.locals\.user\) \{\s*return loginRedirect\(\);/);
+    });
+});
+
+describe('the emailed receipt token (HOS-2765)', () => {
+    const TOKEN = 'A'.repeat(43);
+
+    it('opens the PDF with no cookie, sending the token as a header to the public route', async () => {
+        const fetchImpl = vi.fn(async () => pdfResponse());
+        const outcome = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: TOKEN,
+            fetchImpl
+        });
+        expect(outcome.kind).toBe('pdf');
+        if (outcome.kind !== 'pdf') return;
+        expect(outcome.response.headers.get('Referrer-Policy')).toBe('no-referrer');
+        expect(outcome.response.headers.get('Cache-Control')).toBe('private, no-store');
+        const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+        expect(url).toBe(
+            `https://api.hospeda.test/api/v1/public/billing-subscription/receipts/${RECEIPT}/pdf`
+        );
+        expect(url).not.toContain(TOKEN);
+        const headers = init.headers as Record<string, string>;
+        expect(headers['x-receipt-token']).toBe(TOKEN);
+        expect(headers.cookie).toBeUndefined();
+    });
+
+    it('answers a token the API refuses, or a malformed one, as not found', async () => {
+        const refused = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: TOKEN,
+            fetchImpl: vi.fn(async () => apiError(404))
+        });
+        const neverAsked = vi.fn(async () => pdfResponse());
+        const malformed = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: 'x',
+            fetchImpl: neverAsked
+        });
+        expect(refused).toEqual({ kind: 'notFound' });
+        expect(malformed).toEqual({ kind: 'notFound' });
+        expect(neverAsked).not.toHaveBeenCalled();
+        expect(isReceiptToken({ value: TOKEN })).toBe(true);
+        expect(isReceiptToken({ value: '../etc' })).toBe(false);
+    });
+
+    it('lets only the receipt page with a token-shaped `t` through the sign-in gate', () => {
+        const path = `/es/mi-cuenta/recibos/${RECEIPT}/`;
+        expect(isReceiptTokenRequest({ path, search: `?t=${TOKEN}` })).toBe(true);
+        expect(isReceiptTokenRequest({ path, search: '' })).toBe(false);
+        expect(isReceiptTokenRequest({ path, search: '?t=short' })).toBe(false);
+        expect(
+            isReceiptTokenRequest({ path: '/es/mi-cuenta/suscripcion/', search: `?t=${TOKEN}` })
+        ).toBe(false);
+        expect(
+            isReceiptTokenRequest({ path: '/es/mi-cuenta/recibos/', search: `?t=${TOKEN}` })
+        ).toBe(false);
+    });
+
+    it('tries the token first, drops it from the sign-in return address and never caches', () => {
+        const source = readFileSync(
+            join(__dirname, '../../../src/pages/[lang]/mi-cuenta/recibos/[receiptId].astro'),
+            'utf8'
+        );
+        expect(source).toContain('openReceiptPdfWithToken({ receiptId, token })');
+        expect(source).toContain("'Referrer-Policy', 'no-referrer'");
+        expect(source).toContain('currentUrl: Astro.url.pathname }');
+        expect(source.indexOf('openReceiptPdfWithToken({')).toBeLessThan(
+            source.indexOf('if (!Astro.locals.user)')
+        );
     });
 });
