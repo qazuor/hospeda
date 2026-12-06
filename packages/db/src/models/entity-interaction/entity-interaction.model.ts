@@ -25,7 +25,7 @@ import { entityInteractions } from '../../schemas/entity-interaction/entity_inte
 import { NIL_EVENT_ID_SQL } from '../../schemas/entity-interaction/entity_interaction_monthly_rollup.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { marketTimezoneSql } from '../../utils/drizzle-helpers.ts';
-import { DbError } from '../../utils/error.ts';
+import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 
 /** Input to record a single interaction. */
@@ -454,7 +454,8 @@ export class EntityInteractionModel {
 
             return inserted;
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            // The driver error embeds the bound values (the visitor hash or account key): never log or rethrow it.
+            const err = toSafeDbError(error);
             try {
                 logError('entityInteractions', 'insertInteraction', logContext, err);
             } catch {}

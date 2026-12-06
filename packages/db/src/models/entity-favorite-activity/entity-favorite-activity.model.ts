@@ -14,7 +14,7 @@ import { getDb, withTransaction } from '../../client.ts';
 import { entityFavoriteActivity } from '../../schemas/entity-favorite-activity/entity_favorite_activity.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { marketTimezoneSql } from '../../utils/drizzle-helpers.ts';
-import { DbError } from '../../utils/error.ts';
+import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 
 /** Entity types a favorite can be recorded for. */
@@ -63,7 +63,8 @@ export class EntityFavoriteActivityModel {
                 accountKey: input.accountKey
             });
         } catch (error) {
-            const err = error instanceof Error ? error : new Error(String(error));
+            // The driver error embeds the bound values (the account key): never log or rethrow it.
+            const err = toSafeDbError(error);
             try {
                 logError('entityFavoriteActivity', 'insertActivity', logContext, err);
             } catch {}
