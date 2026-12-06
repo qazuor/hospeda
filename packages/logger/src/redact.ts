@@ -102,13 +102,28 @@ const SENSITIVE_KEYS = new Set([
  *
  * HOS-2728: the local part also takes `'` (valid, e.g. `anne'marie@…`, which survived as
  * `anne'[REDACTED]`), and the start is a lookbehind on the same class instead of `\b`, so a
- * leading `+`, `-` or `_` is redacted with the rest. Leading apostrophes are captured apart
- * (`$1`) and put back, so a single-quoted `'anne@…'` keeps both delimiters. Still linear: a
- * match can only start where a run of local-part characters starts.
+ * leading `+`, `-` or `_` is redacted with the rest. Linear: a match can only start where a run
+ * of local-part characters starts. Which leading apostrophes are quote delimiters to keep is
+ * decided in {@link redactEmailMatch}, never in the pattern, so every non-empty local part still
+ * matches (an apostrophe-only one included).
  * @internal
  */
 const EMAIL_PATTERN =
-    /(?<![A-Za-z0-9._%+'-])('*)[A-Za-z0-9._%+-][A-Za-z0-9._%+'-]*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g;
+    /(?<![A-Za-z0-9._%+'-])[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g;
+
+/**
+ * Replaces one email match (HOS-2728). Leading apostrophes are kept as quote delimiters
+ * (`'anne@…'` stays `'[REDACTED]'`) unless the whole local part is apostrophes, which is then
+ * redacted whole.
+ *
+ * @param match - What {@link EMAIL_PATTERN} matched
+ * @returns The redacted text
+ */
+function redactEmailMatch(match: string): string {
+    const local = match.slice(0, match.indexOf('@'));
+    const quotes = local.length - local.replace(/^'+/, '').length;
+    return quotes === local.length ? '[REDACTED]' : `${match.slice(0, quotes)}[REDACTED]`;
+}
 
 /**
  * Patterns for sensitive data values
@@ -159,11 +174,11 @@ function redactPatterns(text: string): string {
     for (const pattern of SENSITIVE_PATTERNS) {
         // Reset lastIndex for global patterns
         pattern.lastIndex = 0;
-        // The email pattern puts back the leading apostrophes it captured (HOS-2728).
-        redacted = redacted.replace(
-            pattern,
-            pattern === EMAIL_PATTERN ? '$1[REDACTED]' : '[REDACTED]'
-        );
+        // The email replacement keeps leading quote delimiters (HOS-2728).
+        redacted =
+            pattern === EMAIL_PATTERN
+                ? redacted.replace(pattern, redactEmailMatch)
+                : redacted.replace(pattern, '[REDACTED]');
     }
     return redacted;
 }

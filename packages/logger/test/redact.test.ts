@@ -113,6 +113,12 @@ describe('redactSensitiveData', () => {
             expect(redactSensitiveData("x ''anne@example.test'' y")).toBe("x ''[REDACTED]'' y");
         });
 
+        it('HOS-2728: redacts an apostrophe-only local part whole', () => {
+            expect(redactSensitiveData("payer=''@example.test'")).toBe("payer=[REDACTED]'");
+            expect(redactSensitiveData("payer='@example.test")).toBe('payer=[REDACTED]');
+            expect(redactSensitiveData("x '''@example.test y")).toBe('x [REDACTED] y');
+        });
+
         it('stays linear on apostrophe runs with no @', () => {
             // Arrange
             const input = `${"'a".repeat(30000)} ${"''''a".repeat(10000)} done`;
