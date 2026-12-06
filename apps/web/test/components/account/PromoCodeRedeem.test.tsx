@@ -122,19 +122,24 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island',
                 />
             </>
         );
-        const header = screen.getByTestId('my-subscription-next-charge');
-        expect(header).toHaveTextContent('$ 100');
-        expect(header).not.toHaveTextContent('$ 100,00');
+        // Re-read on every use: a refresh that flips the line order remounts the lines.
+        const header = {
+            get current() {
+                return screen.getByTestId('my-subscription-next-charge');
+            }
+        };
+        expect(header.current).toHaveTextContent('$ 100');
+        expect(header.current).not.toHaveTextContent('$ 100,00');
         fireEvent.change(screen.getByRole('textbox'), { target: { value: 'ONE' } });
         fireEvent.click(screen.getByRole('button', { name: /canjear/i }));
         expect(await screen.findByTestId('promo-redeem-notice')).toHaveTextContent('$ 70,00');
         const hint = 'El descuento se aplicó; el monto se actualiza al recargar la página.';
         if (outcome === 'success') {
-            await waitFor(() => expect(header).toHaveTextContent('$ 70,00'));
-            expect(header).not.toHaveTextContent(hint);
+            await waitFor(() => expect(header.current).toHaveTextContent('$ 70,00'));
+            expect(header.current).not.toHaveTextContent(hint);
         } else {
-            await waitFor(() => expect(header).toHaveTextContent(hint));
-            expect(header).toHaveTextContent('$ 100');
+            await waitFor(() => expect(header.current).toHaveTextContent(hint));
+            expect(header.current).toHaveTextContent('$ 100');
         }
     });
     it('announces hydration with data-hydrated only after mount (HOS-2401)', () => {

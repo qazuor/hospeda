@@ -108,8 +108,7 @@ const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
             <PlanSummary name={summary.title} emphasis={summary.emphasis}>
                 <span slot="scope" data-testid="my-subscription-vertical">{t(summary.verticalLabelKey)}</span>
                 {!(activeSuccessor && successorSummary) && <StatusPill slot="status" tone={toneFor({ domain: 'subscription', status: row.status })}>{t(statusKey(row))}</StatusPill>}
-                {!(activeSuccessor && successorSummary) && summary.priceLine && <span slot="price" data-testid="my-subscription-price">{summary.priceLine}</span>}
-                {!(activeSuccessor && successorSummary) && (summary.nextChargeLine || PROMO_REDEEM_OFFERED[row.status][row.paymentMethod]) && <SubscriptionNextCharge client:load slot="renewal" initialRow={row} locale={locale} />}
+                {!(activeSuccessor && successorSummary) && (summary.priceLine || summary.nextChargeLine || PROMO_REDEEM_OFFERED[row.status][row.paymentMethod]) && <SubscriptionNextCharge client:load slot="money" initialRow={row} locale={locale} />}
                 {activeSuccessor && successorSummary
                     ? <p class={styles.line} data-testid="my-subscription-replaced">{t('account.subscription.mine.replacedBy', undefined, { plan: successorSummary.title })}</p>
                     : <>

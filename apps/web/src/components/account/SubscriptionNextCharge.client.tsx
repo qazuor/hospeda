@@ -1,6 +1,7 @@
 import type { OwnSubscriptionsResponseSchema } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
+import { PlanSummaryMoney } from '@/components/account/ui';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { resolveMySubscriptionSummary } from '@/lib/billing/my-subscription-summary';
 import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
@@ -8,7 +9,10 @@ import { createT, type SupportedLocale } from '@/lib/i18n';
 
 type Row = z.infer<typeof OwnSubscriptionsResponseSchema>['subscriptions'][number];
 
-/** Renders the server quote, refreshing it in place after a successful redemption. */
+/**
+ * Renders the card's money lines (price and next charge, ordered by the discount emphasis)
+ * from one row, refreshing all of it in place after a successful redemption.
+ */
 export function SubscriptionNextCharge({
     initialRow,
     locale
@@ -46,32 +50,42 @@ export function SubscriptionNextCharge({
     }, [id]);
 
     const t = createT(locale);
-    const { nextChargeLine, nextChargeParts } = resolveMySubscriptionSummary({
+    const { nextChargeLine, nextChargeParts, priceLine, emphasis } = resolveMySubscriptionSummary({
         row,
         locale,
         t
     });
-    if (!nextChargeLine && !needsReload) return null;
+    if (!nextChargeLine && !priceLine && !needsReload) return null;
     return (
-        <span
-            data-testid="my-subscription-next-charge"
-            aria-live="polite"
-        >
-            {nextChargeParts ? (
-                <>
-                    {nextChargeParts.before}
-                    <strong>{nextChargeParts.amount}</strong>
-                    {nextChargeParts.after}
-                </>
-            ) : (
-                nextChargeLine
-            )}
-            {needsReload && (
-                <>
-                    {nextChargeLine && ' '}
-                    <span>{t('account.subscription.mine.nextChargeReloadHint')}</span>
-                </>
-            )}
-        </span>
+        <PlanSummaryMoney
+            emphasis={emphasis}
+            price={
+                priceLine ? <span data-testid="my-subscription-price">{priceLine}</span> : undefined
+            }
+            renewal={
+                nextChargeLine || needsReload ? (
+                    <span
+                        data-testid="my-subscription-next-charge"
+                        aria-live="polite"
+                    >
+                        {nextChargeParts ? (
+                            <>
+                                {nextChargeParts.before}
+                                <strong>{nextChargeParts.amount}</strong>
+                                {nextChargeParts.after}
+                            </>
+                        ) : (
+                            nextChargeLine
+                        )}
+                        {needsReload && (
+                            <>
+                                {nextChargeLine && ' '}
+                                <span>{t('account.subscription.mine.nextChargeReloadHint')}</span>
+                            </>
+                        )}
+                    </span>
+                ) : undefined
+            }
+        />
     );
 }

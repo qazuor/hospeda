@@ -42,6 +42,12 @@ export interface PlanSummaryProps {
      * @default 'price'
      */
     readonly emphasis?: PlanSummaryEmphasis;
+    /**
+     * The money lines as one ready-made block (see {@link PlanSummaryMoney}), for a card whose
+     * lines refresh on the client. When given it replaces `price`, `renewal` and `emphasis`,
+     * so the order and the emphasis always come from the same data as the lines.
+     */
+    readonly money?: ReactNode;
     /** Details, notices and the actions of this state. */
     readonly children?: ReactNode;
     /** Heading level of the plan name. @default 3 */
@@ -64,6 +70,45 @@ function renewalLine({ renewal, lead }: { readonly renewal?: ReactNode; readonly
     return <p className={lead ? styles.price : styles.line}>{renewal}</p>;
 }
 
+/** Props of {@link PlanSummaryMoney}. */
+export interface PlanSummaryMoneyProps {
+    /** The price line. */
+    readonly price?: ReactNode;
+    /** The renewal / next charge line. */
+    readonly renewal?: ReactNode;
+    /** Which of the two lines leads. @default 'price' */
+    readonly emphasis?: PlanSummaryEmphasis;
+}
+
+/**
+ * The price and renewal lines of a {@link PlanSummary}, ordered by `emphasis`. A client island
+ * renders it from its own refreshed data and passes it as `money`, so the order and the
+ * emphasis can never go stale against the quote.
+ *
+ * @param props - See {@link PlanSummaryMoneyProps}.
+ * @returns The two lines inside a layout-neutral wrapper.
+ */
+export function PlanSummaryMoney({ price, renewal, emphasis = 'price' }: PlanSummaryMoneyProps) {
+    return (
+        <div
+            className={styles.money}
+            data-emphasis={emphasis}
+        >
+            {emphasis === 'renewal' ? (
+                <>
+                    {renewalLine({ renewal, lead: true })}
+                    {priceLine({ price, lead: false })}
+                </>
+            ) : (
+                <>
+                    {priceLine({ price, lead: true })}
+                    {renewalLine({ renewal, lead: false })}
+                </>
+            )}
+        </div>
+    );
+}
+
 /**
  * The kit plan summary.
  *
@@ -77,13 +122,16 @@ export function PlanSummary({
     price,
     renewal,
     emphasis = 'price',
+    money,
     children,
     headingLevel = 3,
     className,
     helpId
 }: PlanSummaryProps) {
     const Heading = headingLevel === 2 ? 'h2' : 'h3';
-    const lines = [scope, price, renewal].filter((line) => line !== undefined && line !== null);
+    const lines = [scope, money ?? price, money === undefined ? renewal : undefined].filter(
+        (line) => line !== undefined && line !== null
+    );
     return (
         <article
             {...helpAttr({ helpId })}
@@ -96,19 +144,23 @@ export function PlanSummary({
             {lines.length > 0 ? (
                 <div
                     className={styles.lines}
-                    data-emphasis={emphasis}
+                    data-emphasis={money === undefined ? emphasis : undefined}
                 >
                     {scope === undefined ? null : <p className={styles.scope}>{scope}</p>}
-                    {emphasis === 'renewal' ? (
-                        <>
-                            {renewalLine({ renewal, lead: true })}
-                            {priceLine({ price, lead: false })}
-                        </>
+                    {money === undefined ? (
+                        emphasis === 'renewal' ? (
+                            <>
+                                {renewalLine({ renewal, lead: true })}
+                                {priceLine({ price, lead: false })}
+                            </>
+                        ) : (
+                            <>
+                                {priceLine({ price, lead: true })}
+                                {renewalLine({ renewal, lead: false })}
+                            </>
+                        )
                     ) : (
-                        <>
-                            {priceLine({ price, lead: true })}
-                            {renewalLine({ renewal, lead: false })}
-                        </>
+                        money
                     )}
                 </div>
             ) : null}
