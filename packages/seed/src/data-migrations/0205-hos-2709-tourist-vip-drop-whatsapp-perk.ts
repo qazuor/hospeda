@@ -15,8 +15,8 @@
  * shrinks (no reader consults those rows any more, so the leftover rows are inert) and
  * the re-anchor helper deliberately refuses to drop keys on the tourist vertical, where
  * most of the keys ARE the product. They reach the clean version on their next plan
- * migration. The migration reports how many live subscriptions remain on older
- * versions.
+ * migration. The migration reads no subscription row on purpose: nothing it does
+ * depends on who is subscribed.
  *
  * Modelled on 0188 (HOS-2398). `contentOnly` is deliberate: a fresh database applies
  * 0144 first, then this migration runs for real instead of baseline-stamping a catalog
@@ -28,13 +28,10 @@ import {
     and,
     billingOptions,
     eq,
-    inArray,
-    LIVE_SUBSCRIPTION_STATUSES,
     plans,
     planVersionEntitlements,
     planVersionLimits,
-    planVersions,
-    subscriptions
+    planVersions
 } from '@repo/db';
 import { buildPublicationContext, validatePublication } from '@repo/service-core';
 import {
@@ -65,7 +62,6 @@ const RETIRED_KEYS: ReadonlySet<string> = new Set(TOURIST_VIP_RETIRED_WHATSAPP_E
  */
 export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
     let published = 0;
-    let pinnedToOlder = 0;
     for (const { vertical, slug } of PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS) {
         const [plan] = await ctx.db
             .select()
@@ -166,24 +162,13 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
         }
         published += 1;
 
-        const live = await ctx.db
-            .select({ id: subscriptions.id })
-            .from(subscriptions)
-            .innerJoin(planVersions, eq(subscriptions.planVersionId, planVersions.id))
-            .where(
-                and(
-                    eq(planVersions.planId, plan.id),
-                    inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
-                )
-            );
-        pinnedToOlder += live.length;
         logger.info(
-            `HOS-2709 published ${slug} without the WhatsApp perk; ${live.length} live subscription(s) stay pinned to their version.`
+            `HOS-2709 published ${slug} without the WhatsApp perk; subscriptions stay pinned to the version they bought.`
         );
     }
 
     return {
-        summary: `Published the Tourist VIP version without the WhatsApp perk on ${published} plan(s); ${pinnedToOlder} live subscription(s) remain on their pinned version.`,
-        counts: { published, pinnedToOlder }
+        summary: `Published the Tourist VIP version without the WhatsApp perk on ${published} plan(s); live subscriptions stay on the version they bought.`,
+        counts: { published }
     };
 }
