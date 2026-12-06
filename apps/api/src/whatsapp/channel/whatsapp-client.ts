@@ -14,6 +14,7 @@
  */
 
 import { z } from 'zod';
+import { allowListRecipientVariants } from './phone';
 
 /** Maximum send attempts (the first call plus retries) on a rate limit. */
 const MAX_ATTEMPTS = 3;
@@ -42,6 +43,12 @@ const RATE_LIMIT_CODES: ReadonlySet<number> = new Set([
 const WINDOW_CLOSED_CODES: ReadonlySet<number> = new Set([131047]);
 /** Recipient cannot receive messages / is not a WhatsApp user. */
 const INVALID_RECIPIENT_CODES: ReadonlySet<number> = new Set([131026, 131030, 131021]);
+/**
+ * Recipient not on a test number's allow list. Only a test number answers it,
+ * and for an Argentine mobile it also means "wrong form" (HOS-2798), so the
+ * send is retried with {@link allowListRecipientVariants}.
+ */
+const ALLOW_LIST_MISS_CODE = 131030;
 
 /** Typed failure kinds returned by the client. */
 export type WhatsAppClientErrorCode =
@@ -234,7 +241,7 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
         error: { code: 'invalid_request', message: error.issues[0]?.message ?? 'Invalid request' }
     });
 
-    const send = async (payload: Record<string, unknown>): Promise<WhatsAppSendResult> => {
+    const sendOnce = async (payload: Record<string, unknown>): Promise<WhatsAppSendResult> => {
         const result = await post(payload);
         if (!result.ok) return result;
         const parsed = sendResponseSchema.safeParse(result.json);
@@ -242,6 +249,28 @@ export function createWhatsAppClient(input: CreateWhatsAppClientInput): WhatsApp
             return { ok: false, error: { code: 'unknown', message: 'Unexpected response shape' } };
         }
         return { ok: true, wamid: parsed.data.messages[0]?.id ?? '' };
+    };
+
+    const isAllowListMiss = (result: WhatsAppSendResult): boolean =>
+        !result.ok && result.error.metaCode === ALLOW_LIST_MISS_CODE;
+
+    /**
+     * Sends once; on an allow-list miss for an Argentine mobile, retries with
+     * each `15` form. A variant rejected as an invalid recipient (any code: a
+     * wrong area-code split may answer 131026 rather than 131030) moves on to
+     * the next one; any other result, success or not, ends the loop. When no
+     * variant gets through, the first failure is returned unchanged.
+     */
+    const send = async (
+        payload: Record<string, unknown> & { readonly to: string }
+    ): Promise<WhatsAppSendResult> => {
+        const first = await sendOnce(payload);
+        if (!isAllowListMiss(first)) return first;
+        for (const to of allowListRecipientVariants({ recipient: payload.to })) {
+            const retry = await sendOnce({ ...payload, to });
+            if (retry.ok || retry.error.code !== 'invalid_recipient') return retry;
+        }
+        return first;
     };
 
     return {
