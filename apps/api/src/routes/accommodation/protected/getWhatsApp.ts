@@ -8,12 +8,14 @@
  * carries only the owner-derived `hasWhatsapp` flag, never the number.
  */
 
-import { ServiceErrorCode } from '@repo/schemas';
+import { AccommodationIdSchema, ServiceErrorCode } from '@repo/schemas';
 import { AccommodationService, resolveListingWhatsappForViewer } from '@repo/service-core';
+import { ServiceError } from '@repo/service-core/types';
 
+import { protectedAuthMiddleware } from '../../../middlewares/authorization';
 import { privateNoStoreMiddleware } from '../../../middlewares/private-no-store';
 import { createPerRouteRateLimitMiddleware } from '../../../middlewares/rate-limit';
-import { getActorFromContext, isGuestActor } from '../../../utils/actor';
+import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { apiLogger } from '../../../utils/logger';
 
@@ -41,48 +43,36 @@ const app = createRouter();
 
 // Per-viewer contact reveal: never cached, and bounded per client so a script
 // cannot walk accommodation ids (same order as the venue and experience reads).
-app.use('/:id/whatsapp', createPerRouteRateLimitMiddleware({ requests: 20, windowMs: 60_000 }));
 app.use('/:id/whatsapp', privateNoStoreMiddleware());
+app.use('/:id/whatsapp', protectedAuthMiddleware());
+app.use('/:id/whatsapp', createPerRouteRateLimitMiddleware({ requests: 20, windowMs: 60_000 }));
 
 app.get('/:id/whatsapp', async (c) => {
     const actor = getActorFromContext(c);
 
-    // Auth check — only authenticated users can ever reach a gated number.
-    // Anonymous visitors get the upsell rendered by the web instead.
-    if (isGuestActor(actor)) {
-        return c.json(
-            {
-                success: false,
-                error: { message: 'Authentication required', code: ServiceErrorCode.UNAUTHORIZED }
-            },
-            401
-        );
-    }
-
-    const id = c.req.param('id');
-    if (!id) {
+    const parsedId = AccommodationIdSchema.safeParse(c.req.param('id'));
+    if (!parsedId.success) {
         return c.json(
             {
                 success: false,
                 error: {
-                    message: 'Accommodation ID is required',
+                    message: 'Invalid accommodation ID',
                     code: ServiceErrorCode.VALIDATION_ERROR
                 }
             },
             400
         );
     }
+    const id = parsedId.data;
 
     const result = await accommodationService.getById(actor, id);
 
-    if (result.error) {
-        return c.json(
-            {
-                success: false,
-                error: { message: result.error.message, code: result.error.code }
-            },
-            result.error.code === ServiceErrorCode.NOT_FOUND ? 404 : 400
-        );
+    if (
+        result.error &&
+        result.error.code !== ServiceErrorCode.NOT_FOUND &&
+        result.error.code !== ServiceErrorCode.GONE
+    ) {
+        throw new ServiceError(result.error.code, result.error.message);
     }
 
     const accommodation = result.data ?? null;

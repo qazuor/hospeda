@@ -31,7 +31,7 @@ describe('resolveWhatsAppPayload (HOS-2709)', () => {
 });
 
 const BASE = '/api/v1/protected/accommodations';
-const VALID_UUID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const VALID_UUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 describe('GET /api/v1/protected/accommodations/:id/whatsapp', () => {
     let app: AppOpenAPI;
@@ -75,12 +75,14 @@ describe('GET /api/v1/protected/accommodations/:id/whatsapp', () => {
             expect(body.success).toBe(false);
         });
 
-        it('should return 401 when no auth headers are provided', async () => {
-            const res = await app.request(`${BASE}/${VALID_UUID}/whatsapp`, {
+        it('returns an uncached 401 before validating the ID without a session', async () => {
+            const res = await app.request(`${BASE}/not-a-uuid/whatsapp`, {
                 method: 'GET',
                 headers: { 'user-agent': 'vitest', accept: 'application/json' }
             });
             expect(res.status).toBe(401);
+            expect(res.headers.get('cache-control')).toBe('private, no-store');
+            expect(await res.json()).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
         });
     });
 
@@ -139,19 +141,34 @@ describe('GET /api/v1/protected/accommodations/:id/whatsapp', () => {
         }
     });
 
-    describe('Response Shape', () => {
-        it('should NOT be 400 (id must resolve — no ownership-middleware param bug)', async () => {
+    it('validates the signed-in request before calling the service', async () => {
+        const getById = stubAccommodation(null);
+        try {
+            const res = await app.request(`${BASE}/not-a-uuid/whatsapp`, { headers: USER_HEADERS });
+            expect(res.status).toBe(400);
+            expect(await res.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+            expect(getById).not.toHaveBeenCalled();
+        } finally {
+            getById.mockRestore();
+        }
+    });
+
+    it.each(['GONE', 'NOT_FOUND'] as const)('maps service %s to the same 404', async (code) => {
+        const getById = vi.spyOn(AccommodationService.prototype, 'getById').mockResolvedValue({
+            error: { code, message: 'Internal lookup detail' }
+        } as Awaited<ReturnType<AccommodationService['getById']>>);
+        try {
             const res = await app.request(`${BASE}/${VALID_UUID}/whatsapp`, {
-                method: 'GET',
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'USER',
-                    'x-mock-actor-id': 'user-1'
-                }
+                headers: USER_HEADERS
             });
-            expect(res.status).not.toBe(400);
-        });
+            expect(res.status).toBe(404);
+            expect(await res.json()).toEqual({
+                success: false,
+                error: { code: 'NOT_FOUND', message: 'Accommodation not found' }
+            });
+        } finally {
+            getById.mockRestore();
+        }
     });
 
     describe('HTTP Method Restrictions', () => {
