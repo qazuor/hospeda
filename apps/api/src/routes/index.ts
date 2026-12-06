@@ -10,6 +10,7 @@ import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
 import { mountPartnerCacheInvalidation } from '../middlewares/partner-cache-invalidation';
+import { mountPublicCacheWriteRules } from '../middlewares/public-cache-strategy';
 import { createSlidingWindowPerUserRateLimit } from '../middlewares/rate-limit';
 import { socialFeatureTagMiddleware } from '../middlewares/social-feature-tag';
 import type { AppOpenAPI } from '../types';
@@ -499,6 +500,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         apiLogger.debug('🔗 Registering protected routes...');
 
+        // Catalog write rules (HOS-2002): see PUBLIC_CACHE_STRATEGIES. Registered ahead of
+        // every router they cover (first protected route, so also every later protected and admin router).
+        mountPublicCacheWriteRules({ app });
         app.route('/api/v1/protected/auth', protectedAuthRoutes);
         app.route('/api/v1/protected/users', protectedUserRoutes);
 
