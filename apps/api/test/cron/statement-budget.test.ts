@@ -8,9 +8,15 @@ const tx = {
     }
 };
 
+/** Runs before the transaction callback: simulates waiting for a pooled connection. */
+let onAcquire: () => void = () => undefined;
+
 vi.mock('@repo/db', () => ({
     sql: { raw: (text: string) => ({ queryChunks: [text] }) },
-    withTransaction: async (cb: (t: unknown) => Promise<unknown>) => cb(tx)
+    withTransaction: async (cb: (t: unknown) => Promise<unknown>) => {
+        onAcquire();
+        return cb(tx);
+    }
 }));
 
 import {
@@ -23,6 +29,43 @@ const NOW = 1_000_000;
 describe('withStatementBudget', () => {
     beforeEach(() => {
         executed.length = 0;
+        onAcquire = () => undefined;
+    });
+
+    it('rechecks the deadline once the transaction is held: the bulk statement never runs', async () => {
+        let clock = NOW;
+        onAcquire = () => {
+            clock = NOW + 60_000; // waiting for the connection crossed the deadline
+        };
+        const run = vi.fn();
+
+        await expect(
+            withStatementBudget({
+                budgetMs: 120_000,
+                deadlineAt: new Date(NOW + 30_000),
+                now: () => clock,
+                run
+            })
+        ).rejects.toBeInstanceOf(StatementBudgetExhaustedError);
+
+        expect(run).not.toHaveBeenCalled();
+        expect(executed).toHaveLength(0);
+    });
+
+    it('caps SET LOCAL by the time left after acquiring, not before', async () => {
+        let clock = NOW;
+        onAcquire = () => {
+            clock = NOW + 25_000;
+        };
+
+        await withStatementBudget({
+            budgetMs: 120_000,
+            deadlineAt: new Date(NOW + 30_000),
+            now: () => clock,
+            run: async () => undefined
+        });
+
+        expect(executed[0]).toContain('SET LOCAL statement_timeout = 5000');
     });
 
     it('uses the full budget when the deadline is far away', async () => {

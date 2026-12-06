@@ -10,13 +10,12 @@
  * @module cron/jobs/search-index-refresh
  */
 
-import { getDb } from '@repo/db';
 import { sql } from 'drizzle-orm';
+import { withStatementBudget } from '../statement-budget.js';
 import type { CronJobDefinition } from '../types.js';
 
 /** Whole-job budget; the refresh statement may use all of it (HOS-2781). */
 const JOB_TIMEOUT_MS = 120_000;
-const REFRESH_STATEMENT_TIMEOUT_MS = JOB_TIMEOUT_MS;
 
 /**
  * Search index refresh cron job definition
@@ -52,15 +51,14 @@ export const searchIndexRefreshJob: CronJobDefinition = {
         }
 
         try {
-            const db = getDb();
             // The pool caps statements at 30s (HOS-2781); this refresh grows with the
-            // catalog and the job itself is allowed `timeoutMs`, so lift the cap for
-            // this transaction only. SET LOCAL needs a transaction to take effect.
-            await db.transaction(async (tx) => {
-                await tx.execute(
-                    sql.raw(`SET LOCAL statement_timeout = ${REFRESH_STATEMENT_TIMEOUT_MS}`)
-                );
-                await tx.execute(sql`REFRESH MATERIALIZED VIEW CONCURRENTLY search_index`);
+            // catalog, so it gets a transaction-local budget bounded by the job's own
+            // deadline (never a fixed 120s that could outlive it).
+            await withStatementBudget({
+                budgetMs: JOB_TIMEOUT_MS,
+                deadlineAt: ctx.deadlineAt,
+                signal: ctx.signal,
+                run: (tx) => tx.execute(sql`REFRESH MATERIALIZED VIEW CONCURRENTLY search_index`)
             });
 
             const durationMs = Date.now() - startedAt.getTime();

@@ -18,8 +18,21 @@ vi.mock('pg', () => ({
     })
 }));
 
+const fakeTx = {
+    execute: async (q: { queryChunks?: unknown[] }) => {
+        executed.push(JSON.stringify(q.queryChunks ?? q));
+    }
+};
+
 vi.mock('@repo/db', () => ({
     initializeDb: vi.fn(),
+    sql: Object.assign((strings: TemplateStringsArray) => ({ queryChunks: [strings.join('')] }), {
+        raw: (text: string) => ({ queryChunks: [text] })
+    }),
+    withTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
+        txCalled.count += 1;
+        return fn(fakeTx);
+    },
     getDb: () => ({
         transaction: async (fn: (tx: unknown) => Promise<void>) => {
             txCalled.count += 1;
@@ -76,5 +89,28 @@ describe('API Postgres pool session timeouts', () => {
         expect(txCalled.count).toBe(1);
         expect(executed[0]).toContain('SET LOCAL statement_timeout = 120000');
         expect(executed[1]).toContain('REFRESH MATERIALIZED VIEW CONCURRENTLY');
+    });
+
+    it('caps the refresh by the runner deadline and never starts it past it', async () => {
+        const logger = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
+
+        await searchIndexRefreshJob.handler({
+            logger,
+            startedAt: new Date(),
+            dryRun: false,
+            deadlineAt: new Date(Date.now() + 15_000)
+        } as never);
+        expect(executed[0]).toMatch(/SET LOCAL statement_timeout = (1[0-5]\d{3}|[1-9]\d{3})\b/);
+        expect(executed[0]).not.toContain('120000');
+
+        executed.length = 0;
+        const late = await searchIndexRefreshJob.handler({
+            logger,
+            startedAt: new Date(),
+            dryRun: false,
+            deadlineAt: new Date(Date.now() - 1)
+        } as never);
+        expect(late.success).toBe(false);
+        expect(executed).toHaveLength(0);
     });
 });

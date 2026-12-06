@@ -33,8 +33,9 @@ export class StatementBudgetExhaustedError extends Error {
  * Runs `run` in a transaction whose statements may take up to the budget.
  *
  * The budget is `min(budgetMs, time left before deadlineAt)`: a statement can never
- * outlive the runner's deadline, and once the deadline has passed (or the run was
- * aborted) no new transaction is started at all.
+ * outlive the runner's deadline. The deadline is checked before the transaction is
+ * requested AND again once it is held, right before the statement, because waiting
+ * for a pooled connection can cross it; past the deadline (or once aborted) nothing runs.
  *
  * @param params.budgetMs - Upper bound for the statement timeout, in ms.
  * @param params.deadlineAt - Runner deadline (`ctx.deadlineAt`), when supplied.
@@ -58,10 +59,19 @@ export async function withStatementBudget<T>({
     readonly now?: () => number;
     readonly run: (tx: StatementBudgetTx) => Promise<T>;
 }): Promise<T> {
-    const remaining = deadlineAt ? deadlineAt.getTime() - now() : Number.POSITIVE_INFINITY;
-    if (signal?.aborted || remaining <= 0) throw new StatementBudgetExhaustedError();
-    const ms = Math.max(1, Math.trunc(Math.min(budgetMs, remaining)));
+    /** Budget left at this very moment, or `null` when no statement may start. */
+    const budgetNow = (): number | null => {
+        const remaining = deadlineAt ? deadlineAt.getTime() - now() : Number.POSITIVE_INFINITY;
+        if (signal?.aborted || remaining <= 0) return null;
+        return Math.max(1, Math.trunc(Math.min(budgetMs, remaining)));
+    };
+
+    if (budgetNow() === null) throw new StatementBudgetExhaustedError();
     return withTransaction(async (tx) => {
+        // Acquiring the transaction can wait on the pool: the deadline may have passed
+        // meanwhile, so decide again, with the time left NOW, right before the statement.
+        const ms = budgetNow();
+        if (ms === null) throw new StatementBudgetExhaustedError();
         await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${ms}`));
         return run(tx);
     });
