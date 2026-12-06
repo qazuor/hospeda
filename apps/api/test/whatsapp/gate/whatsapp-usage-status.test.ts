@@ -109,11 +109,36 @@ describe('getWhatsAppUsageStatus', () => {
         const status = await getWhatsAppUsageStatus({ userId: 'u1', now: NOW, deps, sourceDeps });
 
         // Assert
-        expect(status.usage).toMatchObject({ count: 7, limit: 400, remaining: 393 });
-        expect(status.usage.terms?.[0]?.sources.map((source) => source.vertical)).toEqual([
-            VerticalEnum.ACCOMMODATION,
-            VerticalEnum.VENUE
-        ]);
+        expect(status.usage).toEqual({
+            count: 7,
+            limit: 400,
+            remaining: 393,
+            period: { kind: 'calendar_month', endsAt: '2027-01-01T03:00:00.000Z' },
+            terms: [
+                {
+                    id: 'monthly',
+                    kind: 'monthly',
+                    limit: 400,
+                    used: 7,
+                    remaining: 393,
+                    windowEndsAt: '2027-01-01T03:00:00.000Z',
+                    sources: [
+                        {
+                            sourceKind: 'PLAN',
+                            vertical: VerticalEnum.ACCOMMODATION,
+                            name: 'Plan pv-accommodation',
+                            limit: 300
+                        },
+                        {
+                            sourceKind: 'PLAN',
+                            vertical: VerticalEnum.VENUE,
+                            name: 'Plan pv-venue',
+                            limit: 300
+                        }
+                    ]
+                }
+            ]
+        });
     });
 
     it('reports an unlimited plan as limit "unlimited"', async () => {
@@ -130,12 +155,30 @@ describe('getWhatsAppUsageStatus', () => {
         expect(status).toEqual({
             hasAccess: true,
             addonAvailable: false,
-            usage: expect.objectContaining({
+            usage: {
                 count: 41,
                 limit: 'unlimited',
                 remaining: 'unlimited',
-                period: null
-            })
+                period: null,
+                terms: [
+                    {
+                        id: 'monthly',
+                        kind: 'monthly',
+                        limit: 'unlimited',
+                        used: 41,
+                        remaining: 'unlimited',
+                        windowEndsAt: '2027-01-01T03:00:00.000Z',
+                        sources: [
+                            {
+                                sourceKind: 'PLAN',
+                                vertical: VerticalEnum.ACCOMMODATION,
+                                name: 'Plan pv-accommodation',
+                                limit: 300
+                            }
+                        ]
+                    }
+                ]
+            }
         });
     });
 
@@ -207,7 +250,7 @@ describe('getWhatsAppUsageStatus', () => {
             },
             consumption: {
                 countTrialAttributed: vi.fn(async () => 12),
-                countMonthlyAttributed: vi.fn(async () => 0)
+                countMonthlyAttributed: vi.fn(async () => 7)
             }
         };
         const names = {
@@ -224,7 +267,8 @@ describe('getWhatsAppUsageStatus', () => {
             sourceDeps: names
         });
 
-        // Assert: the 0 monthly term does not appear and is never sourced
+        // Assert: the 0 monthly term does not appear, is never sourced and,
+        // though it sees 7 unattributed rows, never adds to the count.
         expect(status.usage).toEqual({
             count: 12,
             limit: 50,
@@ -292,6 +336,22 @@ describe('getWhatsAppUsageStatus', () => {
                 limit: 100
             },
             { sourceKind: 'PERMANENT_GRANT', vertical: VerticalEnum.VENUE, name: null, limit: 20 }
+        ]);
+    });
+
+    it('shows count = limit - remaining when a term is overdrawn (the race the gate tolerates)', async () => {
+        // Arrange
+        const { deps } = makeDeps({
+            byVertical: { [VerticalEnum.ACCOMMODATION]: { access: true, limit: 300 } },
+            count: 302
+        });
+
+        // Act
+        const status = await getWhatsAppUsageStatus({ userId: 'u1', now: NOW, deps, sourceDeps });
+
+        // Assert
+        expect([status.usage.count, status.usage.limit, status.usage.remaining]).toEqual([
+            300, 300, 0
         ]);
     });
 });

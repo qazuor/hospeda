@@ -97,6 +97,34 @@ const { initApp } = await import('../../../src/app.js');
 
 const URL = '/api/v1/protected/whatsapp-assistant/link';
 
+/** End of the Argentina month of the real clock, as the API serializes it. */
+function monthEnd(): string {
+    const now = new Date();
+    const local = new Date(now.getTime() - 3 * 60 * 60_000);
+    return new Date(
+        Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 1, 3, 0, 0)
+    ).toISOString();
+}
+
+/** The exact usage payload of a single monthly term with no named sources. */
+function monthlyUsage(input: { count: number; limit: number; remaining: number }) {
+    return {
+        ...input,
+        period: { kind: 'calendar_month', endsAt: monthEnd() },
+        terms: [
+            {
+                id: 'monthly',
+                kind: 'monthly',
+                limit: input.limit,
+                used: input.count,
+                remaining: input.remaining,
+                windowEndsAt: monthEnd(),
+                sources: []
+            }
+        ]
+    };
+}
+
 describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
     const app = initApp();
 
@@ -161,7 +189,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             linkedAt: LINKED_AT.toISOString(),
             hasAccess: true,
             addonAvailable: false,
-            usage: expect.objectContaining({ count: 12, limit: 300, remaining: 288 })
+            usage: monthlyUsage({ count: 12, limit: 300, remaining: 288 })
         });
         expect(JSON.stringify(body)).not.toContain('3442123456');
     });
@@ -178,7 +206,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             linkedAt: null,
             hasAccess: true,
             addonAvailable: false,
-            usage: expect.objectContaining({ count: 12, limit: 300, remaining: 288 })
+            usage: monthlyUsage({ count: 12, limit: 300, remaining: 288 })
         });
     });
 
@@ -198,7 +226,9 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
 
             // Assert
             expect(res.status).toBe(200);
-            expect((await res.json()).data.usage).toMatchObject({ count: 7, limit: 400 });
+            expect((await res.json()).data.usage).toEqual(
+                monthlyUsage({ count: 7, limit: 400, remaining: 393 })
+            );
         });
 
         it('counts interaction rows only, never the per-step feature', async () => {
@@ -260,7 +290,23 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             const res = await app.request(URL, { headers: userHeaders() });
 
             // Assert
-            expect((await res.json()).data.usage).toMatchObject({ count: 41, limit: 'unlimited' });
+            expect((await res.json()).data.usage).toEqual({
+                count: 41,
+                limit: 'unlimited',
+                remaining: 'unlimited',
+                period: null,
+                terms: [
+                    {
+                        id: 'monthly',
+                        kind: 'monthly',
+                        limit: 'unlimited',
+                        used: 41,
+                        remaining: 'unlimited',
+                        windowEndsAt: monthEnd(),
+                        sources: []
+                    }
+                ]
+            });
         });
 
         it('reads no quota while the flag is off', async () => {

@@ -12,7 +12,11 @@
 
 import type { WhatsAppUsage } from '@repo/schemas';
 import { createDefaultWhatsAppQuotaDeps } from './whatsapp-assistant-gate';
-import { resolveWhatsAppQuota, type WhatsAppQuotaDeps } from './whatsapp-quota-resolver';
+import {
+    resolveWhatsAppQuota,
+    type WhatsAppQuota,
+    type WhatsAppQuotaDeps
+} from './whatsapp-quota-resolver';
 import {
     buildWhatsAppUsageBreakdown,
     createDefaultWhatsAppUsageSourceDeps,
@@ -27,6 +31,24 @@ export interface WhatsAppUsageStatus {
     readonly addonAvailable: boolean;
     /** Interactions used against the limit; `0` of `0` without access. */
     readonly usage: WhatsAppUsage;
+}
+
+/**
+ * The count the panel shows: what the VISIBLE terms consumed, the way the gate
+ * reads it (`limit - remaining` per term, so an overdrawn term clamps at its
+ * limit). A 0-limit term is hidden and never counts, even though the monthly
+ * one sees every unattributed `ai_usage` row; an unlimited term counts all it
+ * used.
+ *
+ * @param input - The resolved quota.
+ * @returns The displayed count; `count = limit - remaining` whenever limited.
+ */
+export function visibleWhatsAppUsageCount(input: { readonly quota: WhatsAppQuota }): number {
+    return input.quota.terms.reduce((sum, term) => {
+        if (term.limit === 'unlimited') return sum + term.used;
+        if (term.limit <= 0) return sum;
+        return sum + Math.min(term.used, term.limit);
+    }, 0);
 }
 
 /** Input of {@link getWhatsAppUsageStatus}. */
@@ -70,7 +92,7 @@ export async function getWhatsAppUsageStatus(
         hasAccess: quota.hasAccess,
         addonAvailable: !quota.hasAccess,
         usage: {
-            count: quota.count,
+            count: visibleWhatsAppUsageCount({ quota }),
             limit: quota.limit,
             remaining: breakdown.remaining,
             period: breakdown.period,
