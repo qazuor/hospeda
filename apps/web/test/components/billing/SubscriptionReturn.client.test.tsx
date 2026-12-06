@@ -532,6 +532,35 @@ describe('HOS-2767 review: one owner, a wall-clock deadline, paused while hidden
         expect(readMock).not.toHaveBeenCalled();
         expect(screen.getByTestId('subscription-return').dataset.view).toBe('stillProcessing');
     });
+
+    it('AC-3 review: a page opened in a background tab starts its deadline on mount', async () => {
+        // Arrange: the page mounts hidden (opened in a background tab)
+        let visibility: DocumentVisibilityState = 'hidden';
+        vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+        readMock.mockResolvedValue({ ok: true, data: { status: 'PENDING_AUTHORIZATION' } });
+        render(
+            <SubscriptionReturn
+                {...baseProps}
+                initialStatus="PENDING_AUTHORIZATION"
+            />
+        );
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(RETURN_POLL_TIMEOUT_MS - 1000);
+        });
+        expect(readMock).not.toHaveBeenCalled();
+
+        // Act: first shown just before the deadline, then the deadline passes
+        visibility = 'visible';
+        act(() => {
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(2000);
+        });
+
+        // Assert: no fresh two-minute window; the actions came back with the warning
+        expect(screen.getByTestId('subscription-return').dataset.view).toBe('stillProcessing');
+    });
 });
 
 describe('SubscriptionReturn retry', () => {

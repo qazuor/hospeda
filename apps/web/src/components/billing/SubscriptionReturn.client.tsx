@@ -127,18 +127,26 @@ export function SubscriptionReturn({
         return () => document.removeEventListener('visibilitychange', onVisibility);
     }, []);
 
+    // The deadline starts when the page mounts, visible or not, and holds even while a read
+    // hangs: past it the actions come back. Visibility gates only the reads below.
     useEffect(() => {
-        if (view !== 'processing' || !tabVisible) return;
+        if (view !== 'processing') return;
         pollStartedAtRef.current ??= nowMs();
-        const deadline = pollStartedAtRef.current + RETURN_POLL_TIMEOUT_MS;
-        const remaining = deadline - nowMs();
+        const remaining = pollStartedAtRef.current + RETURN_POLL_TIMEOUT_MS - nowMs();
         if (remaining <= 0) {
             setTimedOut(true);
             return;
         }
-        let stopped = false;
-        // The deadline holds even while a read hangs: past it the actions come back.
         const deadlineTimer = window.setTimeout(() => setTimedOut(true), remaining);
+        return () => window.clearTimeout(deadlineTimer);
+    }, [view]);
+
+    useEffect(() => {
+        if (view !== 'processing' || !tabVisible || pollStartedAtRef.current === null) return;
+        const deadline = pollStartedAtRef.current + RETURN_POLL_TIMEOUT_MS;
+        const remaining = deadline - nowMs();
+        if (remaining <= 0) return;
+        let stopped = false;
         const timer = window.setTimeout(
             async () => {
                 try {
@@ -157,7 +165,6 @@ export function SubscriptionReturn({
         return () => {
             stopped = true;
             window.clearTimeout(timer);
-            window.clearTimeout(deadlineTimer);
         };
     }, [attempt, view, tabVisible, subscriptionId]);
 
