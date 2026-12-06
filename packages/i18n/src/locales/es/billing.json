@@ -482,6 +482,9 @@
         "max_whatsapp_interactions_per_month": {
             "title": "Alcanzaste el límite de interacciones de WhatsApp de este mes calendario"
         },
+        "max_whatsapp_interactions_per_trial": {
+            "title": "Alcanzaste el límite de interacciones de WhatsApp de tu prueba"
+        },
         "max_free_visible_promotions": {
             "title": "Límite de promociones visibles alcanzado"
         }
@@ -837,7 +840,8 @@
             "max_active_private_galleries": "Galerías privadas activas",
             "max_ai_faq_draft_per_month": "Borradores de respuesta con IA por mes",
             "max_free_visible_promotions": "Promociones visibles en el plan gratis",
-            "max_whatsapp_interactions_per_month": "Interacciones por WhatsApp por mes"
+            "max_whatsapp_interactions_per_month": "Interacciones por WhatsApp por mes",
+            "max_whatsapp_interactions_per_trial": "Interacciones por WhatsApp en la prueba"
         },
         "lineMark": "Para locales del rubro {{rubro}}"
     },
@@ -868,7 +872,8 @@
         "max_active_private_galleries": "Cuántas galerías privadas podés tener vivas al mismo tiempo. Cada galería caduca sola al cumplirse su plazo y se borra, así que los lugares se liberan a medida que vencen.",
         "max_ai_faq_draft_per_month": "Cuántos borradores de respuesta podés generar con IA por mes para las preguntas de tus fichas. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
         "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP.",
-        "max_whatsapp_interactions_per_month": "Cuántas interacciones podés tener por mes con el asistente de WhatsApp. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso."
+        "max_whatsapp_interactions_per_month": "Cuántas interacciones podés tener por mes con el asistente de WhatsApp. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
+        "max_whatsapp_interactions_per_trial": "Cuántas interacciones podés tener con el asistente de WhatsApp durante toda tu prueba gratis de esa vertical. No se renueva al empezar el mes: dura lo que dura la prueba, incluso si se extiende."
     },
     "addon": {
         "extra-accommodations-5": {
