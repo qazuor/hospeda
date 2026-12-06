@@ -49,7 +49,13 @@ describe('EntityInteractionService.capture', () => {
         vi.clearAllMocks();
         insertInteraction.mockResolvedValue({ id: 'row' });
         findVenue.mockResolvedValue(publishedVenue);
-        findEvent.mockResolvedValue({ id: EVENT_ID, ticketUrl: 'https://tickets.example/e' });
+        findEvent.mockResolvedValue({
+            id: EVENT_ID,
+            ticketUrl: 'https://tickets.example/e',
+            isActive: true,
+            recurrence: 'weekly',
+            startTime: '20:00'
+        });
         service = new EntityInteractionService({
             logger: logger as never,
             model: { insertInteraction } as unknown as EntityInteractionModel,
@@ -79,6 +85,27 @@ describe('EntityInteractionService.capture', () => {
         ['a relative ticket URL', { id: EVENT_ID, ticketUrl: '/entradas' }]
     ])('drops a ticket tap on an event with %s: the page renders no button (HOS-2187)', async (_n, event) => {
         findEvent.mockResolvedValue(event);
+
+        const result = await service.capture({
+            ...input,
+            kind: EntityInteractionKindEnum.TICKET_CLICK,
+            eventId: EVENT_ID
+        });
+
+        expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+        expect(insertInteraction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['inactive', { isActive: false, recurrence: 'weekly' }],
+        ['expired', { isActive: true, recurrence: 'once', date: '2020-01-01' }]
+    ])('drops a ticket tap on an %s event even when its URL is safe', async (_name, event) => {
+        findEvent.mockResolvedValue({
+            id: EVENT_ID,
+            startTime: '20:00',
+            ticketUrl: 'https://tickets.example/e',
+            ...event
+        });
 
         const result = await service.capture({
             ...input,
@@ -331,6 +358,14 @@ describe('EntityInteractionService.capture', () => {
             [
                 EntityInteractionKindEnum.MAP_CLICK,
                 { location: { street: 'Calle 1', coordinates: { lat: 'x', long: 'y' } } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: '   ', coordinates: { lat: '-32.48', long: '-58.23' } } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: 'Calle 1', coordinates: { lat: ' ', long: '-58.23' } } }
             ]
         ])('drops a venue %s tap when the venue does not publish that channel', async (kind, patch) => {
             findVenue.mockResolvedValue({ ...publishedVenue, ...patch });

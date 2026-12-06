@@ -30,6 +30,7 @@ import {
     type EntityInteractionKind,
     EntityInteractionKindEnum,
     EntityTypeEnum,
+    isVenueEventLive,
     PublicationStatusEnum,
     resolveSafeExternalUrl,
     type TrackableInteractionEntityType,
@@ -235,12 +236,11 @@ export class EntityInteractionService {
                 if (!event) {
                     return { recorded: false, reason: 'EVENT_NOT_OF_LISTING' };
                 }
-                // The page renders the ticket button only for an event with a safe
-                // ticket URL (VenueEvents.astro), so a tap on any other is fabricated.
+                // Public detail only includes live events; the page also requires a safe URL.
                 if (
                     kind === EntityInteractionKindEnum.TICKET_CLICK &&
-                    resolveSafeExternalUrl((event as { ticketUrl?: string | null }).ticketUrl) ===
-                        undefined
+                    (!isVenueEventLive({ event, now: new Date() }) ||
+                        resolveSafeExternalUrl(event.ticketUrl) === undefined)
                 ) {
                     return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
                 }

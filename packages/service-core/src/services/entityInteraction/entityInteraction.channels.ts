@@ -34,10 +34,12 @@ const flattenLocation = (location: unknown): VenueMapLinkLocation | null => {
         street?: unknown;
         coordinates?: { lat?: unknown; long?: unknown } | null;
     };
+    // Match the public detail transform: only trimmed strings reach its map rule.
+    const read = (field: unknown): string => (typeof field === 'string' ? field.trim() : '');
     return {
-        street: typeof value.street === 'string' ? value.street : null,
-        lat: value.coordinates?.lat as string | number | null | undefined,
-        long: value.coordinates?.long as string | number | null | undefined
+        street: read(value.street),
+        lat: read(value.coordinates?.lat),
+        long: read(value.coordinates?.long)
     };
 };
 
