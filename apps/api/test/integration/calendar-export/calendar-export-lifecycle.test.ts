@@ -28,7 +28,8 @@ import {
 const entitlement = vi.hoisted(() => ({ value: 1 as number | undefined }));
 vi.mock('../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
-        effectiveSet: async () => ({ entitlements: { get: () => entitlement.value } })
+        // The feed reads the fresh (uncached) set; stub it, not the cached one.
+        freshEffectiveSet: async () => ({ entitlements: { get: () => entitlement.value } })
     })
 }));
 
