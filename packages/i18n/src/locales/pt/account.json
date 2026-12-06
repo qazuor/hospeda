@@ -883,6 +883,7 @@
                 "courtesyForfeit": "Você tem meses de presente até {{date}}. Se pausar, perderá o tempo restante e ele não voltará.",
                 "courtesyConfirmation": "Ao confirmar a pausa, seus meses de presente terminam hoje e você perde o tempo restante.",
                 "listing": "Seu anúncio sai do site público hoje e volta sozinho quando você retomar, se o plano tiver espaço. Em pausa, ele não é arquivado nem excluído, e você não recebe avisos de retenção. Na volta, esses prazos recomeçam do zero.",
+                "tourist": "A pausa suspende o suporte VIP, o acesso a promoções VIP e o contato direto por WhatsApp onde estiver disponível. Esses benefícios voltam quando você retomar a assinatura.",
                 "addonsVertical": "Os complementos recorrentes desta vertical pausam pelos mesmos meses e voltam com o plano:",
                 "addonPauses": "{{name}} pausa porque não resta outra vertical compatível ativa.",
                 "addonContinues": "{{name}} continua ativo porque resta outra vertical compatível.",
@@ -1045,13 +1046,15 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Próxima cobrança: {{date}}, no valor de {{amount}}.",
             "nextChargeDiscounted": "Próximo pagamento: {{amount}} em {{date}}, com o seu desconto.",
+            "nextChargeReloadHint": "O desconto foi aplicado. Recarregue a página para ver o valor atualizado.",
             "listPrice": "Preço normal: {{amount}} {{cycle}}",
             "help": {
                 "title": "Precisa de ajuda?",
                 "body": "Se algo nesta página não ficou claro, escreva para nós no WhatsApp e ajudamos você.",
                 "whatsapp": "Escrever pelo WhatsApp"
             },
-            "emptyDescription": "Escolha um plano para publicar e gerenciar seus anúncios."
+            "emptyDescription": "Escolha um plano para publicar e gerenciar seus anúncios.",
+            "granted": "Bonificado pela Hospeda"
         },
         "cancel": {
             "open": "Cancelar assinatura",
@@ -1094,6 +1097,8 @@
             "subscriptionTitle": "Você tem um código promocional?",
             "trialSectionTitle": "Você tem um período de teste ativo?",
             "label": "Código promocional",
+            "empty": "Digite um código promocional para resgatá-lo.",
+            "invalid": "Confira se o código está completo e se corresponde ao que você recebeu.",
             "submit": "Resgatar código",
             "pending": "Resgatando…",
             "error": "Não foi possível resgatar o código. Tente novamente.",

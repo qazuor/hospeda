@@ -101,7 +101,17 @@ describe('mi-cuenta/suscripcion touch-ups — HOS-2694', () => {
     it('HOS-2698 leads a discounted card with the next charge, a regular one with the price', () => {
         const subscriptions = read('src/components/account/MySubscriptions.astro');
         expect(subscriptions).toContain('emphasis={summary.emphasis}');
-        expect(subscriptions).toContain('<strong>{summary.nextChargeParts.amount}</strong>');
+        // HOS-2697: the card's renewal/price lines are the SubscriptionNextCharge island. Prove it
+        // is mounted in the card (a plain-text swap must fail) and that it emphasizes only the
+        // amount of the localized sentence.
+        expect(subscriptions).toContain(
+            '<SubscriptionNextCharge client:load slot="money" initialRow={row} locale={locale} />'
+        );
+        const island = read('src/components/account/SubscriptionNextCharge.client.tsx');
+        expect(island).toContain('<strong>{nextChargeParts.amount}</strong>');
+        expect(String(mine('es').nextChargeDiscounted)).toBe(
+            'Próximo pago: {{amount}} el {{date}}, con tu descuento.'
+        );
     });
 
     it('wraps the promo form in the kit Disclosure, whose summary keeps the island visible', () => {
