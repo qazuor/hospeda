@@ -59,7 +59,10 @@ const SPANISH_PROSE_FEATURES: readonly AiFeature[] = [
     'text_improve',
     'chat',
     'support',
-    'post_generate'
+    'post_generate',
+    // HOS-2185 T-037: owners read these replies on WhatsApp.
+    'whatsapp_assistant',
+    'whatsapp_assistant_step'
 ];
 
 /**

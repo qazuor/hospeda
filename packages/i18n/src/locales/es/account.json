@@ -693,6 +693,56 @@
         "noAccess": {
             "body": "El asistente de IA no está incluido en tu plan actual. Viene incluido, sin costo extra, en todos los planes pagos.",
             "cta": "Ver planes"
+        },
+        "whatsapp": {
+            "title": "Asistente por WhatsApp",
+            "description": "Consultá y gestioná tus avisos desde WhatsApp, con el mismo asistente de Hospeda.",
+            "loading": "Cargando el estado de tu WhatsApp...",
+            "status": {
+                "linked": "Vinculado al número {{phone}}",
+                "linkedSince": "Vinculado desde el {{date}}",
+                "notLinked": "Todavía no vinculaste ningún número de WhatsApp."
+            },
+            "link": {
+                "action": "Vincular WhatsApp",
+                "instructions": "Mandá este código por WhatsApp desde el número que querés vincular. Solo sirve una vez.",
+                "codeLabel": "Tu código de vinculación",
+                "openWhatsApp": "Abrir WhatsApp con el código",
+                "countdown": "Vence en {{minutes}}:{{seconds}}",
+                "expired": "El código venció. Generá uno nuevo.",
+                "newCode": "Generar otro código",
+                "waiting": "Esperando tu mensaje...",
+                "success": "¡Listo! Tu WhatsApp quedó vinculado.",
+                "relinkNote": "Si cambiás de número, desvinculá el actual y vinculá el nuevo con un código nuevo."
+            },
+            "unlink": {
+                "action": "Desvincular",
+                "confirmTitle": "¿Desvincular tu WhatsApp?",
+                "confirmBody": "El asistente deja de responderte desde ese número de inmediato. Podés volver a vincularlo cuando quieras.",
+                "confirm": "Sí, desvincular",
+                "cancel": "Cancelar",
+                "success": "Desvinculamos tu WhatsApp."
+            },
+            "usage": {
+                "title": "Uso de este mes",
+                "count": "{{count}} de {{limit}} interacciones este mes",
+                "unlimited": "Interacciones ilimitadas",
+                "nearLimit": "Ya usaste el 80% de tus interacciones de este mes.",
+                "limitReached": "Llegaste al límite de interacciones de este mes."
+            },
+            "notInPlan": {
+                "title": "Tu plan no incluye el asistente por WhatsApp",
+                "body": "Podés sumarlo como complemento a tu plan.",
+                "bodyNoAddon": "Pasate a un plan que lo incluya para usarlo.",
+                "cta": "Ver el complemento"
+            },
+            "errors": {
+                "loadFailed": "No pudimos cargar el estado de tu WhatsApp. Probá de nuevo.",
+                "linkFailed": "No pudimos generar el código. Probá de nuevo.",
+                "unlinkFailed": "No pudimos desvincular tu WhatsApp. Probá de nuevo.",
+                "retry": "Reintentar"
+            },
+            "unavailable": "El asistente por WhatsApp todavía no está disponible."
         }
     },
     "subscription": {
