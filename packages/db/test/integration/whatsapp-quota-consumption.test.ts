@@ -207,6 +207,21 @@ describe('HOS-2783 — counts per term', () => {
         expect(otherVertical).toBe(0);
     });
 
+    it('leaves the interaction being attributed out of the monthly recount', async () => {
+        const userId = await seedUser();
+        const current = await seedInteraction({ userId, at: new Date('2026-12-05T12:00:00Z') });
+        await seedInteraction({ userId, at: new Date('2026-12-06T12:00:00Z') });
+
+        const monthly = await model.countMonthlyAttributed({
+            userId,
+            from: MONTH_FROM,
+            to: MONTH_TO,
+            excludeAiUsageId: current.aiUsageId
+        });
+
+        expect(monthly).toBe(1);
+    });
+
     it('counts a trial row at exactly `from` and not at exactly `to`', async () => {
         const userId = await seedUser();
         const atFrom = await seedInteraction({ userId, at: TRIAL_FROM });

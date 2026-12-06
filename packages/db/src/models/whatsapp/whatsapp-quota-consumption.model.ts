@@ -8,7 +8,7 @@
  * the ledger's own `monthly` rows, so nobody should assemble it by hand.
  */
 
-import { and, count, eq, gte, inArray, lt, notExists, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, lt, ne, notExists, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { getDb } from '../../client.ts';
 import { aiUsage } from '../../schemas/ai/ai_usage.dbschema.ts';
@@ -44,6 +44,12 @@ export interface CountMonthlyAttributedInput {
     readonly from: Date;
     /** Exclusive upper bound on `ai_usage.created_at`. */
     readonly to: Date;
+    /**
+     * An `ai_usage` row left out of the count: the interaction being attributed
+     * right now, already recorded but not yet attributed, which must not count
+     * against the term it is about to choose.
+     */
+    readonly excludeAiUsageId?: string;
     readonly tx?: DrizzleClient;
 }
 
@@ -146,6 +152,7 @@ export class WhatsappQuotaConsumptionModel extends BaseModelImpl<SelectWhatsappQ
                         inArray(aiUsage.status, [...COUNTED_STATUSES]),
                         gte(aiUsage.createdAt, input.from),
                         lt(aiUsage.createdAt, input.to),
+                        input.excludeAiUsageId ? ne(aiUsage.id, input.excludeAiUsageId) : undefined,
                         notExists(
                             db
                                 .select({ one: sql`1` })
