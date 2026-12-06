@@ -188,4 +188,9 @@ describe('resolveWhatsAppQuota', () => {
 
         expect(effectiveSet).toHaveBeenCalledTimes(3);
     });
+
+    // NG-2 / R-4 (HOS-2783): a USER-scope add-on is folded into every vertical
+    // with a title, so today the monthly term counts it once per vertical. The
+    // fix and its test belong to HOS-2890; this spec does not change it.
+    it.todo('HOS-2890: counts a USER-scope add-on once per person, not once per vertical');
 });
