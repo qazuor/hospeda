@@ -39,6 +39,7 @@ import {
     XIcon,
     YoutubeIcon
 } from '@repo/icons';
+import { formatArgentinePhone } from '@repo/utils';
 import type {
     ListingContactChannel,
     ListingContactMenuLink,
@@ -184,7 +185,7 @@ export function buildAccommodationContactBlock(input: {
         channels.push({
             kind: 'phone',
             href: `tel:${landline}`,
-            label: landline,
+            label: formatArgentinePhone({ phone: landline }),
             srHint: `, ${t('accommodations.detail.contact.landlineAriaLabel', 'Llamar al teléfono fijo del alojamiento')}`
         });
     }

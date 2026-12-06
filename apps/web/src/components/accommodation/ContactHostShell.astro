@@ -18,6 +18,7 @@
  * (HOS-19), same rule as the accommodation `ListingContactBlock`.
  */
 import { EmailIcon, GlobeIcon, PhoneIcon } from '@repo/icons';
+import { formatArgentinePhone } from '@repo/utils';
 import type { AccommodationContactInfo } from '@/data/types';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -59,7 +60,7 @@ const hasChannels = Boolean(
                 {contactInfo?.landlinePhone && (
                     <a href={`tel:${contactInfo.landlinePhone}`} class="contact-host-shell__link">
                         <PhoneIcon size={16} aria-hidden="true" />
-                        <span>{contactInfo.landlinePhone}</span>
+                        <span>{formatArgentinePhone({ phone: contactInfo.landlinePhone })}</span>
                     </a>
                 )}
                 {contactInfo?.email && (

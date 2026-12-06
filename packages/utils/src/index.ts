@@ -15,6 +15,7 @@ export * from './markdown-helpers';
 export * from './match-search-items';
 export * from './newsletter-links';
 export * from './object';
+export * from './phone';
 export * from './sentry';
 export * from './short-id';
 export * from './string';
