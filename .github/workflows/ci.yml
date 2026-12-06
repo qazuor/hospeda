@@ -45,6 +45,11 @@ on:
         required: false
         default: 'staging'
         type: string
+      coverage:
+        description: 'Run the coverage paths and the Coverage Threshold job (measures the per-package baseline outside a PR to main)'
+        required: false
+        default: false
+        type: boolean
 
 # Cancel in-progress runs for the same PR when a new push arrives.
 # Pushes to main never cancel (we want every commit on main to build).
@@ -942,7 +947,7 @@ jobs:
         # May 2026 went red with nobody able to act on it beforehand.
         # PRs targeting `staging` still take the cheap no-coverage path,
         # so the day-to-day PR stays as fast as it is today.
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         env:
           VITEST_SHARD: ${{ matrix.shard }}/5
         # --passWithNoTests is NOT injected from CI here — every package's
@@ -965,7 +970,7 @@ jobs:
             --coverage.thresholds.branches=0 \
             --coverage.thresholds.statements=0
       - name: Run tests without coverage (shard ${{ matrix.shard }}/5)
-        if: "!((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))"
+        if: "!((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))"
         env:
           VITEST_SHARD: ${{ matrix.shard }}/5
         # Cheaper run for PRs targeting staging and pushes to staging. No
@@ -979,7 +984,7 @@ jobs:
             --shard=${{ matrix.shard }}/5 \
             --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         uses: actions/upload-artifact@v7
         with:
           name: coverage-shard-${{ matrix.shard }}
@@ -1114,7 +1119,7 @@ jobs:
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})
-        if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
         run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
@@ -1124,7 +1129,7 @@ jobs:
       # artifact is named `coverage-shard-*` on purpose: coverage-check merges
       # every such artifact per package, summing hit counts with the unit shards.
       - name: Run integration tests with coverage (SPEC-080 service-core, shard ${{ matrix.shard }})
-        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
         run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
@@ -1139,12 +1144,12 @@ jobs:
       # `include-hidden-files: false` and silently skips it, which failed the
       # step with "no files found" on #3991.
       - name: Stage service-core integration coverage under its package path
-        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
         run: |
           mkdir -p coverage-integration-artifact/packages/service-core/coverage
           cp packages/service-core/coverage/coverage-final.json coverage-integration-artifact/packages/service-core/coverage/coverage-final.json
       - name: Upload service-core integration coverage
-        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
         uses: actions/upload-artifact@v7
         with:
           # One artifact per shard: merge-coverage sums hit counts across every
@@ -1227,7 +1232,7 @@ jobs:
     # promotion from May to August 2026 without blocking anything, which
     # is the worst of both worlds. Running it on the promotion PR makes
     # the gate actionable while leaving the staging PR path untouched.
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
     steps:
       - uses: actions/checkout@v7
       - name: Setup Node.js
