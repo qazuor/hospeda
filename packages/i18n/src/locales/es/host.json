@@ -806,6 +806,7 @@
                     "DURATION_TOO_LONG": "El video dura más de {{seconds}} segundos.",
                     "RESOLUTION_TOO_LARGE": "La resolución del video es demasiado grande (máximo 1920×1080).",
                     "MULTIPLE_VIDEO_TRACKS": "El video tiene más de una pista de video.",
+                    "FRAGMENTED_MP4": "El video está en formato fragmentado, que no admitimos. Exportalo de nuevo como MP4 estándar.",
                     "PROVIDER_VERIFICATION_FAILED": "No pudimos verificar el video subido. Probá con otro archivo.",
                     "PROVIDER_UPLOAD_FAILED": "No pudimos subir el video. Probá de nuevo.",
                     "generic": "No pudimos subir el video. Probá de nuevo en un momento."

@@ -107,6 +107,11 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
                         'host.properties.editor.hostedVideo.errors.MULTIPLE_VIDEO_TRACKS',
                         'El video tiene más de una pista de video.'
                     );
+                case 'FRAGMENTED_MP4':
+                    return t(
+                        'host.properties.editor.hostedVideo.errors.FRAGMENTED_MP4',
+                        'El video está en un formato fragmentado que no admitimos. Exportalo de nuevo como MP4 estándar.'
+                    );
                 case 'PROVIDER_VERIFICATION_FAILED':
                     return t(
                         'host.properties.editor.hostedVideo.errors.PROVIDER_VERIFICATION_FAILED',

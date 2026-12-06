@@ -143,4 +143,21 @@ describe('HostedVideoSection (HOS-2033)', () => {
         );
         expect(await screen.findByText('Elegir video')).toBeTruthy();
     });
+
+    it('explains a fragmented MP4 refusal', async () => {
+        api.upload.mockResolvedValue({ ok: false, status: 422, reason: 'FRAGMENTED_MP4' });
+        render(
+            <HostedVideoSection
+                locale="es"
+                accommodationId="a1"
+            />
+        );
+        await waitFor(() => expect(api.get).toHaveBeenCalled());
+
+        fireEvent.change(screen.getByTestId('hosted-video-input'), {
+            target: { files: [file('video/mp4')] }
+        });
+
+        expect(await screen.findByText(/formato fragmentado/)).toBeTruthy();
+    });
 });
