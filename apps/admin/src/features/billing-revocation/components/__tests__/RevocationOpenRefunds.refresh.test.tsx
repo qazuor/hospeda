@@ -152,7 +152,18 @@ describe('HOS-2788 RevocationOpenRefunds refresh after settling', () => {
         // Assert: once the refreshed list no longer holds the refund, the success stays
         releaseRefresh(listOf([]));
         await waitFor(() => expect(screen.getAllByRole('status')).toHaveLength(1));
-        expect(screen.getByTestId('subscription-revocation-settled-refund')).toBeInTheDocument();
+        // Contract (the E2E relies on it): the success stays inside the `settlement` section of the
+        // row of that refund, even though the refreshed list no longer holds the refund.
+        const row = screen
+            .getAllByTestId('subscription-revocation-open-refund')
+            .find((candidate) => candidate.getAttribute('data-refund-id') === failedItem.refundId);
+        expect(row).toBeDefined();
+        const settlement = within(row as HTMLElement).getByTestId(
+            'subscription-revocation-settlement'
+        );
+        expect(within(settlement).getByRole('status')).toHaveTextContent(
+            'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+        );
         expect(screen.queryByTestId('subscription-revocation-failed-refund')).toBeNull();
         expect(screen.queryByTestId('subscription-revocation-open-refunds-empty')).toBeNull();
     });

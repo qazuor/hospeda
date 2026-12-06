@@ -95,6 +95,32 @@ function OpenRefundRow({
     );
 }
 
+/**
+ * The success text of a settled refund. When the row no longer holds the settlement form it sits
+ * inside a `subscription-revocation-settlement` section, the container the form lived in.
+ */
+function SettledNotice({
+    message,
+    asSettlement
+}: {
+    readonly message: string;
+    readonly asSettlement: boolean;
+}) {
+    const status = (
+        <p
+            role="status"
+            data-testid="subscription-revocation-settled-refund"
+        >
+            {message}
+        </p>
+    );
+    return asSettlement ? (
+        <section data-testid="subscription-revocation-settlement">{status}</section>
+    ) : (
+        status
+    );
+}
+
 /** Props for {@link RevocationOpenRefunds}. RO-RO. */
 export interface RevocationOpenRefundsProps {
     /** Subscription whose open refund requests are shown. */
@@ -131,7 +157,18 @@ export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsP
     );
 
     const items = query.data?.items ?? [];
+    // One row per refund, in list order, then the settled ones the refreshed list no longer holds:
+    // a single keyed list keeps a row mounted while its refund leaves the server's list.
     const liveIds = new Set(items.map((item) => item.refundId));
+    const rows: readonly {
+        readonly refundId: string;
+        readonly item: SubscriptionOpenRefund | undefined;
+    }[] = [
+        ...items.map((item) => ({ refundId: item.refundId, item })),
+        ...[...settled.keys()]
+            .filter((refundId) => !liveIds.has(refundId))
+            .map((refundId) => ({ refundId, item: undefined }))
+    ];
 
     if (!allowed)
         return (
@@ -161,26 +198,28 @@ export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsP
                 </p>
             ) : (
                 <ul className="space-y-3">
-                    {items.map((item) => {
-                        const settledMessage = settled.get(item.refundId);
-                        // While the refresh runs, the row just settled still holds its old state:
+                    {rows.map(({ refundId, item }) => {
+                        const settledMessage = settled.get(refundId);
+                        // While the refresh runs, a row just settled still holds its old state:
                         // show only its success so the rejection notice never sits beside it.
-                        const showRow = settledMessage === undefined || !query.isFetching;
+                        const showRow =
+                            item !== undefined &&
+                            (settledMessage === undefined || !query.isFetching);
                         return (
                             <li
                                 data-testid="subscription-revocation-open-refund"
-                                data-refund-id={item.refundId}
-                                key={item.refundId}
+                                data-refund-id={refundId}
+                                key={refundId}
                             >
                                 {settledMessage === undefined ? null : (
-                                    <p
-                                        role="status"
-                                        data-testid="subscription-revocation-settled-refund"
-                                    >
-                                        {settledMessage}
-                                    </p>
+                                    <SettledNotice
+                                        message={settledMessage}
+                                        // The success keeps living in a settlement section of its own
+                                        // row until reload, unless the live row still renders one.
+                                        asSettlement={!showRow}
+                                    />
                                 )}
-                                {showRow ? (
+                                {item && showRow ? (
                                     <OpenRefundRow
                                         item={item}
                                         locale={locale}
@@ -191,22 +230,6 @@ export function RevocationOpenRefunds({ subscriptionId }: RevocationOpenRefundsP
                             </li>
                         );
                     })}
-                    {[...settled].map(([refundId, message]) =>
-                        liveIds.has(refundId) ? null : (
-                            <li
-                                data-testid="subscription-revocation-open-refund"
-                                data-refund-id={refundId}
-                                key={refundId}
-                            >
-                                <p
-                                    role="status"
-                                    data-testid="subscription-revocation-settled-refund"
-                                >
-                                    {message}
-                                </p>
-                            </li>
-                        )
-                    )}
                 </ul>
             )}
         </section>
