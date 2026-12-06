@@ -19,7 +19,8 @@ import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro
 import EventCardHorizontal from '@/components/shared/cards/EventCardHorizontal.astro';
 import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
-import { shouldNoindexThinDestination } from '@/lib/seo/thin-destination';
+import { resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
+import type { DestinationCountReads } from '@/lib/seo/destination-noindex';
 import { LocationMap } from '@/components/maps/LocationMap.client';
 import DestinationDetailHeader from '@/components/destination/DestinationDetailHeader.astro';
 import DestinationGallery from '@/components/destination/DestinationGallery.astro';
@@ -296,23 +297,6 @@ const parentDestinationId =
  * Some routes return a bare array. We probe the well-known wrapper keys
  * before giving up — keeps the page resilient to future schema renames.
  */
-/**
- * Whether a settled list result represents a FAILED load, as opposed to a
- * successful one that happened to be empty.
- *
- * The distinction `extractItems` and `extractTotal` deliberately erase — they
- * exist to hand the template something renderable — and the one the cache
- * decision needs, because an empty list the page turns into "no hay
- * alojamientos disponibles" is a claim, and a claim built from a 500 is false.
- *
- * @param settled - A settled entry from the page's `Promise.allSettled`.
- * @returns `true` when the read rejected or answered `ok: false`.
- */
-function settledLoadFailed(settled: PromiseSettledResult<unknown>): boolean {
-	if (settled.status === 'rejected') return true;
-	return (settled.value as { ok?: boolean } | undefined)?.ok !== true;
-}
-
 function extractItems(settled: PromiseSettledResult<unknown>): Record<string, unknown>[] {
 	if (settled.status === 'rejected') return [];
 	const val = settled.value as { ok?: boolean; data?: unknown };
@@ -352,7 +336,9 @@ function extractTotal(settled: PromiseSettledResult<unknown>): number {
 	return 0;
 }
 
-let countsUnavailable = false;
+// HOS-1386: the settled reads that feed the counts; `null` until they settle and
+// again if the fetch block throws (the zeros are then fallbacks, not measurements).
+let countReads: DestinationCountReads | null = null;
 try {
 	const [
 		accResult,
@@ -379,6 +365,7 @@ try {
 			? destinationsApi.getDescendants({ id: destId, destinationType: 'CITY' })
 			: Promise.resolve({ ok: false } as const)
 	]);
+	countReads = { accResult, eventsResult, statsResult };
 	if (citiesResult.status === 'fulfilled' && citiesResult.value.ok) {
 		provinceCities = citiesResult.value.data.descendants ?? [];
 	}
@@ -421,7 +408,6 @@ try {
 		(isProvince && settledLoadFailed(citiesResult))
 	) {
 		markResponseDegraded({ locals: Astro.locals });
-		countsUnavailable = true;
 	}
 
 	if (statsResult.status === 'fulfilled' && statsResult.value.ok) {
@@ -465,7 +451,7 @@ try {
 	}
 } catch (err) {
 	console.error('[destinos/detail] Error fetching previews:', err);
-	countsUnavailable = true;
+	countReads = null;
 }
 
 // --- Bookmark count (public, visitor-independent) ---------------------------
@@ -571,14 +557,14 @@ const safeDescriptionHtml = renderContent({
 // shared isThinDestination predicate — single source of the rule, no divergence.
 // HOS-1386: when a read feeding the counts failed (or the fetch block threw), the
 // zeros are fallbacks, not measurements, so the page stays indexable (same rule as
-// `autores/[slug]`'s `contentCountsUnavailable`).
-const isThinContent = shouldNoindexThinDestination({
+// `autores/[slug]`'s `contentCountsUnavailable`). The cities fetch is not a count read.
+const isThinContent = resolveDestinationNoindex({
+	reads: countReads,
 	counts: {
 		accommodationsCount: stats.accommodationsCount,
 		attractionsCount: stats.attractionsCount,
 		eventsCount: stats.eventsCount
-	},
-	countsUnavailable
+	}
 });
 ---
 

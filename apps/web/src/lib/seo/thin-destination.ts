@@ -42,6 +42,7 @@ export function isThinDestination(counts: DestinationCounts): boolean {
 
 /**
  * Outage-aware wrapper of {@link isThinDestination} for the detail page (HOS-1386).
+ * Takes an object and returns a primitive on purpose (RO-RO on input only).
  *
  * When a read that feeds the counts failed, the page's fallback reports `0`,
  * which is indistinguishable from a destination that really has nothing. An
