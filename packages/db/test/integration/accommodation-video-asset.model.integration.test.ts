@@ -1,0 +1,166 @@
+/**
+ * Integration test: AccommodationVideoAssetModel (HOS-2033).
+ *
+ * The one-video-per-listing rule must hold in the DATABASE, not in a fake: the live-slot
+ * partial unique index plus `ON CONFLICT DO NOTHING` is what makes two concurrent uploads
+ * unable to both obtain the slot. Needs a real Postgres, so CI runs it; it is not run locally.
+ *
+ * Coverage:
+ *   1. Two concurrent reservations on the same accommodation: exactly one gets the row.
+ *   2. A deleted video frees the slot, and a deleted row is never resurrected by a decision.
+ *   3. A moderation decision on a deleted asset is a no-op (delete wins the race).
+ *   4. `findPublicCandidate` returns only a READY and APPROVED live asset.
+ */
+import { PublicationStatusEnum } from '@repo/schemas';
+import { eq } from 'drizzle-orm';
+import { afterAll, describe, expect, it } from 'vitest';
+import { accommodationVideoAssetModel } from '../../src/models/accommodation/accommodationVideoAsset.model.ts';
+import { accommodationVideoAssets } from '../../src/schemas/accommodation/accommodation_video_asset.dbschema.ts';
+import { accommodations, destinations, users } from '../../src/schemas/index.ts';
+import type { DrizzleClient } from '../../src/types.ts';
+import { closeTestPool, getTestDb, testData, withTestTransaction } from './helpers.ts';
+
+afterAll(async () => {
+    await closeTestPool();
+});
+
+/** Inserts an owner, a destination and an accommodation, and returns their ids. */
+async function seedAccommodation(tx: DrizzleClient) {
+    const [owner] = await tx
+        .insert(users)
+        .values(testData.user({ role: 'HOST' }))
+        .returning();
+    if (!owner) throw new Error('Failed to insert owner');
+    const [destination] = await tx
+        .insert(destinations)
+        .values(testData.destination({ ownerId: owner.id }))
+        .returning();
+    if (!destination) throw new Error('Failed to insert destination');
+    const [accommodation] = await tx
+        .insert(accommodations)
+        .values({
+            publicationStatus: PublicationStatusEnum.PUBLISHED,
+            inactiveSince: new Date(),
+            deadlinesVersion: 1,
+            ownerId: owner.id,
+            destinationId: destination.id,
+            slug: `hos2033-video-${crypto.randomUUID().slice(0, 8)}`,
+            name: 'HOS-2033 video asset test',
+            summary: 'Regression test for the AccommodationVideoAssetModel.',
+            type: 'HOUSE',
+            description: 'Accommodation inserted for the HOS-2033 video asset model test.'
+        })
+        .returning();
+    if (!accommodation) throw new Error('Failed to insert accommodation');
+    return { owner, destination, accommodation };
+}
+
+describe('AccommodationVideoAssetModel (HOS-2033)', () => {
+    it('lets exactly one of two CONCURRENT reservations take the live slot', async () => {
+        // Committed fixtures: the two reservations need two real connections, which a
+        // single rolled-back transaction cannot give.
+        const db = getTestDb();
+        const { owner, destination, accommodation } = await seedAccommodation(db);
+        try {
+            const reserve = (token: string) =>
+                db.transaction(async (tx) =>
+                    accommodationVideoAssetModel.reserveSlot({
+                        accommodationId: accommodation.id,
+                        providerPublicId: `hospeda/test/${accommodation.id}/video/${token}`,
+                        tx: tx as unknown as DrizzleClient
+                    })
+                );
+
+            const [a, b] = await Promise.all([reserve('a'), reserve('b')]);
+
+            expect([a, b].filter((row) => row !== null)).toHaveLength(1);
+            const live = await db
+                .select()
+                .from(accommodationVideoAssets)
+                .where(eq(accommodationVideoAssets.accommodationId, accommodation.id));
+            expect(live).toHaveLength(1);
+        } finally {
+            await db
+                .delete(accommodationVideoAssets)
+                .where(eq(accommodationVideoAssets.accommodationId, accommodation.id));
+            await db.delete(accommodations).where(eq(accommodations.id, accommodation.id));
+            await db.delete(destinations).where(eq(destinations.id, destination.id));
+            await db.delete(users).where(eq(users.id, owner.id));
+        }
+    });
+
+    it('exposes only a READY and APPROVED live asset, frees the slot on delete and never resurrects it', async () => {
+        await withTestTransaction(async (tx) => {
+            const { owner, accommodation } = await seedAccommodation(tx);
+            const reserved = await accommodationVideoAssetModel.reserveSlot({
+                accommodationId: accommodation.id,
+                providerPublicId: `hospeda/test/${accommodation.id}/video/one`,
+                tx
+            });
+            expect(reserved).not.toBeNull();
+            if (!reserved) return;
+            const candidate = () =>
+                accommodationVideoAssetModel.findPublicCandidate({
+                    accommodationId: accommodation.id,
+                    tx
+                });
+
+            // RESERVED and PENDING: not public.
+            expect(await candidate()).toBeNull();
+            await accommodationVideoAssetModel.markReady({
+                id: reserved.id,
+                bytes: 10,
+                durationMs: 30_000,
+                width: 1280,
+                height: 720,
+                tx
+            });
+            // READY but still PENDING review: not public.
+            expect(await candidate()).toBeNull();
+
+            await accommodationVideoAssetModel.recordModeration({
+                id: reserved.id,
+                accommodationId: accommodation.id,
+                decision: 'REJECTED',
+                reviewerId: owner.id,
+                rejectionReason: 'no',
+                tx
+            });
+            expect(await candidate()).toBeNull();
+
+            await accommodationVideoAssetModel.recordModeration({
+                id: reserved.id,
+                accommodationId: accommodation.id,
+                decision: 'APPROVED',
+                reviewerId: owner.id,
+                rejectionReason: null,
+                tx
+            });
+            expect((await candidate())?.id).toBe(reserved.id);
+
+            // The owner deletes: hidden at once, slot free, and a later decision is a no-op.
+            await accommodationVideoAssetModel.softDeleteAndQueueCleanup({
+                id: reserved.id,
+                accommodationId: accommodation.id,
+                tx
+            });
+            expect(await candidate()).toBeNull();
+            expect(
+                await accommodationVideoAssetModel.recordModeration({
+                    id: reserved.id,
+                    accommodationId: accommodation.id,
+                    decision: 'APPROVED',
+                    reviewerId: owner.id,
+                    rejectionReason: null,
+                    tx
+                })
+            ).toBeNull();
+            const next = await accommodationVideoAssetModel.reserveSlot({
+                accommodationId: accommodation.id,
+                providerPublicId: `hospeda/test/${accommodation.id}/video/two`,
+                tx
+            });
+            expect(next).not.toBeNull();
+        });
+    });
+});

@@ -50,8 +50,9 @@ export const accommodationVideoAssetModel = {
         readonly durationMs: number;
         readonly width: number;
         readonly height: number;
+        readonly tx?: DrizzleClient;
     }): Promise<SelectAccommodationVideoAsset | null> {
-        const rows = await getDb()
+        const rows = await (input.tx ?? getDb())
             .update(accommodationVideoAssets)
             .set({
                 processingState: 'READY',
@@ -133,8 +134,9 @@ export const accommodationVideoAssetModel = {
     /** Finds a live asset by id and accommodation, hiding nothing: used by moderation. */
     async findPublicCandidate(input: {
         readonly accommodationId: string;
+        readonly tx?: DrizzleClient;
     }): Promise<SelectAccommodationVideoAsset | null> {
-        const rows = await getDb()
+        const rows = await (input.tx ?? getDb())
             .select()
             .from(accommodationVideoAssets)
             .where(
@@ -179,9 +181,10 @@ export const accommodationVideoAssetModel = {
         readonly decision: VideoModerationDecision;
         readonly reviewerId: string;
         readonly rejectionReason: string | null;
+        readonly tx?: DrizzleClient;
     }): Promise<SelectAccommodationVideoAsset | null> {
         const now = new Date();
-        const rows = await getDb()
+        const rows = await (input.tx ?? getDb())
             .update(accommodationVideoAssets)
             .set({
                 moderationState: input.decision,
@@ -209,9 +212,10 @@ export const accommodationVideoAssetModel = {
     async softDeleteAndQueueCleanup(input: {
         readonly id: string;
         readonly accommodationId: string;
+        readonly tx?: DrizzleClient;
     }): Promise<SelectAccommodationVideoAsset | null> {
         const now = new Date();
-        const rows = await getDb()
+        const rows = await (input.tx ?? getDb())
             .update(accommodationVideoAssets)
             .set({ deletedAt: now, providerDeletionPendingAt: now, updatedAt: now })
             .where(
