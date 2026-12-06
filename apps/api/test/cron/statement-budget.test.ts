@@ -2,9 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const executed: string[] = [];
+/** Runs after each statement: simulates time passing during a round trip. */
+let afterStatement: () => void = () => undefined;
 const tx = {
     execute: async (q: { queryChunks?: unknown[] }) => {
         executed.push(JSON.stringify(q.queryChunks ?? q));
+        afterStatement();
     }
 };
 
@@ -30,6 +33,7 @@ describe('withStatementBudget', () => {
     beforeEach(() => {
         executed.length = 0;
         onAcquire = () => undefined;
+        afterStatement = () => undefined;
     });
 
     it('rechecks the deadline once the transaction is held: the bulk statement never runs', async () => {
@@ -50,6 +54,37 @@ describe('withStatementBudget', () => {
 
         expect(run).not.toHaveBeenCalled();
         expect(executed).toHaveLength(0);
+    });
+
+    it('rechecks the deadline after SET LOCAL: run never starts when it crossed it', async () => {
+        let clock = NOW;
+        afterStatement = () => {
+            clock = NOW + 60_000; // the SET LOCAL round trip crossed the deadline
+        };
+        const run = vi.fn();
+
+        await expect(
+            withStatementBudget({
+                budgetMs: 120_000,
+                deadlineAt: new Date(NOW + 30_000),
+                now: () => clock,
+                run
+            })
+        ).rejects.toBeInstanceOf(StatementBudgetExhaustedError);
+
+        expect(run).not.toHaveBeenCalled();
+    });
+
+    it('rechecks the abort signal after SET LOCAL', async () => {
+        const controller = new AbortController();
+        afterStatement = () => controller.abort();
+        const run = vi.fn();
+
+        await expect(
+            withStatementBudget({ budgetMs: 120_000, signal: controller.signal, run })
+        ).rejects.toBeInstanceOf(StatementBudgetExhaustedError);
+
+        expect(run).not.toHaveBeenCalled();
     });
 
     it('caps SET LOCAL by the time left after acquiring, not before', async () => {

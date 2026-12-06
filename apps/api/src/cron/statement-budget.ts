@@ -73,6 +73,8 @@ export async function withStatementBudget<T>({
         const ms = budgetNow();
         if (ms === null) throw new StatementBudgetExhaustedError();
         await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${ms}`));
+        // SET LOCAL is itself a round trip: decide once more, immediately before the work.
+        if (budgetNow() === null) throw new StatementBudgetExhaustedError();
         return run(tx);
     });
 }
