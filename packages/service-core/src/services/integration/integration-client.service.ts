@@ -185,6 +185,26 @@ export async function listIntegrationClients(input: {
 }
 
 /**
+ * The fan-out cursor a client starts from (on creation, re-activation, or gaining
+ * a webhook): the highest `seq` committed now, so no older event is pushed (AC-15).
+ *
+ * It is read WITHOUT the relay lock, on purpose. `seq` is assigned under that lock,
+ * in commit order, so a visible maximum implies every lower `seq` is committed: the
+ * unlocked read can only come out LOW (an event committing at this same instant is
+ * not seen yet), never high. Low means the client also gets the events emitted
+ * concurrently with its creation, which is harmless; no event after the cursor is
+ * ever lost. Likewise, if this reset races a fan-out that just advanced the
+ * cursor, the window is fanned out again and the `(client_id, event_id)` UNIQUE
+ * drops the duplicates. Taking the lock here would make an admin request wait on a
+ * relay run for nothing.
+ */
+async function startingFanOutSeq(input: {
+    readonly deps: IntegrationClientServiceDeps;
+}): Promise<number> {
+    return (input.deps.eventModel ?? integrationEventModel).readMaxSeq();
+}
+
+/**
  * Creates a client and reveals its API key and signing secret ONCE. Requires
  * `INTEGRATION_CLIENT_MANAGE`. The client's fan-out cursor starts at the current
  * highest event `seq`: a new client never gets older events by push.
@@ -220,7 +240,7 @@ export async function createIntegrationClient(input: {
                 scopes: [...body.scopes],
                 apiKeyHash: deps.vault.hashApiKey({ apiKey }),
                 signingSecretEnc: deps.vault.encryptSecret({ plaintext: signingSecret }),
-                fanOutSeq: await (deps.eventModel ?? integrationEventModel).readMaxSeq(),
+                fanOutSeq: await startingFanOutSeq({ deps }),
                 createdAt: now,
                 updatedAt: now
             }
@@ -274,9 +294,7 @@ export async function updateIntegrationClient(input: {
             ...(body.webhookUrl === undefined ? {} : { webhookUrl: body.webhookUrl }),
             ...(body.eventTypes === undefined ? {} : { eventTypes: [...body.eventTypes] }),
             ...(body.active === undefined ? {} : { active: body.active }),
-            ...(reactivated || gainsWebhook
-                ? { fanOutSeq: await (deps.eventModel ?? integrationEventModel).readMaxSeq() }
-                : {})
+            ...(reactivated || gainsWebhook ? { fanOutSeq: await startingFanOutSeq({ deps }) } : {})
         }
     });
     if (!updated) throw notFoundAfterWrite();
