@@ -216,7 +216,8 @@ function jobBlock(source: string, job: string): string {
 }
 function runs(block: string): string[] {
     // HOS-2801: the vitest JSON-reporter flags CI appends are observability, not part of what these exits assert.
-    const reportFlags = /\s+(?:--\s+)?--reporter=default --reporter=json --outputFile\.json=\S+/;
+    const reportFlags =
+        /(?:\s+--(?=\s+--reporter))?(?:\s+--reporter=\S+)+\s+--outputFile\.json=\S+/;
     return [...block.matchAll(/^\s+run:\s*(.+)$/gm)].map((match) =>
         (match[1] ?? '').replace(reportFlags, '').trim()
     );

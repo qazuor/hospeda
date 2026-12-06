@@ -61,6 +61,16 @@ describe('findDisabledTests', () => {
         expect(kinds(source)).toEqual([]);
     });
 
+    it('still sees code that follows a same-line block comment', () => {
+        expect(kinds(`/* temp */ it.${O}('a', () => {});`)).toEqual(['only']);
+        expect(kinds(`it('a', () => {}); /* x */ it.${S}('b', () => {});`)).toEqual(['skip']);
+    });
+
+    it('ignores a block comment that opens and closes around the call', () => {
+        expect(kinds(`/* it.${O}('a') */ it('b', () => {});`)).toEqual([]);
+        expect(kinds(`/* open\n it.${S}('a')\n close */ it('b', () => {});`)).toEqual([]);
+    });
+
     it('reports the line number', () => {
         const [v] = findDisabledTests({
             file: 'x.test.ts',
@@ -91,7 +101,19 @@ describe('scanRepo scope', () => {
         expect(scanRepo({ rootDir: root, allowlist: {} }).violations).toHaveLength(2);
     });
 
-    it('leaves apps/e2e Playwright specs to their own guard', () => {
+    it('scans the vitest unit tests of apps/e2e (only the Playwright tree is excluded)', () => {
+        const root = makeTree({
+            'apps/e2e/test/unit/x.test.ts': `it.${O}('x', () => {});`
+        });
+        const result = scanRepo({ rootDir: root, allowlist: {} });
+        expect(result.violations).toHaveLength(1);
+        expect(result.violations[0]).toMatchObject({
+            file: 'apps/e2e/test/unit/x.test.ts',
+            kind: 'only'
+        });
+    });
+
+    it('leaves apps/e2e/tests Playwright specs to their own guard', () => {
         const root = makeTree({
             'apps/e2e/tests/a.spec.ts': `test.${S}('a', () => {});`,
             'packages/x/test/ok.test.ts': "it('ok', () => {});"
@@ -111,33 +133,52 @@ describe('scanRepo scope', () => {
     });
 });
 
-describe('allowlist (frozen, shrink-only)', () => {
+describe('allowlist (frozen, shrink-only, by file and by count)', () => {
     const file = 'packages/ui/test/Old.test.tsx';
+    const entry = (skips: number) => ({ [file]: { skips, reason: 'HOS-2804' } });
+    const twoSkips = `describe.${S}('A', () => {});\ndescribe.${S}('B', () => {});`;
 
-    it('tolerates a hard skip in an allowlisted file', () => {
-        const root = makeTree({ [file]: `describe.${S}('Old', () => {});` });
-        const result = scanRepo({ rootDir: root, allowlist: { [file]: 'HOS-2804' } });
+    it('tolerates exactly the recorded number of hard skips', () => {
+        const root = makeTree({ [file]: twoSkips });
+        const result = scanRepo({ rootDir: root, allowlist: entry(2) });
         expect(result.violations).toEqual([]);
-        expect(result.staleAllowlist).toEqual([]);
+        expect(result.shrinkable).toEqual([]);
+    });
+
+    it('fails a NEW skip in an allowlisted file (more than recorded)', () => {
+        const root = makeTree({ [file]: `${twoSkips}\ndescribe.${S}('C', () => {});` });
+        const result = scanRepo({ rootDir: root, allowlist: entry(2) });
+        expect(result.violations).toHaveLength(1);
+        expect(result.violations[0]?.line).toBe(3);
+    });
+
+    it('asks to lower the entry when fewer skips remain', () => {
+        const root = makeTree({ [file]: `describe.${S}('A', () => {});` });
+        expect(scanRepo({ rootDir: root, allowlist: entry(2) }).shrinkable).toEqual([
+            { file, allowed: 2, actual: 1 }
+        ]);
+    });
+
+    it('asks to remove the entry when no skip remains', () => {
+        const root = makeTree({ [file]: "it('Old', () => {});" });
+        expect(scanRepo({ rootDir: root, allowlist: entry(1) }).shrinkable).toEqual([
+            { file, allowed: 1, actual: 0 }
+        ]);
     });
 
     it('never tolerates .only, even in an allowlisted file', () => {
         const root = makeTree({ [file]: `it.${O}('Old', () => {});` });
-        expect(
-            scanRepo({ rootDir: root, allowlist: { [file]: 'HOS-2804' } }).violations
-        ).toHaveLength(1);
+        expect(scanRepo({ rootDir: root, allowlist: entry(1) }).violations).toHaveLength(1);
     });
 
-    it('reports an entry whose skip is gone, so the list can only shrink', () => {
-        const root = makeTree({ [file]: "it('Old', () => {});" });
-        expect(
-            scanRepo({ rootDir: root, allowlist: { [file]: 'HOS-2804' } }).staleAllowlist
-        ).toEqual([file]);
-    });
-
-    it('holds exactly the 4 known .tsx files, each with a reason naming HOS-2804', () => {
+    it('holds exactly the 4 known .tsx files with counts 1, 1, 2, 3 and HOS-2804 reasons', () => {
         expect(Object.keys(ALLOWLIST)).toHaveLength(4);
-        for (const [path, reason] of Object.entries(ALLOWLIST)) {
+        expect(
+            Object.values(ALLOWLIST)
+                .map((e) => e.skips)
+                .sort()
+        ).toEqual([1, 1, 2, 3]);
+        for (const [path, { reason }] of Object.entries(ALLOWLIST)) {
             expect(path).toMatch(/\.test\.tsx$/);
             expect(reason).toContain('HOS-2804');
         }
@@ -153,6 +194,6 @@ describe('the real repository', () => {
 
     it('is clean: no .only, no hard skip outside the allowlist, no stale entry', () => {
         expect(result.violations).toEqual([]);
-        expect(result.staleAllowlist).toEqual([]);
+        expect(result.shrinkable).toEqual([]);
     });
 });
