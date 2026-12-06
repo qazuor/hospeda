@@ -803,7 +803,6 @@ jobs:
       # observability only and run even when a test step failed.
       - name: Summarize vitest durations (guards)
         if: always()
-        continue-on-error: true
         run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (guards job)"
       - name: Upload vitest reports (guards)
         if: always()
@@ -1000,7 +999,6 @@ jobs:
       # turbo cache hit writes no report; a fully cached shard has no rows.
       - name: Summarize vitest durations (unit shard ${{ matrix.shard }}/5)
         if: always()
-        continue-on-error: true
         run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (unit shard ${{ matrix.shard }}/5)"
       - name: Upload vitest reports (unit shard ${{ matrix.shard }})
         if: always()
@@ -1199,7 +1197,6 @@ jobs:
       # `/` of the matrix suite label, so the job index names the leg.
       - name: Summarize vitest durations (${{ matrix.suite }})
         if: always()
-        continue-on-error: true
         run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (integration ${{ matrix.suite }})"
       - name: Upload vitest reports (integration ${{ matrix.suite }})
         if: always()
