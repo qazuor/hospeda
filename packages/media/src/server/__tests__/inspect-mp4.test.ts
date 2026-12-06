@@ -113,6 +113,40 @@ describe('inspectMp4 (HOS-2033)', () => {
             });
         });
 
+        it('rejects a malformed secondary audio track, while accepting a readable one', () => {
+            expect(inspectMp4({ buffer: buildMp4({ audioMdhdSeconds: 10 }) }).ok).toBe(true);
+            expect(
+                inspectMp4({ buffer: buildMp4({ audioMdhdSeconds: 10, omitAudioMdhd: true }) })
+            ).toEqual({ ok: false, reason: 'CORRUPT' });
+        });
+
+        it.each(['tkhd', 'mdhd'])('rejects an unsupported %s version', (type) => {
+            const buffer = buildMp4();
+            buffer.writeUInt8(2, buffer.indexOf(type) + 4);
+            expect(inspectMp4({ buffer })).toEqual({ ok: false, reason: 'CORRUPT' });
+        });
+
+        it('considers dimensions in every declared sample description', () => {
+            expect(inspectMp4({ buffer: buildMp4({ secondEntryWidth: 3840 }) })).toMatchObject({
+                ok: true,
+                width: 3840
+            });
+        });
+
+        it('rejects a truncated variable-size sample table', () => {
+            const buffer = buildMp4();
+            buffer.writeUInt32BE(0, buffer.indexOf('stsz') + 8);
+            expect(inspectMp4({ buffer })).toEqual({ ok: false, reason: 'CORRUPT' });
+        });
+
+        it('requires media bytes, not just the sample count', () => {
+            const buffer = buildMp4();
+            expect(inspectMp4({ buffer: buffer.subarray(0, buffer.indexOf('mdat') - 4) })).toEqual({
+                ok: false,
+                reason: 'NO_VIDEO_STREAM'
+            });
+        });
+
         it('rejects an empty stsd', () => {
             expect(inspectMp4({ buffer: buildMp4({ emptyStsd: true }) })).toEqual({
                 ok: false,

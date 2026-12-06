@@ -5,8 +5,8 @@
  * - `GET    /{id}/videos/uploads`            status of the listing's video
  * - `DELETE /{id}/videos/uploads/{assetId}`  hide at once, remove at the provider
  *
- * Order of refusals follows the API error contract: 401, 403 (permission, plan), 400
- * (input shape), 404 (listing or asset not the caller's), then business rules (413/422/409).
+ * Permission precedes request shape, then ownership and plan eligibility.
+ * The global request size guard can reject an oversized body before routing.
  * Every response is `no-store`: the bodies carry private signed previews.
  */
 import { accommodationVideoAssetModel } from '@repo/db';
@@ -74,16 +74,9 @@ const UPLOAD_LISTING_ACCESS = {
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' }
 } as const;
 
-/** Actor may manage their own accommodation (permission, never a role). */
-const assertOwnerPermission = (ctx: Context): void => {
-    const actor = getActorFromContext(ctx);
-    if (
-        !actor.permissions.includes(PermissionEnum.ACCOMMODATION_UPDATE_OWN) &&
-        !actor.permissions.includes(PermissionEnum.ACCOMMODATION_UPDATE_ANY)
-    ) {
-        throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Forbidden');
-    }
-};
+const VIDEO_WRITE_PERMISSIONS = [
+    [PermissionEnum.ACCOMMODATION_UPDATE_OWN, PermissionEnum.ACCOMMODATION_UPDATE_ANY]
+] as const;
 
 /** POST /api/v1/protected/accommodations/{id}/videos/uploads */
 export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
@@ -95,24 +88,13 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
         'checks. The video stays private until a moderator approves it.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
+    anyOfPermissions: VIDEO_WRITE_PERMISSIONS,
     requestParams: { id: AccommodationIdSchema },
     responseSchema: AccommodationVideoUploadStatusSchema,
     successStatusCode: 200,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         ctx.header('Cache-Control', 'no-store');
         const accommodationId = params.id as string;
-        const provider = resolveVideoProvider();
-        if (!provider) {
-            return createErrorResponse(
-                { code: 'CLOUDINARY_NOT_CONFIGURED', message: 'Video upload is not configured' },
-                ctx,
-                503
-            );
-        }
-
-        // 3. Permission (403), then input shape (400), per the error contract.
-        assertOwnerPermission(ctx);
-
         // Bounded read: refuse by declared length before buffering anything.
         const contentLength = Number(ctx.req.header('content-length') ?? 0);
         if (contentLength > ACCOMMODATION_VIDEO_MAX_BYTES + MULTIPART_ENVELOPE_SLACK_BYTES) {
@@ -141,20 +123,20 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
                 400
             );
         }
-        const file = formData.get('file');
-        if (!(file instanceof File)) {
+        const [file, ...extraFiles] = formData.getAll('file');
+        if (!(file instanceof File) || extraFiles.length > 0) {
             return createErrorResponse(
                 {
                     code: 'VALIDATION_ERROR',
-                    reason: 'MISSING_FILE',
-                    message: 'Missing required "file" field'
+                    reason: extraFiles.length > 0 ? 'INVALID_MULTIPART_DATA' : 'MISSING_FILE',
+                    message: 'Expected exactly one "file" field'
                 },
                 ctx,
                 400
             );
         }
 
-        // 4. Existence and ownership (404), then the plan and state gates (403).
+        // Existence and ownership (404), then the plan gate (403).
         try {
             await enforceListingAccess({
                 ctx,
@@ -176,6 +158,15 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
             throw new ServiceError(ServiceErrorCode.ENTITLEMENT_REQUIRED, 'Entitlement required', {
                 entitlementKey: EntitlementKeyEnum.CAN_UPLOAD_ACCOMMODATION_VIDEO
             });
+        }
+
+        const provider = resolveVideoProvider();
+        if (!provider) {
+            return createErrorResponse(
+                { code: 'CLOUDINARY_NOT_CONFIGURED', message: 'Video upload is not configured' },
+                ctx,
+                503
+            );
         }
 
         const outcome = await uploadAccommodationVideo({
@@ -220,14 +211,13 @@ export const protectedGetAccommodationVideoRoute = createProtectedRoute({
         'Returns the live hosted video of the listing with its processing and review state.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
-    // Ownership + permission only (READ_OWN: no plan key, no coverage, every non-purged state):
-    // an owner can always see and remove their own video, even after losing the entitlement.
+    emailUnverifiedOperation: 'READ_OWN',
+    // Owner read: no write permission, plan key or coverage required.
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema },
     responseSchema: AccommodationVideoUploadStatusSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         ctx.header('Cache-Control', 'no-store');
-        assertOwnerPermission(ctx);
         const row = await accommodationVideoAssetModel.findLiveByAccommodation({
             accommodationId: params.id as string
         });
@@ -246,6 +236,7 @@ export const protectedDeleteAccommodationVideoRoute = createProtectedRoute({
         'retried by a background job.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
+    anyOfPermissions: VIDEO_WRITE_PERMISSIONS,
     // Ownership + permission only (READ_OWN: no plan key, no coverage, every non-purged state):
     // an owner can always see and remove their own video, even after losing the entitlement.
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
@@ -253,7 +244,6 @@ export const protectedDeleteAccommodationVideoRoute = createProtectedRoute({
     responseSchema: DeleteResultSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         ctx.header('Cache-Control', 'no-store');
-        assertOwnerPermission(ctx);
         const accommodationId = params.id as string;
         const outcome = await deleteAccommodationVideo({
             accommodationId,

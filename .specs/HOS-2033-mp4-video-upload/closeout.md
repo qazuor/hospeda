@@ -9,9 +9,12 @@ Criterion 5 asks for per-upload and per-play credit inputs, alert thresholds and
 None of that is implemented in code, by decision: it is an ops task on the media provider account.
 
 - Cloudinary stays on the Free plan for the pilot (owner decision 4).
-- Set usage alerts at 80% and 100% of the monthly credits in the Cloudinary console.
-- Pausing new uploads at the cap is an ops decision for the owner. No code switch exists for it,
-  and cutting the provider credentials would also stop photo uploads.
+- Verify that Cloudinary's built-in 90% and 100% usage notices reach the pilot operator.
+  [Custom thresholds are Enterprise-only](https://cloudinary.com/documentation/programmable_media_asset_usage_data),
+  so Ops must configure and test separate monitoring for the required 80% alert on Free.
+- Before widening the rollout, document and rehearse how Ops will pause only new hosted-video
+  POSTs at the cap. There is no application switch yet; revoking shared credentials would also
+  stop photo uploads and is not the pause procedure.
 - Move to the Plus plan when 60% of the credits are used steadily.
 - During the staging smoke, record the credit cost of one upload and of one full play, and
   check the thresholds against those numbers before any wider rollout.

@@ -131,7 +131,7 @@ export const accommodationVideoAssetModel = {
         return rows[0] ?? null;
     },
 
-    /** Finds a live asset by id and accommodation, hiding nothing: used by moderation. */
+    /** Finds a live, processed and approved asset for public projection. */
     async findPublicCandidate(input: {
         readonly accommodationId: string;
         readonly tx?: DrizzleClient;

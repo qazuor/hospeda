@@ -189,6 +189,9 @@ export function inspectMp4(input: { readonly buffer: Buffer }): Mp4InspectionRes
     }
     if (videoTracks > 1) return { ok: false, reason: 'MULTIPLE_VIDEO_TRACKS' };
     if (video === null) return { ok: false, reason: 'NO_VIDEO_STREAM' };
+    if (!top.some((box) => box.type === 'mdat' && box.end > box.start)) {
+        return { ok: false, reason: 'NO_VIDEO_STREAM' };
+    }
     return { ok: true, durationMs: maxDurationMs, ...video };
 }
 
@@ -204,8 +207,8 @@ const VISUAL_ENTRY_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Reads the sample table of a video track: the first visual sample entry's width and
- * height and the sample count. `'corrupt'` when `stsd` is missing, empty, malformed, its
+ * Reads the largest dimensions declared by the visual sample descriptions and checks
+ * the sample size table. `'corrupt'` when `stsd` is missing, empty, malformed, its
  * declared entry count disagrees with its size, or the entry type is not a recognised
  * visual one; `'no-samples'` when `stsz`/`stz2` is absent or declares zero samples.
  */
@@ -230,21 +233,32 @@ function readVideoSampleTable(input: {
     if (entryCount < 1 || entryCount * 8 > stsd.end - stsd.start - 8) return 'corrupt';
     const entries = readBoxes({ buffer, from: stsd.start + 8, to: stsd.end, budget });
     if (entries === null || entries.length !== entryCount) return 'corrupt';
-    const first = entries[0];
-    if (
-        !first ||
-        !VISUAL_ENTRY_TYPES.has(buffer.toString('latin1', first.start - 4, first.start))
-    ) {
-        return 'corrupt';
+    let width = 0;
+    let height = 0;
+    for (const entry of entries) {
+        if (!VISUAL_ENTRY_TYPES.has(entry.type) || entry.end - entry.start < 78) return 'corrupt';
+        // Visual sample entry payload: 6 reserved + 2 index + 16 predefined, then width, height.
+        const entryWidth = buffer.readUInt16BE(entry.start + 24);
+        const entryHeight = buffer.readUInt16BE(entry.start + 26);
+        if (entryWidth === 0 || entryHeight === 0) return 'corrupt';
+        width = Math.max(width, entryWidth);
+        height = Math.max(height, entryHeight);
     }
-    if (first.end - first.start < 28) return 'corrupt';
-    // Visual sample entry payload: 6 reserved + 2 index + 16 predefined, then width, height.
-    const width = buffer.readUInt16BE(first.start + 24);
-    const height = buffer.readUInt16BE(first.start + 26);
 
     const sizes = findBox(children, 'stsz') ?? findBox(children, 'stz2');
-    if (!sizes || sizes.end - sizes.start < 12) return 'no-samples';
-    if (buffer.readUInt32BE(sizes.start + 8) === 0) return 'no-samples';
+    if (!sizes) return 'no-samples';
+    if (sizes.end - sizes.start < 12 || buffer.readUInt8(sizes.start) !== 0) return 'corrupt';
+    const count = buffer.readUInt32BE(sizes.start + 8);
+    if (count === 0) return 'no-samples';
+    let tableBytes: number;
+    if (sizes.type === 'stsz') {
+        tableBytes = buffer.readUInt32BE(sizes.start + 4) === 0 ? count * 4 : 0;
+    } else {
+        const bits = buffer.readUInt8(sizes.start + 7);
+        if (bits !== 4 && bits !== 8 && bits !== 16) return 'corrupt';
+        tableBytes = Math.ceil((count * bits) / 8);
+    }
+    if (sizes.end - sizes.start !== 12 + tableBytes) return 'corrupt';
     return { width, height };
 }
 
@@ -262,6 +276,7 @@ function readHeaderTimes(input: {
     const { buffer, box } = input;
     if (box.end - box.start < 4) return null;
     const version = buffer.readUInt8(box.start);
+    if (version !== 0 && version !== 1) return null;
     let timescale: number;
     let duration: number;
     if (version === 1) {
@@ -291,6 +306,7 @@ function readTrackHeader(input: {
     const { buffer, box, movieTimescale } = input;
     if (box.end - box.start < 4) return null;
     const version = buffer.readUInt8(box.start);
+    if (version !== 0 && version !== 1) return null;
     const minimum = version === 1 ? 96 : 84;
     if (box.end - box.start < minimum) return null;
     const duration =
@@ -298,8 +314,8 @@ function readTrackHeader(input: {
             ? Number(buffer.readBigUInt64BE(box.start + 28))
             : buffer.readUInt32BE(box.start + 20);
     if (!Number.isFinite(duration)) return null;
-    const width = buffer.readUInt32BE(box.end - 8) / 65536;
-    const height = buffer.readUInt32BE(box.end - 4) / 65536;
+    const width = buffer.readUInt32BE(box.start + minimum - 8) / 65536;
+    const height = buffer.readUInt32BE(box.start + minimum - 4) / 65536;
     if (!Number.isFinite(width) || !Number.isFinite(height)) return null;
     return {
         durationMs: Math.round((duration / movieTimescale) * 1000),

@@ -57,6 +57,7 @@ export interface BuildMp4Options {
     readonly secondVideoTrack?: boolean;
     /** Adds an audio track whose `mdhd` claims this duration. */
     readonly audioMdhdSeconds?: number;
+    readonly omitAudioMdhd?: boolean;
     /** Leaves the video track without an `mdhd`. */
     readonly omitMdhd?: boolean;
     /** `stsd` with zero entries (count 0). */
@@ -65,6 +66,7 @@ export interface BuildMp4Options {
     readonly stsdDeclaredCount?: number;
     /** Sample entry type of the video track (default `avc1`). */
     readonly entryType?: string;
+    readonly secondEntryWidth?: number;
     /** Leaves out `stsz`. */
     readonly omitStsz?: boolean;
     /** `stsz` declaring zero samples. */
@@ -95,15 +97,20 @@ export function buildMp4(options: BuildMp4Options = {}): Buffer {
         entryPayload.writeUInt16BE(entryWidth, 24);
         entryPayload.writeUInt16BE(entryHeight, 26);
         const header = Buffer.alloc(8);
-        header.writeUInt32BE(options.emptyStsd ? 0 : (options.stsdDeclaredCount ?? 1), 4);
-        const stsd = box(
-            'stsd',
-            options.emptyStsd
-                ? header
-                : Buffer.concat([header, box(options.entryType ?? 'avc1', entryPayload)])
+        const entries = [box(options.entryType ?? 'avc1', entryPayload)];
+        if (options.secondEntryWidth !== undefined) {
+            const second = Buffer.from(entryPayload);
+            second.writeUInt16BE(options.secondEntryWidth, 24);
+            entries.push(box('avc1', second));
+        }
+        header.writeUInt32BE(
+            options.emptyStsd ? 0 : (options.stsdDeclaredCount ?? entries.length),
+            4
         );
+        const stsd = box('stsd', options.emptyStsd ? header : Buffer.concat([header, ...entries]));
         const stszPayload = Buffer.alloc(12);
-        stszPayload.writeUInt32BE(options.zeroSamples ? 0 : 25, 8);
+        stszPayload.writeUInt32BE(1, 4);
+        stszPayload.writeUInt32BE(options.zeroSamples ? 0 : 1, 8);
         return box(
             'stbl',
             Buffer.concat([stsd, options.omitStsz ? Buffer.alloc(0) : box('stsz', stszPayload)])
@@ -146,7 +153,12 @@ export function buildMp4(options: BuildMp4Options = {}): Buffer {
     }
     if (options.audioMdhdSeconds !== undefined) {
         tracks.push(
-            track({ handler: 'soun', mediaSeconds: options.audioMdhdSeconds, withTable: false })
+            track({
+                handler: 'soun',
+                mediaSeconds: options.audioMdhdSeconds,
+                omitMdhd: options.omitAudioMdhd,
+                withTable: false
+            })
         );
     }
     const filler = Array.from({ length: options.extraBoxes ?? 0 }, () =>
@@ -165,6 +177,6 @@ export function buildMp4(options: BuildMp4Options = {}): Buffer {
     return Buffer.concat([
         box('ftyp', ftypPayload),
         withMoov ? moov : Buffer.alloc(0),
-        box('mdat', Buffer.alloc(padBytes))
+        box('mdat', Buffer.alloc(1 + padBytes))
     ]);
 }

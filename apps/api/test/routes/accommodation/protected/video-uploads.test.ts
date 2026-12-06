@@ -14,6 +14,7 @@ const ROOT = '/api/v1/protected/accommodations';
 const UPLOAD_PATH = `${ROOT}/${ACCOMMODATION}/videos/uploads`;
 
 let actorId = OWNER;
+let permissions: PermissionEnum[] = [];
 let eligible = true;
 let editKey = true;
 let status: string = PublicationStatusEnum.PUBLISHED;
@@ -125,7 +126,7 @@ function app() {
         ctx.set('actor', {
             id: actorId,
             roles: [],
-            permissions: [PermissionEnum.ACCOMMODATION_UPDATE_OWN]
+            permissions
         } as never);
         return next();
     });
@@ -144,6 +145,7 @@ function formWith(buffer: Buffer, type = 'video/mp4') {
 beforeEach(() => {
     rows.length = 0;
     actorId = OWNER;
+    permissions = [PermissionEnum.ACCOMMODATION_UPDATE_OWN];
     eligible = true;
     editKey = true;
     status = PublicationStatusEnum.PUBLISHED;
@@ -263,6 +265,29 @@ describe('video uploads routes (HOS-2033)', () => {
             body: form
         });
         expect(res.status, await res.clone().text()).toBe(400);
+    });
+
+    it('checks write permission before validating upload and delete parameters', async () => {
+        permissions = [];
+        for (const [method, path] of [
+            ['POST', `${ROOT}/invalid/videos/uploads`],
+            ['DELETE', `${UPLOAD_PATH}/invalid`]
+        ] as const) {
+            const res = await app().request(path, { method });
+            expect(res.status).toBe(403);
+            expect((await res.json()).error.code).toBe('FORBIDDEN');
+        }
+        expect((await app().request(UPLOAD_PATH)).status).toBe(200);
+    });
+
+    it('rejects duplicate file fields before the plan gate', async () => {
+        eligible = false;
+        const form = formWith(buildMp4());
+        form.append('file', new File(['extra'], 'extra.mp4'));
+        const res = await app().request(UPLOAD_PATH, { method: 'POST', body: form });
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.reason).toBe('INVALID_MULTIPART_DATA');
+        expect(provider.size).toBe(0);
     });
 
     it('lets the owner read the status and delete after losing the edit capability on an archived listing', async () => {

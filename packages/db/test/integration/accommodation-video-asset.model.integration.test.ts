@@ -26,10 +26,7 @@ afterAll(async () => {
 
 /** Inserts an owner, a destination and an accommodation, and returns their ids. */
 async function seedAccommodation(tx: DrizzleClient) {
-    const [owner] = await tx
-        .insert(users)
-        .values(testData.user({ role: 'HOST' }))
-        .returning();
+    const [owner] = await tx.insert(users).values(testData.user()).returning();
     if (!owner) throw new Error('Failed to insert owner');
     const [destination] = await tx
         .insert(destinations)

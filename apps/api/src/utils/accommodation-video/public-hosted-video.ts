@@ -18,7 +18,7 @@ import { apiLogger } from '../logger';
 /**
  * Whether a stored row may be shown to the public: processed (READY), approved by a
  * moderator, not deleted, and carrying the verified metadata the projection needs.
- * Pure on purpose, so the rule is tested directly and no query can drift from it.
+ * Also checked before signing so the projection never trusts an unchecked row.
  */
 export function isPublicVideoRow<
     T extends {
@@ -53,7 +53,7 @@ export async function resolvePublicHostedVideo(input: {
     try {
         const provider = getMediaProvider();
         if (provider === null || !supportsVideoDelivery(provider)) return undefined;
-        const row = await accommodationVideoAssetModel.findLiveByAccommodation({
+        const row = await accommodationVideoAssetModel.findPublicCandidate({
             accommodationId: input.accommodationId
         });
         if (row === null || !isPublicVideoRow(row)) return undefined;

@@ -14,7 +14,7 @@ vi.mock('../../../src/utils/listing-access/accommodation-video-eligibility', () 
 }));
 vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/db')>()),
-    accommodationVideoAssetModel: { findLiveByAccommodation: async () => candidate }
+    accommodationVideoAssetModel: { findPublicCandidate: async () => candidate }
 }));
 
 const { resolvePublicHostedVideo } = await import(
