@@ -57,6 +57,13 @@
             "spec": ".specs/HOS-2105-ai-questions-dismiss-and-paging/spec.md:435-455"
         },
         {
+            "file": "apps/api/src/whatsapp/agent/write-preview-builders.ts",
+            "symbol": "lines",
+            "count": 2,
+            "category": "ai-context",
+            "spec": ".specs/HOS-2185-whatsapp-assistant/spec.md:312-317"
+        },
+        {
             "file": "apps/api/src/routes/experience/protected/sectionStates.ts",
             "symbol": "protectedGetExperienceSectionStatesRoute",
             "count": 1,

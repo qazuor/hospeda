@@ -7,7 +7,9 @@
  * @rendering SSR
  *
  * The per-user list is fetched by the `AiAssistantsPanel` island in the
- * browser. The `AiAssistantsTabs` nav links to the assistant history
+ * browser, and so is the WhatsApp linking section (HOS-2185; it renders nothing
+ * while the assistant's feature flag is off). The `AiAssistantsTabs` nav links
+ * to the assistant history
  * (`historial/`, HOS-2348). The only server-side input is the MCP URL, which is the same for
  * everyone (`null` while the feature is off).
  *
@@ -21,6 +23,7 @@ import { PageHeader } from '@/components/account/ui';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { AiAssistantsTabs } from '@/components/account/AiAssistantsTabs';
 import { AiAssistantsPanel } from '@/components/account/AiAssistantsPanel.client';
+import { WhatsAppAssistantSection } from '@/components/account/WhatsAppAssistantSection.client';
 import { getApiUrl } from '@/lib/env';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -57,4 +60,6 @@ const mcpUrl = await getConfiguredMcpUrl();
 	<AiAssistantsTabs locale={locale} current="assistants" />
 
 	<AiAssistantsPanel client:load locale={locale} apiUrl={getApiUrl()} mcpUrl={mcpUrl} />
+
+	<WhatsAppAssistantSection client:visible locale={locale} />
 </AccountLayout>

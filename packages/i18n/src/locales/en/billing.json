@@ -479,6 +479,9 @@
         "max_ai_faq_draft_per_month": {
             "title": "AI FAQ draft limit reached for this calendar month"
         },
+        "max_whatsapp_interactions_per_month": {
+            "title": "WhatsApp interactions limit reached for this calendar month"
+        },
         "max_free_visible_promotions": {
             "title": "Visible promotions limit reached"
         }
@@ -664,7 +667,8 @@
         "activate_trial": "Start the trial period",
         "ai_faq_draft": "AI FAQ answer drafts",
         "vip_only_promotions": "\"VIP only\" promotions",
-        "ai_assistant_access": "AI assistant (ChatGPT, Claude)"
+        "ai_assistant_access": "AI assistant (ChatGPT, Claude)",
+        "whatsapp_assistant_access": "WhatsApp assistant"
     },
     "entitlementByAudience": {
         "venue": {
@@ -832,7 +836,8 @@
             "max_collections": "Favorites collections",
             "max_active_private_galleries": "Active private galleries",
             "max_ai_faq_draft_per_month": "AI FAQ answer drafts per month",
-            "max_free_visible_promotions": "Promotions visible on the free plan"
+            "max_free_visible_promotions": "Promotions visible on the free plan",
+            "max_whatsapp_interactions_per_month": "WhatsApp interactions per month"
         },
         "lineMark": "For listings in the {{rubro}} category"
     },
@@ -862,7 +867,8 @@
         "max_experiences": "How many experiences you can have published at once. At the cap you need a higher plan to add another.",
         "max_active_private_galleries": "How many private galleries you can keep alive at the same time. Each gallery expires on its own once its term is up and is deleted, so slots free up as they lapse.",
         "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
-        "max_free_visible_promotions": "How many \"for everyone\" promotions a tourist on the free plan sees in full per page. The rest appear blurred, with an invitation to become VIP."
+        "max_free_visible_promotions": "How many \"for everyone\" promotions a tourist on the free plan sees in full per page. The rest appear blurred, with an invitation to become VIP.",
+        "max_whatsapp_interactions_per_month": "How many interactions you can have per month with the WhatsApp assistant. It follows the calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or first used it."
     },
     "addon": {
         "extra-accommodations-5": {
@@ -912,6 +918,10 @@
         "visibility-boost-experience-30d": {
             "name": "Visibility Boost — Experience (30 days)",
             "description": "Your experience appears featured in search results for 30 days."
+        },
+        "whatsapp-assistant": {
+            "name": "WhatsApp Assistant",
+            "description": "Use the Hospeda assistant from WhatsApp: ask about your listings and act on them from chat."
         }
     },
     "addonPurchase": {

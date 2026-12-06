@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAT_FEATURE_BY_ENTITY_TYPE } from '../../../src/services/ai-context';
 import {
+    AI_ENTITLEMENT_KEY_BY_FEATURE,
     AI_LIMIT_KEY_BY_FEATURE,
     OWNER_CHAT_LIMIT_BY_ENTITY_TYPE,
     TOURIST_CHAT_QUOTA_FEATURES
@@ -24,5 +25,19 @@ describe('ai-quota-catalog (HOS-2674)', () => {
                 ]
             ).toBe(AI_LIMIT_KEY_BY_FEATURE[feature as keyof typeof AI_LIMIT_KEY_BY_FEATURE]);
         }
+    });
+
+    it('maps whatsapp_assistant to its own access key and monthly limit (HOS-2185 T-044)', () => {
+        // Assert
+        expect(AI_ENTITLEMENT_KEY_BY_FEATURE.whatsapp_assistant).toBe('whatsapp_assistant_access');
+        expect(AI_LIMIT_KEY_BY_FEATURE.whatsapp_assistant).toBe(
+            'max_whatsapp_interactions_per_month'
+        );
+    });
+
+    it('does not quota-map the per-step feature (steps are metered, not limited)', () => {
+        // Assert
+        expect('whatsapp_assistant_step' in AI_ENTITLEMENT_KEY_BY_FEATURE).toBe(false);
+        expect('whatsapp_assistant_step' in AI_LIMIT_KEY_BY_FEATURE).toBe(false);
     });
 });

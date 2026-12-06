@@ -97,6 +97,18 @@ const minimalSettingsValue = {
             model: 'gpt-4o-mini',
             primaryProvider: 'openai' as const,
             fallbackChain: []
+        },
+        whatsapp_assistant: {
+            ...validFeatureConfig,
+            model: 'gpt-4o-mini',
+            primaryProvider: 'openai' as const,
+            fallbackChain: []
+        },
+        whatsapp_assistant_step: {
+            ...validFeatureConfig,
+            model: 'gpt-4o-mini',
+            primaryProvider: 'openai' as const,
+            fallbackChain: []
         }
     }
 };

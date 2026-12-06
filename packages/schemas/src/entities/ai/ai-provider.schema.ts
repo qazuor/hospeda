@@ -85,7 +85,9 @@ export const AiFeatureSchema = z.enum([
     'translate',
     'accommodation_import',
     'post_generate',
-    'faq_draft'
+    'faq_draft',
+    'whatsapp_assistant',
+    'whatsapp_assistant_step'
 ]);
 
 /** TypeScript type for a supported AI feature. */

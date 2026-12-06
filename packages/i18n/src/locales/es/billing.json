@@ -479,6 +479,9 @@
         "max_ai_faq_draft_per_month": {
             "title": "Alcanzaste el límite de borradores de respuesta con IA de este mes calendario"
         },
+        "max_whatsapp_interactions_per_month": {
+            "title": "Alcanzaste el límite de interacciones de WhatsApp de este mes calendario"
+        },
         "max_free_visible_promotions": {
             "title": "Límite de promociones visibles alcanzado"
         }
@@ -664,7 +667,8 @@
         "activate_trial": "Activar el período de prueba",
         "ai_faq_draft": "Borradores de respuesta para preguntas frecuentes con IA",
         "vip_only_promotions": "Promociones «Solo VIP»",
-        "ai_assistant_access": "Asistente de IA (ChatGPT, Claude)"
+        "ai_assistant_access": "Asistente de IA (ChatGPT, Claude)",
+        "whatsapp_assistant_access": "Asistente por WhatsApp"
     },
     "entitlementByAudience": {
         "venue": {
@@ -832,7 +836,8 @@
             "max_collections": "Colecciones de favoritos",
             "max_active_private_galleries": "Galerías privadas activas",
             "max_ai_faq_draft_per_month": "Borradores de respuesta con IA por mes",
-            "max_free_visible_promotions": "Promociones visibles en el plan gratis"
+            "max_free_visible_promotions": "Promociones visibles en el plan gratis",
+            "max_whatsapp_interactions_per_month": "Interacciones por WhatsApp por mes"
         },
         "lineMark": "Para locales del rubro {{rubro}}"
     },
@@ -862,7 +867,8 @@
         "max_experiences": "Cuántas experiencias podés tener publicadas al mismo tiempo. Al llegar al tope necesitás un plan mayor para sumar otra.",
         "max_active_private_galleries": "Cuántas galerías privadas podés tener vivas al mismo tiempo. Cada galería caduca sola al cumplirse su plazo y se borra, así que los lugares se liberan a medida que vencen.",
         "max_ai_faq_draft_per_month": "Cuántos borradores de respuesta podés generar con IA por mes para las preguntas de tus fichas. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
-        "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP."
+        "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP.",
+        "max_whatsapp_interactions_per_month": "Cuántas interacciones podés tener por mes con el asistente de WhatsApp. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso."
     },
     "addon": {
         "extra-accommodations-5": {
@@ -912,6 +918,10 @@
         "visibility-boost-experience-30d": {
             "name": "Impulso de visibilidad — Experiencia (30 días)",
             "description": "Tu experiencia aparece destacado en los resultados de búsqueda durante 30 días."
+        },
+        "whatsapp-assistant": {
+            "name": "Asistente de WhatsApp",
+            "description": "Usá el asistente de Hospeda desde WhatsApp: consultá tus publicaciones y gestionalas desde el chat."
         }
     },
     "addonPurchase": {

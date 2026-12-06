@@ -40,13 +40,14 @@ async function extrasFingerprint(): Promise<string> {
              WHERE n.nspname = 'public' ORDER BY c.relname, c.relkind`
         ),
         scratch.query(
-            `SELECT conname, contype, pg_get_constraintdef(oid)
+            `SELECT conname, contype, conrelid::regclass::text AS relation, pg_get_constraintdef(oid)
              FROM pg_constraint WHERE connamespace = 'public'::regnamespace
-             ORDER BY conname, contype`
+             ORDER BY conname, contype, conrelid::regclass::text, pg_get_constraintdef(oid)`
         ),
         scratch.query(
-            `SELECT tgname, pg_get_triggerdef(oid)
-             FROM pg_trigger WHERE NOT tgisinternal ORDER BY tgname`
+            `SELECT tgname, tgrelid::regclass::text AS relation, pg_get_triggerdef(oid)
+             FROM pg_trigger WHERE NOT tgisinternal
+             ORDER BY tgname, tgrelid::regclass::text`
         ),
         scratch.query(
             `SELECT p.proname, pg_get_function_identity_arguments(p.oid), pg_get_functiondef(p.oid)
