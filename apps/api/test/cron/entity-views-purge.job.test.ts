@@ -278,4 +278,75 @@ describe('entityViewsPurgeJob', () => {
         expect(mockPurgeUnrolled).toHaveBeenCalledOnce();
         expect(ctx.logger.error).not.toHaveBeenCalled();
     });
+
+    // ── HOS-2187: the ceiling must not depend on the rollup ───────────────────
+
+    describe('when the last rollup attempt fails', () => {
+        const expectDeletesStillRan = (ctx: CronJobContext) => {
+            expect(mockPurgeInteractions).toHaveBeenCalledWith({ days: 120 }, mockTx);
+            expect(mockPurgeUnrolled).toHaveBeenCalledWith({ days: 120 }, mockTx);
+            expect(mockPurgeFavorites).toHaveBeenCalledWith({ days: 120 }, mockTx);
+            expect(ctx.logger.error).toHaveBeenCalledWith(
+                expect.stringContaining('Last rollup attempt'),
+                expect.objectContaining({ budgetMs: 40_000 }),
+                { capture: true }
+            );
+        };
+
+        it('still runs the ceiling and the favorites purge when rolling a month rejects', async () => {
+            mockUnfinalized.mockResolvedValue([new Date('2026-05-15T12:00:00.000Z')]);
+            mockRollUpInteractions.mockRejectedValue(new Error('rollup exploded'));
+            mockPurgeUnrolled.mockResolvedValue(4);
+            const ctx = makeCronContext();
+
+            const result = await entityViewsPurgeJob.handler(ctx);
+
+            expectDeletesStillRan(ctx);
+            // The ceiling's own capture still fires, with the unrolled count.
+            expect(ctx.logger.error).toHaveBeenCalledWith(
+                expect.stringContaining('Retention ceiling deleted'),
+                expect.objectContaining({ deletedUnrolled: 4 }),
+                { capture: true }
+            );
+            expect(result.success).toBe(true);
+        });
+
+        it('still runs the deletes when listing the unfinalized months rejects', async () => {
+            mockUnfinalized.mockRejectedValue(new Error('list failed'));
+            const ctx = makeCronContext();
+
+            const result = await entityViewsPurgeJob.handler(ctx);
+
+            expectDeletesStillRan(ctx);
+            expect(result.success).toBe(true);
+        });
+
+        it('gives up on a rollup that never settles after its budget and still deletes', async () => {
+            vi.useFakeTimers();
+            try {
+                mockUnfinalized.mockResolvedValue([new Date('2026-05-15T12:00:00.000Z')]);
+                mockRollUpInteractions.mockImplementation(() => new Promise(() => undefined));
+                mockPurgeUnrolled.mockResolvedValue(2);
+                const ctx = makeCronContext();
+
+                const running = entityViewsPurgeJob.handler(ctx);
+                // Just under the budget nothing has been deleted: the attempt is still allowed to run.
+                await vi.advanceTimersByTimeAsync(39_000);
+                expect(mockPurgeInteractions).not.toHaveBeenCalled();
+                await vi.advanceTimersByTimeAsync(2_000);
+                const result = await running;
+
+                expectDeletesStillRan(ctx);
+                expect(ctx.logger.error).toHaveBeenCalledWith(
+                    expect.stringContaining('Last rollup attempt'),
+                    expect.objectContaining({ error: expect.stringContaining('budget') }),
+                    { capture: true }
+                );
+                expect(mockPurgeUnrolled).toHaveBeenCalledOnce();
+                expect(result.success).toBe(true);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+    });
 });
