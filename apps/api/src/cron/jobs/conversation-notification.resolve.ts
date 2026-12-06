@@ -217,15 +217,17 @@ export async function resolveNotification(
 
     // The email names whoever wrote the last message, never its recipient
     // (HOS-2779). Without messages, fall back to the other side of the recipient.
+    const authorLocale = toAuthorLocale(conversation.locale);
     const authorIsGuest = lastHumanMessage
         ? lastHumanMessage.senderType === MessageSenderTypeEnum.GUEST
         : !isGuestRecipient;
     const guestIdentity = authorIsGuest
-        ? await resolveGuestName({ conversation, userModel })
+        ? await resolveGuestName({ conversation, userModel, locale: authorLocale })
         : await resolveHostName({
               writerId: lastHumanMessage?.userId ?? null,
               ownerId: accommodation.ownerId ?? null,
-              userModel
+              userModel,
+              locale: authorLocale
           });
 
     // Build email template
@@ -271,8 +273,18 @@ export async function resolveNotification(
 }
 
 /** Neutral labels used when no real name is available. Never blank, never an email. */
-const NEUTRAL_GUEST_LABEL = 'Huésped';
-const NEUTRAL_HOST_LABEL = 'El anfitrión';
+const NEUTRAL_LABELS = {
+    es: { guest: 'Huésped', host: 'El anfitrión' },
+    en: { guest: 'Guest', host: 'The host' },
+    pt: { guest: 'Hóspede', host: 'O anfitrião' }
+} as const;
+
+type AuthorLocale = keyof typeof NEUTRAL_LABELS;
+
+/** Narrows a stored conversation locale to a supported one, defaulting to Spanish. */
+function toAuthorLocale(value: string | null | undefined): AuthorLocale {
+    return value === 'en' || value === 'pt' ? value : 'es';
+}
 
 /** Returns the trimmed text, or `undefined` when it is missing or blank. */
 function nonBlank(value: string | null | undefined): string | undefined {
@@ -287,16 +299,18 @@ function nonBlank(value: string | null | undefined): string | undefined {
  */
 async function resolveGuestName({
     conversation,
-    userModel
+    userModel,
+    locale
 }: {
     readonly conversation: typeof conversations.$inferSelect;
     readonly userModel: UserModel;
+    readonly locale: AuthorLocale;
 }): Promise<string> {
     const account = conversation.userId ? await userModel.findById(conversation.userId) : null;
     return (
         nonBlank(account?.displayName) ??
         nonBlank(conversation.anonymousName) ??
-        NEUTRAL_GUEST_LABEL
+        NEUTRAL_LABELS[locale].guest
     );
 }
 
@@ -307,15 +321,17 @@ async function resolveGuestName({
 async function resolveHostName({
     writerId,
     ownerId,
-    userModel
+    userModel,
+    locale
 }: {
     readonly writerId: string | null;
     readonly ownerId: string | null;
     readonly userModel: UserModel;
+    readonly locale: AuthorLocale;
 }): Promise<string> {
     const writer = writerId ? await userModel.findById(writerId) : null;
     const writerName = nonBlank(writer?.displayName);
     if (writerName) return writerName;
     const owner = ownerId && ownerId !== writerId ? await userModel.findById(ownerId) : null;
-    return nonBlank(owner?.displayName) ?? NEUTRAL_HOST_LABEL;
+    return nonBlank(owner?.displayName) ?? NEUTRAL_LABELS[locale].host;
 }

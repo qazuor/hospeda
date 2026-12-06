@@ -317,6 +317,38 @@ describe('resolveNotification', () => {
             }
         });
 
+        it.each([
+            ['es', 'El anfitrión', 'Huésped'],
+            ['en', 'The host', 'Guest'],
+            ['pt', 'O anfitrião', 'Hóspede']
+        ] as const)('uses neutral author labels in the conversation locale (%s)', async (locale, hostLabel, guestLabel) => {
+            // host wrote last, nobody has a display name
+            vi.clearAllMocks();
+            const hostDb = arrange({
+                conversationRow: { ...baseConversation, locale },
+                messageRows: [
+                    { body: 'r', createdAt: new Date(), senderType: 'OWNER', userId: 'w-1' }
+                ]
+            });
+            userModel.findById.mockResolvedValue({ displayName: null });
+            await run(NotificationRecipientSideEnum.GUEST, hostDb);
+            expect(vi.mocked(ConversationNewMessageAnon).mock.calls[0]?.[0]?.guestIdentity).toBe(
+                hostLabel
+            );
+
+            // guest wrote last, anonymous without a typed name
+            vi.clearAllMocks();
+            const guestDb = arrange({
+                conversationRow: { ...baseConversation, locale, anonymousName: null },
+                messageRows: [{ body: 'h', createdAt: new Date(), senderType: 'GUEST' }]
+            });
+            userModel.findById.mockResolvedValue({ displayName: null, email: 'o@example.com' });
+            await run(NotificationRecipientSideEnum.OWNER, guestDb);
+            expect(vi.mocked(ConversationNewMessage).mock.calls[0]?.[0]?.guestIdentity).toBe(
+                guestLabel
+            );
+        });
+
         it('prints message times in Argentina time, not UTC', async () => {
             const db = arrange({
                 messageRows: [
