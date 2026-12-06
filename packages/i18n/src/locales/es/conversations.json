@@ -26,6 +26,10 @@
         },
         "verify": {
             "subject": "Verificá tu email para continuar la conversación — Hospeda"
+        },
+        "authorFallback": {
+            "host": "El anfitrión",
+            "guest": "Huésped"
         }
     },
     "empty": {
