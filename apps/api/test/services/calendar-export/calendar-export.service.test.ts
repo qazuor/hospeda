@@ -1,0 +1,266 @@
+/**
+ * Eligibility matrix of the public feed read and the token lifecycle (HOS-2588).
+ *
+ * The database is faked at the query-builder level: the first `select` is the
+ * token lookup (joined with the listing), the second is the occupancy read.
+ * What is asserted is the decision made on top of those rows.
+ */
+
+import { OccupancySourceEnum, PublicationStatusEnum } from '@repo/schemas';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const OWNER = '11111111-1111-4111-8111-111111111111';
+const OTHER_OWNER = '22222222-2222-4222-8222-222222222222';
+const ACCOMMODATION = '33333333-3333-4333-8333-333333333333';
+const TOKEN = 'Q'.repeat(43);
+
+const state = vi.hoisted(() => ({
+    selects: [] as unknown[][],
+    entitlement: 1 as number | undefined,
+    effectiveSetError: null as Error | null,
+    upsertValues: null as Record<string, unknown> | null,
+    upsertSet: null as Record<string, unknown> | null,
+    updateRows: [{ id: 'x' }] as unknown[],
+    occupancyWhere: null as unknown
+}));
+
+function chain(rows: () => unknown[]) {
+    const builder: Record<string, unknown> = {};
+    for (const name of ['from', 'innerJoin', 'where', 'orderBy', 'limit']) {
+        builder[name] = (arg?: unknown) => {
+            if (name === 'where') state.occupancyWhere = arg;
+            return builder;
+        };
+    }
+    // biome-ignore lint/suspicious/noThenProperty: the fake builder is awaited like a drizzle query.
+    builder.then = (resolve: (value: unknown[]) => unknown) => resolve(rows());
+    return builder;
+}
+
+/** A table whose every column is its own name; enough for the builder fake. */
+const table = (name: string) => new Proxy({}, { get: (_t, column) => `${name}.${String(column)}` });
+const operator =
+    (name: string) =>
+    (...args: unknown[]) => ({ op: name, args });
+
+vi.mock('@repo/db', () => ({
+    accommodationCalendarExport: table('accommodation_calendar_export'),
+    accommodationOccupancy: table('accommodation_occupancy'),
+    accommodations: table('accommodations'),
+    and: operator('and'),
+    asc: operator('asc'),
+    eq: operator('eq'),
+    gte: operator('gte'),
+    isNull: operator('isNull'),
+    lt: operator('lt'),
+    getDb: () => ({
+        select: () => chain(() => state.selects.shift() ?? []),
+        insert: () => ({
+            values: (values: Record<string, unknown>) => {
+                state.upsertValues = values;
+                return {
+                    onConflictDoUpdate: ({ set }: { set: Record<string, unknown> }) => {
+                        state.upsertSet = set;
+                        return {
+                            returning: async () => [
+                                { issuedAt: values.issuedAt, rotatedAt: values.rotatedAt }
+                            ]
+                        };
+                    }
+                };
+            }
+        }),
+        update: () => ({
+            set: () => ({ where: () => ({ returning: async () => state.updateRows }) })
+        })
+    })
+}));
+
+vi.mock('../../../src/utils/listing-access/ports', () => ({
+    getListingAccessPorts: () => ({
+        effectiveSet: async () => {
+            if (state.effectiveSetError) throw state.effectiveSetError;
+            return { entitlements: { get: () => state.entitlement } };
+        }
+    })
+}));
+
+const {
+    getCalendarExportState,
+    issueCalendarExport,
+    readCalendarExportFeed,
+    revokeCalendarExport
+} = await import('../../../src/services/calendar-export/calendar-export.service');
+const { hashCalendarExportToken } = await import(
+    '../../../src/services/calendar-export/calendar-export-token'
+);
+
+const liveRow = {
+    accommodationId: ACCOMMODATION,
+    exportOwnerId: OWNER,
+    revokedAt: null,
+    currentOwnerId: OWNER,
+    deletedAt: null,
+    publicationStatus: PublicationStatusEnum.PUBLISHED
+};
+
+function seed({ row = liveRow as Record<string, unknown> | null, blocks = [] as unknown[] } = {}) {
+    state.selects = [row ? [row] : [], blocks];
+}
+
+beforeEach(() => {
+    state.entitlement = 1;
+    state.effectiveSetError = null;
+    state.upsertValues = null;
+    state.upsertSet = null;
+    state.updateRows = [{ id: 'x' }];
+    seed();
+});
+
+describe('readCalendarExportFeed', () => {
+    it('serves an empty but valid calendar for an eligible listing with no blocks', async () => {
+        const result = await readCalendarExportFeed({ token: TOKEN, today: '2026-12-06' });
+
+        expect(result.kind).toBe('ok');
+        if (result.kind === 'ok') {
+            expect(result.body).toContain('BEGIN:VCALENDAR');
+            expect(result.body).not.toContain('BEGIN:VEVENT');
+            expect(result.etag).toMatch(/^"[0-9a-f]{32}"$/);
+        }
+    });
+
+    it('serializes the blocks it reads and keeps the ETag stable while unchanged', async () => {
+        const block = { date: '2026-12-10', updatedAt: new Date('2026-12-01T00:00:00Z') };
+        seed({ blocks: [block] });
+        const first = await readCalendarExportFeed({ token: TOKEN, today: '2026-12-06' });
+        seed({ blocks: [block] });
+        const second = await readCalendarExportFeed({ token: TOKEN, today: '2026-12-06' });
+        seed({ blocks: [] });
+        const emptied = await readCalendarExportFeed({ token: TOKEN, today: '2026-12-06' });
+
+        expect(first.kind === 'ok' && first.body).toContain('DTSTART;VALUE=DATE:20261210');
+        expect(first).toEqual(second);
+        expect(emptied.kind === 'ok' && first.kind === 'ok' && emptied.etag !== first.etag).toBe(
+            true
+        );
+    });
+
+    it.each([
+        ['an unknown token', { row: null }],
+        ['a revoked feed', { row: { ...liveRow, revokedAt: new Date() } }],
+        ['a deleted listing', { row: { ...liveRow, deletedAt: new Date() } }],
+        [
+            'an archived listing',
+            { row: { ...liveRow, publicationStatus: PublicationStatusEnum.ARCHIVED } }
+        ],
+        [
+            'a purged listing',
+            { row: { ...liveRow, publicationStatus: PublicationStatusEnum.PURGED } }
+        ],
+        ['a listing that changed owner', { row: { ...liveRow, currentOwnerId: OTHER_OWNER } }]
+    ])('answers not_found for %s', async (_name, input) => {
+        seed(input);
+
+        expect(await readCalendarExportFeed({ token: TOKEN })).toEqual({ kind: 'not_found' });
+    });
+
+    it('answers not_found once the owner lost the entitlement', async () => {
+        state.entitlement = undefined;
+
+        expect(await readCalendarExportFeed({ token: TOKEN })).toEqual({ kind: 'not_found' });
+    });
+
+    it('answers not_found for a malformed token without touching the database', async () => {
+        seed({ blocks: [{ date: '2026-12-10', updatedAt: new Date() }] });
+
+        expect(await readCalendarExportFeed({ token: 'short' })).toEqual({ kind: 'not_found' });
+        expect(state.selects).toHaveLength(2);
+    });
+
+    it('throws on a backend failure instead of serving an empty calendar', async () => {
+        state.effectiveSetError = new Error('billing read down');
+
+        await expect(readCalendarExportFeed({ token: TOKEN })).rejects.toThrow('billing read down');
+    });
+
+    it('only ever asks for manual occupancy', async () => {
+        await readCalendarExportFeed({ token: TOKEN, today: '2026-12-06' });
+
+        expect(
+            JSON.stringify(state.occupancyWhere, (_k, v) => (typeof v === 'bigint' ? 0 : v))
+        ).toContain(OccupancySourceEnum.MANUAL);
+    });
+});
+
+describe('issueCalendarExport', () => {
+    it('stores only the digest, pins the owner and returns the raw token once', async () => {
+        const now = new Date('2026-12-06T10:00:00Z');
+
+        const issued = await issueCalendarExport({
+            accommodationId: ACCOMMODATION,
+            ownerId: OWNER,
+            now
+        });
+
+        expect(issued.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(state.upsertValues).toMatchObject({
+            accommodationId: ACCOMMODATION,
+            ownerId: OWNER,
+            tokenDigest: hashCalendarExportToken({ token: issued.token }).digest
+        });
+        expect(JSON.stringify(state.upsertValues)).not.toContain(issued.token);
+    });
+
+    it('regenerates in one upsert that replaces the digest and clears a revocation', async () => {
+        await issueCalendarExport({ accommodationId: ACCOMMODATION, ownerId: OWNER });
+
+        expect(state.upsertSet).toMatchObject({
+            ownerId: OWNER,
+            revokedAt: null,
+            tokenDigest: (state.upsertValues as { tokenDigest: string }).tokenDigest
+        });
+    });
+
+    it('mints a different token on every call', async () => {
+        const a = await issueCalendarExport({ accommodationId: ACCOMMODATION, ownerId: OWNER });
+        const b = await issueCalendarExport({ accommodationId: ACCOMMODATION, ownerId: OWNER });
+
+        expect(a.token).not.toBe(b.token);
+    });
+});
+
+describe('revokeCalendarExport', () => {
+    it('reports whether a live feed was revoked, and stays idempotent', async () => {
+        expect(await revokeCalendarExport({ accommodationId: ACCOMMODATION })).toEqual({
+            revoked: true
+        });
+
+        state.updateRows = [];
+
+        expect(await revokeCalendarExport({ accommodationId: ACCOMMODATION })).toEqual({
+            revoked: false
+        });
+    });
+});
+
+describe('getCalendarExportState', () => {
+    it('is inactive when none was ever issued', async () => {
+        state.selects = [[]];
+
+        expect(await getCalendarExportState({ accommodationId: ACCOMMODATION })).toEqual({
+            active: false,
+            issuedAt: null,
+            rotatedAt: null
+        });
+    });
+
+    it('is inactive after a revocation and never exposes a token or digest', async () => {
+        const at = new Date('2026-12-06T10:00:00Z');
+        state.selects = [[{ revokedAt: at, issuedAt: at, rotatedAt: at }]];
+
+        const status = await getCalendarExportState({ accommodationId: ACCOMMODATION });
+
+        expect(status.active).toBe(false);
+        expect(Object.keys(status).sort()).toEqual(['active', 'issuedAt', 'rotatedAt']);
+    });
+});
