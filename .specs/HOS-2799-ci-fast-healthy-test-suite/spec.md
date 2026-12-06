@@ -688,7 +688,7 @@ it, so T-2.7 and T-9.6 are both in scope.
 **Decided 2026-12-06 (owner): (a)** a new private, test-only `@repo/test-db` package,
 following the `@repo/test-clock` precedent.
 
-**OQ-9. Retire the `*-exit-ci-wiring` tests (F3 T-3.7).** These 21 files encode
+**OQ-9. Retire the `*-exit-ci-wiring` tests (F3 T-3.7). DECIDED: (a).** These 21 files encode
 HOS-1352 programme-closure evidence: `LISTA:B10 clause …` titles and a parser of
 `.specs/HOS-1352-*`.
 
@@ -697,7 +697,8 @@ HOS-1352 programme-closure evidence: `LISTA:B10 clause …` titles and a parser 
 | (a) Replace with one CI-wiring guard | -7.4k lines and -242 cases. The HOS-1352 audit trail stays in git history. |
 | (b) Keep | No savings. |
 
-**Recommended: (a)**, if the owner confirms those spec IDs are no longer audited.
+**Decided 2026-12-06 (owner): (a).** The HOS-1352 B-piece clause IDs are no longer
+audited; T-3.7 replaces the 21 files with one CI-wiring guard.
 
 ## 12. Implementation notes
 

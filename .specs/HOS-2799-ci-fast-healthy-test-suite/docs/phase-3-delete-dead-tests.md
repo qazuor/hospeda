@@ -185,7 +185,7 @@ assertions, delete the line. Files under `test/e2e` are handled by T-3.1.
   2. `CI Pass` needs every non-optional job;
   3. `test-integration` legs include every package with a `test:integration` script.
 - It parses `ci.yml` with the `yaml` package, not by indentation.
-- **Delete the 21 `*-exit-ci-wiring.test.ts` files**, after the owner confirms OQ-9.
+- **Delete the 21 `*-exit-ci-wiring.test.ts` files** (OQ-9 = a, owner, 2026-12-06).
 - **Ledger:** for each file, list which of its assertions maps to invariant 1-3, or is
   justified (e) as closure evidence for a closed HOS-1352 clause.
 
@@ -237,7 +237,7 @@ rollback, so the tooling is retired, not gated.
   `--dry`-like `vitest list` on one file, which executes no tests.
 - **AC-F3-7.** `check-ci-guard-wiring` runs as its own Guards step, is in `check:guards`,
   and fails when a `check:*` is removed from `ci.yml` but left in `check:guards`
-  (mutation). The 21 wiring tests are gone, subject to OQ-9.
+  (mutation). The 21 wiring tests are gone.
 - **AC-F3-8.** `git ls-files | rg -i cutover` lists no test, script or service of the
   HOS-1352 cutover (migrations are untouched). `ci.yml` has no cutover step and no
   `git fetch` of the pre-cutover commit. Typecheck and the full CI run are green.
@@ -267,8 +267,8 @@ without a DB.
 
 ## Staging-mergeability
 
-Each task is one PR, green on its own. T-3.7 needs OQ-9 and can wait without
-blocking the rest. T-3.8 is unblocked (OQ-1 decided).
+Each task is one PR, green on its own. No owner decision blocks any task (OQ-1 and
+OQ-9 are decided).
 
 ## PR plan
 
@@ -291,7 +291,7 @@ blocking the rest. T-3.8 is unblocked (OQ-1 decided).
 | T-3.4 | Admin examples, basic, smoke | S | T-0.8 |
 | T-3.5 | Permission per-ticket tests → completeness test; stubs | S | — |
 | T-3.6 | Fail loud on missing DB (codemod) | M | — |
-| T-3.7 | CI-wiring guard replaces 21 exit-wiring tests | M | OQ-9 |
+| T-3.7 | CI-wiring guard replaces 21 exit-wiring tests | M | — |
 | T-3.8 | Delete the cutover tooling and tests | M | — |
 
 ### Verification (targeted only)
