@@ -5,7 +5,7 @@
  * filename containing a comma, packages/payments) and 1 package whose report
  * holds zero files, which is what a cached or `--passWithNoTests` package yields.
  */
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -102,9 +102,9 @@ describe('scrubbing (public repo: only derived data leaves the runner)', () => {
         const output = `${result.markdown}\n${result.csv}\n${JSON.stringify(result.rows)}`;
         // The fixture's failed file holds these in message / failureMessages / console.
         for (const leaked of [
-            'SECRET_DB_PASSWORD_123',
-            'SECRET_TOKEN_456',
-            'SECRET_AUTH_789',
+            'FAKE_FIXTURE_PASSWORD',
+            'FAKE_FIXTURE_TOKEN',
+            'FAKE_FIXTURE_AUTH_VALUE',
             'AssertionError',
             'postgresql://'
         ]) {
@@ -119,11 +119,29 @@ describe('scrubbing (public repo: only derived data leaves the runner)', () => {
         cpSync(FIXTURE, tmp, { recursive: true });
         run({ args: [tmp] });
         const csv = readFileSync(join(tmp, '.vitest-report/durations.csv'), 'utf8');
-        expect(csv).not.toContain('SECRET_');
+        expect(csv).not.toContain('FAKE_FIXTURE_');
         for (const line of csv.trim().split('\n')) {
             // quoted cells aside, the fixture rows have exactly 5 columns
             if (!line.includes('"')) expect(line.split(',')).toHaveLength(5);
         }
+    });
+});
+
+describe('run never fails the job', () => {
+    it('warns and returns 0 on an unexpected fs error', () => {
+        const tmp = mkdtempSync(join(tmpdir(), 'vitest-fserr-'));
+        dirs.push(tmp);
+        // A FILE where the report directory should be: readdir throws ENOTDIR.
+        writeFileSync(join(tmp, '.vitest-report'), 'not a directory');
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+        const code = run({ args: [tmp] });
+
+        expect(code).toBe(0);
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining('summarize-vitest-reports: skipped')
+        );
+        warn.mockRestore();
     });
 });
 

@@ -33,6 +33,22 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { z } from 'zod';
+
+/** Shape of `gh run list --json databaseId,createdAt,...` (only the fields used). */
+const RunListSchema = z.array(z.object({ databaseId: z.number(), createdAt: z.string() }));
+
+/** Shape of `gh run view <id> --json jobs` (only the fields used). */
+const RunViewSchema = z.object({
+    jobs: z.array(
+        z.object({
+            name: z.string(),
+            startedAt: z.string().nullish(),
+            completedAt: z.string().nullish(),
+            conclusion: z.string().nullish()
+        })
+    )
+});
 
 /** One job as `gh run view --json jobs` returns it (only the fields used). */
 export interface RawJob {
@@ -330,14 +346,26 @@ function readFlag({
     return at >= 0 && args[at + 1] ? args[at + 1] : fallback;
 }
 
-function gh({ args }: { readonly args: readonly string[] }): unknown {
+function gh<T>({
+    args,
+    schema
+}: {
+    readonly args: readonly string[];
+    readonly schema: z.ZodType<T>;
+}): T {
     // GITHUB_TOKEN is cleared on purpose: this repo's gh auth is the keyring login.
     const text = execFileSync('gh', [...args], {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
         env: { ...process.env, GITHUB_TOKEN: '' }
     });
-    return JSON.parse(text);
+    const parsed = schema.safeParse(JSON.parse(text));
+    if (!parsed.success) {
+        throw new Error(
+            `ci-timings: unexpected gh output for \`gh ${args.join(' ')}\`: ${parsed.error.message}`
+        );
+    }
+    return parsed.data;
 }
 
 /**
@@ -360,7 +388,7 @@ export function run({ args }: { readonly args: readonly string[] }): number {
     if (event) listArgs.push('--event', event);
     if (status !== 'any') listArgs.push('--status', status);
     listArgs.push('--json', 'databaseId,conclusion,event,headBranch,createdAt');
-    const listed = gh({ args: listArgs }) as readonly { databaseId: number; createdAt: string }[];
+    const listed = gh({ args: listArgs, schema: RunListSchema });
     if (listed.length === 0) {
         console.error('ci-timings: no runs match the filters.');
         return 1;
@@ -368,8 +396,9 @@ export function run({ args }: { readonly args: readonly string[] }): number {
 
     const runs: RunJobs[] = listed.map((r) => {
         const view = gh({
-            args: ['run', 'view', String(r.databaseId), '--json', 'jobs,createdAt']
-        }) as { jobs: readonly RawJob[] };
+            args: ['run', 'view', String(r.databaseId), '--json', 'jobs,createdAt'],
+            schema: RunViewSchema
+        });
         return { databaseId: r.databaseId, createdAt: r.createdAt, jobs: view.jobs };
     });
 

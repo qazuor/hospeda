@@ -269,7 +269,8 @@ function readFlag({
 }
 
 /**
- * CLI entry. Never fails the job: a summary is observability, not a gate.
+ * CLI entry. Never fails the job: a summary is observability, not a gate, so
+ * any unexpected error (fs, bad flags) is logged as a warning and the code stays 0.
  *
  * @param input.args - Arguments after the script name
  * @returns The process exit code
@@ -278,14 +279,21 @@ export function run({ args }: { readonly args: readonly string[] }): number {
     const rootDir = args[0] && !args[0].startsWith('--') ? args[0] : '.';
     const top = Number(readFlag({ args, name: '--top', fallback: '20' })) || 20;
     const title = readFlag({ args, name: '--title', fallback: 'Slowest test files' });
-    const { markdown, csv } = summarize({ rootDir, top, title });
+    try {
+        const { markdown, csv } = summarize({ rootDir, top, title });
 
-    mkdirSync(join(rootDir, REPORT_DIR), { recursive: true });
-    writeFileSync(join(rootDir, REPORT_DIR, CSV_NAME), csv);
-    // biome-ignore lint/suspicious/noUndeclaredEnvVars: runner-provided file path, not a turbo task input
-    const summaryPath = process.env['GITHUB_STEP_SUMMARY'];
-    if (summaryPath) appendFileSync(summaryPath, `${markdown}\n`);
-    else console.log(markdown);
+        mkdirSync(join(rootDir, REPORT_DIR), { recursive: true });
+        writeFileSync(join(rootDir, REPORT_DIR, CSV_NAME), csv);
+        // biome-ignore lint/suspicious/noUndeclaredEnvVars: runner-provided file path, not a turbo task input
+        const summaryPath = process.env['GITHUB_STEP_SUMMARY'];
+        if (summaryPath) appendFileSync(summaryPath, `${markdown}\n`);
+        else console.log(markdown);
+    } catch (error) {
+        // A summary is observability, not a gate: an unexpected fs error warns and
+        // leaves the job's own result alone.
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`summarize-vitest-reports: skipped, ${reason}`);
+    }
     return 0;
 }
 
