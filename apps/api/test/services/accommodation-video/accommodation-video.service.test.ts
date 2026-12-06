@@ -5,7 +5,8 @@ import {
     deleteAccommodationVideo,
     isRemovalAcknowledged,
     runVideoCleanup,
-    UPLOAD_SETTLE_AFTER_MS,
+    UPLOAD_ENDED_GRACE_MS,
+    UPLOAD_HARD_CEILING_MS,
     uploadAccommodationVideo,
     type VideoAssetRow,
     type VideoAssetStore
@@ -40,6 +41,7 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
                 height: null,
                 rejectionReason: null,
                 createdAt: new Date(0),
+                uploadEndedAt: null,
                 deleted: false,
                 pending: false,
                 providerDeleted: false
@@ -51,13 +53,18 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
             if (options.failMarkReady) throw new Error('db down');
             const row = rows.get(input.id);
             if (!row) return null;
-            Object.assign(row, { processingState: 'READY', ...input });
+            Object.assign(row, { processingState: 'READY', uploadEndedAt: new Date(0), ...input });
             return row;
         },
         async markFailedAndQueueCleanup({ id }) {
             const row = rows.get(id);
             if (row)
-                Object.assign(row, { processingState: 'FAILED', deleted: true, pending: true });
+                Object.assign(row, {
+                    processingState: 'FAILED',
+                    uploadEndedAt: new Date(0),
+                    deleted: true,
+                    pending: true
+                });
         },
         async softDeleteAndQueueCleanup({ id, accommodationId }) {
             const row = rows.get(id);
@@ -70,18 +77,31 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
             if (row) row.providerDeleted = true;
         },
         async listCleanupBatch() {
-            return [...rows.values()].filter(
-                (r) =>
-                    !r.providerDeleted &&
-                    (r.pending || (r.processingState === 'RESERVED' && !r.deleted))
-            );
+            // Snapshots, like a SELECT: a later write must not rewrite what was listed.
+            return [...rows.values()]
+                .filter(
+                    (r) =>
+                        !r.providerDeleted &&
+                        (r.pending || (r.processingState === 'RESERVED' && !r.deleted))
+                )
+                .map((r) => ({ ...r }));
         },
-        async queueStaleReservations({ ids }) {
+        async queueStaleReservations({ ids, staleBefore }) {
+            // Compare-and-set, like the model: only a row still RESERVED and old enough.
+            const claimed: string[] = [];
             for (const id of ids) {
                 const row = rows.get(id);
-                if (row)
+                if (
+                    row &&
+                    row.processingState === 'RESERVED' &&
+                    !row.deleted &&
+                    row.createdAt.getTime() < staleBefore.getTime()
+                ) {
                     Object.assign(row, { processingState: 'FAILED', deleted: true, pending: true });
+                    claimed.push(id);
+                }
             }
+            return claimed;
         }
     };
     return { store, rows };
@@ -329,7 +349,7 @@ describe('deleteAccommodationVideo and cleanup', () => {
     });
 });
 
-describe('cleanup never acknowledges an in-flight upload from a "not found" (HOS-2033)', () => {
+describe('cleanup never acknowledges an ambiguous upload from a "not found" (HOS-2033)', () => {
     const reserve = async (ctx: ReturnType<typeof createStore>) => {
         const row = await ctx.store.reserveSlot({
             accommodationId: LISTING,
@@ -341,35 +361,49 @@ describe('cleanup never acknowledges an in-flight upload from a "not found" (HOS
     const pass = (
         ctx: ReturnType<typeof createStore>,
         provider: InMemoryImageProvider,
-        now: Date
-    ) =>
-        runVideoCleanup({
-            provider,
-            store: ctx.store,
-            now,
-            staleAfterMs: 0,
-            batchSize: 10
-        });
+        now: Date,
+        store: VideoAssetStore = ctx.store
+    ) => runVideoCleanup({ provider, store, now, staleAfterMs: 0, batchSize: 10 });
+    const MIN = 60_000;
 
-    it('keeps a young RESERVED row pending while the provider reports it absent', async () => {
+    it('keeps a RESERVED row with no recorded upload end pending, however old it looks (age is not proof)', async () => {
         const ctx = createStore();
         const provider = new InMemoryImageProvider();
         const row = await reserve(ctx);
 
-        const summary = await pass(ctx, provider, new Date(60_000));
+        // Well past the old 15 minute threshold, still below the hard ceiling.
+        const first = await pass(ctx, provider, new Date(20 * MIN));
+        const later = await pass(ctx, provider, new Date(UPLOAD_HARD_CEILING_MS - MIN));
 
-        expect(summary).toMatchObject({ removed: 0, deferred: 1, failed: 0 });
+        expect(first).toMatchObject({ removed: 0, deferred: 1 });
+        expect(later).toMatchObject({ removed: 0, deferred: 1 });
         expect(ctx.rows.get(row.id)?.providerDeleted).toBe(false);
     });
 
-    it('acknowledges the same row once it is older than the settle threshold', async () => {
+    it('acknowledges such a row only past the hard ceiling, and still issues the destroy', async () => {
         const ctx = createStore();
         const provider = new InMemoryImageProvider();
         const row = await reserve(ctx);
+        const destroy = vi.spyOn(provider, 'delete');
 
-        const summary = await pass(ctx, provider, new Date(UPLOAD_SETTLE_AFTER_MS + 1));
+        const summary = await pass(ctx, provider, new Date(UPLOAD_HARD_CEILING_MS + 1));
 
+        expect(destroy).toHaveBeenCalledTimes(1);
         expect(summary).toMatchObject({ removed: 1, deferred: 0 });
+        expect(ctx.rows.get(row.id)?.providerDeleted).toBe(true);
+    });
+
+    it('acknowledges a failed upload once its recorded end plus the grace has passed', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const row = await reserve(ctx);
+        await ctx.store.markFailedAndQueueCleanup({ id: row.id });
+
+        const tooSoon = await pass(ctx, provider, new Date(UPLOAD_ENDED_GRACE_MS - MIN));
+        expect(tooSoon).toMatchObject({ removed: 0, deferred: 1 });
+
+        const settled = await pass(ctx, provider, new Date(UPLOAD_ENDED_GRACE_MS + MIN));
+        expect(settled).toMatchObject({ removed: 1, deferred: 0 });
         expect(ctx.rows.get(row.id)?.providerDeleted).toBe(true);
     });
 
@@ -377,7 +411,7 @@ describe('cleanup never acknowledges an in-flight upload from a "not found" (HOS
         const ctx = createStore();
         const provider = new InMemoryImageProvider();
         const row = await reserve(ctx);
-        await pass(ctx, provider, new Date(60_000));
+        await pass(ctx, provider, new Date(MIN));
         // The slow upload finally lands after the first pass saw nothing.
         await provider.upload({
             file: buildMp4(),
@@ -386,28 +420,68 @@ describe('cleanup never acknowledges an in-flight upload from a "not found" (HOS
             resourceType: 'video'
         });
 
-        const summary = await pass(ctx, provider, new Date(120_000));
+        const summary = await pass(ctx, provider, new Date(2 * MIN));
 
         expect(summary).toMatchObject({ removed: 1 });
         expect(provider.size).toBe(0);
         expect(ctx.rows.get(row.id)?.providerDeleted).toBe(true);
     });
 
-    it('accepts "not found" at once for a READY row (its bytes were confirmed earlier)', async () => {
-        expect(
-            isRemovalAcknowledged({
-                row: { processingState: 'READY', createdAt: new Date(0) },
-                wasPresent: false,
-                now: new Date(1)
-            })
-        ).toBe(true);
-        expect(
-            isRemovalAcknowledged({
-                row: { processingState: 'RESERVED', createdAt: new Date(0) },
-                wasPresent: true,
-                now: new Date(1)
-            })
-        ).toBe(true);
+    it('never destroys a reservation that became READY after it was listed (compare-and-set)', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const row = await reserve(ctx);
+        await provider.upload({
+            file: buildMp4(),
+            folder: FOLDER,
+            publicId: 'video/in-flight',
+            resourceType: 'video'
+        });
+        // The upload completes between the listing and the claim.
+        const racing: VideoAssetStore = {
+            ...ctx.store,
+            listCleanupBatch: async (input) => {
+                const listed = await ctx.store.listCleanupBatch(input);
+                await ctx.store.markReady({
+                    id: row.id,
+                    bytes: 10,
+                    durationMs: 30_000,
+                    width: 1280,
+                    height: 720
+                });
+                return listed;
+            }
+        };
+        const destroy = vi.spyOn(provider, 'delete');
+
+        const summary = await pass(ctx, provider, new Date(2 * MIN), racing);
+
+        expect(summary).toMatchObject({ inspected: 0, removed: 0, failed: 0 });
+        expect(destroy).not.toHaveBeenCalled();
+        expect(provider.size).toBe(1);
+        expect(ctx.rows.get(row.id)).toMatchObject({ processingState: 'READY', deleted: false });
+    });
+
+    it('accepts "not found" at once for a READY row, and always when the provider deleted it', () => {
+        const readyRow = {
+            processingState: 'READY',
+            createdAt: new Date(0),
+            uploadEndedAt: new Date(0)
+        } as const;
+        const openRow = {
+            processingState: 'RESERVED',
+            createdAt: new Date(0),
+            uploadEndedAt: null
+        } as const;
+        expect(isRemovalAcknowledged({ row: readyRow, wasPresent: false, now: new Date(1) })).toBe(
+            true
+        );
+        expect(isRemovalAcknowledged({ row: openRow, wasPresent: true, now: new Date(1) })).toBe(
+            true
+        );
+        expect(isRemovalAcknowledged({ row: openRow, wasPresent: false, now: new Date(1) })).toBe(
+            false
+        );
     });
 
     it('owner delete of an in-flight upload stays queued on "not found"', async () => {

@@ -46,6 +46,8 @@ export interface VideoAssetRow {
     readonly height: number | null;
     readonly rejectionReason: string | null;
     readonly createdAt: Date;
+    /** When the upload request ended; null while in flight or when a crash left it unknown. */
+    readonly uploadEndedAt: Date | null;
 }
 
 /** Persistence port; implemented by `accommodationVideoAssetModel`. */
@@ -71,7 +73,11 @@ export interface VideoAssetStore {
         limit: number;
         staleBefore: Date;
     }): Promise<readonly VideoAssetRow[]>;
-    queueStaleReservations(input: { ids: readonly string[] }): Promise<void>;
+    /** Compare-and-set claim of abandoned reservations; returns ONLY the ids it claimed. */
+    queueStaleReservations(input: {
+        ids: readonly string[];
+        staleBefore: Date;
+    }): Promise<readonly string[]>;
 }
 
 /** Typed refusal. `status` follows the API error contract. */
@@ -107,30 +113,44 @@ export function isWithinVideoDimensions(input: {
 }
 
 /**
- * How long an upload that never settled may still be in flight (its request timeout plus a
- * wide margin). Until a row is this old, a provider answer of "not found" for it is NOT proof
- * of absence: the bytes may simply not have landed yet.
+ * Grace after a recorded upload end before "not found" counts as absence: a request that
+ * failed or timed out on our side may still land at the provider a little later.
  */
-export const UPLOAD_SETTLE_AFTER_MS = 15 * 60 * 1000;
+export const UPLOAD_ENDED_GRACE_MS = 5 * 60 * 1000;
+
+/**
+ * Hard ceiling for a row whose upload end was never recorded (a crash). No upload request can
+ * still be in flight after this, so a destroy that finds nothing is final.
+ */
+export const UPLOAD_HARD_CEILING_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Whether a provider destroy answer may be recorded as the removal acknowledgement.
  *
- * `wasPresent: true` means the provider deleted it just now. `false` ("not found") is only
- * an acknowledgement once the upload has settled: a `READY` row's bytes were confirmed by the
- * provider, any other row must be older than {@link UPLOAD_SETTLE_AFTER_MS}. Otherwise the
- * row stays queued and is retried, so a late-landing upload can never be left orphaned.
+ * - `wasPresent: true`: the provider deleted it just now.
+ * - A `READY` row: the provider confirmed the bytes at upload time.
+ * - "not found" for any other row counts only when the upload is KNOWN to have ended
+ *   (`uploadEndedAt` recorded and the grace elapsed), or the row is older than the hard ceiling.
+ *   The age of the reservation alone is never proof: a slow upload can outlive any short age,
+ *   so until then the row stays queued and every pass issues the destroy again.
  */
 export function isRemovalAcknowledged(input: {
-    readonly row: Pick<VideoAssetRow, 'processingState' | 'createdAt'>;
+    readonly row: Pick<VideoAssetRow, 'processingState' | 'createdAt' | 'uploadEndedAt'>;
     readonly wasPresent: boolean;
     readonly now: Date;
-    readonly settleAfterMs?: number;
+    readonly endedGraceMs?: number;
+    readonly hardCeilingMs?: number;
 }): boolean {
     if (input.wasPresent) return true;
     if (input.row.processingState === 'READY') return true;
-    const settleAfterMs = input.settleAfterMs ?? UPLOAD_SETTLE_AFTER_MS;
-    return input.now.getTime() - input.row.createdAt.getTime() >= settleAfterMs;
+    const now = input.now.getTime();
+    if (
+        input.row.uploadEndedAt !== null &&
+        now - input.row.uploadEndedAt.getTime() >= (input.endedGraceMs ?? UPLOAD_ENDED_GRACE_MS)
+    ) {
+        return true;
+    }
+    return now - input.row.createdAt.getTime() >= (input.hardCeilingMs ?? UPLOAD_HARD_CEILING_MS);
 }
 
 /** Maps a stored row to the owner view, with private signed previews once ready. */
@@ -391,18 +411,27 @@ export async function runVideoCleanup(input: {
     readonly now: Date;
     readonly staleAfterMs: number;
     readonly batchSize: number;
-    readonly settleAfterMs?: number;
+    readonly endedGraceMs?: number;
+    readonly hardCeilingMs?: number;
 }): Promise<VideoCleanupSummary> {
     const batch = await input.store.listCleanupBatch({
         limit: input.batchSize,
         staleBefore: new Date(input.now.getTime() - input.staleAfterMs)
     });
+    // Claim abandoned reservations with a compare-and-set. Only the rows this call actually
+    // claimed may be destroyed: one that became READY meanwhile is a live upload, not an orphan.
     const stale = batch.filter((row) => row.processingState === 'RESERVED');
-    await input.store.queueStaleReservations({ ids: stale.map((row) => row.id) });
+    const claimed = new Set(
+        await input.store.queueStaleReservations({
+            ids: stale.map((row) => row.id),
+            staleBefore: new Date(input.now.getTime() - input.staleAfterMs)
+        })
+    );
+    const work = batch.filter((row) => row.processingState !== 'RESERVED' || claimed.has(row.id));
     let removed = 0;
     let deferred = 0;
     let failed = 0;
-    for (const row of batch) {
+    for (const row of work) {
         try {
             const result = await input.provider.delete({
                 publicId: row.providerPublicId,
@@ -414,7 +443,8 @@ export async function runVideoCleanup(input: {
                     row,
                     wasPresent: result.wasPresent,
                     now: input.now,
-                    settleAfterMs: input.settleAfterMs
+                    endedGraceMs: input.endedGraceMs,
+                    hardCeilingMs: input.hardCeilingMs
                 })
             ) {
                 await input.store.markProviderDeleted({ id: row.id });
@@ -426,5 +456,5 @@ export async function runVideoCleanup(input: {
             failed += 1;
         }
     }
-    return { inspected: batch.length, removed, deferred, failed };
+    return { inspected: work.length, removed, deferred, failed };
 }
