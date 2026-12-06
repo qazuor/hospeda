@@ -48,6 +48,8 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Funcionalidades: ['pt'],
     Mapa: ['pt'],
     Turistas: ['pt'],
+    // HOS-2772 signup summary category: «turista» is the same word in Brazilian Portuguese.
+    turista: ['pt'],
     Publicar: ['pt'],
     // HOS-2589 promotion labels: loanwords and same-spelling Portuguese.
     VIP: ['en', 'pt'],
