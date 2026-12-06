@@ -221,6 +221,14 @@ export async function uploadAccommodationVideo(input: {
         if (inspection.reason === 'NO_DURATION') {
             return fail(422, 'INVALID_VIDEO', 'DURATION_UNKNOWN', 'The video duration is unknown');
         }
+        if (inspection.reason === 'FRAGMENTED_MP4') {
+            return fail(
+                422,
+                'INVALID_VIDEO',
+                'FRAGMENTED_MP4',
+                'Fragmented MP4 files are not supported'
+            );
+        }
         if (inspection.reason === 'MULTIPLE_VIDEO_TRACKS') {
             return fail(
                 422,

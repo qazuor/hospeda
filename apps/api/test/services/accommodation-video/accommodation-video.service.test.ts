@@ -298,6 +298,16 @@ describe('uploadAccommodationVideo', () => {
     });
 });
 
+describe('fragmented MP4 (HOS-2033)', () => {
+    it('is refused with its own typed reason and never reaches the provider', async () => {
+        const provider = new InMemoryImageProvider();
+        const outcome = await run({ buffer: buildMp4({ withMoof: true }) }, createStore(), provider)
+            .result;
+        expect(outcome).toMatchObject({ ok: false, status: 422, reason: 'FRAGMENTED_MP4' });
+        expect(provider.size).toBe(0);
+    });
+});
+
 describe('a failed persistence step never destroys a live or unclaimed upload (HOS-2033)', () => {
     it('leaves a READY row and its provider asset alone when markReady committed but its response was lost', async () => {
         const ctx = createStore({ lostMarkReadyResponse: true });
