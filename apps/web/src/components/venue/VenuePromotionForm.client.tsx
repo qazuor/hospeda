@@ -33,9 +33,10 @@ interface Props {
     readonly discountValue: string;
     readonly setDiscountValue: Dispatch<SetStateAction<string>>;
     readonly validFrom: string;
-    readonly setValidFrom: Dispatch<SetStateAction<string>>;
+    readonly setValidFrom: (value: string) => void;
     readonly validUntil: string;
-    readonly setValidUntil: Dispatch<SetStateAction<string>>;
+    readonly validUntilError: string | undefined;
+    readonly setValidUntil: (value: string) => void;
     readonly offerError: string;
     readonly setOfferError: Dispatch<SetStateAction<string>>;
     readonly windowEnabled: boolean;
@@ -67,6 +68,7 @@ export function VenuePromotionForm({
     validFrom,
     setValidFrom,
     validUntil,
+    validUntilError,
     setValidUntil,
     offerError,
     setOfferError,
@@ -185,6 +187,7 @@ export function VenuePromotionForm({
             <Field
                 locale={locale}
                 label={t('venue.owner.editor.promotionsManager.validUntil')}
+                error={validUntilError}
             >
                 <TextInput
                     type="date"

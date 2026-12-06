@@ -4,14 +4,16 @@
  * accommodation promotions. Edit, pause/reactivate and delete share one footer.
  */
 
+import { TouristAudienceEnum } from '@repo/schemas';
 import { Button } from '@/components/account/ui/Button';
 import { StatusPill } from '@/components/account/ui/StatusPill';
 import { toneFor } from '@/components/account/ui/status-tone';
 import { PromotionCard } from '@/components/host/PromotionCard';
 import styles from '@/components/host/PromotionCard.module.css';
 import type { SupportedLocale } from '@/lib/i18n';
-import { createTranslations } from '@/lib/i18n';
+import { createT, createTranslations } from '@/lib/i18n';
 import { formatPromotionBenefit } from '@/lib/promotions/format-benefit';
+import { formatPromotionWindow } from '@/lib/venue/promotion-window';
 import {
     PROMOTION_STATUS_BY_STATE,
     type PromotionRow,
@@ -56,6 +58,7 @@ export function VenuePromotionList({
     onDelete
 }: VenuePromotionListProps) {
     const { t } = createTranslations(locale);
+    const text = createT(locale);
     const actionLabel = (key: 'edit' | 'pause' | 'activate' | 'delete') =>
         t(`venue.owner.editor.promotionsManager.actions.${key}`);
 
@@ -66,6 +69,7 @@ export function VenuePromotionList({
         >
             {items.map((item) => {
                 const state = resolvePromotionLifecycleState(item, now);
+                const vip = item.touristAudience === TouristAudienceEnum.VIP;
                 const stateLabel =
                     state === null
                         ? null
@@ -98,6 +102,35 @@ export function VenuePromotionList({
                         }
                         validFrom={item.validFrom}
                         validUntil={item.validUntil}
+                        details={[
+                            {
+                                key: 'audience',
+                                label: text('host.promotions.audience.legend'),
+                                value: (
+                                    <StatusPill tone={vip ? 'info' : 'neutral'}>
+                                        {text(
+                                            vip
+                                                ? 'host.promotions.audience.vipLabel'
+                                                : 'host.promotions.audience.plusLabel'
+                                        )}
+                                    </StatusPill>
+                                )
+                            },
+                            ...(item.window
+                                ? [
+                                      {
+                                          key: 'window',
+                                          label: text(
+                                              'venue.owner.editor.promotionsManager.window.title'
+                                          ),
+                                          value: formatPromotionWindow({
+                                              window: item.window,
+                                              locale
+                                          })
+                                      }
+                                  ]
+                                : [])
+                        ]}
                         actions={
                             <>
                                 {/* Owner decision 18: shown, but disabled, without the plan key. */}
