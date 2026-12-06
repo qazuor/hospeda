@@ -1,7 +1,8 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import type { LiveCommitment } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { type CommitmentTakenBy, ServiceErrorCode } from '@repo/schemas';
+import type { AuthorizationRefusal } from '@repo/payments';
+import { type CommitmentTakenBy, ServiceErrorCode, type SignupRejectionCause } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import type { StartSubscriptionResult } from './start-subscription.service';
@@ -31,7 +32,14 @@ export function isNotAppliedCreationResult(result: unknown): boolean {
 
 const RejectedCreationResultSchema = z.object({
     outcome: z.literal('REJECTED_BY_PROVIDER'),
-    code: z.literal('REJECTED')
+    code: z.literal('REJECTED'),
+    /**
+     * HOS-2728: the measured reason the provider gave (RP21), when it gave one. Absent on rows
+     * written before HOS-2728 and on every unmeasured refusal, which read as `CREATION_FAILED`.
+     */
+    refusal: z
+        .enum(['PAYER_EMAIL_NOT_ACCEPTED'] as const satisfies readonly AuthorizationRefusal[])
+        .optional()
 });
 
 /** A throttled creation (HOS-1976): refused before processing, not a rejection of the payer. */
@@ -83,9 +91,40 @@ export function isRejectedCreationResult(result: unknown): boolean {
     return RejectedCreationResultSchema.safeParse(result).success;
 }
 
-/** Builds the stored result for a rejected preapproval creation. */
-export function rejectedCreationResult(): RejectedCreationResult {
-    return { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' };
+/**
+ * Builds the stored result for a rejected preapproval creation.
+ *
+ * @param input.refusal - The measured reason the provider gave (HOS-2728), when it gave one;
+ * omitted, the result is the bare rejection every pre-HOS-2728 row carries
+ * @returns The result to persist on the creation key
+ */
+export function rejectedCreationResult(
+    input: { readonly refusal?: AuthorizationRefusal } = {}
+): RejectedCreationResult {
+    return input.refusal === undefined
+        ? { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' }
+        : { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED', refusal: input.refusal };
+}
+
+/**
+ * Why a stored creation was refused, as the person is told (HOS-2728).
+ *
+ * Only the measured refusal (RP21) reads as `PAYER_EMAIL_NOT_ACCEPTED`. A bare rejection, an old
+ * row and a throttle read as `CREATION_FAILED`, so nothing claims a cause the provider did not
+ * state. Anything that is not a refusal (applied, unapplied, unparsable) answers `null`.
+ *
+ * @param input.result - The `result` JSON of a `PREAPPROVAL_CREATE` idempotency key
+ * @returns The cause to show, or `null` when the creation was not refused
+ */
+export function readCreationRejectionCause(input: {
+    readonly result: unknown;
+}): SignupRejectionCause | null {
+    const rejected = RejectedCreationResultSchema.safeParse(input.result);
+    if (rejected.success)
+        return rejected.data.refusal === 'PAYER_EMAIL_NOT_ACCEPTED'
+            ? 'PAYER_EMAIL_NOT_ACCEPTED'
+            : 'CREATION_FAILED';
+    return ThrottledCreationResultSchema.safeParse(input.result).success ? 'CREATION_FAILED' : null;
 }
 
 /** The stored result of an applied creation, the one shape S1's reuse accepts. */
@@ -129,6 +168,10 @@ export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_A
  * provider: a `PENDING_AUTHORIZATION` PRINCIPAL row (otherwise `COMMITMENT_TAKEN`) that has a
  * provider link and a COMPLETED creation key (otherwise `PREVIOUS_ATTEMPT_IN_PROGRESS`).
  *
+ * HOS-2728: a row whose newest creation the provider REFUSED (a 4xx rejection or a 429 throttle)
+ * has no provider link, and is cancellable too: the provider refused before creating anything,
+ * so there is nothing to read or cancel there. It answers `providerLink: null`.
+ *
  * One predicate for S40 and for the own-subscriptions read (HOS-2714), so the page never offers
  * a cancellation S40 would refuse on these grounds. It cannot see the one refusal that needs the
  * provider (an authorization that is no longer `pending`/`cancelled`, e.g. a payment already
@@ -140,14 +183,19 @@ export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_A
 export function resolvePendingAttemptCancellability(input: { readonly commitment: LiveCommitment }):
     | {
           readonly cancellable: true;
-          readonly providerLink: NonNullable<LiveCommitment['providerLink']>;
+          /** `null` only for a refused creation, which left nothing at the provider. */
+          readonly providerLink: NonNullable<LiveCommitment['providerLink']> | null;
       }
     | { readonly cancellable: false; readonly refusal: PendingAttemptCancellationRefusal } {
     const { subscription, providerLink, idempotencyKey } = input.commitment;
     if (subscription.status !== 'PENDING_AUTHORIZATION' || subscription.class !== 'PRINCIPAL')
         return { cancellable: false, refusal: 'COMMITMENT_TAKEN' };
-    if (!providerLink || !idempotencyKey || idempotencyKey.completedAt === null)
+    if (!idempotencyKey || idempotencyKey.completedAt === null)
         return { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
+    if (!providerLink)
+        return isRecreatableCreationResult(idempotencyKey.result)
+            ? { cancellable: true, providerLink: null }
+            : { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
     return { cancellable: true, providerLink };
 }
 

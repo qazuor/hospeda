@@ -212,3 +212,36 @@ describe('TEST:1968 transient authorize failures', () => {
         expect(row?.idempotencyKey?.completedAt).toBeNull();
     });
 });
+
+describe('TEST:2728:3 a measured refusal keeps its cause on the creation key', () => {
+    it('stores PAYER_EMAIL_NOT_ACCEPTED next to the rejection, still recreatable by S1', async () => {
+        // Arrange: the adapter classified the measured RP21 message
+        const rejection = new PaymentProviderError({
+            code: 'REJECTED',
+            capability: 'authorize',
+            message: 'Mercado Pago request failed (400)',
+            cause: {
+                status: 400,
+                body: { message: 'Both payer and collector must be real or test users' }
+            },
+            authorizationRefusal: 'PAYER_EMAIL_NOT_ACCEPTED'
+        });
+
+        // Act
+        const { promise, user } = await attempt(rejection);
+        await expect(promise).rejects.toBe(rejection);
+
+        // Assert
+        const row = await subscriptionModel.findLiveCommitment({
+            userId: user.id,
+            vertical: 'accommodation'
+        });
+        expect(row?.providerLink).toBeNull();
+        expect(row?.idempotencyKey?.completedAt).not.toBeNull();
+        expect(row?.idempotencyKey?.result).toEqual({
+            outcome: 'REJECTED_BY_PROVIDER',
+            code: 'REJECTED',
+            refusal: 'PAYER_EMAIL_NOT_ACCEPTED'
+        });
+    });
+});

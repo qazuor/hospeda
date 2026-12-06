@@ -38,6 +38,8 @@ export type CancelPendingAttemptRetainedPaymentPorts = Partial<
  * the predecessor's `succeeded_by_id` is untouched (it is only written when S18 closes a
  * succession, HOS-2351), its deferred courtesy stays open, and the payments S19 retained on it
  * are re-evaluated as in S3.
+ * Since HOS-2728 it also abandons an attempt whose newest creation the provider refused (no
+ * provider link): nothing exists at the provider, so it neither reads nor cancels anything there.
  */
 export async function cancelPendingAttempt(
     input: { readonly subscriptionId: string; readonly userId: string },
@@ -64,19 +66,10 @@ export async function cancelPendingAttempt(
     // successor is no longer live, the succession is no longer in progress (HOS-2351).
     const predecessorId = candidate.subscription.succeedsId;
     const link = gate.providerLink;
-
-    const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
-    actStartInstant({ act });
-    const read = await ports.provider.readAuthorization({ authorizationId: link.providerId });
-    const { snapshot } = assertFreshForAct({ read, act });
-    if (snapshot.reference !== candidate.subscription.id) {
-        logger.error(
-            { subscriptionId: candidate.subscription.id },
-            'Cancellation read reference did not match the subscription'
-        );
-        throw commitmentTaken();
-    }
-    if (snapshot.status !== 'pending' && snapshot.status !== 'cancelled') throw commitmentTaken();
+    // HOS-2728: a refused creation left nothing at the provider, so there is nothing to read.
+    const prior =
+        link === null ? null : await readCancellableAuthorization({ candidate, link }, ports);
+    const refusedKey = link === null ? candidate.idempotencyKey?.key : undefined;
 
     const now = ports.clock.now();
     const writeResult = await getDb().transaction(async (tx) => {
@@ -86,9 +79,18 @@ export async function cancelPendingAttempt(
         });
         if (
             locked?.subscription.status !== 'PENDING_AUTHORIZATION' ||
-            locked.providerLink?.providerId !== link.providerId
+            (locked.providerLink?.providerId ?? null) !== (link?.providerId ?? null)
         ) {
             return locked?.subscription.status === 'ABANDONED' ? 'ALREADY_ABANDONED' : 'CONFLICT';
+        }
+        // HOS-2728: a retry (S1) mints its new key under this same row lock. If one got in
+        // since the gate, the refused creation is no longer the newest and this cancel loses.
+        if (refusedKey !== undefined) {
+            const current = await findPendingAttemptById({
+                subscriptionId: candidate.subscription.id,
+                tx
+            });
+            if (current?.idempotencyKey?.key !== refusedKey) return 'CONFLICT';
         }
         const changed = await subscriptionModel.abandonReplacedPendingAuthorization({
             subscriptionId: candidate.subscription.id,
@@ -140,14 +142,14 @@ export async function cancelPendingAttempt(
             });
     }
 
-    if (snapshot.status === 'pending') {
+    if (prior !== null && link !== null && prior.read.snapshot.status === 'pending') {
         const { outcome } = await cancelOurAuthorization(
             {
                 subscriptionId: candidate.subscription.id,
                 userId: input.userId,
                 authorizationId: link.providerId,
                 kind: 'ATTEMPT_CANCELLED',
-                prior: { read, act }
+                prior
             },
             ports
         );
@@ -169,4 +171,35 @@ export async function cancelPendingAttempt(
             }
         );
     return { subscriptionId: input.subscriptionId, outcome: 'ABANDONED' };
+}
+
+/**
+ * Reads the attempt's authorization before S40 decides (AC-4 of HOS-2767 relies on it): only an
+ * authorization the provider still holds as `pending` (or already `cancelled`) may be abandoned.
+ * One the payer already authorized, or any other state, is refused with `COMMITMENT_TAKEN`.
+ *
+ * @param input.candidate - The pending row being cancelled
+ * @param input.link - Its provider link
+ * @returns The fresh read and the act it was taken for, reused by the provider cancellation
+ */
+async function readCancellableAuthorization(
+    input: {
+        readonly candidate: NonNullable<Awaited<ReturnType<typeof findPendingAttemptById>>>;
+        readonly link: { readonly providerId: string };
+    },
+    ports: { readonly provider: PaymentProvider; readonly clock: Clock }
+) {
+    const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
+    actStartInstant({ act });
+    const read = await ports.provider.readAuthorization({ authorizationId: input.link.providerId });
+    const { snapshot } = assertFreshForAct({ read, act });
+    if (snapshot.reference !== input.candidate.subscription.id) {
+        logger.error(
+            { subscriptionId: input.candidate.subscription.id },
+            'Cancellation read reference did not match the subscription'
+        );
+        throw commitmentTaken();
+    }
+    if (snapshot.status !== 'pending' && snapshot.status !== 'cancelled') throw commitmentTaken();
+    return { read, act };
 }

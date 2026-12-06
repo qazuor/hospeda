@@ -242,10 +242,11 @@ export async function authorizePendingSubscription(input: {
             await subscriptionModel.recordCreationRejected({
                 idempotencyKey: pending.idempotencyKey,
                 subscriptionId: pending.subscription.id,
+                // HOS-2728: a measured refusal (RP21) keeps its cause, so the page can say why.
                 result:
                     error.transient?.kind === 'RATE_LIMITED'
                         ? throttledCreationResult()
-                        : rejectedCreationResult(),
+                        : rejectedCreationResult({ refusal: error.authorizationRefusal }),
                 completedAt: input.clock.now()
             });
         }

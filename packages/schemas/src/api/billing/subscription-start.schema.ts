@@ -41,6 +41,16 @@ export type StartSubscriptionRejectionReason = z.infer<
     typeof StartSubscriptionRejectionReasonSchema
 >;
 
+/**
+ * Why the payment provider refused to create a signup's authorization (HOS-2728), as far as a
+ * MEASURED answer says: `PAYER_EMAIL_NOT_ACCEPTED` when the provider did not accept the payer
+ * email, `CREATION_FAILED` for any other refusal (or a throttle), so nothing claims a cause the
+ * provider did not state. Carried as `error.details.cause` of a `PROVIDER_REJECTED` 422 and as
+ * `pendingAuthorization.rejection.cause` on Mi suscripción.
+ */
+export const SignupRejectionCauseSchema = z.enum(['PAYER_EMAIL_NOT_ACCEPTED', 'CREATION_FAILED']);
+export type SignupRejectionCause = z.infer<typeof SignupRejectionCauseSchema>;
+
 /** Describes the persisted live row occupying a commitment slot. */
 export const CommitmentTakenBySchema = z.enum(['SUCCESSOR_PENDING', 'LIVE_PRINCIPAL']);
 export type CommitmentTakenBy = z.infer<typeof CommitmentTakenBySchema>;
