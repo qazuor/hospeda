@@ -104,6 +104,26 @@ function plansDestinationFor(vertical: string | undefined): HelpDestination | un
     return { kind: 'plans', vertical: match };
 }
 
+/** What each vertical is called in the label of its plans link (HOS-2787). */
+const PLANS_LINK_RUBRO: Readonly<Record<(typeof PLANS_PAGE_VERTICALS)[number], string>> = {
+    accommodation: 'Alojamiento',
+    venue: 'Comer y salir',
+    experience: 'Experiencia'
+};
+
+/**
+ * The destination as the answer links it. A plans link names its rubro, because
+ * one topic can link the plans of several verticals and identical labels leave
+ * the reader unable to tell them apart (HOS-2787).
+ */
+function withDistinctPlansLabel(destination: HelpDestination): HelpDestination {
+    if (destination.kind !== 'plans' || destination.label !== undefined) {
+        return destination;
+    }
+    const rubro = PLANS_LINK_RUBRO[destination.vertical];
+    return { ...destination, label: `${helpDestinationLabel({ destination })} de ${rubro}` };
+}
+
 /** Resolves one text for the agent, collecting the destinations its tokens name. */
 function resolveForAgent({
     text,
@@ -122,12 +142,16 @@ function resolveForAgent({
             limit: ({ vertical }) => {
                 const plans = plansDestinationFor(vertical);
                 if (plans !== undefined) {
-                    destinations.push(plans);
+                    destinations.push(withDistinctPlansLabel(plans));
                 }
                 return HELP_NEUTRAL_LIMIT_TEXT;
             },
             link: ({ destination, label }) => {
-                destinations.push(label === undefined ? destination : { ...destination, label });
+                destinations.push(
+                    label === undefined
+                        ? withDistinctPlansLabel(destination)
+                        : { ...destination, label }
+                );
                 return label ?? helpDestinationLabel({ destination });
             },
             article: ({ id, target, label }) => `${label ?? target?.title ?? id} (tema \`${id}\`)`

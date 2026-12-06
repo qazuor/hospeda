@@ -77,7 +77,7 @@ En los tres tipos de publicación podés reordenar la galería, elegir la portad
 
 ## Qué NO esperar
 
-- Subir más fotos que el tope de tu plan: para ampliarlo hay que {{article:change-plan|cambiar a otro plan}}.
+- Subir más fotos de las que entran en tu tope: para ampliarlo, sumá un pack de fotos ({{article:addons|cómo comprar un complemento}}) o {{article:change-plan|cambiá a otro plan}}.
 - Archivos de otros formatos o de más de 10 MB: el editor los rechaza.
 
 ## Problemas comunes
