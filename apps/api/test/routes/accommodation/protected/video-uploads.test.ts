@@ -129,7 +129,7 @@ function app() {
 
 function formWith(buffer: Buffer, type = 'video/mp4') {
     const form = new FormData();
-    form.set('file', new File([buffer], 'clip.mp4', { type }));
+    form.set('file', new File([new Uint8Array(buffer)], 'clip.mp4', { type }));
     return form;
 }
 

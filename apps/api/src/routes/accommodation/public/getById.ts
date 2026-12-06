@@ -14,6 +14,7 @@ import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
+import { resolvePublicHostedVideo } from '../../../utils/accommodation-video/public-hosted-video';
 import { createGuestActor } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
@@ -78,7 +79,13 @@ export const publicGetAccommodationByIdRoute = createPublicRoute({
             listings: [accommodation],
             onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
         });
-        return gated as typeof accommodation;
+        const gatedAccommodation = gated as typeof accommodation;
+        // HOS-2033: the own MP4, owner-gated and approval-gated, never viewer-derived.
+        const hostedVideo = await resolvePublicHostedVideo({
+            accommodationId: gatedAccommodation.id,
+            ownerId: gatedAccommodation.ownerId
+        });
+        return hostedVideo ? { ...gatedAccommodation, hostedVideo } : gatedAccommodation;
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }
