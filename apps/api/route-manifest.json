@@ -1467,6 +1467,26 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/integrations/clients"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/integrations/clients/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/rotate-key"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/rotate-secret"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/listing-fix-requests"
         },
         {
@@ -2756,6 +2776,14 @@
         {
             "method": "GET",
             "path": "/api/v1/ai/social/public-data"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/integrations/catalog"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/integrations/events"
         },
         {
             "method": "GET",

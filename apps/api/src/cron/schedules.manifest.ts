@@ -468,7 +468,7 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'system',
         schedule: '* * * * *',
         description:
-            'Translate committed integration_fact rows into integration_event rows in commit-safe order under the relay advisory lock, then delete the facts; warn when the oldest untranslated fact is older than 10 minutes (HOS-2780). Fan-out and webhook delivery are added in a later step.'
+            'Translate committed integration_fact rows into integration_event rows in commit-safe order under the relay advisory lock, then delete the facts; warn when the oldest untranslated fact is older than 10 minutes; then fan new events out to active subscribed clients and push signed webhook deliveries (claim with SKIP LOCKED and a lease, backoff 1m/5m/30m/2h/6h then 12h, dead after 7 days). HOSPEDA_INTEGRATIONS_RELAY_ENABLED=false stops fan-out and delivery only (HOS-2780).'
     },
     {
         name: 'notification-schedule',

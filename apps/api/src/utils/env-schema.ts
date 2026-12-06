@@ -840,6 +840,24 @@ export const ApiEnvBaseSchema = z.object({
         .min(32, 'HOSPEDA_SOCIAL_VAULT_MASTER_KEY must be at least 32 characters')
         .optional(),
 
+    // Outbound integrations (HOS-2780)
+    /**
+     * Master key of the outbound integrations vault: encrypts each client's signing
+     * secret and derives the pepper of the client API key hashes. Separate blast
+     * radius from the AI and social vault keys. Optional at boot: it is needed only
+     * once an integration client exists (creating or rotating one, signing a
+     * delivery, authenticating a feed call), and those paths fail closed without it.
+     */
+    HOSPEDA_INTEGRATION_VAULT_MASTER_KEY: z
+        .string()
+        .min(32, 'HOSPEDA_INTEGRATION_VAULT_MASTER_KEY must be at least 32 characters')
+        .optional(),
+    /**
+     * Kill switch of outbound integration push. `false` stops the relay's fan-out and
+     * delivery steps; translation and the feed keep working. Default true.
+     */
+    HOSPEDA_INTEGRATIONS_RELAY_ENABLED: boolEnv(true),
+
     // External reputation / review aggregation (SPEC-237)
     /**
      * How many days a Google Places snippet is considered fresh before the background
