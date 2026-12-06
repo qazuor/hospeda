@@ -7,7 +7,7 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { describe, expect, it } from 'vitest';
-import * as migration from '../../src/data-migrations/0201-hos2780-integration-client-permissions.js';
+import * as migration from '../../src/data-migrations/0203-hos2780-integration-client-permissions.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
@@ -41,7 +41,7 @@ describe('HOS-2780 integration client permissions seed', () => {
 
         // Assert
         expect(meta).toEqual({
-            name: '0201-hos2780-integration-client-permissions',
+            name: '0203-hos2780-integration-client-permissions',
             group: 'required',
             destructive: false
         });
