@@ -194,7 +194,7 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 
 | ID | Title | Est. | Deps |
 |---|---|---|---|
-| T-9.1 | `changes` job, gates, skip-aware `ci-pass`, filter test | L | OQ-3 |
+| T-9.1 | `changes` job, gates, skip-aware `ci-pass`, filter test | L | — |
 | T-9.2 | Duration sequencer + refresh workflow | L | T-0.1 |
 | T-9.3 | Final shard counts | M | T-9.2, F5, F8, OQ-4 |
 | T-9.4 | Coverage gate decision | S | OQ-5 |
