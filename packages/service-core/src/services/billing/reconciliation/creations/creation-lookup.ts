@@ -35,21 +35,31 @@ export async function creationLookupEmails(input: {
     });
 }
 
+/** The merged candidates of every search, and the failures of the searches that did not answer. */
+export interface CreationCandidates extends AuthorizationSearchResult {
+    /** One entry per search that failed; its candidates are unknown, never "none". */
+    readonly failures: readonly unknown[];
+}
+
 /**
  * Searches every email (reusing this run's searches) and merges the candidates by provider id.
  * A search hit is only a candidate: the sweep re-reads each one by id before acting (G17).
  *
+ * Every search is settled on its own (HOS-2728): one email whose search fails (an incomplete
+ * list, an outage) does not throw away a hit already found under another. The failures are
+ * returned so the caller never reads a partial answer as proof that nothing exists.
+ *
  * @param input.emails - The emails to search
  * @param input.searches - This run's shared searches
  * @param input.provider - The payment provider
- * @returns The distinct candidates across every search
+ * @returns The distinct candidates of the searches that answered, and the failures of the rest
  */
 export async function searchCreationCandidates(input: {
     readonly emails: readonly string[];
     readonly searches: SearchesByEmail;
     readonly provider: PaymentProvider;
-}): Promise<AuthorizationSearchResult> {
-    const found = await Promise.all(
+}): Promise<CreationCandidates> {
+    const settled = await Promise.allSettled(
         input.emails.map((payerEmail) => {
             let search = input.searches.get(payerEmail);
             if (!search) {
@@ -60,11 +70,17 @@ export async function searchCreationCandidates(input: {
         })
     );
     const byId = new Map<string, AuthorizationSearchResult['authorizations'][number]>();
-    for (const result of found)
-        for (const candidate of result.authorizations)
+    const failures: unknown[] = [];
+    for (const result of settled) {
+        if (result.status === 'rejected') {
+            failures.push(result.reason);
+            continue;
+        }
+        for (const candidate of result.value.authorizations)
             if (!byId.has(candidate.authorizationId))
                 byId.set(candidate.authorizationId, candidate);
-    return { authorizations: [...byId.values()] };
+    }
+    return { authorizations: [...byId.values()], failures };
 }
 
 /**

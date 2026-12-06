@@ -235,6 +235,9 @@ export async function runCreationsSweep(
                     }
                     continue;
                 }
+                // HOS-2728: no verified winner while a search failed is not absence. Fail the row
+                // so it stays due (HOS-1999) instead of recreating or recording a clean attempt.
+                if (found.failures.length > 0) throw found.failures[0];
                 if (named.some((candidate) => candidate.status !== 'cancelled')) {
                     skippedLiveElsewhere++;
                     continue;

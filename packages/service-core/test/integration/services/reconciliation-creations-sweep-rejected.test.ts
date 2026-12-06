@@ -355,3 +355,75 @@ describe('HOS-2728 the sweep searches every unresolved creation, not only the cu
         expect(search).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('HOS-2728 one failed email search never discards or fakes an answer', () => {
+    function incompleteList(): PaymentProviderError {
+        return new PaymentProviderError({
+            code: 'UNAVAILABLE',
+            capability: 'read',
+            message: 'Mercado Pago search returned an incomplete list'
+        });
+    }
+
+    it('links the hit under A even though the search under B failed', async () => {
+        // Arrange
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const emailA = `first-${crypto.randomUUID()}@example.test`;
+        const emailB = `second-${crypto.randomUUID()}@example.test`;
+        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
+        await setOnlyKey(row, rejectedCreationResult({ payerEmail: emailA }));
+        const loose = await fake.authorize({
+            reference: row.subscription.id,
+            amount: { amountMinor: 250000, currency: 'ARS' },
+            cadence: { everyMonths: 1 },
+            reason: 'test',
+            returnUrl: 'https://example.test',
+            payerEmail: emailA
+        });
+        const search = fake.searchAuthorizations.bind(fake);
+        vi.spyOn(fake, 'searchAuthorizations').mockImplementation(async (input) => {
+            if (input.payerEmail === emailB) throw incompleteList();
+            return search(input);
+        });
+        const read = vi.spyOn(fake, 'readAuthorization');
+
+        // Act
+        const summary = await sweep(fake, time);
+
+        // Assert
+        expect(summary).toMatchObject({ linked: 1, recreated: 0, rowsFailed: 0 });
+        expect(read).toHaveBeenCalledWith({ authorizationId: loose.authorizationId });
+        const [link] = await getServiceTestDb()
+            .select()
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, row.subscription.id));
+        expect(link?.providerId).toBe(loose.authorizationId);
+    });
+
+    it('with no hit and a failed search, retries the row instead of recreating it', async () => {
+        // Arrange: a throttled creation the sweep would otherwise recreate, sent with A; the
+        // row now declares B. The search under A fails, the one under B finds nothing.
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const emailA = `first-${crypto.randomUUID()}@example.test`;
+        const emailB = `second-${crypto.randomUUID()}@example.test`;
+        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
+        await setOnlyKey(row, throttledCreationResult({ payerEmail: emailA }));
+        const search = fake.searchAuthorizations.bind(fake);
+        vi.spyOn(fake, 'searchAuthorizations').mockImplementation(async (input) => {
+            if (input.payerEmail === emailA) throw incompleteList();
+            return search(input);
+        });
+        const authorize = vi.spyOn(fake, 'authorize');
+
+        // Act
+        const summary = await sweep(fake, time);
+
+        // Assert: failed and still due, nothing recreated, no clean attempt recorded
+        expect(summary).toMatchObject({ recreated: 0, rowsFailed: 1, linked: 0 });
+        expect(authorize).not.toHaveBeenCalled();
+        expect(await attemptOf(row)).toBeUndefined();
+        expect(await creationKeysOf(row)).toHaveLength(1);
+    });
+});
