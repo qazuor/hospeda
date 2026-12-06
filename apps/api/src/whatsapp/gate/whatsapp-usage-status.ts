@@ -1,6 +1,6 @@
 /**
- * WhatsApp assistant usage this month, as the panel shows it (HOS-2185 T-049,
- * spec 8).
+ * WhatsApp assistant usage, as the panel shows it (HOS-2185 T-049, spec 8;
+ * HOS-2783 spec 6.8: totals plus the per-term breakdown).
  *
  * A thin mapping over {@link resolveWhatsAppQuota}: the same resolver the gate
  * decides with, fed the same real ports, so the number the owner reads is the
@@ -13,6 +13,11 @@
 import type { WhatsAppUsage } from '@repo/schemas';
 import { createDefaultWhatsAppQuotaDeps } from './whatsapp-assistant-gate';
 import { resolveWhatsAppQuota, type WhatsAppQuotaDeps } from './whatsapp-quota-resolver';
+import {
+    buildWhatsAppUsageBreakdown,
+    createDefaultWhatsAppUsageSourceDeps,
+    type WhatsAppUsageSourceDeps
+} from './whatsapp-usage-sources';
 
 /** Access and usage of one person this month. */
 export interface WhatsAppUsageStatus {
@@ -30,8 +35,10 @@ export interface GetWhatsAppUsageStatusInput {
     readonly userId: string;
     /** Reference instant that selects the counted month. */
     readonly now: Date;
-    /** Injected ports; the real ones when omitted. */
+    /** Injected quota ports; the real ones when omitted. */
     readonly deps?: WhatsAppQuotaDeps;
+    /** Injected breakdown ports (HOS-2783); the real ones when omitted. */
+    readonly sourceDeps?: WhatsAppUsageSourceDeps;
 }
 
 /**
@@ -43,7 +50,7 @@ export interface GetWhatsAppUsageStatusInput {
  * @example
  * ```ts
  * const { usage } = await getWhatsAppUsageStatus({ userId, now: new Date() });
- * // usage: { count: 12, limit: 400 } or { count: 3, limit: 'unlimited' }
+ * // usage: { count: 12, limit: 400, remaining: 388, period, terms }
  * ```
  */
 export async function getWhatsAppUsageStatus(
@@ -53,10 +60,21 @@ export async function getWhatsAppUsageStatus(
     const deps = input.deps ?? createDefaultWhatsAppQuotaDeps();
 
     const quota = await resolveWhatsAppQuota({ userId, now, deps });
+    const breakdown = await buildWhatsAppUsageBreakdown({
+        userId,
+        quota,
+        deps: input.sourceDeps ?? createDefaultWhatsAppUsageSourceDeps()
+    });
 
     return {
         hasAccess: quota.hasAccess,
         addonAvailable: !quota.hasAccess,
-        usage: { count: quota.count, limit: quota.limit }
+        usage: {
+            count: quota.count,
+            limit: quota.limit,
+            remaining: breakdown.remaining,
+            period: breakdown.period,
+            terms: [...breakdown.terms]
+        }
     };
 }

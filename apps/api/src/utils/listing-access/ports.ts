@@ -16,12 +16,14 @@ import {
     type EffectiveLimitBreakdown,
     type EffectiveSetPort,
     effectiveSetSnapshotCodec,
+    type LimitSource,
     type ListingAccessFacts,
     type ListingVertical,
     type PreTrialDraftLimitsPort,
     readEffectiveSet,
     readListingAccessFacts,
     resolveEffectiveLimitBreakdown,
+    resolveLimitSources,
     resolvePreTrialDraftLimits
 } from '@repo/verticals';
 import { createApiEffectiveSetCache } from '../effective-set-cache';
@@ -64,6 +66,15 @@ export interface ListingAccessPorts {
             'userId' | 'vertical' | 'keys'
         >
     ) => Promise<ReadonlyMap<string, EffectiveLimitBreakdown>>;
+    /**
+     * The folded sources behind one limit key, each with its plan or add-on
+     * reference (HOS-2783 spec 6.8; the WhatsApp usage panel names them).
+     */
+    readonly limitSources: (args: {
+        readonly userId: string;
+        readonly vertical: VerticalEnum;
+        readonly key: string;
+    }) => Promise<readonly LimitSource[]>;
     readonly loadFacts: (args: {
         readonly vertical: ListingVertical;
         readonly listingId: string;
@@ -121,6 +132,15 @@ export function getListingAccessPorts(): ListingAccessPorts {
             vertical,
             keys
         });
+    const limitSources: ListingAccessPorts['limitSources'] = ({ userId, vertical, key }) =>
+        resolveLimitSources({
+            reader: planCatalogModel,
+            billing,
+            trials: reader,
+            userId,
+            vertical,
+            key
+        });
     const loadFacts: ListingAccessPorts['loadFacts'] = async ({ vertical, listingId }) => {
         const db = getDb();
         let entity: unknown;
@@ -167,6 +187,7 @@ export function getListingAccessPorts(): ListingAccessPorts {
         trials: reader,
         preTrialDraftLimits,
         limitBreakdown,
+        limitSources,
         loadFacts
     };
     return ports;

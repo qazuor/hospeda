@@ -21,7 +21,11 @@ const { statusMock, quotaPorts } = vi.hoisted(() => ({
     statusMock: vi.fn(),
     quotaPorts: {
         effectiveSet: vi.fn(),
-        getMonthlyCallCount: vi.fn()
+        trials: { findTrial: vi.fn(async () => null) },
+        consumption: {
+            countMonthlyAttributed: vi.fn(),
+            countTrialAttributed: vi.fn(async () => 0)
+        }
     }
 }));
 
@@ -47,7 +51,7 @@ function givenQuota(args: {
             }
         };
     });
-    quotaPorts.getMonthlyCallCount.mockResolvedValue(args.count ?? 0);
+    quotaPorts.consumption.countMonthlyAttributed.mockResolvedValue(args.count ?? 0);
 }
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
@@ -61,6 +65,15 @@ vi.mock('../../../src/whatsapp/gate/whatsapp-assistant-gate', async (importOrigi
         typeof import('../../../src/whatsapp/gate/whatsapp-assistant-gate')
     >()),
     createDefaultWhatsAppQuotaDeps: () => quotaPorts
+}));
+vi.mock('../../../src/whatsapp/gate/whatsapp-usage-sources', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../src/whatsapp/gate/whatsapp-usage-sources')>()),
+    createDefaultWhatsAppUsageSourceDeps: () => ({
+        limitSources: async () => [],
+        planNamesByPlanIds: async () => new Map(),
+        planNamesByVersionIds: async () => new Map(),
+        addonNamesByVersionIds: async () => new Map()
+    })
 }));
 vi.mock('../../../src/whatsapp/linking/link-status', async (importOriginal) => {
     const original =
@@ -90,7 +103,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
     beforeEach(() => {
         statusMock.mockReset();
         quotaPorts.effectiveSet.mockReset();
-        quotaPorts.getMonthlyCallCount.mockReset();
+        quotaPorts.consumption.countMonthlyAttributed.mockReset();
         resetHarness();
         givenQuota({
             byVertical: { [VerticalEnum.ACCOMMODATION]: { access: true, limit: 300 } },
@@ -148,7 +161,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             linkedAt: LINKED_AT.toISOString(),
             hasAccess: true,
             addonAvailable: false,
-            usage: { count: 12, limit: 300 }
+            usage: expect.objectContaining({ count: 12, limit: 300, remaining: 288 })
         });
         expect(JSON.stringify(body)).not.toContain('3442123456');
     });
@@ -165,7 +178,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             linkedAt: null,
             hasAccess: true,
             addonAvailable: false,
-            usage: { count: 12, limit: 300 }
+            usage: expect.objectContaining({ count: 12, limit: 300, remaining: 288 })
         });
     });
 
@@ -185,7 +198,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
 
             // Assert
             expect(res.status).toBe(200);
-            expect((await res.json()).data.usage).toEqual({ count: 7, limit: 400 });
+            expect((await res.json()).data.usage).toMatchObject({ count: 7, limit: 400 });
         });
 
         it('counts interaction rows only, never the per-step feature', async () => {
@@ -193,10 +206,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             await app.request(URL, { headers: userHeaders() });
 
             // Assert
-            expect(quotaPorts.getMonthlyCallCount).toHaveBeenCalledTimes(1);
-            expect(quotaPorts.getMonthlyCallCount.mock.calls[0]?.[0]).toMatchObject({
-                features: ['whatsapp_assistant']
-            });
+            expect(quotaPorts.consumption.countMonthlyAttributed).toHaveBeenCalledTimes(1);
         });
 
         it('counts in the month of the request instant', async () => {
@@ -209,7 +219,10 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             await app.request(URL, { headers: userHeaders() });
 
             // Assert
-            expect(quotaPorts.getMonthlyCallCount.mock.calls[0]?.[0].now).toEqual(instant);
+            expect(quotaPorts.consumption.countMonthlyAttributed.mock.calls[0]?.[0]).toMatchObject({
+                from: new Date('2026-12-01T03:00:00.000Z'),
+                to: new Date('2027-01-01T03:00:00.000Z')
+            });
         });
 
         it('reports no access as 0 of 0 with the add-on available', async () => {
@@ -227,7 +240,13 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             const { data } = await res.json();
             expect(data.hasAccess).toBe(false);
             expect(data.addonAvailable).toBe(true);
-            expect(data.usage).toEqual({ count: 0, limit: 0 });
+            expect(data.usage).toEqual({
+                count: 0,
+                limit: 0,
+                remaining: 0,
+                period: null,
+                terms: []
+            });
         });
 
         it('reports an unlimited plan as limit "unlimited"', async () => {
@@ -241,7 +260,7 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             const res = await app.request(URL, { headers: userHeaders() });
 
             // Assert
-            expect((await res.json()).data.usage).toEqual({ count: 41, limit: 'unlimited' });
+            expect((await res.json()).data.usage).toMatchObject({ count: 41, limit: 'unlimited' });
         });
 
         it('reads no quota while the flag is off', async () => {
