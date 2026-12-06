@@ -2328,6 +2328,44 @@ export const HOSPEDA_ENV_VARS = [
         howToObtainEs:
             'Generá una clave aleatoria de 32+ chars en base64 con:  openssl rand -base64 32  — mantenela ESTABLE entre deploys (si la rotás, invalidás todas las credenciales cifradas del vault). Cada entorno (dev/staging/prod) DEBE tener la suya, seteada en Coolify.'
     },
+    // -------------------------------------------------------------------------
+    // Outbound integrations (HOS-2780)
+    // -------------------------------------------------------------------------
+    {
+        name: 'HOSPEDA_INTEGRATION_VAULT_MASTER_KEY',
+        description:
+            'Master key of the outbound integrations vault (apps/api only, HOS-2780). Encrypts the signing secret of each integration client (AES-256-GCM, same helper as the AI and social vaults) and derives the pepper of the client API key hashes. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY and HOSPEDA_SOCIAL_VAULT_MASTER_KEY: never reuse either. Needed in staging and production as soon as any integration client exists: without it creating or rotating a client fails and the relay cannot sign deliveries. Rotating it invalidates every client key and secret.',
+        descriptionEs:
+            'Clave maestra del vault de integraciones salientes (solo apps/api, HOS-2780). Cifra el secreto de firma de cada cliente de integración (AES-256-GCM, el mismo helper que los vaults de IA y social) y deriva el pepper de los hashes de las API keys de los clientes. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY y HOSPEDA_SOCIAL_VAULT_MASTER_KEY: no reutilizar ninguna. Hace falta en staging y producción apenas exista un cliente de integración: sin ella crear o rotar un cliente falla y el relay no puede firmar las entregas. Rotarla invalida la key y el secreto de todos los clientes.',
+        type: 'string',
+        required: false,
+        secret: true,
+        exampleValue: 'your-integration-vault-master-key-min-32-chars-zzzz',
+        apps: ['api'],
+        category: 'integrations',
+        howToObtain:
+            'Generate a random 32+ char base64 key with:  openssl rand -base64 32  — keep it STABLE across deploys (rotating it invalidates every integration client key and secret, which then have to be rotated and handed to the consumer again). Each environment (dev/staging/prod) MUST have its own value, set in Coolify.',
+        howToObtainEs:
+            'Generá una clave aleatoria de 32+ chars en base64 con:  openssl rand -base64 32  — mantenela ESTABLE entre deploys (si la rotás, invalidás la key y el secreto de todos los clientes de integración, que hay que rotar y volver a entregar al consumidor). Cada entorno (dev/staging/prod) DEBE tener la suya, seteada en Coolify.'
+    },
+    {
+        name: 'HOSPEDA_INTEGRATIONS_RELAY_ENABLED',
+        description:
+            'Kill switch of outbound integration push (HOS-2780). When "false" the integration-relay cron stops creating and sending webhook deliveries; translating facts into events and the pull feed keep working, and push resumes where it stopped once it is "true" again. Default true.',
+        descriptionEs:
+            'Interruptor de apagado del push de integraciones salientes (HOS-2780). En "false" el cron integration-relay deja de crear y enviar entregas de webhook; la traducción de hechos a eventos y el feed de lectura siguen funcionando, y el push retoma donde quedó cuando vuelve a "true". Por defecto true.',
+        type: 'boolean',
+        required: false,
+        secret: false,
+        defaultValue: 'true',
+        exampleValue: 'true',
+        apps: ['api'],
+        category: 'integrations',
+        howToObtain:
+            'Leave unset (true). Set "false" only to stop webhook pushes during an incident on the consumer side; the consumer can still read the feed.',
+        howToObtainEs:
+            'Dejala sin setear (true). Poné "false" solo para frenar los pushes de webhook durante un incidente del lado del consumidor; el consumidor puede seguir leyendo el feed.'
+    },
     // External reputation async polling (SPEC-250)
     {
         name: 'HOSPEDA_EXTREP_POLL_SCHEDULE',
