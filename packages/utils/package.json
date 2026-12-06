@@ -18,6 +18,10 @@
             "types": "./dist/safe-fetch.d.ts",
             "import": "./dist/safe-fetch.js"
         },
+        "./phone": {
+            "types": "./dist/phone.d.ts",
+            "import": "./dist/phone.js"
+        },
         "./validation": {
             "types": "./dist/validation.d.ts",
             "import": "./dist/validation.js"
@@ -36,6 +40,7 @@
     },
     "dependencies": {
         "date-fns": "^4.4.0",
+        "libphonenumber-js": "^1.13.18",
         "nanoid": "^6.0.1",
         "slugify": "^1.6.9",
         "undici": ">=8.7.0 <9",

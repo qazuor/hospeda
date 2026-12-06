@@ -163,6 +163,12 @@ The styling stack differs by app. **Choose based on which app you're touching:**
 - **Never**: axios (unless already in dependencies), got, superagent
 - **Reason**: Built-in, no extra dependency, works in edge
 
+### Phone Number Formatting
+
+- **Use**: `formatArgentinePhone` from `@repo/utils/phone` (wraps `libphonenumber-js/min`)
+- **Never**: A hand-kept area-code table, or importing it from a React island or the `@repo/utils` barrel
+- **Reason**: Argentine area codes depend on the subscriber range (HOS-2753); the library carries the metadata. It is server-side only, so its metadata never reaches a client bundle
+
 ### State Management (Web)
 
 - **Use**: Nano stores or signals for minimal state
