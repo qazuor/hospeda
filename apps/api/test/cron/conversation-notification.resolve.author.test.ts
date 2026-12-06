@@ -151,6 +151,7 @@ describe('resolveNotification', () => {
                 senderType: string;
                 userId?: string | null;
             }>;
+            authorRows?: Array<{ senderType: string; userId?: string | null }>;
         }) {
             accommodationModel.findById.mockResolvedValue({
                 id: ACCOMMODATION_ID,
@@ -165,7 +166,8 @@ describe('resolveNotification', () => {
             );
             return createFakeDb({
                 conversationRow: params.conversationRow ?? baseConversation,
-                messageRows: params.messageRows
+                messageRows: params.messageRows,
+                authorRows: params.authorRows
             });
         }
 
