@@ -13,6 +13,7 @@ import {
     CONVERSATION_VERIFY_SUBJECT
 } from '../../templates/conversation/subjects.js';
 import {
+    ConversationAccessLink,
     ConversationNewMessage,
     ConversationNewMessageAnon,
     ConversationTokenExpiringDay15,
@@ -154,9 +155,9 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         ],
         render: ({ scenario }) => ({
             subject: CONVERSATION_ACCESS_LINK_SUBJECT,
-            react: ConversationVerify({
+            react: ConversationAccessLink({
                 accommodationName: scenario.accommodationName,
-                verificationUrl: scenario.url,
+                accessUrl: scenario.url,
                 guestName: scenario.guestName,
                 locale: scenario.locale
             }),
