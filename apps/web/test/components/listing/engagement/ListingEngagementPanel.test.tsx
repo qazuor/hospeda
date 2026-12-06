@@ -197,6 +197,36 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
         expect(notices).toHaveLength(2);
     });
 
+    it('shows "sin medir" for totals of a window that ends before counting began, never 0', async () => {
+        mockGetEngagementStats.mockResolvedValue({
+            ok: true,
+            data: {
+                window: '7d',
+                engagement: {
+                    ...ENGAGEMENT,
+                    clicks: {
+                        measuredSince: null,
+                        total: null,
+                        byKind: { PHONE_CLICK: { unique: null, total: null } },
+                        daily: []
+                    },
+                    favorites: { ...ENGAGEMENT.favorites, measuredSince: null, periodSaves: null }
+                }
+            }
+        });
+        renderPanel();
+
+        const total = (await screen.findByText('toques en total')).closest('div');
+        expect(within(total as HTMLElement).getByText('sin medir')).toBeInTheDocument();
+        const phone = screen.getByText('Teléfono').closest('div');
+        expect(within(phone as HTMLElement).getByText('sin medir')).toBeInTheDocument();
+        const saves = screen.getByText('personas que lo guardaron en el período').closest('div');
+        expect(within(saves as HTMLElement).getByText('sin medir')).toBeInTheDocument();
+        // Today's snapshot is real data and stays a number.
+        const snapshot = screen.getByText('guardados ahora').closest('div');
+        expect(within(snapshot as HTMLElement).getByText('3')).toBeInTheDocument();
+    });
+
     it('shows the locked notice with a plans link for a plan without advanced stats', async () => {
         mockGetEngagementStats.mockResolvedValue({
             ok: false,

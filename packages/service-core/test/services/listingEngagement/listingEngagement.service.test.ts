@@ -143,6 +143,47 @@ describe('ListingEngagementService.getForOwner (HOS-2187)', () => {
         expect(result.clicks.measuredSince).toBeNull();
         expect(result.clicks.daily.every((d) => d.total === null)).toBe(true);
         expect(result.favorites.measuredSince).toBeNull();
+        // Totals are "not measured", never a confident zero.
+        expect(result.clicks.total).toBeNull();
+        expect(
+            Object.values(result.clicks.byKind).every((c) => c.total === null && c.unique === null)
+        ).toBe(true);
+        expect(result.favorites.periodSaves).toBeNull();
+        // The current snapshot is a real read of today's data, not a measurement window.
+        expect(result.favorites.activeSaves).toBe(0);
+    });
+
+    it('reports null totals when counting only begins after the window ends', async () => {
+        // First event is in the future relative to the window end (e.g. a clock-skewed start).
+        getClickStart.mockResolvedValue(new Date('2026-08-20T12:00:00.000Z'));
+        getFavoriteStart.mockResolvedValue(new Date('2026-08-20T12:00:00.000Z'));
+
+        const result = await service.getForOwner({
+            ownerUserId: OWNER_ID,
+            vertical: VerticalEnum.VENUE,
+            listingId: LISTING_ID,
+            window: '7d',
+            now: NOW
+        });
+
+        expect(result.clicks.total).toBeNull();
+        expect(result.favorites.periodSaves).toBeNull();
+    });
+
+    it('keeps real zeros once counting began inside the window, and uses the first EVENT as the start', async () => {
+        getClickStart.mockResolvedValue(new Date('2026-08-14T17:30:00.000Z'));
+
+        const result = await service.getForOwner({
+            ownerUserId: OWNER_ID,
+            vertical: VerticalEnum.VENUE,
+            listingId: LISTING_ID,
+            window: '1d',
+            now: NOW
+        });
+
+        expect(result.clicks.measuredSince).toBe('2026-08-14T17:30:00.000Z');
+        expect(result.clicks.total).toBe(0);
+        expect(result.clicks.byKind.PHONE_CLICK).toEqual({ unique: 0, total: 0 });
     });
 
     it('reports the current snapshot and the period activity as two different numbers', async () => {

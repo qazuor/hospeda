@@ -42,9 +42,10 @@ export const ENGAGEMENT_CLICK_KINDS_BY_VERTICAL = {
     ]
 } as const;
 
+/** A click aggregate. `null` when the window ends before counting began (not measured, not zero). */
 const CountSchema = z.object({
-    unique: z.number().int().nonnegative(),
-    total: z.number().int().nonnegative()
+    unique: z.number().int().nonnegative().nullable(),
+    total: z.number().int().nonnegative().nullable()
 });
 
 /**
@@ -59,8 +60,9 @@ const DailySchema = z.array(
  * Contact attempts and favorites of ONE listing for one window (HOS-2187).
  *
  * `clicks.measuredSince` / `favorites.measuredSince` are the first instant the
- * metric was recorded for the vertical (`null`: nothing recorded yet). A day
- * before it is "not measured", never zero, so the panel can tell the two apart.
+ * metric was recorded for the vertical (the first observed EVENT, `null`: nothing
+ * recorded yet). A day before it is "not measured", never zero, and a window that
+ * ends before it reports `null` totals, so the panel can tell the two apart.
  *
  * `favorites.activeSaves` is the CURRENT number of saves (snapshot);
  * `favorites.periodSaves` is the number of DISTINCT accounts that saved it in
@@ -70,14 +72,16 @@ export const ListingEngagementSchema = z.object({
     window: ListingEngagementWindowSchema,
     clicks: z.object({
         measuredSince: z.string().datetime().nullable(),
-        total: z.number().int().nonnegative(),
+        /** `null` when the whole window precedes `measuredSince` (nothing was being counted). */
+        total: z.number().int().nonnegative().nullable(),
         byKind: z.partialRecord(z.nativeEnum(EntityInteractionKindEnum), CountSchema),
         daily: DailySchema
     }),
     favorites: z.object({
         measuredSince: z.string().datetime().nullable(),
         activeSaves: z.number().int().nonnegative(),
-        periodSaves: z.number().int().nonnegative(),
+        /** `null` when the whole window precedes `measuredSince`. */
+        periodSaves: z.number().int().nonnegative().nullable(),
         daily: DailySchema
     })
 });

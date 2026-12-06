@@ -178,19 +178,29 @@ export class ListingEngagementService {
         const clickDaily = fillDaily({ dates, rows: clickRows.daily, since: clickStart });
         const favoriteDaily = fillDaily({ dates, rows: favoriteStats.daily, since: favoriteStart });
 
-        const byKind: Partial<Record<EntityInteractionKind, { unique: number; total: number }>> =
-            {};
+        const today = dates[dates.length - 1] ?? '';
+        const clicksMeasured = isMeasured({ since: clickStart, windowEnd: today });
+        const favoritesMeasured = isMeasured({ since: favoriteStart, windowEnd: today });
+
+        // A window that ends before counting began has no zeros to report: `null`.
+        const byKind: Partial<
+            Record<EntityInteractionKind, { unique: number | null; total: number | null }>
+        > = {};
         for (const kind of ENGAGEMENT_CLICK_KINDS_BY_VERTICAL[input.vertical]) {
-            byKind[kind] = { unique: 0, total: 0 };
+            byKind[kind] = clicksMeasured ? { unique: 0, total: 0 } : { unique: null, total: null };
         }
-        for (const row of clickRows.byKind) {
-            const slot = byKind[row.kind];
-            if (slot) {
-                slot.unique += row.unique;
-                slot.total += row.total;
+        if (clicksMeasured) {
+            for (const row of clickRows.byKind) {
+                const slot = byKind[row.kind];
+                if (slot) {
+                    slot.unique = (slot.unique ?? 0) + row.unique;
+                    slot.total = (slot.total ?? 0) + row.total;
+                }
             }
         }
-        const total = Object.values(byKind).reduce((sum, count) => sum + count.total, 0);
+        const total = clicksMeasured
+            ? Object.values(byKind).reduce((sum, count) => sum + (count.total ?? 0), 0)
+            : null;
 
         return {
             window: input.window,
@@ -203,11 +213,21 @@ export class ListingEngagementService {
             favorites: {
                 measuredSince: favoriteStart ? favoriteStart.toISOString() : null,
                 activeSaves,
-                periodSaves: favoriteStats.periodSaves,
+                periodSaves: favoritesMeasured ? favoriteStats.periodSaves : null,
                 daily: favoriteDaily
             }
         };
     }
+}
+
+/**
+ * Whether counting had begun by the last day of the window. With no first event
+ * (`since` null) or a first event on a later Argentina day, nothing in the window
+ * was being counted, so its totals are "not measured" rather than zero.
+ */
+function isMeasured(input: { readonly since: Date | null; readonly windowEnd: string }): boolean {
+    if (input.since === null) return false;
+    return getLocalDateString({ instant: input.since }) <= input.windowEnd;
 }
 
 /**

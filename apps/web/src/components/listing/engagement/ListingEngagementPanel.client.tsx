@@ -102,6 +102,19 @@ function formatMeasuredSince({
     }).format(new Date(iso));
 }
 
+/** A count, or the "not measured" label when the window ends before counting began. */
+function formatCount({
+    value,
+    locale,
+    unmeasuredLabel
+}: {
+    readonly value: number | null;
+    readonly locale: SupportedLocale;
+    readonly unmeasuredLabel: string;
+}): string {
+    return value === null ? unmeasuredLabel : value.toLocaleString(locale);
+}
+
 /** Renders a gap-filled daily series; a `null` day is "sin medir", not zero. */
 function DailySeries({
     items,
@@ -316,9 +329,11 @@ export function ListingEngagementPanel({
                                                 'listing.owner.engagement.clicksTotal',
                                                 'toques en total'
                                             ),
-                                            value: state.engagement.clicks.total.toLocaleString(
-                                                locale
-                                            )
+                                            value: formatCount({
+                                                value: state.engagement.clicks.total,
+                                                locale,
+                                                unmeasuredLabel
+                                            })
                                         },
                                         ...Object.entries(state.engagement.clicks.byKind).map(
                                             ([kind, count]) => ({
@@ -327,7 +342,11 @@ export function ListingEngagementPanel({
                                                     `listing.owner.list.venueStats.channel.${CHANNELS[kind]?.key ?? kind}`,
                                                     CHANNELS[kind]?.fallback ?? kind
                                                 ),
-                                                value: (count?.total ?? 0).toLocaleString(locale)
+                                                value: formatCount({
+                                                    value: count?.total ?? null,
+                                                    locale,
+                                                    unmeasuredLabel
+                                                })
                                             })
                                         )
                                     ]}
@@ -394,9 +413,11 @@ export function ListingEngagementPanel({
                                             </p>
                                         </>
                                     ),
-                                    value: state.engagement.favorites.periodSaves.toLocaleString(
-                                        locale
-                                    )
+                                    value: formatCount({
+                                        value: state.engagement.favorites.periodSaves,
+                                        locale,
+                                        unmeasuredLabel
+                                    })
                                 }
                             ]}
                         />
