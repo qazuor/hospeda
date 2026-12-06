@@ -39,11 +39,12 @@ covers:
   - "entitlement:ai_assistant_access"
   - "entitlement:whatsapp_assistant_access"
   - "limit:max_whatsapp_interactions_per_month"
+  - "limit:max_whatsapp_interactions_per_trial"
   - "file:apps/web/src/components/account/AiAssistantsPanel.client.tsx"
   - "file:apps/web/src/components/account/WhatsAppAssistantSection.client.tsx"
 entryFor:
   - "page:mi-cuenta/asistentes-ia"
-reviewedAt: "2026-12-05"
+reviewedAt: "2026-12-06"
 ---
 
 ## Qué podés hacer
@@ -74,6 +75,7 @@ También podés vincular tu WhatsApp para usar el asistente de Hospeda desde el 
 - El asistente viene incluido en tu plan, sin costo extra y sin límite de uso. Si tu cuenta tiene solo el plan gratuito, el asistente te avisa y te muestra los planes, y en Mi cuenta → Asistentes de IA vas a ver el mismo aviso.
 - Antes de hacer cualquier cambio, el asistente por WhatsApp te muestra una vista previa con los botones «Enviar» y «Cancelar». No pasa nada hasta que tocás «Enviar»; con «Cancelar» no se hace el cambio, y si tardás demasiado la acción vence y tenés que pedirla de nuevo.
 - El asistente por WhatsApp está en los planes que lo incluyen y tiene un límite mensual de interacciones, que fija tu plan. Una interacción es una respuesta completa del asistente: tocar «Enviar» o «Cancelar» no cuenta. En «Asistentes de IA» ves cuántas usaste, te avisamos cuando te acercás al tope y, si llegás,, el asistente te lo dice una vez y retoma el mes siguiente. Si tu plan no lo incluye, la sección te lo avisa.
+- Durante la prueba gratis el asistente por WhatsApp tiene su propio límite de interacciones para toda la prueba: no se renueva al empezar el mes y, si la prueba se extiende, lo que ya usaste sigue contando. Si llegás al tope, el asistente te lo dice una vez y te muestra los planes. Si además tenés un plan pago en otra vertical, primero se usa lo de la prueba y después lo del plan; en «Asistentes de IA» ves cuántas te quedan de cada uno.
 
 ## Qué NO esperar
 
