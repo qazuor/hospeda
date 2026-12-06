@@ -1,3 +1,4 @@
+export * from './integration-catalog.model.ts';
 export * from './integration-client.model.ts';
 export * from './integration-delivery.model.ts';
 export * from './integration-event.model.ts';

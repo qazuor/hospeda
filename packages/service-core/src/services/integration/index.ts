@@ -1,9 +1,14 @@
 /**
  * Outbound integrations (HOS-2780): the relay's translate step, the translators
  * (non-billing since PR 2, billing since PR 3), the pseudonymisation of a closed
- * account's past events, and the only writer of `integration_event`. Fan-out,
- * delivery and backfill arrive in later PRs of the spec.
+ * account's past events, the only writer of `integration_event`, and since PR 4 the
+ * clients (keys, secrets, rotation), the fan-out and delivery steps and the feed.
+ * The backfill arrives in PR 5.
  */
+
+export * from './build-integration-catalog';
+export * from './deliver-integration-events';
+export * from './fan-out-integration-deliveries';
 export {
     acquireIntegrationRelayLock,
     assertIntegrationEventDraftStorable,
@@ -14,11 +19,17 @@ export {
     type QuarantinedIntegrationEvent,
     tryAcquireIntegrationRelayLock
 } from './insert-integration-events';
+export * from './integration-client.service';
+export * from './integration-delivery-policy';
+export * from './integration-event-envelope';
 export * from './integration-relay.constants';
 export * from './integration-relay.errors';
 export * from './integration-translator.types';
 export * from './integration-translator-registry';
+export * from './integration-webhook-sender';
+export * from './integration-webhook-url';
 export * from './pseudonymise-integration-data';
+export * from './read-integration-feed';
 export * from './translate-integration-facts';
 export * from './translators/billing-values';
 export * from './translators/chargeback-drafts';

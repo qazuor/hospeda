@@ -138,11 +138,13 @@ describe('vertical activation events (DEC-TRIAL-006)', () => {
  */
 const EXPECTED_BASE_KEYS = ['activate_trial', 'recover_own_listing', 'subscribe_to_plan'];
 // HOS-2184 G-6 added ai_assistant_access (one answer per account, from any vertical).
+// HOS-2185 T-039 added whatsapp_assistant_access (same shape).
 const EXPECTED_GLOBAL_KEYS = [
     'ai_assistant_access',
     'has_verification_badge',
     'priority_support',
-    'vip_support'
+    'vip_support',
+    'whatsapp_assistant_access'
 ];
 const EXPECTED_LISTING_CAPS = [
     'max_accommodations',
@@ -160,7 +162,8 @@ const EXPECTED_METERED_KEYS = [
     'max_ai_search_per_month',
     'max_ai_support_per_month',
     'max_ai_text_improve_per_month',
-    'max_ai_translate_per_month'
+    'max_ai_translate_per_month',
+    'max_whatsapp_interactions_per_month'
 ];
 
 describe('load-bearing key attributes are pinned to the spec', () => {

@@ -8,7 +8,13 @@
  * captured only once its translator ships: PR 2 registers the non-billing tables
  * (users, listings, partners, trials, catalog), PR 3 the billing ones. The
  * translators receive the web's public URLs and the partner page entitlement from
- * `buildIntegrationTranslatorDeps`. Fan-out and push delivery are added by PR 4.
+ * `buildIntegrationTranslatorDeps`.
+ *
+ * Since PR 4 the run then pushes (`integration-relay-push.ts`, spec 7.6): fan-out
+ * creates one delivery per active client with a webhook and per subscribed,
+ * non-historical, non-quarantined event; delivery claims due rows (`SKIP LOCKED` and
+ * a lease), POSTs the signed envelope and records the outcome with its backoff. The
+ * kill switch `HOSPEDA_INTEGRATIONS_RELAY_ENABLED=false` skips the push only.
  *
  * After translating it reads the backlog per table. It warns when the oldest fact of
  * a table WITH a translator is older than 10 minutes: a long transaction anywhere in
@@ -20,7 +26,10 @@
  *
  * The translate step only TRIES the relay lock (a run that does not get it reports
  * `skipped: lock_held`), and the run's signal and deadline stop it between facts:
- * the facts already done are committed.
+ * the facts already done are committed. Delivery does not depend on that lock: a
+ * `lock_held` run still pushes (fan-out tries the lock itself and skips; delivery
+ * is guarded by `SKIP LOCKED` and its lease). With the push enabled, translation
+ * stops `INTEGRATION_PUSH_BUDGET_MS` before the deadline so the push keeps its slice.
  *
  * A dry run translates nothing and only reports the backlog.
  *
@@ -30,6 +39,12 @@
 import type { IntegrationFactBacklog, IntegrationFactTableBacklog } from '@repo/db';
 import type { TranslateIntegrationFactsResult } from '@repo/service-core';
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.js';
+import {
+    buildIntegrationPushDeps,
+    INTEGRATION_PUSH_BUDGET_MS,
+    type IntegrationRelayPushDeps,
+    runIntegrationPushStep
+} from './integration-relay-push.js';
 
 /** The relay runs every minute (D-3). */
 export const INTEGRATION_RELAY_SCHEDULE = '* * * * *';
@@ -49,6 +64,8 @@ export interface IntegrationRelayDeps {
     readonly registeredTables: readonly string[];
     /** Age past which the backlog is warned about, in ms. */
     readonly lagWarningMs: number;
+    /** Fan-out and delivery; null (or absent) when the kill switch stops the push. */
+    readonly push?: IntegrationRelayPushDeps | null;
 }
 
 /** Builds the production dependencies. Lazy imports keep the DB singleton out of module load. */
@@ -57,16 +74,24 @@ async function buildDefaultDeps(): Promise<IntegrationRelayDeps> {
         {
             INTEGRATION_RELAY_LAG_WARNING_MS,
             createIntegrationTranslatorRegistry,
+            deliverIntegrationEvents,
+            fanOutIntegrationDeliveries,
             registeredIntegrationTables,
             translateIntegrationFacts
         },
         { integrationFactModel },
-        { buildIntegrationTranslatorDeps }
+        { buildIntegrationTranslatorDeps },
+        { env },
+        { integrationVault }
     ] = await Promise.all([
         import('@repo/service-core'),
         import('@repo/db'),
-        import('../../services/integration/integration-translator-deps.js')
+        import('../../services/integration/integration-translator-deps.js'),
+        import('../../utils/env.js'),
+        import('../../utils/integration-vault.js')
     ]);
+    // The system clock is injected here, at the composition root; tests inject theirs.
+    const clock = { now: () => new Date() };
     const production = createIntegrationTranslatorRegistry(buildIntegrationTranslatorDeps());
     const registeredTables = registeredIntegrationTables({ registry: production.registry });
     return {
@@ -76,7 +101,15 @@ async function buildDefaultDeps(): Promise<IntegrationRelayDeps> {
         readOldestPending: () =>
             integrationFactModel.readOldestPending({ tables: registeredTables }),
         registeredTables,
-        lagWarningMs: INTEGRATION_RELAY_LAG_WARNING_MS
+        lagWarningMs: INTEGRATION_RELAY_LAG_WARNING_MS,
+        push: buildIntegrationPushDeps({
+            enabled: env.HOSPEDA_INTEGRATIONS_RELAY_ENABLED,
+            clock,
+            vault: integrationVault,
+            nodeEnv: env.NODE_ENV,
+            fanOutIntegrationDeliveries,
+            deliverIntegrationEvents
+        })
     };
 }
 
@@ -224,7 +257,7 @@ export function createIntegrationRelayJob(
     return {
         name: 'integration-relay',
         description:
-            'Translate committed integration facts into integration events in commit-safe order (HOS-2780); fan-out and delivery arrive in a later step',
+            'Translate committed integration facts into integration events in commit-safe order, then fan them out to subscribed clients and push signed webhook deliveries with retries (HOS-2780); HOSPEDA_INTEGRATIONS_RELAY_ENABLED=false stops the push only',
         schedule: INTEGRATION_RELAY_SCHEDULE,
         enabled: true,
         // NOT `exclusive`: mp-cron-stagger.guard.test.ts reserves `exclusive` for jobs
@@ -255,19 +288,27 @@ export function createIntegrationRelayJob(
                     });
                 }
 
+                const push = deps.push ?? null;
+                const translateDeadline =
+                    ctx.deadlineAt && push
+                        ? new Date(ctx.deadlineAt.getTime() - INTEGRATION_PUSH_BUDGET_MS)
+                        : ctx.deadlineAt;
                 const translated = await deps.translate({
                     ...(ctx.signal ? { signal: ctx.signal } : {}),
-                    ...(ctx.deadlineAt ? { deadlineAt: ctx.deadlineAt } : {})
+                    ...(translateDeadline ? { deadlineAt: translateDeadline } : {})
                 });
                 if (translated.skippedReason === 'lock_held') {
-                    ctx.logger.info('Integration relay skipped: another run holds the relay lock');
+                    ctx.logger.info(
+                        'Integration relay: translate skipped, another run holds the relay lock; pushing anyway'
+                    );
+                    const pushed = await runIntegrationPushStep({ ctx, push });
                     return result({
                         ctx,
                         success: true,
-                        message: 'Skipped: lock_held',
+                        message: 'Translate skipped: lock_held',
                         processed: 0,
-                        errors: 0,
-                        details: { skipped: 'lock_held' }
+                        errors: pushed.errors,
+                        details: { skipped: 'lock_held', ...pushed.report }
                     });
                 }
                 for (const entry of translated.quarantined) {
@@ -285,6 +326,7 @@ export function createIntegrationRelayJob(
                     );
                 }
                 const backlog = await idleAwareBacklog({ ctx, deps, factsRead: translated.facts });
+                const pushed = await runIntegrationPushStep({ ctx, push });
                 const details = {
                     stoppedEarly: translated.stoppedEarly,
                     facts: translated.facts,
@@ -294,15 +336,17 @@ export function createIntegrationRelayJob(
                     inserted: translated.inserted,
                     skipped: translated.skipped,
                     quarantined: translated.quarantined.length,
-                    ...backlog
+                    ...backlog,
+                    ...pushed.report
                 };
-                ctx.logger.info('Integration relay translate step completed', details);
+                ctx.logger.info('Integration relay run completed', details);
                 return result({
                     ctx,
                     success: true,
                     message: `Translated ${translated.translated} facts into ${translated.inserted} events (${translated.failed.length} failed, ${translated.quarantined.length} quarantined, ${translated.skipped} duplicates)`,
                     processed: translated.translated,
-                    errors: translated.quarantined.length + translated.failed.length,
+                    errors:
+                        translated.quarantined.length + translated.failed.length + pushed.errors,
                     details
                 });
             } catch (error) {

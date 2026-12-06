@@ -50,6 +50,8 @@ import type {
     StreamTextResult
 } from './ai-provider.interface.js';
 import { NotImplementedError } from './ai-provider.interface.js';
+import { runSdkAgent } from './run-sdk-agent.js';
+import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
 
 // ---------------------------------------------------------------------------
 // OpenAI Moderation REST response shape (minimal, internal)
@@ -560,6 +562,35 @@ export class OpenAiAdapter implements AiProvider {
             categories: result.categories,
             scores: result.category_scores
         };
+    }
+
+    // -------------------------------------------------------------------------
+    // runAgent (HOS-2185 §6.2)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Runs a tool-calling loop with the OpenAI model via {@link runSdkAgent}.
+     *
+     * Same plumbing as `generateText`: the configured reasoning effort goes in
+     * `providerOptions.openai`, and SDK retries stay off so the engine's retry
+     * is the only one.
+     *
+     * @param input - System prompt, history, tools, step cap and routing fields.
+     * @returns Final text, tool-call records, per-step and summed usage.
+     */
+    runAgent(input: RunAgentRequest): Promise<RunAgentResponse> {
+        const model = resolveModel(input.model, DEFAULT_MODEL);
+        const effort = input.params?.reasoningEffort;
+        return runSdkAgent({
+            request: input,
+            languageModel: this.resolveLanguageModel(model),
+            provider: this.id,
+            model,
+            extra: {
+                maxRetries: 0,
+                ...(effort ? { providerOptions: { openai: { reasoningEffort: effort } } } : {})
+            }
+        });
     }
 
     // -------------------------------------------------------------------------
