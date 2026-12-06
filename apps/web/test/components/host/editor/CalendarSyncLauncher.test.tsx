@@ -61,6 +61,10 @@ vi.mock('@/components/host/editor/CalendarSyncPanel.client', () => ({
     CalendarSyncPanel: () => <div data-testid="sync-panel-stub">panel</div>
 }));
 
+vi.mock('@/components/host/editor/CalendarExportSection.client', () => ({
+    CalendarExportSection: () => <div data-testid="export-section-stub">export</div>
+}));
+
 vi.mock('@repo/icons', () => ({
     CalendarIcon: () => <svg data-testid="calendar-icon" />
 }));
@@ -101,6 +105,8 @@ describe('CalendarSyncLauncher', () => {
 
         expect(await screen.findByRole('dialog')).toBeInTheDocument();
         expect(screen.getByTestId('sync-panel-stub')).toBeInTheDocument();
+        // HOS-2588: the export block sits next to the import panel.
+        expect(screen.getByTestId('export-section-stub')).toBeInTheDocument();
     });
 
     it('opens the upgrade nudge (never the panel) when NOT entitled', async () => {
@@ -113,6 +119,7 @@ describe('CalendarSyncLauncher', () => {
         expect(await screen.findByRole('dialog')).toBeInTheDocument();
         // Never mounts the connect panel for a locked plan.
         expect(screen.queryByTestId('sync-panel-stub')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('export-section-stub')).not.toBeInTheDocument();
         // Shows the upgrade CTA linking to the plans page.
         const cta = screen.getByRole('link', { name: /Mejorar plan/i });
         expect(cta).toHaveAttribute('href', `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.owner}/`);
