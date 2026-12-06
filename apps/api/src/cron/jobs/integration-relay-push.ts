@@ -110,7 +110,7 @@ export async function runIntegrationPushStep(input: {
         });
         if (delivered.unsignableClientIds.length > 0) {
             ctx.logger.error(
-                'Integration relay: a client signing secret could not be decrypted; its deliveries were released unsent. Check HOSPEDA_INTEGRATION_VAULT_MASTER_KEY',
+                'Integration relay: a client signing secret could not be decrypted; its deliveries were deferred unsent (no attempt burnt). Check HOSPEDA_INTEGRATION_VAULT_MASTER_KEY',
                 { clientIds: delivered.unsignableClientIds },
                 { capture: true }
             );
