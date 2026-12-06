@@ -2834,6 +2834,18 @@
             "path": "/api/v1/protected/accommodations/:id/calendar-sync/connect-ical"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/export"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/export"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/calendar-sync/export"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/calendar-sync/status"
         },
@@ -4380,6 +4392,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/billing-subscription/receipts/:receiptId/pdf"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/calendar-exports/:tokenFile"
         },
         {
             "method": "POST",
