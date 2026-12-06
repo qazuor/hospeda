@@ -13,6 +13,7 @@ import {
     AmenityService,
     ExperienceService,
     FeatureService,
+    ListingEngagementService,
     UserBookmarkService,
     VenueService
 } from '@repo/service-core';
@@ -39,6 +40,13 @@ export const listingToolFeatureService = new FeatureService({ logger: apiLogger 
  * uses it, for the favorites count of `get_listing_stats`.
  */
 export const listingToolBookmarkService = new UserBookmarkService({ logger: apiLogger });
+
+/**
+ * The owner engagement reader (HOS-2187): the very service behind the panel's
+ * `GET /{id}/stats` routes, so `get_listing_stats` and the panel report the same
+ * contact and favorite totals for the same window.
+ */
+export const listingToolEngagementService = new ListingEngagementService({ logger: apiLogger });
 
 /**
  * The verticals an owner manages listings in through the assistant tools.
