@@ -26,7 +26,7 @@ import {
     integrationClientRateLimit
 } from '../../middlewares/integration-client-auth';
 import { createCRUDRoute } from '../../utils/route-factory';
-import { buildIntegrationCatalog, ifNoneMatchMatches } from './integration-catalog';
+import { ifNoneMatchMatches, readIntegrationCatalog } from './integration-catalog';
 
 /**
  * A contract body as a raw JSON response. `c.json` is NOT used: the global
@@ -79,7 +79,7 @@ export const integrationCatalogRoute = createCRUDRoute({
     tags: ['Integrations - Machine'],
     responseSchema: IntegrationCatalogSchema,
     handler: async (c) => {
-        const { catalog, etag } = await buildIntegrationCatalog({ now: new Date() });
+        const { catalog, etag } = await readIntegrationCatalog({ now: new Date() });
         if (ifNoneMatchMatches({ header: c.req.header('if-none-match'), etag })) {
             return new Response(null, { status: 304, headers: { ETag: etag } });
         }

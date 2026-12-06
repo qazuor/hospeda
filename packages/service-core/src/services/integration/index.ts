@@ -6,6 +6,7 @@
  * The backfill arrives in PR 5.
  */
 
+export * from './build-integration-catalog';
 export * from './deliver-integration-events';
 export * from './fan-out-integration-deliveries';
 export {
