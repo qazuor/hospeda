@@ -107,7 +107,7 @@ describe('TourController — listing step copy without a menu (HOS-2073)', () =>
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 
@@ -127,7 +127,7 @@ describe('TourController — listing step copy without a menu (HOS-2073)', () =>
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 
@@ -158,7 +158,7 @@ describe('TourController — steps without a destination (HOS-1856)', () => {
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 
@@ -178,7 +178,7 @@ describe('TourController — steps without a destination (HOS-1856)', () => {
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 

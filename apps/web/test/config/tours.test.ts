@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createT } from '@/lib/i18n';
 
 import {
     getNextPendingWelcomeTour,
@@ -142,7 +143,7 @@ describe('web tours config', () => {
             const venue = getNextPendingWelcomeTour({
                 roles,
                 hasSeen: NEVER_SEEN,
-                page: 'comercio'
+                page: 'venue'
             });
             expect(venue?.id).toBe('web.venue.welcome');
 
@@ -153,7 +154,7 @@ describe('web tours config', () => {
                     'web.host.welcome',
                     'web.venue.welcome'
                 ]),
-                page: 'comercio'
+                page: 'venue'
             });
             expect(none).toBeUndefined();
         });
@@ -172,7 +173,7 @@ describe('web tours config', () => {
             const comercio = getNextPendingWelcomeTour({
                 roles: ['USER', 'VENUE_OWNER'],
                 hasSeen,
-                page: 'comercio'
+                page: 'venue'
             });
             expect(comercio?.id).toBe('web.venue.welcome');
         });
@@ -180,12 +181,65 @@ describe('web tours config', () => {
         it('never offers a dashboard tour on the comercio page (HOS-1856)', () => {
             const hasSeen = seenTours(['web.tourist.welcome']);
             expect(
-                getNextPendingWelcomeTour({ roles: ['USER', 'HOST'], hasSeen, page: 'comercio' })
+                getNextPendingWelcomeTour({ roles: ['USER', 'HOST'], hasSeen, page: 'venue' })
+            ).toBeUndefined();
+        });
+
+        it.each([
+            { roles: ['VENUE_OWNER'], venue: 'web.venue.welcome', experience: undefined },
+            { roles: ['EXPERIENCE_OWNER'], venue: undefined, experience: 'web.experience.welcome' },
+            {
+                roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+                venue: 'web.venue.welcome',
+                experience: 'web.experience.welcome'
+            }
+        ])('selects independently on both commerce pages for $roles', ({
+            roles,
+            venue,
+            experience
+        }) => {
+            expect(
+                getNextPendingWelcomeTour({ roles, hasSeen: NEVER_SEEN, page: 'venue' })?.id
+            ).toBe(venue);
+            expect(
+                getNextPendingWelcomeTour({ roles, hasSeen: NEVER_SEEN, page: 'experience' })?.id
+            ).toBe(experience);
+        });
+
+        it('does not start the other vertical tour when the current page tour is seen', () => {
+            expect(
+                getNextPendingWelcomeTour({
+                    roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+                    hasSeen: seenTours(['web.venue.welcome']),
+                    page: 'venue'
+                })
             ).toBeUndefined();
         });
     });
 
     describe('WEB_TOURS content', () => {
+        it.each([
+            ['es', /experiencia/i, /comercio|\blocal\b|comer y salir/i],
+            ['en', /experience/i, /venue|eat and go out/i],
+            ['pt', /experiência/i, /comércio|\blocal\b|comer e sair/i]
+        ] as const)('uses experience language in every %s tour step', (locale, expected, forbidden) => {
+            const t = createT(locale);
+            const tour = getNextPendingWelcomeTour({
+                roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+                hasSeen: NEVER_SEEN,
+                page: 'experience'
+            });
+            expect(tour?.steps).toHaveLength(4);
+            for (const { title, body } of tour?.steps ?? []) {
+                for (const key of [title, body]) {
+                    const copy = t(key, key);
+                    expect(copy).not.toBe(key);
+                    expect(copy).toMatch(expected);
+                    expect(copy).not.toMatch(forbidden);
+                }
+            }
+        });
+
         it('keeps DOM selectors aligned with account navigation tour targets for every tour', () => {
             const targetsById: Record<string, readonly string[]> = {
                 'web.tourist.welcome': [
@@ -248,8 +302,8 @@ describe('web tours config', () => {
             const pageById: Record<string, string> = {
                 'web.tourist.welcome': 'dashboard',
                 'web.host.welcome': 'dashboard',
-                'web.venue.welcome': 'comercio',
-                'web.experience.welcome': 'comercio',
+                'web.venue.welcome': 'venue',
+                'web.experience.welcome': 'experience',
                 'web.editor.welcome': 'dashboard',
                 'web.sponsor.welcome': 'dashboard'
             };
