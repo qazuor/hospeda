@@ -28,6 +28,7 @@ vi.mock('drizzle-orm', () => ({
     and: vi.fn((...args: unknown[]) => ({ and: args })),
     eq: vi.fn((col: unknown, val: unknown) => ({ eq: { col, val } })),
     isNull: vi.fn((col: unknown) => ({ isNull: col })),
+    ne: vi.fn((col: unknown, val: unknown) => ({ ne: { col, val } })),
     desc: vi.fn((col: unknown) => ({ desc: col }))
 }));
 
@@ -63,8 +64,16 @@ function createFakeDb(params: {
         senderType?: string;
         userId?: string | null;
     }>;
+    /** Rows of the independent "latest human author" query; defaults to the newest non-system row. */
+    authorRows?: Array<{ senderType: string; userId?: string | null }>;
 }) {
     const { conversationRow = null, messageRows = [] } = params;
+    const authorRows =
+        params.authorRows ??
+        messageRows
+            .filter((m) => m.senderType !== undefined && m.senderType !== 'SYSTEM')
+            .slice(0, 1)
+            .map((m) => ({ senderType: m.senderType as string, userId: m.userId ?? null }));
 
     return {
         select: vi.fn(() => ({
@@ -73,7 +82,9 @@ function createFakeDb(params: {
                     return {
                         where: vi.fn(() => ({
                             orderBy: vi.fn(() => ({
-                                limit: vi.fn().mockResolvedValue(messageRows)
+                                limit: vi.fn((n: number) =>
+                                    Promise.resolve(n === 1 ? authorRows : messageRows)
+                                )
                             }))
                         }))
                     };
@@ -237,6 +248,71 @@ describe('resolveNotification', () => {
             expect(ConversationNewMessage).toHaveBeenCalledWith(
                 expect.objectContaining({ guestIdentity: 'Ana Anfitriona' })
             );
+        });
+
+        it('finds the host even when system messages fill the excerpt window', async () => {
+            const sys = (n: number) => ({
+                body: `sistema ${n}`,
+                createdAt: new Date(n),
+                senderType: 'SYSTEM'
+            });
+            const db = arrange({
+                messageRows: [sys(5), sys(4), sys(3)],
+                authorRows: [{ senderType: 'OWNER', userId: 'owner-1' }]
+            });
+
+            await run(NotificationRecipientSideEnum.GUEST, db);
+
+            expect(ConversationNewMessageAnon).toHaveBeenCalledWith(
+                expect.objectContaining({ guestIdentity: 'Ana Anfitriona' })
+            );
+        });
+
+        it('falls back writer name, then owner name, then a neutral label (never blank)', async () => {
+            const cases: Array<{
+                label: string;
+                users: Record<string, { displayName: string | null } | undefined>;
+                expected: string;
+            }> = [
+                {
+                    label: 'writer blank, owner named',
+                    users: {
+                        'writer-1': { displayName: '   ' },
+                        'owner-1': { displayName: 'Ana Anfitriona' }
+                    },
+                    expected: 'Ana Anfitriona'
+                },
+                {
+                    label: 'writer missing, owner named',
+                    users: { 'owner-1': { displayName: 'Ana Anfitriona' } },
+                    expected: 'Ana Anfitriona'
+                },
+                {
+                    label: 'nobody named',
+                    users: { 'writer-1': { displayName: null }, 'owner-1': { displayName: '' } },
+                    expected: 'El anfitrión'
+                }
+            ];
+
+            for (const { users, expected, label } of cases) {
+                vi.clearAllMocks();
+                const db = arrange({
+                    messageRows: [
+                        {
+                            body: 'respuesta',
+                            createdAt: new Date(),
+                            senderType: 'OWNER',
+                            userId: 'writer-1'
+                        }
+                    ]
+                });
+                userModel.findById.mockImplementation(async (id: string) => users[id] ?? null);
+
+                await run(NotificationRecipientSideEnum.GUEST, db);
+
+                const props = vi.mocked(ConversationNewMessageAnon).mock.calls[0]?.[0];
+                expect(props?.guestIdentity, label).toBe(expected);
+            }
         });
 
         it('prints message times in Argentina time, not UTC', async () => {

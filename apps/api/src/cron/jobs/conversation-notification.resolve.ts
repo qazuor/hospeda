@@ -25,7 +25,7 @@ import {
 } from '@repo/notifications';
 import { MessageSenderTypeEnum, NotificationRecipientSideEnum } from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne } from 'drizzle-orm';
 import { CONVERSATION_EMAIL_KEYS } from '../../utils/email-attribution';
 import { env } from '../../utils/env.js';
 import type { CronJobContext } from '../types.js';
@@ -130,21 +130,25 @@ export async function resolveNotification(
 
     // Fetch recent message excerpts
     const recentMessages = await db
-        .select({
-            body: messages.body,
-            createdAt: messages.createdAt,
-            senderType: messages.senderType,
-            userId: messages.userId
-        })
+        .select({ body: messages.body, createdAt: messages.createdAt })
         .from(messages)
         .where(eq(messages.conversationId, schedule.conversationId))
         .orderBy(desc(messages.createdAt))
         .limit(MAX_MESSAGE_EXCERPTS);
 
-    // Newest first, as queried: the author is whoever wrote the last human message.
-    const lastHumanMessage = recentMessages.find(
-        (m) => m.senderType !== MessageSenderTypeEnum.SYSTEM
-    );
+    // The author is whoever wrote the latest HUMAN message. Looked up on its own,
+    // not inside the excerpt window: system messages must not push it out of view.
+    const [lastHumanMessage] = await db
+        .select({ senderType: messages.senderType, userId: messages.userId })
+        .from(messages)
+        .where(
+            and(
+                eq(messages.conversationId, schedule.conversationId),
+                ne(messages.senderType, MessageSenderTypeEnum.SYSTEM)
+            )
+        )
+        .orderBy(desc(messages.createdAt))
+        .limit(1);
     const messageExcerpts = [...recentMessages].reverse().map((m) => ({
         excerpt: m.body,
         timestamp: formatMessageTimestamp({ date: m.createdAt })
@@ -219,7 +223,8 @@ export async function resolveNotification(
     const guestIdentity = authorIsGuest
         ? await resolveGuestName({ conversation, userModel })
         : await resolveHostName({
-              userId: lastHumanMessage?.userId ?? accommodation.ownerId ?? null,
+              writerId: lastHumanMessage?.userId ?? null,
+              ownerId: accommodation.ownerId ?? null,
               userModel
           });
 
@@ -265,10 +270,20 @@ export async function resolveNotification(
     };
 }
 
+/** Neutral labels used when no real name is available. Never blank, never an email. */
+const NEUTRAL_GUEST_LABEL = 'Huésped';
+const NEUTRAL_HOST_LABEL = 'El anfitrión';
+
+/** Returns the trimmed text, or `undefined` when it is missing or blank. */
+function nonBlank(value: string | null | undefined): string | undefined {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : undefined;
+}
+
 /**
- * Name shown for the guest: the account's display name when the guest has one,
- * else the name they typed as an anonymous guest, else a neutral label. An
- * email address is never used as the label.
+ * Name shown for the guest. Fallback chain: the account's display name, then the
+ * name typed as an anonymous guest, then a neutral label. An email address is
+ * never used as the label (it is shown to the host).
  */
 async function resolveGuestName({
     conversation,
@@ -277,23 +292,30 @@ async function resolveGuestName({
     readonly conversation: typeof conversations.$inferSelect;
     readonly userModel: UserModel;
 }): Promise<string> {
-    if (conversation.userId) {
-        const user = await userModel.findById(conversation.userId);
-        // Never the account email: the label is shown to the host (HOS-2779).
-        if (user?.displayName) return user.displayName;
-    }
-    return conversation.anonymousName ?? 'Huésped';
+    const account = conversation.userId ? await userModel.findById(conversation.userId) : null;
+    return (
+        nonBlank(account?.displayName) ??
+        nonBlank(conversation.anonymousName) ??
+        NEUTRAL_GUEST_LABEL
+    );
 }
 
-/** Name shown for the host: the writer's display name, else a neutral label. */
+/**
+ * Name shown for the host. Fallback chain: the display name of whoever wrote the
+ * message, then the listing owner's display name, then a neutral label.
+ */
 async function resolveHostName({
-    userId,
+    writerId,
+    ownerId,
     userModel
 }: {
-    readonly userId: string | null;
+    readonly writerId: string | null;
+    readonly ownerId: string | null;
     readonly userModel: UserModel;
 }): Promise<string> {
-    if (!userId) return 'El anfitrión';
-    const user = await userModel.findById(userId);
-    return user?.displayName ?? 'El anfitrión';
+    const writer = writerId ? await userModel.findById(writerId) : null;
+    const writerName = nonBlank(writer?.displayName);
+    if (writerName) return writerName;
+    const owner = ownerId && ownerId !== writerId ? await userModel.findById(ownerId) : null;
+    return nonBlank(owner?.displayName) ?? NEUTRAL_HOST_LABEL;
 }
