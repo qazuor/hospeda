@@ -130,7 +130,7 @@ export const protectedAiTextImproveRoute = createProtectedStreamingRoute({
         });
 
         const prompt = buildTextImprovePrompt(body);
-        const aiService = await createConfiguredAiService();
+        const aiService = await createConfiguredAiService({ requireEditorFeature: FEATURE });
 
         const { stream: rawStream, meta: rawMeta } = await aiService.streamText({
             feature: FEATURE,

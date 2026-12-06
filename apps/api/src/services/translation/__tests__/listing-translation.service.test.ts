@@ -216,6 +216,17 @@ describe('translateListingFieldWithAi', () => {
         expect(getListingTranslationState).not.toHaveBeenCalled();
     });
 
+    it('reports unconfigured translation separately from provider failure', async () => {
+        mockRow({ id: LISTING_ID, ownerId: OWNER_ID, name: 'Bar' });
+        vi.mocked(runMeteredTranslation).mockResolvedValue({ outcome: 'unavailable' });
+        const error = await caught(
+            translateListingFieldWithAi({ vertical: 'venue', listingId: LISTING_ID, field: 'name' })
+        );
+        expect(error.code).toBe(ServiceErrorCode.SERVICE_UNAVAILABLE);
+        expect(error.reason).toBe('AI_TRANSLATION_UNAVAILABLE');
+        expect(getListingTranslationState).not.toHaveBeenCalled();
+    });
+
     it('propagates the gate ServiceError untouched (AC-17)', async () => {
         // Arrange
         mockRow({ id: LISTING_ID, ownerId: OWNER_ID, name: 'Bar' });

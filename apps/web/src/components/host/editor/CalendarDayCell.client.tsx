@@ -138,6 +138,7 @@ export function CalendarDayCell({
     // cell — an existing event is edited/removed by clicking its bar instead
     // (CalendarSection opens the edit dialog). Past days are always inert.
     const isDisabled = isOccupied || isPast;
+    const isAwaitingBlock = isSelected && !isDisabled;
 
     const statusLabel = row
         ? `${t('host.properties.editor.calendar.statusOccupied', 'Ocupado')} — ${t(
@@ -146,7 +147,9 @@ export function CalendarDayCell({
           )}`
         : isPast
           ? t('host.properties.editor.calendar.legend.past', 'Días pasados')
-          : t('host.properties.editor.calendar.statusFree', 'Libre');
+          : isAwaitingBlock
+            ? t('host.properties.editor.calendar.statusSelected')
+            : t('host.properties.editor.calendar.statusFree', 'Libre');
     const ariaLabel = `${formatDate({
         date,
         locale,
@@ -171,6 +174,8 @@ export function CalendarDayCell({
             onClick={() => !isDisabled && onSelect(dateKey)}
             disabled={isDisabled}
             aria-label={ariaLabel}
+            aria-pressed={isDisabled ? undefined : isAwaitingBlock}
+            title={isAwaitingBlock ? statusLabel : undefined}
         >
             <span className={styles.dayNumber}>{date.getDate()}</span>
             {!barMode && isSyncOrigin && row && (
