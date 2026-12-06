@@ -11,10 +11,11 @@ type Preview = NonNullable<ReturnType<typeof parsePausePreview>>;
 export interface PauseOfferProps {
     readonly subscriptionId: string;
     readonly locale: SupportedLocale;
+    readonly vertical?: string;
 }
 
 /** Show pause eligibility and all consequences before sending the selected duration. */
-export function PauseOffer({ subscriptionId, locale }: PauseOfferProps) {
+export function PauseOffer({ subscriptionId, locale, vertical }: PauseOfferProps) {
     const { t, tPlural } = createTranslations(locale);
     const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'pending' | 'done' | 'error'>(
         'idle'
@@ -153,7 +154,13 @@ export function PauseOffer({ subscriptionId, locale }: PauseOfferProps) {
                                         date: pauseDate(end, locale)
                                     })}
                                 </p>
-                                <p>{t('account.subscription.mine.pause.listing')}</p>
+                                <p>
+                                    {t(
+                                        vertical === 'tourist'
+                                            ? 'account.subscription.mine.pause.tourist'
+                                            : 'account.subscription.mine.pause.listing'
+                                    )}
+                                </p>
                                 {preview.addons.vertical.length > 0 && (
                                     <>
                                         <p>{t('account.subscription.mine.pause.addonsVertical')}</p>

@@ -154,6 +154,8 @@ export { PhoneField, type PhoneFieldProps } from './PhoneField';
 export {
     PlanSummary,
     type PlanSummaryEmphasis,
+    PlanSummaryMoney,
+    type PlanSummaryMoneyProps,
     type PlanSummaryProps
 } from './PlanSummary';
 export { buildPageRange, type PageSlot } from './pagination-range';

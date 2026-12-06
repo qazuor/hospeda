@@ -246,6 +246,7 @@
             "planSummary": "{{plan}} · {{amount}} {{cycle}}",
             "back": "Back",
             "summary": {
+                "touristCategory": "tourist",
                 "title": "Subscription summary",
                 "plan": "Plan",
                 "vertical": "Category",
@@ -644,7 +645,7 @@
         "can_view_search_history": "View search history",
         "can_view_recommendations": "Personalized recommendations",
         "ai_text_improve": "AI writing assistant",
-        "ai_chat": "Ask about the accommodation (AI)",
+        "ai_chat": "Ask about your listing (AI)",
         "ai_search": "Smart search",
         "multi_property_management": "Multi-property management",
         "consolidated_analytics": "Consolidated analytics",

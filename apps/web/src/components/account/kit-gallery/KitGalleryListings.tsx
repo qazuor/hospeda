@@ -17,6 +17,7 @@ import {
     OptionCard,
     OptionCardGrid,
     PlanSummary,
+    PlanSummaryMoney,
     StatusPill,
     Stepper
 } from '@/components/account/ui';
@@ -108,6 +109,14 @@ export function KitGalleryListings({ locale }: GalleryGroupProps) {
                                 ]}
                             />
                         </PlanSummary>
+                    </div>
+                </Visual>
+                <Visual name="PlanSummaryMoney/price">
+                    <div className={styles.stack}>
+                        <PlanSummaryMoney
+                            price="Precio del catálogo por mes"
+                            renewal="Próximo cobro: 1 de diciembre"
+                        />
                     </div>
                 </Visual>
                 <Visual name="Stepper/second">

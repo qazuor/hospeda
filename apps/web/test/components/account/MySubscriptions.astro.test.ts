@@ -128,7 +128,7 @@ describe('MySubscriptions SSR block', () => {
         );
         expect(article).toContain('PROMO_REDEEM_OFFERED[row.status][row.paymentMethod]');
         expect(article).toContain(
-            '<PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" />'
+            '<PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" subscriptionId={row.id} />'
         );
     });
 
@@ -255,10 +255,23 @@ describe('MySubscriptions plan summary — TEST:1755:9', () => {
         // HOS-2485: each subscription is a kit PlanSummary, the plan name its heading.
         expect(article).not.toBe('');
         expect(source).toContain('<PlanSummary name={summary.title}');
-        expect(article).toContain('data-testid="my-subscription-price"');
-        expect(article).toContain('summary.priceLine && <span slot="price"');
-        expect(article).toContain('data-testid="my-subscription-next-charge"');
-        expect(article).toContain('summary.nextChargeLine && <span slot="renewal"');
+        // HOS-2697: the price and the next charge are ONE island fed by the same row, so a
+        // redeem refreshes the quote, the line order and the price label together.
+        expect(article).not.toContain('slot="price"');
+        expect(article).not.toContain('slot="renewal"');
+        expect(article).toContain(
+            '<SubscriptionNextCharge client:load slot="money" initialRow={row}'
+        );
+        expect(
+            readFileSync(
+                resolve(
+                    __dirname,
+                    '../../../src/components/account/SubscriptionNextCharge.client.tsx'
+                ),
+                'utf8'
+            )
+        ).toContain('data-testid="my-subscription-price"');
+        expect(article).toContain('offer="SUBSCRIPTION" subscriptionId={row.id}');
         expect(article).toContain('data-testid="my-subscription-vertical"');
     });
 
