@@ -379,8 +379,8 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
         />
     )}
 
-    {/* HOS-2187: favorites for venues, contact attempts and favorites for
-        experiences. A client island, so this page stays session-blind. The
+    {/* HOS-2187: contact attempts and favorites for venues and experiences,
+        from the shared reader (`1d` included). A client island, so this page stays session-blind. The
         plan gate is the API's (`view_advanced_stats`): without it the panel
         shows its own locked notice. */}
     {listings.some((listing) => !isPurged(listing)) && (

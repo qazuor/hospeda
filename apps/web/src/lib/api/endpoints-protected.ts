@@ -2849,9 +2849,9 @@ export const listingAnalyticsApi = {
     },
 
     /**
-     * Contact attempts and favorites of one owned accommodation or experience
-     * (HOS-2187). The venue keeps {@link listingAnalyticsApi.getVenueStats}, whose
-     * response carries the same `engagement` block.
+     * Contact attempts and favorites of one owned listing (HOS-2187), for the
+     * three verticals, from the one shared reader. The venue is served at
+     * `/venues/{id}/engagement`; its `/stats` route keeps the legacy views fields.
      *
      * Answers `403 ENTITLEMENT_REQUIRED` (`view_advanced_stats`) for a plan
      * without advanced stats and `404` for a listing the caller does not own.
@@ -2864,12 +2864,15 @@ export const listingAnalyticsApi = {
         id,
         window: windowParam
     }: {
-        readonly vertical: 'accommodation' | 'experience';
+        readonly vertical: 'accommodation' | 'experience' | 'venue';
         readonly id: string;
         readonly window: ListingEngagementWindow;
     }): Promise<ApiResult<ListingEngagementStats>> {
         return apiClient.getProtected({
-            path: `${PROTECTED}/${vertical === 'accommodation' ? 'accommodations' : 'experiences'}/${id}/stats`,
+            path:
+                vertical === 'venue'
+                    ? `${PROTECTED}/venues/${id}/engagement`
+                    : `${PROTECTED}/${vertical === 'accommodation' ? 'accommodations' : 'experiences'}/${id}/stats`,
             params: { window: windowParam }
         });
     }

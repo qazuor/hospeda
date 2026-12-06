@@ -40,6 +40,9 @@ const { protectedAccommodationEngagementStatsRoute } = await import(
 const { protectedExperienceEngagementStatsRoute } = await import(
     '../../../src/routes/experience/protected/engagementStats.js'
 );
+const { protectedVenueEngagementRoute } = await import(
+    '../../../src/routes/venue/protected/engagement.js'
+);
 const { createErrorHandler } = await import('../../../src/middlewares/response.js');
 
 const OWNER_ID = '11111111-1111-4111-8111-111111111111';
@@ -80,11 +83,13 @@ beforeEach(() => {
 });
 
 describe.each([
-    ['accommodation', protectedAccommodationEngagementStatsRoute],
-    ['experience', protectedExperienceEngagementStatsRoute]
-])('GET /{id}/stats for %s (HOS-2187)', (vertical, router) => {
+    ['accommodation', protectedAccommodationEngagementStatsRoute, 'stats'],
+    ['experience', protectedExperienceEngagementStatsRoute, 'stats'],
+    // The venue keeps `/{id}/stats` for its legacy fields; the shared reader lives here.
+    ['venue', protectedVenueEngagementRoute, 'engagement']
+])('GET /{id}/%s reader route (HOS-2187)', (vertical, router, leaf) => {
     it('returns the engagement of the selected window for the owner', async () => {
-        const response = await buildApp({ router }).request(`/${LISTING_ID}/stats?window=7d`);
+        const response = await buildApp({ router }).request(`/${LISTING_ID}/${leaf}?window=7d`);
 
         expect(response.status).toBe(200);
         expect((await response.json()).data).toEqual({ window: '7d', engagement: ENGAGEMENT });
@@ -97,8 +102,8 @@ describe.each([
     });
 
     it('defaults to 30d and accepts the 1d window', async () => {
-        await buildApp({ router }).request(`/${LISTING_ID}/stats`);
-        await buildApp({ router }).request(`/${LISTING_ID}/stats?window=1d`);
+        await buildApp({ router }).request(`/${LISTING_ID}/${leaf}`);
+        await buildApp({ router }).request(`/${LISTING_ID}/${leaf}?window=1d`);
 
         expect(mockGetEngagement.mock.calls.map(([call]) => call.window)).toEqual(['30d', '1d']);
     });
@@ -106,7 +111,7 @@ describe.each([
     it('rejects an owner without view_advanced_stats and never reads the metrics', async () => {
         granted = false;
 
-        const response = await buildApp({ router }).request(`/${LISTING_ID}/stats`);
+        const response = await buildApp({ router }).request(`/${LISTING_ID}/${leaf}`);
 
         expect(response.status).toBe(403);
         expect((await response.json()).error).toMatchObject({
@@ -118,12 +123,12 @@ describe.each([
 
     it('answers the same 404 for a foreign and a missing listing, 400 for a bad id or window', async () => {
         const foreign = await buildApp({ router, actorId: OTHER_OWNER_ID }).request(
-            `/${LISTING_ID}/stats`
+            `/${LISTING_ID}/${leaf}`
         );
         mockLoadFacts.mockResolvedValue({ facts: null, ownerId: null });
-        const missing = await buildApp({ router }).request(`/${LISTING_ID}/stats`);
-        const badId = await buildApp({ router }).request('/bad-id/stats');
-        const badWindow = await buildApp({ router }).request(`/${LISTING_ID}/stats?window=365d`);
+        const missing = await buildApp({ router }).request(`/${LISTING_ID}/${leaf}`);
+        const badId = await buildApp({ router }).request(`/bad-id/${leaf}`);
+        const badWindow = await buildApp({ router }).request(`/${LISTING_ID}/${leaf}?window=365d`);
 
         expect(foreign.status).toBe(404);
         expect(missing.status).toBe(404);

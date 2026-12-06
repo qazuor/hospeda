@@ -4071,6 +4071,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/venues/:id/engagement"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/venues/:id/events"
         },
         {

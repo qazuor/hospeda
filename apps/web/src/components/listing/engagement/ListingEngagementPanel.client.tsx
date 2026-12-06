@@ -44,11 +44,7 @@ export interface ListingEngagementPanelProps {
     readonly listings: readonly ListingEngagementPanelListing[];
     /** Pricing page of the vertical, relative (`planes/...`), for the locked notice. */
     readonly pricingPath: string;
-    /**
-     * Show the contact-attempts block. Defaults to every vertical except the
-     * venue: its panel (HOS-2261) already shows its own channel counters, so
-     * there only the favorites are added.
-     */
+    /** Show the contact-attempts block. Defaults to true, for every vertical. */
     readonly showClicks?: boolean;
 }
 
@@ -59,14 +55,8 @@ type PanelState =
     | { readonly status: 'error' }
     | { readonly status: 'ready'; readonly engagement: ListingEngagement };
 
-const WINDOWS_BY_VERTICAL: Readonly<
-    Record<'accommodation' | 'venue' | 'experience', readonly WindowValue[]>
-> = {
-    accommodation: ['1d', '7d', '30d', '90d'],
-    experience: ['1d', '7d', '30d', '90d'],
-    // The venue route predates the `1d` window and keeps its three.
-    venue: ['7d', '30d', '90d']
-};
+/** The same four windows for every vertical, as the MCP tool offers (HOS-2187). */
+const WINDOWS: readonly WindowValue[] = ['1d', '7d', '30d', '90d'];
 
 const WINDOW_FALLBACK: Readonly<Record<WindowValue, string>> = {
     '1d': 'Hoy',
@@ -169,16 +159,6 @@ async function fetchEngagement({
     readonly id: string;
     readonly window: WindowValue;
 }) {
-    if (vertical === 'venue') {
-        const result = await listingAnalyticsApi.getVenueStats({
-            id,
-            window: windowValue as '7d' | '30d' | '90d'
-        });
-        if (!result.ok) return result;
-        return result.data.engagement
-            ? ({ ok: true, data: result.data.engagement } as const)
-            : ({ ok: false, error: { status: 500 } } as const);
-    }
     const result = await listingAnalyticsApi.getEngagementStats({
         vertical,
         id,
@@ -199,8 +179,8 @@ export function ListingEngagementPanel({
     showClicks: showClicksProp
 }: ListingEngagementPanelProps): JSX.Element | null {
     const { t } = createTranslations(locale);
-    const showClicks = showClicksProp ?? vertical !== 'venue';
-    const windows = WINDOWS_BY_VERTICAL[vertical];
+    const showClicks = showClicksProp ?? true;
+    const windows = WINDOWS;
     const [selectedId, setSelectedId] = useState(listings[0]?.id ?? '');
     const [windowValue, setWindowValue] = useState<WindowValue>('30d');
     const [state, setState] = useState<PanelState>({ status: 'loading' });

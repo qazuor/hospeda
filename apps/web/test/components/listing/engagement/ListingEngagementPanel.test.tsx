@@ -89,7 +89,6 @@ beforeEach(() => {
         ok: true,
         data: { window: '7d', engagement: ENGAGEMENT }
     });
-    mockGetVenueStats.mockResolvedValue({ ok: true, data: { engagement: ENGAGEMENT } });
 });
 
 describe('ListingEngagementPanel (HOS-2187)', () => {
@@ -134,14 +133,24 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
         );
     });
 
-    it('for venues reads the venue route, keeps its three windows and shows only favorites', async () => {
+    it('for venues reads the same shared reader, offers 1d and shows the contact block (HOS-2187)', async () => {
         renderPanel({ vertical: 'venue' });
 
-        await screen.findByText('guardados ahora');
-        expect(mockGetVenueStats).toHaveBeenCalledWith({ id: 'listing-1', window: '30d' });
-        expect(mockGetEngagementStats).not.toHaveBeenCalled();
-        expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument();
-        expect(screen.queryByText('toques en total')).not.toBeInTheDocument();
+        await screen.findByText('toques en total');
+        expect(mockGetEngagementStats).toHaveBeenCalledWith({
+            vertical: 'venue',
+            id: 'listing-1',
+            window: '30d'
+        });
+        expect(mockGetVenueStats).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
+        await waitFor(() =>
+            expect(mockGetEngagementStats).toHaveBeenLastCalledWith({
+                vertical: 'venue',
+                id: 'listing-1',
+                window: '1d'
+            })
+        );
     });
 
     it('shows the snapshot and the period activity as two different numbers', async () => {

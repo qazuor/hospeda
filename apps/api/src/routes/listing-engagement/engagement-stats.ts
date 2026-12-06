@@ -5,10 +5,12 @@
  * ```
  * GET /api/v1/protected/accommodations/{id}/stats
  * GET /api/v1/protected/experiences/{id}/stats
+ * GET /api/v1/protected/venues/{id}/engagement
  * ```
  *
- * (The venue route `GET /venues/{id}/stats` predates this and carries the same
- * block additively in its own response.) One factory so the three verticals
+ * (The venue route `GET /venues/{id}/stats` predates this and keeps its legacy
+ * fields; the owner panel reads the venue's contact and favorite numbers from
+ * `/engagement`, the same reader as the other verticals and the MCP tool.) One factory so the three verticals
  * cannot drift: same capability, same reader, same window rules.
  *
  * Gate: `view_advanced_stats` of the listing's vertical, like the venue route
@@ -34,8 +36,11 @@ import { createProtectedRoute } from '../../utils/route-factory';
 
 const engagementService = new ListingEngagementService({ logger: apiLogger });
 
-/** Verticals this factory serves (the venue route is its own, older route). */
-type EngagementRouteVertical = typeof VerticalEnum.ACCOMMODATION | typeof VerticalEnum.EXPERIENCE;
+/** Verticals this factory serves. */
+type EngagementRouteVertical =
+    | typeof VerticalEnum.ACCOMMODATION
+    | typeof VerticalEnum.EXPERIENCE
+    | typeof VerticalEnum.VENUE;
 
 /**
  * Builds `GET /{id}/stats` for one vertical.
@@ -47,11 +52,16 @@ type EngagementRouteVertical = typeof VerticalEnum.ACCOMMODATION | typeof Vertic
 export function createListingEngagementRoute(input: {
     readonly vertical: EngagementRouteVertical;
     readonly tag: string;
+    /**
+     * Route path. Defaults to `/{id}/stats`; the venue serves it at `/{id}/engagement`
+     * because `/{id}/stats` is its older (HOS-2261) route.
+     */
+    readonly path?: '/{id}/stats' | '/{id}/engagement';
 }) {
     return createProtectedRoute({
         method: 'get',
         emailUnverifiedOperation: 'READ_OWN',
-        path: '/{id}/stats',
+        path: input.path ?? '/{id}/stats',
         listingAccess: {
             vertical: input.vertical,
             operation: 'READ_OWN',
