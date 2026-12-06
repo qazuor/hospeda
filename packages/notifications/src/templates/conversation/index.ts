@@ -2,6 +2,8 @@
  * Conversation email templates
  */
 
+export * from './conversation-access-link.copy.js';
+export * from './conversation-access-link.js';
 export * from './conversation-new-message.js';
 export * from './conversation-new-message-anon.js';
 export * from './conversation-token-expiring-day15.js';

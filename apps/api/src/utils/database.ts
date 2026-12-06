@@ -43,17 +43,19 @@ export const initializeDatabase = async (): Promise<void> => {
             JSON.stringify({
                 maxConnections: poolConfig.max,
                 idleTimeoutMs: poolConfig.idleTimeoutMillis,
-                connectionTimeoutMs: poolConfig.connectionTimeoutMillis
+                connectionTimeoutMs: poolConfig.connectionTimeoutMillis,
+                statementTimeoutMs: poolConfig.statement_timeout,
+                lockTimeoutMs: poolConfig.lock_timeout,
+                idleInTransactionTimeoutMs: poolConfig.idle_in_transaction_session_timeout
             })
         );
 
         // Create PostgreSQL connection pool with configurable settings
         pool = new Pool({
             connectionString: env.HOSPEDA_DATABASE_URL,
-            // Safety net: kill connections stuck in an open transaction for > 30s.
-            // This is the session-level guard; withServiceTransaction also sets
-            // SET LOCAL statement_timeout = 30000 at the transaction level.
-            idle_in_transaction_session_timeout: 30000,
+            // Includes the session timeouts (statement, lock, idle-in-transaction):
+            // see DATABASE_SESSION_TIMEOUTS_MS. withServiceTransaction also sets
+            // SET LOCAL statement_timeout at the transaction level.
             ...poolConfig
         });
 

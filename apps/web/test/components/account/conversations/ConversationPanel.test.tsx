@@ -65,6 +65,38 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+describe('ConversationPanel — read receipt (HOS-2779)', () => {
+    const READ_AT = '2026-11-20T16:00:00Z';
+
+    it('shows «Leído por el anfitrión» when the guest wrote last and the host read it', () => {
+        render(
+            <ConversationPanel
+                locale="es"
+                viewer="guest"
+                conversationId="c1"
+                initialMessages={[MESSAGES[0] as ConversationMessageItem]}
+                readAt={READ_AT}
+                canReply={false}
+            />
+        );
+        expect(screen.getByText(/Leído por el anfitrión/)).toBeInTheDocument();
+    });
+
+    it('hides it under the host reply', () => {
+        render(
+            <ConversationPanel
+                locale="es"
+                viewer="guest"
+                conversationId="c1"
+                initialMessages={MESSAGES}
+                readAt={READ_AT}
+                canReply={false}
+            />
+        );
+        expect(screen.queryByText(/Leído por el anfitrión/)).not.toBeInTheDocument();
+    });
+});
+
 describe('ConversationPanel — one thread, two viewers', () => {
     it('renders the same conversation mirrored: own messages right for guest AND owner', () => {
         const { unmount } = render(
@@ -410,7 +442,7 @@ describe('ConversationPanel — read receipt and older messages', () => {
                 locale="es"
                 viewer="guest"
                 conversationId="c1"
-                initialMessages={MESSAGES}
+                initialMessages={[MESSAGES[0] as ConversationMessageItem]}
                 canReply
                 readAt="2026-11-20T15:30:00Z"
                 olderHref="/es/mi-cuenta/consultas/c1/?cursor=x"
