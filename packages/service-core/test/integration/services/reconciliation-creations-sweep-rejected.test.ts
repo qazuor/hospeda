@@ -10,7 +10,14 @@
  * A throttled (429, HOS-1976) or incomplete key still recreates, and the search step still
  * runs for a rejected row so a pending preapproval naming it is linked.
  */
-import { creationSweepModel, eq, idempotencyKeys, providerLinks } from '@repo/db';
+import {
+    creationSweepModel,
+    eq,
+    idempotencyKeys,
+    providerLinks,
+    subscriptionModel
+} from '@repo/db';
+import { type LogEntry, registerHook, unregisterHook } from '@repo/logger';
 import { PaymentProviderError } from '@repo/payments';
 import type { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +37,12 @@ import {
     seedPendingCreation,
     withSeededPendingCreations
 } from './reconciliation-sweep-fixtures.js';
+import {
+    exposed,
+    LEAK_PROBE_EMAIL,
+    LEAK_PROBE_FRAGMENTS,
+    leakyKeyWriteError
+} from './support/leaky-write-error';
 
 afterAll(closeServiceTestPool);
 beforeEach(resetSeededReconciliationInventory);
@@ -425,5 +438,45 @@ describe('HOS-2728 one failed email search never discards or fakes an answer', (
         expect(authorize).not.toHaveBeenCalled();
         expect(await attemptOf(row)).toBeUndefined();
         expect(await creationKeysOf(row)).toHaveLength(1);
+    });
+});
+
+describe('HOS-2728 a failed key-result write in the sweep never logs the payer email', () => {
+    it('logs the sanitized failure and leaves the row due', async () => {
+        // Arrange: the sweep recreates a throttled creation; the provider refuses it and the
+        // key update that records the refusal times out
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const row = await seedPendingCreation({ declaredPayerEmail: LEAK_PROBE_EMAIL });
+        await setOnlyKey(row, throttledCreationResult());
+        vi.spyOn(fake, 'authorize').mockRejectedValueOnce(rejection());
+        vi.spyOn(subscriptionModel, 'recordCreationRejected').mockRejectedValueOnce(
+            leakyKeyWriteError({ payerEmail: LEAK_PROBE_EMAIL })
+        );
+        const entries: LogEntry[] = [];
+        registerHook('hos-2728-sweep-key-write-leak', (entry) => {
+            entries.push(entry);
+        });
+
+        // Act
+        const summary = await sweep(fake, time).finally(() =>
+            unregisterHook('hos-2728-sweep-key-write-leak')
+        );
+
+        // Assert
+        expect(summary).toMatchObject({ recreated: 0, rowsFailed: 1 });
+        expect(summary.failures).toEqual([
+            {
+                subscriptionId: row.subscription.id,
+                message:
+                    'Creation key write failed (operation: recordCreationRejected, sqlstate: 57014)'
+            }
+        ]);
+        const sweepErrors = entries.filter(
+            (entry) => entry.level === 'ERROR' && entry.category === 'billing-creations-sweep'
+        );
+        expect(sweepErrors.length).toBeGreaterThan(0);
+        const seen = exposed({ summary, entries });
+        for (const fragment of LEAK_PROBE_FRAGMENTS) expect(seen).not.toContain(fragment);
     });
 });

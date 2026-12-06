@@ -6,13 +6,25 @@ import {
     subscriptionModel,
     users
 } from '@repo/db';
-import { registerCaptureHook, unregisterCaptureHook } from '@repo/logger';
+import {
+    type LogEntry,
+    registerCaptureHook,
+    registerHook,
+    unregisterCaptureHook,
+    unregisterHook
+} from '@repo/logger';
 import { PaymentProviderError } from '@repo/payments';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import type { BillingDeadlineValues } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import {
+    exposed,
+    LEAK_PROBE_EMAIL,
+    LEAK_PROBE_FRAGMENTS,
+    leakyKeyWriteError
+} from './support/leaky-write-error';
 import { namespaceFake } from './support/payment-provider';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { noTouristVip } from './support/tourist-vip';
@@ -40,7 +52,7 @@ beforeAll(async () => {
 afterAll(closeServiceTestPool);
 afterEach(unregisterCaptureHook);
 
-async function attempt(error: PaymentProviderError) {
+async function attempt(error: PaymentProviderError, payerEmail?: string) {
     const db = getServiceTestDb();
     const [user] = await db
         .insert(users)
@@ -89,7 +101,7 @@ async function attempt(error: PaymentProviderError) {
             userId: user!.id,
             billingOptionId: option!.id,
             returnUrl: 'https://example.test',
-            payerEmail: user!.email
+            payerEmail: payerEmail ?? user!.email
         },
         {
             provider: namespaceFake(fake),
@@ -247,5 +259,42 @@ describe('TEST:2728:3 a measured refusal keeps its cause on the creation key', (
             refusal: 'PAYER_EMAIL_NOT_ACCEPTED',
             payerEmail: user.email
         });
+    });
+});
+
+describe('HOS-2728 a failed key-result write never exposes the payer email', () => {
+    afterEach(() => unregisterHook('hos-2728-key-write-leak'));
+
+    it('rethrows a sanitized error and no log or capture carries any part of the email', async () => {
+        // Arrange: the refusal is recorded, but the key update times out
+        const entries: LogEntry[] = [];
+        registerHook('hos-2728-key-write-leak', (entry) => {
+            entries.push(entry);
+        });
+        vi.spyOn(subscriptionModel, 'recordCreationRejected').mockRejectedValueOnce(
+            leakyKeyWriteError({ payerEmail: LEAK_PROBE_EMAIL })
+        );
+        const rejection = new PaymentProviderError({
+            code: 'REJECTED',
+            capability: 'authorize',
+            message: 'Mercado Pago request failed (400)',
+            authorizationRefusal: 'PAYER_EMAIL_NOT_ACCEPTED'
+        });
+
+        // Act
+        const { promise, captured } = await attempt(rejection, LEAK_PROBE_EMAIL);
+        const thrown = await promise.then(
+            () => null,
+            (error: unknown) => error
+        );
+
+        // Assert: the operation and SQLSTATE survive, nothing of the address does
+        expect(thrown).toMatchObject({
+            reason: 'CREATION_KEY_WRITE_FAILED',
+            message:
+                'Creation key write failed (operation: recordCreationRejected, sqlstate: 57014)'
+        });
+        const seen = exposed({ thrown, entries, captured });
+        for (const fragment of LEAK_PROBE_FRAGMENTS) expect(seen).not.toContain(fragment);
     });
 });
