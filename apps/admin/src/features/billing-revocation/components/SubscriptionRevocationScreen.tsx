@@ -29,6 +29,7 @@ import {
 } from '@repo/schemas';
 import { useId, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
+import { LocaleSettledGate } from '@/components/layout/LocaleSettledGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -80,7 +81,8 @@ export interface SubscriptionRevocationScreenProps {
 
 /**
  * Renders the revocation confirmation for one subscription, behind the
- * `BILLING_CANCEL_SUBSCRIPTION` permission.
+ * `BILLING_CANCEL_SUBSCRIPTION` permission and held back until the panel's language is final
+ * (HOS-2788).
  *
  * @param props - The subscription id.
  */
@@ -88,13 +90,15 @@ export function SubscriptionRevocationScreen({
     subscriptionId
 }: SubscriptionRevocationScreenProps) {
     return (
-        <PermissionGate permissions={[PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]}>
-            <Card data-testid="subscription-revocation-screen">
-                <CardContent className="space-y-4 pt-6">
-                    <RevocationBody subscriptionId={subscriptionId} />
-                </CardContent>
-            </Card>
-        </PermissionGate>
+        <LocaleSettledGate>
+            <PermissionGate permissions={[PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]}>
+                <Card data-testid="subscription-revocation-screen">
+                    <CardContent className="space-y-4 pt-6">
+                        <RevocationBody subscriptionId={subscriptionId} />
+                    </CardContent>
+                </Card>
+            </PermissionGate>
+        </LocaleSettledGate>
     );
 }
 

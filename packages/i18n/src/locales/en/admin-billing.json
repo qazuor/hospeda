@@ -2085,6 +2085,10 @@
             "empty": "This subscription has no open refund requests.",
             "loadError": "We could not read the open refund requests. Reload the page to try again.",
             "noPermission": "Another team member with the permissions to inspect subscriptions and record out-of-flow settlements reviews and records these refund requests.",
+            "confirm": {
+                "hint": "If the system should send it to Mercado Pago, confirm it here. If you already made it outside the flow, record it.",
+                "noPermission": "Confirming this refund is done by another team member with the permission to confirm refunds."
+            },
             "failed": {
                 "notice": "Mercado Pago rejected refund {{refundId}} on {{at}}: {{message}}. Detail: {{detail}}. It will not retry automatically: refund it from the Mercado Pago panel or by bank transfer, then record it here.",
                 "noDetail": "no additional detail"

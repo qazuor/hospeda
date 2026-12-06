@@ -11,13 +11,22 @@ export function buildSubscriptionOpenRefundsPath({
     return `/api/v1/admin/billing-subscription/${subscriptionId}/open-refunds`;
 }
 
+/**
+ * Prefix shared by every subscription's open-refund query. Invalidating it refreshes the list of
+ * any subscription after a refund changed outside the revocation screen (HOS-2786).
+ */
+export const SUBSCRIPTION_OPEN_REFUNDS_QUERY_PREFIX = [
+    'billing-subscription',
+    'open-refunds'
+] as const;
+
 /** Return the isolated cache key for a subscription's open RF1 requests. */
 export function subscriptionOpenRefundsQueryKey({
     subscriptionId
 }: {
     readonly subscriptionId: string;
 }) {
-    return ['billing-subscription', 'open-refunds', subscriptionId] as const;
+    return [...SUBSCRIPTION_OPEN_REFUNDS_QUERY_PREFIX, subscriptionId] as const;
 }
 
 /** Inputs for {@link useSubscriptionOpenRefunds}. RO-RO. */
