@@ -279,6 +279,26 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('createConfiguredAiService', () => {
+    it('reuses editor availability until the one-minute TTL expires', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2000-01-01T00:00:00Z'));
+        try {
+            const first = await readEditorAiAvailability();
+            const initialReads = mockGetDecryptedAiProviderCredential.mock.calls.length;
+            expect(initialReads).toBeGreaterThan(0);
+
+            vi.setSystemTime(Date.now() + 59_999);
+            await expect(readEditorAiAvailability()).resolves.toEqual(first);
+            expect(mockGetDecryptedAiProviderCredential).toHaveBeenCalledTimes(initialReads);
+
+            vi.setSystemTime(Date.now() + 1);
+            await expect(readEditorAiAvailability()).resolves.toEqual(first);
+            expect(mockGetDecryptedAiProviderCredential).toHaveBeenCalledTimes(2 * initialReads);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('reports missing editor features and stops translation before creating the engine', async () => {
         await expect(readEditorAiAvailability()).resolves.toEqual({
             textImprove: false,

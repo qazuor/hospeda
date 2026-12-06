@@ -220,8 +220,25 @@ function canRunEditorFeature({
     }
 }
 
-/** Checks editor AI configuration without sending requests to providers. */
-export async function readEditorAiAvailability() {
+const EDITOR_AI_AVAILABILITY_TTL_MS = 60_000;
+
+type EditorAiAvailability = Readonly<{ textImprove: boolean; translate: boolean }>;
+let editorAiAvailabilityCache:
+    | { readonly value: EditorAiAvailability; readonly expiresAt: number }
+    | undefined;
+
+/** Checks editor AI configuration without sending requests to providers. Caches only the flags. */
+export async function readEditorAiAvailability(): Promise<EditorAiAvailability> {
+    if (editorAiAvailabilityCache && Date.now() < editorAiAvailabilityCache.expiresAt) {
+        return editorAiAvailabilityCache.value;
+    }
+
+    const value = await resolveEditorAiAvailability();
+    editorAiAvailabilityCache = { value, expiresAt: Date.now() + EDITOR_AI_AVAILABILITY_TTL_MS };
+    return value;
+}
+
+async function resolveEditorAiAvailability(): Promise<EditorAiAvailability> {
     try {
         const config = await resolveConfig();
         const getProvider = await loadProviderResolver();

@@ -3031,6 +3031,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/ai/editor-availability"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/ai/listing-questions"
         },
         {
