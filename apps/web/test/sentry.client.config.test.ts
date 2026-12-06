@@ -110,6 +110,14 @@ describe('web sentry.client.config', () => {
         const options = sentryInitMock.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(options.dataCollection).toBe(SENTRY_DATA_COLLECTION);
         expect(options.beforeSend).toBe(scrubSentryEvent);
+        // HOS-2765: transactions carry the request URL too, and receipt links hold a token.
+        expect(options.beforeSendTransaction).toBe(scrubSentryEvent);
+        const transaction = {
+            type: 'transaction',
+            request: { url: 'https://hospeda.test/es/mi-cuenta/recibos/x/?t=SECRET#frag' }
+        };
+        const scrubbed = (options.beforeSendTransaction as typeof scrubSentryEvent)(transaction);
+        expect(scrubbed.request.url).toBe('https://hospeda.test/es/mi-cuenta/recibos/x/');
         expect(options).not.toHaveProperty('sendDefaultPii');
     });
 

@@ -43,7 +43,8 @@ import { defineMiddleware } from 'astro:middleware';
 import { CACHE_TAG_HEADER_NAME, serializeCacheTags } from '@repo/cache-tags';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { collectCspHashes } from '../integrations/csp-hash-collector';
-import { runWithVisitorIp } from './lib/api/visitor-ip-context';
+import { answerReceiptCapabilityRequest } from './lib/account/receipt-capability';
+import { extractVisitorIp, runWithVisitorIp } from './lib/api/visitor-ip-context';
 import { LISTING_PRIVATE_CONTROL } from './lib/cache/listing-cache';
 import { schedulePurgeOnDeploy } from './lib/cache/purge-on-deploy';
 import { isEdgeCacheableControl, isResponseDegraded } from './lib/cache/response-cache';
@@ -82,6 +83,7 @@ import {
     isStaticAssetRoute,
     parseNoindexHosts,
     parseProfileStatus,
+    parseReceiptCapabilityRequest,
     parseSessionUser,
     resolveSentryReportUri
 } from './lib/middleware-helpers';
@@ -298,6 +300,26 @@ async function runMiddlewarePipeline(
     if (isServerIslandRoute({ path })) {
         (context.locals as { user: null }).user = null;
         return next();
+    }
+
+    // Step 2b (HOS-2765): the emailed «Ver recibo» link carries its own credential, so
+    // it is answered HERE, before the trailing-slash and locale redirects (which would
+    // copy the token into a `Location` header), before the session and before every
+    // account gate. Supported spellings (no slash, no locale) are normalized internally,
+    // not redirected. A rejected token, or an unsupported language, is a private 404
+    // whatever session the visitor has.
+    const receiptCapability = parseReceiptCapabilityRequest({ path, search: context.url.search });
+    if (receiptCapability) {
+        const capabilityLocale = receiptCapability.locale ?? DEFAULT_LOCALE;
+        (context.locals as { user: null }).user = null;
+        (context.locals as { locale: typeof capabilityLocale }).locale = capabilityLocale;
+        return answerReceiptCapabilityRequest({
+            receiptId: receiptCapability.receiptId,
+            token: context.url.searchParams.get('t') ?? '',
+            locale: capabilityLocale,
+            unsupportedLocale: receiptCapability.unsupportedLocale,
+            ip: extractVisitorIp({ headers: context.request.headers })
+        });
     }
 
     // Step 3: Enforce trailing slash before Astro tries to resolve the route.

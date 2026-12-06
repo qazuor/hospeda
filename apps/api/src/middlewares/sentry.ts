@@ -95,6 +95,8 @@ export function sanitizeHeaders(
         'cookie',
         'x-api-key',
         'x-auth-token',
+        // HOS-2765: the emailed receipt link's credential.
+        'x-receipt-token',
         'x-hospeda-integration-key'
     ];
 
