@@ -108,8 +108,13 @@ only WhatsApp.
   external reference needs no copy: it is always the subscription id.
 - **The creations sweep** searches the current email plus the stored email of every unresolved
   creation (an unmeasured rejection or a throttle; a measured refusal created nothing and is not
-  searched). It merges the hits by provider id and still re-reads the winner by id before it links
-  (G17).
+  searched). Each search settles on its own, so a failed one never discards a hit from another. It
+  merges the hits by provider id and still re-reads the winner by id before it links (G17). With no
+  verified candidate and a failed search, the row fails and stays due: it is never read as absence
+  and never recreated.
+- **Logs.** A failed write of a creation key's result is replaced by an `INTERNAL_ERROR` that keeps
+  the operation and the SQLSTATE only, because the driver error carries the bound result and its
+  payer email.
 - **Window expiry** still abandons an unlinked card row locally: there is no provider id to read or
   cancel. An empty search is not proof of absence, so when the row has an unresolved creation, the
   abandonment is captured to Sentry (`logger.error` with `capture: true`, which is how billing
