@@ -201,7 +201,7 @@ export async function readCalendarExportFeed(input: {
     }
 
     const vertical = VerticalEnum.ACCOMMODATION;
-    const effective = await getListingAccessPorts().effectiveSet({
+    const effective = await getListingAccessPorts().freshEffectiveSet({
         userId: row.exportOwnerId,
         vertical
     });

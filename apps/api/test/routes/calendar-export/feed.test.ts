@@ -5,16 +5,31 @@
 
 import { RoleEnum } from '@repo/schemas';
 import { Hono } from 'hono';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loggerMiddleware } from '../../../src/middlewares/logger';
+import { clearRateLimitStore } from '../../../src/middlewares/rate-limit';
 import { createErrorHandler } from '../../../src/middlewares/response';
 import { publicCalendarExportFeedRoute } from '../../../src/routes/calendar-export/public/feed';
 import type { AppBindings } from '../../../src/types';
-import { redactSecretPaths } from '../../../src/utils/redact-secret-path';
+import { apiLogger } from '../../../src/utils/logger';
 
 const mocks = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('../../../src/services/calendar-export/calendar-export.service', () => ({
     readCalendarExportFeed: mocks.read
 }));
+vi.mock('../../../src/utils/env', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../../../src/utils/env')>();
+    return {
+        ...actual,
+        env: {
+            ...actual.env,
+            NODE_ENV: 'test',
+            API_ENABLE_REQUEST_LOGGING: true,
+            HOSPEDA_TESTING_RATE_LIMIT: true,
+            HOSPEDA_RATE_LIMIT_BACKEND: 'memory'
+        }
+    };
+});
 
 const TOKEN = 'A'.repeat(43);
 const BODY = 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n';
@@ -23,22 +38,27 @@ const ETAG = '"abc123"';
 function app() {
     const router = new Hono<AppBindings>();
     router.onError(createErrorHandler());
+    router.use(loggerMiddleware);
     router.use((ctx, next) => {
         ctx.set('actor', { id: crypto.randomUUID(), roles: [RoleEnum.GUEST], permissions: [] });
         return next();
     });
-    router.route('/public/calendar-exports', publicCalendarExportFeedRoute);
+    router.route('/api/v1/public/calendar-exports', publicCalendarExportFeedRoute);
     return router;
 }
 
-const path = (token = TOKEN, suffix = '.ics') => `/public/calendar-exports/${token}${suffix}`;
+const path = (token = TOKEN, suffix = '.ics') =>
+    `/api/v1/public/calendar-exports/${token}${suffix}`;
 
 beforeEach(() => {
     vi.clearAllMocks();
+    clearRateLimitStore();
     mocks.read.mockImplementation(async ({ token }: { token: string }) =>
         token === TOKEN ? { kind: 'ok', body: BODY, etag: ETAG } : { kind: 'not_found' }
     );
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('GET public calendar-exports/{token}.ics', () => {
     it('serves the calendar without a session, revalidated and never in a shared cache', async () => {
@@ -108,12 +128,25 @@ describe('GET public calendar-exports/{token}.ics', () => {
 });
 
 describe('secret path redaction', () => {
-    it('redacts the token, with its suffix, from a logged path', () => {
-        const redacted = redactSecretPaths({
-            value: `GET /api/v1/public/calendar-exports/${TOKEN}.ics?x=1`
-        });
+    it('redacts the token from the API access log', async () => {
+        const info = vi.spyOn(apiLogger, 'info');
+        const response = await app().request(`${path()}?x=1`);
 
-        expect(redacted).toBe('GET /api/v1/public/calendar-exports/[redacted]?x=1');
-        expect(redacted).not.toContain(TOKEN);
+        expect(response.status).toBe(200);
+        const logs = JSON.stringify(info.mock.calls);
+        expect(logs).toContain('/api/v1/public/calendar-exports/[redacted]?x=1');
+        expect(logs).not.toContain(TOKEN);
+    });
+
+    it('enforces one rate limit across different feed tokens', async () => {
+        vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 6));
+        const router = app();
+        for (let i = 0; i < 60; i += 1) {
+            expect((await router.request(path(`B${String(i).padStart(42, '0')}`))).status).toBe(
+                404
+            );
+        }
+        expect((await router.request(path())).status).toBe(429);
+        expect(mocks.read).toHaveBeenCalledTimes(60);
     });
 });

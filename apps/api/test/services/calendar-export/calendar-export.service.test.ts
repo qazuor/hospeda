@@ -78,7 +78,9 @@ vi.mock('@repo/db', () => ({
 
 vi.mock('../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
-        effectiveSet: async () => {
+        // Simulate a still-granting cached snapshot after live coverage ends.
+        effectiveSet: async () => ({ entitlements: { get: () => 1 } }),
+        freshEffectiveSet: async () => {
             if (state.effectiveSetError) throw state.effectiveSetError;
             return { entitlements: { get: () => state.entitlement } };
         }
@@ -164,7 +166,7 @@ describe('readCalendarExportFeed', () => {
         expect(await readCalendarExportFeed({ token: TOKEN })).toEqual({ kind: 'not_found' });
     });
 
-    it('answers not_found once the owner lost the entitlement', async () => {
+    it('answers not_found once the owner lost the entitlement even if the cache still grants it', async () => {
         state.entitlement = undefined;
 
         expect(await readCalendarExportFeed({ token: TOKEN })).toEqual({ kind: 'not_found' });
