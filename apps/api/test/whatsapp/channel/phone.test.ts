@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    allowListRecipientVariants,
     InvalidWhatsAppPhoneError,
     normalizeWhatsAppPhone,
     toGraphRecipient
@@ -78,5 +79,33 @@ describe('toGraphRecipient', () => {
 
         // Assert
         expect(recipient).toBe('5491123456789');
+    });
+});
+
+describe('allowListRecipientVariants', () => {
+    it('inserts 15 after a 2, 3 and 4 digit area code for an Argentine mobile', () => {
+        // Act
+        const variants = allowListRecipientVariants({ recipient: '5493442453797' });
+
+        // Assert
+        expect(variants).toEqual(['54341542453797', '54344152453797', '54344215453797']);
+    });
+
+    it('returns no variant for a non-Argentine recipient', () => {
+        // Act
+        const variants = allowListRecipientVariants({ recipient: '59899123456' });
+
+        // Assert
+        expect(variants).toEqual([]);
+    });
+
+    it('returns no variant for an Argentine number without the mobile 9 or with the wrong length', () => {
+        // Act
+        const withoutNine = allowListRecipientVariants({ recipient: '543442453797' });
+        const tooShort = allowListRecipientVariants({ recipient: '549344245379' });
+
+        // Assert
+        expect(withoutNine).toEqual([]);
+        expect(tooShort).toEqual([]);
     });
 });
