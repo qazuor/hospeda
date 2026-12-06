@@ -131,11 +131,26 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
                     partnerLogoClickModel.rollUpMonth({ month }, tx)
                 );
                 interactionRows += await budgeted((tx) =>
-                    entityInteractionModel.rollUpMonth({ month }, tx)
+                    entityInteractionModel.rollUpMonth({ month, now: startedAt }, tx)
                 );
                 // HOS-2187: favorite activity rides the same rollup before its purge.
                 favoriteRows += await budgeted((tx) =>
                     entityFavoriteActivityModel.rollUpMonth({ month }, tx)
+                );
+            }
+
+            // HOS-2187 CATCH-UP: finalize ANY closed month that still has raw interaction
+            // rows without a finalized rollup, not just the previous one. A cron that was
+            // down for days, or a month first written mid-month, would otherwise leave
+            // history that only the retention ceiling could remove. Months already
+            // handled above are skipped (they were just rewritten).
+            const handled = new Set(months.map((m) => m.toISOString().slice(0, 7)));
+            const catchUpMonths = (
+                await entityInteractionModel.listUnfinalizedClosedMonths({ now: startedAt })
+            ).filter((m) => !handled.has(m.toISOString().slice(0, 7)));
+            for (const month of catchUpMonths) {
+                interactionRows += await budgeted((tx) =>
+                    entityInteractionModel.rollUpMonth({ month, now: startedAt }, tx)
                 );
             }
 
@@ -161,6 +176,7 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
                     clickRows,
                     interactionRows,
                     favoriteRows,
+                    catchUpMonths: catchUpMonths.map((m) => m.toISOString().slice(0, 7)),
                     months: months.map((m) => m.toISOString())
                 }
             };

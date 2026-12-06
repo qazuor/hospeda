@@ -52,7 +52,14 @@ export const entityInteractionMonthlyRollups = pgTable(
          * must be the first EVENT, not the first day of the month it fell in.
          * Nullable: rows written before this column existed fall back to the month.
          */
-        firstEventAt: timestamp('first_event_at', { withTimezone: true })
+        firstEventAt: timestamp('first_event_at', { withTimezone: true }),
+        /**
+         * When the row was written AFTER its month closed (HOS-2187). NULL is a
+         * month-to-date snapshot: readers and the purge ignore it and use the raw
+         * rows. Rows that predate this column are NULL until the catch-up cron
+         * re-finalizes their month.
+         */
+        finalizedAt: timestamp('finalized_at', { withTimezone: true })
     },
     (table) => ({
         /** Idempotency key for the writer and read index for one entity's history. */

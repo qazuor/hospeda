@@ -110,9 +110,37 @@ export const entityViewsPurgeJob: CronJobDefinition = {
             // alone. It deletes only rows whose (entity, kind, month) is already
             // rolled up, so a rollup that did not run cannot erase the history
             // the provider contact total is built from.
+            // LAST ATTEMPT (HOS-2187): finalize every closed month that still has
+            // raw rows before anything is deleted, so the ceiling below only ever
+            // meets rows that genuinely could not be rolled up.
+            const unfinalizedMonths = await entityInteractionModel.listUnfinalizedClosedMonths({
+                now: startedAt
+            });
+            for (const month of unfinalizedMonths) {
+                await budgeted((tx) =>
+                    entityInteractionModel.rollUpMonth({ month, now: startedAt }, tx)
+                );
+            }
             const deletedInteractions = await budgeted((tx) =>
                 entityInteractionModel.purgeOlderThan({ days: ENTITY_VIEWS_RETENTION_DAYS }, tx)
             );
+            // THE CEILING: the documented 120 days on `visitor_hash` wins over
+            // completeness. Whatever is still older than that has no finalized
+            // rollup even after the attempt above, so it is deleted, and loudly:
+            // those taps are gone from every total.
+            const deletedUnrolled = await budgeted((tx) =>
+                entityInteractionModel.purgeExpiredUnrolled(
+                    { days: ENTITY_VIEWS_RETENTION_DAYS },
+                    tx
+                )
+            );
+            if (deletedUnrolled > 0) {
+                logger.error(
+                    'Retention ceiling deleted entity_interactions rows that had no finalized rollup',
+                    { deletedUnrolled, retentionDays: ENTITY_VIEWS_RETENTION_DAYS },
+                    { capture: true }
+                );
+            }
 
             // `entity_favorite_activity` (HOS-2187) carries a pseudonymous account
             // key, so it rides the same horizon. Its rollup runs before any row
@@ -130,6 +158,7 @@ export const entityViewsPurgeJob: CronJobDefinition = {
                 deleted,
                 deletedClicks,
                 deletedInteractions,
+                deletedUnrolled,
                 deletedFavorites,
                 durationMs
             });
@@ -137,13 +166,19 @@ export const entityViewsPurgeJob: CronJobDefinition = {
             return {
                 success: true,
                 message: `Purged ${deleted} entity_views rows ${deletedClicks} partner_logo_clicks rows ${deletedInteractions} entity_interactions rows and ${deletedFavorites} entity_favorite_activity rows older than ${ENTITY_VIEWS_RETENTION_DAYS} days`,
-                processed: deleted + deletedClicks + deletedInteractions + deletedFavorites,
+                processed:
+                    deleted +
+                    deletedClicks +
+                    deletedInteractions +
+                    deletedUnrolled +
+                    deletedFavorites,
                 errors: 0,
                 durationMs,
                 details: {
                     deleted,
                     deletedClicks,
                     deletedInteractions,
+                    deletedUnrolled,
                     deletedFavorites,
                     retentionDays: ENTITY_VIEWS_RETENTION_DAYS
                 }

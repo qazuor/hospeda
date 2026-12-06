@@ -105,13 +105,19 @@ describe('EntityInteractionModel.getLifetimeContactTotal (HOS-920)', () => {
                 row(c, 'x9', '2026-04-11T15:00:00.000Z'),
                 row(c, 'x9', '2026-08-13T15:00:00.000Z')
             ]);
-            await interactions.rollUpMonth({ month: at('2026-04-15T12:00:00.000Z') }, tx);
+            await interactions.rollUpMonth(
+                { month: at('2026-04-15T12:00:00.000Z'), now: at('2026-08-14T18:00:00.000Z') },
+                tx
+            );
             // Roll up April for everybody, then remove C's rollup row and A's: only A's April
             // and June, B's June remain; C has none.
             await tx.execute(sql`
                 DELETE FROM entity_interaction_monthly_rollups WHERE entity_id = ${c}::uuid
             `);
-            await interactions.rollUpMonth({ month: at('2026-06-15T12:00:00.000Z') }, tx);
+            await interactions.rollUpMonth(
+                { month: at('2026-06-15T12:00:00.000Z'), now: at('2026-08-14T18:00:00.000Z') },
+                tx
+            );
             await tx.execute(sql`
                 DELETE FROM entity_interaction_monthly_rollups WHERE entity_id = ${c}::uuid
             `);
@@ -149,7 +155,10 @@ describe('EntityInteractionModel.getLifetimeContactTotal (HOS-920)', () => {
                 row(p, 'k1', '2026-03-10T15:00:00.000Z'), // never rolled up
                 row(p, 'k2', '2026-04-10T15:00:00.000Z') // rolled up below
             ]);
-            await interactions.rollUpMonth({ month: at('2026-04-15T12:00:00.000Z') }, tx);
+            await interactions.rollUpMonth(
+                { month: at('2026-04-15T12:00:00.000Z'), now: at('2026-08-14T18:00:00.000Z') },
+                tx
+            );
 
             await interactions.purgeOlderThan(
                 { days: 10, now: at('2026-08-14T18:00:00.000Z') },
@@ -165,11 +174,161 @@ describe('EntityInteractionModel.getLifetimeContactTotal (HOS-920)', () => {
     });
 });
 
+describe('rollup finality (HOS-2187)', () => {
+    const KIND = 'PROVIDER_CONTACT_CLICK' as const;
+    const row = (entityId: string, visitorHash: string, iso: string) => ({
+        entityType: 'HOST_TRADE' as const,
+        entityId,
+        kind: KIND,
+        visitorHash,
+        occurredAt: new Date(iso)
+    });
+    const read = (
+        provider: string,
+        nowIso: string,
+        tx: Parameters<typeof interactions.getLifetimeContactTotal>[1]
+    ) =>
+        interactions.getLifetimeContactTotal(
+            {
+                entityType: 'HOST_TRADE',
+                kind: KIND,
+                entityIds: [provider],
+                now: new Date(nowIso)
+            },
+            tx
+        );
+
+    it('does not switch to a month-to-date snapshot when the month closes, and the purge cannot make it permanent', async () => {
+        await withTestTransaction(async (tx) => {
+            const provider = crypto.randomUUID();
+            await tx.insert(entityInteractions).values([
+                row(provider, 'a', '2026-08-10T15:00:00.000Z'),
+                row(provider, 'b', '2026-08-20T15:00:00.000Z'),
+                // Arrives AFTER the snapshot below was written.
+                row(provider, 'c', '2026-08-30T15:00:00.000Z')
+            ]);
+            // The daily cron wrote a month-to-date snapshot on the 28th: 2 of the 3.
+            await interactions.rollUpMonth(
+                {
+                    month: new Date('2026-08-15T12:00:00.000Z'),
+                    now: new Date('2026-08-28T07:10:00.000Z')
+                },
+                tx
+            );
+
+            // Just after midnight on September 1st (Argentina) the month is closed.
+            const rollover = '2026-09-01T03:30:00.000Z';
+            const total = await read(provider, rollover, tx);
+            await interactions.purgeOlderThan({ days: 1, now: new Date(rollover) }, tx);
+            const afterPurge = await read(provider, rollover, tx);
+
+            // Raw has the real 3; the 2 of the snapshot would be an undercount.
+            expect(total).toBe(3);
+            expect(afterPurge).toBe(3);
+            const left = await tx
+                .select()
+                .from(entityInteractions)
+                .where(eq(entityInteractions.entityId, provider));
+            expect(left).toHaveLength(3);
+        });
+    });
+
+    it('finalizes the closed month on the next run and only then lets the purge delete its raw rows', async () => {
+        await withTestTransaction(async (tx) => {
+            const provider = crypto.randomUUID();
+            await tx
+                .insert(entityInteractions)
+                .values([
+                    row(provider, 'a', '2026-08-10T15:00:00.000Z'),
+                    row(provider, 'c', '2026-08-30T15:00:00.000Z')
+                ]);
+            await interactions.rollUpMonth(
+                {
+                    month: new Date('2026-08-15T12:00:00.000Z'),
+                    now: new Date('2026-08-28T07:10:00.000Z')
+                },
+                tx
+            );
+            const now = new Date('2026-09-02T07:10:00.000Z');
+
+            const months = await interactions.listUnfinalizedClosedMonths({ now }, tx);
+            expect(months.map((m) => m.toISOString().slice(0, 7))).toContain('2026-08');
+            for (const month of months) await interactions.rollUpMonth({ month, now }, tx);
+            expect(await interactions.listUnfinalizedClosedMonths({ now }, tx)).not.toContainEqual(
+                new Date('2026-08-15T12:00:00.000Z')
+            );
+            await interactions.purgeOlderThan({ days: 1, now }, tx);
+
+            const left = await tx
+                .select()
+                .from(entityInteractions)
+                .where(eq(entityInteractions.entityId, provider));
+            expect(left).toHaveLength(0);
+            expect(await read(provider, '2026-09-02T07:10:00.000Z', tx)).toBe(2);
+        });
+    });
+
+    it('a finalized month is never shrunk by a later run over partially purged raw', async () => {
+        await withTestTransaction(async (tx) => {
+            const a = crypto.randomUUID();
+            const b = crypto.randomUUID();
+            await tx
+                .insert(entityInteractions)
+                .values([
+                    row(a, 'x', '2026-07-10T15:00:00.000Z'),
+                    row(b, 'y', '2026-07-11T15:00:00.000Z')
+                ]);
+            const closed = new Date('2026-08-05T07:10:00.000Z');
+            await interactions.rollUpMonth(
+                { month: new Date('2026-07-15T12:00:00.000Z'), now: closed },
+                tx
+            );
+            await interactions.purgeOlderThan({ days: 1, now: closed }, tx);
+            // B gets a late straggler row for July that is not rolled up yet.
+            await tx.insert(entityInteractions).values(row(b, 'z', '2026-07-12T15:00:00.000Z'));
+
+            await interactions.rollUpMonth(
+                { month: new Date('2026-07-15T12:00:00.000Z'), now: closed },
+                tx
+            );
+
+            // A kept its finalized 1 although its raw is gone.
+            expect(await read(a, '2026-08-05T07:10:00.000Z', tx)).toBe(1);
+        });
+    });
+
+    it('the retention ceiling deletes rows no rollup could cover and reports how many', async () => {
+        await withTestTransaction(async (tx) => {
+            const provider = crypto.randomUUID();
+            await tx
+                .insert(entityInteractions)
+                .values([
+                    row(provider, 'old', '2026-01-10T15:00:00.000Z'),
+                    row(provider, 'fresh', '2026-08-10T15:00:00.000Z')
+                ]);
+            const now = new Date('2026-08-14T18:00:00.000Z');
+
+            const deleted = await interactions.purgeExpiredUnrolled({ days: 120, now }, tx);
+
+            expect(deleted).toBe(1);
+            const left = await tx
+                .select()
+                .from(entityInteractions)
+                .where(eq(entityInteractions.entityId, provider));
+            expect(left.map((r) => r.visitorHash)).toEqual(['fresh']);
+        });
+    });
+});
+
 describe('measured since is the first observed event (HOS-2187)', () => {
     it('keeps the first event instant, not the first day of its month, after rollup and purge', async () => {
         await withTestTransaction(async (tx) => {
             // The vertical-wide MIN is isolated by a unique entity type use: HOST_TRADE rows of
             // this transaction only, because the test transaction rolls back.
+            await tx.execute(sql`DELETE FROM entity_interactions WHERE entity_type = 'HOST_TRADE'`);
+            await tx.execute(
+                sql`DELETE FROM entity_interaction_monthly_rollups WHERE entity_type = 'HOST_TRADE'`
+            );
             const provider = crypto.randomUUID();
             const first = new Date('2026-06-17T13:41:00.000Z');
             await tx.insert(entityInteractions).values({
@@ -179,7 +338,10 @@ describe('measured since is the first observed event (HOS-2187)', () => {
                 visitorHash: 'k',
                 occurredAt: first
             });
-            await interactions.rollUpMonth({ month: first }, tx);
+            await interactions.rollUpMonth(
+                { month: first, now: new Date('2026-08-14T18:00:00.000Z') },
+                tx
+            );
             await interactions.purgeOlderThan(
                 { days: 10, now: new Date('2026-08-14T18:00:00.000Z') },
                 tx
@@ -197,6 +359,14 @@ describe('measured since is the first observed event (HOS-2187)', () => {
 
     it('does the same for favorites', async () => {
         await withTestTransaction(async (tx) => {
+            // Isolate the vertical-wide MIN: this transaction rolls back, so wiping the
+            // vertical here touches nothing outside it.
+            await tx.execute(
+                sql`DELETE FROM entity_favorite_activity WHERE entity_type = 'EXPERIENCE'`
+            );
+            await tx.execute(
+                sql`DELETE FROM entity_favorite_activity_monthly_rollups WHERE entity_type = 'EXPERIENCE'`
+            );
             const listing = crypto.randomUUID();
             const first = new Date('2026-06-17T13:41:00.000Z');
             await tx.insert(entityFavoriteActivity).values({
@@ -212,8 +382,8 @@ describe('measured since is the first observed event (HOS-2187)', () => {
 
             const start = await favorites.getMeasurementStart({ entityType: 'EXPERIENCE' }, tx);
 
-            // Other experience rows in the shared test DB can only make it EARLIER.
-            expect(start && start.getTime() <= first.getTime()).toBe(true);
+            // Raw row deleted: only the rollup is left, and it remembers the exact first event.
+            expect(start?.toISOString()).toBe(first.toISOString());
         });
     });
 });

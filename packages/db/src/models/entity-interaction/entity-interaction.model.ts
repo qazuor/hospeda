@@ -329,8 +329,9 @@ export class EntityInteractionModel {
      * Lifetime-to-date deduplicated contact attempts across a set of entities of
      * one kind (HOS-920), robust to the 120-day purge.
      *
-     * Decided per (provider, month): a closed month that has a rollup row is
-     * taken from the rollup, any other month from its raw rows. So the total
+     * Decided per (provider, month): a closed month that has a FINALIZED rollup
+     * (written after the month closed) is taken from the rollup, any other month,
+     * including one that only has a month-to-date snapshot, from its raw rows. So the total
      * neither jumps (a rolled month counted twice) nor drops (purged rows
      * forgotten) when the purge runs, whatever the rollup state of each
      * provider, including gaps and providers never rolled up.
@@ -389,6 +390,9 @@ export class EntityInteractionModel {
                       AND kind = ${input.kind}::entity_interaction_kind_enum
                       AND entity_id IN (${idList})
                       AND month < ${currentMonthLabel}::date
+                      -- FINAL rollups only: a month-to-date snapshot written before its
+                      -- month closed undercounts, so that month is read from raw rows.
+                      AND finalized_at IS NOT NULL
                     GROUP BY entity_id, month
                 )
                 SELECT COALESCE(SUM(COALESCE(rolled.total, raw.total)), 0)::int AS total
@@ -484,11 +488,20 @@ export class EntityInteractionModel {
      * @returns The number of rollup rows written or updated.
      * @throws {DbError} If the database operation fails.
      */
-    async rollUpMonth(input: { readonly month: Date }, tx?: DrizzleClient): Promise<number> {
+    async rollUpMonth(
+        input: { readonly month: Date; readonly now?: Date },
+        tx?: DrizzleClient
+    ): Promise<number> {
         const { monthStart, nextMonthStart, monthLabel } = getLocalMonthWindow({
             instant: input.month
         });
         const logContext = { month: monthLabel };
+        // FINALITY (HOS-2187): a rollup is only final when it was written AFTER its
+        // month closed. The cron also writes the current month every day, a
+        // month-to-date snapshot; stamping `finalized_at` only past the month's end
+        // is what keeps readers and the purge from trusting that partial number.
+        const writtenAt = input.now ?? new Date();
+        const finalizedAt = writtenAt.getTime() >= nextMonthStart.getTime() ? writtenAt : null;
 
         try {
             const nilEvent = sql.raw(`'${NIL_EVENT_ID_SQL}'::uuid`);
@@ -503,13 +516,17 @@ export class EntityInteractionModel {
                 // rollup a pure function of the raw rows. This is only safe for a
                 // month whose raw rows are all still retained, which is true of the
                 // two months the cron rewrites (the horizon is 120 days).
+                // Only NON-finalized rows are rewritten: a finalized row is the last
+                // word of a month whose raw rows may already be purged, and rebuilding
+                // it from whatever raw is left would shrink it.
                 await client.execute(sql`
                     DELETE FROM entity_interaction_monthly_rollups
                     WHERE month = ${monthLabel}::date
+                      AND finalized_at IS NULL
                 `);
                 return client.execute(sql`
                 INSERT INTO entity_interaction_monthly_rollups
-                    (entity_type, entity_id, kind, event_id, month, total, unique_visitors, first_event_at)
+                    (entity_type, entity_id, kind, event_id, month, total, unique_visitors, first_event_at, finalized_at)
                 SELECT
                     entity_type,
                     entity_id,
@@ -521,17 +538,28 @@ export class EntityInteractionModel {
                         FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
                     ))::int,
                     COUNT(DISTINCT visitor_hash)::int,
-                    MIN(occurred_at)
-                FROM entity_interactions
-                WHERE occurred_at >= ${monthStart}
-                  AND occurred_at < ${nextMonthStart}
+                    MIN(occurred_at),
+                    ${finalizedAt}::timestamptz
+                FROM entity_interactions ei
+                WHERE ei.occurred_at >= ${monthStart}
+                  AND ei.occurred_at < ${nextMonthStart}
+                  AND NOT EXISTS (
+                    SELECT 1 FROM entity_interaction_monthly_rollups f
+                    WHERE f.entity_type = ei.entity_type
+                      AND f.entity_id = ei.entity_id
+                      AND f.kind = ei.kind
+                      AND f.month = ${monthLabel}::date
+                      AND f.finalized_at IS NOT NULL
+                  )
                 GROUP BY
                     entity_type, entity_id, kind, event_id
                 ON CONFLICT (entity_type, entity_id, kind, (coalesce(event_id, ${nilEvent})), month)
                 DO UPDATE SET
                     total = EXCLUDED.total,
                     unique_visitors = EXCLUDED.unique_visitors,
-                    first_event_at = EXCLUDED.first_event_at
+                    first_event_at = EXCLUDED.first_event_at,
+                    finalized_at = EXCLUDED.finalized_at
+                WHERE entity_interaction_monthly_rollups.finalized_at IS NULL
             `);
             }, tx);
 
@@ -553,7 +581,9 @@ export class EntityInteractionModel {
 
     /**
      * Hard-deletes rows older than `days` days whose calendar month is ALREADY
-     * rolled up, per (entity, kind, month).
+     * rolled up AND FINALIZED (written after the month closed), per (entity, kind,
+     * month). A month-to-date snapshot does not count: purging against it would
+     * make its undercount permanent.
      *
      * Called by the same TTL cron that purges `entity_views`: `visitor_hash` is
      * a fingerprint and must not be retained indefinitely. The monthly rollup
@@ -592,6 +622,7 @@ export class EntityInteractionModel {
                       AND r.kind = ei.kind
                       AND r.month = (DATE_TRUNC('month', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()}))::date
                       AND r.month < ${currentMonthLabel}::date
+                      AND r.finalized_at IS NOT NULL
                   )
                 RETURNING ei.id
             `);
@@ -609,6 +640,100 @@ export class EntityInteractionModel {
                 logError('entityInteractions', 'purgeOlderThan', logContext, err);
             } catch {}
             throw new DbError('entityInteractions', 'purgeOlderThan', logContext, err.message);
+        }
+    }
+
+    /**
+     * Calendar months, already closed, that still have raw rows without a
+     * FINALIZED rollup (HOS-2187 catch-up). The rollup cron finalizes every one of
+     * them, not just the previous month, so a cron that was down for days cannot
+     * leave history that only age (the ceiling purge) would ever remove.
+     *
+     * @param input.now - Optional instant (tests); defaults to the clock.
+     * @param tx - Optional transaction client.
+     * @returns One noon-UTC anchor date per month, oldest first (feed it to `rollUpMonth`).
+     * @throws {DbError} If the query fails.
+     */
+    async listUnfinalizedClosedMonths(
+        input: { readonly now?: Date } = {},
+        tx?: DrizzleClient
+    ): Promise<Date[]> {
+        const logContext = {};
+        try {
+            const { monthStart: currentMonthStart } = getLocalMonthWindow({
+                instant: input.now ?? new Date()
+            });
+            const rows = await this.getClient(tx).execute<
+                { month: string } & Record<string, unknown>
+            >(sql`
+                SELECT DISTINCT to_char(
+                    (DATE_TRUNC('month', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()}))::date,
+                    'YYYY-MM-DD'
+                ) AS month
+                FROM entity_interactions ei
+                WHERE ei.occurred_at < ${currentMonthStart}
+                  AND NOT EXISTS (
+                    SELECT 1 FROM entity_interaction_monthly_rollups r
+                    WHERE r.entity_type = ei.entity_type
+                      AND r.entity_id = ei.entity_id
+                      AND r.kind = ei.kind
+                      AND r.month = (DATE_TRUNC('month', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()}))::date
+                      AND r.finalized_at IS NOT NULL
+                  )
+                ORDER BY month ASC
+            `);
+            return rows.rows.map((row) => new Date(`${row.month}T12:00:00.000Z`));
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError('entityInteractions', 'listUnfinalizedClosedMonths', logContext, err);
+            } catch {}
+            throw new DbError(
+                'entityInteractions',
+                'listUnfinalizedClosedMonths',
+                logContext,
+                err.message
+            );
+        }
+    }
+
+    /**
+     * The retention CEILING (HOS-2187): hard-deletes every row older than `days`
+     * days whatever its rollup state. Run it AFTER the last attempt to finalize the
+     * months (`listUnfinalizedClosedMonths` + `rollUpMonth`) and after
+     * {@link EntityInteractionModel.purgeOlderThan}; what it still finds is a row
+     * that could not be rolled up, deleted because the documented 120-day ceiling
+     * on `visitor_hash` wins over completeness. The caller must report the count.
+     *
+     * @param input.days - Retention ceiling in days.
+     * @param input.now - Optional instant (tests); defaults to the clock.
+     * @param tx - Optional transaction client.
+     * @returns The number of UNROLLED rows deleted.
+     * @throws {DbError} If the delete fails.
+     */
+    async purgeExpiredUnrolled(
+        input: { readonly days: number; readonly now?: Date },
+        tx?: DrizzleClient
+    ): Promise<number> {
+        const logContext = { days: input.days };
+        try {
+            const now = input.now ?? new Date();
+            const cutoff = new Date(now.getTime() - input.days * 24 * 60 * 60 * 1000);
+            const deleted = await this.getClient(tx).execute<
+                { id: string } & Record<string, unknown>
+            >(sql`DELETE FROM entity_interactions WHERE occurred_at < ${cutoff} RETURNING id`);
+            return deleted.rows.length;
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError('entityInteractions', 'purgeExpiredUnrolled', logContext, err);
+            } catch {}
+            throw new DbError(
+                'entityInteractions',
+                'purgeExpiredUnrolled',
+                logContext,
+                err.message
+            );
         }
     }
 }

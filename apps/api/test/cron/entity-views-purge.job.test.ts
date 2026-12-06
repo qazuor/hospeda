@@ -19,6 +19,9 @@ const {
     mockPurgeClicks,
     mockPurgeInteractions,
     mockPurgeFavorites,
+    mockUnfinalized,
+    mockRollUpInteractions,
+    mockPurgeUnrolled,
     mockTx,
     mockExecuted
 } = vi.hoisted(() => {
@@ -33,7 +36,10 @@ const {
         mockPurgeOlderThan: vi.fn(),
         mockPurgeClicks: vi.fn(),
         mockPurgeInteractions: vi.fn(),
-        mockPurgeFavorites: vi.fn()
+        mockPurgeFavorites: vi.fn(),
+        mockUnfinalized: vi.fn(),
+        mockRollUpInteractions: vi.fn(),
+        mockPurgeUnrolled: vi.fn()
     };
 });
 
@@ -49,7 +55,12 @@ vi.mock('@repo/db', async (importOriginal) => {
         // no database, which is how this test broke.
         partnerLogoClickModel: { purgeOlderThan: mockPurgeClicks },
         // `entity_interactions` rides the same cron and horizon (HOS-2256).
-        entityInteractionModel: { purgeOlderThan: mockPurgeInteractions },
+        entityInteractionModel: {
+            purgeOlderThan: mockPurgeInteractions,
+            listUnfinalizedClosedMonths: mockUnfinalized,
+            rollUpMonth: mockRollUpInteractions,
+            purgeExpiredUnrolled: mockPurgeUnrolled
+        },
         // `entity_favorite_activity` rides the same cron and horizon (HOS-2187).
         entityFavoriteActivityModel: { purgeOlderThan: mockPurgeFavorites }
     };
@@ -77,6 +88,13 @@ function makeCronContext(overrides: Partial<CronJobContext> = {}): CronJobContex
 describe('entityViewsPurgeJob', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUnfinalized.mockResolvedValue([]);
+        mockRollUpInteractions.mockResolvedValue(0);
+        mockPurgeUnrolled.mockResolvedValue(0);
+        mockPurgeOlderThan.mockResolvedValue(0);
+        mockPurgeClicks.mockResolvedValue(0);
+        mockPurgeInteractions.mockResolvedValue(0);
+        mockPurgeFavorites.mockResolvedValue(0);
     });
 
     // ── Metadata ──────────────────────────────────────────────────────────────
@@ -141,7 +159,7 @@ describe('entityViewsPurgeJob', () => {
         expect(mockPurgeFavorites).toHaveBeenCalledWith({ days: 120 }, mockTx);
 
         // HOS-2781: each unbounded delete runs under its own statement budget.
-        expect(mockExecuted).toHaveLength(4);
+        expect(mockExecuted).toHaveLength(5);
         for (const stmt of mockExecuted) {
             expect(stmt).toContain('SET LOCAL statement_timeout = 120000');
         }
@@ -206,5 +224,58 @@ describe('entityViewsPurgeJob', () => {
             Record<string, unknown>
         ];
         expect(logData?.error).toBe('timeout');
+    });
+
+    // ── HOS-2187: finality and the retention ceiling ──────────────────────────
+
+    it('makes a last attempt to finalize every closed month before deleting anything', async () => {
+        mockUnfinalized.mockResolvedValue([
+            new Date('2026-05-15T12:00:00.000Z'),
+            new Date('2026-06-15T12:00:00.000Z')
+        ]);
+        const order: string[] = [];
+        mockRollUpInteractions.mockImplementation(async () => {
+            order.push('rollup');
+            return 1;
+        });
+        mockPurgeInteractions.mockImplementation(async () => {
+            order.push('purge');
+            return 0;
+        });
+        const ctx = makeCronContext();
+
+        await entityViewsPurgeJob.handler(ctx);
+
+        expect(mockRollUpInteractions).toHaveBeenCalledTimes(2);
+        expect(mockRollUpInteractions).toHaveBeenCalledWith(
+            { month: new Date('2026-05-15T12:00:00.000Z'), now: ctx.startedAt },
+            mockTx
+        );
+        expect(order).toEqual(['rollup', 'rollup', 'purge']);
+    });
+
+    it('enforces the 120-day ceiling after the attempt and reports unrolled rows as a captured error', async () => {
+        mockPurgeUnrolled.mockResolvedValue(7);
+        const ctx = makeCronContext();
+
+        const result = await entityViewsPurgeJob.handler(ctx);
+
+        expect(mockPurgeUnrolled).toHaveBeenCalledWith({ days: 120 }, mockTx);
+        expect(ctx.logger.error).toHaveBeenCalledWith(
+            expect.stringContaining('no finalized rollup'),
+            expect.objectContaining({ deletedUnrolled: 7, retentionDays: 120 }),
+            { capture: true }
+        );
+        expect(result.success).toBe(true);
+        expect(result.details).toMatchObject({ deletedUnrolled: 7 });
+    });
+
+    it('stays quiet when the ceiling finds nothing unrolled', async () => {
+        const ctx = makeCronContext();
+
+        await entityViewsPurgeJob.handler(ctx);
+
+        expect(mockPurgeUnrolled).toHaveBeenCalledOnce();
+        expect(ctx.logger.error).not.toHaveBeenCalled();
     });
 });

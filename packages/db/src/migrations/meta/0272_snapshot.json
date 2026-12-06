@@ -1,5 +1,5 @@
 {
-  "id": "1d432d70-5118-4a1d-a204-f4f0571da406",
+  "id": "f727c153-8800-4343-81ad-32c18805a470",
   "prevId": "e271a1fd-fc1a-4a11-86a1-b4194485841d",
   "version": "7",
   "dialect": "postgresql",
@@ -9893,6 +9893,12 @@
         },
         "first_event_at": {
           "name": "first_event_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finalized_at": {
+          "name": "finalized_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
