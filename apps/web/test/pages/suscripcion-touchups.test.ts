@@ -101,7 +101,10 @@ describe('mi-cuenta/suscripcion touch-ups — HOS-2694', () => {
     it('HOS-2698 leads a discounted card with the next charge, a regular one with the price', () => {
         const subscriptions = read('src/components/account/MySubscriptions.astro');
         expect(subscriptions).toContain('emphasis={summary.emphasis}');
-        expect(subscriptions).toContain('<strong>{summary.nextChargeParts.amount}</strong>');
+        // HOS-2697 moved the next-charge line into the SubscriptionNextCharge island so it
+        // can refresh after a promo redeem; the emphasis markup lives there now.
+        const island = read('src/components/account/SubscriptionNextCharge.client.tsx');
+        expect(island).toContain('<strong>{nextChargeParts.amount}</strong>');
     });
 
     it('wraps the promo form in the kit Disclosure, whose summary keeps the island visible', () => {
