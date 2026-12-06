@@ -8,6 +8,7 @@ import {
     domainEvent,
     eq,
     getDb,
+    reconciliationInventoryModel,
     subscriptionModel,
     subscriptions,
     users
@@ -183,6 +184,38 @@ describe('TEST:2728:4 S40 abandons a refused creation without touching the provi
             subscriptionId: commitment.subscription.id,
             outcome: 'ALREADY_ABANDONED'
         });
+    });
+
+    it('loses to a retry that mints its key between the gate and the row lock', async () => {
+        // Arrange: S1's retry gets in right before S40 takes the row lock
+        const { choice, ports, commitment } = await refusedSignup();
+        const lock = reconciliationInventoryModel.lockSubscriptionForLink.bind(
+            reconciliationInventoryModel
+        );
+        vi.spyOn(reconciliationInventoryModel, 'lockSubscriptionForLink').mockImplementationOnce(
+            async (input) => {
+                await subscriptionModel.mintKeyAfterRejectedCreation({
+                    subscriptionId: commitment.subscription.id,
+                    rejectedKey: commitment.idempotencyKey?.key ?? '',
+                    declaredPayerEmail: 'accepted@example.test',
+                    createdAt: clock.now()
+                });
+                return lock(input);
+            }
+        );
+
+        // Act + Assert
+        await expect(
+            cancelPendingAttempt(
+                { subscriptionId: commitment.subscription.id, userId: choice.user.id },
+                ports
+            )
+        ).rejects.toMatchObject({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        const [row] = await getDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, commitment.subscription.id));
+        expect(row?.status).toBe('PENDING_AUTHORIZATION');
     });
 
     it('keeps the row when a retry already minted a newer key', async () => {

@@ -90,7 +90,7 @@ export async function cancelPendingAttempt(
                 subscriptionId: candidate.subscription.id,
                 tx
             });
-            if (current?.idempotencyKey?.key !== refusedKey) return 'CONFLICT';
+            if (current?.idempotencyKey?.key !== refusedKey) return 'RETRY_IN_PROGRESS';
         }
         const changed = await subscriptionModel.abandonReplacedPendingAuthorization({
             subscriptionId: candidate.subscription.id,
@@ -111,6 +111,7 @@ export async function cancelPendingAttempt(
         return 'ABANDONED';
     });
     if (writeResult === 'CONFLICT') throw commitmentTaken();
+    if (writeResult === 'RETRY_IN_PROGRESS') throw previousAttemptInProgress();
     if (writeResult === 'ALREADY_ABANDONED')
         return { subscriptionId: input.subscriptionId, outcome: 'ALREADY_ABANDONED' };
 
@@ -142,7 +143,7 @@ export async function cancelPendingAttempt(
             });
     }
 
-    if (prior !== null && link !== null && prior.read.snapshot.status === 'pending') {
+    if (prior !== null && link !== null && prior.status === 'pending') {
         const { outcome } = await cancelOurAuthorization(
             {
                 subscriptionId: candidate.subscription.id,
@@ -180,7 +181,8 @@ export async function cancelPendingAttempt(
  *
  * @param input.candidate - The pending row being cancelled
  * @param input.link - Its provider link
- * @returns The fresh read and the act it was taken for, reused by the provider cancellation
+ * @returns The fresh read, the act it was taken for (reused by the provider cancellation) and the
+ * status that read asserted
  */
 async function readCancellableAuthorization(
     input: {
@@ -201,5 +203,5 @@ async function readCancellableAuthorization(
         throw commitmentTaken();
     }
     if (snapshot.status !== 'pending' && snapshot.status !== 'cancelled') throw commitmentTaken();
-    return { read, act };
+    return { read, act, status: snapshot.status };
 }
