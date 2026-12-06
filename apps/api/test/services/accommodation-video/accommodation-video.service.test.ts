@@ -163,16 +163,48 @@ describe('uploadAccommodationVideo', () => {
         });
     });
 
-    it('lets only one of two concurrent uploads take the slot', async () => {
-        const ctx = createStore();
+    it('reserves the slot BEFORE any provider call, and a refused slot never reaches the provider', async () => {
+        // The store is scripted, not stateful: the one-video rule itself lives in the database
+        // (partial unique index, see the model integration test). What the SERVICE owes is the
+        // order of operations and the mapping of a refused reservation.
+        const calls: string[] = [];
         const provider = new InMemoryImageProvider();
-        const [a, b] = await Promise.all([
-            run({}, ctx, provider).result,
-            run({}, ctx, provider).result
+        const upload = vi.spyOn(provider, 'upload').mockImplementation(async () => {
+            calls.push('provider.upload');
+            throw new Error('must not be reached for the refused upload');
+        });
+        const ctx = createStore();
+        let reservations = 0;
+        const scripted = {
+            ...ctx.store,
+            reserveSlot: async (input: Parameters<typeof ctx.store.reserveSlot>[0]) => {
+                reservations += 1;
+                calls.push(`reserve#${reservations}`);
+                // The first caller wins the slot, every later one is refused.
+                return reservations === 1 ? ctx.store.reserveSlot(input) : null;
+            }
+        };
+        upload.mockImplementationOnce(async () => {
+            calls.push('provider.upload');
+            return {
+                url: 'https://x',
+                publicId: `${FOLDER}/video/t1`,
+                width: 1280,
+                height: 720,
+                durationSeconds: 30
+            };
+        });
+
+        const [winner, loser] = await Promise.all([
+            run({ store: scripted }, ctx, provider).result,
+            run({ store: scripted }, ctx, provider).result
         ]);
-        expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
-        const loser = a.ok ? b : a;
+
+        expect(winner.ok).toBe(true);
         expect(loser).toMatchObject({ ok: false, status: 409, reason: 'VIDEO_QUOTA_REACHED' });
+        expect(upload).toHaveBeenCalledTimes(1);
+        expect(calls.indexOf('reserve#1')).toBeLessThan(calls.indexOf('provider.upload'));
+        expect(calls.filter((call) => call === 'provider.upload')).toHaveLength(1);
     });
 
     it('releases the slot and queues cleanup when the provider upload fails, without retrying', async () => {

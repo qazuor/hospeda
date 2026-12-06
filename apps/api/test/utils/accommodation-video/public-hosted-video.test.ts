@@ -14,7 +14,7 @@ vi.mock('../../../src/utils/listing-access/accommodation-video-eligibility', () 
 }));
 vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/db')>()),
-    accommodationVideoAssetModel: { findPublicCandidate: async () => candidate }
+    accommodationVideoAssetModel: { findLiveByAccommodation: async () => candidate }
 }));
 
 const { resolvePublicHostedVideo } = await import(
@@ -23,6 +23,9 @@ const { resolvePublicHostedVideo } = await import(
 
 const READY = {
     id: '44444444-4444-4444-8444-444444444444',
+    processingState: 'READY',
+    moderationState: 'APPROVED',
+    deletedAt: null,
     providerPublicId: 'hospeda/x/video/t1',
     durationMs: 30_400,
     width: 1280,
@@ -49,7 +52,21 @@ describe('resolvePublicHostedVideo (HOS-2033)', () => {
         );
     });
 
-    it('carries nothing when the store has no approved ready candidate (pending, rejected, deleted)', async () => {
+    it.each([
+        ['pending review', { moderationState: 'PENDING' }],
+        ['rejected', { moderationState: 'REJECTED' }],
+        ['still reserved (upload in flight)', { processingState: 'RESERVED' }],
+        ['failed', { processingState: 'FAILED' }],
+        ['deleted', { deletedAt: new Date(0) }],
+        ['missing duration', { durationMs: null }]
+    ])('carries nothing for a candidate that is %s, even for an entitled owner', async (_label, patch) => {
+        candidate = { ...READY, ...patch };
+        expect(
+            await resolvePublicHostedVideo({ accommodationId: LISTING, ownerId: OWNER })
+        ).toBeUndefined();
+    });
+
+    it('carries nothing when the listing has no video at all', async () => {
         candidate = null;
         expect(
             await resolvePublicHostedVideo({ accommodationId: LISTING, ownerId: OWNER })
