@@ -8,6 +8,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:797"
     },
     {
+        "table": "accommodation_video_asset",
+        "specTable": "accommodation_video_asset",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "hidden and queued for provider removal in the purge transaction (the row stays until the provider acknowledges)",
+        "spec": ".specs/HOS-2033-mp4-video-upload/spec.md:76"
+    },
+    {
         "table": "accommodation_faqs",
         "specTable": "accommodation_faqs",
         "hangsBy": "fk",
