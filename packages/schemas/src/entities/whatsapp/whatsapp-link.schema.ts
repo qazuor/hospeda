@@ -84,13 +84,15 @@ export type WhatsAppUsagePeriod = z.infer<typeof WhatsAppUsagePeriodSchema>;
  *
  * The same numbers the gate enforces. `count` is the number of interactions
  * (one per owner message that got an answer), never the per-step model calls.
- * `count`, `limit` and `remaining` are the totals over `terms`.
- *
- * `remaining`, `period` and `terms` are optional so a panel served before the
- * API that fills them still parses the response (and keeps today's wording).
+ * `count`, `limit` and `remaining` are the totals over `terms`, so
+ * `count = limit - remaining` whenever the quota is limited (an overdrawn term
+ * clamps at its limit). Every field is required (owner decision, HOS-2783 Q2).
  */
 export const WhatsAppUsageSchema = z.object({
-    /** Interactions counted across the terms. `0` when the plan has no access. */
+    /**
+     * Interactions counted across the visible terms (`limit - remaining` when
+     * limited). `0` when the plan has no access.
+     */
     count: z.number().int().nonnegative(),
     /**
      * Limits summed over the terms, or `'unlimited'` when any of them is
@@ -98,11 +100,11 @@ export const WhatsAppUsageSchema = z.object({
      */
     limit: WhatsAppQuotaLimitSchema,
     /** Balances summed over the terms; `0` means the assistant is cut off. */
-    remaining: WhatsAppQuotaLimitSchema.optional(),
+    remaining: WhatsAppQuotaLimitSchema,
     /** `null` without access or when unlimited. */
-    period: WhatsAppUsagePeriodSchema.nullable().optional(),
+    period: WhatsAppUsagePeriodSchema.nullable(),
     /** Terms with a limit above 0, in consumption order (trials, then monthly). */
-    terms: z.array(WhatsAppQuotaTermSchema).optional()
+    terms: z.array(WhatsAppQuotaTermSchema)
 });
 
 /** TypeScript type inferred from {@link WhatsAppUsageSchema}. */

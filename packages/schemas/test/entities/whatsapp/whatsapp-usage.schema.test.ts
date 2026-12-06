@@ -45,8 +45,19 @@ describe('WhatsAppUsageSchema (HOS-2783 spec 6.8)', () => {
         expect(result.success).toBe(true);
     });
 
-    it('still accepts the pre-HOS-2783 shape (count and limit only)', () => {
-        expect(WhatsAppUsageSchema.safeParse({ count: 3, limit: 'unlimited' }).success).toBe(true);
+    it('rejects a shape without remaining, period or terms (required since HOS-2783 Q2)', () => {
+        // Arrange
+        const complete = { count: 0, limit: 0, remaining: 0, period: null, terms: [] };
+
+        // Act
+        const results = (['remaining', 'period', 'terms'] as const).map((field) => {
+            const { [field]: _omitted, ...rest } = complete;
+            return WhatsAppUsageSchema.safeParse(rest).success;
+        });
+
+        // Assert
+        expect(WhatsAppUsageSchema.safeParse(complete).success).toBe(true);
+        expect(results).toEqual([false, false, false]);
     });
 
     it('rejects an unknown source kind and a non-ISO window end', () => {
@@ -62,14 +73,24 @@ describe('WhatsAppUsageSchema (HOS-2783 spec 6.8)', () => {
         };
 
         // Act
-        const badKind = WhatsAppUsageSchema.safeParse({ count: 0, limit: 300, terms: [term] });
-        const badDate = WhatsAppUsageSchema.safeParse({
+        const base = {
             count: 0,
             limit: 300,
+            remaining: 300,
+            period: { kind: 'calendar_month', endsAt: '2027-01-01T03:00:00.000Z' }
+        };
+        const good = WhatsAppUsageSchema.safeParse({
+            ...base,
+            terms: [{ ...term, sources: [] }]
+        });
+        const badKind = WhatsAppUsageSchema.safeParse({ ...base, terms: [term] });
+        const badDate = WhatsAppUsageSchema.safeParse({
+            ...base,
             terms: [{ ...term, sources: [], windowEndsAt: '31/12/2026' }]
         });
 
         // Assert
+        expect(good.success).toBe(true);
         expect(badKind.success).toBe(false);
         expect(badDate.success).toBe(false);
     });
