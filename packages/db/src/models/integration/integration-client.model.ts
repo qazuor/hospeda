@@ -121,6 +121,7 @@ export class IntegrationClientModel {
         } catch (error) {
             failIntegrationModel({
                 entity: ENTITY_NAME,
+                redact: true,
                 method: 'findBySlug',
                 context: { slug: input.slug },
                 error
@@ -148,6 +149,7 @@ export class IntegrationClientModel {
         } catch (error) {
             failIntegrationModel({
                 entity: ENTITY_NAME,
+                redact: true,
                 method: 'findById',
                 context: { id: input.id },
                 error
@@ -189,6 +191,7 @@ export class IntegrationClientModel {
             // The hash is deliberately left out of the context.
             failIntegrationModel({
                 entity: ENTITY_NAME,
+                redact: true,
                 method: 'findByApiKeyHash',
                 context: {},
                 error
@@ -215,7 +218,13 @@ export class IntegrationClientModel {
                 )
                 .orderBy(asc(integrationClients.createdAt));
         } catch (error) {
-            failIntegrationModel({ entity: ENTITY_NAME, method: 'listActive', context: {}, error });
+            failIntegrationModel({
+                entity: ENTITY_NAME,
+                redact: true,
+                method: 'listActive',
+                context: {},
+                error
+            });
         }
     }
 
@@ -236,7 +245,13 @@ export class IntegrationClientModel {
                 .where(isNull(integrationClients.deletedAt))
                 .orderBy(asc(integrationClients.createdAt));
         } catch (error) {
-            failIntegrationModel({ entity: ENTITY_NAME, method: 'listLive', context: {}, error });
+            failIntegrationModel({
+                entity: ENTITY_NAME,
+                redact: true,
+                method: 'listLive',
+                context: {},
+                error
+            });
         }
     }
 
@@ -258,6 +273,7 @@ export class IntegrationClientModel {
         } catch (error) {
             failIntegrationModel({
                 entity: ENTITY_NAME,
+                redact: true,
                 method: 'insert',
                 context: { slug: input.values.slug },
                 error
@@ -287,6 +303,7 @@ export class IntegrationClientModel {
         } catch (error) {
             failIntegrationModel({
                 entity: ENTITY_NAME,
+                redact: true,
                 method: 'updateById',
                 context: { id: input.id, fields: Object.keys(input.patch) },
                 error
@@ -315,6 +332,7 @@ export class IntegrationClientModel {
         } catch (error) {
             failIntegrationModel({
                 entity: ENTITY_NAME,
+                redact: true,
                 method: 'advanceFanOutSeq',
                 context: { id: input.id, fanOutSeq: input.fanOutSeq },
                 error
