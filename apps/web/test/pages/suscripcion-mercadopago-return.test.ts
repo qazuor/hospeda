@@ -44,4 +44,19 @@ describe('HOS-2767: the subscription card is out of reach while the payment is b
             /<div data-subscription-sections class="sub-page__sections" hidden=\{returnHidesSections\}>/
         );
     });
+
+    it('gives the visibility of the sections to the returning attempt alone (review AC-1)', () => {
+        // Declined-signup notices render the same island; only the returning one may toggle.
+        expect(SOURCE.match(/\bcontrolsSections\b/g)).toHaveLength(1);
+        const owner = SOURCE.indexOf('controlsSections');
+        const declined = SOURCE.indexOf('initialStatus="CHARGE_DECLINED"');
+        expect(owner).toBeGreaterThan(-1);
+        expect(owner).toBeLessThan(declined);
+    });
+
+    it('passes the card snapshot and the refreshed marker, never browser storage (review AC-2)', () => {
+        expect(SOURCE).toContain('cardConfirmed={returnCardConfirmed}');
+        expect(SOURCE).toContain('alreadyRefreshed={returnAlreadyRefreshed}');
+        expect(SOURCE).toContain('parseReturnRefreshed({ search: Astro.url.search })');
+    });
 });

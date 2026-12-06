@@ -220,6 +220,22 @@ describe('TEST:2728:11 the card retries or cancels any other refused creation', 
         expect(startBody()).toEqual({ billingOptionId, payerEmail: 'payer@example.test' });
     });
 
+    it('without cancellation (an ambiguous refusal) offers retry and WhatsApp, never cancel', () => {
+        // Act
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                cancellable={false}
+                rejection={failedRejection}
+            />
+        );
+
+        // Assert
+        expect(screen.getByTestId('my-subscription-pending-retry')).toBeTruthy();
+        expect(screen.getByTestId('my-subscription-pending-support')).toBeTruthy();
+        expect(screen.queryByTestId('my-subscription-pending-cancel')).toBeNull();
+    });
+
     it('asks for an email when the refused attempt declared none', () => {
         // Act
         render(

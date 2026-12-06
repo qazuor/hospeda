@@ -73,6 +73,34 @@ export type ReturnView =
 const UUID_PREFIX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 /**
+ * Query parameter the confirmed return adds before reloading (HOS-2767). Its presence on the
+ * reloaded URL is what stops a second reload, so no browser storage is involved.
+ */
+export const RETURN_REFRESHED_PARAM = 'refreshed';
+
+/**
+ * Whether this load already is the one reload a confirmed return makes (HOS-2767).
+ *
+ * @param input.search - `Astro.url.search` or `window.location.search`.
+ * @returns `true` when the URL carries `refreshed=1`.
+ */
+export function parseReturnRefreshed({ search }: { readonly search: string }): boolean {
+    return new URLSearchParams(search).get(RETURN_REFRESHED_PARAM) === '1';
+}
+
+/**
+ * The URL a confirmed return reloads to: the same page, marked as already refreshed.
+ *
+ * @param input.href - The current `window.location.href`.
+ * @returns The same URL with `refreshed=1`.
+ */
+export function withReturnRefreshedParam({ href }: { readonly href: string }): string {
+    const url = new URL(href);
+    url.searchParams.set(RETURN_REFRESHED_PARAM, '1');
+    return url.toString();
+}
+
+/**
  * Read our subscription id from the return URL's query string.
  *
  * Tolerant on purpose: if the provider glued its own `?preapproval_id=` onto a

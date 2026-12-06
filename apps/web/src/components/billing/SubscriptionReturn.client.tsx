@@ -1,14 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import {
-    RETURN_POLL_MAX_ATTEMPTS,
+    RETURN_POLL_TIMEOUT_MS,
     type ReturnView,
     resolveRetryPayerEmail,
     resolveReturnView,
     retryCheckout,
     retryNeedsEmailField,
     returnPollDelayMs,
-    shouldPollAgain
+    withReturnRefreshedParam
 } from '@/lib/billing/subscription-return';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './SubscriptionReturn.module.css';
@@ -27,28 +27,38 @@ export interface SubscriptionReturnProps {
     readonly declaredPayerEmail: string | null;
     /** Localized plan name for a declined signup notice. */
     readonly attemptPlanName?: string;
-    /** Page refresh callback; defaults to reloading the current URL. */
+    /**
+     * The ONE island that owns the visibility of `[data-subscription-sections]` (HOS-2767): the
+     * returning attempt's. Declined-signup notices render this island too and must never
+     * un-hide the sections while that attempt is being checked.
+     */
+    readonly controlsSections?: boolean;
+    /** The server-rendered card already shows this subscription confirmed: no refresh needed. */
+    readonly cardConfirmed?: boolean;
+    /** This load is already the one refresh a confirmation makes (`refreshed=1` on the URL). */
+    readonly alreadyRefreshed?: boolean;
+    /** Page refresh callback; defaults to reloading this URL marked `refreshed=1`. */
     readonly refreshPage?: () => void;
 }
 
-/** Session marker preventing a confirmed return from reloading after navigation. */
-function refreshedStorageKey(subscriptionId: string): string {
-    return `hospeda:subscriptionReturn:refreshed:${subscriptionId}`;
-}
+/** Wall-clock milliseconds; the polling deadline is measured with it (HOS-2767). */
+const nowMs = (): number => Date.now();
 
 /**
  * Result screen shown after the payer returns from Mercado Pago.
  *
- * Reads the real status; while the webhook has not arrived it re-reads on a
- * bounded, backing-off schedule (`returnPollDelayMs`). For that whole check the
- * subscription sections stay hidden, so the card's «Terminar el pago» and
- * «Cancelar este intento» cannot be pressed by someone who already paid
- * (HOS-2767); past the limit they come back with a warning not to cancel. A rejected first charge offers ONE explicit button that
- * starts a new checkout for the same option, reusing the declared payer email
- * (or asking for it). There are no automatic retries. The confirmed refresh
- * marker lives in sessionStorage because SSR and the browser read status via
- * different API URLs; a lagging SSR read after reload must never start a reload
- * loop. When browser storage is blocked the page does not refresh at all.
+ * Reads the real status; while the webhook has not arrived it re-reads on a backing-off
+ * schedule (`returnPollDelayMs`) until a wall-clock deadline (`RETURN_POLL_TIMEOUT_MS`).
+ * Polling pauses while the tab is hidden, and a read still in flight when the island stops is
+ * ignored. For the whole check the owning island keeps the subscription sections hidden, so
+ * the card's «Terminar el pago» and «Cancelar este intento» cannot be pressed by someone who
+ * already paid (HOS-2767); past the deadline they come back with a warning not to cancel.
+ *
+ * On confirmation the page reloads ONCE to re-render the card from the protected read, unless
+ * the server-rendered card already shows it confirmed. The reload URL carries `refreshed=1`,
+ * and that marker (not browser storage) is what prevents a second reload when the server read
+ * lags. A rejected first charge offers ONE explicit button that starts a new checkout for the
+ * same option, reusing the declared payer email (or asking for it).
  */
 export function SubscriptionReturn({
     locale,
@@ -58,87 +68,98 @@ export function SubscriptionReturn({
     accountEmail,
     declaredPayerEmail,
     attemptPlanName,
-    refreshPage = () => window.location.reload()
+    controlsSections = false,
+    cardConfirmed = false,
+    alreadyRefreshed = false,
+    refreshPage = () =>
+        window.location.replace(withReturnRefreshedParam({ href: window.location.href }))
 }: SubscriptionReturnProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [status, setStatus] = useState<string | null>(initialStatus);
     const [attempt, setAttempt] = useState(0);
+    const [timedOut, setTimedOut] = useState(false);
+    const [tabVisible, setTabVisible] = useState(
+        () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
+    );
     const [retryMessageKey, setRetryMessageKey] = useState<string | null>(null);
     const [retrying, setRetrying] = useState(false);
     const refreshFiredRef = useRef(false);
+    const pollStartedAtRef = useRef<number | null>(null);
     const [typedEmail, setTypedEmail] = useState(declaredPayerEmail ?? accountEmail);
     const [emailError, setEmailError] = useState(false);
     const retryingRef = useRef(false);
-    const refreshedAfterConfirmationRef = useRef(
-        resolveReturnView({ status: initialStatus, pollsExhausted: false }) === 'confirmed'
-    );
     const emailInputId = useId();
     const needsEmailField = retryNeedsEmailField({ declaredPayerEmail });
-    const view: ReturnView = resolveReturnView({
-        status,
-        pollsExhausted: attempt >= RETURN_POLL_MAX_ATTEMPTS
-    });
+    const view: ReturnView = resolveReturnView({ status, pollsExhausted: timedOut });
 
     useEffect(() => {
-        if (view !== 'confirmed' || refreshedAfterConfirmationRef.current) return;
-
-        const storageKey = refreshedStorageKey(subscriptionId);
-        try {
-            if (window.sessionStorage.getItem(storageKey) !== null) {
-                refreshedAfterConfirmationRef.current = true;
-                return;
-            }
-        } catch {
-            // An unreadable marker cannot stop the next load either: never refresh.
-            refreshedAfterConfirmationRef.current = true;
+        if (
+            view !== 'confirmed' ||
+            !controlsSections ||
+            alreadyRefreshed ||
+            cardConfirmed ||
+            refreshFiredRef.current
+        )
             return;
-        }
-
-        // Persist before navigating: SSR may still report a lagging status after
-        // reload even though the browser API confirmed the subscription. Without a
-        // marker that survives the reload, a refresh could repeat on every load, so
-        // when storage is unavailable the page skips the refresh entirely: the
-        // banner still says "confirmed" and a manual reload shows the rest.
-        refreshedAfterConfirmationRef.current = true;
-        try {
-            window.sessionStorage.setItem(storageKey, '1');
-            // Read it back: only a marker that is actually stored can stop the next load.
-            if (window.sessionStorage.getItem(storageKey) !== '1') return;
-        } catch {
-            return;
-        }
-        // Hide the pre-payment sections BEFORE navigating, so the stale snapshot is
-        // never painted while the reload starts (HOS-2054). The ref keeps the
-        // effect below from un-hiding them in this same commit.
+        // Hide the pre-payment sections BEFORE navigating, so the stale snapshot is never
+        // painted while the reload starts (HOS-2054). The ref keeps the effect below from
+        // un-hiding them in this same commit.
         refreshFiredRef.current = true;
         document
             .querySelector<HTMLElement>('[data-subscription-sections]')
             ?.setAttribute('hidden', '');
         refreshPage();
-    }, [refreshPage, subscriptionId, view]);
+    }, [alreadyRefreshed, cardConfirmed, controlsSections, refreshPage, view]);
 
     useEffect(() => {
+        if (!controlsSections) return;
         const sections = document.querySelector<HTMLElement>('[data-subscription-sections]');
         if (!sections) return;
 
         const busy = view === 'processing' || (view === 'confirmed' && refreshFiredRef.current);
         sections.toggleAttribute('hidden', busy);
         return () => sections.removeAttribute('hidden');
-    }, [view]);
+    }, [controlsSections, view]);
 
     useEffect(() => {
-        if (!shouldPollAgain({ view, attempt })) return;
-        const timer = window.setTimeout(async () => {
-            try {
-                const result = await billingSubscriptionApi.read({ subscriptionId });
-                if (result.ok) setStatus(result.data.status);
-            } catch {
-                // Keep the last known status; the bounded poll simply moves on.
-            }
-            setAttempt((current) => current + 1);
-        }, returnPollDelayMs({ attempt }));
-        return () => window.clearTimeout(timer);
-    }, [attempt, view, subscriptionId]);
+        const onVisibility = () => setTabVisible(document.visibilityState !== 'hidden');
+        document.addEventListener('visibilitychange', onVisibility);
+        return () => document.removeEventListener('visibilitychange', onVisibility);
+    }, []);
+
+    useEffect(() => {
+        if (view !== 'processing' || !tabVisible) return;
+        pollStartedAtRef.current ??= nowMs();
+        const deadline = pollStartedAtRef.current + RETURN_POLL_TIMEOUT_MS;
+        const remaining = deadline - nowMs();
+        if (remaining <= 0) {
+            setTimedOut(true);
+            return;
+        }
+        let stopped = false;
+        // The deadline holds even while a read hangs: past it the actions come back.
+        const deadlineTimer = window.setTimeout(() => setTimedOut(true), remaining);
+        const timer = window.setTimeout(
+            async () => {
+                try {
+                    const result = await billingSubscriptionApi.read({ subscriptionId });
+                    if (stopped) return;
+                    if (result.ok) setStatus(result.data.status);
+                } catch {
+                    // Keep the last known status; the bounded poll simply moves on.
+                }
+                if (stopped) return;
+                if (nowMs() >= deadline) setTimedOut(true);
+                else setAttempt((current) => current + 1);
+            },
+            Math.min(returnPollDelayMs({ attempt }), remaining)
+        );
+        return () => {
+            stopped = true;
+            window.clearTimeout(timer);
+            window.clearTimeout(deadlineTimer);
+        };
+    }, [attempt, view, tabVisible, subscriptionId]);
 
     // bfcache: coming back from Mercado Pago with the Back button restores this page
     // frozen with the retry button locked. Unlock it when the page is shown again.

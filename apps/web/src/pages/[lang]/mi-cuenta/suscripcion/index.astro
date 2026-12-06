@@ -50,7 +50,7 @@ import { SubscriptionReturn } from '@/components/billing/SubscriptionReturn.clie
 import { TrialStatusEnum } from '@repo/schemas';
 import { billingSubscriptionApi, publishApi, type PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
-import { parseReturnSubscriptionId, selectDeclinedNoticesToShow } from '@/lib/billing/subscription-return';
+import { parseReturnRefreshed, parseReturnSubscriptionId, resolveReturnView, selectDeclinedNoticesToShow } from '@/lib/billing/subscription-return';
 import { getPlanName } from '@/lib/billing-i18n';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
 import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
@@ -145,6 +145,12 @@ if (returnSubscriptionId) {
 // sections so «Terminar el pago» and «Cancelar este intento» cannot be pressed during the check.
 // The first paint happens before hydration, so the server renders them hidden already.
 const returnHidesSections = returnStatus === 'PENDING_AUTHORIZATION';
+// HOS-2767: the card snapshot was read before the return status, so a notice landing between the
+// two leaves a stale card. The island refreshes once unless this snapshot already shows the
+// attempt confirmed; `refreshed=1` (set by that one refresh) stops a second one.
+const returnCardRow = ownSubscriptions?.subscriptions.find((row) => row.id === returnSubscriptionId);
+const returnCardConfirmed = returnCardRow ? resolveReturnView({ status: returnCardRow.status, pollsExhausted: false }) === 'confirmed' : false;
+const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search });
 ---
 
 <AccountLayout locale={locale} title={title} activeSection="suscripcion">
@@ -161,6 +167,9 @@ const returnHidesSections = returnStatus === 'PENDING_AUTHORIZATION';
 		billingOptionId={returnBillingOptionId}
 		accountEmail={user.email}
 		declaredPayerEmail={returnDeclaredPayerEmail}
+		controlsSections
+		cardConfirmed={returnCardConfirmed}
+		alreadyRefreshed={returnAlreadyRefreshed}
 	/>}
 	{selectDeclinedNoticesToShow({ declinedSignups: ownSubscriptions?.declinedSignups ?? [], returnSubscriptionId }).map((notice) => (
 		<SubscriptionReturn
