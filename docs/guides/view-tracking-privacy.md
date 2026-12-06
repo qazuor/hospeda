@@ -57,8 +57,8 @@ a structural filter against naive crawlers.
 
 ## Retention
 
-A nightly cron purges `entity_views`, `partner_logo_clicks` and `entity_interactions` rows
-older than **120 days** (`WHERE <time column> < now() - interval '120 days'`). This is the
+A nightly cron purges `entity_views`, `partner_logo_clicks`, `entity_interactions` and
+`entity_favorite_activity` rows older than **120 days** (`WHERE <time column> < now() - interval '120 days'`). This is the
 GDPR-lite data-minimization control. The widest panel window is 90 days, which leaves 30 days of
 margin for a nightly run that did not happen (owner decision, 2026-11-16, HOS-2256). The horizon was
 95 days before that, so hashes now live 25 days longer. A daily rollup job writes the monthly totals
@@ -77,6 +77,26 @@ cookie, no consent banner, daily salt, same bot filter, no raw IP. Two differenc
 - **The owner's own taps are dropped.** The endpoint reads the session only for that comparison.
 
 Limit: copying a number without tapping it, or opening a link from the context menu, is not counted.
+
+### Accommodations, experiences, favorites and providers (HOS-2187, HOS-920)
+
+The same beacon now also records phone, website and WhatsApp taps on accommodation and experience
+pages (the valid kind per vertical is closed in `INTERACTION_KINDS_BY_ENTITY_TYPE`). The server
+refuses a tap on a channel the listing does not publish, and an anonymous tap on a signed-in-only
+WhatsApp link. Two more things are recorded, both server-side and pseudonymous:
+
+- **Favorite activity** (`entity_favorite_activity`): one row per successful save of a listing,
+  written in the same transaction as the bookmark. The row holds `account_key =
+  HMAC(secret, 'favorite-account:' || user_id)`, never the user id, so distinct accounts can be
+  counted without naming anyone. Un-saving writes nothing, so "people who saved it this week"
+  survives an undo. Monthly rollups keep calendar-month distinct counts only; a month's distinct
+  count is never summed to answer a rolling window.
+- **Provider contact attempts** (`entity_interactions`, `HOST_TRADE` + `PROVIDER_CONTACT_CLICK`):
+  a signed-in directory viewer following an outbound contact link of a provider, written by the
+  protected `POST /host-trades/{id}/contact-click`. The `visitor_hash` is an account key
+  (`provider-contact-account` purpose), so the same viewer dedups within a 30-minute bucket and the
+  favorite and contact keys cannot be joined. Only the provider who owns the listing reads the
+  total, and it survives rollup and purge.
 
 ## What this is NOT
 
