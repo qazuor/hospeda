@@ -96,6 +96,12 @@ only WhatsApp.
   makes no provider call; the person retries instead (S1 recreates on the same row). Searching
   the provider was not chosen: `searchAuthorizations` is not a source of truth and its only
   declared caller is the creations sweep (G17).
+- The ambiguity belongs to the ROW, not to one key. When a measured refusal is stored after an
+  earlier creation on the same row was refused ambiguously (409, then a retry answered RP21), the
+  new result carries `ambiguousEarlier: true` (`hasEarlierAmbiguousCreation` scans every
+  `PREAPPROVAL_CREATE` key of the row). `isDefinitiveCreationRefusal` treats it as not definitive,
+  so S40 and the card's `cancellable` flag read the same state and both keep refusing until
+  reconciliation (the creations sweep) settles the row.
 - Inside the row lock it re-reads the newest key BEFORE comparing the link. A retry (S1) mints
   its key under the same lock. If a retry got in first (still running, or already finished with
   its link attached), the cancel loses with `409 PREVIOUS_ATTEMPT_IN_PROGRESS`.
@@ -113,7 +119,7 @@ only WhatsApp.
 - **Mi suscripción, other case.** The card offers «Probar de nuevo» with the declared email (it
   asks for one if none is stored), and «Cancelar este intento» only when S40 accepts it (a
   measured refusal under production credentials); for an ambiguous refusal it offers the retry
-  and WhatsApp.
+  and WhatsApp, with its own copy (`failedBodySupport`) that never mentions cancelling.
 - **In both card cases.** WhatsApp stays as extra help. The pages stay session-blind: the state is
   read by the account island. i18n is complete for es, en and pt.
 
@@ -130,9 +136,10 @@ only WhatsApp.
 | `TEST:2728:1/2` (payments) | Status plus exact-message classification per credential mode; unknown answers and 409s left unclassified |
 | `TEST:2728:12` (api) | The composition root passes the credential mode from `HOSPEDA_MERCADO_PAGO_SANDBOX` |
 | `TEST:2728:13` (service-core, integration) | An ambiguous refusal is refused by S40 with no provider call |
+| `TEST:2728:14` (service-core, integration) | 409 then RP21 on the same row: the result keeps `ambiguousEarlier` and S40 still refuses with no provider call |
 | `TEST:2728:3` (service-core, integration) | The refusal is stored on the key |
 | `TEST:2728:4` (service-core, integration) | S40 abandons a measured refusal with zero provider calls, answers `ALREADY_ABANDONED` on repeat, and loses to a retry that minted a key (before the gate, between gate and lock, and finished with its link) |
-| read-own-plan-state unit tests | `rejection` cause, payer email and option, and that the row is cancellable |
+| read-own-plan-state unit tests | `rejection` cause, payer email and option, that the row is cancellable, and that `ambiguousEarlier` makes both the gate and the card non-cancellable |
 | `TEST:2728:5/6` (api) | `details.cause` on the 422, and `rejection` survives the response schema |
 | `TEST:2728:7/8` (web) | The signup cause mapping, and the form coming back to the field |
 | `TEST:2728:9/10/11` (web) | The card view and both card variants |
