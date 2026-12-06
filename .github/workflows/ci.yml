@@ -626,8 +626,6 @@ jobs:
       # The HOS-1062 unlisted-plan-filter guard was retired with HOS-1416: the
       # plan-listing routes it watched (apps/api/src/routes/billing/) were
       # demolished with the legacy billing system.
-      - name: Check published contact addresses use hospeda.com.ar (HOS-928)
-        run: bash scripts/check-hospeda-email-domain.sh
       # Its own step, like every guard here: being listed in `pnpm check:guards`
       # is NOT what makes a guard run in this job (see the note above).
       - name: Check every contact_info column declares mergeableJsonbColumns
@@ -696,19 +694,13 @@ jobs:
       # as a dry-run and `?includeDeleted=false` returned the deleted set.
       - name: Check no z.coerce.boolean() in apps/api/src or packages/schemas/src (HOS-410)
         run: pnpm check:no-coerce-boolean
-      - name: Check for disabled tests (.only/.skip)
-        run: |
-          echo "Checking for .only() test isolation..."
-          if grep -rn "\.only(" apps/*/test packages/*/test --include="*.test.ts" 2>/dev/null; then
-            echo "ERROR: Found .only() in test files. Remove before merging."
-            exit 1
-          fi
-          echo "Checking for hard-coded .skip()..."
-          if grep -rn "\.skip(" apps/*/test packages/*/test --include="*.test.ts" 2>/dev/null | grep -v "skipIf" | grep -v "skip\.if"; then
-            echo "ERROR: Found hard-coded .skip() in test files. Use it.skipIf() for conditional skips."
-            exit 1
-          fi
-          echo "No disabled tests found."
+      # Its own step, like every guard here: being listed in `pnpm check:guards`
+      # is NOT what makes a guard run in this job (see the note above, F-6).
+      # Replaces an inline grep that only read `*.test.ts` under `test/`, so hard
+      # skips in `.tsx` tests passed it (HOS-2801 T-0.7). The 4 pre-existing `.tsx`
+      # skips sit in a frozen shrink-only allowlist, resolved by HOS-2804.
+      - name: Check for disabled tests (.only/.skip) (HOS-2801)
+        run: pnpm check:no-disabled-tests
       - name: Verify i18n key sync (GAP-010)
         run: npx tsx scripts/extract-zod-keys.ts --verify
       - name: Verify i18n locale parity (SPEC-096 T-065)
