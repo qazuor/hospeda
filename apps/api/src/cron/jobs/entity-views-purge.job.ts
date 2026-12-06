@@ -41,7 +41,7 @@ const ENTITY_VIEWS_RETENTION_DAYS = 120;
  */
 export const entityViewsPurgeJob: CronJobDefinition = {
     name: 'entity-views-purge',
-    description: `Purge entity_views, partner_logo_clicks and entity_interactions rows older than ${ENTITY_VIEWS_RETENTION_DAYS} days (GDPR-lite data minimisation)`,
+    description: `Purge entity_views, partner_logo_clicks, entity_interactions and entity_favorite_activity rows older than ${ENTITY_VIEWS_RETENTION_DAYS} days (GDPR-lite data minimisation)`,
     schedule: '30 3 * * *', // Daily at 3:30 Buenos Aires time
     enabled: true,
     timeoutMs: JOB_TIMEOUT_MS, // 2 minutes — table can grow large; allow for bulk deletes
@@ -70,9 +70,12 @@ export const entityViewsPurgeJob: CronJobDefinition = {
         try {
             // Lazy import keeps the singleton out of the module top-level, preventing
             // Vitest fork contamination when tests partially mock @repo/db.
-            const { entityViewModel, partnerLogoClickModel, entityInteractionModel } = await import(
-                '@repo/db'
-            );
+            const {
+                entityViewModel,
+                partnerLogoClickModel,
+                entityInteractionModel,
+                entityFavoriteActivityModel
+            } = await import('@repo/db');
             // Unbounded deletes over telemetry tables: each gets a transaction-local
             // statement budget instead of the pool's 30s HTTP cap (HOS-2781).
             const { withStatementBudget } = await import('../statement-budget.js');
@@ -108,25 +111,37 @@ export const entityViewsPurgeJob: CronJobDefinition = {
                 entityInteractionModel.purgeOlderThan({ days: ENTITY_VIEWS_RETENTION_DAYS }, tx)
             );
 
+            // `entity_favorite_activity` (HOS-2187) carries a pseudonymous account
+            // key, so it rides the same horizon. Its rollup runs before any row
+            // gets here, for the same reason as the interactions above.
+            const deletedFavorites = await budgeted((tx) =>
+                entityFavoriteActivityModel.purgeOlderThan(
+                    { days: ENTITY_VIEWS_RETENTION_DAYS },
+                    tx
+                )
+            );
+
             const durationMs = Date.now() - startedAt.getTime();
 
             logger.info('Entity views purge job completed', {
                 deleted,
                 deletedClicks,
                 deletedInteractions,
+                deletedFavorites,
                 durationMs
             });
 
             return {
                 success: true,
-                message: `Purged ${deleted} entity_views rows ${deletedClicks} partner_logo_clicks rows and ${deletedInteractions} entity_interactions rows older than ${ENTITY_VIEWS_RETENTION_DAYS} days`,
-                processed: deleted + deletedClicks + deletedInteractions,
+                message: `Purged ${deleted} entity_views rows ${deletedClicks} partner_logo_clicks rows ${deletedInteractions} entity_interactions rows and ${deletedFavorites} entity_favorite_activity rows older than ${ENTITY_VIEWS_RETENTION_DAYS} days`,
+                processed: deleted + deletedClicks + deletedInteractions + deletedFavorites,
                 errors: 0,
                 durationMs,
                 details: {
                     deleted,
                     deletedClicks,
                     deletedInteractions,
+                    deletedFavorites,
                     retentionDays: ENTITY_VIEWS_RETENTION_DAYS
                 }
             };

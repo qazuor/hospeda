@@ -14,21 +14,28 @@ import type { CronJobContext } from '../../src/cron/types';
 
 // ─── Hoisted mocks ────────────────────────────────────────────────────────────
 
-const { mockPurgeOlderThan, mockPurgeClicks, mockPurgeInteractions, mockTx, mockExecuted } =
-    vi.hoisted(() => {
-        const executed: string[] = [];
-        return {
-            mockExecuted: executed,
-            mockTx: {
-                execute: async (q: { queryChunks?: unknown[] }) => {
-                    executed.push(JSON.stringify(q.queryChunks ?? q));
-                }
-            },
-            mockPurgeOlderThan: vi.fn(),
-            mockPurgeClicks: vi.fn(),
-            mockPurgeInteractions: vi.fn()
-        };
-    });
+const {
+    mockPurgeOlderThan,
+    mockPurgeClicks,
+    mockPurgeInteractions,
+    mockPurgeFavorites,
+    mockTx,
+    mockExecuted
+} = vi.hoisted(() => {
+    const executed: string[] = [];
+    return {
+        mockExecuted: executed,
+        mockTx: {
+            execute: async (q: { queryChunks?: unknown[] }) => {
+                executed.push(JSON.stringify(q.queryChunks ?? q));
+            }
+        },
+        mockPurgeOlderThan: vi.fn(),
+        mockPurgeClicks: vi.fn(),
+        mockPurgeInteractions: vi.fn(),
+        mockPurgeFavorites: vi.fn()
+    };
+});
 
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
@@ -42,7 +49,9 @@ vi.mock('@repo/db', async (importOriginal) => {
         // no database, which is how this test broke.
         partnerLogoClickModel: { purgeOlderThan: mockPurgeClicks },
         // `entity_interactions` rides the same cron and horizon (HOS-2256).
-        entityInteractionModel: { purgeOlderThan: mockPurgeInteractions }
+        entityInteractionModel: { purgeOlderThan: mockPurgeInteractions },
+        // `entity_favorite_activity` rides the same cron and horizon (HOS-2187).
+        entityFavoriteActivityModel: { purgeOlderThan: mockPurgeFavorites }
     };
 });
 
@@ -106,6 +115,7 @@ describe('entityViewsPurgeJob', () => {
         expect(mockPurgeOlderThan).not.toHaveBeenCalled();
         expect(mockPurgeClicks).not.toHaveBeenCalled();
         expect(mockPurgeInteractions).not.toHaveBeenCalled();
+        expect(mockPurgeFavorites).not.toHaveBeenCalled();
         expect(mockExecuted).toHaveLength(0);
     });
 
@@ -114,6 +124,7 @@ describe('entityViewsPurgeJob', () => {
         mockPurgeOlderThan.mockResolvedValue(42);
         mockPurgeClicks.mockResolvedValue(7);
         mockPurgeInteractions.mockResolvedValue(5);
+        mockPurgeFavorites.mockResolvedValue(3);
 
         const result = await entityViewsPurgeJob.handler(makeCronContext());
 
@@ -126,20 +137,23 @@ describe('entityViewsPurgeJob', () => {
         expect(mockPurgeClicks).toHaveBeenCalledWith({ days: 120 }, mockTx);
         expect(mockPurgeInteractions).toHaveBeenCalledOnce();
         expect(mockPurgeInteractions).toHaveBeenCalledWith({ days: 120 }, mockTx);
+        expect(mockPurgeFavorites).toHaveBeenCalledOnce();
+        expect(mockPurgeFavorites).toHaveBeenCalledWith({ days: 120 }, mockTx);
 
         // HOS-2781: each unbounded delete runs under its own statement budget.
-        expect(mockExecuted).toHaveLength(3);
+        expect(mockExecuted).toHaveLength(4);
         for (const stmt of mockExecuted) {
             expect(stmt).toContain('SET LOCAL statement_timeout = 120000');
         }
 
         expect(result.success).toBe(true);
-        expect(result.processed).toBe(54);
+        expect(result.processed).toBe(57);
         expect(result.errors).toBe(0);
         expect(result.details).toMatchObject({
             deleted: 42,
             deletedClicks: 7,
             deletedInteractions: 5,
+            deletedFavorites: 3,
             retentionDays: 120
         });
     });
@@ -150,6 +164,7 @@ describe('entityViewsPurgeJob', () => {
         mockPurgeOlderThan.mockResolvedValue(0);
         mockPurgeClicks.mockResolvedValue(0);
         mockPurgeInteractions.mockResolvedValue(0);
+        mockPurgeFavorites.mockResolvedValue(0);
 
         const result = await entityViewsPurgeJob.handler(makeCronContext());
 
@@ -166,6 +181,7 @@ describe('entityViewsPurgeJob', () => {
         mockPurgeOlderThan.mockRejectedValue(new Error('connection refused'));
         mockPurgeClicks.mockResolvedValue(0);
         mockPurgeInteractions.mockResolvedValue(0);
+        mockPurgeFavorites.mockResolvedValue(0);
 
         const result = await entityViewsPurgeJob.handler(makeCronContext());
 
@@ -179,6 +195,7 @@ describe('entityViewsPurgeJob', () => {
         mockPurgeOlderThan.mockRejectedValue(new Error('timeout'));
         mockPurgeClicks.mockResolvedValue(0);
         mockPurgeInteractions.mockResolvedValue(0);
+        mockPurgeFavorites.mockResolvedValue(0);
 
         const ctx = makeCronContext();
         await entityViewsPurgeJob.handler(ctx);

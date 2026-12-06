@@ -102,13 +102,17 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
         try {
             // Lazy import keeps the singletons out of the module top-level,
             // preventing Vitest fork contamination when tests mock @repo/db.
-            const { entityViewModel, partnerLogoClickModel, entityInteractionModel } = await import(
-                '@repo/db'
-            );
+            const {
+                entityViewModel,
+                partnerLogoClickModel,
+                entityInteractionModel,
+                entityFavoriteActivityModel
+            } = await import('@repo/db');
 
             let viewRows = 0;
             let clickRows = 0;
             let interactionRows = 0;
+            let favoriteRows = 0;
 
             // Each month-wide aggregation may outlive the pool's 30s statement cap, so it
             // gets its own transaction-local budget, bounded by the job's (HOS-2781).
@@ -129,21 +133,26 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
                 interactionRows += await budgeted((tx) =>
                     entityInteractionModel.rollUpMonth({ month }, tx)
                 );
+                // HOS-2187: favorite activity rides the same rollup before its purge.
+                favoriteRows += await budgeted((tx) =>
+                    entityFavoriteActivityModel.rollUpMonth({ month }, tx)
+                );
             }
 
             const durationMs = Date.now() - startedAt.getTime();
-            const processed = viewRows + clickRows + interactionRows;
+            const processed = viewRows + clickRows + interactionRows + favoriteRows;
 
             logger.info('Monthly view rollup job completed', {
                 viewRows,
                 clickRows,
                 interactionRows,
+                favoriteRows,
                 durationMs
             });
 
             return {
                 success: true,
-                message: `Rolled up ${viewRows} entity-view rows ${clickRows} logo-click rows and ${interactionRows} interaction rows across ${months.length} months`,
+                message: `Rolled up ${viewRows} entity-view rows ${clickRows} logo-click rows ${interactionRows} interaction rows and ${favoriteRows} favorite-activity rows across ${months.length} months`,
                 processed,
                 errors: 0,
                 durationMs,
@@ -151,6 +160,7 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
                     viewRows,
                     clickRows,
                     interactionRows,
+                    favoriteRows,
                     months: months.map((m) => m.toISOString())
                 }
             };
