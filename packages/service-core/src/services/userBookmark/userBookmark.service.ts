@@ -1,6 +1,7 @@
-import { UserBookmarkModel, userBookmarks } from '@repo/db';
+import { EntityFavoriteActivityModel, UserBookmarkModel, userBookmarks } from '@repo/db';
 import type { UserBookmark } from '@repo/schemas';
 import {
+    EntityTypeEnum,
     PermissionEnum,
     ServiceErrorCode,
     type UserBookmarkCountByEntityInput,
@@ -23,6 +24,7 @@ import { BaseCrudService } from '../../base/base.crud.service';
 import type { CrudNormalizersFromSchemas } from '../../base/base.crud.types';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { withServiceTransaction } from '../../utils/transaction';
 import { USER_BOOKMARK_ENTITY_NAME } from '../entity-names';
 import {
     enrichBookmarksWithEntityInfo,
@@ -67,9 +69,62 @@ export class UserBookmarkService extends BaseCrudService<
         update: normalizeUpdateInput
     };
 
-    constructor(ctx: ServiceConfig, model?: UserBookmarkModel) {
+    private activityModelLazy: EntityFavoriteActivityModel | undefined;
+    private readonly activityModelOverride: EntityFavoriteActivityModel | undefined;
+
+    constructor(
+        ctx: ServiceConfig,
+        model?: UserBookmarkModel,
+        activityModel?: EntityFavoriteActivityModel
+    ) {
         super(ctx, UserBookmarkService.ENTITY_NAME);
         this.model = model ?? new UserBookmarkModel();
+        this.activityModelOverride = activityModel;
+    }
+
+    /** Resolved lazily so suites that mock `@repo/db` and never save a favorite are unaffected. */
+    private get activityModel(): EntityFavoriteActivityModel {
+        this.activityModelLazy ??= this.activityModelOverride ?? new EntityFavoriteActivityModel();
+        return this.activityModelLazy;
+    }
+
+    /**
+     * Creates a bookmark and, for the three listing verticals, records the save in
+     * the append-only favorite activity log IN THE SAME TRANSACTION (HOS-2187).
+     *
+     * Only a SUCCESSFUL creation is recorded: a duplicate request never reaches
+     * `create` (the toggle route finds the existing row first), a collection move
+     * is an `update`, and a failed or rolled-back create takes the activity row
+     * with it. Un-saving writes nothing here, so period activity survives it.
+     *
+     * @param actor - The saving user.
+     * @param data - Create input (`userId` already resolved from the actor).
+     * @param accountKey - Server-derived pseudonymous account key. Never the user id.
+     * @returns The service output of `create`.
+     */
+    public async createRecordingFavoriteActivity(
+        actor: Actor,
+        data: UserBookmarkCreateInput,
+        accountKey: string
+    ): Promise<ServiceOutput<UserBookmark>> {
+        const entityType = data.entityType;
+        const isListing =
+            entityType === EntityTypeEnum.ACCOMMODATION ||
+            entityType === EntityTypeEnum.VENUE ||
+            entityType === EntityTypeEnum.EXPERIENCE;
+        if (!isListing) {
+            return this.create(actor, data);
+        }
+        return withServiceTransaction(async (ctx) => {
+            const result = await this.create(actor, data, ctx);
+            if (result.data) {
+                await this.activityModel.insertActivity(
+                    { entityType, entityId: data.entityId, accountKey },
+                    ctx.tx
+                );
+            }
+            return result;
+        });
     }
 
     /**
