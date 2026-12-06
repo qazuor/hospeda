@@ -64,6 +64,7 @@ export {
     type UnappliedField
 } from './provider/confirm-mutation';
 export {
+    type AuthorizationRefusal,
     PaymentProviderError,
     type PaymentProviderErrorCode,
     type PaymentProviderErrorInput,

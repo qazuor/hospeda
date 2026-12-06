@@ -89,8 +89,13 @@ closed lists and one apart, validated at load (`FAKE_LISTS`):
 - **`lies`, M1..M13 and M15**: each row has its name, the matrix rows it comes from
   (date and account) and the test that proves our code resists it
   (`defenseTest`).
-- **`rules`, RP1..RP12 and RP17..RP20**: provider rules and measured behaviour.
+- **`rules`, RP1..RP12 and RP17..RP21**: provider rules and measured behaviour.
   Rules stay on; measured behaviour can be turned off by name with a reason.
+  RP21 (HOS-2728) is the one measured refusal message of an authorization creation:
+  the adapter maps it to `PaymentProviderError.authorizationRefusal`
+  (`PAYER_EMAIL_NOT_ACCEPTED`, `mercadopago-authorization-refusal.ts`), and any other
+  refusal stays unclassified. The fake does not tell it (it cannot know which emails
+  the provider accepts).
   M14 and RP13..RP16 measured the Orders API and were retired with the order
   path (HOS-2179 T-7); their ids are not reused.
 - **`simulations`**: network cases nobody measured (`lostResponse`,

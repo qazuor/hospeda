@@ -58,6 +58,7 @@ import {
 import { currentTrafficContext } from '../../provider/traffic-context';
 import { ProviderTrafficGovernor } from '../../provider/traffic-governor';
 import { readMercadoPagoAuthorization } from './mercadopago-authorization-read';
+import { withMeasuredAuthorizationRefusal } from './mercadopago-authorization-refusal';
 import { MERCADOPAGO_CAPABILITY_SUPPORT } from './mercadopago-capability-support';
 import { readMercadoPagoCharge } from './mercadopago-charge-read';
 import { listMercadoPagoCharges } from './mercadopago-charges';
@@ -302,9 +303,15 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
             },
             headers: { 'X-Idempotency-Key': input.reference }
         });
-        const parsed = await parseResponse(AuthorizationResponseSchema, response, 'authorize', () =>
-            this.clock.now()
-        );
+        let parsed: z.infer<typeof AuthorizationResponseSchema>;
+        try {
+            parsed = await parseResponse(AuthorizationResponseSchema, response, 'authorize', () =>
+                this.clock.now()
+            );
+        } catch (error) {
+            // HOS-2728: a measured refusal message names its cause (RP21); any other stays bare.
+            throw withMeasuredAuthorizationRefusal({ error });
+        }
         return { authorizationId: parsed.id, approvalUrl: parsed.init_point };
     }
 

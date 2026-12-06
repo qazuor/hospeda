@@ -1,0 +1,129 @@
+/**
+ * HOS-2728: a refused authorization creation carries a cause only when the provider's answer is
+ * one we MEASURED (RP21). Anything else stays unclassified, so nothing tells the payer a cause
+ * the provider did not state.
+ */
+import { createAdjustableClock } from '@repo/test-clock';
+import { describe, expect, it } from 'vitest';
+import {
+    classifyMercadoPagoAuthorizationRefusal,
+    MEASURED_AUTHORIZATION_REFUSALS
+} from '../src/adapters/mercadopago/mercadopago-authorization-refusal';
+import { MercadoPagoPaymentProvider } from '../src/adapters/mercadopago/mercadopago-payment-provider';
+import { FAKE_RULES } from '../src/fake';
+import { PaymentProviderError } from '../src/provider/errors';
+
+const clock = createAdjustableClock({ start: new Date('2026-12-06T12:00:00.000Z') });
+const authorizeInput = {
+    reference: '976f2c54-0000-4000-8000-000000000001',
+    amount: { amountMinor: 1800000, currency: 'ARS' as const },
+    cadence: { everyMonths: 1 },
+    reason: 'Plan',
+    returnUrl: 'https://example.test/back',
+    payerEmail: 'payer@example.test'
+};
+
+/** The body measured on staging (sandbox) on 2026-11-30 and again on 2026-12-06. */
+const MEASURED_BODY = {
+    message: 'Both payer and collector must be real or test users',
+    status: 400
+};
+
+function adapterAnswering(status: number, body: string) {
+    return new MercadoPagoPaymentProvider({
+        clock,
+        accessToken: 'unit-test-token',
+        fetch: async () => new Response(body, { status })
+    });
+}
+
+async function refusalOf(status: number, body: string): Promise<PaymentProviderError> {
+    try {
+        await adapterAnswering(status, body).authorize(authorizeInput);
+    } catch (error) {
+        if (error instanceof PaymentProviderError) return error;
+        throw error;
+    }
+    throw new Error('Expected a PaymentProviderError');
+}
+
+describe('TEST:2728:1 authorize classifies only measured refusals', () => {
+    it('marks the measured 400 as PAYER_EMAIL_NOT_ACCEPTED and keeps the rest of the error', async () => {
+        // Act
+        const error = await refusalOf(400, JSON.stringify(MEASURED_BODY));
+
+        // Assert
+        expect(error.code).toBe('REJECTED');
+        expect(error.capability).toBe('authorize');
+        expect(error.authorizationRefusal).toBe('PAYER_EMAIL_NOT_ACCEPTED');
+        expect(error.transient).toBeUndefined();
+        expect(error.cause).toEqual({ status: 400, body: MEASURED_BODY });
+    });
+
+    it('leaves an unmeasured 400 message unclassified', async () => {
+        // Act
+        const error = await refusalOf(
+            400,
+            JSON.stringify({ message: 'Invalid users involved', status: 400 })
+        );
+
+        // Assert
+        expect(error.code).toBe('REJECTED');
+        expect(error.authorizationRefusal).toBeUndefined();
+    });
+
+    it('does not classify the measured message on a status that is not a rejection', async () => {
+        // Act
+        const error = await refusalOf(500, JSON.stringify(MEASURED_BODY));
+
+        // Assert
+        expect(error.code).toBe('UNAVAILABLE');
+        expect(error.authorizationRefusal).toBeUndefined();
+    });
+
+    it('leaves a successful creation untouched', async () => {
+        // Arrange
+        const adapter = adapterAnswering(
+            201,
+            JSON.stringify({ id: 'pre-1', init_point: 'https://www.mercadopago.com.ar/x' })
+        );
+
+        // Act
+        const created = await adapter.authorize(authorizeInput);
+
+        // Assert
+        expect(created.authorizationId).toBe('pre-1');
+    });
+});
+
+describe('TEST:2728:2 the classifier matches the measured message exactly', () => {
+    it('reads the message from a parsed body or from a body kept as JSON text', () => {
+        expect(classifyMercadoPagoAuthorizationRefusal({ body: MEASURED_BODY })).toBe(
+            'PAYER_EMAIL_NOT_ACCEPTED'
+        );
+        expect(
+            classifyMercadoPagoAuthorizationRefusal({ body: JSON.stringify(MEASURED_BODY) })
+        ).toBe('PAYER_EMAIL_NOT_ACCEPTED');
+    });
+
+    it('answers nothing for a near miss, a missing message or a non-object body', () => {
+        for (const body of [
+            { message: 'both payer and collector must be real or test users' },
+            { message: `${MEASURED_BODY.message}.` },
+            { error: 'bad_request' },
+            'not json',
+            null,
+            undefined,
+            42
+        ]) {
+            expect(classifyMercadoPagoAuthorizationRefusal({ body })).toBeUndefined();
+        }
+    });
+
+    it('names a rule row of the fake lists for every measured message', () => {
+        const ruleIds = FAKE_RULES.map((rule) => rule.id);
+        for (const measured of MEASURED_AUTHORIZATION_REFUSALS) {
+            expect(ruleIds).toContain(measured.rule);
+        }
+    });
+});

@@ -238,6 +238,15 @@
             "kind": "rule",
             "name": "the return from a one-time payment page carries payment_id, status, external_reference, merchant_order_id and preference_id",
             "measured": [{ "row": "EX-68", "date": "2026-11-18", "accounts": ["sandbox"] }]
+        },
+        {
+            "id": "RP21",
+            "kind": "rule",
+            "name": "an authorization whose payer email the provider does not accept as payer for this collector is refused with 400 and the exact message `Both payer and collector must be real or test users`",
+            "measured": [
+                { "row": "EX-75", "date": "2026-11-30", "accounts": ["sandbox"] },
+                { "row": "EX-75", "date": "2026-12-06", "accounts": ["sandbox"] }
+            ]
         }
     ],
     "simulations": [

@@ -8,6 +8,16 @@ import type { PaymentCapability } from './capabilities';
 export type RefundRefusal = 'AMOUNT_NOT_ACCEPTED' | 'KEY_REUSED';
 
 /**
+ * Why the provider refused to create an authorization, when a MEASURED answer says so (HOS-2728).
+ *
+ * - `PAYER_EMAIL_NOT_ACCEPTED`: the provider does not accept the payer email it was given.
+ *
+ * Only measured answers are classified (RP21 of the fake's lists); any other refusal leaves the
+ * field unset, so nothing claims a cause the provider did not state.
+ */
+export type AuthorizationRefusal = 'PAYER_EMAIL_NOT_ACCEPTED';
+
+/**
  * Why a provider refused.
  *
  * - `INVALID_INPUT`: the request failed validation before reaching the provider.
@@ -54,6 +64,8 @@ export interface PaymentProviderErrorInput {
     readonly transient?: TransientProviderFailure;
     /** An amount refusal (M13) or order refund/one-time charge key reuse with another body (MP:EX-58/EX-41, AC:B6:8/12). */
     readonly refundRefusal?: RefundRefusal;
+    /** A measured reason an authorization creation was refused (HOS-2728). */
+    readonly authorizationRefusal?: AuthorizationRefusal;
     readonly governorRejected?: true;
 }
 
@@ -71,6 +83,8 @@ export class PaymentProviderError extends Error {
     readonly transient?: TransientProviderFailure;
     /** An amount refusal (M13) or order refund/one-time charge key reuse with another body (MP:EX-58/EX-41, AC:B6:8/12). */
     readonly refundRefusal?: RefundRefusal;
+    /** A measured reason an authorization creation was refused (RP21, HOS-2728). */
+    readonly authorizationRefusal?: AuthorizationRefusal;
     /** The governor refused before any HTTP request was sent; HOS-1999. */
     declare readonly governorRejected?: true;
 
@@ -84,6 +98,7 @@ export class PaymentProviderError extends Error {
      * @param input.providerCadence - The provider's billing cadence for an unsupported authorization, as the provider spelled it
      * @param input.transient - Set when the failure is transient (rate limit, 5xx, transport)
      * @param input.governorRejected - The local governor refused before sending an HTTP request
+     * @param input.authorizationRefusal - A measured reason an authorization creation was refused
      */
     constructor(input: PaymentProviderErrorInput) {
         super(input.message, input.cause === undefined ? undefined : { cause: input.cause });
@@ -95,6 +110,7 @@ export class PaymentProviderError extends Error {
         this.providerCadence = input.providerCadence;
         this.transient = input.transient;
         this.refundRefusal = input.refundRefusal;
+        this.authorizationRefusal = input.authorizationRefusal;
         if (input.governorRejected !== undefined) this.governorRejected = input.governorRejected;
     }
 }
