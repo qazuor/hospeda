@@ -60,4 +60,41 @@ describe('inspectMp4 (HOS-2033)', () => {
             reason: 'NO_VIDEO_STREAM'
         });
     });
+
+    describe('parser differential hardening', () => {
+        it('takes the longest duration when a track mdhd claims more than mvhd', () => {
+            const result = inspectMp4({
+                buffer: buildMp4({ durationSeconds: 10, mdhdSeconds: 600 })
+            });
+            expect(result).toMatchObject({ ok: true, durationMs: 600_000 });
+        });
+
+        it('counts the mdhd of a non video track too', () => {
+            const result = inspectMp4({
+                buffer: buildMp4({ durationSeconds: 10, audioMdhdSeconds: 300 })
+            });
+            expect(result).toMatchObject({ ok: true, durationMs: 300_000 });
+        });
+
+        it('takes the larger dimensions when the sample entry disagrees with tkhd', () => {
+            const result = inspectMp4({
+                buffer: buildMp4({ width: 640, height: 360, stsdWidth: 3840, stsdHeight: 2160 })
+            });
+            expect(result).toMatchObject({ ok: true, width: 3840, height: 2160 });
+        });
+
+        it('keeps the tkhd dimensions when they are the larger claim', () => {
+            const result = inspectMp4({
+                buffer: buildMp4({ width: 3840, height: 2160, stsdWidth: 640, stsdHeight: 360 })
+            });
+            expect(result).toMatchObject({ ok: true, width: 3840, height: 2160 });
+        });
+
+        it('rejects a file with more than one video track', () => {
+            expect(inspectMp4({ buffer: buildMp4({ secondVideoTrack: true }) })).toEqual({
+                ok: false,
+                reason: 'MULTIPLE_VIDEO_TRACKS'
+            });
+        });
+    });
 });

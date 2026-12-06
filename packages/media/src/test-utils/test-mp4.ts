@@ -22,6 +22,23 @@ function tkhd(input: { width: number; height: number }): Buffer {
     return box('tkhd', p);
 }
 
+function mdhd(input: { timescale: number; duration: number }): Buffer {
+    const p = Buffer.alloc(24);
+    p.writeUInt32BE(input.timescale, 12);
+    p.writeUInt32BE(input.duration, 16);
+    return box('mdhd', p);
+}
+
+function stsd(input: { width: number; height: number }): Buffer {
+    const entry = Buffer.alloc(78);
+    entry.writeUInt16BE(input.width, 32 - 8);
+    entry.writeUInt16BE(input.height, 34 - 8);
+    const entryBox = box('avc1', entry);
+    const header = Buffer.alloc(8);
+    header.writeUInt32BE(1, 4);
+    return box('stsd', Buffer.concat([header, entryBox]));
+}
+
 function hdlr(handler: string): Buffer {
     const p = Buffer.alloc(24);
     p.write(handler, 8, 'latin1');
@@ -38,6 +55,15 @@ export interface BuildMp4Options {
     readonly withMvhd?: boolean;
     readonly withMoov?: boolean;
     readonly padBytes?: number;
+    /** Duration claimed by the video track's `mdhd`, when different from the movie header. */
+    readonly mdhdSeconds?: number;
+    /** Dimensions claimed by the `stsd` sample entry, when different from `tkhd`. */
+    readonly stsdWidth?: number;
+    readonly stsdHeight?: number;
+    /** Adds a second video track. */
+    readonly secondVideoTrack?: boolean;
+    /** Adds an audio track whose `mdhd` claims this duration. */
+    readonly audioMdhdSeconds?: number;
 }
 
 /** Builds a tiny but structurally valid MP4 (`ftyp` + `moov` + optional `mdat` padding). */
@@ -54,15 +80,44 @@ export function buildMp4(options: BuildMp4Options = {}): Buffer {
     } = options;
     const ftypPayload = Buffer.alloc(8);
     ftypPayload.write(brand, 0, 'latin1');
-    const mdia = box('mdia', hdlr(handler));
-    const trak = box('trak', Buffer.concat([tkhd({ width, height }), mdia]));
+    const track = (inputTrack: {
+        readonly handler: string;
+        readonly mediaSeconds?: number;
+        readonly entry?: { width: number; height: number };
+    }): Buffer => {
+        const mdiaParts = [
+            inputTrack.mediaSeconds === undefined
+                ? Buffer.alloc(0)
+                : mdhd({ timescale: 1000, duration: inputTrack.mediaSeconds * 1000 }),
+            hdlr(inputTrack.handler),
+            inputTrack.entry ? box('minf', box('stbl', stsd(inputTrack.entry))) : Buffer.alloc(0)
+        ];
+        return box(
+            'trak',
+            Buffer.concat([tkhd({ width, height }), box('mdia', Buffer.concat(mdiaParts))])
+        );
+    };
+    const tracks = [
+        track({
+            handler,
+            mediaSeconds: options.mdhdSeconds,
+            entry:
+                options.stsdWidth !== undefined && options.stsdHeight !== undefined
+                    ? { width: options.stsdWidth, height: options.stsdHeight }
+                    : undefined
+        })
+    ];
+    if (options.secondVideoTrack) tracks.push(track({ handler: 'vide' }));
+    if (options.audioMdhdSeconds !== undefined) {
+        tracks.push(track({ handler: 'soun', mediaSeconds: options.audioMdhdSeconds }));
+    }
     const moov = box(
         'moov',
         Buffer.concat([
             withMvhd
                 ? mvhd({ timescale: 1000, duration: durationSeconds * 1000 })
                 : Buffer.alloc(0),
-            trak
+            ...tracks
         ])
     );
     return Buffer.concat([

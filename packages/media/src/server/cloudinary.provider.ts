@@ -1,6 +1,9 @@
 import { v2 as cloudinary } from 'cloudinary';
 import pRetry, { AbortError } from 'p-retry';
-import { ACCOMMODATION_VIDEO_RENDITION_HEIGHT } from '../video-limits.js';
+import {
+    ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
+    ACCOMMODATION_VIDEO_RENDITION_HEIGHT
+} from '../video-limits.js';
 import type {
     DeleteByPrefixOptions,
     DeleteOptions,
@@ -366,6 +369,9 @@ export class CloudinaryProvider implements ImageProvider, VideoDeliveryProvider 
             format: 'mp4',
             transformation: [
                 {
+                    // Hard duration cap on delivery: whatever the stored original claims,
+                    // no more than the limit is ever served (HOS-2033 hardening).
+                    end_offset: String(ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS),
                     height: ACCOMMODATION_VIDEO_RENDITION_HEIGHT,
                     crop: 'limit',
                     quality: 'auto'

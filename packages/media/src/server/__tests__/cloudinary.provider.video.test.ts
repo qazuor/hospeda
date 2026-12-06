@@ -123,6 +123,7 @@ describe('CloudinaryProvider video support (HOS-2033)', () => {
             sign_url: true
         });
         expect(JSON.stringify(playbackOptions.transformation)).toContain('720');
+        expect(JSON.stringify(playbackOptions.transformation)).toContain('"end_offset":"60"');
         expect(supportsVideoDelivery(provider)).toBe(true);
         expect(supportsVideoDelivery({})).toBe(false);
     });
