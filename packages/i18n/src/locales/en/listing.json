@@ -616,6 +616,23 @@
                 "notFound": "We could not find this listing.",
                 "generic": "We could not send the request. Please try again in a while."
             }
+        },
+        "engagement": {
+            "title": "Contacts and favorites",
+            "listing": "Listing",
+            "error": "We could not load the numbers. Please try again later.",
+            "locked": "With your plan's advanced stats you see how many times your contact channels were tapped and how many people saved your listing. The numbers keep adding up anyway: when you upgrade you also see the earlier ones.",
+            "seePlans": "See plans",
+            "clicksTitle": "Taps on your contact channels",
+            "clicksTotal": "taps in total",
+            "clicksNote": "Counts taps on the button or link; it does not guarantee the person got in touch. Several taps by the same person within half an hour count as one.",
+            "measuredSince": "Counting since {{date}}.",
+            "notMeasuredYet": "We are not measuring this yet.",
+            "unmeasured": "not measured",
+            "favoritesTitle": "Favorites",
+            "activeSaves": "saved right now",
+            "periodSaves": "people who saved it in the period",
+            "periodSavesHelp": "Counts each person once, even if they later removed it from their favorites."
         }
     },
     "notices": {

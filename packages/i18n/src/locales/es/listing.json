@@ -616,6 +616,23 @@
                 "notFound": "No encontramos esta ficha.",
                 "generic": "No pudimos enviar el pedido. Probá de nuevo en un rato."
             }
+        },
+        "engagement": {
+            "title": "Contactos y favoritos",
+            "listing": "Publicación",
+            "error": "No pudimos cargar los números. Probá de nuevo más tarde.",
+            "locked": "Con las estadísticas avanzadas de tu plan ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Los números se van juntando igual: al mejorar el plan ves también lo anterior.",
+            "seePlans": "Ver planes",
+            "clicksTitle": "Toques en tus canales de contacto",
+            "clicksTotal": "toques en total",
+            "clicksNote": "Cuenta toques en el botón o el enlace, no garantiza que la persona se haya comunicado. Varios toques de la misma persona en media hora cuentan como uno.",
+            "measuredSince": "Medimos desde el {{date}}.",
+            "notMeasuredYet": "Todavía no medimos esto.",
+            "unmeasured": "sin medir",
+            "favoritesTitle": "Favoritos",
+            "activeSaves": "guardados ahora",
+            "periodSaves": "personas que lo guardaron en el período",
+            "periodSavesHelp": "Cuenta a cada persona una vez, aunque después lo haya sacado de sus favoritos."
         }
     },
     "notices": {

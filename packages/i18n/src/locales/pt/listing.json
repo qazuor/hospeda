@@ -616,6 +616,23 @@
                 "notFound": "Não encontramos este anúncio.",
                 "generic": "Não foi possível enviar o pedido. Tente novamente em instantes."
             }
+        },
+        "engagement": {
+            "title": "Contatos e favoritos",
+            "listing": "Anúncio",
+            "error": "Não conseguimos carregar os números. Tente novamente mais tarde.",
+            "locked": "Com as estatísticas avançadas do seu plano você vê quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram seu anúncio. Os números continuam sendo somados: ao melhorar o plano você também vê os anteriores.",
+            "seePlans": "Ver planos",
+            "clicksTitle": "Toques nos seus canais de contato",
+            "clicksTotal": "toques no total",
+            "clicksNote": "Conta toques no botão ou no link; não garante que a pessoa tenha entrado em contato. Vários toques da mesma pessoa em meia hora contam como um.",
+            "measuredSince": "Medimos desde {{date}}.",
+            "notMeasuredYet": "Ainda não medimos isto.",
+            "unmeasured": "não medido",
+            "favoritesTitle": "Favoritos",
+            "activeSaves": "salvos agora",
+            "periodSaves": "pessoas que o salvaram no período",
+            "periodSavesHelp": "Conta cada pessoa uma vez, mesmo que depois a tenha removido dos favoritos."
         }
     },
     "notices": {
