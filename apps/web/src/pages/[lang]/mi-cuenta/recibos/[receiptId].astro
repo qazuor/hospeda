@@ -8,10 +8,6 @@
  * - With the owner's session, the response IS the PDF: the session cookie is
  *   forwarded to the API's owner-only route and the file is streamed back from
  *   this origin (`openOwnReceiptPdf`).
- * - With the emailed token (`?t=`, HOS-2765) the PDF opens WITHOUT a session: the
- *   token is handed to the API, which accepts it for this one receipt only. It
- *   starts no session. If the token opens nothing, the page falls through to the
- *   session flow below, with the token dropped from the return address.
  * - Without a session, the middleware sends the visitor to sign in with this
  *   URL as the return address, so they land on the receipt afterwards.
  * - A receipt of somebody else, a missing one and a malformed id all rewrite to
@@ -35,31 +31,21 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
-import { openOwnReceiptPdf, openReceiptPdfWithToken } from '@/lib/account/receipt-direct';
+import { openOwnReceiptPdf } from '@/lib/account/receipt-direct';
 import { buildReceiptsTabUrl } from '@/lib/account/receipt-links';
 
 export const prerender = false;
 
 const locale = Astro.locals.locale as SupportedLocale;
 const { t } = createTranslations(locale);
-// The token never goes into the return address: a login link must not carry a credential.
 const loginRedirect = () =>
-	Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname }));
-
-// A token URL must never leak as a Referer, and no cache may keep any answer of it.
-const { receiptId } = Astro.params;
-const token = Astro.url.searchParams.get('t');
-if (token) {
-	Astro.response.headers.set('Referrer-Policy', 'no-referrer');
-	Astro.response.headers.set('Cache-Control', 'private, no-store');
-	const byToken = await openReceiptPdfWithToken({ receiptId, token });
-	if (byToken.kind === 'pdf') return byToken.response;
-}
+	Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
 
 if (!Astro.locals.user) {
 	return loginRedirect();
 }
 
+const { receiptId } = Astro.params;
 const outcome = await openOwnReceiptPdf({
 	receiptId,
 	cookieHeader: Astro.request.headers.get('cookie') ?? undefined

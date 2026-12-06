@@ -43,7 +43,8 @@ import { defineMiddleware } from 'astro:middleware';
 import { CACHE_TAG_HEADER_NAME, serializeCacheTags } from '@repo/cache-tags';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { collectCspHashes } from '../integrations/csp-hash-collector';
-import { runWithVisitorIp } from './lib/api/visitor-ip-context';
+import { answerReceiptCapabilityRequest } from './lib/account/receipt-capability';
+import { extractVisitorIp, runWithVisitorIp } from './lib/api/visitor-ip-context';
 import { LISTING_PRIVATE_CONTROL } from './lib/cache/listing-cache';
 import { schedulePurgeOnDeploy } from './lib/cache/purge-on-deploy';
 import { isEdgeCacheableControl, isResponseDegraded } from './lib/cache/response-cache';
@@ -76,7 +77,7 @@ import {
     isProfileCompletionRequiredSessionOptionalRoute,
     isProfileCompletionRoute,
     isProtectedRoute,
-    isReceiptTokenRequest,
+    isReceiptCapabilityRequest,
     isServerIslandRoute,
     isSessionOptionalRoute,
     isSetPasswordRoute,
@@ -393,6 +394,20 @@ async function runMiddlewarePipeline(
     // Step 5: Store the validated locale in locals for downstream pages/components.
     (context.locals as { locale: typeof locale }).locale = locale;
 
+    // Step 5b (HOS-2765): the emailed «Ver recibo» link carries its own credential, so
+    // it is answered HERE, before the session and before every account gate (password
+    // change, profile completion, sign-in redirect). A rejected token is a 404 whatever
+    // session the visitor has, and no redirect ever carries the token.
+    if (isReceiptCapabilityRequest({ path, search: context.url.search })) {
+        (context.locals as { user: null }).user = null;
+        return answerReceiptCapabilityRequest({
+            receiptId: path.split('/')[4] ?? '',
+            token: context.url.searchParams.get('t') ?? '',
+            locale,
+            ip: extractVisitorIp({ headers: context.request.headers })
+        });
+    }
+
     // Step 6: Parse the session only for routes that actually need it.
     // Calling the auth API on every request would be wasteful; public pages
     // don't need the user object at all.
@@ -418,14 +433,7 @@ async function runMiddlewarePipeline(
         (context.locals as { user: typeof user }).user = user;
 
         // Step 7: Redirect unauthenticated users away from protected routes.
-        // HOS-2765: the emailed receipt link carries its own credential (a token the
-        // page hands to the API), so it is the one protected URL that renders without
-        // a session. The page redirects to sign-in itself when the token opens nothing.
-        if (
-            isProtectedRoute({ path }) &&
-            !user &&
-            !isReceiptTokenRequest({ path, search: context.url.search })
-        ) {
+        if (isProtectedRoute({ path }) && !user) {
             // HOS-2555: keep the query string (pagination, filters, search) so the
             // post-login landing is exactly the URL the visitor asked for.
             const loginUrl = buildLoginRedirect({

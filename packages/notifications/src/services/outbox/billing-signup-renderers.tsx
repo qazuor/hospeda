@@ -353,7 +353,27 @@ function paidAfterCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
     };
 }
 
-function paymentCredited(row: EmailOutboxRow, siteUrl: string) {
+/**
+ * Mints one receipt access token at DISPATCH time (HOS-2765): `render` runs per send
+ * attempt, after the recipient and suppression checks and before the transport, so
+ * the raw token lives in memory and in the rendered mail only. It is never part of
+ * the stored outbox payload, which the queue keeps after delivery.
+ *
+ * Retries: every attempt mints its own token and never revokes the earlier ones. A
+ * retry after an ambiguous provider answer (the mail may have arrived) therefore
+ * cannot invalidate a link the recipient already holds. Tokens of attempts that never
+ * reached anyone just expire with the rest.
+ */
+export type ReceiptAccessTokenIssuer = (input: {
+    readonly receiptId: string;
+    readonly userId: string;
+}) => Promise<{ readonly token: string }>;
+
+async function paymentCredited(
+    row: EmailOutboxRow,
+    siteUrl: string,
+    issueReceiptAccessToken: ReceiptAccessTokenIssuer | undefined
+) {
     const data = objectPayload(row);
     const hasSubscription =
         Object.hasOwn(data, 'subscriptionId') &&
@@ -382,6 +402,15 @@ function paymentCredited(row: EmailOutboxRow, siteUrl: string) {
     )
         throw new TypeError('Faltan datos requeridos del aviso de pago acreditado');
     const creditedDate = formatDate({ dateString: getLocalDateString({ instant: row.createdAt }) });
+    // Without an issuer or a recipient account the link is the plain one, which asks for
+    // the login: a notice never goes out with a broken button.
+    const issued =
+        issueReceiptAccessToken && row.recipientUserId
+            ? await issueReceiptAccessToken({
+                  receiptId: data.receiptId,
+                  userId: row.recipientUserId
+              })
+            : null;
     return {
         subject: PAYMENT_CREDITED_SUBJECT,
         react: (
@@ -393,10 +422,7 @@ function paymentCredited(row: EmailOutboxRow, siteUrl: string) {
                 receiptUrl={buildReceiptUrl({
                     siteUrl,
                     receiptId: data.receiptId,
-                    token:
-                        typeof data.receiptToken === 'string' && data.receiptToken.trim() !== ''
-                            ? data.receiptToken
-                            : null
+                    token: issued?.token ?? null
                 })}
             />
         )
@@ -416,6 +442,8 @@ function paymentCredited(row: EmailOutboxRow, siteUrl: string) {
  */
 export function createBillingSignupRenderers(input: {
     readonly siteUrl: string;
+    /** Mints the «Ver recibo» token per send attempt (HOS-2765); absent means a login link. */
+    readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
 }): Readonly<Record<string, OutboxMailRenderer>> {
     const subscriptionUrl = `${input.siteUrl.replace(/\/$/, '')}${SUBSCRIPTION_PATH}`;
     return {
@@ -426,7 +454,8 @@ export function createBillingSignupRenderers(input: {
             signupDeclined({ data: objectPayload(row), subscriptionUrl }),
         'billing.grace-started': ({ row }) => graceStarted(row, subscriptionUrl),
         'billing.paid-after-cancellation': ({ row }) => paidAfterCancellation(row, subscriptionUrl),
-        'billing.payment-credited': ({ row }) => paymentCredited(row, input.siteUrl),
+        'billing.payment-credited': ({ row }) =>
+            paymentCredited(row, input.siteUrl, input.issueReceiptAccessToken),
         'billing.signup-confirmed': ({ row }) => confirmed(row),
         'billing.before-cancel': ({ row }) => beforeCancel(row),
         'billing.attempt-replaced-cancel': ({ row }) => attemptReplacedCancel(row),

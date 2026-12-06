@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { DrizzleClient } from '@repo/db';
+import { RECEIPT_ACCESS_TOKEN_PATTERN } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     hashReceiptAccessToken,
@@ -14,7 +17,7 @@ describe('HOS-2765 receipt access token', () => {
 
         const { token } = await issueReceiptAccessToken({ tx, receiptId: 'r1', userId: 'u1', now });
 
-        expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(token).toMatch(RECEIPT_ACCESS_TOKEN_PATTERN);
         const stored = (values.mock.calls[0] as unknown as [Record<string, unknown>])[0];
         expect(stored).toEqual({
             receiptId: 'r1',
@@ -43,5 +46,13 @@ describe('HOS-2765 receipt access token', () => {
         });
         expect(a.token).not.toBe(b.token);
         expect(RECEIPT_ACCESS_TOKEN_TTL_MS).toBe(90 * 24 * 60 * 60 * 1000);
+    });
+
+    it('is never written to the stored outbox payload of the credited-payment notice', () => {
+        const source = readFileSync(
+            join(__dirname, '../../../../src/services/billing/payment/credit-payment.service.ts'),
+            'utf8'
+        );
+        expect(source).not.toMatch(/receiptToken|issueReceiptAccessToken/);
     });
 });

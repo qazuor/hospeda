@@ -1,7 +1,9 @@
 /**
  * Capability token behind the «Ver recibo» link of the payment email (HOS-2765).
  *
- * The raw token is 32 random bytes, URL-safe, and only ever lives in the email.
+ * The raw token is 32 random bytes, URL-safe (shape: `ReceiptAccessTokenSchema` in
+ * `@repo/schemas`). It is minted by the outbox dispatcher per send attempt and lives
+ * only in memory and in the rendered email, never in a stored payload.
  * The database keeps its SHA-256 hash, scoped to one receipt and one user.
  *
  * @module services/billing/payment/receipt-access-token
@@ -23,9 +25,9 @@ export function hashReceiptAccessToken(input: { readonly token: string }): strin
 }
 
 /**
- * Mints a token for one receipt in the caller's transaction and stores its hash.
+ * Mints a token for one receipt and stores its hash.
  *
- * @param input.tx - The transaction that issues the receipt.
+ * @param input.tx - The database client or transaction.
  * @param input.receiptId - The only receipt the token opens.
  * @param input.userId - The receipt's owner; reads are scoped to them.
  * @param input.now - Issue instant (injected clock).

@@ -5,7 +5,6 @@ import {
     manualPayments,
     payments,
     providerLinks,
-    receiptAccessTokens,
     receipts,
     subscriptions,
     users
@@ -13,7 +12,6 @@ import {
 import { afterAll, describe, expect, it } from 'vitest';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
 import { nextReceiptNumber } from '../../../src/services/billing/payment/issue-receipt.js';
-import { hashReceiptAccessToken } from '../../../src/services/billing/payment/receipt-access-token.js';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';
 import {
     closeServiceTestPool,
@@ -75,17 +73,6 @@ describe('TEST:B5:1 P1 receipt', () => {
                 receiptId: receipt!.id,
                 receiptNumber: receipt!.receiptNumber
             });
-            // HOS-2765: the email carries a token whose HASH (never the raw value) is stored
-            // for this receipt and its owner.
-            const rawToken = (creditedMail?.payload as { receiptToken?: string }).receiptToken;
-            expect(rawToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
-            const [tokenRow] = await getServiceTestDb()
-                .select()
-                .from(receiptAccessTokens)
-                .where(eq(receiptAccessTokens.receiptId, receipt!.id));
-            expect(tokenRow).toMatchObject({ userId: fixture.user.id, revokedAt: null });
-            expect(tokenRow!.tokenHash).toBe(hashReceiptAccessToken({ token: rawToken! }));
-            expect(tokenRow!.tokenHash).not.toBe(rawToken);
             await getServiceTestDb()
                 .update(users)
                 .set({

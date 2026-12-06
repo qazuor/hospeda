@@ -8,7 +8,8 @@ import { receipts } from './receipt.dbschema.ts';
  * The raw token travels only in the email; this table keeps its SHA-256 hash, so
  * a database read cannot replay a link. A token opens exactly one receipt,
  * read-only, and never starts a session. It is revocable (`revokedAt`) and
- * expires (`expiresAt`); within that window it can be used more than once.
+ * expires (`expiresAt`); within that window it can be used more than once. A token
+ * is worthless without its receipt or its user, so both FKs cascade on delete.
  */
 export const receiptAccessTokens = pgTable(
     'receipt_access_token',
@@ -17,11 +18,11 @@ export const receiptAccessTokens = pgTable(
         /** the one receipt this token opens */
         receiptId: uuid('receipt_id')
             .notNull()
-            .references(() => receipts.id),
+            .references(() => receipts.id, { onDelete: 'cascade' }),
         /** the receipt's owner at issue time; the read is scoped to this user */
         userId: uuid('user_id')
             .notNull()
-            .references(() => users.id),
+            .references(() => users.id, { onDelete: 'cascade' }),
         /** SHA-256 (hex) of the raw token; the raw value is never stored here */
         tokenHash: text('token_hash').notNull().unique('uq_receipt_access_token_hash'),
         /** after this instant the token answers «not found» */
