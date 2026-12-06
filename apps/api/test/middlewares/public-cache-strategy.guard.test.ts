@@ -73,6 +73,8 @@ describe('PUBLIC_CACHE_ENDPOINTS strategy guard', () => {
  */
 const EXPECTED_DEPENDENCIES: ReadonlyArray<{
     readonly write: string;
+    /** Real HTTP method of the production route; PATCH when omitted. */
+    readonly method?: 'PATCH' | 'POST';
     readonly mustEvict: readonly string[];
 }> = [
     { write: '/api/v1/admin/accommodations/123', mustEvict: ['/api/v1/public/accommodations/x'] },
@@ -129,9 +131,21 @@ const EXPECTED_DEPENDENCIES: ReadonlyArray<{
     },
     { write: '/api/v1/protected/comments/123', mustEvict: ['/api/v1/public/posts/x/comments'] },
     // Publishing or unpublishing content changes who is an eligible public author.
-    { write: '/api/v1/admin/posts/123/publish', mustEvict: ['/api/v1/public/authors/x'] },
-    { write: '/api/v1/admin/events/123/publish-state', mustEvict: ['/api/v1/public/authors/x'] },
-    { write: '/api/v1/protected/events/123/publish-state', mustEvict: ['/api/v1/public/authors/x'] }
+    {
+        write: '/api/v1/admin/posts/123/publish-state',
+        method: 'POST',
+        mustEvict: ['/api/v1/public/authors/x']
+    },
+    {
+        write: '/api/v1/admin/events/123/publish-state',
+        method: 'POST',
+        mustEvict: ['/api/v1/public/authors/x']
+    },
+    {
+        write: '/api/v1/protected/events/123/publish-state',
+        method: 'POST',
+        mustEvict: ['/api/v1/public/authors/x']
+    }
 ];
 
 /** Read-only POSTs that must keep a warmed cache. */
@@ -175,15 +189,15 @@ describe('write -> public read dependencies (independent expectations)', () => {
     beforeEach(() => clearCache());
     afterEach(() => clearCache());
 
-    const cases = EXPECTED_DEPENDENCIES.flatMap(({ write, mustEvict }) =>
-        mustEvict.map((read) => ({ write, read }))
+    const cases = EXPECTED_DEPENDENCIES.flatMap(({ write, method = 'PATCH', mustEvict }) =>
+        mustEvict.map((read) => ({ write, method, read }))
     );
 
-    it.each(cases)('PATCH $write evicts $read', async ({ write, read }) => {
+    it.each(cases)('$method $write evicts $read', async ({ write, method, read }) => {
         const app = buildApp();
         await warm(app, read);
 
-        const res = await app.request(write, { method: 'PATCH' });
+        const res = await app.request(write, { method });
 
         expect(res.status).toBe(200);
         expect((await app.request(read)).headers.get('x-cache')).toBe('MISS');
