@@ -202,21 +202,32 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
             expect((await res.json()).error.code).toBe('NOT_FOUND');
         });
 
-        it('answers a hidden VIP promotion exactly like an unknown id', async () => {
-            // Arrange
+        it('answers a hidden VIP promotion exactly like a missing row (full payload)', async () => {
+            // Arrange: the real service answer for a missing row, and for a row it denies.
+            const missing = { error: { code: 'NOT_FOUND', message: 'ownerPromotion not found' } };
             mocks.getById.mockResolvedValueOnce({ data: promotionRow(TouristAudienceEnum.VIP) });
+            mocks.getById.mockResolvedValueOnce(missing);
             mocks.getById.mockResolvedValueOnce({
-                error: { code: 'FORBIDDEN', message: 'nope' }
+                error: { code: 'FORBIDDEN', message: 'denied' }
             });
 
             // Act
             const hidden = await app.request(`${BASE}/${PROMOTION_ID}`, { headers: guestHeaders });
             const unknown = await app.request(`${BASE}/${PROMOTION_ID}`, { headers: guestHeaders });
+            const forbidden = await app.request(`${BASE}/${PROMOTION_ID}`, {
+                headers: guestHeaders
+            });
 
             // Assert
-            expect(hidden.status).toBe(unknown.status);
-            expect((await hidden.json()).error.code).toBe((await unknown.json()).error.code);
-            expect(hidden.headers.get('cache-control')).toBe(unknown.headers.get('cache-control'));
+            const unknownBody = await unknown.json();
+            expect(unknownBody.error.message).toBe('ownerPromotion not found');
+            for (const res of [hidden, forbidden]) {
+                expect(res.status).toBe(unknown.status);
+                expect(res.headers.get('cache-control')).toBe(unknown.headers.get('cache-control'));
+            }
+            // The envelope carries per-request metadata; the error payload must be identical.
+            expect((await hidden.json()).error).toEqual(unknownBody.error);
+            expect((await forbidden.json()).error).toEqual(unknownBody.error);
         });
 
         it('serves a VIP-only promotion to a VIP tourist', async () => {

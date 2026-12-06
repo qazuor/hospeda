@@ -10,7 +10,7 @@ import {
     ServiceErrorCode,
     TouristAudienceEnum
 } from '@repo/schemas';
-import { OwnerPromotionService, ServiceError } from '@repo/service-core';
+import { entityNotFoundError, OwnerPromotionService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
@@ -19,6 +19,9 @@ import { resolveTouristAudienceScope } from '../audience-scope';
 import { markPerActorResponse } from './promotion-visibility';
 
 const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
+
+/** The one 404 every hidden or missing promotion answers (error contract: byte-identical). */
+const notFound = () => entityNotFoundError({ entityName: OwnerPromotionService.ENTITY_NAME });
 
 /**
  * GET /api/v1/public/owner-promotions/:id
@@ -52,7 +55,7 @@ export const publicGetOwnerPromotionByIdRoute = createPublicRoute({
         // staff/owner with FORBIDDEN. On the public tier that must be indistinguishable
         // from an unknown id (404, never 403), or UUIDs of DRAFT promotions can be probed.
         if (result.error?.code === ServiceErrorCode.FORBIDDEN) {
-            throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Owner promotion not found');
+            throw notFound();
         }
 
         if (result.error) {
@@ -84,7 +87,7 @@ export const publicGetOwnerPromotionByIdRoute = createPublicRoute({
             const audienceScope = await resolveTouristAudienceScope({ actor });
             if (!audienceScope.includes(row.touristAudience as TouristAudienceEnum)) {
                 // Same answer as an unknown id (error contract: a hidden resource is 404).
-                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Owner promotion not found');
+                throw notFound();
             }
         }
 
