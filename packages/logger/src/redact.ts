@@ -123,7 +123,11 @@ const SENSITIVE_PATTERNS = [
     // never contains a dot, so there is no overlap between the label class and
     // the `.` separator. This is linear; the previous `[A-Za-z0-9.-]+\.` form
     // backtracked polynomially on inputs like `a@a.a.a...` (CodeQL js/polynomial-redos).
-    /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g,
+    // HOS-2728: the local part also takes `'` (valid, e.g. `anne'marie@…`, which survived as
+    // `anne'[REDACTED]`), and the start is a lookbehind on the same class instead of `\b`, so a
+    // leading `+`, `-` or `_` is redacted with the rest. Still linear: a match can only start
+    // where the run of local-part characters starts.
+    /(?<![A-Za-z0-9._%+'-])[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g,
     // Phone numbers (various formats)
     /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}\b/g,
     // Argentine phone numbers
