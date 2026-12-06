@@ -65,7 +65,7 @@ describe('getVenueWhatsappForViewer', () => {
         'LOGGED_IN_ONLY',
         'PUBLIC',
         null
-    ])('returns the number of a published venue whatever the legacy visibility (%s)', async (whatsappVisibility) => {
+    ])('returns the number of a published venue whatever the legacy stored choice (%s)', async (whatsappVisibility) => {
         const row = { ...published, whatsappVisibility };
         const result = await getVenueWhatsappForViewer(modelWith(row), { venueId: 'v' });
         expect(result).toEqual({ data: { number: NUMBER } });

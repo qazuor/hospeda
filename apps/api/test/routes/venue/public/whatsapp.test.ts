@@ -162,7 +162,7 @@ describe('GET /public/venues/slug/:slug — WhatsApp (HOS-2709)', () => {
         'PUBLIC',
         'LOGGED_IN_ONLY',
         null
-    ])('emits only the number-free marker for legacy visibility %s', async (mode) => {
+    ])('emits only the number-free marker for the legacy stored choice %s', async (mode) => {
         const { text, data } = await getBody(mode);
 
         expect(data.whatsapp).toEqual({ mode: 'LOGGED_IN_ONLY' });
