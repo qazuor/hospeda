@@ -5,6 +5,7 @@
  */
 
 import type { VenuePromotionListOutput } from '@repo/schemas';
+import { getLocalDateString } from '@repo/utils';
 
 /** One promotion as the owner list returns it. */
 export type PromotionRow = VenuePromotionListOutput['items'][number];
@@ -19,7 +20,10 @@ export function toTimestamp(value: Date | string): number {
 
 /** Converts a serialized or parsed API date to the native date input format. */
 export function toDateInputValue(value: Date | string): string {
-    return value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
+    const instant = new Date(value);
+    const iso = instant.toISOString();
+    // Older forms encoded the selected calendar date as UTC midnight.
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : getLocalDateString({ instant });
 }
 
 /**

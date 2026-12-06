@@ -166,7 +166,15 @@ describe('buildVenueUpdateInput', () => {
         });
     });
 
-    it('rejects an end date that is not after the start of the resulting promotion', () => {
+    it('accepts an end on the stored start day in an end-only patch', () => {
+        const validUntil = new Date(FROM);
+
+        expect(buildVenueUpdateInput({ existing: stored(), request: { validUntil } })).toEqual({
+            validUntil
+        });
+    });
+
+    it('rejects an end date before the start day of the resulting promotion', () => {
         expect(() =>
             buildVenueUpdateInput({
                 existing: stored(),

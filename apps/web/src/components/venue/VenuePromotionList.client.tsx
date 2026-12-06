@@ -17,7 +17,8 @@ import { formatPromotionWindow } from '@/lib/venue/promotion-window';
 import {
     PROMOTION_STATUS_BY_STATE,
     type PromotionRow,
-    resolvePromotionLifecycleState
+    resolvePromotionLifecycleState,
+    toDateInputValue
 } from './promotion-lifecycle';
 
 /** Spanish fallbacks of the lifecycle labels. */
@@ -100,12 +101,12 @@ export function VenuePromotionList({
                                 </StatusPill>
                             ) : null
                         }
-                        validFrom={item.validFrom}
-                        validUntil={item.validUntil}
+                        validFrom={toDateInputValue(item.validFrom)}
+                        validUntil={item.validUntil ? toDateInputValue(item.validUntil) : null}
                         details={[
                             {
                                 key: 'audience',
-                                label: text('host.promotions.audience.legend'),
+                                label: text('venue.owner.editor.promotionsManager.cardAudience'),
                                 value: (
                                     <StatusPill tone={vip ? 'info' : 'neutral'}>
                                         {text(
@@ -121,7 +122,7 @@ export function VenuePromotionList({
                                       {
                                           key: 'window',
                                           label: text(
-                                              'venue.owner.editor.promotionsManager.window.title'
+                                              'venue.owner.editor.promotionsManager.cardWhen'
                                           ),
                                           value: formatPromotionWindow({
                                               window: item.window,

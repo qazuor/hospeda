@@ -465,6 +465,8 @@
                 "fileUnavailable": "Não é possível abrir este arquivo."
             },
             "promotionsManager": {
+                "cardAudience": "Para quem",
+                "cardWhen": "Quando",
                 "title": "Promoções",
                 "empty": "Você ainda não adicionou promoções.",
                 "count": "Promoções ativas: {{count}} / {{max}}",

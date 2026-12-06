@@ -110,13 +110,16 @@ describe('VenuePromotionsManager', () => {
         );
 
         const [everyone, vip] = await screen.findAllByRole('listitem');
+        expect(within(everyone).getByText('Para quién')).toBeInTheDocument();
+        expect(within(everyone).queryByText('Cuándo')).not.toBeInTheDocument();
         expect(within(everyone).getByText('Para todos')).toBeInTheDocument();
         expect(within(everyone).queryByText(/23:59/)).not.toBeInTheDocument();
         expect(within(vip).getByText('Solo VIP')).toBeInTheDocument();
+        expect(within(vip).getByText('Cuándo')).toBeInTheDocument();
         expect(within(vip).getByText('Jue, 00 a 23:59')).toBeInTheDocument();
     });
 
-    it.each(['2026-11-01', '2026-10-31'])('marks an end date of %s before saving', async (end) => {
+    it('rejects an earlier day inline, then saves a one-day promotion', async () => {
         mocks.list.mockResolvedValue({
             ok: true,
             data: {
@@ -136,7 +139,7 @@ describe('VenuePromotionsManager', () => {
         );
         fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
         const until = screen.getByLabelText('venue.owner.editor.promotionsManager.validUntil');
-        fireEvent.change(until, { target: { value: end } });
+        fireEvent.change(until, { target: { value: '2026-10-31' } });
         fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
         expect(until).toHaveAttribute('aria-invalid', 'true');
@@ -145,10 +148,36 @@ describe('VenuePromotionsManager', () => {
         );
         expect(mocks.update).not.toHaveBeenCalled();
 
-        fireEvent.change(until, { target: { value: '2026-11-02' } });
+        fireEvent.change(until, { target: { value: '2026-11-01' } });
         expect(until).not.toHaveAttribute('aria-invalid', 'true');
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    {
+                        ...promotion,
+                        validFrom: '2026-11-01T03:00:00.000Z',
+                        validUntil: '2026-11-02T02:59:59.999Z'
+                    }
+                ],
+                meta: { activeCount: 1, maxActive: 5 }
+            }
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
         await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+        expect(mocks.update).toHaveBeenCalledWith({
+            id: 'venue-id',
+            promotionId: 'promo-id',
+            body: expect.objectContaining({
+                validFrom: new Date('2026-11-01T03:00:00.000Z'),
+                validUntil: new Date('2026-11-02T02:59:59.999Z')
+            })
+        });
+        await waitFor(() => expect(until).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+        expect(
+            screen.getByLabelText('venue.owner.editor.promotionsManager.validUntil')
+        ).toHaveValue('2026-11-01');
     });
 
     it('pauses a promotion with a lifecycle state accepted by the shared schema', async () => {
