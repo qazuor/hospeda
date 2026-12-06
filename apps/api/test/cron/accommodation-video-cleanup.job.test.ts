@@ -11,6 +11,7 @@ vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/db')>()),
     accommodationVideoAssetModel: {
         listCleanupBatch: batch,
+        recordCleanupAttempt: async () => undefined,
         markProviderDeleted,
         queueStaleReservations
     }

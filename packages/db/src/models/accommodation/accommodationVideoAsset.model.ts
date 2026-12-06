@@ -256,8 +256,26 @@ export const accommodationVideoAssetModel = {
                     )
                 )
             )
-            .orderBy(asc(accommodationVideoAssets.createdAt))
+            .orderBy(asc(accommodationVideoAssets.updatedAt), asc(accommodationVideoAssets.id))
             .limit(input.limit);
+    },
+
+    /** Moves attempted removals behind older work without changing queue or settlement state. */
+    async recordCleanupAttempt(input: {
+        readonly id: string;
+        readonly attemptedAt: Date;
+    }): Promise<void> {
+        await getDb()
+            .update(accommodationVideoAssets)
+            .set({ updatedAt: input.attemptedAt })
+            .where(
+                and(
+                    eq(accommodationVideoAssets.id, input.id),
+                    isNull(accommodationVideoAssets.providerDeletedAt),
+                    isNotNull(accommodationVideoAssets.providerDeletionPendingAt),
+                    lt(accommodationVideoAssets.updatedAt, input.attemptedAt)
+                )
+            );
     },
 
     /**

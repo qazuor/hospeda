@@ -20,7 +20,12 @@ const FOLDER = 'hospeda/test/accommodations/x';
 function createStore(options: { failMarkReady?: boolean } = {}) {
     const rows = new Map<
         string,
-        VideoAssetRow & { deleted: boolean; pending: boolean; providerDeleted: boolean }
+        VideoAssetRow & {
+            deleted: boolean;
+            pending: boolean;
+            providerDeleted: boolean;
+            updatedAt: Date;
+        }
     >();
     let seq = 0;
     const store: VideoAssetStore = {
@@ -41,6 +46,7 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
                 height: null,
                 rejectionReason: null,
                 createdAt: new Date(0),
+                updatedAt: new Date(0),
                 uploadEndedAt: null,
                 deletedAt: null,
                 providerDeletionPendingAt: null,
@@ -78,19 +84,28 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
             const row = rows.get(id);
             if (row) row.providerDeleted = true;
         },
-        async listCleanupBatch() {
+        async listCleanupBatch({ limit, staleBefore }) {
             // Snapshots, like a SELECT: a later write must not rewrite what was listed.
             return [...rows.values()]
                 .filter(
                     (r) =>
                         !r.providerDeleted &&
-                        (r.pending || (r.processingState === 'RESERVED' && !r.deleted))
+                        (r.pending ||
+                            (r.processingState === 'RESERVED' &&
+                                !r.deleted &&
+                                r.createdAt.getTime() < staleBefore.getTime()))
                 )
+                .sort((a, b) => a.updatedAt.getTime() - b.updatedAt.getTime())
+                .slice(0, limit)
                 .map((r) => ({
                     ...r,
                     deletedAt: r.deleted ? new Date(0) : null,
                     providerDeletionPendingAt: r.pending ? new Date(0) : null
                 }));
+        },
+        async recordCleanupAttempt({ id, attemptedAt }) {
+            const row = rows.get(id);
+            if (row) row.updatedAt = attemptedAt;
         },
         async queueStaleReservations({ ids, staleBefore }) {
             // Compare-and-set, like the model: only a row still RESERVED and old enough.
@@ -371,6 +386,51 @@ describe('cleanup never acknowledges an ambiguous upload from a "not found" (HOS
         store: VideoAssetStore = ctx.store
     ) => runVideoCleanup({ provider, store, now, staleAfterMs: 0, batchSize: 10 });
     const MIN = 60_000;
+
+    it('gives a recently ended upload the full grace even beyond the unknown-end ceiling', () => {
+        expect(
+            isRemovalAcknowledged({
+                row: {
+                    processingState: 'FAILED',
+                    createdAt: new Date(0),
+                    uploadEndedAt: new Date(UPLOAD_HARD_CEILING_MS - MIN)
+                },
+                wasPresent: false,
+                now: new Date(UPLOAD_HARD_CEILING_MS)
+            })
+        ).toBe(false);
+    });
+
+    it.each([
+        'absent',
+        'failed'
+    ])('advances to later work when the first row is %s', async (outcome) => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const first = await reserve(ctx);
+        const uploaded = await provider.upload({
+            file: buildMp4(),
+            folder: FOLDER,
+            publicId: 'video/next',
+            resourceType: 'video'
+        });
+        const next = await ctx.store.reserveSlot({
+            accommodationId: OTHER_LISTING,
+            providerPublicId: uploaded.publicId
+        });
+        if (!next) throw new Error('setup');
+        await ctx.store.softDeleteAndQueueCleanup({ id: next.id, accommodationId: OTHER_LISTING });
+        if (outcome === 'failed') {
+            vi.spyOn(provider, 'delete').mockRejectedValueOnce(new Error('provider unavailable'));
+        }
+        const runPass = (now: Date) =>
+            runVideoCleanup({ store: ctx.store, provider, now, staleAfterMs: 0, batchSize: 1 });
+
+        expect(await runPass(new Date(MIN))).toMatchObject({ inspected: 1, removed: 0 });
+        expect(await runPass(new Date(2 * MIN))).toMatchObject({ inspected: 1, removed: 1 });
+        expect(ctx.rows.get(next.id)?.providerDeleted).toBe(true);
+        expect(ctx.rows.get(first.id)?.providerDeleted).toBe(false);
+    });
 
     it('keeps a RESERVED row with no recorded upload end pending, however old it looks (age is not proof)', async () => {
         const ctx = createStore();

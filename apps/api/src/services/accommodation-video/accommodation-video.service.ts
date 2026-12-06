@@ -77,6 +77,7 @@ export interface VideoAssetStore {
         limit: number;
         staleBefore: Date;
     }): Promise<readonly VideoAssetRow[]>;
+    recordCleanupAttempt(input: { id: string; attemptedAt: Date }): Promise<void>;
     /** Compare-and-set claim of abandoned reservations; returns ONLY the ids it claimed. */
     queueStaleReservations(input: {
         ids: readonly string[];
@@ -148,11 +149,10 @@ export function isRemovalAcknowledged(input: {
     if (input.wasPresent) return true;
     if (input.row.processingState === 'READY') return true;
     const now = input.now.getTime();
-    if (
-        input.row.uploadEndedAt !== null &&
-        now - input.row.uploadEndedAt.getTime() >= (input.endedGraceMs ?? UPLOAD_ENDED_GRACE_MS)
-    ) {
-        return true;
+    if (input.row.uploadEndedAt !== null) {
+        return (
+            now - input.row.uploadEndedAt.getTime() >= (input.endedGraceMs ?? UPLOAD_ENDED_GRACE_MS)
+        );
     }
     return now - input.row.createdAt.getTime() >= (input.hardCeilingMs ?? UPLOAD_HARD_CEILING_MS);
 }
@@ -446,6 +446,8 @@ export async function runVideoCleanup(input: {
     let failed = 0;
     for (const row of work) {
         try {
+            // Rotate attempted rows even if the provider throws or still reports them absent.
+            await input.store.recordCleanupAttempt({ id: row.id, attemptedAt: input.now });
             const result = await input.provider.delete({
                 publicId: row.providerPublicId,
                 resourceType: 'video',
