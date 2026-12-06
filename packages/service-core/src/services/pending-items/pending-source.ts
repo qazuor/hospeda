@@ -23,7 +23,9 @@ export interface PendingSource {
      * The number of things waiting (0 = nothing pending). Must not throw for
      * "no data"; a throw is a source failure and makes the response partial.
      */
-    count(input: { readonly actor: Actor }): Promise<{ readonly count: number }>;
+    count(input: {
+        readonly actor: Actor;
+    }): Promise<{ readonly count: number; readonly href?: string }>;
     /** Locale-less path the item links to. */
     readonly href: string;
     /** How loudly the item is presented. */

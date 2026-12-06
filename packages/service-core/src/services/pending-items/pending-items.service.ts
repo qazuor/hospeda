@@ -21,7 +21,12 @@ class PendingSourceTimeoutError extends Error {
 }
 
 type SourceOutcome =
-    | { readonly status: 'ok'; readonly index: number; readonly count: number }
+    | {
+          readonly status: 'ok';
+          readonly index: number;
+          readonly count: number;
+          readonly href?: string;
+      }
     | { readonly status: 'failed'; readonly index: number };
 
 /**
@@ -79,7 +84,7 @@ export class PendingItemsService {
                         item: {
                             kind: source.kind,
                             count: outcome.count,
-                            href: source.href,
+                            href: outcome.href ?? source.href,
                             severity: source.severity
                         } satisfies PendingItem
                     }
@@ -127,7 +132,7 @@ export class PendingItemsService {
                 );
             });
             const result = await Promise.race([source.count({ actor }), timeout]);
-            return { status: 'ok', index, count: result.count };
+            return { status: 'ok', index, ...result };
         } catch (error) {
             this.logFailure({ kind: source.kind, error });
             return { status: 'failed', index };

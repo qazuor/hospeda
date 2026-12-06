@@ -1,3 +1,4 @@
+import { subscriptionModel } from '@repo/db';
 import { PendingItemsResponseSchema, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import {
     AccommodationReviewReplyService,
@@ -7,6 +8,7 @@ import {
     PendingItemsService,
     ServiceError
 } from '@repo/service-core';
+import { findIncompleteDrafts } from '../../../services/listing-publication/incomplete-draft-links';
 import { getActorFromContext, isGuestActor } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
@@ -31,6 +33,8 @@ function getPendingItemsService(): PendingItemsService {
     const reviews = new AccommodationReviewReplyService({ logger: apiLogger });
     cachedService = new PendingItemsService({
         sources: createPendingSources({
+            countOverduePlans: (input) => subscriptionModel.countOverdueForUser(input),
+            findIncompleteDrafts,
             conversations: {
                 getUnreadCount: (input) =>
                     conversations.getUnreadCount(PENDING_ITEMS_CONVERSATION_ACTOR, input)

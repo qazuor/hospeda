@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
     and,
+    count,
     desc,
     eq,
     gt,
@@ -188,6 +189,19 @@ export interface AbandonPendingAuthorizationResult {
 
 /** Minimal S1 persistence model; no BaseModelImpl CRUD surface. */
 export class SubscriptionModel {
+    /** Counts the user's subscriptions in a grace period or with a declined charge. */
+    async countOverdueForUser({ userId }: { readonly userId: string }): Promise<number> {
+        const [row] = await getDb()
+            .select({ count: count() })
+            .from(subscriptions)
+            .where(
+                and(
+                    eq(subscriptions.userId, userId),
+                    inArray(subscriptions.status, ['GRACE_PERIOD', 'CHARGE_DECLINED'])
+                )
+            );
+        return Number(row?.count ?? 0);
+    }
     /**
      * Checks subscription history for a user and vertical, including lapsed and
      * superseded rows. Pending checkout, abandoned attempts, and a declined
