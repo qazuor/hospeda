@@ -20,8 +20,12 @@ const source = readFileSync(
 describe('guest/messages/[token].astro receipt', () => {
     it('delegates the receipt decision to the shared rule with the thread messages', () => {
         expect(source).toMatch(
-            /showOwnerReadReceipt\s*=\s*shouldShowOwnerReadReceipt\(\{\s*messages,\s*lastReadAtByOwner:\s*conversation\.lastReadAtByOwner\s*\}\)/
+            /showOwnerReadReceipt\s*=\s*shouldShowOwnerReadReceipt\(\{[^}]*messages,[^}]*lastReadAtByOwner:\s*conversation\.lastReadAtByOwner/
         );
+    });
+
+    it('passes whether this is the latest page, so cursor pages show no receipt', () => {
+        expect(source).toMatch(/isLatestPage:\s*cursor === undefined/);
     });
 
     it('renders the receipt only behind that decision', () => {

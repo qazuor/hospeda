@@ -62,7 +62,9 @@ const canReply = !closedStatuses.includes(conversation.status.toUpperCase());
 
 const showOwnerReadReceipt = shouldShowOwnerReadReceipt({
     messages,
-    lastReadAtByOwner: conversation.lastReadAtByOwner
+    lastReadAtByOwner: conversation.lastReadAtByOwner,
+    // An older-messages page ends at a historical guest message, never at the latest one.
+    isLatestPage: cursor === undefined
 });
 
 function formatDate(dateStr: string): string {

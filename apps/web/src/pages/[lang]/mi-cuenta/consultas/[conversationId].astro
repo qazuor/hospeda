@@ -83,7 +83,13 @@ if (thread) {
     canReply = listingAdmitsMessages && !closedStatuses.includes(conversation.status.toUpperCase());
 
     // Owner read receipt: shared rule with the guest token thread (HOS-2779).
-    if (shouldShowOwnerReadReceipt({ messages, lastReadAtByOwner: conversation.lastReadAtByOwner })) {
+    if (
+        shouldShowOwnerReadReceipt({
+            messages,
+            lastReadAtByOwner: conversation.lastReadAtByOwner,
+            isLatestPage: cursor === undefined
+        })
+    ) {
         readAt = conversation.lastReadAtByOwner ?? undefined;
     }
 

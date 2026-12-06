@@ -47,16 +47,20 @@ export function formatGuestThreadDate({
  *
  * @param params.messages - Thread messages, oldest first.
  * @param params.lastReadAtByOwner - When the host last read, if ever.
+ * @param params.isLatestPage - Whether these are the thread's newest messages (no cursor).
  * @returns `true` when the receipt belongs under the last message.
  */
 export function shouldShowOwnerReadReceipt({
     messages,
-    lastReadAtByOwner
+    lastReadAtByOwner,
+    isLatestPage = true
 }: {
     readonly messages: readonly { readonly senderType?: string; readonly createdAt: string }[];
     readonly lastReadAtByOwner: string | null | undefined;
+    /** `false` on an older-messages page: its newest message is not the thread's newest. */
+    readonly isLatestPage?: boolean;
 }): boolean {
-    if (!lastReadAtByOwner) return false;
+    if (!lastReadAtByOwner || !isLatestPage) return false;
     const newest = [...messages]
         .reverse()
         .find((m) => (m.senderType ?? '').toLowerCase() !== 'system');

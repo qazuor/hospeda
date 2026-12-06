@@ -45,6 +45,16 @@ describe('shouldShowOwnerReadReceipt', () => {
         ).toBe(false);
     });
 
+    it('hides it on an older-messages page, whose last guest message is historical', () => {
+        expect(
+            shouldShowOwnerReadReceipt({
+                messages: [guestMsg],
+                lastReadAtByOwner: '2026-12-04T10:30:00Z',
+                isLatestPage: false
+            })
+        ).toBe(false);
+    });
+
     it('hides it when the host never read', () => {
         expect(shouldShowOwnerReadReceipt({ messages: [guestMsg], lastReadAtByOwner: null })).toBe(
             false
