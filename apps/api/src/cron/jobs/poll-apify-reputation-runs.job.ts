@@ -225,53 +225,61 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
                         apifyDatasetId: null,
                         aggregateFetchedAt: new Date()
                     });
-                    // HOS-2002: a background write the HTTP invalidation never sees; evict the
-                    // public accommodation reads that embed the reputation.
-                    invalidateCacheByPathPrefix({ pathPrefix: '/api/v1/public/accommodations' });
-
-                    // One-time opt-in: the first async run that resolves with
-                    // usable data enables the owner's section. Shared predicate
-                    // with the inline refresh path — the rule is defined once.
-                    // A failure here must never break the poll loop: the
-                    // reputation row is already persisted.
-                    if (
-                        isWorkingReputationResult({
-                            fetchStatus: 'ok',
-                            rating: result.rating,
-                            snippets: result.snippets,
-                            listing: {
-                                deletedAt: row.listingDeletedAt,
-                                showLink: row.showLink,
-                                showReviews: row.showReviews
-                            }
-                        })
-                    ) {
-                        try {
-                            const { enabled } =
-                                await accommodationModel.autoEnableExternalReputationIfUndecided({
-                                    id: row.accommodationId
+                    // HOS-2002: evict the public accommodation reads that embed the
+                    // reputation AFTER the visibility write below (or its failure), never
+                    // between the two writes: a read in between would refill the cache with
+                    // the section still hidden and keep it for the whole TTL.
+                    try {
+                        // One-time opt-in: the first async run that resolves with
+                        // usable data enables the owner's section. Shared predicate
+                        // with the inline refresh path — the rule is defined once.
+                        // A failure here must never break the poll loop: the
+                        // reputation row is already persisted.
+                        if (
+                            isWorkingReputationResult({
+                                fetchStatus: 'ok',
+                                rating: result.rating,
+                                snippets: result.snippets,
+                                listing: {
+                                    deletedAt: row.listingDeletedAt,
+                                    showLink: row.showLink,
+                                    showReviews: row.showReviews
+                                }
+                            })
+                        ) {
+                            try {
+                                const { enabled } =
+                                    await accommodationModel.autoEnableExternalReputationIfUndecided(
+                                        {
+                                            id: row.accommodationId
+                                        }
+                                    );
+                                if (enabled) {
+                                    logger.info(
+                                        'Auto-enabled external reputation after first working provider',
+                                        {
+                                            accommodationId: row.accommodationId,
+                                            platform: row.platform,
+                                            runId
+                                        }
+                                    );
+                                }
+                            } catch (autoEnableErr) {
+                                const msg =
+                                    autoEnableErr instanceof Error
+                                        ? autoEnableErr.message
+                                        : String(autoEnableErr);
+                                logger.error('Auto-enable of external reputation failed', {
+                                    accommodationId: row.accommodationId,
+                                    platform: row.platform,
+                                    error: msg
                                 });
-                            if (enabled) {
-                                logger.info(
-                                    'Auto-enabled external reputation after first working provider',
-                                    {
-                                        accommodationId: row.accommodationId,
-                                        platform: row.platform,
-                                        runId
-                                    }
-                                );
                             }
-                        } catch (autoEnableErr) {
-                            const msg =
-                                autoEnableErr instanceof Error
-                                    ? autoEnableErr.message
-                                    : String(autoEnableErr);
-                            logger.error('Auto-enable of external reputation failed', {
-                                accommodationId: row.accommodationId,
-                                platform: row.platform,
-                                error: msg
-                            });
                         }
+                    } finally {
+                        invalidateCacheByPathPrefix({
+                            pathPrefix: '/api/v1/public/accommodations'
+                        });
                     }
 
                     logger.info('Apify run SUCCEEDED — reputation upserted', {

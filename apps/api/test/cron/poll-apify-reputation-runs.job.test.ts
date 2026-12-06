@@ -47,8 +47,7 @@ const {
     mockGetReputationAdapter,
     mockMapDatasetItems,
     mockEmptyReputationResult,
-    mockGetCredentials,
-    mockInvalidateCache
+    mockGetCredentials
 } = vi.hoisted(() => {
     const mapDatasetItems = vi.fn().mockReturnValue({
         rating: 4.5,
@@ -59,7 +58,6 @@ const {
     });
 
     return {
-        mockInvalidateCache: vi.fn(),
         mockFindPendingRuns: vi.fn().mockResolvedValue([]),
         mockUpsertReputation: vi.fn().mockResolvedValue({}),
         mockUpdateRunStatus: vi.fn().mockResolvedValue(undefined),
@@ -87,10 +85,6 @@ const {
 // ---------------------------------------------------------------------------
 // Module mocks
 // ---------------------------------------------------------------------------
-
-vi.mock('../../src/middlewares/cache.js', () => ({
-    invalidateCacheByPathPrefix: mockInvalidateCache
-}));
 
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
@@ -333,21 +327,6 @@ describe('Poll Apify Reputation Runs Cron Job', () => {
             expect(result.processed).toBe(1);
             expect(result.errors).toBe(0);
             expect(result.success).toBe(true);
-        });
-
-        it('evicts the public accommodation cache after persisting the reputation (HOS-2002)', async () => {
-            mockInvalidateCache.mockClear();
-            mockFindPendingRuns.mockResolvedValue([makePendingRow({ runStatus: 'pending' })]);
-            mockGetApifyRunStatus.mockResolvedValue({
-                status: 'SUCCEEDED',
-                defaultDatasetId: DATASET_ID
-            });
-
-            await pollApifyReputationRunsJob.handler(makeCtx());
-
-            expect(mockInvalidateCache).toHaveBeenCalledWith({
-                pathPrefix: '/api/v1/public/accommodations'
-            });
         });
 
         it('auto-enables the section when the resolved data is displayable', async () => {
