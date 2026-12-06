@@ -198,14 +198,19 @@ export function parseReceiptCapabilityRequest({
     readonly path: string;
     readonly search: string;
 }): ReceiptCapabilityRequest | null {
-    const match = /^(?:\/([a-z]{2}))?\/mi-cuenta\/recibos\/([^/]+)\/?$/.exec(path);
-    if (!match || !new URLSearchParams(search).has('t')) return null;
-    const language = match[1] ?? null;
-    const supported = language === null || isValidLocale(language);
+    if (!new URLSearchParams(search).has('t')) return null;
+    // The SAME locale rule as the redirect step (`extractLocaleFromPath`): regional
+    // tags (`en-US`) and uppercase (`EN`) count as unsupported languages here too, so
+    // no spelling the locale redirect would rewrite can slip past this branch.
+    const { locale, restOfPath } = extractLocaleFromPath({ path });
+    const match = /^\/mi-cuenta\/recibos\/([^/]+)\/?$/.exec(restOfPath);
+    if (!match) return null;
     return {
-        receiptId: match[2] ?? '',
-        locale: supported ? (language as SupportedLocale | null) : null,
-        unsupportedLocale: !supported
+        receiptId: match[1] ?? '',
+        locale,
+        // A locale-shaped first segment that is not served is dropped by the extractor
+        // (the rest differs from the path); a locale-less path is kept whole.
+        unsupportedLocale: locale === null && restOfPath !== path
     };
 }
 

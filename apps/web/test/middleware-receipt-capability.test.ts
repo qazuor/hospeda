@@ -190,6 +190,20 @@ describe('capability link spellings (never redirected, token never in Location)'
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['a regional tag', `/en-US/mi-cuenta/recibos/${RECEIPT}?t=${TOKEN}`],
+        ['a regional tag with a slash', `/es-AR/mi-cuenta/recibos/${RECEIPT}/?t=${TOKEN}`],
+        ['an uppercase language', `/EN/mi-cuenta/recibos/${RECEIPT}?t=${TOKEN}`]
+    ])('answers %s as an unsupported language: private 404, no Location, no referrer', async (_name, pathname) => {
+        const { ctx, response } = await run(pathname);
+        expect(response.status).toBe(404);
+        expect(response.headers.get('Location')).toBeNull();
+        expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+        expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+        expect(ctx.redirect).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('answers a genuinely percent-encoded id segment with the private 404, never a redirect', async () => {
         const { ctx, response } = await run(`/es/mi-cuenta/recibos/a%2Fb/?t=${TOKEN}`);
         expect(response.status).toBe(404);
