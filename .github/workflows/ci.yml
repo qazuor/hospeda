@@ -849,7 +849,13 @@ jobs:
         with:
           name: build-outputs
       - name: Type check
-        run: pnpm typecheck
+        # --concurrency=4 caps parallel tsc processes, like the test shards.
+        # typecheck depends only on ^build, so once the build outputs are
+        # restored every cache-missed typecheck starts at once. A PR touching
+        # packages/schemas misses nine heavy ones (api ~5 GB, admin ~3.7 GB,
+        # service-core ~3.3 GB, ...), about 24 GB summed, and the runner killed
+        # the step with "The operation was canceled" and no TS error (PR #4955).
+        run: pnpm turbo run typecheck --concurrency=4
 
   # ------------------------------------------------------------------
   # Unit tests with coverage. Sharded 5-way using vitest --shard=N/M.
