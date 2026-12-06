@@ -47,8 +47,38 @@ function serviceDeps(): IntegrationClientServiceDeps {
 }
 
 /**
+ * A webhook URL as the audit log keeps it: the query string and the fragment are
+ * replaced by `[REDACTED]`, because a CRM may authenticate the hook with a token
+ * there. Not a URL (it was validated before, so only defensively): kept as is.
+ *
+ * @param url - The webhook URL of the request body.
+ * @returns The URL without its query string and fragment.
+ */
+export function redactAuditedWebhookUrl(url: string): string {
+    try {
+        const parsed = new URL(url);
+        const hadSecretPart = parsed.search !== '' || parsed.hash !== '';
+        parsed.search = '';
+        parsed.hash = '';
+        return hadSecretPart ? `${parsed.toString()}?[REDACTED]` : parsed.toString();
+    } catch {
+        return '[REDACTED]';
+    }
+}
+
+/** The request body as audited: the webhook URL loses its query string. */
+function auditedBody(body: unknown): unknown {
+    if (body === null || typeof body !== 'object' || !('webhookUrl' in body)) return body;
+    const { webhookUrl } = body as { readonly webhookUrl: unknown };
+    return typeof webhookUrl === 'string'
+        ? { ...body, webhookUrl: redactAuditedWebhookUrl(webhookUrl) }
+        : body;
+}
+
+/**
  * Records one successful admin mutation. `requestBody` is the parsed request, which
- * never carries a key or a secret (they are generated server-side).
+ * never carries a key or a secret (they are generated server-side); the webhook URL
+ * is recorded without its query string.
  */
 function auditMutation(input: {
     readonly ctx: Context;
@@ -63,7 +93,7 @@ function auditMutation(input: {
         method: input.ctx.req.method,
         path: input.ctx.req.path,
         statusCode: input.statusCode,
-        ...(input.requestBody === undefined ? {} : { requestBody: input.requestBody })
+        ...(input.requestBody === undefined ? {} : { requestBody: auditedBody(input.requestBody) })
     });
 }
 

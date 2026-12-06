@@ -100,7 +100,7 @@ describe('admin integration client routes', () => {
         const created = await send('POST', BASE, MANAGER, {
             slug: `crm-${suffix}`,
             name: 'CRM',
-            webhookUrl: 'https://crm.example.com/hook',
+            webhookUrl: 'https://crm.example.com/hook?token=crm-create-token',
             eventTypes: ['user.created'],
             scopes: ['events:read', 'catalog:read']
         });
@@ -123,7 +123,10 @@ describe('admin integration client routes', () => {
         for (const field of SECRET_FIELDS) expect(listText).not.toContain(`"${field}"`);
 
         // Act: update, then rotate both credentials.
-        const updated = await send('PATCH', `${BASE}/${client.id}`, MANAGER, { name: 'CRM v2' });
+        const updated = await send('PATCH', `${BASE}/${client.id}`, MANAGER, {
+            name: 'CRM v2',
+            webhookUrl: 'https://crm.example.com/hook?token=crm-patch-token#frag'
+        });
         const rotatedKey = await send('POST', `${BASE}/${client.id}/rotate-key`, MANAGER, {
             graceHours: 2
         });
@@ -161,6 +164,10 @@ describe('admin integration client routes', () => {
         ]) {
             expect(audited).not.toContain(value ?? 'x');
         }
+        // The webhook URL is audited without its query string (it may carry a token).
+        expect(audited).not.toContain('crm-create-token');
+        expect(audited).not.toContain('crm-patch-token');
+        expect(audited).toContain('https://crm.example.com/hook?[REDACTED]');
     });
 
     it('refuses a viewer on a mutation, a bad body, a missing client and a duplicate slug', async () => {
