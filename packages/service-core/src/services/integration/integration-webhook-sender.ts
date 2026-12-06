@@ -196,26 +196,34 @@ export function createIntegrationWebhookSender(
                 return;
             }
             const send = url.protocol === 'https:' ? httpsRequest : httpRequest;
-            const outgoing = send(
-                {
-                    method: 'POST',
-                    protocol: url.protocol,
-                    hostname,
-                    port: url.port === '' ? undefined : Number(url.port),
-                    path: `${url.pathname}${url.search}`,
-                    headers: {
-                        ...request.headers,
-                        'Content-Length': String(Buffer.byteLength(request.body))
+            // `request()` throws synchronously on a malformed option (an invalid header
+            // value, a bad port): that is a failed attempt, never a rejection.
+            let outgoing: ReturnType<typeof send>;
+            try {
+                outgoing = send(
+                    {
+                        method: 'POST',
+                        protocol: url.protocol,
+                        hostname,
+                        port: url.port === '' ? undefined : Number(url.port),
+                        path: `${url.pathname}${url.search}`,
+                        headers: {
+                            ...request.headers,
+                            'Content-Length': String(Buffer.byteLength(request.body))
+                        },
+                        lookup,
+                        agent: false
                     },
-                    lookup,
-                    agent: false
-                },
-                (response) => {
-                    response.resume();
-                    finish({ kind: 'response', status: response.statusCode ?? 0 });
-                    outgoing.destroy();
-                }
-            );
+                    (response) => {
+                        response.resume();
+                        finish({ kind: 'response', status: response.statusCode ?? 0 });
+                        outgoing.destroy();
+                    }
+                );
+            } catch (error) {
+                finish({ kind: 'error', errorClass: classifyIntegrationSendError({ error }) });
+                return;
+            }
             timer = setTimeout(() => {
                 finish({ kind: 'error', errorClass: 'timeout' });
                 outgoing.destroy();

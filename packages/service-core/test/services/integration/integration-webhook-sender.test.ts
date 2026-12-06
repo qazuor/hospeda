@@ -103,6 +103,39 @@ describe('createIntegrationWebhookSender', () => {
         expect(received).toHaveLength(0);
     });
 
+    it.each([
+        ['[::ffff:127.0.0.1]'],
+        ['[::127.0.0.1]']
+    ])('fails the embedded-loopback literal %s with ssrf_blocked and never connects', async (host) => {
+        // Arrange
+        const send = createIntegrationWebhookSender({ blockNonPublic: true });
+
+        // Act
+        const result = await send(request(host));
+
+        // Assert
+        expect(result).toEqual({ kind: 'error', errorClass: 'ssrf_blocked' });
+        expect(received).toHaveLength(0);
+    });
+
+    it('turns a synchronous request() throw into an error result, never a rejection', async () => {
+        // Arrange: an invalid header value makes node:http throw inside request().
+        const send = createIntegrationWebhookSender({
+            blockNonPublic: false,
+            lookup: resolvesTo([{ address: '127.0.0.1', family: 4 }])
+        });
+
+        // Act
+        const result = await send({
+            ...request(),
+            headers: { 'X-Hospeda-Event-Id': 'e1\r\nInjected: yes' }
+        });
+
+        // Assert
+        expect(result.kind).toBe('error');
+        expect(received).toHaveLength(0);
+    });
+
     it('connects to the looked-up address when the rule is off, keeping Host, headers and body', async () => {
         // Arrange: the control case for the tests above.
         const send = createIntegrationWebhookSender({
