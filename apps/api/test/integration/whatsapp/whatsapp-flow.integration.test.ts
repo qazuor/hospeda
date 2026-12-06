@@ -126,6 +126,10 @@ beforeAll(async () => {
 afterAll(async () => {
     graph.uninstall();
     restoreEnv();
+    // The scenarios seed owners with listings and a Premium grant and never delete them. In a shared
+    // database the next file's daily reconciler sweeps those listings (listing-featured-sync saw 7
+    // changes instead of 1), so the file removes its own rows.
+    await testDb.clean();
     await testDb.teardown();
 });
 
