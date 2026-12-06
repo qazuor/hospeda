@@ -184,7 +184,6 @@ export const whatsappInboundRecoveryJob: CronJobDefinition = {
         'Retry WhatsApp inbound messages left pending or stuck under an expired lease; fail those past the attempt cap with one apology (HOS-2185)',
     schedule: '* * * * *',
     enabled: true,
-    exclusive: true,
     timeoutMs: 55_000,
 
     handler: async (ctx) => {

@@ -117,7 +117,8 @@ describe('whatsappInboundRecoveryJob', () => {
         expect(entry?.category).toBe('system');
         expect(cronJobs).toContain(whatsappInboundRecoveryJob);
         expect(whatsappInboundRecoveryJob.enabled).toBe(true);
-        expect(whatsappInboundRecoveryJob.exclusive).toBe(true);
+        // `exclusive` is reserved for Mercado Pago callers (mp-cron-stagger guard); rows are leased per claim.
+        expect(whatsappInboundRecoveryJob.exclusive).not.toBe(true);
         expect(
             existsSync(resolve(__dirname, '../../src/cron/jobs/whatsapp-inbound-recovery.job.ts'))
         ).toBe(true);
