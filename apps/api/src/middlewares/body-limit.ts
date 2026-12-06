@@ -39,6 +39,7 @@
  * @module middlewares/body-limit
  */
 import {
+    ACCOMMODATION_VIDEO_MAX_BYTES,
     DEFAULT_AVATAR_MAX_FILE_SIZE_MB,
     DEFAULT_ENTITY_MAX_FILE_SIZE_MB,
     MULTIPART_ENVELOPE_SLACK_BYTES,
@@ -75,7 +76,10 @@ const AVATAR_UPLOAD_PATHS = new Set(['/api/v1/protected/media/upload']);
 const WEBHOOK_PATHS = new Set(['/api/v1/webhooks/mercadopago']);
 
 /** Which ceiling a request path falls under. */
-type LimitKind = 'entity' | 'avatar' | 'webhook' | 'global';
+type LimitKind = 'entity' | 'avatar' | 'video' | 'webhook' | 'global';
+
+const ACCOMMODATION_VIDEO_UPLOAD_PATH =
+    /^\/api\/v1\/protected\/accommodations\/[^/]+\/videos\/uploads$/;
 
 /**
  * Classify a request path.
@@ -83,7 +87,10 @@ type LimitKind = 'entity' | 'avatar' | 'webhook' | 'global';
  * @param path - The normalised request path
  * @returns The kind of ceiling that applies
  */
-const resolveKind = (path: string): LimitKind => {
+const resolveKind = (path: string, method: string): LimitKind => {
+    if (method === 'POST' && ACCOMMODATION_VIDEO_UPLOAD_PATH.test(path)) {
+        return 'video';
+    }
     if (ENTITY_UPLOAD_PATHS.has(path)) {
         return 'entity';
     }
@@ -108,6 +115,9 @@ const resolveKind = (path: string): LimitKind => {
  * @returns The ceiling in MB
  */
 const resolveLimitMb = (kind: LimitKind): number => {
+    if (kind === 'video') {
+        return ACCOMMODATION_VIDEO_MAX_BYTES / (1024 * 1024);
+    }
     if (kind === 'entity') {
         return env?.HOSPEDA_MEDIA_MAX_FILE_SIZE_MB ?? DEFAULT_ENTITY_MAX_FILE_SIZE_MB;
     }
@@ -138,7 +148,7 @@ const getLimiter = (limitMb: number, kind: LimitKind): MiddlewareHandler => {
         return cached;
     }
 
-    const isUpload = kind === 'entity' || kind === 'avatar';
+    const isUpload = kind === 'entity' || kind === 'avatar' || kind === 'video';
     const maxSize = mbToBytes(limitMb) + (isUpload ? MULTIPART_ENVELOPE_SLACK_BYTES : 0);
     const limiter = bodyLimit({
         maxSize,
@@ -150,18 +160,25 @@ const getLimiter = (limitMb: number, kind: LimitKind): MiddlewareHandler => {
                     // own handler uses for a size rejection, so the owner sees
                     // one consistent message naming the real limit no matter
                     // which of the two guards fires first.
-                    error: isUpload
-                        ? {
-                              code: 'PAYLOAD_TOO_LARGE',
-                              message:
-                                  kind === 'avatar'
-                                      ? `Avatar file exceeds the ${limitMb}MB limit`
-                                      : `File exceeds the ${limitMb}MB limit`
-                          }
-                        : {
-                              code: 'REQUEST_TOO_LARGE',
-                              message: 'Request body exceeds the maximum allowed size'
-                          }
+                    error:
+                        kind === 'video'
+                            ? {
+                                  code: 'PAYLOAD_TOO_LARGE',
+                                  reason: 'FILE_TOO_LARGE',
+                                  message: 'Video exceeds the size limit'
+                              }
+                            : isUpload
+                              ? {
+                                    code: 'PAYLOAD_TOO_LARGE',
+                                    message:
+                                        kind === 'avatar'
+                                            ? `Avatar file exceeds the ${limitMb}MB limit`
+                                            : `File exceeds the ${limitMb}MB limit`
+                                }
+                              : {
+                                    code: 'REQUEST_TOO_LARGE',
+                                    message: 'Request body exceeds the maximum allowed size'
+                                }
                 },
                 413
             )
@@ -185,7 +202,7 @@ const normalisePath = (path: string): string =>
  */
 export const bodyLimitMiddleware = (): MiddlewareHandler => {
     return async (c, next) => {
-        const kind = resolveKind(normalisePath(c.req.path));
+        const kind = resolveKind(normalisePath(c.req.path), c.req.method);
         return getLimiter(resolveLimitMb(kind), kind)(c, next);
     };
 };

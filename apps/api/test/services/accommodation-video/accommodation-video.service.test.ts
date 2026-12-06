@@ -185,6 +185,7 @@ describe('uploadAccommodationVideo', () => {
 
     it.each([
         ['an overlong duration', { durationSeconds: 120, width: 1280, height: 720 }],
+        ['a fractional second over the cap', { durationSeconds: 60.1, width: 1280, height: 720 }],
         ['a missing duration', { durationSeconds: undefined, width: 1280, height: 720 }],
         ['oversized dimensions', { durationSeconds: 30, width: 3840, height: 2160 }],
         ['missing dimensions', { durationSeconds: 30, width: Number.NaN, height: Number.NaN }]

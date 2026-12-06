@@ -3,12 +3,15 @@ import { PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { bodyLimitMiddleware } from '../../../../src/middlewares/body-limit';
 import type { AppBindings } from '../../../../src/types.js';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const STRANGER = '22222222-2222-4222-8222-222222222222';
 const ACCOMMODATION = '33333333-3333-4333-8333-333333333333';
 const ASSET = '44444444-4444-4444-8444-444444444444';
+const ROOT = '/api/v1/protected/accommodations';
+const UPLOAD_PATH = `${ROOT}/${ACCOMMODATION}/videos/uploads`;
 
 let actorId = OWNER;
 let eligible = true;
@@ -113,6 +116,7 @@ const { createErrorHandler } = await import('../../../../src/middlewares/respons
 function app() {
     const instance = new Hono<AppBindings>();
     instance.onError(createErrorHandler());
+    instance.use(bodyLimitMiddleware());
     instance.use((ctx, next) => {
         ctx.set('actor', {
             id: actorId,
@@ -121,9 +125,9 @@ function app() {
         } as never);
         return next();
     });
-    instance.route('/', protectedUploadAccommodationVideoRoute);
-    instance.route('/', protectedGetAccommodationVideoRoute);
-    instance.route('/', protectedDeleteAccommodationVideoRoute);
+    instance.route(ROOT, protectedUploadAccommodationVideoRoute);
+    instance.route(ROOT, protectedGetAccommodationVideoRoute);
+    instance.route(ROOT, protectedDeleteAccommodationVideoRoute);
     return instance;
 }
 
@@ -141,8 +145,16 @@ beforeEach(() => {
 });
 
 describe('video uploads routes (HOS-2033)', () => {
+    it('allows a 50 MiB file plus its multipart envelope through the global body guard', async () => {
+        const base = buildMp4();
+        const buffer = buildMp4({ padBytes: 50 * 1024 * 1024 - base.length });
+        const res = await app().request(UPLOAD_PATH, { method: 'POST', body: formWith(buffer) });
+        expect(res.status, await res.clone().text()).toBe(200);
+        expect(provider.size).toBe(1);
+    });
+
     it('uploads a valid MP4, answers no-store and stays pending review', async () => {
-        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        const res = await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: formWith(buildMp4({ durationSeconds: 20 }))
         });
@@ -155,7 +167,7 @@ describe('video uploads routes (HOS-2033)', () => {
 
     it('answers 403 with a typed reason and never calls the provider when the plan lacks the key', async () => {
         eligible = false;
-        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        const res = await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: formWith(buildMp4())
         });
@@ -166,7 +178,7 @@ describe('video uploads routes (HOS-2033)', () => {
 
     it('answers 404 to a stranger (a foreign listing is never confirmed)', async () => {
         actorId = STRANGER;
-        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        const res = await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: formWith(buildMp4())
         });
@@ -177,7 +189,7 @@ describe('video uploads routes (HOS-2033)', () => {
     it('answers 400 when the file field is missing', async () => {
         const form = new FormData();
         form.set('other', 'x');
-        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        const res = await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: form
         });
@@ -186,13 +198,14 @@ describe('video uploads routes (HOS-2033)', () => {
     });
 
     it('answers 413 above the declared length cap and 422 for a spoofed MIME', async () => {
-        const big = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        const big = await app().request(UPLOAD_PATH, {
             method: 'POST',
             headers: { 'content-length': String(80 * 1024 * 1024) },
             body: formWith(buildMp4())
         });
         expect(big.status).toBe(413);
-        const spoof = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        expect((await big.json()).error.reason).toBe('FILE_TOO_LARGE');
+        const spoof = await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: formWith(Buffer.from('GIF89a'.padEnd(64, 'x')))
         });
@@ -200,12 +213,12 @@ describe('video uploads routes (HOS-2033)', () => {
     });
 
     it('answers 409 to the second upload of the same listing', async () => {
-        const first = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        const first = await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: formWith(buildMp4())
         });
         expect(first.status).toBe(200);
-        const second = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        const second = await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: formWith(buildMp4())
         });
@@ -214,18 +227,18 @@ describe('video uploads routes (HOS-2033)', () => {
     });
 
     it('lets the owner read the status and delete, and a repeated delete answers 404', async () => {
-        await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+        await app().request(UPLOAD_PATH, {
             method: 'POST',
             body: formWith(buildMp4())
         });
-        const get = await app().request(`/${ACCOMMODATION}/videos/uploads`);
+        const get = await app().request(UPLOAD_PATH);
         expect((await get.json()).data.video.id).toBe(ASSET);
-        const del = await app().request(`/${ACCOMMODATION}/videos/uploads/${ASSET}`, {
+        const del = await app().request(`${UPLOAD_PATH}/${ASSET}`, {
             method: 'DELETE'
         });
         expect(del.status).toBe(200);
         expect(provider.size).toBe(0);
-        const again = await app().request(`/${ACCOMMODATION}/videos/uploads/${ASSET}`, {
+        const again = await app().request(`${UPLOAD_PATH}/${ASSET}`, {
             method: 'DELETE'
         });
         expect(again.status).toBe(404);

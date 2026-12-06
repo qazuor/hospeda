@@ -96,9 +96,6 @@ const fail = (
     message: string
 ): VideoServiceFailure => ({ ok: false, status, code, reason, message });
 
-/** Tolerance, in seconds, between the container duration and the provider's float. */
-const PROVIDER_DURATION_TOLERANCE_SECONDS = 0.5;
-
 /** Whether the pixel size is inside the bound (orientation independent). */
 export function isWithinVideoDimensions(input: {
     readonly width: number;
@@ -233,8 +230,7 @@ export async function uploadAccommodationVideo(input: {
         typeof durationSeconds === 'number' &&
         Number.isFinite(durationSeconds) &&
         durationSeconds > 0 &&
-        durationSeconds <=
-            ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS + PROVIDER_DURATION_TOLERANCE_SECONDS &&
+        durationSeconds <= ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS &&
         Number.isFinite(width) &&
         Number.isFinite(height) &&
         width > 0 &&
