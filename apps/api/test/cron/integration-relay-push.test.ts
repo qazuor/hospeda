@@ -5,6 +5,9 @@
  * - Fan-out runs before delivery; delivery gets the run signal and a deadline that
  *   leaves room for one 10 s attempt.
  * - A push failure is captured and counted without losing the translate result.
+ * - Delivery does not depend on the translate lock, and translation leaves the push
+ *   its budget before the deadline.
+ * - The kill switch maps to null push deps only when false.
  * - AC-14 driven by the test clock: the backoff walk ends `dead` after 7 days.
  */
 
@@ -20,6 +23,8 @@ import {
     type IntegrationRelayDeps
 } from '../../src/cron/jobs/integration-relay.job';
 import {
+    buildIntegrationPushDeps,
+    INTEGRATION_PUSH_BUDGET_MS,
     INTEGRATION_PUSH_DEADLINE_MARGIN_MS,
     type IntegrationRelayPushDeps
 } from '../../src/cron/jobs/integration-relay-push';
@@ -208,10 +213,10 @@ describe('integration relay push step', () => {
         );
     });
 
-    it('does not push when another run holds the relay lock', async () => {
+    it('still pushes when another run holds the translate lock', async () => {
         // Arrange
         const push: IntegrationRelayPushDeps = {
-            fanOut: vi.fn(async () => fanOutResult()),
+            fanOut: vi.fn(async () => fanOutResult({ skippedReason: 'lock_held', created: 0 })),
             deliver: vi.fn(async () => deliverResult())
         };
         const deps = makeDeps(push);
@@ -230,11 +235,97 @@ describe('integration relay push step', () => {
         const job = createIntegrationRelayJob({ buildDeps: async () => deps });
 
         // Act
-        await job.handler(makeCronContext());
+        const result = await job.handler(makeCronContext());
+
+        // Assert: fan-out tried (and skipped on the lock), delivery ran regardless.
+        expect(push.fanOut).toHaveBeenCalledTimes(1);
+        expect(push.deliver).toHaveBeenCalledTimes(1);
+        expect(result.success).toBe(true);
+        expect(result.details).toMatchObject({
+            skipped: 'lock_held',
+            push: 'ran',
+            fanOutSkipped: 'lock_held',
+            delivered: 2
+        });
+    });
+
+    it('stops translation a push budget before the deadline when the push is on', async () => {
+        // Arrange
+        const deadlineAt = new Date(STARTED_AT.getTime() + 55_000);
+        const pushOn = makeDeps({
+            fanOut: vi.fn(async () => fanOutResult()),
+            deliver: vi.fn(async () => deliverResult())
+        });
+        const pushOff = makeDeps(null);
+
+        // Act
+        await createIntegrationRelayJob({ buildDeps: async () => pushOn }).handler(
+            makeCronContext({ deadlineAt })
+        );
+        await createIntegrationRelayJob({ buildDeps: async () => pushOff }).handler(
+            makeCronContext({ deadlineAt })
+        );
 
         // Assert
-        expect(push.fanOut).not.toHaveBeenCalled();
-        expect(push.deliver).not.toHaveBeenCalled();
+        expect(pushOn.translate).toHaveBeenCalledWith({
+            deadlineAt: new Date(deadlineAt.getTime() - INTEGRATION_PUSH_BUDGET_MS)
+        });
+        expect(pushOff.translate).toHaveBeenCalledWith({ deadlineAt });
+    });
+});
+
+describe('kill switch mapping (buildIntegrationPushDeps)', () => {
+    const clock = { now: () => STARTED_AT };
+    const vault = { decryptSecret: () => 'secret' };
+
+    function steps() {
+        return {
+            fanOutIntegrationDeliveries: vi.fn(async () => fanOutResult()),
+            deliverIntegrationEvents: vi.fn(async () => deliverResult())
+        };
+    }
+
+    it('returns no push when HOSPEDA_INTEGRATIONS_RELAY_ENABLED is false', () => {
+        // Act
+        const push = buildIntegrationPushDeps({
+            enabled: false,
+            clock,
+            vault,
+            nodeEnv: 'production',
+            ...steps()
+        });
+
+        // Assert
+        expect(push).toBeNull();
+    });
+
+    it('binds fan-out and delivery to the clock, vault and environment when true', async () => {
+        // Arrange
+        const fns = steps();
+        const signal = new AbortController().signal;
+        const deadlineAt = new Date(STARTED_AT.getTime() + 30_000);
+
+        // Act
+        const push = buildIntegrationPushDeps({
+            enabled: true,
+            clock,
+            vault,
+            nodeEnv: 'production',
+            ...fns
+        });
+        await push?.fanOut();
+        await push?.deliver({ signal, deadlineAt });
+
+        // Assert
+        expect(push).not.toBeNull();
+        expect(fns.fanOutIntegrationDeliveries).toHaveBeenCalledWith({ clock });
+        expect(fns.deliverIntegrationEvents).toHaveBeenCalledWith({
+            clock,
+            vault,
+            nodeEnv: 'production',
+            signal,
+            deadlineAt
+        });
     });
 });
 

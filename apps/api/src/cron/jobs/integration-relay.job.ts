@@ -26,7 +26,10 @@
  *
  * The translate step only TRIES the relay lock (a run that does not get it reports
  * `skipped: lock_held`), and the run's signal and deadline stop it between facts:
- * the facts already done are committed.
+ * the facts already done are committed. Delivery does not depend on that lock: a
+ * `lock_held` run still pushes (fan-out tries the lock itself and skips; delivery
+ * is guarded by `SKIP LOCKED` and its lease). With the push enabled, translation
+ * stops `INTEGRATION_PUSH_BUDGET_MS` before the deadline so the push keeps its slice.
  *
  * A dry run translates nothing and only reports the backlog.
  *
@@ -36,7 +39,12 @@
 import type { IntegrationFactBacklog, IntegrationFactTableBacklog } from '@repo/db';
 import type { TranslateIntegrationFactsResult } from '@repo/service-core';
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.js';
-import { type IntegrationRelayPushDeps, runIntegrationPushStep } from './integration-relay-push.js';
+import {
+    buildIntegrationPushDeps,
+    INTEGRATION_PUSH_BUDGET_MS,
+    type IntegrationRelayPushDeps,
+    runIntegrationPushStep
+} from './integration-relay-push.js';
 
 /** The relay runs every minute (D-3). */
 export const INTEGRATION_RELAY_SCHEDULE = '* * * * *';
@@ -94,19 +102,14 @@ async function buildDefaultDeps(): Promise<IntegrationRelayDeps> {
             integrationFactModel.readOldestPending({ tables: registeredTables }),
         registeredTables,
         lagWarningMs: INTEGRATION_RELAY_LAG_WARNING_MS,
-        push: env.HOSPEDA_INTEGRATIONS_RELAY_ENABLED
-            ? {
-                  fanOut: () => fanOutIntegrationDeliveries({ clock }),
-                  deliver: ({ signal, deadlineAt }) =>
-                      deliverIntegrationEvents({
-                          clock,
-                          vault: integrationVault,
-                          nodeEnv: env.NODE_ENV,
-                          ...(signal ? { signal } : {}),
-                          ...(deadlineAt ? { deadlineAt } : {})
-                      })
-              }
-            : null
+        push: buildIntegrationPushDeps({
+            enabled: env.HOSPEDA_INTEGRATIONS_RELAY_ENABLED,
+            clock,
+            vault: integrationVault,
+            nodeEnv: env.NODE_ENV,
+            fanOutIntegrationDeliveries,
+            deliverIntegrationEvents
+        })
     };
 }
 
@@ -285,19 +288,27 @@ export function createIntegrationRelayJob(
                     });
                 }
 
+                const push = deps.push ?? null;
+                const translateDeadline =
+                    ctx.deadlineAt && push
+                        ? new Date(ctx.deadlineAt.getTime() - INTEGRATION_PUSH_BUDGET_MS)
+                        : ctx.deadlineAt;
                 const translated = await deps.translate({
                     ...(ctx.signal ? { signal: ctx.signal } : {}),
-                    ...(ctx.deadlineAt ? { deadlineAt: ctx.deadlineAt } : {})
+                    ...(translateDeadline ? { deadlineAt: translateDeadline } : {})
                 });
                 if (translated.skippedReason === 'lock_held') {
-                    ctx.logger.info('Integration relay skipped: another run holds the relay lock');
+                    ctx.logger.info(
+                        'Integration relay: translate skipped, another run holds the relay lock; pushing anyway'
+                    );
+                    const pushed = await runIntegrationPushStep({ ctx, push });
                     return result({
                         ctx,
                         success: true,
-                        message: 'Skipped: lock_held',
+                        message: 'Translate skipped: lock_held',
                         processed: 0,
-                        errors: 0,
-                        details: { skipped: 'lock_held' }
+                        errors: pushed.errors,
+                        details: { skipped: 'lock_held', ...pushed.report }
                     });
                 }
                 for (const entry of translated.quarantined) {
@@ -315,7 +326,7 @@ export function createIntegrationRelayJob(
                     );
                 }
                 const backlog = await idleAwareBacklog({ ctx, deps, factsRead: translated.facts });
-                const pushed = await runIntegrationPushStep({ ctx, push: deps.push ?? null });
+                const pushed = await runIntegrationPushStep({ ctx, push });
                 const details = {
                     stoppedEarly: translated.stoppedEarly,
                     facts: translated.facts,

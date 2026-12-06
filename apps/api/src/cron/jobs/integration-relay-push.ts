@@ -8,13 +8,21 @@
  */
 
 import type {
+    DeliverIntegrationEventsInput,
     DeliverIntegrationEventsResult,
+    FanOutIntegrationDeliveriesInput,
     FanOutIntegrationDeliveriesResult
 } from '@repo/service-core';
 import type { CronJobContext } from '../types.js';
 
 /** Margin kept before the run deadline: one attempt can take the full 10 s timeout. */
 export const INTEGRATION_PUSH_DEADLINE_MARGIN_MS = 12_000;
+
+/**
+ * The slice of the run reserved for the push: translation stops this long before
+ * the run deadline, so a large translate backlog never leaves delivery without time.
+ */
+export const INTEGRATION_PUSH_BUDGET_MS = 25_000;
 
 /** Dependencies of the push step. */
 export interface IntegrationRelayPushDeps {
@@ -25,6 +33,41 @@ export interface IntegrationRelayPushDeps {
         readonly signal?: AbortSignal;
         readonly deadlineAt?: Date;
     }) => Promise<DeliverIntegrationEventsResult>;
+}
+
+/**
+ * Maps the kill switch to the push dependencies: null when the push is disabled,
+ * otherwise fan-out and delivery bound to the clock, the vault and the environment.
+ * Pure: the step functions come in, so both values of the switch are testable.
+ *
+ * @param input - The switch, the clock, the vault, the environment and the two step functions.
+ * @returns The push dependencies, or null when `enabled` is false.
+ */
+export function buildIntegrationPushDeps(input: {
+    readonly enabled: boolean;
+    readonly clock: { readonly now: () => Date };
+    readonly vault: DeliverIntegrationEventsInput['vault'];
+    readonly nodeEnv: string;
+    readonly fanOutIntegrationDeliveries: (
+        input: FanOutIntegrationDeliveriesInput
+    ) => Promise<FanOutIntegrationDeliveriesResult>;
+    readonly deliverIntegrationEvents: (
+        input: DeliverIntegrationEventsInput
+    ) => Promise<DeliverIntegrationEventsResult>;
+}): IntegrationRelayPushDeps | null {
+    if (!input.enabled) return null;
+    const { clock, vault, nodeEnv } = input;
+    return {
+        fanOut: () => input.fanOutIntegrationDeliveries({ clock }),
+        deliver: ({ signal, deadlineAt }) =>
+            input.deliverIntegrationEvents({
+                clock,
+                vault,
+                nodeEnv,
+                ...(signal ? { signal } : {}),
+                ...(deadlineAt ? { deadlineAt } : {})
+            })
+    };
 }
 
 /** What the push step adds to the run details. */
