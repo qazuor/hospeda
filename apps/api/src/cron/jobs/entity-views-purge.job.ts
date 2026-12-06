@@ -106,7 +106,10 @@ export const entityViewsPurgeJob: CronJobDefinition = {
             // the same reason: one more `visitor_hash` fingerprint, one more
             // thing that must not drift out of step. Its monthly rollup
             // (`view-monthly-rollup`) runs daily at 04:10, long before any row
-            // reaches the 120-day horizon.
+            // reaches the 120-day horizon. HOS-2187: the purge never goes by age
+            // alone. It deletes only rows whose (entity, kind, month) is already
+            // rolled up, so a rollup that did not run cannot erase the history
+            // the provider contact total is built from.
             const deletedInteractions = await budgeted((tx) =>
                 entityInteractionModel.purgeOlderThan({ days: ENTITY_VIEWS_RETENTION_DAYS }, tx)
             );

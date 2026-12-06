@@ -15,7 +15,7 @@
 
 import type { EntityInteractionKind, StoredInteractionEntityType } from '@repo/schemas';
 import { getLocalDayWindow, getLocalMonthWindow } from '@repo/utils';
-import { lt, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { getDb, withTransaction } from '../../client.ts';
 import type {
     InsertEntityInteraction,
@@ -44,8 +44,10 @@ export interface InsertInteractionInput {
 
 /** Input to purge interactions older than a threshold. */
 export interface PurgeInteractionsOlderThanInput {
-    /** Rows with `occurred_at < NOW() - interval '<days> days'` are hard-deleted. */
+    /** Rows older than this many days AND already rolled up are hard-deleted. */
     readonly days: number;
+    /** Optional instant (tests); defaults to the clock. */
+    readonly now?: Date;
 }
 
 /** Aggregated interaction counts for one kind and optional event. */
@@ -327,12 +329,11 @@ export class EntityInteractionModel {
      * Lifetime-to-date deduplicated contact attempts across a set of entities of
      * one kind (HOS-920), robust to the 120-day purge.
      *
-     * Months already summarised by `entity_interaction_monthly_rollups` (every
-     * month BEFORE the current one) are taken from the rollup; whatever follows
-     * the last rolled month comes from the raw rows. The two never overlap: the
-     * raw read starts at the first instant the rollup does not cover, so the
-     * total neither jumps (a rolled month counted twice) nor drops (purged rows
-     * forgotten) when the purge runs.
+     * Decided per (provider, month): a closed month that has a rollup row is
+     * taken from the rollup, any other month from its raw rows. So the total
+     * neither jumps (a rolled month counted twice) nor drops (purged rows
+     * forgotten) when the purge runs, whatever the rollup state of each
+     * provider, including gaps and providers never rolled up.
      *
      * @param input - Entity type, kind, ids and an optional instant (tests).
      * @param tx - Optional transaction client.
@@ -359,41 +360,43 @@ export class EntityInteractionModel {
                 input.entityIds.map((id) => sql`${id}::uuid`),
                 sql`, `
             );
-            const rolled = await db.execute<
-                { total: string | number | null; lastMonth: string | null } & Record<
-                    string,
-                    unknown
-                >
-            >(sql`
-                SELECT COALESCE(SUM(total), 0)::int AS total,
-                       to_char(MAX(month), 'YYYY-MM-DD') AS "lastMonth"
-                FROM entity_interaction_monthly_rollups
-                WHERE entity_type = ${input.entityType}::entity_type_enum
-                  AND kind = ${input.kind}::entity_interaction_kind_enum
-                  AND entity_id IN (${idList})
-                  AND month < ${currentMonthLabel}::date
-            `);
-            const rolledTotal = Number(rolled.rows[0]?.total ?? 0);
-            const lastRolledMonth = rolled.rows[0]?.lastMonth ?? null;
-            // Raw rows start right after the last rolled month (or from the
-            // beginning when nothing was rolled yet).
-            const rawFrom = lastRolledMonth
-                ? getLocalMonthWindow({
-                      instant: new Date(`${lastRolledMonth}T12:00:00.000Z`)
-                  }).nextMonthStart
-                : new Date(0);
-            const raw = await db.execute<{ total: string | number } & Record<string, unknown>>(sql`
-                SELECT COUNT(DISTINCT (
-                    visitor_hash,
-                    FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
-                ))::int AS total
-                FROM entity_interactions
-                WHERE entity_type = ${input.entityType}::entity_type_enum
-                  AND kind = ${input.kind}::entity_interaction_kind_enum
-                  AND entity_id IN (${idList})
-                  AND occurred_at >= ${rawFrom}
-            `);
-            return rolledTotal + Number(raw.rows[0]?.total ?? 0);
+            // Per (provider, month): the rollup when the month is closed and was
+            // rolled up, else the raw rows of that very month. Deciding PER
+            // PROVIDER AND MONTH (not by one global latest rolled month) keeps a
+            // gap month, a provider with no rollup and a provider rolled later
+            // than another from being dropped or double counted. Raw rows are
+            // deduplicated per provider (entity_id is in the GROUP BY), never
+            // across providers.
+            const result = await db.execute<{ total: string | number } & Record<string, unknown>>(
+                sql`
+                WITH raw AS (
+                    SELECT entity_id,
+                           (DATE_TRUNC('month', occurred_at AT TIME ZONE ${marketTimezoneSql()}))::date AS month,
+                           COUNT(DISTINCT (
+                               visitor_hash,
+                               FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
+                           ))::int AS total
+                    FROM entity_interactions
+                    WHERE entity_type = ${input.entityType}::entity_type_enum
+                      AND kind = ${input.kind}::entity_interaction_kind_enum
+                      AND entity_id IN (${idList})
+                    GROUP BY entity_id, month
+                ),
+                rolled AS (
+                    SELECT entity_id, month, SUM(total)::int AS total
+                    FROM entity_interaction_monthly_rollups
+                    WHERE entity_type = ${input.entityType}::entity_type_enum
+                      AND kind = ${input.kind}::entity_interaction_kind_enum
+                      AND entity_id IN (${idList})
+                      AND month < ${currentMonthLabel}::date
+                    GROUP BY entity_id, month
+                )
+                SELECT COALESCE(SUM(COALESCE(rolled.total, raw.total)), 0)::int AS total
+                FROM raw
+                FULL OUTER JOIN rolled USING (entity_id, month)
+            `
+            );
+            return Number(result.rows[0]?.total ?? 0);
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
             try {
@@ -546,13 +549,18 @@ export class EntityInteractionModel {
     }
 
     /**
-     * Hard-deletes rows with `occurred_at < NOW() - interval '<days> days'`.
+     * Hard-deletes rows older than `days` days whose calendar month is ALREADY
+     * rolled up, per (entity, kind, month).
      *
      * Called by the same TTL cron that purges `entity_views`: `visitor_hash` is
      * a fingerprint and must not be retained indefinitely. The monthly rollup
-     * keeps the NUMBERS after the fingerprints are gone.
+     * keeps the NUMBERS after the fingerprints are gone. Age alone is never
+     * enough (HOS-2187): a row whose month has no rollup row yet is kept, so a
+     * rollup cron that did not run cannot turn into lost history. The cost is
+     * that such rows outlive the horizon until the rollup catches up.
      *
      * @param input.days - Retention threshold in days.
+     * @param input.now - Optional instant (tests); defaults to the clock.
      * @param tx - Optional transaction client.
      * @returns The number of rows deleted.
      * @throws {DbError} If the database operation fails.
@@ -566,20 +574,32 @@ export class EntityInteractionModel {
         const logContext = { days };
 
         try {
-            const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+            const now = input.now ?? new Date();
+            const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+            const { monthLabel: currentMonthLabel } = getLocalMonthWindow({ instant: now });
 
-            const deleted = await db
-                .delete(entityInteractions)
-                .where(lt(entityInteractions.occurredAt, cutoff))
-                .returning({ id: entityInteractions.id });
+            const deleted = await db.execute<{ id: string } & Record<string, unknown>>(sql`
+                DELETE FROM entity_interactions ei
+                WHERE ei.occurred_at < ${cutoff}
+                  AND EXISTS (
+                    SELECT 1
+                    FROM entity_interaction_monthly_rollups r
+                    WHERE r.entity_type = ei.entity_type
+                      AND r.entity_id = ei.entity_id
+                      AND r.kind = ei.kind
+                      AND r.month = (DATE_TRUNC('month', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()}))::date
+                      AND r.month < ${currentMonthLabel}::date
+                  )
+                RETURNING ei.id
+            `);
 
             try {
                 logQuery('entityInteractions', 'purgeOlderThan', logContext, {
-                    deleted: deleted.length
+                    deleted: deleted.rows.length
                 });
             } catch {}
 
-            return deleted.length;
+            return deleted.rows.length;
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
             try {

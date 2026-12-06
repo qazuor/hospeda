@@ -10,6 +10,7 @@
  * - the favorite window is a DISTINCT over the window, not a sum of days;
  * - the provider-kind CHECK of extras 063 (only exercised when extras are applied).
  */
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { EntityFavoriteActivityModel } from '../../src/models/entity-favorite-activity/entity-favorite-activity.model.ts';
 import { EntityInteractionModel } from '../../src/models/entity-interaction/entity-interaction.model.ts';
@@ -75,49 +76,91 @@ describe('EntityInteractionModel.getEngagementClickRows (HOS-2187)', () => {
 });
 
 describe('EntityInteractionModel.getLifetimeContactTotal (HOS-920)', () => {
-    it('keeps the same total before and after the rolled-up rows are purged', async () => {
+    const KIND = 'PROVIDER_CONTACT_CLICK' as const;
+    const at = (iso: string) => new Date(iso);
+    const row = (entityId: string, visitorHash: string, iso: string) => ({
+        entityType: 'HOST_TRADE' as const,
+        entityId,
+        kind: KIND,
+        visitorHash,
+        occurredAt: at(iso)
+    });
+
+    it('keeps each provider total unchanged across rollup and purge: two providers, a gap month and a provider never rolled up', async () => {
         await withTestTransaction(async (tx) => {
-            const providerId = crypto.randomUUID();
+            const a = crypto.randomUUID();
+            const b = crypto.randomUUID();
+            const c = crypto.randomUUID();
             await tx.insert(entityInteractions).values([
-                {
-                    entityType: 'HOST_TRADE',
-                    entityId: providerId,
-                    kind: 'PROVIDER_CONTACT_CLICK',
-                    visitorHash: 'acct-1',
-                    occurredAt: new Date('2026-06-10T15:00:00.000Z')
-                },
-                {
-                    entityType: 'HOST_TRADE',
-                    entityId: providerId,
-                    kind: 'PROVIDER_CONTACT_CLICK',
-                    visitorHash: 'acct-2',
-                    occurredAt: new Date('2026-07-10T15:00:00.000Z')
-                },
-                {
-                    entityType: 'HOST_TRADE',
-                    entityId: providerId,
-                    kind: 'PROVIDER_CONTACT_CLICK',
-                    visitorHash: 'acct-1',
-                    occurredAt: new Date('2026-08-12T15:00:00.000Z')
-                }
+                // A: April and June rolled up, May is a GAP (no rollup run for it), August is open.
+                row(a, 'x1', '2026-04-10T15:00:00.000Z'),
+                row(a, 'x2', '2026-05-10T15:00:00.000Z'),
+                row(a, 'x1', '2026-06-10T15:00:00.000Z'),
+                row(a, 'x1', '2026-08-12T15:00:00.000Z'),
+                // B: same visitor key as A in the same month (dedup is per provider),
+                // rolled up in June only.
+                row(b, 'x1', '2026-06-10T15:00:00.000Z'),
+                row(b, 'x1', '2026-06-10T15:05:00.000Z'),
+                // C: never rolled up at all.
+                row(c, 'x9', '2026-04-11T15:00:00.000Z'),
+                row(c, 'x9', '2026-08-13T15:00:00.000Z')
             ]);
-            const input = {
-                entityType: 'HOST_TRADE' as const,
-                kind: 'PROVIDER_CONTACT_CLICK' as const,
-                entityIds: [providerId],
-                now: NOW
+            await interactions.rollUpMonth({ month: at('2026-04-15T12:00:00.000Z') }, tx);
+            // Roll up April for everybody, then remove C's rollup row and A's: only A's April
+            // and June, B's June remain; C has none.
+            await tx.execute(sql`
+                DELETE FROM entity_interaction_monthly_rollups WHERE entity_id = ${c}::uuid
+            `);
+            await interactions.rollUpMonth({ month: at('2026-06-15T12:00:00.000Z') }, tx);
+            await tx.execute(sql`
+                DELETE FROM entity_interaction_monthly_rollups WHERE entity_id = ${c}::uuid
+            `);
+            const now = at('2026-08-14T18:00:00.000Z');
+            const read = (ids: string[]) =>
+                interactions.getLifetimeContactTotal(
+                    { entityType: 'HOST_TRADE', kind: KIND, entityIds: ids, now },
+                    tx
+                );
+
+            const before = {
+                a: await read([a]),
+                b: await read([b]),
+                c: await read([c]),
+                all: await read([a, b, c])
+            };
+            // Purge everything older than 40 days relative to the SAME fixed clock.
+            await interactions.purgeOlderThan({ days: 40, now }, tx);
+            const after = {
+                a: await read([a]),
+                b: await read([b]),
+                c: await read([c]),
+                all: await read([a, b, c])
             };
 
-            const beforeRollup = await interactions.getLifetimeContactTotal(input, tx);
-            await interactions.rollUpMonth({ month: new Date('2026-06-15T12:00:00.000Z') }, tx);
-            await interactions.rollUpMonth({ month: new Date('2026-07-15T12:00:00.000Z') }, tx);
-            const afterRollup = await interactions.getLifetimeContactTotal(input, tx);
-            await interactions.purgeOlderThan({ days: 40 }, tx);
-            const afterPurge = await interactions.getLifetimeContactTotal(input, tx);
+            expect(before).toEqual({ a: 4, b: 1, c: 2, all: 7 });
+            expect(after).toEqual(before);
+        });
+    });
 
-            expect(beforeRollup).toBe(3);
-            expect(afterRollup).toBe(3);
-            expect(afterPurge).toBe(3);
+    it('purge keeps raw rows of a month that has no rollup, and of the open month, whatever their age', async () => {
+        await withTestTransaction(async (tx) => {
+            const p = crypto.randomUUID();
+            await tx.insert(entityInteractions).values([
+                row(p, 'k1', '2026-03-10T15:00:00.000Z'), // never rolled up
+                row(p, 'k2', '2026-04-10T15:00:00.000Z') // rolled up below
+            ]);
+            await interactions.rollUpMonth({ month: at('2026-04-15T12:00:00.000Z') }, tx);
+
+            await interactions.purgeOlderThan(
+                { days: 10, now: at('2026-08-14T18:00:00.000Z') },
+                tx
+            );
+
+            const left = await tx
+                .select()
+                .from(entityInteractions)
+                .where(eq(entityInteractions.entityId, p));
+            expect(left.map((r) => r.visitorHash)).toEqual(['k1']);
         });
     });
 });
