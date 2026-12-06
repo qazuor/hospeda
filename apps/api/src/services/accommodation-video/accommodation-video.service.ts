@@ -48,6 +48,10 @@ export interface VideoAssetRow {
     readonly createdAt: Date;
     /** When the upload request ended; null while in flight or when a crash left it unknown. */
     readonly uploadEndedAt: Date | null;
+    /** Set when the video was hidden (owner delete, purge, failure). */
+    readonly deletedAt: Date | null;
+    /** Set when provider removal was queued. */
+    readonly providerDeletionPendingAt: Date | null;
 }
 
 /** Persistence port; implemented by `accommodationVideoAssetModel`. */
@@ -420,14 +424,23 @@ export async function runVideoCleanup(input: {
     });
     // Claim abandoned reservations with a compare-and-set. Only the rows this call actually
     // claimed may be destroyed: one that became READY meanwhile is a live upload, not an orphan.
-    const stale = batch.filter((row) => row.processingState === 'RESERVED');
+    // Only a reservation nobody has hidden or queued yet is a CANDIDATE for the claim. A
+    // RESERVED row already deleted or queued for removal is plain cleanup work.
+    const stale = batch.filter(
+        (row) =>
+            row.processingState === 'RESERVED' &&
+            row.deletedAt === null &&
+            row.providerDeletionPendingAt === null
+    );
     const claimed = new Set(
         await input.store.queueStaleReservations({
             ids: stale.map((row) => row.id),
             staleBefore: new Date(input.now.getTime() - input.staleAfterMs)
         })
     );
-    const work = batch.filter((row) => row.processingState !== 'RESERVED' || claimed.has(row.id));
+    // A candidate the compare-and-set did not claim moved on (it became READY): leave it alone.
+    const lostClaim = new Set(stale.filter((row) => !claimed.has(row.id)).map((row) => row.id));
+    const work = batch.filter((row) => !lostClaim.has(row.id));
     let removed = 0;
     let deferred = 0;
     let failed = 0;

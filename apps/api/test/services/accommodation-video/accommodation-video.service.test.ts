@@ -42,6 +42,8 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
                 rejectionReason: null,
                 createdAt: new Date(0),
                 uploadEndedAt: null,
+                deletedAt: null,
+                providerDeletionPendingAt: null,
                 deleted: false,
                 pending: false,
                 providerDeleted: false
@@ -84,7 +86,11 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
                         !r.providerDeleted &&
                         (r.pending || (r.processingState === 'RESERVED' && !r.deleted))
                 )
-                .map((r) => ({ ...r }));
+                .map((r) => ({
+                    ...r,
+                    deletedAt: r.deleted ? new Date(0) : null,
+                    providerDeletionPendingAt: r.pending ? new Date(0) : null
+                }));
         },
         async queueStaleReservations({ ids, staleBefore }) {
             // Compare-and-set, like the model: only a row still RESERVED and old enough.
@@ -460,6 +466,29 @@ describe('cleanup never acknowledges an ambiguous upload from a "not found" (HOS
         expect(destroy).not.toHaveBeenCalled();
         expect(provider.size).toBe(1);
         expect(ctx.rows.get(row.id)).toMatchObject({ processingState: 'READY', deleted: false });
+    });
+
+    it('still destroys a RESERVED row that was already deleted and queued for removal', async () => {
+        const ctx = createStore();
+        const provider = new InMemoryImageProvider();
+        const row = await reserve(ctx);
+        await provider.upload({
+            file: buildMp4(),
+            folder: FOLDER,
+            publicId: 'video/in-flight',
+            resourceType: 'video'
+        });
+        // The owner (or a purge) deleted it while the upload was still RESERVED.
+        await ctx.store.softDeleteAndQueueCleanup({ id: row.id, accommodationId: LISTING });
+        Object.assign(ctx.rows.get(row.id) ?? {}, { processingState: 'RESERVED' });
+        const destroy = vi.spyOn(provider, 'delete');
+
+        const summary = await pass(ctx, provider, new Date(2 * MIN));
+
+        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(summary).toMatchObject({ inspected: 1, removed: 1, failed: 0 });
+        expect(provider.size).toBe(0);
+        expect(ctx.rows.get(row.id)?.providerDeleted).toBe(true);
     });
 
     it('accepts "not found" at once for a READY row, and always when the provider deleted it', () => {
