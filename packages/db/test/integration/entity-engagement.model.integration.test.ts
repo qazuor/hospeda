@@ -201,13 +201,13 @@ describe('rollup finality (HOS-2187)', () => {
     it('does not switch to a month-to-date snapshot when the month closes, and the purge cannot make it permanent', async () => {
         await withTestTransaction(async (tx) => {
             const provider = crypto.randomUUID();
-            await tx.insert(entityInteractions).values([
-                row(provider, 'a', '2026-08-10T15:00:00.000Z'),
-                row(provider, 'b', '2026-08-20T15:00:00.000Z'),
-                // Arrives AFTER the snapshot below was written.
-                row(provider, 'c', '2026-08-30T15:00:00.000Z')
-            ]);
-            // The daily cron wrote a month-to-date snapshot on the 28th: 2 of the 3.
+            await tx
+                .insert(entityInteractions)
+                .values([
+                    row(provider, 'a', '2026-08-10T15:00:00.000Z'),
+                    row(provider, 'b', '2026-08-20T15:00:00.000Z')
+                ]);
+            // The daily cron wrote a month-to-date snapshot on the 28th: 2 events so far.
             await interactions.rollUpMonth(
                 {
                     month: new Date('2026-08-15T12:00:00.000Z'),
@@ -215,6 +215,10 @@ describe('rollup finality (HOS-2187)', () => {
                 },
                 tx
             );
+            // The third event arrives AFTER the snapshot was taken: only raw has it.
+            await tx
+                .insert(entityInteractions)
+                .values(row(provider, 'c', '2026-08-30T15:00:00.000Z'));
 
             // Just after midnight on September 1st (Argentina) the month is closed.
             const rollover = '2026-09-01T03:30:00.000Z';
@@ -251,11 +255,13 @@ describe('rollup finality (HOS-2187)', () => {
             );
             const now = new Date('2026-09-02T07:10:00.000Z');
 
+            // The method returns the 1st of the month (noon UTC), not a mid-month anchor.
+            const august = new Date('2026-08-01T12:00:00.000Z');
             const months = await interactions.listUnfinalizedClosedMonths({ now }, tx);
-            expect(months.map((m) => m.toISOString().slice(0, 7))).toContain('2026-08');
+            expect(months).toContainEqual(august);
             for (const month of months) await interactions.rollUpMonth({ month, now }, tx);
             expect(await interactions.listUnfinalizedClosedMonths({ now }, tx)).not.toContainEqual(
-                new Date('2026-08-15T12:00:00.000Z')
+                august
             );
             await interactions.purgeOlderThan({ days: 1, now }, tx);
 
@@ -379,6 +385,12 @@ describe('measured since is the first observed event (HOS-2187)', () => {
             await tx
                 .delete(entityFavoriteActivity)
                 .where(eq(entityFavoriteActivity.entityId, listing));
+            // The raw row is really gone, so the value below can only come from the rollup.
+            const raw = await tx
+                .select()
+                .from(entityFavoriteActivity)
+                .where(eq(entityFavoriteActivity.entityId, listing));
+            expect(raw).toHaveLength(0);
 
             const start = await favorites.getMeasurementStart({ entityType: 'EXPERIENCE' }, tx);
 
