@@ -108,6 +108,7 @@
         "manualHint": "Si la editás, queda como tuya y la IA no la vuelve a cambiar.",
         "pendingHint": "Hay traducciones en curso. Tocá «Actualizar» para ver si ya están listas.",
         "reviewCount": "{{count}} para revisar",
+        "aiUnavailable": "La traducción con IA no está disponible en este momento. Podés traducir manualmente.",
         "loading": "Cargando traducciones…"
     },
     "whatsNewModal": {

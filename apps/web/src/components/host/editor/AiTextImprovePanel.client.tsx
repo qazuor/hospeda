@@ -1,5 +1,6 @@
 import { SparkleIcon } from '@repo/icons';
 import { useCallback, useEffect, useRef } from 'react';
+import { useEditorAiAvailability } from '@/hooks/use-editor-ai-availability';
 import { AI_TEXT_IMPROVE_ERROR_CODES, useAiTextImprove } from '@/hooks/useAiTextImprove';
 /**
  * @file AiTextImprovePanel.client.tsx
@@ -147,6 +148,7 @@ export function AiTextImprovePanel({
 }: AiTextImprovePanelProps) {
     const { t } = createTranslations(locale);
     const { status, suggestion, error, improve, accept, discard } = useAiTextImprove();
+    const availability = useEditorAiAvailability('textImprove');
 
     // Ref for focus management: when the panel opens, focus the region.
     const panelRef = useRef<HTMLElement>(null);
@@ -197,9 +199,27 @@ export function AiTextImprovePanel({
     // Render
     // -----------------------------------------------------------------
 
+    if (
+        availability === 'unavailable' ||
+        error?.code === 'FEATURE_DISABLED' ||
+        error?.code === 'FEATURE_NOT_CONFIGURED' ||
+        error?.code === 'PROVIDER_UNCONFIGURED' ||
+        error?.code === 'NO_ENABLED_PROVIDER'
+    ) {
+        return (
+            <p
+                role="status"
+                className={className}
+            >
+                {t('host.properties.editor.aiTextImprove.unavailable')}
+            </p>
+        );
+    }
+    if (availability === 'loading') return null;
+
     return (
         <div className={[styles.wrapper, className].filter(Boolean).join(' ')}>
-            {/* Trigger button — always visible */}
+            {/* Trigger button */}
             <button
                 type="button"
                 className={styles.trigger}

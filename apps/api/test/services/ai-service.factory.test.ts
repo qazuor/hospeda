@@ -226,7 +226,11 @@ vi.mock('../../src/utils/logger', () => ({
 // Import SUT (after mocks are registered)
 // ---------------------------------------------------------------------------
 
-import { buildGetProvider, createConfiguredAiService } from '../../src/services/ai-service.factory';
+import {
+    buildGetProvider,
+    createConfiguredAiService,
+    readEditorAiAvailability
+} from '../../src/services/ai-service.factory';
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -275,6 +279,19 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('createConfiguredAiService', () => {
+    it('reports missing editor features and stops translation before creating the engine', async () => {
+        await expect(readEditorAiAvailability()).resolves.toEqual({
+            textImprove: false,
+            translate: false
+        });
+        await expect(
+            createConfiguredAiService({ requireEditorFeature: 'translate' })
+        ).rejects.toMatchObject({
+            name: 'AiFeatureNotConfiguredError',
+            feature: 'translate'
+        });
+        expect(mockCreateAiService).not.toHaveBeenCalled();
+    });
     it('should decrypt openai and anthropic credentials during construction', async () => {
         // Arrange — handled by default mock setup.
 
@@ -414,7 +431,7 @@ describe('buildGetProvider', () => {
 
         // Act + Assert
         expect(() => buildGetProvider(keyMap)('ollama' as unknown as 'openai')).toThrow(
-            "Custom provider 'ollama' has no baseURL configured"
+            MockAiProviderUnconfiguredError
         );
     });
 

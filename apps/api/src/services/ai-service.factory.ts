@@ -36,11 +36,14 @@
 
 import type { AiService } from '@repo/ai-core';
 import {
+    AiFeatureNotConfiguredError,
     AiProviderUnconfiguredError,
+    AiSettingsParseError,
     AnthropicAdapter,
     checkCostCeiling,
     createAiService,
     findUnconfiguredFeatures,
+    getProviderOrder,
     OpenAiAdapter,
     resolveConfig,
     StubProvider
@@ -116,9 +119,7 @@ export function buildGetProvider(
         const baseURL = metadata?.baseURL;
 
         if (typeof baseURL !== 'string' || baseURL.length === 0) {
-            throw new Error(
-                `Custom provider '${id}' has no baseURL configured. Set the baseURL in the credential metadata (e.g. "http://localhost:11434/v1" for Ollama).`
-            );
+            throw new AiProviderUnconfiguredError({ providerId: id });
         }
 
         // createOpenAI from @ai-sdk/openai supports ANY OpenAI-compatible API
@@ -154,7 +155,7 @@ export function buildGetProvider(
  * const result = await aiService.generateText({ feature: 'text_improve', prompt: '...' });
  * ```
  */
-export async function createConfiguredAiService(): Promise<AiService> {
+async function loadProviderResolver() {
     // -----------------------------------------------------------------------
     // 1. Decrypt real-provider keys into a map.
     //    Failure to decrypt a single provider is non-fatal — that provider
@@ -189,9 +190,56 @@ export async function createConfiguredAiService(): Promise<AiService> {
         }
     }
 
-    // -----------------------------------------------------------------------
-    // 2. Build the cost-ceiling alert hook (de-dup via notification_log).
-    // -----------------------------------------------------------------------
+    return buildGetProvider(keyMap, metadataMap);
+}
+
+type EditorAiFeature = 'text_improve' | 'translate';
+
+function canRunEditorFeature({
+    feature,
+    config,
+    getProvider
+}: {
+    readonly feature: EditorAiFeature;
+    readonly config: Awaited<ReturnType<typeof resolveConfig>>;
+    readonly getProvider: ReturnType<typeof buildGetProvider>;
+}): boolean {
+    const featureConfig = config.features[feature];
+    if (!featureConfig?.enabled) return false;
+    const provider = getProviderOrder({ featureConfig }).providers.find(
+        (id) => config.providers[id]?.enabled !== false
+    );
+    if (!provider) return false;
+    try {
+        getProvider(provider);
+        if (config.moderation) getProvider(config.moderation.providerId);
+        return true;
+    } catch (error) {
+        if (error instanceof AiProviderUnconfiguredError) return false;
+        throw error;
+    }
+}
+
+/** Checks editor AI configuration without sending requests to providers. */
+export async function readEditorAiAvailability() {
+    try {
+        const config = await resolveConfig();
+        const getProvider = await loadProviderResolver();
+        return {
+            textImprove: canRunEditorFeature({ feature: 'text_improve', config, getProvider }),
+            translate: canRunEditorFeature({ feature: 'translate', config, getProvider })
+        };
+    } catch (error) {
+        if (error instanceof AiSettingsParseError) return { textImprove: false, translate: false };
+        throw error;
+    }
+}
+
+/** Creates the AI service with the current configuration and credentials. */
+export async function createConfiguredAiService(input?: {
+    readonly requireEditorFeature: EditorAiFeature;
+}): Promise<AiService> {
+    const getProvider = await loadProviderResolver();
     const alertHook = createAiCostThresholdAlertHook();
 
     // -----------------------------------------------------------------------
@@ -200,7 +248,18 @@ export async function createConfiguredAiService(): Promise<AiService> {
     //    moderationProviderId stays undefined and the engine skips all
     //    moderation passes. No default 'openai' — requires explicit config.
     // -----------------------------------------------------------------------
-    const aiConfig = await resolveConfig();
+    const aiConfig = await resolveConfig().catch((error: unknown) => {
+        if (input && error instanceof AiSettingsParseError) {
+            throw new AiFeatureNotConfiguredError(input.requireEditorFeature);
+        }
+        throw error;
+    });
+    if (
+        input &&
+        !canRunEditorFeature({ feature: input.requireEditorFeature, config: aiConfig, getProvider })
+    ) {
+        throw new AiFeatureNotConfiguredError(input.requireEditorFeature);
+    }
     const moderationProviderId = aiConfig.moderation?.providerId;
 
     // -----------------------------------------------------------------------
@@ -232,7 +291,7 @@ export async function createConfiguredAiService(): Promise<AiService> {
     // 4. Assemble and return the configured service.
     // -----------------------------------------------------------------------
     return createAiService({
-        getProvider: buildGetProvider(keyMap, metadataMap),
+        getProvider,
 
         // T-035: fan-out to structured logging, Sentry breadcrumbs/captures,
         // and analytics events (Umami). The sink is fire-and-forget and never
