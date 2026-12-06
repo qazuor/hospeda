@@ -172,8 +172,8 @@ export class EntityInteractionService {
      * signed-in-only; (4) an `eventId` must belong to that listing; (5) the
      * owner's own taps do not count; (6) insert.
      *
-     * Venue WhatsApp follows the public payload's visibility rule. Other venue
-     * channels still use the legacy event/ownership checks from HOS-2256.
+     * Venue WhatsApp follows the public payload's visibility rule; every other
+     * channel, venue included, must be one the listing publishes.
      *
      * @param input - See {@link CaptureInteractionInput}.
      * @returns `{ recorded: true }`, or `{ recorded: false, reason }`. Never throws.
@@ -189,9 +189,19 @@ export class EntityInteractionService {
                 return { recorded: false, reason: 'LISTING_NOT_PUBLISHED' };
             }
 
+            // Venue WhatsApp has its own rule below (public payload visibility); every
+            // other channel of every vertical must be one the listing publishes.
             if (
-                entityType !== EntityTypeEnum.VENUE &&
-                !listingOffersChannel({ kind, contactInfo: listing.contactInfo })
+                !(
+                    entityType === EntityTypeEnum.VENUE &&
+                    kind === EntityInteractionKindEnum.WHATSAPP_CLICK
+                ) &&
+                !listingOffersChannel({
+                    kind,
+                    contactInfo: listing.contactInfo,
+                    socialNetworks: listing.socialNetworks,
+                    location: listing.location
+                })
             ) {
                 return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
             }
@@ -257,5 +267,7 @@ interface ListingRow {
     readonly publicationStatus?: string | null;
     readonly deletedAt?: Date | null;
     readonly contactInfo?: Record<string, unknown> | null;
+    readonly socialNetworks?: Record<string, unknown> | null;
+    readonly location?: unknown;
     readonly whatsappVisibility?: VenueWhatsappVisibilityEnum | null;
 }

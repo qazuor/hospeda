@@ -20,7 +20,12 @@ const publishedVenue = {
     id: VENUE_ID,
     ownerId: OWNER_ID,
     publicationStatus: 'PUBLISHED',
-    deletedAt: null
+    deletedAt: null,
+    // A venue that publishes every channel a venue can tap (HOS-2187: venue channels are
+    // checked against what the venue offers, like the other verticals).
+    contactInfo: { mobilePhone: '+5493442123456', website: 'https://example.com' },
+    socialNetworks: { instagram: 'https://instagram.com/venue' },
+    location: { street: 'Calle 1', number: '10' }
 };
 
 describe('EntityInteractionService.capture', () => {
@@ -292,10 +297,42 @@ describe('EntityInteractionService.capture', () => {
             expect(draft).toEqual({ recorded: false, reason: 'LISTING_NOT_PUBLISHED' });
         });
 
-        it('does not apply the channel check to venues (their history stays comparable)', async () => {
-            findVenue.mockResolvedValue({ ...publishedVenue, contactInfo: {} });
+        it.each([
+            [EntityInteractionKindEnum.PHONE_CLICK, { contactInfo: {} }],
+            [EntityInteractionKindEnum.WEBSITE_CLICK, { contactInfo: {}, socialNetworks: {} }],
+            [EntityInteractionKindEnum.INSTAGRAM_CLICK, { socialNetworks: {} }],
+            [EntityInteractionKindEnum.MAP_CLICK, { location: null }]
+        ])('drops a venue %s tap when the venue does not publish that channel', async (kind, patch) => {
+            findVenue.mockResolvedValue({ ...publishedVenue, ...patch });
 
-            const result = await service.capture(input);
+            const result = await service.capture({ ...input, kind });
+
+            expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it('counts a venue website tap when the website is only in its social networks', async () => {
+            findVenue.mockResolvedValue({
+                ...publishedVenue,
+                contactInfo: {},
+                socialNetworks: { website: 'https://venue.example' }
+            });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.WEBSITE_CLICK
+            });
+
+            expect(result).toEqual({ recorded: true });
+        });
+
+        it.each([
+            EntityInteractionKindEnum.PHONE_CLICK,
+            EntityInteractionKindEnum.WEBSITE_CLICK,
+            EntityInteractionKindEnum.INSTAGRAM_CLICK,
+            EntityInteractionKindEnum.MAP_CLICK
+        ])('still counts a venue %s tap on a venue that publishes it', async (kind) => {
+            const result = await service.capture({ ...input, kind });
 
             expect(result).toEqual({ recorded: true });
         });

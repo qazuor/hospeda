@@ -19,6 +19,14 @@ const WEBSITE_KEYS = ['website'] as const;
 /** `contact_info` keys that hold the WhatsApp number. */
 const WHATSAPP_KEYS = ['whatsapp'] as const;
 
+/** Whether a JSON object holds at least one non-empty value (a venue `location`). */
+const hasAnyValue = (value: unknown): boolean =>
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value as Record<string, unknown>).some((item) =>
+        typeof item === 'string' ? item.trim().length > 0 : item != null
+    );
+
 const hasText = (value: unknown): boolean => typeof value === 'string' && value.trim().length > 0;
 
 const anyKey = (info: Readonly<Record<string, unknown>>, keys: readonly string[]): boolean =>
@@ -27,24 +35,34 @@ const anyKey = (info: Readonly<Record<string, unknown>>, keys: readonly string[]
 /**
  * Whether the listing publishes the channel an interaction kind refers to.
  *
- * Only the three channels HOS-2187 opens to accommodations and experiences are
- * decided here; any other kind answers `true` (the per-vertical kind allow-list
- * of the schema is what bounds those).
+ * Phone, website and WhatsApp read `contact_info` (a venue website may also be its
+ * `social_networks.website`); Instagram reads `social_networks.instagram` and the
+ * map link needs a non-empty `location` (HOS-2187: venue channels are checked too).
+ * Ticket taps are validated by the event ownership check, so they answer `true`
+ * here; the per-vertical kind allow-list of the schema bounds the rest.
  *
  * @param input.kind - Interaction kind.
  * @param input.contactInfo - The listing's `contact_info`, or nullish.
+ * @param input.socialNetworks - The listing's `social_networks` (venues), or nullish.
+ * @param input.location - The listing's `location` (venues), or nullish.
  * @returns `true` when the channel is offered.
  */
 export function listingOffersChannel(input: {
     readonly kind: EntityInteractionKind;
     readonly contactInfo: Readonly<Record<string, unknown>> | null | undefined;
+    readonly socialNetworks?: Readonly<Record<string, unknown>> | null | undefined;
+    readonly location?: unknown;
 }): boolean {
     const info = input.contactInfo ?? {};
     switch (input.kind) {
         case EntityInteractionKindEnum.PHONE_CLICK:
             return anyKey(info, PHONE_KEYS);
         case EntityInteractionKindEnum.WEBSITE_CLICK:
-            return anyKey(info, WEBSITE_KEYS);
+            return anyKey(info, WEBSITE_KEYS) || anyKey(input.socialNetworks ?? {}, WEBSITE_KEYS);
+        case EntityInteractionKindEnum.INSTAGRAM_CLICK:
+            return anyKey(input.socialNetworks ?? {}, ['instagram']);
+        case EntityInteractionKindEnum.MAP_CLICK:
+            return hasAnyValue(input.location);
         case EntityInteractionKindEnum.WHATSAPP_CLICK:
             return anyKey(info, WHATSAPP_KEYS);
         default:

@@ -78,6 +78,17 @@ cookie, no consent banner, daily salt, same bot filter, no raw IP. Two differenc
 
 Limit: copying a number without tapping it, or opening a link from the context menu, is not counted.
 
+### Why the User-Agent stays in the fingerprint (HOS-2187)
+
+The interaction hash is the views hash (`computeVisitorHash`): daily HMAC salt, truncated IP
+(/24 or /64) and User-Agent, SHA-256 of the three, never stored raw and never reusable across days.
+The User-Agent stays on purpose. Dropping it would make every visitor behind one /24 (a mobile
+carrier, a hotel or a campus NAT) the same visitor, so their taps would collapse into one per
+30-minute bucket and the owner's numbers would undercount badly. The privacy cost is nil beyond
+what views already accept: the User-Agent is only an input of a salted one-way hash that rotates
+daily, it is not stored, and the hash is purged with the rows. Keeping interactions on the same
+convention as views also keeps the two comparable and avoids a second fingerprint to audit.
+
 ### Accommodations, experiences, favorites and providers (HOS-2187, HOS-920)
 
 The same beacon now also records phone, website and WhatsApp taps on accommodation and experience
