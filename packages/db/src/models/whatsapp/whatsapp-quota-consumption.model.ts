@@ -245,6 +245,7 @@ export class WhatsappQuotaConsumptionModel extends BaseModelImpl<SelectWhatsappQ
             await tx.execute(
                 sql`SELECT pg_advisory_xact_lock(hashtextextended(${whatsappQuotaLockKey({ userId: input.userId })}, 0))`
             );
+            // DRIZZLE-LIMITATION: the transaction handle is structurally a DrizzleClient but its generic differs.
             return input.work(tx as unknown as DrizzleClient);
         });
     }
