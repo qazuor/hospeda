@@ -39,6 +39,7 @@ import { AddIcon, LoaderIcon } from '@repo/icons';
 import { ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
+import { ListingGalleryAlerts } from '@/features/listing/components/ListingGalleryAlerts';
 import { ListingGalleryGridItem } from '@/features/listing/components/ListingGalleryGridItem';
 import { ListingGalleryPortadaSection } from '@/features/listing/components/ListingGalleryPortadaSection';
 import {
@@ -162,7 +163,6 @@ export function ListingGalleryManager({
     } = useListingMediaList(vertical, entityId);
     // Gate on BOTH queries — see `isEntityLoading` JSDoc above for why.
     const isLoading = isMediaLoading || isEntityLoading;
-
     const addMutation = useListingMediaAdd(vertical, entityId);
     // HOS-803: the portada uploader has its own one-shot mutation — see below.
     const addFeaturedMutation = useListingMediaAddFeatured(vertical, entityId);
@@ -192,12 +192,14 @@ export function ListingGalleryManager({
     const [removeError, setRemoveError] = React.useState<string | null>(null);
     const [setFeaturedError, setSetFeaturedError] = React.useState<string | null>(null);
     const [uploadError, setUploadError] = React.useState<string | null>(null);
+    const [pendingNotice, setPendingNotice] = React.useState(false);
 
     const clearErrors = React.useCallback(() => {
         setAddError(null);
         setRemoveError(null);
         setSetFeaturedError(null);
         setUploadError(null);
+        setPendingNotice(false);
     }, []);
 
     // ── Portada upload handler ────────────────────────────────────────────────
@@ -240,9 +242,10 @@ export function ListingGalleryManager({
                     ...moderationFields,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
+                setPendingNotice(isForeignListing);
             } catch (error) {
                 setAddError(describeAddError(error));
-                await discardUploadedAsset(publicId);
+                await discardUploadedAsset({ publicId, error });
             }
         },
         [
@@ -252,6 +255,7 @@ export function ListingGalleryManager({
             addFeaturedMutation,
             derivedAlt,
             moderationFields,
+            isForeignListing,
             describeAddError,
             discardUploadedAsset,
             clearErrors,
@@ -302,9 +306,10 @@ export function ListingGalleryManager({
                     ...moderationFields,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
+                setPendingNotice(isForeignListing);
             } catch (error) {
                 setAddError(describeAddError(error));
-                await discardUploadedAsset(publicId);
+                await discardUploadedAsset({ publicId, error });
             }
         },
         [
@@ -314,6 +319,7 @@ export function ListingGalleryManager({
             addMutation,
             derivedAlt,
             moderationFields,
+            isForeignListing,
             describeAddError,
             discardUploadedAsset,
             clearErrors,
@@ -393,17 +399,11 @@ export function ListingGalleryManager({
                 </div>
             )}
 
-            {/* Global operation errors */}
-            {(uploadError || addError || removeError || setFeaturedError) && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-destructive/50 bg-destructive/10 p-4"
-                >
-                    <p className="text-destructive text-sm">
-                        {uploadError ?? addError ?? removeError ?? setFeaturedError}
-                    </p>
-                </div>
-            )}
+            <ListingGalleryAlerts
+                t={t}
+                errorMessage={uploadError ?? addError ?? removeError ?? setFeaturedError}
+                showPendingNotice={pendingNotice}
+            />
 
             {!isLoading && !isError && (
                 <>

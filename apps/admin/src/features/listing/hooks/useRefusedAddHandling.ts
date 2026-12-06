@@ -25,11 +25,16 @@ export interface UseRefusedAddHandlingReturn {
      */
     readonly describeAddError: (error: unknown) => string;
     /**
-     * Deletes the Cloudinary asset of a photo whose registration was refused.
-     * Best effort: a failed cleanup never throws, so it cannot replace the
-     * refusal message the user is about to read.
+     * Deletes the Cloudinary asset of a photo whose registration was refused,
+     * and only when the API answered a 4xx: the request was rejected, so no row
+     * exists. A network error, a timeout or a 5xx leaves the asset alone, since
+     * the row may have been created. Best effort: a failed cleanup never throws,
+     * so it cannot replace the refusal message the user is about to read.
      */
-    readonly discardUploadedAsset: (publicId: string) => Promise<void>;
+    readonly discardUploadedAsset: (input: {
+        readonly publicId: string;
+        readonly error: unknown;
+    }) => Promise<void>;
 }
 
 /**
@@ -51,7 +56,8 @@ export function useRefusedAddHandling(): UseRefusedAddHandlingReturn {
     );
 
     const discardUploadedAsset = React.useCallback(
-        async (publicId: string): Promise<void> => {
+        async ({ publicId, error }: { publicId: string; error: unknown }): Promise<void> => {
+            if (!isApiError(error) || error.status < 400 || error.status > 499) return;
             try {
                 await deleteImage.mutateAsync({ publicId });
             } catch {

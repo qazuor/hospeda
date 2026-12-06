@@ -836,3 +836,101 @@ describe('ListingGalleryManager — foreign listing (HOS-2785)', () => {
         expect(await screen.findByText('common.apiError.FORBIDDEN')).toBeDefined();
     });
 });
+
+describe('ListingGalleryManager — pending approval notice and cleanup scope (HOS-2785)', () => {
+    const NOTICE = 'admin-pages.gallery.notices.pendingApproval';
+    const file = new File(['data'], 'photo.jpg', { type: 'image/jpeg' });
+
+    function renderForeign() {
+        mockAuthUser.current = { id: 'admin-1' };
+        return render(
+            <ListingGalleryManager
+                vertical="venue"
+                entityId="ent-1"
+                entityOwnerId="owner-1"
+            />
+        );
+    }
+
+    beforeEach(() => {
+        mockUploadEntityImageMutateAsync.mockResolvedValue({
+            url: 'https://cdn.example.com/new.jpg',
+            publicId: 'hospeda/dev/new'
+        });
+        mockAddMutateAsync.mockResolvedValue({ id: 'new-row' });
+        mockAddFeaturedMutateAsync.mockResolvedValue({ id: 'new-row' });
+        mockDeleteImageMutateAsync.mockResolvedValue({});
+    });
+
+    it('says the gallery photo is pending approval on a foreign listing', async () => {
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        expect(await screen.findByText(NOTICE)).toBeDefined();
+    });
+
+    it('says the portada photo is pending approval on a foreign listing', async () => {
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[0] as HTMLInputElement, { target: { files: [file] } });
+
+        expect(await screen.findByText(NOTICE)).toBeDefined();
+    });
+
+    it('does not show the notice on an own listing', async () => {
+        mockAuthUser.current = { id: 'owner-1' };
+        render(
+            <ListingGalleryManager
+                vertical="venue"
+                entityId="ent-1"
+                entityOwnerId="owner-1"
+            />
+        );
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        await waitFor(() => expect(mockAddMutateAsync).toHaveBeenCalledTimes(1));
+        expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+
+    it('does not show the notice when the add is refused', async () => {
+        mockAddMutateAsync.mockRejectedValue(
+            new ApiError('Forbidden', { status: 403, code: 'FORBIDDEN' })
+        );
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        expect(await screen.findByText('common.apiError.FORBIDDEN')).toBeDefined();
+        expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+
+    it.each([
+        ['a network error', new Error('Failed to fetch')],
+        ['a 504 timeout', new ApiError('Gateway Timeout', { status: 504 })],
+        ['a 500', new ApiError('boom', { status: 500 })]
+    ])('keeps the Cloudinary asset on %s, because the row may exist', async (_name, failure) => {
+        mockAddMutateAsync.mockRejectedValue(failure);
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        await waitFor(() => expect(mockAddMutateAsync).toHaveBeenCalledTimes(1));
+        await screen.findByRole('alert');
+        expect(mockDeleteImageMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it.each([400, 404, 409])('deletes the Cloudinary asset on a %i refusal', async (status) => {
+        mockAddMutateAsync.mockRejectedValue(new ApiError('refused', { status }));
+        renderForeign();
+        const inputs = document.querySelectorAll('input[type="file"]');
+        fireEvent.change(inputs[1] as HTMLInputElement, { target: { files: [file] } });
+
+        await waitFor(() => {
+            expect(mockDeleteImageMutateAsync).toHaveBeenCalledWith({
+                publicId: 'hospeda/dev/new'
+            });
+        });
+    });
+});
