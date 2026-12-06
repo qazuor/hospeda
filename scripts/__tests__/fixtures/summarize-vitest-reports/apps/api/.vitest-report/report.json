@@ -53,13 +53,28 @@
             "endTime": 1900,
             "assertionResults": [
                 {
-                    "status": "passed"
+                    "status": "failed",
+                    "failureMessages": [
+                        "AssertionError: token=SECRET_TOKEN_456\n    at /home/runner/work/h/h/apps/api/test/x.ts:1:1"
+                    ]
                 },
                 {
-                    "status": "passed"
+                    "status": "failed",
+                    "failureMessages": [
+                        "AssertionError: token=SECRET_TOKEN_456\n    at /home/runner/work/h/h/apps/api/test/x.ts:1:1"
+                    ]
                 },
                 {
-                    "status": "passed"
+                    "status": "failed",
+                    "failureMessages": [
+                        "AssertionError: token=SECRET_TOKEN_456\n    at /home/runner/work/h/h/apps/api/test/x.ts:1:1"
+                    ]
+                }
+            ],
+            "message": "Error: connect failed postgresql://user:SECRET_DB_PASSWORD_123@db/x",
+            "console": [
+                {
+                    "content": "HOSPEDA_BETTER_AUTH_SECRET=SECRET_AUTH_789"
                 }
             ]
         },

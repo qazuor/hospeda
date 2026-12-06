@@ -96,6 +96,37 @@ describe('summarize', () => {
     });
 });
 
+describe('scrubbing (public repo: only derived data leaves the runner)', () => {
+    it('never carries failure messages, stack traces or console output', () => {
+        const result = summarize({ rootDir: FIXTURE, top: 20, title: 'Unit shard 1' });
+        const output = `${result.markdown}\n${result.csv}\n${JSON.stringify(result.rows)}`;
+        // The fixture's failed file holds these in message / failureMessages / console.
+        for (const leaked of [
+            'SECRET_DB_PASSWORD_123',
+            'SECRET_TOKEN_456',
+            'SECRET_AUTH_789',
+            'AssertionError',
+            'postgresql://'
+        ]) {
+            expect(output).not.toContain(leaked);
+        }
+        expect(result.csv).toContain('apps/api,test/routes/broken.test.ts,900,3,failed');
+    });
+
+    it('writes a durations.csv with only the five derived columns', () => {
+        const tmp = mkdtempSync(join(tmpdir(), 'vitest-scrub-'));
+        dirs.push(tmp);
+        cpSync(FIXTURE, tmp, { recursive: true });
+        run({ args: [tmp] });
+        const csv = readFileSync(join(tmp, '.vitest-report/durations.csv'), 'utf8');
+        expect(csv).not.toContain('SECRET_');
+        for (const line of csv.trim().split('\n')) {
+            // quoted cells aside, the fixture rows have exactly 5 columns
+            if (!line.includes('"')) expect(line.split(',')).toHaveLength(5);
+        }
+    });
+});
+
 describe('slowestFiles / toCsv', () => {
     it('breaks duration ties by file name so the table is stable', () => {
         const row = { package: 'p', durationMs: 5, tests: 1, status: 'passed' };

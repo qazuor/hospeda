@@ -810,9 +810,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vitest-report-guards
-          path: |
-            .vitest-report/**
-          # `.vitest-report` is a dot-directory: skipped unless hidden files are on.
+          path: .vitest-report/durations.csv
+          # Only the derived durations.csv leaves the runner (public repo): the raw
+          # JSON reports can echo env values through failure messages and console
+          # output. `.vitest-report` is a dot-directory, so hidden files must be on.
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
@@ -996,7 +997,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       # HOS-2801 (T-0.1): per-file duration data. A package whose test task was a
-      # turbo cache hit writes no report, hence `if-no-files-found: ignore`.
+      # turbo cache hit writes no report; a fully cached shard has no rows.
       - name: Summarize vitest durations (unit shard ${{ matrix.shard }}/5)
         if: always()
         run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (unit shard ${{ matrix.shard }}/5)"
@@ -1005,11 +1006,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vitest-report-${{ github.job }}-${{ matrix.shard }}
-          path: |
-            apps/*/.vitest-report/**
-            packages/*/.vitest-report/**
-            .vitest-report/**
-          # `.vitest-report` is a dot-directory: skipped unless hidden files are on.
+          path: .vitest-report/durations.csv
+          # Only the derived durations.csv leaves the runner (public repo): the raw
+          # JSON reports can echo env values through failure messages and console
+          # output. `.vitest-report` is a dot-directory, so hidden files must be on.
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
@@ -1204,11 +1204,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vitest-report-${{ github.job }}-${{ strategy.job-index }}
-          path: |
-            apps/*/.vitest-report/**
-            packages/*/.vitest-report/**
-            .vitest-report/**
-          # `.vitest-report` is a dot-directory: skipped unless hidden files are on.
+          path: .vitest-report/durations.csv
+          # Only the derived durations.csv leaves the runner (public repo): the raw
+          # JSON reports can echo env values through failure messages and console
+          # output. `.vitest-report` is a dot-directory, so hidden files must be on.
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
