@@ -17,7 +17,14 @@ const OTHER_LISTING = '6f1c8b2e-5a43-4f3a-9d3e-0c9b6d0a2222';
 const FOLDER = 'hospeda/test/accommodations/x';
 
 /** In-memory store honouring the single live slot, like the partial unique index. */
-function createStore(options: { failMarkReady?: boolean } = {}) {
+function createStore(
+    options: {
+        failMarkReady?: boolean;
+        /** markReady COMMITS, then its response is lost (throws). */
+        lostMarkReadyResponse?: boolean;
+        failQueueWrite?: boolean;
+    } = {}
+) {
     const rows = new Map<
         string,
         VideoAssetRow & {
@@ -62,17 +69,21 @@ function createStore(options: { failMarkReady?: boolean } = {}) {
             const row = rows.get(input.id);
             if (!row) return null;
             Object.assign(row, { processingState: 'READY', uploadEndedAt: new Date(0), ...input });
+            if (options.lostMarkReadyResponse) throw new Error('response lost');
             return row;
         },
         async markFailedAndQueueCleanup({ id }) {
+            if (options.failQueueWrite) throw new Error('queue write failed');
+            // Compare-and-set on RESERVED, like the model.
             const row = rows.get(id);
-            if (row)
-                Object.assign(row, {
-                    processingState: 'FAILED',
-                    uploadEndedAt: new Date(0),
-                    deleted: true,
-                    pending: true
-                });
+            if (!row || row.processingState !== 'RESERVED' || row.deleted) return null;
+            Object.assign(row, {
+                processingState: 'FAILED',
+                uploadEndedAt: new Date(0),
+                deleted: true,
+                pending: true
+            });
+            return row;
         },
         async softDeleteAndQueueCleanup({ id, accommodationId }) {
             const row = rows.get(id);
@@ -283,6 +294,53 @@ describe('uploadAccommodationVideo', () => {
         const ctx = createStore({ failMarkReady: true });
         const outcome = await run({}, ctx, provider).result;
         expect(outcome).toMatchObject({ ok: false, reason: 'PROVIDER_UPLOAD_FAILED' });
+        expect(provider.size).toBe(0);
+    });
+});
+
+describe('a failed persistence step never destroys a live or unclaimed upload (HOS-2033)', () => {
+    it('leaves a READY row and its provider asset alone when markReady committed but its response was lost', async () => {
+        const ctx = createStore({ lostMarkReadyResponse: true });
+        const provider = new InMemoryImageProvider();
+        const destroy = vi.spyOn(provider, 'delete');
+
+        const outcome = await run({}, ctx, provider).result;
+
+        expect(outcome).toMatchObject({ ok: false, status: 502 });
+        const row = [...ctx.rows.values()][0];
+        expect(row).toMatchObject({ processingState: 'READY', deleted: false, pending: false });
+        expect(destroy).not.toHaveBeenCalled();
+        expect(provider.size).toBe(1);
+    });
+
+    it('does not destroy the provider asset when the durable queue write throws, and keeps the row RESERVED', async () => {
+        const ctx = createStore({ failMarkReady: true, failQueueWrite: true });
+        const provider = new InMemoryImageProvider();
+        const destroy = vi.spyOn(provider, 'delete');
+
+        const outcome = await run({}, ctx, provider).result;
+
+        expect(outcome).toMatchObject({ ok: false, status: 502 });
+        expect(destroy).not.toHaveBeenCalled();
+        expect(provider.size).toBe(1);
+        expect([...ctx.rows.values()][0]).toMatchObject({
+            processingState: 'RESERVED',
+            deleted: false
+        });
+    });
+
+    it('still destroys after a verification failure once the queue write claimed the row', async () => {
+        const provider = new InMemoryImageProvider();
+        const real = provider.upload.bind(provider);
+        vi.spyOn(provider, 'upload').mockImplementation(async (o) => ({
+            ...(await real(o)),
+            durationSeconds: 999
+        }));
+        const ctx = createStore();
+
+        const outcome = await run({}, ctx, provider).result;
+
+        expect(outcome).toMatchObject({ reason: 'PROVIDER_VERIFICATION_FAILED' });
         expect(provider.size).toBe(0);
     });
 });

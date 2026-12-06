@@ -67,7 +67,8 @@ export interface VideoAssetStore {
         width: number;
         height: number;
     }): Promise<VideoAssetRow | null>;
-    markFailedAndQueueCleanup(input: { id: string }): Promise<void>;
+    /** Compare-and-set on RESERVED; returns the claimed row, or null when it already moved on. */
+    markFailedAndQueueCleanup(input: { id: string }): Promise<VideoAssetRow | null>;
     softDeleteAndQueueCleanup(input: {
         id: string;
         accommodationId: string;
@@ -322,21 +323,37 @@ export async function uploadAccommodationVideo(input: {
     return { ok: true, data: ready };
 }
 
-async function releaseAndQueue(input: { store: VideoAssetStore; id: string }): Promise<void> {
+/**
+ * Durably releases the slot and queues the removal. Returns the claimed row, or `null` when
+ * the row already moved on (READY, deleted) or the write failed. Never throws.
+ */
+async function releaseAndQueue(input: {
+    store: VideoAssetStore;
+    id: string;
+}): Promise<VideoAssetRow | null> {
     try {
-        await input.store.markFailedAndQueueCleanup({ id: input.id });
+        return await input.store.markFailedAndQueueCleanup({ id: input.id });
     } catch {
-        // The stale reservation sweep of the cleanup job covers this row.
+        // Not claimed: the row stays RESERVED and the stale sweep of the cleanup job owns it.
+        return null;
     }
 }
 
-/** Deletes the provider asset right away; on any failure the cleanup queue keeps it. */
+/**
+ * Removes the provider asset of an upload that failed AFTER the provider accepted it.
+ *
+ * The destroy runs ONLY after the durable queue write succeeded and returned the row. If the
+ * write threw, the row stays RESERVED for the cleanup job and nothing is deleted. If the row
+ * is already READY (a `markReady` that committed with a lost response) or deleted, it is a live
+ * or already handled video and is left alone.
+ */
 async function removeFromProvider(input: {
     provider: VideoProvider;
     store: VideoAssetStore;
     row: VideoAssetRow;
 }): Promise<void> {
-    await releaseAndQueue({ store: input.store, id: input.row.id });
+    const claimed = await releaseAndQueue({ store: input.store, id: input.row.id });
+    if (claimed === null) return;
     try {
         await input.provider.delete({
             publicId: input.row.providerPublicId,
