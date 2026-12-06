@@ -44,6 +44,7 @@ import {
     clearEntityFetchers,
     registerEntityFetcher
 } from '../../../../src/middlewares/ownership.js';
+import { protectedPatchAccommodationRoute } from '../../../../src/routes/accommodation/protected/patch.js';
 import { protectedUpdateAccommodationRoute } from '../../../../src/routes/accommodation/protected/update.js';
 import type { AppBindings } from '../../../../src/types.js';
 
@@ -101,14 +102,18 @@ function buildApp(): Hono<AppBindings> {
     });
 
     app.route('/', protectedUpdateAccommodationRoute);
+    app.route('/', protectedPatchAccommodationRoute);
 
     return app;
 }
 
-/** Sends a PUT and returns the domain input the service received. */
-async function put(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+/** Sends an update and returns the domain input the service received. */
+async function put(
+    body: Record<string, unknown>,
+    method = 'PUT'
+): Promise<Record<string, unknown>> {
     const response = await buildApp().request(`/${ACCOMMODATION_ID}`, {
-        method: 'PUT',
+        method,
         headers: HEADERS,
         body: JSON.stringify(body)
     });
@@ -163,6 +168,11 @@ describe('PUT /protected/accommodations/:id — flat to domain conversion (HOS-5
         expect(price?.price).toBe(15000);
         expect(price?.currency).toBe('ARS');
         expect(Object.keys(input)).not.toContain('basePrice');
+    });
+
+    it.each(['', null])('clears the website with %j', async (website) => {
+        const input = await put({ website }, 'PATCH');
+        expect(input.contactInfo).toEqual({ website: null });
     });
 
     it('nests the contact fields under contactInfo', async () => {
