@@ -1,0 +1,500 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2783",
+    "title": "Per-key counting window: the trial_period window and the WhatsApp trial limit",
+    "created": "2026-12-06T12:00:00.000Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "Add COUNTING_WINDOWS and countingWindow to CatalogKeyDefinitionSchema",
+            "description": "§6.2: key-attributes.ts closed list COUNTING_WINDOWS, CountingWindow, CountingWindowSchema; countingWindow nullable with superRefine (limit requires, entitlement null), still strict. Tests: key-catalog.test.ts (entitlement with window rejected, limit without window rejected).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-002"],
+            "subtasks": [],
+            "tags": ["schemas", "catalog"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "Split key rows into KeyRow/LimitKeyRow, add window to the 27 limit rows, new trial key, enum and getLimitKeyCountingWindow",
+            "description": "§6.2: toEntitlementDefinitions/toLimitDefinitions; 27 rows declare 'calendar_month'; max_whatsapp_interactions_per_trial (trial_period); LimitKeyEnum member; helper getLimitKeyCountingWindow throwing UnknownLimitKeyError. Tests: key-catalog.test.ts AC-1, key-enums.test.ts strict shape.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-003", "T-009", "T-010", "T-013", "T-019", "T-021"],
+            "subtasks": [],
+            "tags": ["schemas", "catalog"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "Add catalog_key.counting_window column and CHECK; generator emits the column",
+            "description": "§6.3.1/§6.3.3: catalog-key.dbschema.ts varchar(16) nullable + ck_catalog_key_counting_window; generate-catalog-sql.ts seventh column.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-002"],
+            "blocks": ["T-004", "T-006"],
+            "subtasks": [],
+            "tags": ["db", "scripts"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "Teach G18 the single-equality UPDATE fold, with negative tests",
+            "description": "§6.3.4/§6.3.5: check-catalog-sql.ts folds UPDATE SET literal WHERE col = literal; other UPDATE shapes still fail; rows inserted before lack the column -> NULL. Tests: check-catalog-sql.test.ts positive, missing backfill, compound WHERE (AC-4), no WHERE, entitlement non-null. Mutation check on parser.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-003"],
+            "blocks": ["T-006"],
+            "subtasks": [],
+            "tags": ["scripts", "guards"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "Add whatsapp_quota_consumption table schema",
+            "description": "§6.6: packages/db/src/schemas/whatsapp/whatsapp-quota-consumption.dbschema.ts with FKs, unique ai_usage_id and inbound_message_id, CHECKs term_kind and vertical pairing, index (user_id, term_kind, vertical, created_at).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-006"],
+            "subtasks": [],
+            "tags": ["db", "schema"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "Generate and hand-edit the structural migration",
+            "description": "§6.3.2: db:generate; order ADD COLUMN -> UPDATE backfill -> INSERT new key -> ADD CONSTRAINT; quota table in same file. Verify G18 green (AC-3) and AC-5 integration assertion added to an existing from-empty integration test.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-003", "T-004", "T-005"],
+            "blocks": ["T-007", "T-012"],
+            "subtasks": [],
+            "tags": ["db", "migration"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "Add WhatsappQuotaConsumptionModel with countTrialAttributed, countMonthlyAttributed and attribute insert",
+            "description": "§6.6: model in packages/db/src/models/whatsapp/, extends BaseModel; attributeInTx with advisory lock and ON CONFLICT DO NOTHING. Integration test packages/db/test/integration/whatsapp-quota-consumption.test.ts (AC-9, AC-18, AC-19, AC-21).",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-006"],
+            "blocks": ["T-014"],
+            "subtasks": [],
+            "tags": ["db", "model"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "Add getCallCountInRange and make getMonthlyCallCount a wrapper",
+            "description": "§6.4: packages/ai-core/src/usage/reporting/call-count-in-range.ts, InvalidCountRangeError, export in usage/index.ts. Test call-count-in-range.test.ts (from inclusive, to exclusive, from>=to throws). AC-25.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["ai-core", "usage"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-009",
+            "title": "Assert calendar_month in AI quota callers",
+            "description": "§6.4: evaluateAiQuota throws UnsupportedCountingWindowError for non-calendar_month; same assertion in ai-quota-balance and ai-quota-threshold-notice. Test ai-quota-gate.test.ts AC-8 and AI_LIMIT_KEY_BY_FEATURE all calendar_month.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-002"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api", "ai-quota"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-010",
+            "title": "Turn the trial-plan override list into an array per vertical",
+            "description": "§6.9: TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL, includes(), copy of trialLimitOutsideOverrides. Test plan-publication.validation.test.ts AC-7.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-002"],
+            "blocks": ["T-011"],
+            "subtasks": [],
+            "tags": ["service-core", "plan-publication"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-011",
+            "title": "Reject trial_period keys outside the trial plan",
+            "description": "§6.9: validatePublication rule trialWindowOutsideTrialPlan. Test AC-6 (Premium with trial key rejected).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-010"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["service-core", "plan-publication"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-012",
+            "title": "Add the trial override constant and data-migration (dual-write)",
+            "description": "§7: PRODUCTION_PLAN_WHATSAPP_TRIAL_LIMITS in next-version-entitlements.ts; data-migration via db:seed:make hos-2783-whatsapp-trial-limit using additive grant carril; test per 0202 pattern (AC-10).",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-006"],
+            "blocks": ["T-022"],
+            "subtasks": [],
+            "tags": ["seed", "data-migration"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-013",
+            "title": "Write whatsapp-quota-terms.ts pure logic test-first",
+            "description": "§6.5: build terms, order (trials by endsAt then WHATSAPP_VERTICALS, then monthly), remaining, total, pick term, period kind/from/to, fallback attribution. Test whatsapp-quota-terms.test.ts with §12.2 trap cases + mutation check.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-002"],
+            "blocks": ["T-014"],
+            "subtasks": [],
+            "tags": ["api", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-014",
+            "title": "Wire resolveWhatsAppQuota to trial window and consumption ports",
+            "description": "§6.5/§6.7: resolver builds terms from effective set + findTrial + model counts; warn when trial key present without live trial (AC-13); returns terms and period. Test whatsapp-quota-resolver.trial.test.ts.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-007", "T-013"],
+            "blocks": ["T-015", "T-016", "T-018"],
+            "subtasks": [],
+            "tags": ["api", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-015",
+            "title": "Attribute each interaction after the reply",
+            "description": "§6.6: recordUsage returns {id}; attributeInteraction with lock never throws; handler passes gate terms. Test conversation-handler.test.ts AC-19/AC-20.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-014"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["api", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-016",
+            "title": "Use the quota period for notices and add trial copy",
+            "description": "§6.7: gate wasSent over [period.from, period.to); 80% formula over totals; copy.ts trial/mixed texts; cutoff with plans URL of earliest-ending trial. Tests whatsapp-assistant-gate.test.ts AC-11, AC-12, AC-22, AC-23, AC-24.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-014"],
+            "blocks": ["T-022"],
+            "subtasks": [],
+            "tags": ["api", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-017",
+            "title": "Add resolveLimitSources in @repo/verticals",
+            "description": "§6.8: limit-sources.ts sibling of resolveEffectiveLimitBreakdown returning {type, reference, value} per folded source > 0. Test limit-sources.test.ts.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-018"],
+            "subtasks": [],
+            "tags": ["verticals", "effective-set"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-018",
+            "title": "Extend the usage contract and link-status with remaining, period and terms",
+            "description": "§6.8: WhatsAppUsageSchema fields; getWhatsAppUsageStatus maps terms with sources and plan/add-on names (new catalog model method). Tests whatsapp-usage-status.test.ts, link-status.test.ts (AC-26).",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-014", "T-017"],
+            "blocks": ["T-020"],
+            "subtasks": [],
+            "tags": ["api", "schemas"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-019",
+            "title": "Add i18n keys for the usage panel and the trial key label",
+            "description": "§6.8: account.aiAssistants.whatsapp.usage.* new keys + verticals labels in es/en/pt; billing.json label for max_whatsapp_interactions_per_trial in the three blocks. AC-30.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-002"],
+            "blocks": ["T-020"],
+            "subtasks": [],
+            "tags": ["i18n"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-020",
+            "title": "Render the per-term breakdown in WhatsAppUsage.tsx",
+            "description": "§6.8: titles by period.kind, count until date, breakdown via Intl.ListFormat, trial notices with plans link. Test AC-26..AC-29.",
+            "status": "pending",
+            "complexity": 3,
+            "blockedBy": ["T-018", "T-019"],
+            "blocks": ["T-022"],
+            "subtasks": [],
+            "tags": ["web"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-021",
+            "title": "Review places that list limit keys for the new key",
+            "description": "§12.1 step 9: git grep max_whatsapp_interactions_per_month apps packages; decide per site (billing-limit-error.ts, addon-category.ts, Records).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-002"],
+            "blocks": ["T-022"],
+            "subtasks": [],
+            "tags": ["web", "api"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-022",
+            "title": "Run repo guards and record the smoke entry",
+            "description": "§12.1 step 10: G3, G18, commercial values, additive grant, seed dual-write, frozen counts. Staging smoke (§11) is manual and owner-run.",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-012", "T-016", "T-020", "T-021"],
+            "blocks": [],
+            "subtasks": [],
+            "tags": ["guards", "smoke"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-06T12:00:00.000Z",
+                "started": null,
+                "completed": null
+            }
+        }
+    ],
+    "summary": {
+        "total": 22,
+        "pending": 22,
+        "inProgress": 0,
+        "completed": 0,
+        "blocked": 0,
+        "averageComplexity": 2.5
+    }
+}
