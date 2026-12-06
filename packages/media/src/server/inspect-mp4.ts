@@ -179,7 +179,14 @@ export function inspectMp4(input: { readonly buffer: Buffer }): Mp4InspectionRes
         if (buffer.toString('latin1', hdlr.start + 8, hdlr.start + 12) !== 'vide') continue;
 
         videoTracks += 1;
-        const entry = readVideoSampleTable({ buffer, mdiaChildren, budget });
+        const entry = readVideoSampleTable({
+            buffer,
+            mdiaChildren,
+            budget,
+            mdatBytes: top
+                .filter((box) => box.type === 'mdat')
+                .reduce((total, box) => total + (box.end - box.start), 0)
+        });
         if (entry === 'corrupt') return corrupt;
         if (entry === 'no-samples') return { ok: false, reason: 'NO_VIDEO_STREAM' };
         video = {
@@ -216,6 +223,8 @@ function readVideoSampleTable(input: {
     readonly buffer: Buffer;
     readonly mdiaChildren: readonly Box[];
     readonly budget: BoxBudget;
+    /** Total payload bytes of the file's `mdat` boxes: the ceiling for the track's samples. */
+    readonly mdatBytes: number;
 }): { readonly width: number; readonly height: number } | 'corrupt' | 'no-samples' {
     const { buffer, budget } = input;
     let children: readonly Box[] = input.mdiaChildren;
@@ -259,6 +268,37 @@ function readVideoSampleTable(input: {
         tableBytes = Math.ceil((count * bits) / 8);
     }
     if (sizes.end - sizes.start !== 12 + tableBytes) return 'corrupt';
+
+    // Sample bounds: the samples must fit the media data, and every chunk must start inside
+    // the file. A track that declares more samples than the file can hold, or chunks that
+    // point outside it, is lying about its own size.
+    let sampleBytes = 0;
+    if (sizes.type === 'stsz') {
+        const fixed = buffer.readUInt32BE(sizes.start + 4);
+        if (fixed === 0) {
+            for (let i = 0; i < count; i += 1) {
+                sampleBytes += buffer.readUInt32BE(sizes.start + 12 + i * 4);
+            }
+        } else {
+            sampleBytes = fixed * count;
+        }
+        // No media data at all is reported as a missing stream by the caller, not as a lie here.
+        if (input.mdatBytes > 0 && sampleBytes > input.mdatBytes) return 'corrupt';
+    }
+    const offsets = findBox(children, 'stco') ?? findBox(children, 'co64');
+    if (!offsets || offsets.end - offsets.start < 8 || buffer.readUInt8(offsets.start) !== 0) {
+        return 'corrupt';
+    }
+    const width64 = offsets.type === 'co64';
+    const chunkCount = buffer.readUInt32BE(offsets.start + 4);
+    if (chunkCount === 0 || offsets.end - offsets.start !== 8 + chunkCount * (width64 ? 8 : 4)) {
+        return 'corrupt';
+    }
+    for (let i = 0; i < chunkCount; i += 1) {
+        const at = offsets.start + 8 + i * (width64 ? 8 : 4);
+        const offset = width64 ? Number(buffer.readBigUInt64BE(at)) : buffer.readUInt32BE(at);
+        if (!Number.isFinite(offset) || offset >= buffer.length) return 'corrupt';
+    }
     return { width, height };
 }
 

@@ -189,4 +189,40 @@ describe('inspectMp4 (HOS-2033)', () => {
             expect(inspectMp4({ buffer: buildMp4({ extraBoxes: 500 }) }).ok).toBe(true);
         });
     });
+
+    describe('sample bounds (the track cannot claim more than the file holds)', () => {
+        it('accepts a track whose samples fit the media data and whose chunk starts inside the file', () => {
+            expect(
+                inspectMp4({
+                    buffer: buildMp4({ sampleSize: 4, sampleCount: 10, padBytes: 100 })
+                }).ok
+            ).toBe(true);
+        });
+
+        it('rejects samples that cannot fit the media data', () => {
+            expect(
+                inspectMp4({
+                    buffer: buildMp4({ sampleSize: 1_000_000, sampleCount: 1_000, padBytes: 10 })
+                })
+            ).toEqual({ ok: false, reason: 'CORRUPT' });
+        });
+
+        it('rejects a chunk offset that points outside the file', () => {
+            expect(inspectMp4({ buffer: buildMp4({ chunkOffset: 0x7fffffff }) })).toEqual({
+                ok: false,
+                reason: 'CORRUPT'
+            });
+        });
+
+        it('rejects a missing chunk offset table and a count the table cannot hold', () => {
+            expect(inspectMp4({ buffer: buildMp4({ omitStco: true }) })).toEqual({
+                ok: false,
+                reason: 'CORRUPT'
+            });
+            expect(inspectMp4({ buffer: buildMp4({ stcoDeclaredCount: 50_000 }) })).toEqual({
+                ok: false,
+                reason: 'CORRUPT'
+            });
+        });
+    });
 });

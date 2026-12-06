@@ -71,6 +71,15 @@ export interface BuildMp4Options {
     readonly omitStsz?: boolean;
     /** `stsz` declaring zero samples. */
     readonly zeroSamples?: boolean;
+    /** Leaves out the chunk offset table. */
+    readonly omitStco?: boolean;
+    /** Chunk offset written into `stco` (default 0, inside the file). */
+    readonly chunkOffset?: number;
+    /** `stco` declaring this many chunks while holding one. */
+    readonly stcoDeclaredCount?: number;
+    /** `stsz` fixed sample size and count (default 1 and 1). */
+    readonly sampleSize?: number;
+    readonly sampleCount?: number;
     /** Adds this many empty `free` boxes inside `moov` (box budget tests). */
     readonly extraBoxes?: number;
 }
@@ -109,11 +118,18 @@ export function buildMp4(options: BuildMp4Options = {}): Buffer {
         );
         const stsd = box('stsd', options.emptyStsd ? header : Buffer.concat([header, ...entries]));
         const stszPayload = Buffer.alloc(12);
-        stszPayload.writeUInt32BE(1, 4);
-        stszPayload.writeUInt32BE(options.zeroSamples ? 0 : 1, 8);
+        stszPayload.writeUInt32BE(options.sampleSize ?? 1, 4);
+        stszPayload.writeUInt32BE(options.zeroSamples ? 0 : (options.sampleCount ?? 1), 8);
+        const stcoPayload = Buffer.alloc(12);
+        stcoPayload.writeUInt32BE(options.stcoDeclaredCount ?? 1, 4);
+        stcoPayload.writeUInt32BE(options.chunkOffset ?? 0, 8);
         return box(
             'stbl',
-            Buffer.concat([stsd, options.omitStsz ? Buffer.alloc(0) : box('stsz', stszPayload)])
+            Buffer.concat([
+                stsd,
+                options.omitStsz ? Buffer.alloc(0) : box('stsz', stszPayload),
+                options.omitStco ? Buffer.alloc(0) : box('stco', stcoPayload)
+            ])
         );
     };
 
