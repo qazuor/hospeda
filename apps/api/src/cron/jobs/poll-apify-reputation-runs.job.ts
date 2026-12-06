@@ -33,6 +33,7 @@ import {
     getReputationAdapter,
     isWorkingReputationResult
 } from '@repo/service-core';
+import { invalidateCacheByPathPrefix } from '../../middlewares/cache.js';
 import { getReputationAdapterCredentials } from '../../utils/reputation-credentials.js';
 import type { CronJobDefinition, CronJobResult } from '../types.js';
 
@@ -224,6 +225,9 @@ export const pollApifyReputationRunsJob: CronJobDefinition = {
                         apifyDatasetId: null,
                         aggregateFetchedAt: new Date()
                     });
+                    // HOS-2002: a background write the HTTP invalidation never sees; evict the
+                    // public accommodation reads that embed the reputation.
+                    invalidateCacheByPathPrefix({ pathPrefix: '/api/v1/public/accommodations' });
 
                     // One-time opt-in: the first async run that resolves with
                     // usable data enables the owner's section. Shared predicate

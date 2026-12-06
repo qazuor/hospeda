@@ -178,6 +178,13 @@ export const ALL_EVICTED_PREFIXES: readonly string[] = [
 ];
 
 /**
+ * `POST <mount>/batch` is a get-by-ids lookup (it is a POST only because it
+ * carries a body), so it must not flush the cache. Every router in these
+ * rules that has one follows this path; none of their other POSTs are reads.
+ */
+const BATCH_LOOKUP_SUFFIX = '/batch';
+
+/**
  * Mounts the catalog invalidation rules. Must be called BEFORE the routers
  * under the write mount paths are registered.
  *
@@ -190,7 +197,10 @@ export function mountPublicCacheWriteRules({
 }): void {
     for (const rule of PUBLIC_CACHE_WRITE_RULES) {
         const middleware = createPublicCacheInvalidationMiddleware({
-            pathPrefixes: rule.evictPrefixes
+            pathPrefixes: rule.evictPrefixes,
+            excludePaths: rule.writeMountPaths.map(
+                (mountPath) => `${mountPath}${BATCH_LOOKUP_SUFFIX}`
+            )
         });
         for (const mountPath of rule.writeMountPaths) {
             app.use(`${mountPath}/*`, middleware);

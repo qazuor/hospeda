@@ -23,7 +23,8 @@ import type { CronJobContext } from '../../src/cron/types.js';
 // Hoisted mocks — must come before vi.mock() calls
 // ---------------------------------------------------------------------------
 
-const { mockGetEnabledIds, mockGetGoogleTs, mockRefresh } = vi.hoisted(() => ({
+const { mockGetEnabledIds, mockGetGoogleTs, mockRefresh, mockInvalidateCache } = vi.hoisted(() => ({
+    mockInvalidateCache: vi.fn(),
     mockGetEnabledIds: vi.fn().mockResolvedValue([] as string[]),
     mockGetGoogleTs: vi.fn().mockResolvedValue(new Map<string, Date | null>()),
     mockRefresh: vi.fn()
@@ -32,6 +33,10 @@ const { mockGetEnabledIds, mockGetGoogleTs, mockRefresh } = vi.hoisted(() => ({
 // ---------------------------------------------------------------------------
 // Module mocks
 // ---------------------------------------------------------------------------
+
+vi.mock('../../src/middlewares/cache.js', () => ({
+    invalidateCacheByPathPrefix: mockInvalidateCache
+}));
 
 // Mock the DB query helpers from the dedicated queries module.
 // The job module imports these functions from this module, so mocking here
@@ -185,6 +190,17 @@ describe('Refresh External Reputation Cron Job', () => {
             expect(result.success).toBe(true);
             expect(result.processed).toBe(3);
             expect(result.errors).toBe(0);
+        });
+
+        it('evicts the public accommodation cache after a batch (HOS-2002)', async () => {
+            mockInvalidateCache.mockClear();
+            mockGetEnabledIds.mockResolvedValue([ACC_1]);
+
+            await refreshExternalReputationJob.handler(makeCtx());
+
+            expect(mockInvalidateCache).toHaveBeenCalledWith({
+                pathPrefix: '/api/v1/public/accommodations'
+            });
         });
 
         it('passes bypassRateLimit: true to service refresh', async () => {

@@ -2,13 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mountAccommodationCacheInvalidation } from '../../src/middlewares/accommodation-cache-invalidation.js';
 import { PUBLIC_CACHE_ENDPOINTS } from '../../src/middlewares/cache.constants.js';
 import { clearCache, createCacheMiddleware } from '../../src/middlewares/cache.js';
+import { eventOrganizerCacheInvalidationMiddleware } from '../../src/middlewares/event-organizer-cache-invalidation.js';
+import { mountPartnerCacheInvalidation } from '../../src/middlewares/partner-cache-invalidation.js';
 import {
     ALL_EVICTED_PREFIXES,
     mountPublicCacheWriteRules,
-    PUBLIC_CACHE_STRATEGIES,
-    PUBLIC_CACHE_WRITE_RULES
+    PUBLIC_CACHE_STRATEGIES
 } from '../../src/middlewares/public-cache-strategy.js';
 import type { AppBindings } from '../../src/types.js';
 
@@ -64,32 +66,135 @@ describe('PUBLIC_CACHE_ENDPOINTS strategy guard', () => {
     });
 });
 
-describe('catalog write rules evict the cached public reads', () => {
+/**
+ * Independent expectation (NOT derived from the rule table): which public
+ * family each write mount must leave fresh, including data embedded from other
+ * entities. Adding a dependency to the product means adding it here too.
+ */
+const EXPECTED_DEPENDENCIES: ReadonlyArray<{
+    readonly write: string;
+    readonly mustEvict: readonly string[];
+}> = [
+    { write: '/api/v1/admin/accommodations/123', mustEvict: ['/api/v1/public/accommodations/x'] },
+    {
+        write: '/api/v1/protected/accommodations/123',
+        mustEvict: ['/api/v1/public/accommodations/x']
+    },
+    {
+        write: '/api/v1/admin/destinations/123',
+        mustEvict: ['/api/v1/public/destinations/x', '/api/v1/public/accommodations/x']
+    },
+    {
+        write: '/api/v1/admin/attractions/123',
+        mustEvict: ['/api/v1/public/attractions/x', '/api/v1/public/destinations/x']
+    },
+    { write: '/api/v1/admin/points-of-interest/123', mustEvict: ['/api/v1/public/destinations/x'] },
+    { write: '/api/v1/admin/events/123', mustEvict: ['/api/v1/public/events/x'] },
+    { write: '/api/v1/protected/events/123', mustEvict: ['/api/v1/public/events/x'] },
+    {
+        write: '/api/v1/admin/event-locations/123',
+        mustEvict: ['/api/v1/public/event-locations/x', '/api/v1/public/events/x']
+    },
+    {
+        write: '/api/v1/admin/event-organizers/123',
+        mustEvict: ['/api/v1/public/event-organizers/x', '/api/v1/public/events/x']
+    },
+    {
+        write: '/api/v1/admin/posts/123',
+        mustEvict: ['/api/v1/public/posts/x', '/api/v1/public/posts/tags/x']
+    },
+    { write: '/api/v1/admin/posts/tags/123', mustEvict: ['/api/v1/public/posts/tags/x'] },
+    {
+        write: '/api/v1/admin/amenities/123',
+        mustEvict: ['/api/v1/public/amenities/x', '/api/v1/public/accommodations/x']
+    },
+    {
+        write: '/api/v1/admin/features/123',
+        mustEvict: ['/api/v1/public/features/x', '/api/v1/public/accommodations/x']
+    },
+    {
+        write: '/api/v1/protected/owner-promotions/123',
+        mustEvict: ['/api/v1/public/accommodations/x']
+    },
+    { write: '/api/v1/admin/exchange-rates/123', mustEvict: ['/api/v1/public/exchange-rates/x'] },
+    { write: '/api/v1/admin/partners/123', mustEvict: ['/api/v1/public/partners/x'] },
+    { write: '/api/v1/admin/partner-types/123', mustEvict: ['/api/v1/public/partners/x'] },
+    { write: '/api/v1/admin/users/123', mustEvict: ['/api/v1/public/authors/x'] }
+];
+
+/** Read-only POSTs that must keep a warmed cache. */
+const READ_ONLY_POSTS: readonly { readonly write: string; readonly warm: string }[] = [
+    { write: '/api/v1/admin/destinations/batch', warm: '/api/v1/public/destinations/x' },
+    { write: '/api/v1/admin/events/batch', warm: '/api/v1/public/events/x' },
+    { write: '/api/v1/admin/posts/batch', warm: '/api/v1/public/posts/x' },
+    { write: '/api/v1/admin/users/batch', warm: '/api/v1/public/authors/x' },
+    { write: '/api/v1/admin/amenities/batch', warm: '/api/v1/public/amenities/x' },
+    { write: '/api/v1/admin/points-of-interest/batch', warm: '/api/v1/public/destinations/x' },
+    { write: '/api/v1/admin/accommodations/batch', warm: '/api/v1/public/accommodations/x' }
+];
+
+function buildApp(): Hono<AppBindings> {
+    const app = new Hono<AppBindings>();
+    app.use('*', createCacheMiddleware());
+    app.get('/api/v1/public/*', (c) => c.json({ ok: true }));
+    mountAccommodationCacheInvalidation({ app });
+    mountPartnerCacheInvalidation({ app });
+    mountPublicCacheWriteRules({ app });
+    // Organizer routers carry their own middleware; mirror it on the real paths.
+    app.use('/api/v1/admin/event-organizers/*', eventOrganizerCacheInvalidationMiddleware());
+    app.post('/api/v1/*', (c) => c.json({ ok: true }));
+    app.patch('/api/v1/*', (c) => c.json({ ok: true }));
+    return app;
+}
+
+async function warm(app: Hono<AppBindings>, path: string): Promise<void> {
+    await (await app.request(path)).text();
+    expect((await app.request(path)).headers.get('x-cache')).toBe('HIT');
+}
+
+describe('write -> public read dependencies (independent expectations)', () => {
     beforeEach(() => clearCache());
     afterEach(() => clearCache());
 
-    const cases = PUBLIC_CACHE_WRITE_RULES.flatMap((rule) =>
-        rule.writeMountPaths.flatMap((mountPath) =>
-            rule.evictPrefixes.map((prefix) => ({ mountPath, prefix }))
-        )
+    const cases = EXPECTED_DEPENDENCIES.flatMap(({ write, mustEvict }) =>
+        mustEvict.map((read) => ({ write, read }))
     );
 
-    it.each(cases)('$mountPath write evicts $prefix', async ({ mountPath, prefix }) => {
+    it.each(cases)('PATCH $write evicts $read', async ({ write, read }) => {
+        const app = buildApp();
+        await warm(app, read);
+
+        const res = await app.request(write, { method: 'PATCH' });
+
+        expect(res.status).toBe(200);
+        expect((await app.request(read)).headers.get('x-cache')).toBe('MISS');
+    });
+
+    it.each(READ_ONLY_POSTS)('POST $write keeps the warmed cache', async ({
+        write,
+        warm: read
+    }) => {
+        const app = buildApp();
+        await warm(app, read);
+
+        const res = await app.request(write, { method: 'POST' });
+
+        expect(res.status).toBe(200);
+        expect((await app.request(read)).headers.get('x-cache')).toBe('HIT');
+    });
+
+    it('a failed write keeps the warmed cache', async () => {
         const app = new Hono<AppBindings>();
         app.use('*', createCacheMiddleware());
-        app.get(`${prefix}/x`, (c) => c.json({ ok: true }));
+        app.get('/api/v1/public/*', (c) => c.json({ ok: true }));
         mountPublicCacheWriteRules({ app });
-        app.post(`${mountPath}/1`, (c) => c.json({ ok: true }));
-        app.post(`${mountPath}/fail`, (c) => c.json({ ok: false }, 500));
+        app.patch('/api/v1/*', (c) => c.json({ ok: false }, 500));
+        await warm(app, '/api/v1/public/destinations/x');
 
-        const first = await app.request(`${prefix}/x`);
-        await first.text();
-        expect((await app.request(`${prefix}/x`)).headers.get('x-cache')).toBe('HIT');
+        await app.request('/api/v1/admin/destinations/1', { method: 'PATCH' });
 
-        await app.request(`${mountPath}/fail`, { method: 'POST' });
-        expect((await app.request(`${prefix}/x`)).headers.get('x-cache')).toBe('HIT');
-
-        await app.request(`${mountPath}/1`, { method: 'POST' });
-        expect((await app.request(`${prefix}/x`)).headers.get('x-cache')).toBe('MISS');
+        expect((await app.request('/api/v1/public/destinations/x')).headers.get('x-cache')).toBe(
+            'HIT'
+        );
     });
 });
