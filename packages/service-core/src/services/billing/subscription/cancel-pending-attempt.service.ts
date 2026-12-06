@@ -66,7 +66,8 @@ export async function cancelPendingAttempt(
     // successor is no longer live, the succession is no longer in progress (HOS-2351).
     const predecessorId = candidate.subscription.succeedsId;
     const link = gate.providerLink;
-    // HOS-2728: a refused creation left nothing at the provider, so there is nothing to read.
+    // HOS-2728: a creation refused with a measured answer left nothing at the provider, so
+    // there is nothing to read (the gate lets only that refusal through without a link).
     const prior =
         link === null ? null : await readCancellableAuthorization({ candidate, link }, ports);
     const refusedKey = link === null ? candidate.idempotencyKey?.key : undefined;
@@ -77,20 +78,22 @@ export async function cancelPendingAttempt(
             subscriptionId: candidate.subscription.id,
             tx
         });
-        if (
-            locked?.subscription.status !== 'PENDING_AUTHORIZATION' ||
-            (locked.providerLink?.providerId ?? null) !== (link?.providerId ?? null)
-        ) {
+        if (locked?.subscription.status !== 'PENDING_AUTHORIZATION') {
             return locked?.subscription.status === 'ABANDONED' ? 'ALREADY_ABANDONED' : 'CONFLICT';
         }
         // HOS-2728: a retry (S1) mints its new key under this same row lock. If one got in
         // since the gate, the refused creation is no longer the newest and this cancel loses.
+        // Checked BEFORE the link: a retry that already finished has attached its link too,
+        // and it is still a retry in progress for the person, not a commitment taken.
         if (refusedKey !== undefined) {
             const current = await findPendingAttemptById({
                 subscriptionId: candidate.subscription.id,
                 tx
             });
             if (current?.idempotencyKey?.key !== refusedKey) return 'RETRY_IN_PROGRESS';
+        }
+        if ((locked.providerLink?.providerId ?? null) !== (link?.providerId ?? null)) {
+            return 'CONFLICT';
         }
         const changed = await subscriptionModel.abandonReplacedPendingAuthorization({
             subscriptionId: candidate.subscription.id,

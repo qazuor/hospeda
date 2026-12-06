@@ -79,6 +79,7 @@ const APPLIED = { authorizationId: 'pre-1', applied: true, checkoutUrl: CHECKOUT
 const OPTION_ID = '5b0f2a4e-9c1d-4e7a-8f3b-2d6c1a9e7b40';
 const REJECTED = { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' };
 const REJECTED_EMAIL = { ...REJECTED, refusal: 'PAYER_EMAIL_NOT_ACCEPTED' };
+const REJECTED_NOT_CREATED = { ...REJECTED, refusal: 'NOT_CREATED' };
 const THROTTLED = { outcome: 'THROTTLED_BY_PROVIDER', code: 'RATE_LIMITED' };
 
 /** A live commitment as the pending-attempt read returns it; every part can be overridden. */
@@ -204,7 +205,11 @@ describe('buildPendingAuthorization (HOS-2714)', () => {
     });
 
     it('HOS-2728: reads an unmeasured refusal or a throttle as CREATION_FAILED, never as the email', () => {
-        for (const result of [REJECTED, THROTTLED]) {
+        for (const [result, cancellable] of [
+            [REJECTED, false],
+            [THROTTLED, false],
+            [REJECTED_NOT_CREATED, true]
+        ] as const) {
             // Act
             const block = buildPendingAuthorization({
                 commitment: commitmentWith({
@@ -222,7 +227,8 @@ describe('buildPendingAuthorization (HOS-2714)', () => {
                 payerEmail: null,
                 billingOptionId: OPTION_ID
             });
-            expect(block.cancellable).toBe(true);
+            // Only a measured refusal is a definitive "nothing created" S40 may abandon alone.
+            expect(block.cancellable).toBe(cancellable);
         }
     });
 
@@ -307,8 +313,8 @@ describe('resolvePendingAttemptCancellability (the predicate S40 runs)', () => {
         }
     });
 
-    it('HOS-2728: cancels a refused creation with no provider link, since nothing exists there', () => {
-        for (const result of [REJECTED, REJECTED_EMAIL, THROTTLED]) {
+    it('HOS-2728: cancels a creation refused with a measured answer, since nothing exists there', () => {
+        for (const result of [REJECTED_EMAIL, REJECTED_NOT_CREATED]) {
             expect(
                 resolvePendingAttemptCancellability({
                     commitment: commitmentWith({
@@ -317,6 +323,19 @@ describe('resolvePendingAttemptCancellability (the predicate S40 runs)', () => {
                     })
                 })
             ).toEqual({ cancellable: true, providerLink: null });
+        }
+    });
+
+    it('HOS-2728: refuses an ambiguous refusal (unmeasured 4xx such as 409, or a 429) without a link', () => {
+        for (const result of [REJECTED, THROTTLED]) {
+            expect(
+                resolvePendingAttemptCancellability({
+                    commitment: commitmentWith({
+                        key: { completedAt: NOW, result },
+                        providerLink: null
+                    })
+                })
+            ).toEqual({ cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
         }
     });
 

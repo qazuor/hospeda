@@ -96,8 +96,11 @@ function portsFor(fake: FakePaymentProvider) {
     };
 }
 
-/** Starts a signup the provider refuses with the measured payer-email message (RP21). */
-async function refusedSignup() {
+/**
+ * Starts a signup the provider refuses. By default with the measured payer-email answer (RP21);
+ * `measured: false` is an ambiguous refusal (e.g. a 409) that carries no measured meaning.
+ */
+async function refusedSignup(options: { readonly measured?: boolean } = {}) {
     const choice = await seedChoice();
     const fake = new FakePaymentProvider({
         idNamespace: crypto.randomUUID(),
@@ -106,12 +109,19 @@ async function refusedSignup() {
     });
     const ports = portsFor(fake);
     vi.spyOn(ports.provider, 'authorize').mockRejectedValueOnce(
-        new PaymentProviderError({
-            code: 'REJECTED',
-            capability: 'authorize',
-            message: 'Mercado Pago request failed (400)',
-            authorizationRefusal: 'PAYER_EMAIL_NOT_ACCEPTED'
-        })
+        options.measured === false
+            ? new PaymentProviderError({
+                  code: 'REJECTED',
+                  capability: 'authorize',
+                  message: 'Mercado Pago request failed (409)',
+                  cause: { status: 409, body: { message: 'conflict' } }
+              })
+            : new PaymentProviderError({
+                  code: 'REJECTED',
+                  capability: 'authorize',
+                  message: 'Mercado Pago request failed (400)',
+                  authorizationRefusal: 'PAYER_EMAIL_NOT_ACCEPTED'
+              })
     );
     await expect(
         startSubscription(
@@ -218,6 +228,43 @@ describe('TEST:2728:4 S40 abandons a refused creation without touching the provi
         expect(row?.status).toBe('PENDING_AUTHORIZATION');
     });
 
+    it('loses to a retry that finished, link attached, between the gate and the row lock', async () => {
+        // Arrange: S1's retry runs to the end (new key completed, provider link attached)
+        const { choice, ports, commitment } = await refusedSignup();
+        const lock = reconciliationInventoryModel.lockSubscriptionForLink.bind(
+            reconciliationInventoryModel
+        );
+        vi.spyOn(reconciliationInventoryModel, 'lockSubscriptionForLink').mockImplementationOnce(
+            async (input) => {
+                await startSubscription(
+                    {
+                        userId: choice.user.id,
+                        billingOptionId: choice.optionId,
+                        returnUrl: 'https://hospeda.example/account',
+                        payerEmail: 'accepted@example.test'
+                    },
+                    ports
+                );
+                return lock(input);
+            }
+        );
+
+        // Act + Assert: a retry in progress for the person, never COMMITMENT_TAKEN
+        await expect(
+            cancelPendingAttempt(
+                { subscriptionId: commitment.subscription.id, userId: choice.user.id },
+                ports
+            )
+        ).rejects.toMatchObject({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        const live = await subscriptionModel.findLiveCommitment({
+            userId: choice.user.id,
+            vertical: 'accommodation'
+        });
+        expect(live?.subscription.id).toBe(commitment.subscription.id);
+        expect(live?.subscription.status).toBe('PENDING_AUTHORIZATION');
+        expect(live?.providerLink).not.toBeNull();
+    });
+
     it('keeps the row when a retry already minted a newer key', async () => {
         // Arrange: S1's retry (HOS-1732) locked the row and minted its key, not completed yet
         const { choice, ports, commitment } = await refusedSignup();
@@ -236,6 +283,30 @@ describe('TEST:2728:4 S40 abandons a refused creation without touching the provi
                 ports
             )
         ).rejects.toMatchObject({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        const [row] = await getDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, commitment.subscription.id));
+        expect(row?.status).toBe('PENDING_AUTHORIZATION');
+    });
+});
+
+describe('TEST:2728:13 S40 does not abandon an ambiguous refusal without the provider', () => {
+    it('refuses with PREVIOUS_ATTEMPT_IN_PROGRESS, calls nothing at the provider and keeps the row', async () => {
+        // Arrange: an unmeasured refusal (409) may have created something under our reference
+        const { choice, ports, commitment } = await refusedSignup({ measured: false });
+        const read = vi.spyOn(ports.provider, 'readAuthorization');
+        const cancel = vi.spyOn(ports.provider, 'cancel');
+
+        // Act + Assert
+        await expect(
+            cancelPendingAttempt(
+                { subscriptionId: commitment.subscription.id, userId: choice.user.id },
+                ports
+            )
+        ).rejects.toMatchObject({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        expect(read).not.toHaveBeenCalled();
+        expect(cancel).not.toHaveBeenCalled();
         const [row] = await getDb()
             .select()
             .from(subscriptions)

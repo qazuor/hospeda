@@ -34,11 +34,16 @@ const RejectedCreationResultSchema = z.object({
     outcome: z.literal('REJECTED_BY_PROVIDER'),
     code: z.literal('REJECTED'),
     /**
-     * HOS-2728: the measured reason the provider gave (RP21), when it gave one. Absent on rows
-     * written before HOS-2728 and on every unmeasured refusal, which read as `CREATION_FAILED`.
+     * HOS-2728: the meaning of a MEASURED refusal answer (RP21): `PAYER_EMAIL_NOT_ACCEPTED` with
+     * test credentials, `NOT_CREATED` with production ones. Either one is a definitive "nothing
+     * was created". Absent on rows written before HOS-2728 and on every unmeasured refusal (a
+     * 409, any other 4xx), whose outcome at the provider is not known.
      */
     refusal: z
-        .enum(['PAYER_EMAIL_NOT_ACCEPTED'] as const satisfies readonly AuthorizationRefusal[])
+        .enum([
+            'PAYER_EMAIL_NOT_ACCEPTED',
+            'NOT_CREATED'
+        ] as const satisfies readonly AuthorizationRefusal[])
         .optional()
 });
 
@@ -127,6 +132,18 @@ export function readCreationRejectionCause(input: {
     return ThrottledCreationResultSchema.safeParse(input.result).success ? 'CREATION_FAILED' : null;
 }
 
+/**
+ * Whether a stored creation was refused with a MEASURED answer (HOS-2728): a definitive "the
+ * provider created nothing", the only refusal that lets S40 abandon the row without the provider.
+ *
+ * @param result - The `result` JSON of a `PREAPPROVAL_CREATE` idempotency key
+ * @returns `true` only for a stored rejection that carries a measured `refusal`
+ */
+export function isDefinitiveCreationRefusal(result: unknown): boolean {
+    const rejected = RejectedCreationResultSchema.safeParse(result);
+    return rejected.success && rejected.data.refusal !== undefined;
+}
+
 /** The stored result of an applied creation, the one shape S1's reuse accepts. */
 export type AppliedAuthorizationResult = z.infer<typeof AppliedAuthorizationResultSchema>;
 
@@ -168,9 +185,12 @@ export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_A
  * provider: a `PENDING_AUTHORIZATION` PRINCIPAL row (otherwise `COMMITMENT_TAKEN`) that has a
  * provider link and a COMPLETED creation key (otherwise `PREVIOUS_ATTEMPT_IN_PROGRESS`).
  *
- * HOS-2728: a row whose newest creation the provider REFUSED (a 4xx rejection or a 429 throttle)
- * has no provider link, and is cancellable too: the provider refused before creating anything,
- * so there is nothing to read or cancel there. It answers `providerLink: null`.
+ * HOS-2728: a row with no provider link is cancellable only when its newest creation was refused
+ * with a MEASURED answer (RP21, `refusal` stored): that answer is a definitive "nothing was
+ * created", so there is nothing to read or cancel at the provider (`providerLink: null`). Any
+ * other refusal (an unmeasured 4xx such as a 409, or a 429) is ambiguous: something may exist at
+ * the provider under our reference, so S40 refuses with `PREVIOUS_ATTEMPT_IN_PROGRESS` and the
+ * person retries (S1 recreates on the same row) instead.
  *
  * One predicate for S40 and for the own-subscriptions read (HOS-2714), so the page never offers
  * a cancellation S40 would refuse on these grounds. It cannot see the one refusal that needs the
@@ -193,7 +213,7 @@ export function resolvePendingAttemptCancellability(input: { readonly commitment
     if (!idempotencyKey || idempotencyKey.completedAt === null)
         return { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
     if (!providerLink)
-        return isRecreatableCreationResult(idempotencyKey.result)
+        return isDefinitiveCreationRefusal(idempotencyKey.result)
             ? { cancellable: true, providerLink: null }
             : { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
     return { cancellable: true, providerLink };
