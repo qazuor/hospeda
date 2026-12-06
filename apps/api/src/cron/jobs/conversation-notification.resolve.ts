@@ -18,6 +18,7 @@ import {
     type SelectConversationNotificationSchedule,
     type UserModel
 } from '@repo/db';
+import { trans } from '@repo/i18n';
 import {
     buildConversationNewMessageSubject,
     ConversationNewMessage,
@@ -272,14 +273,24 @@ export async function resolveNotification(
     };
 }
 
-/** Neutral labels used when no real name is available. Never blank, never an email. */
-const NEUTRAL_LABELS = {
-    es: { guest: 'Huésped', host: 'El anfitrión' },
-    en: { guest: 'Guest', host: 'The host' },
-    pt: { guest: 'Hóspede', host: 'O anfitrião' }
-} as const;
+type AuthorLocale = 'es' | 'en' | 'pt';
 
-type AuthorLocale = keyof typeof NEUTRAL_LABELS;
+/**
+ * Neutral author label for a side, from the shared locale files
+ * (`conversations.email.authorFallback.*`). Never blank, never an email.
+ */
+function neutralLabel({
+    side,
+    locale
+}: {
+    readonly side: 'host' | 'guest';
+    readonly locale: AuthorLocale;
+}): string {
+    const key = `conversations.email.authorFallback.${side}`;
+    return (
+        trans[locale]?.[key] ?? trans.es?.[key] ?? (side === 'host' ? 'El anfitrión' : 'Huésped')
+    );
+}
 
 /** Narrows a stored conversation locale to a supported one, defaulting to Spanish. */
 function toAuthorLocale(value: string | null | undefined): AuthorLocale {
@@ -310,7 +321,7 @@ async function resolveGuestName({
     return (
         nonBlank(account?.displayName) ??
         nonBlank(conversation.anonymousName) ??
-        NEUTRAL_LABELS[locale].guest
+        neutralLabel({ side: 'guest', locale })
     );
 }
 
@@ -333,5 +344,5 @@ async function resolveHostName({
     const writerName = nonBlank(writer?.displayName);
     if (writerName) return writerName;
     const owner = ownerId && ownerId !== writerId ? await userModel.findById(ownerId) : null;
-    return nonBlank(owner?.displayName) ?? NEUTRAL_LABELS[locale].host;
+    return nonBlank(owner?.displayName) ?? neutralLabel({ side: 'host', locale });
 }
