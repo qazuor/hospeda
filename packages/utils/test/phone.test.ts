@@ -18,6 +18,27 @@ describe('formatArgentinePhone', () => {
         expect(formatArgentinePhone({ phone: '+5493442123456' })).toBe('+54 9 3442 12-3456');
     });
 
+    it('does not take a 4-digit code for its 3-digit lookalike (Rio Gallegos 2966)', () => {
+        expect(formatArgentinePhone({ phone: '+542966422345' })).toBe('+54 2966 42-2345');
+        expect(formatArgentinePhone({ phone: '+542901422345' })).toBe('+54 2901 42-2345');
+    });
+
+    it('keeps 3-digit codes (Rosario 341, Cordoba 351)', () => {
+        expect(formatArgentinePhone({ phone: '+543414123456' })).toBe('+54 341 412-3456');
+        expect(formatArgentinePhone({ phone: '+543514123456' })).toBe('+54 351 412-3456');
+    });
+
+    it('leaves legacy domestic forms and unknown prefixes unchanged', () => {
+        for (const phone of [
+            '03442 15 123456',
+            '3442 15-123456',
+            '+545112345678',
+            '+541234567890'
+        ]) {
+            expect(formatArgentinePhone({ phone })).toBe(phone);
+        }
+    });
+
     it('ignores existing separators', () => {
         expect(formatArgentinePhone({ phone: '+54 (3442) 00-0000' })).toBe('+54 3442 00-0000');
     });

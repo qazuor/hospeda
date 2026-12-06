@@ -5,17 +5,18 @@
  */
 
 /**
- * Argentine area codes of 3 digits. Every other area code that is not `11`
- * (2 digits) has 4 digits. A national number is always 10 digits, so the
- * subscriber part is whatever is left after the area code.
+ * Area codes of 3 digits in the Argentine numbering plan (ENACOM, Plan
+ * Fundamental de Numeración Nacional). The plan is prefix-free: no 4-digit area
+ * code starts with one of these, and the only 2-digit code is `11`. So the
+ * length of any other `2xx`/`3xx` code is 4, and a longest-match against this set
+ * is enough: `2966` (Río Gallegos) is NOT `296`, which is not in the set.
+ * Transcribed by hand (no phone library in the monorepo); review against the
+ * ENACOM table when it changes.
  */
 const THREE_DIGIT_AREA_CODES: ReadonlySet<string> = new Set([
     '220',
     '221',
     '223',
-    '224',
-    '225',
-    '226',
     '230',
     '236',
     '237',
@@ -28,7 +29,6 @@ const THREE_DIGIT_AREA_CODES: ReadonlySet<string> = new Set([
     '280',
     '291',
     '294',
-    '296',
     '297',
     '298',
     '299',
@@ -37,14 +37,12 @@ const THREE_DIGIT_AREA_CODES: ReadonlySet<string> = new Set([
     '342',
     '343',
     '345',
-    '348',
     '351',
     '353',
     '358',
     '362',
     '364',
     '370',
-    '371',
     '376',
     '379',
     '380',
@@ -55,10 +53,10 @@ const THREE_DIGIT_AREA_CODES: ReadonlySet<string> = new Set([
     '388'
 ]);
 
-const ARGENTINE_E164 = /^\+54(9?)(\d{10})$/;
+const ARGENTINE_E164 = /^\+54(9?)(11\d{8}|[23]\d{9})$/;
 
 /**
- * Formats an Argentine phone for display, e.g. `+543442000000` becomes
+ * Formats an Argentine phone (RO-RO input, scalar string output by design) for display, e.g. `+543442000000` becomes
  * `+54 3442 00-0000`. Only the text changes; build `tel:` links from the
  * original value.
  *
@@ -71,6 +69,7 @@ export function formatArgentinePhone({ phone }: { readonly phone: string }): str
     if (!match) return phone;
     const mobile = match[1] === '9' ? '9 ' : '';
     const national = match[2] as string;
+    // Longest match: 2 digits (`11`), then 3, else 4 (prefix-free plan).
     const areaLength = national.startsWith('11')
         ? 2
         : THREE_DIGIT_AREA_CODES.has(national.slice(0, 3))
