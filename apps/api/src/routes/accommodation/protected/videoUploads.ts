@@ -60,12 +60,6 @@ const readOwnerId = async (input: {
     return typeof owner === 'string' ? owner : null;
 };
 
-const accessDeclaration = {
-    vertical: VerticalEnum.ACCOMMODATION,
-    operation: 'EDIT',
-    idParam: 'id'
-} as const;
-
 /** POST /api/v1/protected/accommodations/{id}/videos/uploads */
 export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
     method: 'post',
@@ -76,7 +70,7 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
         'checks. The video stays private until a moderator approves it.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
-    listingAccess: accessDeclaration,
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema },
     responseSchema: AccommodationVideoUploadStatusSchema,
     successStatusCode: 200,
@@ -192,7 +186,7 @@ export const protectedGetAccommodationVideoRoute = createProtectedRoute({
         'Returns the live hosted video of the listing with its processing and review state.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
-    listingAccess: accessDeclaration,
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema },
     responseSchema: AccommodationVideoUploadStatusSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
@@ -215,7 +209,7 @@ export const protectedDeleteAccommodationVideoRoute = createProtectedRoute({
         'retried by a background job.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
-    listingAccess: accessDeclaration,
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema, assetId: AccommodationVideoAssetIdSchema },
     responseSchema: DeleteResultSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {

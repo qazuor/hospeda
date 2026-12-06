@@ -27,6 +27,9 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
     'accommodation/admin/update.ts': { operation: 'EDIT' },
     'accommodation/admin/updateFaq.ts': { operation: 'EDIT' },
     'accommodation/admin/updateMedia.ts': { operation: 'EDIT' },
+    'accommodation/admin/videoModeration.ts': {
+        exempt: 'HOS-2033: revision del video propio por LISTING_MODERATE (capacidad del actor, como moderate.ts); la cola no es una escritura sobre una ficha concreta.'
+    },
     'accommodation/admin/verify.ts': {
         exempt: 'Verificación (insignia) del admin: no es contenido del dueño ni una de las 25 acciones (hueco H-11 de notas).'
     },
@@ -63,6 +66,7 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
     'accommodation/protected/unpublish.ts': { operation: 'UNPUBLISH' },
     'accommodation/protected/update.ts': { operation: 'EDIT' },
     'accommodation/protected/updateFaq.ts': { operation: 'EDIT' },
+    'accommodation/protected/videoUploads.ts': { operation: 'EDIT' },
     'accommodation/protected/updateMedia.ts': { operation: 'EDIT' },
     'accommodation/protected/updateOccupancyEvent.ts': { operation: 'EDIT' },
     'accommodation/reviews/admin/delete.ts': {
@@ -240,9 +244,9 @@ describe('AC:V5:9 TEST:V5:10 coverage step on every vertical write route', () =>
         .filter((file) => hasWriteMethod.test(readFileSync(join(ROUTES_DIR, file), 'utf8')))
         .sort();
 
-    it('discovers exactly the frozen 144 route files', () => {
+    it('discovers exactly the frozen 146 route files', () => {
         expect(actual).toEqual(Object.keys(EXPECTED).sort());
-        expect(Object.keys(EXPECTED)).toHaveLength(144);
+        expect(Object.keys(EXPECTED)).toHaveLength(146);
     });
 
     it('keeps the listingAccess matcher instrumented', () => {
