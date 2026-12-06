@@ -11,7 +11,8 @@ Soft dependency: F7, for the scripts filter.
 
 OQ-3 is decided: `dorny/paths-filter` plus the turbo cache (owner, 2026-12-06).
 OQ-4 is decided: shard counts from measured data, each leg ≤ 8 min (owner, 2026-12-06).
-Decisions still needed: OQ-5 (coverage), OQ-7 (e2e).
+OQ-5 is decided: promotion gate + on-demand dispatch + weekly staging watch (owner, 2026-12-06).
+Decisions still needed: OQ-7 (e2e).
 
 ## Goal
 
@@ -105,7 +106,7 @@ measure over 5 runs.
 ### T-9.4 Coverage gate (OQ-5)
 
 - Keep coverage on PRs and pushes to `main`, plus the dispatch input (T-0.8).
-- If OQ-5 includes (b), add a weekly scheduled coverage run on `staging`. When a package
+- OQ-5 = (a) + (b): add a weekly scheduled coverage run on `staging`. When a package
   drops below its F0 baseline by more than 0.5 pt, it opens or updates one Hospeda
   issue, using labels per the CLAUDE.md table and never invented ones.
 
@@ -184,7 +185,7 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 1. `[HOS-<F9>] ci: skip jobs a change cannot affect, with a skip-aware CI Pass` (T-9.1)
 2. `[HOS-<F9>] ci(test): shard by measured duration` (T-9.2)
 3. `[HOS-<F9>] ci(test): set final shard counts from measurements` (T-9.3)
-4. `[HOS-<F9>] ci(coverage): weekly staging coverage watch` (T-9.4, if OQ-5 b)
+4. `[HOS-<F9>] ci(coverage): weekly staging coverage watch` (T-9.4)
 5. `[HOS-<F9>] chore(test): retire VITEST_MAX_FORKS` (T-9.5)
 6. `[HOS-<F9>] ci(e2e): skip e2e on docs-only PRs and tune its Postgres` (T-9.6, conditional)
 7. `[HOS-<F9>] docs(test): close HOS-2799 with the final metrics` (T-9.7). This PR carries
@@ -198,7 +199,7 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 | T-9.1 | `changes` job, gates, skip-aware `ci-pass`, filter test | L | — |
 | T-9.2 | Duration sequencer + refresh workflow | L | T-0.1 |
 | T-9.3 | Final shard counts | M | T-9.2, F5, F8 |
-| T-9.4 | Coverage gate decision | S | OQ-5 |
+| T-9.4 | Weekly staging coverage watch | S | — |
 | T-9.5 | Retire `VITEST_MAX_FORKS` / `resolveMaxForks` | S | T-0.3 |
 | T-9.6 | e2e-pr filter + Postgres tuning (conditional) | M | OQ-7, T-9.1 |
 | T-9.7 | Close-out metrics | S | all |

@@ -641,7 +641,7 @@ hosted minutes are free (`ci.yml:3-12`), but more shards add ~2 min of fixed cos
 final counts from the measured F5/F8 table. Keep in mind the ~20 concurrent hosted runners
 shared by every open PR: fewer runners per PR means less queueing.
 
-**OQ-5. Coverage gate placement.** Coverage runs today only on pushes to `main` and PRs to `main` (HOS-613).
+**OQ-5. Coverage gate placement. DECIDED: (a) + (b).** Coverage runs today only on pushes to `main` and PRs to `main` (HOS-613).
 
 | Option | Tradeoffs |
 |---|---|
@@ -649,7 +649,8 @@ shared by every open PR: fewer runners per PR means less queueing.
 | (b) Add a weekly scheduled coverage run on `staging` that opens an issue on a drop | Earlier signal at low cost. |
 | (c) Coverage on every staging PR | The v8 run is ~3× slower, so G-2 and G-3 fail. |
 
-**Recommended: (a) + (b).**
+**Decided 2026-12-06 (owner): (a) + (b).** The promotion gate stays, T-0.8 adds the
+on-demand dispatch, and T-9.4 adds the weekly staging run that opens an issue on a drop.
 
 **OQ-6. The DB-free API integration smoke files (F4).** There are ~126 files in
 post/event/destination and ~36 elsewhere.
