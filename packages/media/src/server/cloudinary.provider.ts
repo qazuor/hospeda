@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
 import pRetry, { AbortError } from 'p-retry';
+import { ACCOMMODATION_VIDEO_RENDITION_HEIGHT } from '../video-limits.js';
 import type {
     DeleteByPrefixOptions,
     DeleteOptions,
@@ -7,7 +8,9 @@ import type {
     HealthCheckResult,
     ImageProvider,
     UploadOptions,
-    UploadResult
+    UploadResult,
+    VideoDelivery,
+    VideoDeliveryProvider
 } from './types.js';
 
 /**
@@ -152,7 +155,7 @@ function isPermanent4xx(err: unknown): boolean {
  * });
  * ```
  */
-export class CloudinaryProvider implements ImageProvider {
+export class CloudinaryProvider implements ImageProvider, VideoDeliveryProvider {
     /**
      * Folder root prefix enforced on every upload.
      * Resolved from `CloudinaryProviderConfig.folderRoot` or {@link DEFAULT_FOLDER_ROOT}.
@@ -237,8 +240,17 @@ export class CloudinaryProvider implements ImageProvider {
      * @throws {Error} If Cloudinary returns an incomplete or missing response
      */
     async upload(options: UploadOptions): Promise<UploadResult> {
-        const { file, folder, publicId, tags, overwrite, transformation, resourceType, timeoutMs } =
-            options;
+        const {
+            file,
+            folder,
+            publicId,
+            tags,
+            overwrite,
+            transformation,
+            resourceType,
+            timeoutMs,
+            deliveryType
+        } = options;
 
         if (!folder || !folder.startsWith(this.folderRoot)) {
             throw new InvalidFolderError(
@@ -257,6 +269,9 @@ export class CloudinaryProvider implements ImageProvider {
 
         if (publicId) {
             uploadOptions.public_id = publicId;
+        }
+        if (deliveryType !== undefined && deliveryType !== 'upload') {
+            uploadOptions.type = deliveryType;
         }
         if (tags && tags.length > 0) {
             uploadOptions.tags = [...tags];
@@ -311,7 +326,11 @@ export class CloudinaryProvider implements ImageProvider {
         const response = await pRetry(async () => {
             try {
                 return (await cloudinary.uploader.destroy(options.publicId, {
-                    invalidate: true
+                    invalidate: true,
+                    // Only sent for non-image assets so image deletes keep their
+                    // exact historical call shape (HOS-2033).
+                    ...(options.resourceType === 'video' ? { resource_type: 'video' } : {}),
+                    ...(options.deliveryType === 'authenticated' ? { type: 'authenticated' } : {})
                 })) as { result?: string } | undefined;
             } catch (err) {
                 if (isPermanent4xx(err)) {
@@ -323,6 +342,49 @@ export class CloudinaryProvider implements ImageProvider {
 
         const wasPresent = response?.result === 'ok';
         return { wasPresent };
+    }
+
+    /**
+     * Builds the signed delivery URLs of a hosted video (HOS-2033). Pure, no network call.
+     *
+     * The asset is stored with `type: 'authenticated'`, so the original is unreachable and
+     * only the exact signed transformations below resolve: one MP4 rendition capped at
+     * 720p, and a JPEG poster frame at second 0.
+     *
+     * @param input.publicId - Provider public id of the video.
+     * @returns Signed playback and poster URLs.
+     */
+    buildVideoDelivery(input: { readonly publicId: string }): VideoDelivery {
+        const common = {
+            resource_type: 'video',
+            type: 'authenticated',
+            sign_url: true,
+            secure: true
+        } as const;
+        const playbackUrl = cloudinary.url(input.publicId, {
+            ...common,
+            format: 'mp4',
+            transformation: [
+                {
+                    height: ACCOMMODATION_VIDEO_RENDITION_HEIGHT,
+                    crop: 'limit',
+                    quality: 'auto'
+                }
+            ]
+        });
+        const posterUrl = cloudinary.url(input.publicId, {
+            ...common,
+            format: 'jpg',
+            transformation: [
+                {
+                    start_offset: '0',
+                    height: ACCOMMODATION_VIDEO_RENDITION_HEIGHT,
+                    crop: 'limit',
+                    quality: 'auto'
+                }
+            ]
+        });
+        return { playbackUrl, posterUrl };
     }
 
     /**
