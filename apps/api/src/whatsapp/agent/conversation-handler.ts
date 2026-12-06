@@ -60,6 +60,7 @@ import { type OutboundKind, WHATSAPP_WINDOW_MS } from '../channel/outbound-sende
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { WHATSAPP_COPY } from '../copy';
 import type { WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
+import type { WhatsAppQuotaTerm } from '../gate/whatsapp-quota-terms';
 import type {
     ConversationPort,
     InboundProcessorDeps,
@@ -124,8 +125,13 @@ export interface ConversationHandlerDeps {
     /** Global bound of one agent run; defaults to {@link WHATSAPP_AGENT_TURN_TIMEOUT_MS}. */
     readonly turnTimeoutMs?: number;
     readonly metering: {
-        /** Writes one `ai_usage` row (normally `recordAiUsage`). */
-        readonly recordUsage: (input: RecordAiUsageInput) => Promise<unknown>;
+        /**
+         * Writes one `ai_usage` row (normally `recordAiUsage`) and returns it: its
+         * id is what the quota attribution points at (HOS-2783 spec 6.6).
+         */
+        readonly recordUsage: (
+            input: RecordAiUsageInput
+        ) => Promise<{ readonly id: string } | null | undefined>;
         /** Throws `AiCeilingHitError` when a ceiling is reached. */
         readonly checkCeiling: RunAgentMeteringOptions['checkCeiling'];
         readonly loadRateOverrides: () => Promise<
@@ -133,6 +139,17 @@ export interface ConversationHandlerDeps {
         >;
         readonly onMissingRate?: RecordAiUsageInput['onMissingRate'];
     };
+    /**
+     * Attributes a recorded interaction to the quota term it consumed (HOS-2783
+     * spec 6.6; normally `attributeWhatsAppInteraction`). Must never throw.
+     */
+    readonly attributeInteraction: (input: {
+        readonly userId: string;
+        readonly aiUsageId: string;
+        readonly inboundMessageId: string;
+        readonly terms: readonly WhatsAppQuotaTerm[];
+        readonly now: Date;
+    }) => Promise<unknown>;
 }
 
 /** Input of {@link handleLinkedMessage}. */
@@ -339,9 +356,15 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     }
 }
 
-/** Counts one interaction. Never throws: the answer already left. */
+/**
+ * Counts one interaction and attributes it to a quota term (HOS-2783). Never
+ * throws: the answer already left. An attribution that fails leaves the
+ * interaction counted as monthly, logged by the attribution itself.
+ */
 async function recordInteraction(input: {
     readonly turn: Turn;
+    /** The quota terms the gate saw, in consumption order. */
+    readonly terms: readonly WhatsAppQuotaTerm[];
     readonly provider: string;
     readonly model: string;
     readonly startedAt: Date;
@@ -349,8 +372,9 @@ async function recordInteraction(input: {
 }): Promise<void> {
     const { turn, startedAt, rateOverrides } = input;
     const { deps } = turn;
+    let aiUsageId: string | undefined;
     try {
-        await deps.metering.recordUsage({
+        const row = await deps.metering.recordUsage({
             userId: turn.userId,
             feature: WHATSAPP_INTERACTION_FEATURE,
             provider: input.provider,
@@ -363,9 +387,28 @@ async function recordInteraction(input: {
             ...(rateOverrides ? { rateOverrides } : {}),
             ...(deps.metering.onMissingRate ? { onMissingRate: deps.metering.onMissingRate } : {})
         });
+        aiUsageId = row?.id;
     } catch (error) {
         apiLogger.error({
             message: 'WhatsApp interaction not recorded; the answer was already sent',
+            inboundId: turn.inbound.id,
+            error: errorText(error)
+        });
+        return;
+    }
+    if (!aiUsageId) return;
+    try {
+        await deps.attributeInteraction({
+            userId: turn.userId,
+            aiUsageId,
+            inboundMessageId: turn.inbound.id,
+            terms: input.terms,
+            now: deps.now()
+        });
+    } catch (error) {
+        // The port must not throw; this is the belt for a port that does.
+        apiLogger.error({
+            message: 'WhatsApp interaction not attributed; it counts as monthly',
             inboundId: turn.inbound.id,
             error: errorText(error)
         });
@@ -498,6 +541,7 @@ async function handleText(turn: Turn): Promise<void> {
     }
     await recordInteraction({
         turn,
+        terms: gate.terms,
         provider: result.provider,
         model: result.model,
         startedAt,

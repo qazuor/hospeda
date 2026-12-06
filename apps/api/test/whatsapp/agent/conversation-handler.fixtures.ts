@@ -27,6 +27,7 @@ import type { ConversationHandlerDeps } from '../../../src/whatsapp/agent/conver
 import type { HistoryMessage } from '../../../src/whatsapp/agent/history-store';
 import { buildAgentTools } from '../../../src/whatsapp/agent/tool-adapter';
 import type { WhatsAppGateResult } from '../../../src/whatsapp/gate/whatsapp-assistant-gate';
+import type { WhatsAppQuotaTerm } from '../../../src/whatsapp/gate/whatsapp-quota-terms';
 import type {
     InboundRow,
     SendReplyResult
@@ -90,6 +91,8 @@ export interface HarnessOptions {
     readonly sendResults?: readonly SendReplyResult[];
     readonly button?: ButtonReplyResult;
     readonly interactionRecordError?: Error;
+    /** HOS-2783: makes the attribution port throw (it must not, but the handler survives). */
+    readonly attributeError?: Error;
     readonly appendError?: Error;
 }
 
@@ -97,6 +100,7 @@ export interface HarnessOptions {
 export function makeHarness(options: HarnessOptions = {}) {
     const calls: string[] = [];
     const usage: RecordAiUsageInput[] = [];
+    const attributions: Parameters<ConversationHandlerDeps['attributeInteraction']>[0][] = [];
     const sent: Array<{ kind: string; text: string; toE164: string; userId: string | null }> = [];
     const requests: AiServiceRunAgentRequest[] = [];
     const appended: Array<Parameters<ConversationHandlerDeps['history']['appendTurn']>[0]> = [];
@@ -157,7 +161,7 @@ export function makeHarness(options: HarnessOptions = {}) {
 
     const evaluateGate = vi.fn(async () => {
         calls.push('gate');
-        return options.gate ?? ({ decision: 'allow' } as const);
+        return options.gate ?? ({ decision: 'allow', terms: DEFAULT_TERMS } as WhatsAppGateResult);
     });
     const resolveButton = vi.fn(async () => {
         calls.push('button');
@@ -175,7 +179,15 @@ export function makeHarness(options: HarnessOptions = {}) {
             throw options.interactionRecordError;
         }
         usage.push(input);
+        return { id: `usage-${usage.length}` };
     });
+    const attributeInteraction = vi.fn(
+        async (input: Parameters<ConversationHandlerDeps['attributeInteraction']>[0]) => {
+            calls.push('attribute');
+            attributions.push(input);
+            if (options.attributeError) throw options.attributeError;
+        }
+    );
 
     const deps: ConversationHandlerDeps = {
         now: () => NOW,
@@ -205,7 +217,8 @@ export function makeHarness(options: HarnessOptions = {}) {
             recordUsage,
             checkCeiling: vi.fn(async () => undefined),
             loadRateOverrides: vi.fn(async () => undefined)
-        }
+        },
+        attributeInteraction
     };
     return {
         deps,
@@ -220,9 +233,39 @@ export function makeHarness(options: HarnessOptions = {}) {
         send,
         evaluateGate,
         resolveButton,
-        recordUsage
+        recordUsage,
+        attributeInteraction,
+        attributions
     };
 }
+
+/** The terms a plain `allow` gate hands back: a trial with room, then the month. */
+export const DEFAULT_TERMS: readonly WhatsAppQuotaTerm[] = [
+    {
+        id: 'trial:accommodation',
+        kind: 'trial',
+        vertical: 'accommodation' as WhatsAppQuotaTerm['vertical'],
+        limit: 50,
+        used: 10,
+        remaining: 40,
+        window: {
+            from: new Date('2026-11-10T03:00:00.000Z'),
+            to: new Date('2026-12-10T03:00:00.000Z')
+        }
+    },
+    {
+        id: 'monthly',
+        kind: 'monthly',
+        vertical: null,
+        limit: 0,
+        used: 0,
+        remaining: 0,
+        window: {
+            from: new Date('2026-12-01T03:00:00.000Z'),
+            to: new Date('2027-01-01T03:00:00.000Z')
+        }
+    }
+];
 
 export const interactionRows = (usage: readonly RecordAiUsageInput[]) =>
     usage.filter((row) => row.feature === 'whatsapp_assistant');
