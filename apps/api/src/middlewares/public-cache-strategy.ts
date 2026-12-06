@@ -105,6 +105,12 @@ export const PUBLIC_CACHE_STRATEGIES: Readonly<Record<PublicCacheFamily, PublicC
 export interface PublicCacheWriteRule {
     readonly writeMountPaths: readonly string[];
     readonly evictPrefixes: readonly string[];
+    /**
+     * Exact request paths under the mounts that are NOT public-data writes: reads sent
+     * as POST (a get-by-ids `/batch`) and per-user settings that never reach a public
+     * payload. Declared only for endpoints that exist.
+     */
+    readonly readOnlyPaths?: readonly string[];
 }
 
 /**
@@ -114,19 +120,24 @@ export interface PublicCacheWriteRule {
 export const PUBLIC_CACHE_WRITE_RULES: readonly PublicCacheWriteRule[] = [
     {
         writeMountPaths: ['/api/v1/admin/destinations', '/api/v1/protected/destinations'],
-        evictPrefixes: ['/api/v1/public/destinations', '/api/v1/public/accommodations']
+        evictPrefixes: ['/api/v1/public/destinations', '/api/v1/public/accommodations'],
+        readOnlyPaths: ['/api/v1/admin/destinations/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/attractions', '/api/v1/protected/attractions'],
-        evictPrefixes: ['/api/v1/public/attractions', '/api/v1/public/destinations']
+        evictPrefixes: ['/api/v1/public/attractions', '/api/v1/public/destinations'],
+        readOnlyPaths: ['/api/v1/admin/attractions/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/points-of-interest', '/api/v1/admin/poi-categories'],
-        evictPrefixes: ['/api/v1/public/destinations']
+        evictPrefixes: ['/api/v1/public/destinations'],
+        readOnlyPaths: ['/api/v1/admin/points-of-interest/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/events', '/api/v1/protected/events'],
-        evictPrefixes: ['/api/v1/public/events']
+        // Publishing or unpublishing content changes who is an eligible public author.
+        evictPrefixes: ['/api/v1/public/events', '/api/v1/public/authors'],
+        readOnlyPaths: ['/api/v1/admin/events/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/event-locations', '/api/v1/protected/event-locations'],
@@ -138,15 +149,19 @@ export const PUBLIC_CACHE_WRITE_RULES: readonly PublicCacheWriteRule[] = [
             '/api/v1/protected/posts',
             '/api/v1/admin/post-sponsors'
         ],
-        evictPrefixes: ['/api/v1/public/posts']
+        // Publishing or unpublishing content changes who is an eligible public author.
+        evictPrefixes: ['/api/v1/public/posts', '/api/v1/public/authors'],
+        readOnlyPaths: ['/api/v1/admin/posts/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/amenities', '/api/v1/protected/amenities'],
-        evictPrefixes: ['/api/v1/public/amenities', '/api/v1/public/accommodations']
+        evictPrefixes: ['/api/v1/public/amenities', '/api/v1/public/accommodations'],
+        readOnlyPaths: ['/api/v1/admin/amenities/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/features', '/api/v1/protected/features'],
-        evictPrefixes: ['/api/v1/public/features', '/api/v1/public/accommodations']
+        evictPrefixes: ['/api/v1/public/features', '/api/v1/public/accommodations'],
+        readOnlyPaths: ['/api/v1/admin/features/batch']
     },
     {
         writeMountPaths: ['/api/v1/admin/owner-promotions', '/api/v1/protected/owner-promotions'],
@@ -157,12 +172,26 @@ export const PUBLIC_CACHE_WRITE_RULES: readonly PublicCacheWriteRule[] = [
         evictPrefixes: ['/api/v1/public/exchange-rates']
     },
     {
+        // Moderating a comment changes the public thread of its post or event.
+        writeMountPaths: ['/api/v1/admin/comments', '/api/v1/protected/comments'],
+        evictPrefixes: ['/api/v1/public/posts', '/api/v1/public/events']
+    },
+    {
+        // Public author data (name, avatar). Profile completion is the only
+        // /protected/profile write that changes it: push-token registration and
+        // password steps do not, and neither do the /me/* per-user settings.
         writeMountPaths: [
             '/api/v1/admin/users',
             '/api/v1/protected/users',
-            '/api/v1/protected/profile'
+            '/api/v1/protected/profile/complete'
         ],
-        evictPrefixes: ['/api/v1/public/authors']
+        evictPrefixes: ['/api/v1/public/authors'],
+        readOnlyPaths: [
+            '/api/v1/admin/users/batch',
+            '/api/v1/protected/users/me/newsletter/toggle',
+            '/api/v1/protected/users/me/whats-new-seen',
+            '/api/v1/protected/users/me/tour-progress'
+        ]
     }
 ];
 
@@ -178,13 +207,6 @@ export const ALL_EVICTED_PREFIXES: readonly string[] = [
 ];
 
 /**
- * `POST <mount>/batch` is a get-by-ids lookup (it is a POST only because it
- * carries a body), so it must not flush the cache. Every router in these
- * rules that has one follows this path; none of their other POSTs are reads.
- */
-const BATCH_LOOKUP_SUFFIX = '/batch';
-
-/**
  * Mounts the catalog invalidation rules. Must be called BEFORE the routers
  * under the write mount paths are registered.
  *
@@ -198,9 +220,7 @@ export function mountPublicCacheWriteRules({
     for (const rule of PUBLIC_CACHE_WRITE_RULES) {
         const middleware = createPublicCacheInvalidationMiddleware({
             pathPrefixes: rule.evictPrefixes,
-            excludePaths: rule.writeMountPaths.map(
-                (mountPath) => `${mountPath}${BATCH_LOOKUP_SUFFIX}`
-            )
+            excludePaths: rule.readOnlyPaths ?? []
         });
         for (const mountPath of rule.writeMountPaths) {
             app.use(`${mountPath}/*`, middleware);

@@ -119,7 +119,19 @@ const EXPECTED_DEPENDENCIES: ReadonlyArray<{
     { write: '/api/v1/admin/exchange-rates/123', mustEvict: ['/api/v1/public/exchange-rates/x'] },
     { write: '/api/v1/admin/partners/123', mustEvict: ['/api/v1/public/partners/x'] },
     { write: '/api/v1/admin/partner-types/123', mustEvict: ['/api/v1/public/partners/x'] },
-    { write: '/api/v1/admin/users/123', mustEvict: ['/api/v1/public/authors/x'] }
+    { write: '/api/v1/admin/users/123', mustEvict: ['/api/v1/public/authors/x'] },
+    { write: '/api/v1/protected/users/123', mustEvict: ['/api/v1/public/authors/x'] },
+    { write: '/api/v1/protected/profile/complete', mustEvict: ['/api/v1/public/authors/x'] },
+    // Comment moderation changes the public thread of its post or event.
+    {
+        write: '/api/v1/admin/comments/123/moderation',
+        mustEvict: ['/api/v1/public/posts/x/comments', '/api/v1/public/events/x/comments']
+    },
+    { write: '/api/v1/protected/comments/123', mustEvict: ['/api/v1/public/posts/x/comments'] },
+    // Publishing or unpublishing content changes who is an eligible public author.
+    { write: '/api/v1/admin/posts/123/publish', mustEvict: ['/api/v1/public/authors/x'] },
+    { write: '/api/v1/admin/events/123/publish-state', mustEvict: ['/api/v1/public/authors/x'] },
+    { write: '/api/v1/protected/events/123/publish-state', mustEvict: ['/api/v1/public/authors/x'] }
 ];
 
 /** Read-only POSTs that must keep a warmed cache. */
@@ -130,7 +142,14 @@ const READ_ONLY_POSTS: readonly { readonly write: string; readonly warm: string 
     { write: '/api/v1/admin/users/batch', warm: '/api/v1/public/authors/x' },
     { write: '/api/v1/admin/amenities/batch', warm: '/api/v1/public/amenities/x' },
     { write: '/api/v1/admin/points-of-interest/batch', warm: '/api/v1/public/destinations/x' },
-    { write: '/api/v1/admin/accommodations/batch', warm: '/api/v1/public/accommodations/x' }
+    { write: '/api/v1/admin/accommodations/batch', warm: '/api/v1/public/accommodations/x' },
+    { write: '/api/v1/admin/attractions/batch', warm: '/api/v1/public/attractions/x' },
+    { write: '/api/v1/admin/features/batch', warm: '/api/v1/public/features/x' },
+    // Not public-author data: push-token registration and per-user settings.
+    { write: '/api/v1/protected/profile/push-token', warm: '/api/v1/public/authors/x' },
+    { write: '/api/v1/protected/profile/set-password', warm: '/api/v1/public/authors/x' },
+    { write: '/api/v1/protected/users/me/newsletter/toggle', warm: '/api/v1/public/authors/x' },
+    { write: '/api/v1/protected/users/me/tour-progress', warm: '/api/v1/public/authors/x' }
 ];
 
 function buildApp(): Hono<AppBindings> {
