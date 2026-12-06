@@ -72,6 +72,12 @@ export const accommodationVideoAssets = pgTable(
         reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
         /** Reason shown to the owner when the asset is rejected. */
         rejectionReason: text('rejection_reason'),
+        /**
+         * When the upload REQUEST ended (provider answered, failed or the verification ended it).
+         * Null on a row whose upload is not known to have ended (in flight, or crashed): a
+         * provider "not found" for such a row is not proof of absence (HOS-2033).
+         */
+        uploadEndedAt: timestamp('upload_ended_at', { withTimezone: true }),
         /** Soft delete: the video is hidden from every read the moment this is set. */
         deletedAt: timestamp('deleted_at', { withTimezone: true }),
         /** Set with the delete: the provider removal (original and derivatives) is queued. */

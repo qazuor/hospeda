@@ -56,6 +56,7 @@ export const accommodationVideoAssetModel = {
             .update(accommodationVideoAssets)
             .set({
                 processingState: 'READY',
+                uploadEndedAt: new Date(),
                 bytes: input.bytes,
                 durationMs: input.durationMs,
                 width: input.width,
@@ -83,6 +84,8 @@ export const accommodationVideoAssetModel = {
             .update(accommodationVideoAssets)
             .set({
                 processingState: 'FAILED',
+                // The caller invokes this after the upload request ended (failed or verified).
+                uploadEndedAt: now,
                 deletedAt: now,
                 providerDeletionPendingAt: now,
                 updatedAt: now
@@ -258,13 +261,22 @@ export const accommodationVideoAssetModel = {
     },
 
     /**
-     * Queues the removal of a stale reservation: hides it and marks it pending so the same
-     * cleanup path handles it.
+     * Claims abandoned reservations for removal: hides them and marks them pending so the same
+     * cleanup path handles them. It is a compare-and-set on the state: a row that moved to
+     * `READY` (or was deleted) after it was listed is NOT touched, and only the rows this
+     * statement actually claimed are returned, so the caller never destroys an asset a
+     * concurrent upload just completed.
+     *
+     * @returns The ids this call claimed.
      */
-    async queueStaleReservations(input: { readonly ids: readonly string[] }): Promise<void> {
-        if (input.ids.length === 0) return;
+    async queueStaleReservations(input: {
+        readonly ids: readonly string[];
+        readonly staleBefore: Date;
+        readonly tx?: DrizzleClient;
+    }): Promise<readonly string[]> {
+        if (input.ids.length === 0) return [];
         const now = new Date();
-        await getDb()
+        const rows = await (input.tx ?? getDb())
             .update(accommodationVideoAssets)
             .set({
                 processingState: 'FAILED',
@@ -275,9 +287,13 @@ export const accommodationVideoAssetModel = {
             .where(
                 and(
                     inArray(accommodationVideoAssets.id, [...input.ids]),
-                    isNull(accommodationVideoAssets.deletedAt)
+                    eq(accommodationVideoAssets.processingState, 'RESERVED'),
+                    isNull(accommodationVideoAssets.deletedAt),
+                    lt(accommodationVideoAssets.createdAt, input.staleBefore)
                 )
-            );
+            )
+            .returning({ id: accommodationVideoAssets.id });
+        return rows.map((row) => row.id);
     },
 
     /** Records the provider acknowledgement (an already absent asset counts). */

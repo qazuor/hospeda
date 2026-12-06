@@ -160,4 +160,67 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
             expect(next).not.toBeNull();
         });
     });
+
+    it('claims a stale reservation only while it is still RESERVED (compare-and-set)', async () => {
+        await withTestTransaction(async (tx) => {
+            const { accommodation } = await seedAccommodation(tx);
+            const reserved = await accommodationVideoAssetModel.reserveSlot({
+                accommodationId: accommodation.id,
+                providerPublicId: `hospeda/test/${accommodation.id}/video/cas`,
+                tx
+            });
+            if (!reserved) throw new Error('setup');
+            const staleBefore = new Date(Date.now() + 60_000);
+
+            // The upload completes first: the stale sweep must neither claim nor hide it.
+            await accommodationVideoAssetModel.markReady({
+                id: reserved.id,
+                bytes: 10,
+                durationMs: 30_000,
+                width: 1280,
+                height: 720,
+                tx
+            });
+            const claimedAfterReady = await accommodationVideoAssetModel.queueStaleReservations({
+                ids: [reserved.id],
+                staleBefore,
+                tx
+            });
+            expect(claimedAfterReady).toEqual([]);
+            const [row] = await tx
+                .select()
+                .from(accommodationVideoAssets)
+                .where(eq(accommodationVideoAssets.id, reserved.id));
+            expect(row).toMatchObject({ processingState: 'READY', deletedAt: null });
+            expect(row?.uploadEndedAt).not.toBeNull();
+        });
+    });
+
+    it('claims a genuinely abandoned reservation, once, and leaves its end marker empty', async () => {
+        await withTestTransaction(async (tx) => {
+            const { accommodation } = await seedAccommodation(tx);
+            const reserved = await accommodationVideoAssetModel.reserveSlot({
+                accommodationId: accommodation.id,
+                providerPublicId: `hospeda/test/${accommodation.id}/video/abandoned`,
+                tx
+            });
+            if (!reserved) throw new Error('setup');
+            const input = {
+                ids: [reserved.id],
+                staleBefore: new Date(Date.now() + 60_000),
+                tx
+            };
+
+            expect(await accommodationVideoAssetModel.queueStaleReservations(input)).toEqual([
+                reserved.id
+            ]);
+            expect(await accommodationVideoAssetModel.queueStaleReservations(input)).toEqual([]);
+            const [row] = await tx
+                .select()
+                .from(accommodationVideoAssets)
+                .where(eq(accommodationVideoAssets.id, reserved.id));
+            expect(row?.uploadEndedAt).toBeNull();
+            expect(row?.providerDeletionPendingAt).not.toBeNull();
+        });
+    });
 });

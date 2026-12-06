@@ -1,0 +1,1 @@
+ALTER TABLE "accommodation_video_asset" ADD COLUMN "upload_ended_at" timestamp with time zone;
