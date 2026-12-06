@@ -13,8 +13,8 @@
  * @see packages/db/src/models/partner/partner-logo-click.model.ts - the mould.
  */
 
-import type { EntityInteractionKind, TrackableInteractionEntityType } from '@repo/schemas';
-import { getLocalMonthWindow } from '@repo/utils';
+import type { EntityInteractionKind, StoredInteractionEntityType } from '@repo/schemas';
+import { getLocalDayWindow, getLocalMonthWindow } from '@repo/utils';
 import { lt, sql } from 'drizzle-orm';
 import { getDb, withTransaction } from '../../client.ts';
 import type {
@@ -24,13 +24,14 @@ import type {
 import { entityInteractions } from '../../schemas/entity-interaction/entity_interaction.dbschema.ts';
 import { NIL_EVENT_ID_SQL } from '../../schemas/entity-interaction/entity_interaction_monthly_rollup.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import { marketTimezoneSql } from '../../utils/drizzle-helpers.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 
 /** Input to record a single interaction. */
 export interface InsertInteractionInput {
     /** Entity type the interaction happened on. */
-    readonly entityType: TrackableInteractionEntityType;
+    readonly entityType: StoredInteractionEntityType;
     /** UUID of the entity. */
     readonly entityId: string;
     /** What the visitor did. */
@@ -62,6 +63,18 @@ export interface EntityClickStatsForEntity {
     readonly visitsWithClick: number;
 }
 
+/** Contact-click aggregates of one listing over a rolling window of local days (HOS-2187). */
+export interface EntityEngagementClickRows {
+    /** Per-kind unique visitors and 30-minute-bucket totals. */
+    readonly byKind: readonly {
+        readonly kind: EntityInteractionKind;
+        readonly unique: number;
+        readonly total: number;
+    }[];
+    /** Deduplicated contact attempts per Argentina calendar day (sparse). */
+    readonly daily: readonly { readonly date: string; readonly total: number }[];
+}
+
 /**
  * Standalone model for the `entity_interactions` telemetry table.
  *
@@ -83,7 +96,7 @@ export class EntityInteractionModel {
      */
     async getClickStatsForEntity(
         input: {
-            readonly entityType: TrackableInteractionEntityType;
+            readonly entityType: StoredInteractionEntityType;
             readonly entityId: string;
             readonly windowDays: number;
         },
@@ -161,6 +174,234 @@ export class EntityInteractionModel {
             throw new DbError(
                 'entityInteractions',
                 'getClickStatsForEntity',
+                logContext,
+                err.message
+            );
+        }
+    }
+
+    /**
+     * Contact attempts of one listing over the last `windowDays` Argentina
+     * calendar days (today included), by kind and by day (HOS-2187).
+     *
+     * The window starts at a LOCAL midnight (`getLocalDayWindow`), the same rule
+     * `entity_views` uses, so the clicks line up with the views of the same
+     * period. Deduplication is the established one: one attempt per
+     * (kind, visitor, 30-minute bucket). `EVENT_IMPRESSION` is never a contact.
+     *
+     * @param input - Listing identity, window and an optional instant (tests).
+     * @param tx - Optional transaction client.
+     * @throws {DbError} If a query fails.
+     */
+    async getEngagementClickRows(
+        input: {
+            readonly entityType: StoredInteractionEntityType;
+            readonly entityId: string;
+            readonly windowDays: number;
+            readonly now?: Date;
+        },
+        tx?: DrizzleClient
+    ): Promise<EntityEngagementClickRows> {
+        const db = this.getClient(tx);
+        const logContext = {
+            entityType: input.entityType,
+            entityId: input.entityId,
+            windowDays: input.windowDays
+        };
+        try {
+            const { windowStart } = getLocalDayWindow({
+                windowDays: input.windowDays,
+                ...(input.now ? { now: input.now } : {})
+            });
+            const byKindRows = await db.execute<
+                {
+                    kind: EntityInteractionKind;
+                    unique: string | number;
+                    total: string | number;
+                } & Record<string, unknown>
+            >(sql`
+                SELECT
+                    kind,
+                    COUNT(DISTINCT visitor_hash)::int AS "unique",
+                    COUNT(DISTINCT (
+                        visitor_hash,
+                        FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
+                    ))::int AS total
+                FROM entity_interactions
+                WHERE entity_type = ${input.entityType}::entity_type_enum
+                  AND entity_id = ${input.entityId}::uuid
+                  AND kind::text <> 'EVENT_IMPRESSION'
+                  AND occurred_at >= ${windowStart}
+                GROUP BY kind
+            `);
+            const dailyRows = await db.execute<
+                { date: string; total: string | number } & Record<string, unknown>
+            >(sql`
+                SELECT
+                    to_char(DATE_TRUNC('day', occurred_at AT TIME ZONE ${marketTimezoneSql()}), 'YYYY-MM-DD') AS "date",
+                    COUNT(DISTINCT (
+                        kind,
+                        visitor_hash,
+                        FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
+                    ))::int AS total
+                FROM entity_interactions
+                WHERE entity_type = ${input.entityType}::entity_type_enum
+                  AND entity_id = ${input.entityId}::uuid
+                  AND kind::text <> 'EVENT_IMPRESSION'
+                  AND occurred_at >= ${windowStart}
+                GROUP BY DATE_TRUNC('day', occurred_at AT TIME ZONE ${marketTimezoneSql()})
+                ORDER BY "date" ASC
+            `);
+            try {
+                logQuery('entityInteractions', 'getEngagementClickRows', logContext, {
+                    kinds: byKindRows.rows.length
+                });
+            } catch {}
+            return {
+                byKind: byKindRows.rows.map((row) => ({
+                    kind: row.kind,
+                    unique: Number(row.unique),
+                    total: Number(row.total)
+                })),
+                daily: dailyRows.rows.map((row) => ({ date: row.date, total: Number(row.total) }))
+            };
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError('entityInteractions', 'getEngagementClickRows', logContext, err);
+            } catch {}
+            throw new DbError(
+                'entityInteractions',
+                'getEngagementClickRows',
+                logContext,
+                err.message
+            );
+        }
+    }
+
+    /**
+     * First instant a contact interaction was recorded for the entity type: the
+     * "measured since" date of the clicks. Looks at the rollup too, because the
+     * raw rows of the first months may already be purged.
+     *
+     * @param input.entityType - Entity type (a vertical, or `HOST_TRADE`).
+     * @param input.kind - Optional kind filter (the provider total uses its own kind).
+     * @param tx - Optional transaction client.
+     * @returns The earliest instant, or `null` when nothing was recorded yet.
+     * @throws {DbError} If the query fails.
+     */
+    async getMeasurementStart(
+        input: {
+            readonly entityType: StoredInteractionEntityType;
+            readonly kind?: EntityInteractionKind;
+        },
+        tx?: DrizzleClient
+    ): Promise<Date | null> {
+        const logContext = { entityType: input.entityType, kind: input.kind ?? null };
+        try {
+            const kindFilter = input.kind
+                ? sql`AND kind = ${input.kind}::entity_interaction_kind_enum`
+                : sql`AND kind::text <> 'EVENT_IMPRESSION'`;
+            const rows = await this.getClient(tx).execute<
+                { first: string | Date | null } & Record<string, unknown>
+            >(sql`
+                SELECT LEAST(
+                    (SELECT MIN(occurred_at) FROM entity_interactions
+                       WHERE entity_type = ${input.entityType}::entity_type_enum ${kindFilter}),
+                    (SELECT MIN(month)::timestamptz FROM entity_interaction_monthly_rollups
+                       WHERE entity_type = ${input.entityType}::entity_type_enum ${kindFilter})
+                ) AS "first"
+            `);
+            const first = rows.rows[0]?.first;
+            return first ? new Date(first) : null;
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError('entityInteractions', 'getMeasurementStart', logContext, err);
+            } catch {}
+            throw new DbError('entityInteractions', 'getMeasurementStart', logContext, err.message);
+        }
+    }
+
+    /**
+     * Lifetime-to-date deduplicated contact attempts across a set of entities of
+     * one kind (HOS-920), robust to the 120-day purge.
+     *
+     * Months already summarised by `entity_interaction_monthly_rollups` (every
+     * month BEFORE the current one) are taken from the rollup; whatever follows
+     * the last rolled month comes from the raw rows. The two never overlap: the
+     * raw read starts at the first instant the rollup does not cover, so the
+     * total neither jumps (a rolled month counted twice) nor drops (purged rows
+     * forgotten) when the purge runs.
+     *
+     * @param input - Entity type, kind, ids and an optional instant (tests).
+     * @param tx - Optional transaction client.
+     * @returns The total attempts.
+     * @throws {DbError} If a query fails.
+     */
+    async getLifetimeContactTotal(
+        input: {
+            readonly entityType: StoredInteractionEntityType;
+            readonly kind: EntityInteractionKind;
+            readonly entityIds: readonly string[];
+            readonly now?: Date;
+        },
+        tx?: DrizzleClient
+    ): Promise<number> {
+        if (input.entityIds.length === 0) return 0;
+        const db = this.getClient(tx);
+        const logContext = { entityType: input.entityType, entityCount: input.entityIds.length };
+        try {
+            const { monthLabel: currentMonthLabel } = getLocalMonthWindow({
+                instant: input.now ?? new Date()
+            });
+            const idList = sql.join(
+                input.entityIds.map((id) => sql`${id}::uuid`),
+                sql`, `
+            );
+            const rolled = await db.execute<
+                { total: string | number | null; lastMonth: string | null } & Record<
+                    string,
+                    unknown
+                >
+            >(sql`
+                SELECT COALESCE(SUM(total), 0)::int AS total,
+                       to_char(MAX(month), 'YYYY-MM-DD') AS "lastMonth"
+                FROM entity_interaction_monthly_rollups
+                WHERE entity_type = ${input.entityType}::entity_type_enum
+                  AND kind = ${input.kind}::entity_interaction_kind_enum
+                  AND entity_id IN (${idList})
+                  AND month < ${currentMonthLabel}::date
+            `);
+            const rolledTotal = Number(rolled.rows[0]?.total ?? 0);
+            const lastRolledMonth = rolled.rows[0]?.lastMonth ?? null;
+            // Raw rows start right after the last rolled month (or from the
+            // beginning when nothing was rolled yet).
+            const rawFrom = lastRolledMonth
+                ? getLocalMonthWindow({
+                      instant: new Date(`${lastRolledMonth}T12:00:00.000Z`)
+                  }).nextMonthStart
+                : new Date(0);
+            const raw = await db.execute<{ total: string | number } & Record<string, unknown>>(sql`
+                SELECT COUNT(DISTINCT (
+                    visitor_hash,
+                    FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
+                ))::int AS total
+                FROM entity_interactions
+                WHERE entity_type = ${input.entityType}::entity_type_enum
+                  AND kind = ${input.kind}::entity_interaction_kind_enum
+                  AND entity_id IN (${idList})
+                  AND occurred_at >= ${rawFrom}
+            `);
+            return rolledTotal + Number(raw.rows[0]?.total ?? 0);
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError('entityInteractions', 'getLifetimeContactTotal', logContext, err);
+            } catch {}
+            throw new DbError(
+                'entityInteractions',
+                'getLifetimeContactTotal',
                 logContext,
                 err.message
             );

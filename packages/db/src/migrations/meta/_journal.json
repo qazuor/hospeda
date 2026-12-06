@@ -1905,6 +1905,13 @@
       "when": 1796568328879,
       "tag": "0271_hos2765_receipt_access_token",
       "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1796594069901,
+      "tag": "0272_hos2187_contact_metrics",
+      "breakpoints": true
     }
   ]
 }

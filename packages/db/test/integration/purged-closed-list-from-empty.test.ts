@@ -25,7 +25,7 @@ const PASSAGE_TABLE = 'cutover_v6_deleted_listing';
 /**
  * The 9 legacy `entity_type` tables, `fix_request` (the spec's `pedido_de_arreglo`),
  * `domain_event`, the two HOS-2192 location exception tables and `owner_promotions`
- * (HOS-2270), on top of the HOS-2256 interaction tables: 16 in all. `owner_promotions` is walked by its new `entity_type` column but
+ * (HOS-2270), on top of the HOS-2256 interaction tables and the two HOS-2187 favorite-activity tables: 18 in all. `owner_promotions` is walked by its new `entity_type` column but
  * ALSO has a FK to accommodations until the release N+1 drops `accommodation_id`; a table
  * with both is listed as `fk` (the guard lets the FK win), so the list row does not move
  * until that release flips it to `entity_type`.
@@ -33,6 +33,8 @@ const PASSAGE_TABLE = 'cutover_v6_deleted_listing';
 const EXPECTED_ENTITY_TYPE = [
     'domain_event',
     'entity_comments',
+    'entity_favorite_activity',
+    'entity_favorite_activity_monthly_rollups',
     'entity_interaction_monthly_rollups',
     'entity_interactions',
     'entity_view_monthly_rollups',
