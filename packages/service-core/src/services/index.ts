@@ -114,6 +114,7 @@ export * from './billing/coverage/coverage-loss.js';
 export * from './billing/coverage/coverage-notice-registry.js';
 export * from './billing/coverage/coverage-ports.js';
 export * from './billing/coverage/grant-sources.js';
+export { readLiveGrantAnchors } from './billing/coverage/grant-sources.js';
 export * from './billing/coverage/retention-stopped.js';
 export * from './billing/coverage/subscription-sources.js';
 export * from './billing/deadlines/billing-deadlines.service.js';

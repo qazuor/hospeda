@@ -13,7 +13,7 @@
 
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { Hono } from 'hono';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { protectedBillingSubscriptionReadRoutes } from '../../../src/routes/billing-subscription/index';
 import type { AppBindings } from '../../../src/types';
 import { injectClock } from '../../../src/utils/clock';
@@ -27,12 +27,14 @@ const OPTION_ID = '77777777-7777-4777-8777-777777777777';
 
 const mocks = vi.hoisted(() => ({
     readOwnPlanState: vi.fn(),
+    readLiveGrantAnchors: vi.fn(),
     readOwnDeclinedSignups: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    readOwnPlanState: mocks.readOwnPlanState
+    readOwnPlanState: mocks.readOwnPlanState,
+    readLiveGrantAnchors: mocks.readLiveGrantAnchors
 }));
 vi.mock('../../../src/routes/billing-subscription/read-own-declined-signups', () => ({
     readOwnDeclinedSignups: mocks.readOwnDeclinedSignups
@@ -195,6 +197,47 @@ function app() {
 describe('GET /protected/billing-subscription/ after the reader extraction (AC-P1)', () => {
     beforeAll(() => {
         injectClock({ clock: { now: () => new Date('2026-11-19T12:00:00.000Z') } });
+    });
+
+    beforeEach(() => {
+        mocks.readLiveGrantAnchors.mockResolvedValue([]);
+    });
+
+    it.each([
+        { verticals: ['venue'] },
+        { verticals: ['venue', 'experience'] },
+        { verticals: [] }
+    ])('returns only live grant anchors: $verticals', async ({ verticals }) => {
+        const anchors = verticals.map((vertical) => ({
+            vertical,
+            plan: { slug: `${vertical}-example`, name: `${vertical} catalog name` },
+            reason: '  Welcome gift  ',
+            floorPlanVersionId: PLAN_VERSION_ID
+        }));
+        mocks.readLiveGrantAnchors.mockResolvedValue(anchors);
+        mocks.readOwnPlanState.mockResolvedValue({ subscriptions: [], deferredCourtesies: [] });
+        mocks.readOwnDeclinedSignups.mockResolvedValue({ retry: [], expired: [] });
+
+        const response = await app().request('/api/v1/protected/billing-subscription', {
+            headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' }
+        });
+
+        expect(response.status).toBe(200);
+        expect(mocks.readLiveGrantAnchors).toHaveBeenCalledWith({ userId: OWNER_ID });
+        const body = await response.json();
+        expect(body).toMatchObject({
+            data: {
+                subscriptions: [],
+                ...(anchors.length > 0 && {
+                    permanentGrants: anchors.map(({ vertical, plan }) => ({
+                        vertical,
+                        plan,
+                        reason: 'Welcome gift'
+                    }))
+                })
+            }
+        });
+        if (anchors.length === 0) expect(body).not.toHaveProperty('data.permanentGrants');
     });
 
     afterEach(() => {
