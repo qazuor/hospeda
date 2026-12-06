@@ -26,8 +26,9 @@ const PAGE_SIZE = 50;
 
 /**
  * Proposed-refund screen, gated by the permission of the action it feeds and held back until the
- * panel's language is final, so it never paints in one language and switches to another (HOS-2788). Below the list, the
- * stuck refunds (HOS-2560): confirmed refunds with a live provider call, which the proposed list
+ * panel's language is final, so it never paints in one language and then another (HOS-2788).
+ *
+ * Below the list, the stuck refunds (HOS-2560): confirmed refunds with a live provider call, which the proposed list
  * leaves out, each with its suggested action. A person who may run action 14 records the remainder
  * of a partially accepted refund (HOS-2406) or of one stuck on a call unanswered for more than 24
  * hours (HOS-2538), and «Retry with MP» (HOS-2516) resends the unanswered provider calls; both pick
