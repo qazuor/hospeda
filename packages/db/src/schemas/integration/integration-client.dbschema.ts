@@ -6,6 +6,7 @@ import {
 } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import {
+    bigint,
     boolean,
     check,
     index,
@@ -68,6 +69,15 @@ export const integrationClients = pgTable(
         previousSigningSecretExpiresAt: timestamp('previous_signing_secret_expires_at', {
             withTimezone: true
         }),
+        /**
+         * Fan-out cursor (HOS-2780 PR 4, spec 7.6): the highest `integration_event.seq`
+         * the fan-out has already considered for this client. Fan-out only looks above
+         * it, so a client created or re-activated later never gets older events by
+         * push (it uses the feed or the backfill). Set to the current highest `seq` on
+         * creation and on re-activation; it does not move while the kill switch is off,
+         * so push resumes where it stopped.
+         */
+        fanOutSeq: bigint('fan_out_seq', { mode: 'number' }).notNull().default(0),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
         deletedAt: timestamp('deleted_at', { withTimezone: true })
@@ -87,6 +97,10 @@ export const integrationClients = pgTable(
         integration_client_previous_key_pair_check: check(
             'integration_client_previous_key_pair_check',
             sql`(${table.previousApiKeyHash} IS NULL) = (${table.previousApiKeyExpiresAt} IS NULL)`
+        ),
+        integration_client_fan_out_seq_check: check(
+            'integration_client_fan_out_seq_check',
+            sql`${table.fanOutSeq} >= 0`
         ),
         integration_client_previous_secret_pair_check: check(
             'integration_client_previous_secret_pair_check',

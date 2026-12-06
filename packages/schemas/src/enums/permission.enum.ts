@@ -1078,6 +1078,10 @@ export enum PermissionEnum {
     // INTEGRATION: Third-party integration management (HOS-45 / SPEC-278)
     INTEGRATION_MERCADOLIBRE_MANAGE = 'integration.mercadolibre.manage', // Allows managing the MercadoLibre OAuth integration (authorize, refresh, revoke).
 
+    // INTEGRATION_CLIENT: Outbound integration clients, e.g. the CRM (HOS-2780)
+    INTEGRATION_CLIENT_VIEW = 'integrationClient.view', // Allows listing outbound integration clients (never their key or secret). SUPER_ADMIN and ADMIN.
+    INTEGRATION_CLIENT_MANAGE = 'integrationClient.manage', // Allows creating and editing outbound integration clients and rotating their API key and signing secret. SUPER_ADMIN and ADMIN.
+
     // DIRECT_EMAIL: One-to-one emails composed in the admin panel (HOS-2685)
     DIRECT_EMAIL_VIEW = 'directEmail.view', // Allows viewing direct email history, previews, recipient checks, templates and the suppression list.
     DIRECT_EMAIL_SEND = 'directEmail.send', // Allows sending direct emails (test and real) and managing the suppression list.

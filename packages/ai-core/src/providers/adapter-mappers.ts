@@ -16,7 +16,11 @@
  */
 
 import type { AiProviderId, AiUsageStats } from '@repo/schemas';
-import type { LanguageModelUsage } from 'ai';
+import type { LanguageModelUsage, StepResult, ToolSet } from 'ai';
+import { tool, zodSchema } from 'ai';
+import { sumUsage } from './sum-usage.js';
+import type { AiStepUsage, AiToolCallRecord, AiToolDefinition } from './tool-calling.types.js';
+import { ToolExecutionError } from './tool-error.js';
 
 // ---------------------------------------------------------------------------
 // Usage mapping
@@ -104,4 +108,122 @@ export function resolveModel(requestModel: string | undefined, defaultModel: str
  */
 export function asProviderId(id: string): AiProviderId {
     return id;
+}
+
+// ---------------------------------------------------------------------------
+// Tool calling (HOS-2185 §6.2)
+// ---------------------------------------------------------------------------
+
+/**
+ * Maps the SDK-free tool definitions to a Vercel AI SDK v6 `ToolSet`.
+ *
+ * Each tool becomes `tool({ description, inputSchema: zodSchema(schema),
+ * execute })`, keyed by its name. The SDK validates the model's input against
+ * the schema before calling `execute`. An error thrown by the caller's
+ * `execute` is rethrown as a {@link ToolExecutionError} whose message is a
+ * generic `Tool <name> failed` (the original stays as `cause`, never sent to
+ * the model); the SDK records it as a `tool-error` part instead of failing
+ * the loop.
+ *
+ * @param input - The caller's tools.
+ * @returns The SDK tool set to pass as `generateText({ tools })`.
+ * @throws {Error} When two tools share a name (one would silently shadow the other).
+ */
+export function toSdkTools(input: { readonly tools: readonly AiToolDefinition[] }): ToolSet {
+    const sdkTools: ToolSet = {};
+    for (const definition of input.tools) {
+        if (Object.hasOwn(sdkTools, definition.name)) {
+            throw new Error(`Duplicate tool name: ${definition.name}`);
+        }
+        sdkTools[definition.name] = tool({
+            description: definition.description,
+            inputSchema: zodSchema(definition.inputSchema),
+            execute: async (toolInput: Record<string, unknown>) => {
+                try {
+                    const { output } = await definition.execute({ input: toolInput });
+                    return output;
+                } catch (error) {
+                    throw new ToolExecutionError({ toolName: definition.name, cause: error });
+                }
+            }
+        });
+    }
+    return sdkTools;
+}
+
+/** The fields of an SDK step that {@link fromSdkSteps} reads. */
+export type SdkAgentStep = Pick<StepResult<ToolSet>, 'content' | 'usage' | 'finishReason'>;
+
+/** Output object of {@link fromSdkSteps}. */
+export interface FromSdkStepsResult {
+    /** Every tool call that produced a result or an error, in call order. */
+    readonly toolCalls: readonly AiToolCallRecord[];
+    /** Per-step usage, in step order. */
+    readonly steps: readonly AiStepUsage[];
+    /** Usage summed over all steps. */
+    readonly usage: AiUsageStats;
+}
+
+/**
+ * Maps the `steps` of an SDK `generateText` result to the SDK-free records.
+ *
+ * A `tool-result` part becomes a success record and a `tool-error` part an
+ * error record (an `Error` is reduced to its message). Other parts (text,
+ * the bare `tool-call` announcement) carry no outcome and are skipped.
+ *
+ * @param input - The SDK steps, in order.
+ * @returns Tool-call records, per-step usage and summed usage.
+ */
+export function fromSdkSteps(input: {
+    readonly steps: readonly SdkAgentStep[];
+}): FromSdkStepsResult {
+    const toolCalls: AiToolCallRecord[] = [];
+    const steps: AiStepUsage[] = input.steps.map((step, stepIndex) => {
+        for (const part of step.content) {
+            if (part.type === 'tool-result') {
+                toolCalls.push({
+                    stepIndex,
+                    toolName: part.toolName,
+                    input: part.input,
+                    status: 'success',
+                    output: part.output
+                });
+            } else if (part.type === 'tool-error') {
+                toolCalls.push({
+                    stepIndex,
+                    toolName: part.toolName,
+                    input: part.input,
+                    status: 'error',
+                    error: part.error instanceof Error ? part.error.message : String(part.error)
+                });
+            }
+        }
+        return {
+            stepIndex,
+            usage: mapSdkUsage(step.usage),
+            finishReason: mapFinishReason(step.finishReason)
+        };
+    });
+    return { toolCalls, steps, usage: sumUsage({ usages: steps.map((step) => step.usage) }) };
+}
+
+/**
+ * Resolves the `runAgent` finish reason from the SDK's last-step reason.
+ *
+ * `stepCountIs(n)` stops the loop silently: the last step still reports
+ * `tool-calls`. When that happens at the cap the loop was cut short, so the
+ * contract's `'max-steps'` is reported instead.
+ *
+ * @param input - The SDK finish reason, the number of steps run and the cap.
+ * @returns `'max-steps'` when cut at the cap, otherwise the SDK reason.
+ */
+export function resolveAgentFinishReason(input: {
+    readonly finishReason: string;
+    readonly stepCount: number;
+    readonly maxSteps: number;
+}): string {
+    if (input.finishReason === 'tool-calls' && input.stepCount >= input.maxSteps) {
+        return 'max-steps';
+    }
+    return mapFinishReason(input.finishReason);
 }

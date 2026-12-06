@@ -65,7 +65,9 @@ import {
     venueEventsPastCleanupJob,
     viewMonthlyRollupJob,
     vipOnlyPromotionsPauseJob,
-    vipPromotionsWeeklyDigestJob
+    vipPromotionsWeeklyDigestJob,
+    whatsappInboundRecoveryJob,
+    whatsappMessageRetentionJob
 } from './jobs/index.js';
 import type { CronJobDefinition } from './types';
 
@@ -144,7 +146,11 @@ export const cronJobs: CronJobDefinition[] = [
     venueEventsPastCleanupJob,
     // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
     vipPromotionsWeeklyDigestJob,
-    vipOnlyPromotionsPauseJob
+    vipOnlyPromotionsPauseJob,
+    // HOS-2185 T-027: WhatsApp messages 30 days, spent link codes and pending actions 1 day.
+    whatsappMessageRetentionJob,
+    // HOS-2185 T-026: backstop for lost fire-and-forget WhatsApp processing (AC-4, R-6).
+    whatsappInboundRecoveryJob
 ];
 
 /**

@@ -701,6 +701,56 @@
         "noAccess": {
             "body": "The AI assistant is not included in your current plan. It comes included at no extra cost in every paid plan.",
             "cta": "See plans"
+        },
+        "whatsapp": {
+            "title": "WhatsApp assistant",
+            "description": "Check and manage your listings from WhatsApp, with the same Hospeda assistant.",
+            "loading": "Loading your WhatsApp status...",
+            "status": {
+                "linked": "Linked to {{phone}}",
+                "linkedSince": "Linked since {{date}}",
+                "notLinked": "You haven't linked a WhatsApp number yet."
+            },
+            "link": {
+                "action": "Link WhatsApp",
+                "instructions": "Send this code on WhatsApp from the number you want to link. It works only once.",
+                "codeLabel": "Your link code",
+                "openWhatsApp": "Open WhatsApp with the code",
+                "countdown": "Expires in {{minutes}}:{{seconds}}",
+                "expired": "The code expired. Generate a new one.",
+                "newCode": "Generate another code",
+                "waiting": "Waiting for your message...",
+                "success": "Done! Your WhatsApp is linked.",
+                "relinkNote": "If you change your number, unlink the current one and link the new one with a new code."
+            },
+            "unlink": {
+                "action": "Unlink",
+                "confirmTitle": "Unlink your WhatsApp?",
+                "confirmBody": "The assistant stops answering that number right away. You can link it again whenever you want.",
+                "confirm": "Yes, unlink",
+                "cancel": "Cancel",
+                "success": "Your WhatsApp was unlinked."
+            },
+            "usage": {
+                "title": "This month's usage",
+                "count": "{{count}} of {{limit}} interactions this month",
+                "unlimited": "Unlimited interactions",
+                "nearLimit": "You've used 80% of this month's interactions.",
+                "limitReached": "You've reached this month's interaction limit."
+            },
+            "notInPlan": {
+                "title": "Your plan doesn't include the WhatsApp assistant",
+                "body": "You can add it to your plan as an add-on.",
+                "bodyNoAddon": "Switch to a plan that includes it to use it.",
+                "cta": "See the add-on"
+            },
+            "errors": {
+                "loadFailed": "We couldn't load your WhatsApp status. Please try again.",
+                "linkFailed": "We couldn't generate the code. Please try again.",
+                "unlinkFailed": "We couldn't unlink your WhatsApp. Please try again.",
+                "retry": "Retry"
+            },
+            "unavailable": "The WhatsApp assistant isn't available yet."
         }
     },
     "subscription": {
