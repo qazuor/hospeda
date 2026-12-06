@@ -16,14 +16,21 @@
  * 6. `(limitTotal - remainingTotal + 1) / limitTotal >= 80%`: one warning per
  *    period rides along the answer.
  *
- * "Once per period" is `countByKindInRange` over the outbound ledger inside the
- * quota's notice period (HOS-2783 spec 6.7): the calendar month for a monthly
- * quota, the whole trial for a trial alone (so the notice is not repeated when
- * the trial crosses a month or is extended), and from the latest term start
- * when both exist. A new term (a new month, another trial, a paid plan) moves
- * `from`, so notices can go out again with the new balance. Failed sends do not
- * count, so a notice that never left is retried. Notices are not interactions: this module never writes an
- * `ai_usage` row, the caller records one only when it completes an answer.
+ * "Once per period" (HOS-2783 spec 6.7) means once per QUOTA SET: each quota
+ * notice is stored with the period's `key` (the ids and window starts of the
+ * terms that formed it, `quota_key` on the outbound row) and is deduplicated on
+ * that key inside the period's range. A trial alone keeps its key when it
+ * crosses a month or is extended; a new month, another trial or a paid plan
+ * arriving changes the key, so the notices go out again for the new balance
+ * even when the new period started before the earlier notices (a paid month
+ * bought after the trial's cut-off). Failed sends do not count, so a notice
+ * that never left is retried. Notices are not interactions: this module never
+ * writes an `ai_usage` row, the caller records one only when it completes an
+ * answer.
+ *
+ * A trial past `endsAt` before the expiry cron runs (AC-13) has no trial term.
+ * When the person is cut off then, the cut-off carries the trial wording and
+ * the plans link (never "until next month"), once per that trial window.
  * Two concurrent messages of the same user can both see "not sent yet" and
  * send the notice twice; the inbound queue is per-message, accepted.
  *
@@ -78,6 +85,11 @@ export type WhatsAppGateNoticeKind = 'not_in_plan' | 'quota_warning_80' | 'quota
 export interface WhatsAppGateNotice {
     readonly kind: WhatsAppGateNoticeKind;
     readonly text: string;
+    /**
+     * The quota-set identity a quota notice is sent for; the caller stores it
+     * on the outbound row (`quota_key`). Absent on the not-in-plan notice.
+     */
+    readonly quotaKey?: string;
 }
 
 /** Why the gate stays silent. */
@@ -180,20 +192,53 @@ export function createDefaultWhatsAppGateDeps(): WhatsAppGateDeps {
     };
 }
 
-/** Whether `kind` was already sent to the user inside `[from, to)`. */
+/** Whether `kind` was already sent to the user for the quota set `key` inside `[from, to)`. */
 async function wasSent(input: {
     readonly deps: WhatsAppGateDeps;
     readonly userId: string;
     readonly kind: WhatsAppGateNoticeKind;
-    readonly period: WhatsAppQuotaPeriod;
+    readonly range: Pick<WhatsAppQuotaPeriod, 'from' | 'to' | 'key'>;
 }): Promise<boolean> {
     const total = await input.deps.outbound.countByKindInRange({
         userId: input.userId,
         kind: input.kind,
-        from: input.period.from,
-        to: input.period.to
+        from: input.range.from,
+        to: input.range.to,
+        quotaKey: input.range.key
     });
     return total > 0;
+}
+
+/**
+ * The cut-off notice of a trial past `endsAt` that the cron has not closed yet
+ * (AC-13): trial wording, the plans link of that vertical, once per that trial
+ * window. `null` when there is no such trial or a live trial term exists.
+ */
+async function expiredTrialCutOff(input: {
+    readonly deps: WhatsAppGateDeps;
+    readonly userId: string;
+    readonly now: Date;
+    readonly quota: WhatsAppQuota;
+}): Promise<WhatsAppGateResult | null> {
+    const { deps, userId, now, quota } = input;
+    const expired = quota.expiredTrials[0];
+    if (!expired || quota.terms.some((term) => term.kind === 'trial')) return null;
+    const key = `expired:trial:${expired.vertical}@${expired.window.from.toISOString()}`;
+    const range = { from: expired.window.from, to: new Date(now.getTime() + 1), key };
+    if (await wasSent({ deps, userId, kind: 'quota_cut_off', range })) {
+        return { decision: 'silent', reason: 'limit_repeat' };
+    }
+    return {
+        decision: 'deny_limit',
+        notice: {
+            kind: 'quota_cut_off',
+            text: buildTrialQuotaCutOffNotice({
+                plansUrl: deps.plansUrl({ vertical: expired.vertical }),
+                panelUrl: deps.panelUrl()
+            }),
+            quotaKey: key
+        }
+    };
 }
 
 /**
@@ -246,12 +291,18 @@ export async function evaluateWhatsAppGate(
     );
 
     if (remaining < 1) {
-        if (await wasSent({ deps, userId, kind: 'quota_cut_off', period })) {
+        const expired = await expiredTrialCutOff({ deps, userId, now, quota });
+        if (expired) return expired;
+        if (await wasSent({ deps, userId, kind: 'quota_cut_off', range: period })) {
             return { decision: 'silent', reason: 'limit_repeat' };
         }
         return {
             decision: 'deny_limit',
-            notice: { kind: 'quota_cut_off', text: cutOffText({ deps, earliestTrial }) }
+            notice: {
+                kind: 'quota_cut_off',
+                text: cutOffText({ deps, earliestTrial }),
+                quotaKey: period.key
+            }
         };
     }
 
@@ -260,12 +311,13 @@ export async function evaluateWhatsAppGate(
     // overdrawn term (clamped to 0) never inflates it.
     const used = limit - remaining + 1;
     if (used * 100 >= limit * QUOTA_WARNING_PERCENT) {
-        if (!(await wasSent({ deps, userId, kind: 'quota_warning_80', period }))) {
+        if (!(await wasSent({ deps, userId, kind: 'quota_warning_80', range: period }))) {
             return {
                 decision: 'allow_with_warning',
                 notice: {
                     kind: 'quota_warning_80',
-                    text: warningText({ quota, used, limit, remaining })
+                    text: warningText({ quota, used, limit, remaining }),
+                    quotaKey: period.key
                 },
                 terms: quota.terms
             };

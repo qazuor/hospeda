@@ -121,7 +121,8 @@ describe('resolveWhatsAppQuota', () => {
             verticalsWithAccess: [],
             terms: [],
             period: null,
-            trialPlanIdByVertical: {}
+            trialPlanIdByVertical: {},
+            expiredTrials: []
         });
         expect(countMonthlyAttributed).not.toHaveBeenCalled();
         expect(findTrial).not.toHaveBeenCalled();

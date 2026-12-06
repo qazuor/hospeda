@@ -101,6 +101,8 @@ export interface SendWhatsAppMessageInput {
      */
     readonly inboundId: string | null;
     readonly content: OutboundContent;
+    /** HOS-2783: the quota-set identity stored on a quota notice's rows. */
+    readonly quotaKey?: string;
     readonly deps?: OutboundSenderDeps;
 }
 
@@ -232,7 +234,8 @@ export async function sendWhatsAppMessage(
             toPhone: input.toE164,
             kind: input.kind,
             userId: input.userId,
-            inboundId: input.inboundId
+            inboundId: input.inboundId,
+            ...(input.quotaKey ? { quotaKey: input.quotaKey } : {})
         });
 
         const result =

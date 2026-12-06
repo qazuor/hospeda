@@ -10,6 +10,7 @@ import {
     assembleWhatsAppQuota,
     planWhatsAppQuotaTerms,
     WHATSAPP_VERTICALS,
+    type WhatsAppExpiredTrial,
     type WhatsAppQuotaPeriod,
     type WhatsAppQuotaTerm,
     type WhatsAppQuotaTermSpec,
@@ -38,7 +39,7 @@ export interface WhatsAppQuotaDeps {
     /** Interactions attributed per term (HOS-2783 spec 6.6). */
     readonly consumption: WhatsAppQuotaConsumptionPort;
     /** Where a trial key without a live trial is reported; defaults to the API logger. */
-    readonly logger?: Pick<typeof apiLogger, 'warn'>;
+    readonly logger?: Pick<typeof apiLogger, 'warn' | 'debug'>;
 }
 
 /** Input of {@link resolveWhatsAppQuota}. */
@@ -69,6 +70,37 @@ export interface WhatsAppQuota {
     readonly period: WhatsAppQuotaPeriod | null;
     /** `trial.trialPlanId` of each vertical with a trial term (the panel names it). */
     readonly trialPlanIdByVertical: Readonly<Partial<Record<WhatsAppVertical, string>>>;
+    /** Trials past `endsAt` the expiry cron has not closed yet (AC-13), by `endsAt`. */
+    readonly expiredTrials: readonly WhatsAppExpiredTrial[];
+}
+
+/** Bound on the remembered skipped-trial warnings; the set is cleared past it. */
+const SKIPPED_TRIAL_WARNINGS_MAX = 10_000;
+/** `(user, vertical, trial start)` triples already warned in this process. */
+const warnedSkippedTrials = new Set<string>();
+
+/**
+ * Logs a trial key without a live trial at `warn` once per `(user, vertical,
+ * trial)` per process and at `debug` after that: the gap before the expiry cron
+ * repeats on every message the person sends.
+ */
+function reportSkippedTrial(input: {
+    readonly logger: Pick<typeof apiLogger, 'warn' | 'debug'>;
+    readonly userId: string;
+    readonly vertical: WhatsAppVertical;
+    readonly startedAt: Date | null | undefined;
+}): void {
+    const { logger, userId, vertical } = input;
+    const identity = `${userId}|${vertical}|${input.startedAt?.toISOString() ?? 'none'}`;
+    const message =
+        'whatsapp-quota: trial limit key present without a live trial window; no trial term';
+    if (warnedSkippedTrials.has(identity)) {
+        logger.debug({ userId, vertical }, message);
+        return;
+    }
+    if (warnedSkippedTrials.size >= SKIPPED_TRIAL_WARNINGS_MAX) warnedSkippedTrials.clear();
+    warnedSkippedTrials.add(identity);
+    logger.warn({ userId, vertical }, message);
 }
 
 const NO_ACCESS: WhatsAppQuota = {
@@ -79,7 +111,8 @@ const NO_ACCESS: WhatsAppQuota = {
     verticalsWithAccess: [],
     terms: [],
     period: null,
-    trialPlanIdByVertical: {}
+    trialPlanIdByVertical: {},
+    expiredTrials: []
 };
 
 /** Transaction handle the consumption port accepts. */
@@ -159,10 +192,9 @@ export async function resolveWhatsAppQuota(
 
     const logger = deps.logger ?? apiLogger;
     for (const vertical of plan.skippedTrials) {
-        logger.warn(
-            { userId, vertical },
-            'whatsapp-quota: trial limit key present without a live trial window; no trial term'
-        );
+        const startedAt = perVertical.find((entry) => entry.vertical === vertical)?.trial
+            ?.startedAt;
+        reportSkippedTrial({ logger, userId, vertical, startedAt });
     }
 
     const usedById = new Map(
@@ -199,6 +231,7 @@ export async function resolveWhatsAppQuota(
             .map((entry) => entry.vertical),
         terms: balance.terms,
         period: balance.period,
-        trialPlanIdByVertical
+        trialPlanIdByVertical,
+        expiredTrials: plan.expiredTrials
     };
 }

@@ -446,6 +446,56 @@ describe('handleLinkedMessage: the gate', () => {
     });
 });
 
+describe('handleLinkedMessage — quota notices carry their quota set (HOS-2783 spec 6.7)', () => {
+    it('sends the cut-off with the gate quota key, so the outbound row stores it', async () => {
+        // Arrange
+        const quotaKey = 'monthly@2026-12-01T03:00:00.000Z';
+        const h = makeHarness({
+            gate: {
+                decision: 'deny_limit',
+                notice: { kind: 'quota_cut_off', text: 'llegaste al límite', quotaKey }
+            }
+        });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        expect(vi.mocked(h.deps.send).mock.calls.map(([input]) => input)).toEqual([
+            {
+                userId: LINK.userId,
+                toE164: LINK.phoneE164,
+                inboundId: inbound().id,
+                kind: 'quota_cut_off',
+                text: 'llegaste al límite',
+                quotaKey
+            }
+        ]);
+    });
+
+    it('sends the 80% warning with the gate quota key and the answer without one', async () => {
+        // Arrange
+        const quotaKey = 'trial:venue@2026-11-10T03:00:00.000Z';
+        const h = makeHarness({
+            gate: {
+                decision: 'allow_with_warning',
+                notice: { kind: 'quota_warning_80', text: 'ya usaste 40 de 50', quotaKey },
+                terms: DEFAULT_TERMS
+            }
+        });
+
+        // Act
+        await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+        // Assert
+        const calls = vi.mocked(h.deps.send).mock.calls.map(([input]) => input);
+        expect(calls.map((input) => [input.kind, input.quotaKey])).toEqual([
+            ['reply', undefined],
+            ['quota_warning_80', quotaKey]
+        ]);
+    });
+});
+
 describe('handleLinkedMessage — quota attribution (HOS-2783)', () => {
     it('attributes the interaction AFTER recording it, with its ai_usage id and the gate terms', async () => {
         // Arrange

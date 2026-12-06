@@ -95,6 +95,9 @@ describe('planWhatsAppQuotaTerms — which terms exist', () => {
 
         expect(plan.specs.map((s) => s.id)).toEqual(['monthly']);
         expect(plan.skippedTrials).toEqual([ACC]);
+        expect(plan.expiredTrials).toEqual([
+            { vertical: ACC, window: { from: ar('2026-11-10'), to: ar('2026-12-10') } }
+        ]);
     });
 
     it('trial key present but the trial is not TRIAL_ACTIVE or lacks dates: no term, reported', () => {
@@ -116,6 +119,7 @@ describe('planWhatsAppQuotaTerms — which terms exist', () => {
 
         expect(plan.specs.map((s) => s.id)).toEqual(['monthly']);
         expect(plan.skippedTrials).toEqual([ACC, VENUE]);
+        expect(plan.expiredTrials).toEqual([]);
     });
 
     it('trial + paid plan in the same vertical: the effective set has no trial key, so only monthly', () => {
@@ -349,7 +353,8 @@ describe('assembleWhatsAppQuota — the notice period', () => {
         expect(quota.period).toEqual({
             kind: 'trial_period',
             from: ar('2026-11-10'),
-            to: ar('2026-12-10')
+            to: ar('2026-12-10'),
+            key: `trial:accommodation@${ar('2026-11-10').toISOString()}`
         });
     });
 
@@ -362,7 +367,8 @@ describe('assembleWhatsAppQuota — the notice period', () => {
         expect(quota.period).toEqual({
             kind: 'calendar_month',
             from: ar('2026-12-01'),
-            to: ar('2027-01-01')
+            to: ar('2027-01-01'),
+            key: `monthly@${ar('2026-12-01').toISOString()}`
         });
     });
 
@@ -382,7 +388,8 @@ describe('assembleWhatsAppQuota — the notice period', () => {
         expect(quota.period).toEqual({
             kind: 'mixed',
             from: ar('2026-12-10'),
-            to: ar('2027-01-09')
+            to: ar('2027-01-09'),
+            key: `trial:accommodation@${ar('2026-12-10').toISOString()}|monthly@${ar('2026-12-01').toISOString()}`
         });
     });
 
@@ -410,6 +417,31 @@ describe('assembleWhatsAppQuota — the notice period', () => {
 
         expect(after.quota.period?.from).toEqual(before.quota.period?.from);
         expect(after.quota.period?.to).toEqual(ar('2026-12-20'));
+        expect(after.quota.period?.key).toBe(before.quota.period?.key);
+    });
+
+    it('the key changes when the term set changes: trial alone, trial plus month, next month', () => {
+        const trial = vertical({
+            vertical: ACC,
+            trialLimit: 50,
+            trial: liveTrial(ar('2026-11-10'), ar('2026-12-20'))
+        });
+        const alone = quotaOf({ now: ar('2026-12-02'), verticals: [trial] });
+        const mixed = quotaOf({
+            now: ar('2026-12-02'),
+            verticals: [trial, vertical({ vertical: VENUE, monthlyLimit: 300 })]
+        });
+        const january = quotaOf({
+            now: ar('2027-01-02'),
+            verticals: [vertical({ vertical: VENUE, monthlyLimit: 300 })]
+        });
+        const december = quotaOf({
+            now: ar('2026-12-02'),
+            verticals: [vertical({ vertical: VENUE, monthlyLimit: 300 })]
+        });
+
+        const keys = [alone, mixed, january, december].map(({ quota }) => quota.period?.key);
+        expect(new Set(keys).size).toBe(4);
     });
 
     it('ignores zero-limit terms when choosing the kind', () => {

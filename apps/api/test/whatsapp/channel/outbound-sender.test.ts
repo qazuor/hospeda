@@ -23,6 +23,7 @@ interface OutRow {
     kind: string;
     userId: string | null;
     inboundId: string | null;
+    quotaKey: string | null;
     status: string;
     wamid: string | null;
 }
@@ -52,6 +53,7 @@ const setup = (input?: {
                     kind: args.kind,
                     userId: args.userId ?? null,
                     inboundId: args.inboundId ?? null,
+                    quotaKey: args.quotaKey ?? null,
                     status: 'queued',
                     wamid: null
                 };
@@ -145,6 +147,25 @@ describe('sendWhatsAppMessage', () => {
             wamid: 'wamid.out-1'
         });
         expect(client.sendText).toHaveBeenCalledWith({ to: '5493442123456', body: 'Hola' });
+    });
+
+    it('HOS-2783: stores the quota key of a quota notice on every row, and none on a reply', async () => {
+        const { deps, rows } = setup();
+        const quotaKey = 'monthly@2026-12-01T03:00:00.000Z';
+
+        await sendWhatsAppMessage({
+            ...base,
+            kind: 'quota_cut_off',
+            content: { type: 'text', body: 'Llegaste al límite' },
+            quotaKey,
+            deps
+        });
+        await sendWhatsAppMessage({ ...base, content: { type: 'text', body: 'Hola' }, deps });
+
+        expect(rows.map((row) => [row.kind, row.quotaKey])).toEqual([
+            ['quota_cut_off', quotaKey],
+            ['reply', null]
+        ]);
     });
 
     it('sends buttons through sendReplyButtons', async () => {

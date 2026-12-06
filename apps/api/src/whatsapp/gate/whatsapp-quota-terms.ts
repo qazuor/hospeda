@@ -97,6 +97,20 @@ export interface WhatsAppQuotaPlan {
      * the `trial-machine-expiry` cron runs). The caller logs a warning for each.
      */
     readonly skippedTrials: readonly WhatsAppVertical[];
+    /**
+     * The subset of the skipped trials that are still `TRIAL_ACTIVE` with both
+     * dates but already past `endsAt` (AC-13: the expiry cron has not run yet),
+     * ordered by `endsAt` ascending. The gate answers their cut-off with the
+     * trial wording, never with the monthly "until next month" one.
+     */
+    readonly expiredTrials: readonly WhatsAppExpiredTrial[];
+}
+
+/** A trial past its `endsAt` that the expiry cron has not closed yet. */
+export interface WhatsAppExpiredTrial {
+    readonly vertical: WhatsAppVertical;
+    /** The trial's window `[startedAt, endsAt)`, already over. */
+    readonly window: WhatsAppQuotaWindow;
 }
 
 /** Kind of the notice period (spec 6.7). */
@@ -107,6 +121,13 @@ export interface WhatsAppQuotaPeriod {
     readonly kind: WhatsAppQuotaPeriodKind;
     readonly from: Date;
     readonly to: Date;
+    /**
+     * Identity of the term set the period was built from (see
+     * {@link buildWhatsAppQuotaKey}). Notices are deduplicated on it, so a notice
+     * sent for one set (a trial) never suppresses the notice of another (the paid
+     * month that follows, or trial plus month).
+     */
+    readonly key: string;
 }
 
 /** Output of {@link assembleWhatsAppQuota}. */
@@ -139,6 +160,17 @@ function liveTrialWindow(input: {
     return { from: trial.startedAt, to: trial.endsAt };
 }
 
+function expiredTrialWindow(input: {
+    readonly trial: WhatsAppTrialSnapshot | null;
+    readonly now: Date;
+}): WhatsAppQuotaWindow | null {
+    const { trial, now } = input;
+    if (!trial || trial.status !== TrialStatusEnum.TRIAL_ACTIVE) return null;
+    if (!trial.startedAt || !trial.endsAt) return null;
+    if (now.getTime() < trial.endsAt.getTime()) return null;
+    return { from: trial.startedAt, to: trial.endsAt };
+}
+
 /**
  * Decides which terms exist and orders them (spec 6.5).
  *
@@ -151,15 +183,20 @@ export function planWhatsAppQuotaTerms(input: {
 }): WhatsAppQuotaPlan {
     const { now } = input;
     const withAccess = input.verticals.filter((entry) => entry.hasAccess);
-    if (withAccess.length === 0) return { hasAccess: false, specs: [], skippedTrials: [] };
+    if (withAccess.length === 0) {
+        return { hasAccess: false, specs: [], skippedTrials: [], expiredTrials: [] };
+    }
 
     const trials: WhatsAppQuotaTermSpec[] = [];
     const skippedTrials: WhatsAppVertical[] = [];
+    const expiredTrials: WhatsAppExpiredTrial[] = [];
     for (const entry of withAccess) {
         if (entry.trialLimit === undefined) continue;
         const window = liveTrialWindow({ trial: entry.trial, now });
         if (!window) {
             skippedTrials.push(entry.vertical);
+            const expired = expiredTrialWindow({ trial: entry.trial, now });
+            if (expired) expiredTrials.push({ vertical: entry.vertical, window: expired });
             continue;
         }
         trials.push({
@@ -192,7 +229,24 @@ export function planWhatsAppQuotaTerms(input: {
         window: { from: monthStart, to: nextMonthStart }
     };
 
-    return { hasAccess: true, specs: [...trials, monthly], skippedTrials };
+    expiredTrials.sort((a, b) => a.window.to.getTime() - b.window.to.getTime());
+    return { hasAccess: true, specs: [...trials, monthly], skippedTrials, expiredTrials };
+}
+
+/**
+ * The quota-set identity of a list of terms: `<id>@<window start ISO>` per term,
+ * in the given order, joined by `|` (e.g.
+ * `trial:venue@2026-11-10T03:00:00.000Z|monthly@2026-12-01T03:00:00.000Z`). A
+ * trial extension keeps its start, so it keeps the key; a new month, a new trial
+ * or a term appearing or disappearing changes it.
+ *
+ * @param input - The terms that form the period.
+ * @returns The key stored on a quota notice and matched to deduplicate it.
+ */
+export function buildWhatsAppQuotaKey(input: {
+    readonly terms: readonly Pick<WhatsAppQuotaTermSpec, 'id' | 'window'>[];
+}): string {
+    return input.terms.map((term) => `${term.id}@${term.window.from.toISOString()}`).join('|');
 }
 
 function resolvePeriod(terms: readonly WhatsAppQuotaTerm[]): WhatsAppQuotaPeriod | null {
@@ -205,7 +259,7 @@ function resolvePeriod(terms: readonly WhatsAppQuotaTerm[]): WhatsAppQuotaPeriod
         hasTrial && hasMonthly ? 'mixed' : hasTrial ? 'trial_period' : 'calendar_month';
     const from = new Date(Math.max(...basis.map((term) => term.window.from.getTime())));
     const to = new Date(Math.max(...basis.map((term) => term.window.to.getTime())));
-    return { kind, from, to };
+    return { kind, from, to, key: buildWhatsAppQuotaKey({ terms: basis }) };
 }
 
 /**

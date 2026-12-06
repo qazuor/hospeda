@@ -55,14 +55,16 @@ function makeDeps(args: {
     );
     const countMonthlyAttributed = vi.fn(async () => args.monthlyUsed ?? 0);
     const warn = vi.fn();
+    const debug = vi.fn();
     return {
         deps: {
             effectiveSet,
             trials: { findTrial },
             consumption: { countTrialAttributed, countMonthlyAttributed },
-            logger: { warn } as never
+            logger: { warn, debug } as never
         },
         warn,
+        debug,
         countTrialAttributed
     };
 }
@@ -101,7 +103,12 @@ describe('resolveWhatsAppQuota — trial terms (HOS-2783)', () => {
             ['monthly', 0, 0]
         ]);
         expect(quota).toMatchObject({ limit: 50, count: 49, remaining: 1 });
-        expect(quota.period).toEqual({ kind: 'trial_period', from: TRIAL_FROM, to: TRIAL_TO });
+        expect(quota.period).toEqual({
+            kind: 'trial_period',
+            from: TRIAL_FROM,
+            to: TRIAL_TO,
+            key: `trial:accommodation@${TRIAL_FROM.toISOString()}`
+        });
         expect(quota.trialPlanIdByVertical).toEqual({
             [VerticalEnum.ACCOMMODATION]: 'plan-trial-accommodation'
         });
@@ -142,6 +149,43 @@ describe('resolveWhatsAppQuota — trial terms (HOS-2783)', () => {
         expect(warn).toHaveBeenCalledTimes(1);
         expect(warn).toHaveBeenCalledWith(
             { userId: 'u1', vertical: VerticalEnum.ACCOMMODATION },
+            expect.any(String)
+        );
+        expect(quota.expiredTrials).toEqual([
+            {
+                vertical: VerticalEnum.ACCOMMODATION,
+                window: { from: TRIAL_FROM, to: new Date('2026-12-10T03:00:00.000Z') }
+            }
+        ]);
+    });
+
+    it('AC-13: warns once per (user, vertical, trial) per process, then logs at debug', async () => {
+        // Arrange
+        const expired = {
+            access: true,
+            trialLimit: 50,
+            trial: {
+                status: TrialStatusEnum.TRIAL_ACTIVE,
+                startedAt: TRIAL_FROM,
+                endsAt: new Date('2026-12-10T03:00:00.000Z')
+            }
+        };
+        const { deps, warn, debug } = makeDeps({
+            byVertical: { [VerticalEnum.ACCOMMODATION]: expired, [VerticalEnum.VENUE]: expired }
+        });
+        const now = new Date('2026-12-11T12:00:00.000Z');
+
+        // Act
+        for (let message = 0; message < 3; message += 1) {
+            await resolveWhatsAppQuota({ userId: 'u-throttle', now, deps });
+        }
+        await resolveWhatsAppQuota({ userId: 'u-other', now, deps });
+
+        // Assert: two verticals of u-throttle, one each of u-other.
+        expect(warn).toHaveBeenCalledTimes(4);
+        expect(debug).toHaveBeenCalledTimes(4);
+        expect(debug).toHaveBeenCalledWith(
+            { userId: 'u-throttle', vertical: VerticalEnum.VENUE },
             expect.any(String)
         );
     });
