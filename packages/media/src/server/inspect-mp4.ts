@@ -63,20 +63,31 @@ const MP4_MAJOR_BRANDS: ReadonlySet<string> = new Set([
     'ndas'
 ]);
 
+/** Total boxes the parser reads in one file; a crafted file cannot make it walk millions. */
+const MAX_BOXES = 10_000;
+
+/** Shared box counter of one inspection. */
+interface BoxBudget {
+    remaining: number;
+}
+
 /**
  * Reads the sibling boxes between two offsets. Returns `null` when a box header is
- * truncated or its declared size leaves the parent.
+ * truncated, its declared size leaves the parent, or the box budget is spent.
  */
 function readBoxes(input: {
     readonly buffer: Buffer;
     readonly from: number;
     readonly to: number;
+    readonly budget: BoxBudget;
 }): readonly Box[] | null {
-    const { buffer, from, to } = input;
+    const { buffer, from, to, budget } = input;
     const boxes: Box[] = [];
     let offset = from;
     while (offset < to) {
         if (offset + 8 > to) return null;
+        budget.remaining -= 1;
+        if (budget.remaining < 0) return null;
         let size = buffer.readUInt32BE(offset);
         const type = buffer.toString('latin1', offset + 4, offset + 8);
         let header = 8;
@@ -100,8 +111,16 @@ function findBox(boxes: readonly Box[], type: string): Box | undefined {
     return boxes.find((box) => box.type === type);
 }
 
+const corrupt = { ok: false, reason: 'CORRUPT' } as const;
+
 /**
  * Inspects an in-memory file and reports whether it is a usable MP4 video.
+ *
+ * Every duration the container declares (`mvhd`, each track's `tkhd` and `mdhd`) is read and
+ * the LONGEST is enforced; every dimension claim (`tkhd`, the `stsd` sample entry) likewise.
+ * A track the parser cannot fully read is REJECTED, never skipped: skipping is how a crafted
+ * file hides a longer or larger stream from the limits. A video track must carry a recognised
+ * sample entry and at least one sample.
  *
  * @param input.buffer - The whole uploaded file.
  * @returns Duration and dimensions on success; a closed-set reason otherwise. A file with
@@ -110,12 +129,13 @@ function findBox(boxes: readonly Box[], type: string): Box | undefined {
 export function inspectMp4(input: { readonly buffer: Buffer }): Mp4InspectionResult {
     const { buffer } = input;
     if (buffer.length < 16) return { ok: false, reason: 'NOT_MP4' };
+    const budget: BoxBudget = { remaining: MAX_BOXES };
 
-    const top = readBoxes({ buffer, from: 0, to: buffer.length });
+    const top = readBoxes({ buffer, from: 0, to: buffer.length, budget });
     if (top === null) {
         // A valid prefix with a damaged tail is corrupt; anything else is not an MP4.
         return buffer.toString('latin1', 4, 8) === 'ftyp'
-            ? { ok: false, reason: 'CORRUPT' }
+            ? corrupt
             : { ok: false, reason: 'NOT_MP4' };
     }
     const ftyp = findBox(top, 'ftyp');
@@ -124,44 +144,47 @@ export function inspectMp4(input: { readonly buffer: Buffer }): Mp4InspectionRes
     if (!MP4_MAJOR_BRANDS.has(major)) return { ok: false, reason: 'NOT_MP4' };
 
     const moov = findBox(top, 'moov');
-    if (!moov) return { ok: false, reason: 'CORRUPT' };
-    const moovChildren = readBoxes({ buffer, from: moov.start, to: moov.end });
-    if (moovChildren === null) return { ok: false, reason: 'CORRUPT' };
+    if (!moov) return corrupt;
+    const moovChildren = readBoxes({ buffer, from: moov.start, to: moov.end, budget });
+    if (moovChildren === null) return corrupt;
 
     const mvhd = findBox(moovChildren, 'mvhd');
     if (!mvhd) return { ok: false, reason: 'NO_DURATION' };
-    const durationMs = readMovieDurationMs({ buffer, box: mvhd });
-    if (durationMs === null || durationMs <= 0) return { ok: false, reason: 'NO_DURATION' };
+    const movie = readHeaderTimes({ buffer, box: mvhd });
+    if (movie === null || movie.durationMs <= 0) return { ok: false, reason: 'NO_DURATION' };
 
-    // The movie header, every track header and every media header each carry a duration:
-    // a crafted file can understate one of them, so the LONGEST claim is the one enforced.
-    let maxDurationMs = durationMs;
+    let maxDurationMs = movie.durationMs;
     let video: { width: number; height: number } | null = null;
     let videoTracks = 0;
     for (const trak of moovChildren.filter((box) => box.type === 'trak')) {
-        const trakChildren = readBoxes({ buffer, from: trak.start, to: trak.end });
-        if (trakChildren === null) return { ok: false, reason: 'CORRUPT' };
+        const trakChildren = readBoxes({ buffer, from: trak.start, to: trak.end, budget });
+        if (trakChildren === null) return corrupt;
         const mdia = findBox(trakChildren, 'mdia');
         const tkhd = findBox(trakChildren, 'tkhd');
-        if (!mdia || !tkhd) continue;
-        const mdiaChildren = readBoxes({ buffer, from: mdia.start, to: mdia.end });
-        if (mdiaChildren === null) return { ok: false, reason: 'CORRUPT' };
+        if (!mdia || !tkhd) return corrupt;
+        const mdiaChildren = readBoxes({ buffer, from: mdia.start, to: mdia.end, budget });
+        if (mdiaChildren === null) return corrupt;
+
+        const track = readTrackHeader({ buffer, box: tkhd, movieTimescale: movie.timescale });
+        if (track === null) return corrupt;
+        maxDurationMs = Math.max(maxDurationMs, track.durationMs);
+
         const mdhd = findBox(mdiaChildren, 'mdhd');
-        if (mdhd) {
-            const mediaMs = readMovieDurationMs({ buffer, box: mdhd });
-            if (mediaMs !== null) maxDurationMs = Math.max(maxDurationMs, mediaMs);
-        }
+        const media = mdhd ? readHeaderTimes({ buffer, box: mdhd }) : null;
+        if (media === null) return corrupt;
+        maxDurationMs = Math.max(maxDurationMs, media.durationMs);
+
         const hdlr = findBox(mdiaChildren, 'hdlr');
-        if (!hdlr || hdlr.end - hdlr.start < 12) continue;
+        if (!hdlr || hdlr.end - hdlr.start < 12) return corrupt;
         if (buffer.toString('latin1', hdlr.start + 8, hdlr.start + 12) !== 'vide') continue;
+
         videoTracks += 1;
-        const size = readTrackSize({ buffer, box: tkhd });
-        if (size === null) return { ok: false, reason: 'CORRUPT' };
-        const entry = readSampleEntrySize({ buffer, mdiaChildren });
-        if (entry === 'corrupt') return { ok: false, reason: 'CORRUPT' };
+        const entry = readVideoSampleTable({ buffer, mdiaChildren, budget });
+        if (entry === 'corrupt') return corrupt;
+        if (entry === 'no-samples') return { ok: false, reason: 'NO_VIDEO_STREAM' };
         video = {
-            width: Math.max(size.width, entry?.width ?? 0),
-            height: Math.max(size.height, entry?.height ?? 0)
+            width: Math.max(track.width, entry.width),
+            height: Math.max(track.height, entry.height)
         };
     }
     if (videoTracks > 1) return { ok: false, reason: 'MULTIPLE_VIDEO_TRACKS' };
@@ -181,36 +204,61 @@ const VISUAL_ENTRY_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Reads width and height from the first visual sample entry of `minf/stbl/stsd`.
- * `null` when the path or entry type is absent (tkhd alone then applies); `'corrupt'`
- * when a declared box is truncated.
+ * Reads the sample table of a video track: the first visual sample entry's width and
+ * height and the sample count. `'corrupt'` when `stsd` is missing, empty, malformed, its
+ * declared entry count disagrees with its size, or the entry type is not a recognised
+ * visual one; `'no-samples'` when `stsz`/`stz2` is absent or declares zero samples.
  */
-function readSampleEntrySize(input: {
+function readVideoSampleTable(input: {
     readonly buffer: Buffer;
     readonly mdiaChildren: readonly Box[];
-}): { readonly width: number; readonly height: number } | 'corrupt' | null {
-    const { buffer } = input;
+    readonly budget: BoxBudget;
+}): { readonly width: number; readonly height: number } | 'corrupt' | 'no-samples' {
+    const { buffer, budget } = input;
     let children: readonly Box[] = input.mdiaChildren;
     for (const type of ['minf', 'stbl']) {
         const next = findBox(children, type);
-        if (!next) return null;
-        const read = readBoxes({ buffer, from: next.start, to: next.end });
+        if (!next) return 'corrupt';
+        const read = readBoxes({ buffer, from: next.start, to: next.end, budget });
         if (read === null) return 'corrupt';
         children = read;
     }
     const stsd = findBox(children, 'stsd');
-    if (!stsd || stsd.end - stsd.start < 8 + 36) return null;
-    const entryStart = stsd.start + 8;
-    const entryType = buffer.toString('latin1', entryStart + 4, entryStart + 8);
-    if (!VISUAL_ENTRY_TYPES.has(entryType)) return null;
-    return {
-        width: buffer.readUInt16BE(entryStart + 32),
-        height: buffer.readUInt16BE(entryStart + 34)
-    };
+    if (!stsd || stsd.end - stsd.start < 8) return 'corrupt';
+    const entryCount = buffer.readUInt32BE(stsd.start + 4);
+    // Each entry is at least a box header: a count the size cannot hold is a lie.
+    if (entryCount < 1 || entryCount * 8 > stsd.end - stsd.start - 8) return 'corrupt';
+    const entries = readBoxes({ buffer, from: stsd.start + 8, to: stsd.end, budget });
+    if (entries === null || entries.length !== entryCount) return 'corrupt';
+    const first = entries[0];
+    if (
+        !first ||
+        !VISUAL_ENTRY_TYPES.has(buffer.toString('latin1', first.start - 4, first.start))
+    ) {
+        return 'corrupt';
+    }
+    if (first.end - first.start < 28) return 'corrupt';
+    // Visual sample entry payload: 6 reserved + 2 index + 16 predefined, then width, height.
+    const width = buffer.readUInt16BE(first.start + 24);
+    const height = buffer.readUInt16BE(first.start + 26);
+
+    const sizes = findBox(children, 'stsz') ?? findBox(children, 'stz2');
+    if (!sizes || sizes.end - sizes.start < 12) return 'no-samples';
+    if (buffer.readUInt32BE(sizes.start + 8) === 0) return 'no-samples';
+    return { width, height };
+}
+
+/** Result of reading a `mvhd`/`mdhd` box. */
+interface HeaderTimes {
+    readonly timescale: number;
+    readonly durationMs: number;
 }
 
 /** Reads `timescale` and `duration` from a `mvhd` or `mdhd` box (version 0 and 1). */
-function readMovieDurationMs(input: { readonly buffer: Buffer; readonly box: Box }): number | null {
+function readHeaderTimes(input: {
+    readonly buffer: Buffer;
+    readonly box: Box;
+}): HeaderTimes | null {
     const { buffer, box } = input;
     if (box.end - box.start < 4) return null;
     const version = buffer.readUInt8(box.start);
@@ -228,18 +276,34 @@ function readMovieDurationMs(input: { readonly buffer: Buffer; readonly box: Box
         duration = buffer.readUInt32BE(box.start + 16);
     }
     if (timescale <= 0) return null;
-    return Math.round((duration / timescale) * 1000);
+    return { timescale, durationMs: Math.round((duration / timescale) * 1000) };
 }
 
-/** Reads the 16.16 fixed point width and height at the end of a `tkhd` box. */
-function readTrackSize(input: {
+/**
+ * Reads a `tkhd`: its duration (in MOVIE timescale units) and the 16.16 fixed point width
+ * and height at its end. `null` when truncated.
+ */
+function readTrackHeader(input: {
     readonly buffer: Buffer;
     readonly box: Box;
-}): { readonly width: number; readonly height: number } | null {
-    const { buffer, box } = input;
-    if (box.end - box.start < 84) return null;
+    readonly movieTimescale: number;
+}): { readonly durationMs: number; readonly width: number; readonly height: number } | null {
+    const { buffer, box, movieTimescale } = input;
+    if (box.end - box.start < 4) return null;
+    const version = buffer.readUInt8(box.start);
+    const minimum = version === 1 ? 96 : 84;
+    if (box.end - box.start < minimum) return null;
+    const duration =
+        version === 1
+            ? Number(buffer.readBigUInt64BE(box.start + 28))
+            : buffer.readUInt32BE(box.start + 20);
+    if (!Number.isFinite(duration)) return null;
     const width = buffer.readUInt32BE(box.end - 8) / 65536;
     const height = buffer.readUInt32BE(box.end - 4) / 65536;
     if (!Number.isFinite(width) || !Number.isFinite(height)) return null;
-    return { width: Math.round(width), height: Math.round(height) };
+    return {
+        durationMs: Math.round((duration / movieTimescale) * 1000),
+        width: Math.round(width),
+        height: Math.round(height)
+    };
 }

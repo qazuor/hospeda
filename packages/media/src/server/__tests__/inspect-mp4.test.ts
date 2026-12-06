@@ -97,4 +97,62 @@ describe('inspectMp4 (HOS-2033)', () => {
             });
         });
     });
+
+    describe('preflight hardening (a track the parser cannot read is rejected, never skipped)', () => {
+        it('takes the longest duration when the tkhd claims more than every other header', () => {
+            const result = inspectMp4({
+                buffer: buildMp4({ durationSeconds: 10, tkhdSeconds: 900 })
+            });
+            expect(result).toMatchObject({ ok: true, durationMs: 900_000 });
+        });
+
+        it('rejects a video track without an mdhd', () => {
+            expect(inspectMp4({ buffer: buildMp4({ omitMdhd: true }) })).toEqual({
+                ok: false,
+                reason: 'CORRUPT'
+            });
+        });
+
+        it('rejects an empty stsd', () => {
+            expect(inspectMp4({ buffer: buildMp4({ emptyStsd: true }) })).toEqual({
+                ok: false,
+                reason: 'CORRUPT'
+            });
+        });
+
+        it('rejects an stsd whose declared entry count disagrees with its size', () => {
+            for (const stsdDeclaredCount of [2, 1_000_000]) {
+                expect(inspectMp4({ buffer: buildMp4({ stsdDeclaredCount }) })).toEqual({
+                    ok: false,
+                    reason: 'CORRUPT'
+                });
+            }
+        });
+
+        it('rejects a video track whose sample entry is not a recognised visual one', () => {
+            expect(inspectMp4({ buffer: buildMp4({ entryType: 'mp4a' }) })).toEqual({
+                ok: false,
+                reason: 'CORRUPT'
+            });
+        });
+
+        it('requires samples: no stsz, or zero samples, is no video stream', () => {
+            expect(inspectMp4({ buffer: buildMp4({ omitStsz: true }) })).toEqual({
+                ok: false,
+                reason: 'NO_VIDEO_STREAM'
+            });
+            expect(inspectMp4({ buffer: buildMp4({ zeroSamples: true }) })).toEqual({
+                ok: false,
+                reason: 'NO_VIDEO_STREAM'
+            });
+        });
+
+        it('rejects a file past the total box budget', () => {
+            expect(inspectMp4({ buffer: buildMp4({ extraBoxes: 10_050 }) })).toEqual({
+                ok: false,
+                reason: 'CORRUPT'
+            });
+            expect(inspectMp4({ buffer: buildMp4({ extraBoxes: 500 }) }).ok).toBe(true);
+        });
+    });
 });
