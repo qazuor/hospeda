@@ -64,6 +64,18 @@ describe('buildAccommodationContactBlock (H-118, HOS-2042)', () => {
         });
     });
 
+    it('shows the landline readable while the tel: href stays raw (HOS-2753)', () => {
+        const block = buildAccommodationContactBlock({
+            listingId: 'acc-1',
+            contactInfo: { landlinePhone: '+543442452345' },
+            locale: 'es'
+        });
+        expect(block?.channels[0]).toMatchObject({
+            href: 'tel:+543442452345',
+            label: '+54 3442 45-2345'
+        });
+    });
+
     it('surfaces only Facebook and Instagram, allow-listed', () => {
         const block = buildAccommodationContactBlock({
             listingId: 'acc-1',

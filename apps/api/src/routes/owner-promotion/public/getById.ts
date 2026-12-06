@@ -10,14 +10,18 @@ import {
     ServiceErrorCode,
     TouristAudienceEnum
 } from '@repo/schemas';
-import { OwnerPromotionService, ServiceError } from '@repo/service-core';
+import { entityNotFoundError, OwnerPromotionService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../utils/actor';
 import { apiLogger } from '../../../utils/logger';
 import { createPublicRoute } from '../../../utils/route-factory';
 import { resolveTouristAudienceScope } from '../audience-scope';
+import { markPerActorResponse } from './promotion-visibility';
 
 const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
+
+/** The one 404 every hidden or missing promotion answers (error contract: byte-identical). */
+const notFound = () => entityNotFoundError({ entityName: OwnerPromotionService.ENTITY_NAME });
 
 /**
  * GET /api/v1/public/owner-promotions/:id
@@ -29,8 +33,10 @@ const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
  *   2. Parses the returned row through `OwnerPromotionPublicSchema` to strip
  *      admin-only fields (`lifecycleState`, `ownerId`, `currentRedemptions`,
  *      audit columns). Partial close of the systemic issue tracked by SPEC-087.
- *   3. HOS-2590: a VIP-only promotion answers `null` (like a DRAFT one) unless
- *      the reader's TOURIST effective set grants `vip_promotions_access`.
+ *   3. HOS-2590: a VIP-only promotion answers 404 NOT_FOUND (the same as an unknown
+ *      id) unless the reader's TOURIST effective set grants `vip_promotions_access`.
+ *   4. The answer varies per actor, so every response (404 included) is marked
+ *      `private, no-store` before any lookup.
  */
 export const publicGetOwnerPromotionByIdRoute = createPublicRoute({
     method: 'get',
@@ -41,6 +47,7 @@ export const publicGetOwnerPromotionByIdRoute = createPublicRoute({
     requestParams: { id: OwnerPromotionIdSchema },
     responseSchema: OwnerPromotionPublicSchema.nullable(),
     handler: async (ctx: Context, params: Record<string, unknown>) => {
+        markPerActorResponse({ ctx });
         const actor = getActorFromContext(ctx);
         const result = await ownerPromotionService.getById(actor, params.id as string);
 
@@ -48,7 +55,7 @@ export const publicGetOwnerPromotionByIdRoute = createPublicRoute({
         // staff/owner with FORBIDDEN. On the public tier that must be indistinguishable
         // from an unknown id (404, never 403), or UUIDs of DRAFT promotions can be probed.
         if (result.error?.code === ServiceErrorCode.FORBIDDEN) {
-            throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Owner promotion not found');
+            throw notFound();
         }
 
         if (result.error) {
@@ -79,7 +86,8 @@ export const publicGetOwnerPromotionByIdRoute = createPublicRoute({
         if (row.touristAudience !== TouristAudienceEnum.PLUS) {
             const audienceScope = await resolveTouristAudienceScope({ actor });
             if (!audienceScope.includes(row.touristAudience as TouristAudienceEnum)) {
-                return null;
+                // Same answer as an unknown id (error contract: a hidden resource is 404).
+                throw notFound();
             }
         }
 
