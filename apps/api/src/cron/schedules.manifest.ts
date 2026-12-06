@@ -346,6 +346,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Delete Umami session replays and heatmap events older than the configured retention (14, 30 or 60 days), even while recording is switched off (HOS-2347 owner retention decision).'
     },
     {
+        name: 'whatsapp-message-retention',
+        displayName: 'Purga de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '35 4 * * *',
+        description:
+            'Hard-delete WhatsApp assistant messages older than 30 days and used or expired link codes and resolved or expired pending actions older than 1 day; links are never touched (HOS-2185).'
+    },
+    {
+        name: 'whatsapp-inbound-recovery',
+        displayName: 'Recuperación de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '* * * * *',
+        description:
+            'Retry WhatsApp assistant inbound messages left pending or stuck under an expired lease, up to 5 attempts; past the cap mark them failed and send one apology if the 24 h window is open (HOS-2185).'
+    },
+    {
         name: 'venue-events-past-cleanup',
         displayName: 'Limpieza de eventos pasados de locales',
         category: 'system',
@@ -452,7 +468,7 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'system',
         schedule: '* * * * *',
         description:
-            'Translate committed integration_fact rows into integration_event rows in commit-safe order under the relay advisory lock, then delete the facts; warn when the oldest untranslated fact is older than 10 minutes (HOS-2780). Fan-out and webhook delivery are added in a later step.'
+            'Translate committed integration_fact rows into integration_event rows in commit-safe order under the relay advisory lock, then delete the facts; warn when the oldest untranslated fact is older than 10 minutes; then fan new events out to active subscribed clients and push signed webhook deliveries (claim with SKIP LOCKED and a lease, backoff 1m/5m/30m/2h/6h then 12h, dead after 7 days). HOSPEDA_INTEGRATIONS_RELAY_ENABLED=false stops fan-out and delivery only (HOS-2780).'
     },
     {
         name: 'notification-schedule',

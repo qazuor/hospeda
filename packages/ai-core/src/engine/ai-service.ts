@@ -72,11 +72,17 @@ import type { GenerateTextCapabilityInput } from '../capabilities/generate-text.
 import { executeGenerateText } from '../capabilities/generate-text.capability.js';
 import type { ModerateCapabilityInput } from '../capabilities/moderate.capability.js';
 import { executeModerate } from '../capabilities/moderate.capability.js';
+import type {
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput,
+    RunAgentMeteringOptions
+} from '../capabilities/run-agent.capability.js';
 import type { StreamTextCapabilityInput } from '../capabilities/stream-text.capability.js';
 import { executeStreamText } from '../capabilities/stream-text.capability.js';
 import type { StreamTextResult } from '../providers/ai-provider.interface.js';
 import type { AiEngine, AiEngineEvent, CreateAiEngineInput } from './engine.js';
 import { createAiEngine } from './engine.js';
+import { routeRunAgent } from './run-agent-route.js';
 
 // ---------------------------------------------------------------------------
 // Factory input
@@ -174,6 +180,18 @@ export interface CreateAiServiceInput {
 // ---------------------------------------------------------------------------
 // Public service interface
 // ---------------------------------------------------------------------------
+
+/**
+ * Request accepted by {@link AiService.runAgent}: the capability input with an
+ * optional `locale` and a REQUIRED `metering` (an unmetered tool loop has no
+ * per-step usage recording and no cost ceiling, so it is refused).
+ */
+export type AiServiceRunAgentRequest = Omit<RunAgentCapabilityInput, 'locale' | 'metering'> & {
+    /** Defaults to the service `defaultLocale` when omitted. */
+    readonly locale?: LanguageEnum;
+    /** Per-step usage recording and ceiling enforcement; required. */
+    readonly metering: RunAgentMeteringOptions;
+};
 
 /**
  * The public AI capabilities facade for the Hospeda platform.
@@ -281,6 +299,34 @@ export interface AiService {
      * @throws If the moderation provider call fails.
      */
     moderate(request: ModerateCapabilityInput): Promise<ModerateResponse>;
+
+    /**
+     * Runs a tool-calling agent loop for one inbound user message (HOS-2185).
+     *
+     * Resolves the provider and model for `request.feature` from the feature
+     * config, honouring the feature and provider kill-switches. The latest user
+     * message goes through the prompt-injection guard first; on a hit the result
+     * is `{ blocked: true }` and no provider is called. `request.metering`
+     * (`recordAiUsage` + `checkCostCeiling`) is REQUIRED: usage is recorded and
+     * cost ceilings enforced on every model step, and a ceiling stop yields
+     * `outcome: 'ceiling_reached'`. A request without it is refused before any
+     * provider is resolved (fail-closed).
+     *
+     * Unlike the buffered capabilities there is no retry and no provider
+     * fallback: the loop runs caller tools and records usage per step, so a
+     * rerun would repeat side effects and double-count spend.
+     *
+     * `locale` defaults to `defaultLocale` (default `'es'`) when omitted.
+     *
+     * @param request - Run-agent request; `locale` is optional.
+     * @returns The completed run, or a blocked outcome.
+     * @throws {AiMeteringRequiredError} If `request.metering` is missing at runtime.
+     * @throws {AiFeatureDisabledError} If the feature kill-switch is active.
+     * @throws {AiFeatureNotConfiguredError} If the feature has no config entry.
+     * @throws {AiNoEnabledProviderError} If every provider in the chain is disabled.
+     * @throws {NotImplementedError} If the selected provider has no `runAgent`.
+     */
+    runAgent(request: AiServiceRunAgentRequest): Promise<RunAgentCapabilityOutput>;
 
     /**
      * Converts text to a dense vector embedding.
@@ -402,6 +448,21 @@ export function createAiService(input: CreateAiServiceInput): AiService {
         },
 
         // -----------------------------------------------------------------------
+        // runAgent (HOS-2185 T-007)
+        // -----------------------------------------------------------------------
+
+        runAgent(request: AiServiceRunAgentRequest): Promise<RunAgentCapabilityOutput> {
+            return routeRunAgent({
+                request: { ...request, locale: request.locale ?? defaultLocale },
+                getProvider,
+                selectProviderOrder,
+                checkCeiling,
+                getNow,
+                recordEvent
+            });
+        },
+
+        // -----------------------------------------------------------------------
         // embed (V2 stub)
         // -----------------------------------------------------------------------
 
@@ -433,5 +494,7 @@ export type {
     GenerateObjectCapabilityInput,
     GenerateTextCapabilityInput,
     ModerateCapabilityInput,
+    RunAgentCapabilityInput,
+    RunAgentCapabilityOutput,
     StreamTextCapabilityInput
 };

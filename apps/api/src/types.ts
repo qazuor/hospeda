@@ -1,4 +1,5 @@
 import type { OpenAPIHono, RouteConfig, RouteHandler } from '@hono/zod-openapi';
+import type { SelectIntegrationClient } from '@repo/db';
 import type { BusinessLine, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import type { MiddlewareHandler, Schema } from 'hono';
@@ -81,6 +82,11 @@ export interface AppBindings {
     Variables: {
         logger: ApiLogger;
         actor: Actor;
+        /**
+         * The outbound integration client a machine call authenticated as
+         * (`integrationClientAuth`, HOS-2780). Only set on `/api/v1/integrations/*`.
+         */
+        integrationClient?: SelectIntegrationClient;
         /** Subject and completed authorization steps for route audit records. */
         listingAccess?: {
             subjectId: string | null;

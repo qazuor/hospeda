@@ -1,0 +1,230 @@
+/**
+ * Shared harness of the conversation-handler tests (HOS-2185 T-047). Not a test
+ * file. Every port is an in-memory fake; the agent loop is the REAL ai-core
+ * capability (`executeRunAgent`: injection guard, per-step metering, ceiling
+ * stop) driven by the scripted `StubProvider`, so the model is the only fake.
+ */
+
+import {
+    AiCeilingHitError,
+    AiMeteringRequiredError,
+    type AiServiceRunAgentRequest,
+    composeSystemPrompt,
+    DEFAULT_PROMPTS,
+    DEFAULT_RULES,
+    executeRunAgent,
+    type RecordAiUsageInput,
+    type StubAgentStep,
+    StubProvider
+} from '@repo/ai-core';
+import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import type { Actor } from '@repo/service-core';
+import { vi } from 'vitest';
+import { z } from 'zod';
+import { defineTool } from '../../../src/mcp/tools/tool-definition';
+import type { ButtonReplyResult } from '../../../src/whatsapp/agent/confirmation-resolver';
+import type { ConversationHandlerDeps } from '../../../src/whatsapp/agent/conversation-handler';
+import type { HistoryMessage } from '../../../src/whatsapp/agent/history-store';
+import { buildAgentTools } from '../../../src/whatsapp/agent/tool-adapter';
+import type { WhatsAppGateResult } from '../../../src/whatsapp/gate/whatsapp-assistant-gate';
+import type {
+    InboundRow,
+    SendReplyResult
+} from '../../../src/whatsapp/processing/inbound-processor';
+
+export const NOW = new Date('2026-12-05T12:00:00Z');
+export const USER_ID = '8d0e1f0c-1111-4222-8333-944455556666';
+export const PHONE = '+5493442123456';
+export const OWN_LISTING = '11111111-2222-4333-8444-555555555555';
+export const FOREIGN_LISTING = '99999999-2222-4333-8444-555555555555';
+export const LINK = { userId: USER_ID, phoneE164: PHONE } as const;
+
+const actor = {
+    id: USER_ID,
+    roles: ['HOST'],
+    permissions: Object.values(PermissionEnum),
+    emailVerified: true
+} as unknown as Actor;
+
+/** A claimed inbound row. */
+export const inbound = (overrides: Partial<InboundRow> = {}): InboundRow =>
+    ({
+        id: 'in-1',
+        wamid: 'wamid.A',
+        fromPhone: PHONE,
+        userId: USER_ID,
+        type: 'text',
+        body: '¿Cuántas vistas tuvo mi cabaña este mes?',
+        buttonPayload: null,
+        receivedAt: NOW,
+        ...overrides
+    }) as InboundRow;
+
+/** A scripted run that asks the stats tool and then answers with its numbers. */
+export const STATS_SCRIPT: readonly StubAgentStep[] = [
+    { toolCalls: [{ name: 'get_listing_stats', input: { listingId: OWN_LISTING } }] },
+    { text: 'Tu cabaña tuvo 120 vistas este mes.' }
+];
+
+/** Ceiling error as the real `checkCostCeiling` throws it. */
+export const ceilingError = (): AiCeilingHitError =>
+    new AiCeilingHitError({
+        scope: 'feature',
+        feature: 'whatsapp_assistant_step',
+        spentMicroUsd: 10,
+        ceilingMicroUsd: 5
+    });
+
+export interface HarnessOptions {
+    readonly gate?: WhatsAppGateResult;
+    readonly script?: readonly StubAgentStep[];
+    readonly history?: readonly HistoryMessage[];
+    readonly wasAnswered?: boolean;
+    /** What `buildActor` resolves; `null` is a banned or deleted account. Default: a HOST actor. */
+    readonly actor?: Actor | null;
+    /** Thrown by `runAgent` before any step (e.g. a ceiling hit by the service pre-check). */
+    readonly agentError?: Error;
+    /** The step-level ceiling check throws {@link ceilingError} from this call on. */
+    readonly ceilingAfterFirstStep?: boolean;
+    /** Results of consecutive `send` calls; the last one repeats. Default: ok. */
+    readonly sendResults?: readonly SendReplyResult[];
+    readonly button?: ButtonReplyResult;
+    readonly interactionRecordError?: Error;
+    readonly appendError?: Error;
+}
+
+/** Builds the deps, with spies and an ordered call log. */
+export function makeHarness(options: HarnessOptions = {}) {
+    const calls: string[] = [];
+    const usage: RecordAiUsageInput[] = [];
+    const sent: Array<{ kind: string; text: string; toE164: string; userId: string | null }> = [];
+    const requests: AiServiceRunAgentRequest[] = [];
+    const appended: Array<Parameters<ConversationHandlerDeps['history']['appendTurn']>[0]> = [];
+    const toolHandler = vi.fn();
+    let sendIndex = 0;
+
+    const statsTool = defineTool({
+        name: 'get_listing_stats',
+        title: 'Stats',
+        description: 'stats of one listing',
+        inputSchema: z.object({ listingId: z.uuid() }).strict(),
+        isWrite: false,
+        emailUnverifiedOperation: 'READ_OWN',
+        handler: async ({ input }: { input: { listingId: string } }) => {
+            toolHandler(input);
+            if (input.listingId !== OWN_LISTING) {
+                return { error: { code: ServiceErrorCode.NOT_FOUND, message: 'foreign' } };
+            }
+            return { data: { views: 120 } };
+        }
+    });
+
+    const runAgent = vi.fn(async (request: AiServiceRunAgentRequest) => {
+        calls.push('runAgent');
+        requests.push(request);
+        if (options.agentError) throw options.agentError;
+        if (!request.metering) throw new AiMeteringRequiredError(request.feature);
+        const metering = options.ceilingAfterFirstStep
+            ? {
+                  ...request.metering,
+                  checkCeiling: async () => {
+                      throw ceilingError();
+                  }
+              }
+            : request.metering;
+        return executeRunAgent({
+            provider: new StubProvider({ agentScript: options.script ?? STATS_SCRIPT }),
+            request: { ...request, metering, locale: request.locale ?? 'es' }
+        });
+    });
+    const getAiService = vi.fn(async () => ({ runAgent }));
+
+    const send = vi.fn(
+        async (input: { kind: string; text: string; toE164: string; userId: string | null }) => {
+            calls.push(`send:${input.kind}`);
+            sent.push({
+                kind: input.kind,
+                text: input.text,
+                toE164: input.toE164,
+                userId: input.userId
+            });
+            const results = options.sendResults ?? [{ ok: true as const }];
+            const result = results[Math.min(sendIndex, results.length - 1)] as SendReplyResult;
+            sendIndex += 1;
+            return result;
+        }
+    );
+
+    const evaluateGate = vi.fn(async () => {
+        calls.push('gate');
+        return options.gate ?? ({ decision: 'allow' } as const);
+    });
+    const resolveButton = vi.fn(async () => {
+        calls.push('button');
+        return (
+            options.button ?? {
+                outcome: 'sent' as const,
+                kind: 'reply' as const,
+                text: 'Listo, ya está hecho.'
+            }
+        );
+    });
+    const recordUsage = vi.fn(async (input: RecordAiUsageInput) => {
+        calls.push(`usage:${input.feature}`);
+        if (input.feature === 'whatsapp_assistant' && options.interactionRecordError) {
+            throw options.interactionRecordError;
+        }
+        usage.push(input);
+    });
+
+    const deps: ConversationHandlerDeps = {
+        now: () => NOW,
+        send: send as unknown as ConversationHandlerDeps['send'],
+        buildActor: vi.fn(async () => (options.actor === undefined ? actor : options.actor)),
+        evaluateGate,
+        resolveButton,
+        wasAnswered: vi.fn(async () => options.wasAnswered ?? false),
+        getAiService,
+        resolveSystemPrompt: vi.fn(async () =>
+            composeSystemPrompt({
+                content: DEFAULT_PROMPTS.whatsapp_assistant,
+                rules: DEFAULT_RULES.whatsapp_assistant
+            })
+        ),
+        history: {
+            getOrCreateConversation: vi.fn(async () => ({ conversationId: 'conv-1' })),
+            loadRecentMessages: vi.fn(async () => ({ messages: options.history ?? [] })),
+            appendTurn: vi.fn(async (input) => {
+                calls.push('append');
+                if (options.appendError) throw options.appendError;
+                appended.push(input);
+            })
+        },
+        buildTools: (input) => buildAgentTools({ ...input, definitions: [statsTool] }),
+        metering: {
+            recordUsage,
+            checkCeiling: vi.fn(async () => undefined),
+            loadRateOverrides: vi.fn(async () => undefined)
+        }
+    };
+    return {
+        deps,
+        calls,
+        usage,
+        sent,
+        requests,
+        appended,
+        toolHandler,
+        runAgent,
+        getAiService,
+        send,
+        evaluateGate,
+        resolveButton,
+        recordUsage
+    };
+}
+
+export const interactionRows = (usage: readonly RecordAiUsageInput[]) =>
+    usage.filter((row) => row.feature === 'whatsapp_assistant');
+export const stepRows = (usage: readonly RecordAiUsageInput[]) =>
+    usage.filter((row) => row.feature === 'whatsapp_assistant_step');

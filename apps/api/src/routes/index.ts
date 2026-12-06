@@ -130,6 +130,8 @@ import { protectedHostOnboardingRoutes } from './host-onboarding';
 import { adminHostTradeRoutes, protectedHostTradeRoutes } from './host-trade';
 import { adminHostTradeCategoryRoutes, publicHostTradeCategoryRoutes } from './host-trade-category';
 import { adminHostTradeCategoryGroupRoutes } from './host-trade-category-group';
+import { adminIntegrationClientRoutes } from './integration-client/admin';
+import { integrationCatalogRoute, integrationEventsRoute } from './integration-machine';
 import {
     mercadoLibreAuthorizeRoute,
     mercadoLibreCallbackRoute
@@ -243,10 +245,19 @@ import { protectedUserBookmarkCollectionRoutes } from './user-bookmark-collectio
 import { adminVenueRoutes, protectedVenueRoutes, publicVenueRoutes } from './venue';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
-import { brevoWebhookRoutes, mercadoPagoWebhookRoutes, webhookHealthRoutes } from './webhooks';
+import {
+    brevoWebhookRoutes,
+    mercadoPagoWebhookRoutes,
+    webhookHealthRoutes,
+    whatsAppWebhookRoutes
+} from './webhooks';
 import { adminWebhookRouter } from './webhooks/admin';
 import { wellKnownRoutes } from './well-known';
 import { protectedWhatsNewRoutes } from './whats-new';
+import {
+    adminWhatsAppAssistantRoutes,
+    protectedWhatsAppAssistantRoutes
+} from './whatsapp-assistant';
 
 const rootRoute = createSimpleRoute({
     method: 'get',
@@ -513,6 +524,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Connected AI assistants: list and revoke (HOS-2184 T-026). Not behind the
         // MCP flag: a user can still disconnect while the feature is off.
         app.route('/api/v1/protected/ai-connections', protectedAiConnectionRoutes);
+        // WhatsApp assistant linking (HOS-2185 T-030). Each route answers 404 while
+        // HOSPEDA_WHATSAPP_ASSISTANT_ENABLED is off, after the session check.
+        app.route('/api/v1/protected/whatsapp-assistant', protectedWhatsAppAssistantRoutes);
         // Search history (SPEC-289 — entitlement-gated, plan-limited)
         app.route('/api/v1/protected/search-history', protectedSearchHistoryRoutes);
         // Price alerts (SPEC-286 — entitlement-gated, plan-limited)
@@ -776,6 +790,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/ai/usage', adminAiUsageRoutes);
         app.route('/api/v1/admin/ai/translate', adminAiTranslateRoute);
         app.route('/api/v1/admin/ai/post-generate', adminAiPostGenerateRoute);
+        // HOS-2185 T-050: staff pilot cost report (AI_SETTINGS_MANAGE)
+        app.route('/api/v1/admin/whatsapp-assistant', adminWhatsAppAssistantRoutes);
 
         // SPEC-254 T-052: tag every social-automation route for Sentry grouping.
         // Registered at the mount-point prefixes (before the routes below) so the
@@ -795,6 +811,14 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // AI social public-data pull (HOS-66 T-023): API-key gated, read-only.
         // Custom GPT pulls public accommodations/destinations to enrich a draft.
         app.route('/api/v1/ai/social/public-data', aiSocialPublicDataRoute);
+
+        // HOS-2780: machine tier of outbound integrations. Authenticated by the client
+        // key (`x-hospeda-integration-key`) and a per-route scope, never a session;
+        // rate-limited per client. Contract v1 bodies (no `{ success, data }` envelope).
+        app.route('/api/v1/integrations/events', integrationEventsRoute);
+        app.route('/api/v1/integrations/catalog', integrationCatalogRoute);
+        // HOS-2780: admin management of integration clients (INTEGRATION_CLIENT_*).
+        app.route('/api/v1/admin/integrations/clients', adminIntegrationClientRoutes);
 
         // Feature flags admin (FEATURE_FLAG_MANAGE permission — SUPER_ADMIN only)
         app.route('/api/v1/admin/feature-flags', adminFeatureFlagRoutes);
@@ -854,6 +878,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // ═══════════════════════════════════════════════════════════════════════
 
         app.route('/api/v1/webhooks/mercadopago', mercadoPagoWebhookRoutes);
+        // HOS-2185: WhatsApp Cloud API webhook (handshake always on; signature-gated POST).
+        app.route('/api/v1/webhooks/whatsapp', whatsAppWebhookRoutes);
         app.route('/api/v1/webhooks', webhookHealthRoutes);
 
         // HOS-2765: the emailed «Ver recibo» link opens one receipt PDF with its token

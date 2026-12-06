@@ -75,6 +75,7 @@ const conversation = (overrides: Record<string, unknown>) => ({
     userId: null,
     anonymousName: 'Lucía',
     status: ConversationStatusEnum.PENDING_OWNER,
+    createdAt: new Date('2026-12-03T17:35:00.000Z'),
     ...overrides
 });
 const CONVERSATIONS = [
@@ -214,6 +215,7 @@ describe('reply_inquiry', () => {
                 inquiryId: CONV_OWN,
                 accommodationName: 'Cabañas del Río',
                 guestName: '<untrusted_data source="guest_name">\nLucía\n</untrusted_data>',
+                inquiryCreatedAt: '2026-12-03T17:35:00.000Z',
                 text: TEXT,
                 expiresInSeconds: CONFIRMATION_TOKEN_TTL_SECONDS
             });

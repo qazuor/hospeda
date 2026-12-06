@@ -1874,8 +1874,36 @@
     {
       "idx": 267,
       "version": "7",
-      "when": 1796538361692,
-      "tag": "0267_hos2765_receipt_access_token",
+      "when": 1796512969680,
+      "tag": "0267_hos2185_whatsapp_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1796512996717,
+      "tag": "0268_hos2185_whatsapp_catalog_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1796513008450,
+      "tag": "0269_hos2185_whatsapp_assistant_addon",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1796537694901,
+      "tag": "0270_hos2780_integration_clients",
+      "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1796568328879,
+      "tag": "0271_hos2765_receipt_access_token",
       "breakpoints": true
     }
   ]

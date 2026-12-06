@@ -1467,6 +1467,26 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/integrations/clients"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/admin/integrations/clients/:id"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/rotate-key"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/rotate-secret"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/listing-fix-requests"
         },
         {
@@ -2743,6 +2763,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/whatsapp-assistant/cost-report"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/ai/social/catalog"
         },
         {
@@ -2752,6 +2776,14 @@
         {
             "method": "GET",
             "path": "/api/v1/ai/social/public-data"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/integrations/catalog"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/integrations/events"
         },
         {
             "method": "GET",
@@ -4230,6 +4262,18 @@
             "path": "/api/v1/protected/whats-new"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/whatsapp-assistant/link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/whatsapp-assistant/link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/whatsapp-assistant/link-code"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/public/accommodations"
         },
@@ -4780,6 +4824,14 @@
         {
             "method": "POST",
             "path": "/api/v1/webhooks/mercadopago"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/webhooks/whatsapp"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/webhooks/whatsapp"
         },
         {
             "method": "GET",

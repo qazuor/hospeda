@@ -86,7 +86,9 @@ export function sentryMiddleware() {
  * @param headers - Request headers
  * @returns Sanitized headers
  */
-function sanitizeHeaders(headers: Record<string, string | undefined>): Record<string, string> {
+export function sanitizeHeaders(
+    headers: Record<string, string | undefined>
+): Record<string, string> {
     const sanitized: Record<string, string> = {};
     const sensitiveHeaders = [
         'authorization',
@@ -94,13 +96,16 @@ function sanitizeHeaders(headers: Record<string, string | undefined>): Record<st
         'x-api-key',
         'x-auth-token',
         // HOS-2765: the emailed receipt link's credential.
-        'x-receipt-token'
+        'x-receipt-token',
+        'x-hospeda-integration-key'
     ];
 
     for (const [key, value] of Object.entries(headers)) {
         if (value !== undefined) {
-            // Redact sensitive headers
-            if (sensitiveHeaders.includes(key.toLowerCase())) {
+            const name = key.toLowerCase();
+            // Redact sensitive headers. Any `*-key` header is a credential
+            // (`x-hospeda-ai-key`, `x-hospeda-integration-key`, HOS-2780).
+            if (sensitiveHeaders.includes(name) || name.endsWith('-key')) {
                 sanitized[key] = '[REDACTED]';
             } else {
                 sanitized[key] = value;
