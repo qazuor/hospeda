@@ -26,3 +26,22 @@ describe('mi-cuenta/suscripcion as the Mercado Pago return screen', () => {
         expect(SOURCE).toContain('{returnSubscriptionId && <SubscriptionReturn');
     });
 });
+
+describe('HOS-2767: the subscription card is out of reach while the payment is being checked', () => {
+    it('lets the `hidden` attribute win over the sections stack display (AC-1)', () => {
+        // The island toggles `hidden` on `[data-subscription-sections]`, but an author rule
+        // `display: flex` beats the browser's `[hidden] { display: none }`, so without this rule
+        // «Terminar el pago» and «Cancelar este intento» stayed on screen and clickable.
+        expect(SOURCE).toMatch(/\.sub-page__sections\[hidden\]\s*\{\s*display:\s*none;?\s*\}/);
+    });
+
+    it('server-renders the sections hidden while the returning attempt is still pending (AC-1)', () => {
+        // Before hydration nothing toggles the attribute: the first paint must already hide them.
+        expect(SOURCE).toContain(
+            "const returnHidesSections = returnStatus === 'PENDING_AUTHORIZATION';"
+        );
+        expect(SOURCE).toMatch(
+            /<div data-subscription-sections class="sub-page__sections" hidden=\{returnHidesSections\}>/
+        );
+    });
+});

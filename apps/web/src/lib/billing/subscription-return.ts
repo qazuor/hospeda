@@ -19,10 +19,47 @@ import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 /** Query parameter holding our subscription id on the return trip. */
 export const RETURN_SUBSCRIPTION_PARAM = 'subscription';
 
-/** Poll cadence while the webhook has not arrived: bounded, never open-ended. */
+/** First poll delay while the webhook has not arrived; later reads back off from here. */
 export const RETURN_POLL_INTERVAL_MS = 3000;
-/** Maximum number of status reads after the first one (about 30 seconds). */
-export const RETURN_POLL_MAX_ATTEMPTS = 10;
+
+/**
+ * The read schedule after the first status read (HOS-2767): bounded, never open-ended, and
+ * longer than the provider's notice. Production measured 15-35 s between paying and the notice,
+ * so the old ten reads at 3 s (30 s) gave up before a normal notice and showed the card's
+ * actions to someone who had already paid. Ten reads at 3 s, six at 5 s, six at 10 s: 2 minutes.
+ */
+const RETURN_POLL_SCHEDULE: readonly { readonly reads: number; readonly delayMs: number }[] = [
+    { reads: 10, delayMs: RETURN_POLL_INTERVAL_MS },
+    { reads: 6, delayMs: 5000 },
+    { reads: 6, delayMs: 10_000 }
+];
+
+/** Maximum number of status reads after the first one. */
+export const RETURN_POLL_MAX_ATTEMPTS = RETURN_POLL_SCHEDULE.reduce(
+    (total, step) => total + step.reads,
+    0
+);
+
+/** How long the screen keeps checking before it gives the actions back with a warning. */
+export const RETURN_POLL_TIMEOUT_MS = RETURN_POLL_SCHEDULE.reduce(
+    (total, step) => total + step.reads * step.delayMs,
+    0
+);
+
+/**
+ * Delay before the next status read, backing off as the check goes on.
+ *
+ * @param input.attempt - Reads already done after the first one.
+ * @returns Milliseconds to wait; past the schedule, the last step's delay.
+ */
+export function returnPollDelayMs({ attempt }: { readonly attempt: number }): number {
+    let remaining = attempt;
+    for (const step of RETURN_POLL_SCHEDULE) {
+        if (remaining < step.reads) return step.delayMs;
+        remaining -= step.reads;
+    }
+    return RETURN_POLL_SCHEDULE.at(-1)?.delayMs ?? RETURN_POLL_INTERVAL_MS;
+}
 
 /** The outcome the screen renders. */
 export type ReturnView =

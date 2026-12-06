@@ -325,7 +325,8 @@
             "stillProcessing": {
                 "title": "We do not have the confirmation yet",
                 "body": "We do not see the payment yet. If you already completed it, it can take a few minutes to show up. If you did not complete it, you can finish the payment on Mercado Pago.",
-                "refresh": "Check again"
+                "refresh": "Check again",
+                "dontCancel": "If you already paid, do not cancel the attempt: the confirmation can take a few more minutes."
             },
             "rejected": {
                 "title": "Mercado Pago did not approve the payment",

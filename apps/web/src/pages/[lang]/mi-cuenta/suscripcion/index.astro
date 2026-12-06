@@ -141,6 +141,10 @@ if (returnSubscriptionId) {
 		returnStatus = null;
 	}
 }
+// HOS-2767: while the returning attempt is still pending, the island hides the subscription
+// sections so «Terminar el pago» and «Cancelar este intento» cannot be pressed during the check.
+// The first paint happens before hydration, so the server renders them hidden already.
+const returnHidesSections = returnStatus === 'PENDING_AUTHORIZATION';
 ---
 
 <AccountLayout locale={locale} title={title} activeSection="suscripcion">
@@ -183,7 +187,7 @@ if (returnSubscriptionId) {
 			href={buildUrl({ locale, path: plansPathForVertical({ vertical: notice.vertical }) })}
 		/>
 	))}
-	<div data-subscription-sections class="sub-page__sections">
+	<div data-subscription-sections class="sub-page__sections" hidden={returnHidesSections}>
 	<MySubscriptions locale={locale} result={ownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} />
 	<TrialSummary locale={locale} entries={trialSummaries} liveSubscriptionVerticals={ownSubscriptions?.subscriptions.map((row) => row.vertical) ?? []} audience={isOwnerAudience({ roles: user.roles }) ? 'owner' : 'tourist'} />
 	{trialSummaries.some(({ summary }) => summary.status === TrialStatusEnum.TRIAL_ACTIVE) && <div data-testid="trial-promo-redeem">
@@ -213,6 +217,12 @@ if (returnSubscriptionId) {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
+	}
+
+	/* HOS-2767: without this, `display: flex` beats the browser's `[hidden]` rule and the
+	   sections the return island hides during the payment check stay on screen. */
+	.sub-page__sections[hidden] {
+		display: none;
 	}
 
 	.sub-page__help-text {

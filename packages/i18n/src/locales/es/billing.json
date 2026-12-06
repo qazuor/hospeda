@@ -325,7 +325,8 @@
             "stillProcessing": {
                 "title": "Todavía no tenemos la confirmación",
                 "body": "Todavía no vemos el pago. Si ya lo completaste, puede tardar unos minutos en reflejarse. Si no lo completaste, podés terminar el pago en Mercado Pago.",
-                "refresh": "Volver a revisar"
+                "refresh": "Volver a revisar",
+                "dontCancel": "Si ya pagaste, no canceles el intento: la confirmación puede tardar unos minutos más."
             },
             "rejected": {
                 "title": "Mercado Pago no aprobó el pago",

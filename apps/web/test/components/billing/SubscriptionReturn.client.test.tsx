@@ -21,7 +21,9 @@ vi.mock('../../../src/lib/api/endpoints-protected', () => ({
 import { SubscriptionReturn } from '../../../src/components/billing/SubscriptionReturn.client';
 import {
     RETURN_POLL_INTERVAL_MS,
-    RETURN_POLL_MAX_ATTEMPTS
+    RETURN_POLL_MAX_ATTEMPTS,
+    RETURN_POLL_TIMEOUT_MS,
+    returnPollDelayMs
 } from '../../../src/lib/billing/subscription-return';
 
 const SUB = '123e4567-e89b-42d3-a456-426614174000';
@@ -260,7 +262,7 @@ describe('SubscriptionReturn polling', () => {
 
         for (let poll = 0; poll < RETURN_POLL_MAX_ATTEMPTS; poll += 1) {
             await act(async () => {
-                await vi.advanceTimersByTimeAsync(RETURN_POLL_INTERVAL_MS);
+                await vi.advanceTimersByTimeAsync(returnPollDelayMs({ attempt: poll }));
             });
         }
         expect(screen.getByTestId('subscription-return').dataset.view).toBe('stillProcessing');
@@ -317,6 +319,89 @@ describe('SubscriptionReturn polling', () => {
         });
 
         expect(readMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('HOS-2767: the payment check outlasts the provider notice', () => {
+    /** Advance one scheduled poll at a time, so each read resolves before the next delay. */
+    async function advancePolls(count: number, from = 0): Promise<void> {
+        for (let poll = from; poll < from + count; poll += 1) {
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(returnPollDelayMs({ attempt: poll }));
+            });
+        }
+    }
+
+    it('keeps checking past 30 seconds and confirms a notice that lands at 35 (AC-2)', async () => {
+        // Arrange: prod measured the notice at 15-35 s; ten reads at 3 s cover only 30.
+        const refreshPage = vi.fn();
+        let reads = 0;
+        readMock.mockImplementation(async () => {
+            reads += 1;
+            return {
+                ok: true,
+                data: { status: reads <= 10 ? 'PENDING_AUTHORIZATION' : 'ACTIVE' }
+            };
+        });
+        render(
+            <SubscriptionReturn
+                {...baseProps}
+                initialStatus="PENDING_AUTHORIZATION"
+                refreshPage={refreshPage}
+            />
+        );
+
+        // Act
+        await advancePolls(11);
+
+        // Assert
+        expect(screen.getByTestId('subscription-return').dataset.view).toBe('confirmed');
+        expect(refreshPage).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the sections hidden for the whole check and warns once it times out (AC-1, AC-3)', async () => {
+        // Arrange
+        const sections = document.querySelector<HTMLElement>('[data-subscription-sections]');
+        readMock.mockResolvedValue({ ok: true, data: { status: 'PENDING_AUTHORIZATION' } });
+        render(
+            <SubscriptionReturn
+                {...baseProps}
+                initialStatus="PENDING_AUTHORIZATION"
+            />
+        );
+
+        // Act + Assert: hidden on every poll before the limit
+        for (let poll = 0; poll < RETURN_POLL_MAX_ATTEMPTS - 1; poll += 1) {
+            await advancePolls(1, poll);
+            expect(sections?.hidden).toBe(true);
+            expect(screen.getByTestId('subscription-return').dataset.view).toBe('processing');
+        }
+        expect(screen.queryByTestId('subscription-return-dont-cancel')).toBeNull();
+        await advancePolls(1, RETURN_POLL_MAX_ATTEMPTS - 1);
+
+        // Assert: the actions come back, with the warning next to them
+        expect(screen.getByTestId('subscription-return').dataset.view).toBe('stillProcessing');
+        expect(sections?.hidden).toBe(false);
+        expect(screen.getByTestId('subscription-return-dont-cancel').textContent).toBe(
+            'billing.checkout.return.stillProcessing.dontCancel'
+        );
+    });
+
+    it('spaces the reads out and stops at a bounded limit of a couple of minutes', () => {
+        // Arrange
+        const delays = Array.from({ length: RETURN_POLL_MAX_ATTEMPTS }, (_, attempt) =>
+            returnPollDelayMs({ attempt })
+        );
+
+        // Assert: starts at the old cadence, never shrinks, adds up to the declared limit
+        expect(delays[0]).toBe(RETURN_POLL_INTERVAL_MS);
+        for (let i = 1; i < delays.length; i += 1) {
+            expect(delays[i]).toBeGreaterThanOrEqual(delays[i - 1] ?? 0);
+        }
+        expect(delays.at(-1)).toBeGreaterThan(RETURN_POLL_INTERVAL_MS);
+        expect(delays.reduce((sum, delay) => sum + delay, 0)).toBe(RETURN_POLL_TIMEOUT_MS);
+        expect(RETURN_POLL_TIMEOUT_MS).toBeGreaterThanOrEqual(60_000);
+        expect(RETURN_POLL_TIMEOUT_MS).toBeLessThanOrEqual(5 * 60_000);
     });
 });
 

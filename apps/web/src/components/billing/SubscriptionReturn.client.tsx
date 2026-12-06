@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import {
-    RETURN_POLL_INTERVAL_MS,
     RETURN_POLL_MAX_ATTEMPTS,
     type ReturnView,
     resolveRetryPayerEmail,
     resolveReturnView,
     retryCheckout,
     retryNeedsEmailField,
+    returnPollDelayMs,
     shouldPollAgain
 } from '@/lib/billing/subscription-return';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -40,7 +40,10 @@ function refreshedStorageKey(subscriptionId: string): string {
  * Result screen shown after the payer returns from Mercado Pago.
  *
  * Reads the real status; while the webhook has not arrived it re-reads on a
- * bounded cadence. A rejected first charge offers ONE explicit button that
+ * bounded, backing-off schedule (`returnPollDelayMs`). For that whole check the
+ * subscription sections stay hidden, so the card's «Terminar el pago» and
+ * «Cancelar este intento» cannot be pressed by someone who already paid
+ * (HOS-2767); past the limit they come back with a warning not to cancel. A rejected first charge offers ONE explicit button that
  * starts a new checkout for the same option, reusing the declared payer email
  * (or asking for it). There are no automatic retries. The confirmed refresh
  * marker lives in sessionStorage because SSR and the browser read status via
@@ -133,7 +136,7 @@ export function SubscriptionReturn({
                 // Keep the last known status; the bounded poll simply moves on.
             }
             setAttempt((current) => current + 1);
-        }, RETURN_POLL_INTERVAL_MS);
+        }, returnPollDelayMs({ attempt }));
         return () => window.clearTimeout(timer);
     }, [attempt, view, subscriptionId]);
 
@@ -251,6 +254,14 @@ export function SubscriptionReturn({
                         ? t('billing.checkout.return.rejected.retrying')
                         : t('billing.checkout.return.rejected.retry')}
                 </button>
+            )}
+            {view === 'stillProcessing' && (
+                <p
+                    className={styles.warning}
+                    data-testid="subscription-return-dont-cancel"
+                >
+                    {t('billing.checkout.return.stillProcessing.dontCancel')}
+                </p>
             )}
             {retryMessageKey && <p role="alert">{t(retryMessageKey)}</p>}
             {(view === 'stillProcessing' || view === 'unknown') && recheck}
