@@ -244,7 +244,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
 
         // INTEGRATION CLIENTS: outbound integrations such as the CRM (HOS-2780).
-        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0201.
+        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0203.
         PermissionEnum.INTEGRATION_CLIENT_VIEW,
         PermissionEnum.INTEGRATION_CLIENT_MANAGE,
 
@@ -725,7 +725,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
 
         // INTEGRATION CLIENTS: outbound integrations such as the CRM (HOS-2780).
-        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0201.
+        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0203.
         PermissionEnum.INTEGRATION_CLIENT_VIEW,
         PermissionEnum.INTEGRATION_CLIENT_MANAGE,
 
