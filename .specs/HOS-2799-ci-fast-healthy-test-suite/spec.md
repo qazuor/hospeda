@@ -628,7 +628,7 @@ Revisit (c) only if G-5 is missed after F5.
 **Decided 2026-12-06 (owner): (c)** `dorny/paths-filter` gates jobs, the turbo cache skips
 unchanged packages inside them, and pushes to `staging`/`main` always run everything.
 
-**OQ-4. Final shard counts and runner-minute budget.** The repo is public, so
+**OQ-4. Final shard counts and runner-minute budget. DECIDED: (b).** The repo is public, so
 hosted minutes are free (`ci.yml:3-12`), but more shards add ~2 min of fixed cost each.
 
 | Option | Tradeoffs |
@@ -637,7 +637,9 @@ hosted minutes are free (`ci.yml:3-12`), but more shards add ~2 min of fixed cos
 | (b) Balance: decide from F5/F8 data. Each leg ≤ 8 min and ≥ 60% of time spent in tests (setup overhead counted) | Meets G-1 and G-8. Needs the data. |
 | (c) Minimise runners: api 2, unit 4 | Fewest runners. Risks G-1. |
 
-**Recommended: (b).** F9 T-9.3 decides with the measured table.
+**Decided 2026-12-06 (owner): (b).** Today's shard counts stay until F9; T-9.3 sets the
+final counts from the measured F5/F8 table. Keep in mind the ~20 concurrent hosted runners
+shared by every open PR: fewer runners per PR means less queueing.
 
 **OQ-5. Coverage gate placement.** Coverage runs today only on pushes to `main` and PRs to `main` (HOS-613).
 

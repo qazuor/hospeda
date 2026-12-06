@@ -10,7 +10,8 @@ Hard dependencies:
 Soft dependency: F7, for the scripts filter.
 
 OQ-3 is decided: `dorny/paths-filter` plus the turbo cache (owner, 2026-12-06).
-Decisions still needed: OQ-4 (shards/budget), OQ-5 (coverage), OQ-7 (e2e).
+OQ-4 is decided: shard counts from measured data, each leg ≤ 8 min (owner, 2026-12-06).
+Decisions still needed: OQ-5 (coverage), OQ-7 (e2e).
 
 ## Goal
 
@@ -98,7 +99,7 @@ Build a table from the F5/F8 data with the sequencer simulation:
   extra job);
 - rows: api integration, service-core integration, unit.
 
-Pick per OQ-4: each leg ≤ 8 min, with fixed cost ≤ 40% of a leg. Apply the counts and
+Pick per OQ-4 = (b): each leg ≤ 8 min, with fixed cost ≤ 40% of a leg. Apply the counts and
 measure over 5 runs.
 
 ### T-9.4 Coverage gate (OQ-5)
@@ -196,7 +197,7 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 |---|---|---|---|
 | T-9.1 | `changes` job, gates, skip-aware `ci-pass`, filter test | L | — |
 | T-9.2 | Duration sequencer + refresh workflow | L | T-0.1 |
-| T-9.3 | Final shard counts | M | T-9.2, F5, F8, OQ-4 |
+| T-9.3 | Final shard counts | M | T-9.2, F5, F8 |
 | T-9.4 | Coverage gate decision | S | OQ-5 |
 | T-9.5 | Retire `VITEST_MAX_FORKS` / `resolveMaxForks` | S | T-0.3 |
 | T-9.6 | e2e-pr filter + Postgres tuning (conditional) | M | OQ-7, T-9.1 |
