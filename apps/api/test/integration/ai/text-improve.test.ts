@@ -141,8 +141,14 @@ vi.mock('@repo/ai-core', () => {
             this.feature = feature;
         }
     }
+    // The factory's editor-availability gate (HOS-2205) uses these two error
+    // classes with `instanceof`; an omitted export would be `undefined` and crash it.
+    class AiProviderUnconfiguredError extends Error {}
+    class AiSettingsParseError extends Error {}
     return {
         StubProvider,
+        AiProviderUnconfiguredError,
+        AiSettingsParseError,
         OpenAiAdapter,
         AnthropicAdapter,
         AiEngineError,
@@ -172,7 +178,15 @@ vi.mock('@repo/ai-core', () => {
         // to read the opt-in moderation provider. The stub returns no moderation
         // config so the engine skips moderation — without this the 200-path tests
         // throw "No resolveConfig export is defined on the @repo/ai-core mock".
-        resolveConfig: vi.fn(async () => ({ moderation: undefined })),
+        // HOS-2205: `createConfiguredAiService({ requireEditorFeature })` also reads
+        // `config.features[feature]` and picks a provider, so the stub config must
+        // enable `text_improve` on the always-resolvable `stub` provider.
+        resolveConfig: vi.fn(async () => ({
+            moderation: undefined,
+            providers: {},
+            features: { text_improve: { enabled: true }, translate: { enabled: true } }
+        })),
+        getProviderOrder: vi.fn(() => ({ providers: ['stub'] })),
         // Same reason as `resolveConfig` above: the factory calls this to alert
         // when `ai_settings` does not configure every AI feature (HOS-1220). A
         // whole-module mock leaves any export it omits as `undefined`, and

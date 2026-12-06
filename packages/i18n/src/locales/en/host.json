@@ -523,6 +523,7 @@
                 "upgradeLink": "Upgrade plan"
             },
             "aiTextImprove": {
+                "unavailable": "AI text improvement is currently unavailable. You can still edit your text.",
                 "trigger": "Improve with AI",
                 "triggerTooltip": "Get an AI-powered improvement suggestion",
                 "emptyFieldTooltip": "Write some text before improving it with AI.",
@@ -587,6 +588,7 @@
                 "prevMonth": "Previous month",
                 "nextMonth": "Next month",
                 "statusFree": "Free",
+                "statusSelected": "Selected for blocking",
                 "statusOccupied": "Occupied",
                 "rangeHint": "Click another day to complete the range, or click the same day again to select just that date.",
                 "selectionCount_one": "{{count}} day selected",

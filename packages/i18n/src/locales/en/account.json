@@ -105,6 +105,7 @@
             "aiFailed": "We could not translate right now. Please try again in a while.",
             "loadFailed": "We could not load the translations"
         },
+        "aiUnavailable": "AI translation is currently unavailable. You can still translate manually.",
         "manualHint": "If you edit it, it becomes yours and AI will not change it again.",
         "pendingHint": "Some translations are in progress. Press «Refresh» to see whether they are ready.",
         "reviewCount": "{{count}} to review",

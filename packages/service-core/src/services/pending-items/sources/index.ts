@@ -3,6 +3,7 @@ import {
     createBenefitUsagesToConfirmSource,
     type PendingBenefitUsagesPort
 } from './benefit-usages-to-confirm.source';
+import { createDraftMissingPublishDataSource } from './draft-missing-publish-data.source';
 import {
     createGuestUnreadMessagesSource,
     type GuestUnreadPort
@@ -12,6 +13,7 @@ import {
     type OwnedAccommodationIdsPort,
     type OwnerUnreadPort
 } from './owner-unread-messages.source';
+import { createPlanPaymentOverdueSource } from './plan-payment-overdue.source';
 import {
     type CanRespondToReviews,
     createReviewsToAnswerSource,
@@ -25,6 +27,12 @@ export interface PendingSourceDeps {
     readonly benefitUsages: PendingBenefitUsagesPort;
     readonly reviews: UnansweredReviewsPort;
     readonly canRespondToReviews: CanRespondToReviews;
+    readonly countOverduePlans: Parameters<
+        typeof createPlanPaymentOverdueSource
+    >[0]['countOverduePlans'];
+    readonly findIncompleteDrafts: Parameters<
+        typeof createDraftMissingPublishDataSource
+    >[0]['findIncompleteDrafts'];
 }
 
 /**
@@ -44,6 +52,8 @@ export function createPendingSources(deps: PendingSourceDeps): readonly PendingS
         createReviewsToAnswerSource({
             reviews: deps.reviews,
             canRespondToReviews: deps.canRespondToReviews
-        })
+        }),
+        createPlanPaymentOverdueSource(deps),
+        createDraftMissingPublishDataSource(deps)
     ] as const;
 }
