@@ -25,6 +25,7 @@ export const AccommodationVideoUploadErrorReasonSchema = z.enum([
     'DURATION_TOO_LONG',
     'RESOLUTION_TOO_LARGE',
     'MULTIPLE_VIDEO_TRACKS',
+    'FRAGMENTED_MP4',
     'VIDEO_QUOTA_REACHED',
     'VIDEO_UPLOAD_NOT_ENTITLED',
     'PROVIDER_VERIFICATION_FAILED',

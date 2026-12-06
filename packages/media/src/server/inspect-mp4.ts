@@ -16,7 +16,8 @@ export type Mp4RejectionReason =
     | 'CORRUPT'
     | 'NO_VIDEO_STREAM'
     | 'NO_DURATION'
-    | 'MULTIPLE_VIDEO_TRACKS';
+    | 'MULTIPLE_VIDEO_TRACKS'
+    | 'FRAGMENTED_MP4';
 
 /** Successful inspection. */
 export interface Mp4InspectionOk {
@@ -143,10 +144,16 @@ export function inspectMp4(input: { readonly buffer: Buffer }): Mp4InspectionRes
     const major = buffer.toString('latin1', ftyp.start, ftyp.start + 4);
     if (!MP4_MAJOR_BRANDS.has(major)) return { ok: false, reason: 'NOT_MP4' };
 
+    // A fragmented MP4 keeps its real timing in `moof`/`traf` boxes this parser does not read
+    // (a hybrid file reported 1 s against a real 2.17 s): refuse it instead of trusting `moov`.
+    if (top.some((box) => box.type === 'moof' || box.type === 'mfra')) {
+        return { ok: false, reason: 'FRAGMENTED_MP4' };
+    }
     const moov = findBox(top, 'moov');
     if (!moov) return corrupt;
     const moovChildren = readBoxes({ buffer, from: moov.start, to: moov.end, budget });
     if (moovChildren === null) return corrupt;
+    if (findBox(moovChildren, 'mvex')) return { ok: false, reason: 'FRAGMENTED_MP4' };
 
     const mvhd = findBox(moovChildren, 'mvhd');
     if (!mvhd) return { ok: false, reason: 'NO_DURATION' };

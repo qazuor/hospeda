@@ -80,6 +80,10 @@ export interface BuildMp4Options {
     /** `stsz` fixed sample size and count (default 1 and 1). */
     readonly sampleSize?: number;
     readonly sampleCount?: number;
+    /** Adds a top-level `moof` box (a fragment). */
+    readonly withMoof?: boolean;
+    /** Adds an `mvex` box inside `moov` (fragmented movie). */
+    readonly withMvex?: boolean;
     /** Adds this many empty `free` boxes inside `moov` (box budget tests). */
     readonly extraBoxes?: number;
 }
@@ -187,12 +191,14 @@ export function buildMp4(options: BuildMp4Options = {}): Buffer {
                 ? mvhd({ timescale: 1000, duration: durationSeconds * 1000 })
                 : Buffer.alloc(0),
             ...tracks,
+            ...(options.withMvex ? [box('mvex', Buffer.alloc(0))] : []),
             ...filler
         ])
     );
     return Buffer.concat([
         box('ftyp', ftypPayload),
         withMoov ? moov : Buffer.alloc(0),
-        box('mdat', Buffer.alloc(1 + padBytes))
+        box('mdat', Buffer.alloc(1 + padBytes)),
+        ...(options.withMoof ? [box('moof', Buffer.alloc(8))] : [])
     ]);
 }

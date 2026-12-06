@@ -225,4 +225,24 @@ describe('inspectMp4 (HOS-2033)', () => {
             });
         });
     });
+
+    describe('fragmented MP4 is refused (its timing lives in boxes the parser does not read)', () => {
+        it('rejects a file with a moof fragment', () => {
+            expect(inspectMp4({ buffer: buildMp4({ withMoof: true }) })).toEqual({
+                ok: false,
+                reason: 'FRAGMENTED_MP4'
+            });
+        });
+
+        it('rejects a movie that declares mvex fragments', () => {
+            expect(inspectMp4({ buffer: buildMp4({ withMvex: true }) })).toEqual({
+                ok: false,
+                reason: 'FRAGMENTED_MP4'
+            });
+        });
+
+        it('still accepts a plain, non fragmented file', () => {
+            expect(inspectMp4({ buffer: buildMp4() }).ok).toBe(true);
+        });
+    });
 });
