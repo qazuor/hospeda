@@ -28,3 +28,12 @@ None of that is implemented in code, by decision: it is an ops task on the media
   the owner sets the price in the catalog, which is one later migration.
 - The one-video-per-listing limit is a constant (`ACCOMMODATION_VIDEO_MAX_PER_LISTING`), not a
   plan limit key.
+
+## Accepted residual risks
+
+- A local request timeout does not bound the provider: a slow upload can still land at Cloudinary
+  after our request gave up. Cleanup keeps issuing the destroy on the deterministic `public_id`
+  until the 24 hour ceiling (plus the 5 minute grace after it), then treats a "not found" as final.
+  An asset that lands later than that would be orphaned; accepted by decision.
+- The post-upload re-check of duration and size by the provider is the second line behind the
+  container preflight, which cannot see everything a crafted file may declare.
