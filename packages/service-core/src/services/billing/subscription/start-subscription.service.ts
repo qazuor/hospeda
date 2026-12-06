@@ -45,9 +45,8 @@ import { replacePendingAttempt } from './replace-pending-attempt.service';
 import {
     appliedAuthorizationResult,
     previousAttemptInProgress,
-    rejectedCreationResult,
     resolveLiveCommitmentReuse,
-    throttledCreationResult
+    storedCreationRefusal
 } from './resolve-live-commitment';
 
 export { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
@@ -239,14 +238,11 @@ export async function authorizePendingSubscription(input: {
             !input.paymentToken &&
             (error.code === 'REJECTED' || error.transient?.kind === 'RATE_LIMITED')
         ) {
+            // HOS-2728: a measured refusal keeps its meaning; an earlier ambiguous one is kept.
             await subscriptionModel.recordCreationRejected({
                 idempotencyKey: pending.idempotencyKey,
                 subscriptionId: pending.subscription.id,
-                // HOS-2728: a measured refusal (RP21) keeps its cause, so the page can say why.
-                result:
-                    error.transient?.kind === 'RATE_LIMITED'
-                        ? throttledCreationResult()
-                        : rejectedCreationResult({ refusal: error.authorizationRefusal }),
+                result: await storedCreationRefusal({ error, pending }),
                 completedAt: input.clock.now()
             });
         }

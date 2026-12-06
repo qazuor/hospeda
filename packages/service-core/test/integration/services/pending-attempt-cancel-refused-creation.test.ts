@@ -314,3 +314,59 @@ describe('TEST:2728:13 S40 does not abandon an ambiguous refusal without the pro
         expect(row?.status).toBe('PENDING_AUTHORIZATION');
     });
 });
+
+describe('TEST:2728:14 an earlier ambiguous refusal survives a later measured one', () => {
+    it('409 then RP21 on the same row: S40 still refuses without the provider', async () => {
+        // Arrange: the first creation answers 409 (unknown outcome), the retry on the same row
+        // answers the measured RP21
+        const { choice, ports, commitment } = await refusedSignup({ measured: false });
+        vi.spyOn(ports.provider, 'authorize').mockRejectedValueOnce(
+            new PaymentProviderError({
+                code: 'REJECTED',
+                capability: 'authorize',
+                message: 'Mercado Pago request failed (400)',
+                authorizationRefusal: 'PAYER_EMAIL_NOT_ACCEPTED'
+            })
+        );
+        await expect(
+            startSubscription(
+                {
+                    userId: choice.user.id,
+                    billingOptionId: choice.optionId,
+                    returnUrl: 'https://hospeda.example/account',
+                    payerEmail: 'not-accepted@example.test'
+                },
+                ports
+            )
+        ).rejects.toBeInstanceOf(PaymentProviderError);
+        const retried = await subscriptionModel.findLiveCommitment({
+            userId: choice.user.id,
+            vertical: 'accommodation'
+        });
+        expect(retried?.subscription.id).toBe(commitment.subscription.id);
+        expect(retried?.idempotencyKey?.key).not.toBe(commitment.idempotencyKey?.key);
+        expect(retried?.idempotencyKey?.result).toEqual({
+            outcome: 'REJECTED_BY_PROVIDER',
+            code: 'REJECTED',
+            refusal: 'PAYER_EMAIL_NOT_ACCEPTED',
+            ambiguousEarlier: true
+        });
+        const read = vi.spyOn(ports.provider, 'readAuthorization');
+        const cancel = vi.spyOn(ports.provider, 'cancel');
+
+        // Act + Assert
+        await expect(
+            cancelPendingAttempt(
+                { subscriptionId: commitment.subscription.id, userId: choice.user.id },
+                ports
+            )
+        ).rejects.toMatchObject({ reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        expect(read).not.toHaveBeenCalled();
+        expect(cancel).not.toHaveBeenCalled();
+        const [row] = await getDb()
+            .select()
+            .from(subscriptions)
+            .where(eq(subscriptions.id, commitment.subscription.id));
+        expect(row?.status).toBe('PENDING_AUTHORIZATION');
+    });
+});

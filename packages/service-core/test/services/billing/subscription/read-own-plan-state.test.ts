@@ -339,6 +339,28 @@ describe('resolvePendingAttemptCancellability (the predicate S40 runs)', () => {
         }
     });
 
+    it('HOS-2728 review: a measured refusal after an earlier ambiguous one is not cancellable', () => {
+        // Arrange: the newest key is RP21, but an earlier creation on the row answered a 409
+        const commitment = commitmentWith({
+            key: { completedAt: NOW, result: { ...REJECTED_EMAIL, ambiguousEarlier: true } },
+            providerLink: null,
+            declaredPayerEmail: 'payer@example.test'
+        });
+
+        // Act
+        const gate = resolvePendingAttemptCancellability({ commitment });
+        const block = buildPendingAuthorization({
+            commitment,
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+
+        // Assert: S40 and the card read the same state; the cause still names the email
+        expect(gate).toEqual({ cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        expect(block.cancellable).toBe(false);
+        expect(block.rejection?.cause).toBe('PAYER_EMAIL_NOT_ACCEPTED');
+    });
+
     it('returns the provider link when it is cancellable', () => {
         expect(resolvePendingAttemptCancellability({ commitment: commitmentWith() })).toEqual({
             cancellable: true,
