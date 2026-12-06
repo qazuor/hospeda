@@ -10,7 +10,7 @@
  * key in its error context.
  */
 
-import { and, asc, eq, gt, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
     type InsertIntegrationClient,
@@ -78,6 +78,14 @@ export interface UpdateIntegrationClientByIdInput {
     readonly patch: IntegrationClientPatch;
     /** Written as `updated_at`. */
     readonly now: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link IntegrationClientModel.advanceFanOutSeq}. */
+export interface AdvanceIntegrationClientFanOutSeqInput {
+    readonly id: string;
+    /** The new cursor; ignored unless it is above the stored one. */
+    readonly fanOutSeq: number;
     readonly tx?: DrizzleClient;
 }
 
@@ -281,6 +289,34 @@ export class IntegrationClientModel {
                 entity: ENTITY_NAME,
                 method: 'updateById',
                 context: { id: input.id, fields: Object.keys(input.patch) },
+                error
+            });
+        }
+    }
+
+    /**
+     * Moves a client's fan-out cursor forward (never back) without touching
+     * `updated_at`: it moves every relay run and is not an admin edit.
+     *
+     * @param input - The client, the new cursor and an optional transaction.
+     * @throws DbError if the update fails.
+     */
+    async advanceFanOutSeq(input: AdvanceIntegrationClientFanOutSeqInput): Promise<void> {
+        try {
+            await this.client(input.tx)
+                .update(integrationClients)
+                .set({ fanOutSeq: input.fanOutSeq })
+                .where(
+                    and(
+                        eq(integrationClients.id, input.id),
+                        lt(integrationClients.fanOutSeq, input.fanOutSeq)
+                    )
+                );
+        } catch (error) {
+            failIntegrationModel({
+                entity: ENTITY_NAME,
+                method: 'advanceFanOutSeq',
+                context: { id: input.id, fanOutSeq: input.fanOutSeq },
                 error
             });
         }
