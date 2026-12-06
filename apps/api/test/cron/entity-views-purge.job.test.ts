@@ -14,16 +14,27 @@ import type { CronJobContext } from '../../src/cron/types';
 
 // ─── Hoisted mocks ────────────────────────────────────────────────────────────
 
-const { mockPurgeOlderThan, mockPurgeClicks, mockPurgeInteractions } = vi.hoisted(() => ({
-    mockPurgeOlderThan: vi.fn(),
-    mockPurgeClicks: vi.fn(),
-    mockPurgeInteractions: vi.fn()
-}));
+const { mockPurgeOlderThan, mockPurgeClicks, mockPurgeInteractions, mockTx, mockExecuted } =
+    vi.hoisted(() => {
+        const executed: string[] = [];
+        return {
+            mockExecuted: executed,
+            mockTx: {
+                execute: async (q: { queryChunks?: unknown[] }) => {
+                    executed.push(JSON.stringify(q.queryChunks ?? q));
+                }
+            },
+            mockPurgeOlderThan: vi.fn(),
+            mockPurgeClicks: vi.fn(),
+            mockPurgeInteractions: vi.fn()
+        };
+    });
 
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
     return {
         ...actual,
+        withTransaction: async (cb: (tx: unknown) => Promise<unknown>) => cb(mockTx),
         entityViewModel: { purgeOlderThan: mockPurgeOlderThan },
         // `partner_logo_clicks` is purged by this same job on the same horizon
         // (HOS-1063 A-3). Leaving it out of the mock does not skip it: the job
@@ -81,7 +92,25 @@ describe('entityViewsPurgeJob', () => {
 
     // ── Normal path ───────────────────────────────────────────────────────────
 
+    it('cannot start another delete once the runner deadline passed (HOS-2781)', async () => {
+        mockExecuted.length = 0;
+        mockPurgeOlderThan.mockClear();
+        mockPurgeClicks.mockClear();
+        mockPurgeInteractions.mockClear();
+
+        const result = await entityViewsPurgeJob.handler(
+            makeCronContext({ deadlineAt: new Date(Date.now() - 1_000) })
+        );
+
+        expect(result.success).toBe(false);
+        expect(mockPurgeOlderThan).not.toHaveBeenCalled();
+        expect(mockPurgeClicks).not.toHaveBeenCalled();
+        expect(mockPurgeInteractions).not.toHaveBeenCalled();
+        expect(mockExecuted).toHaveLength(0);
+    });
+
     it('calls purgeOlderThan with days: 120 and reports the deleted count', async () => {
+        mockExecuted.length = 0;
         mockPurgeOlderThan.mockResolvedValue(42);
         mockPurgeClicks.mockResolvedValue(7);
         mockPurgeInteractions.mockResolvedValue(5);
@@ -89,14 +118,20 @@ describe('entityViewsPurgeJob', () => {
         const result = await entityViewsPurgeJob.handler(makeCronContext());
 
         expect(mockPurgeOlderThan).toHaveBeenCalledOnce();
-        expect(mockPurgeOlderThan).toHaveBeenCalledWith({ days: 120 });
+        expect(mockPurgeOlderThan).toHaveBeenCalledWith({ days: 120 }, mockTx);
         // Both tables carry `visitor_hash`, so both are purged on the same
         // horizon by the same job — asserted with DIFFERENT counts so a
         // `processed` that dropped one of them cannot still add up.
         expect(mockPurgeClicks).toHaveBeenCalledOnce();
-        expect(mockPurgeClicks).toHaveBeenCalledWith({ days: 120 });
+        expect(mockPurgeClicks).toHaveBeenCalledWith({ days: 120 }, mockTx);
         expect(mockPurgeInteractions).toHaveBeenCalledOnce();
-        expect(mockPurgeInteractions).toHaveBeenCalledWith({ days: 120 });
+        expect(mockPurgeInteractions).toHaveBeenCalledWith({ days: 120 }, mockTx);
+
+        // HOS-2781: each unbounded delete runs under its own statement budget.
+        expect(mockExecuted).toHaveLength(3);
+        for (const stmt of mockExecuted) {
+            expect(stmt).toContain('SET LOCAL statement_timeout = 120000');
+        }
 
         expect(result.success).toBe(true);
         expect(result.processed).toBe(54);
@@ -121,8 +156,8 @@ describe('entityViewsPurgeJob', () => {
         expect(result.success).toBe(true);
         expect(result.processed).toBe(0);
         expect(result.errors).toBe(0);
-        expect(mockPurgeOlderThan).toHaveBeenCalledWith({ days: 120 });
-        expect(mockPurgeClicks).toHaveBeenCalledWith({ days: 120 });
+        expect(mockPurgeOlderThan).toHaveBeenCalledWith({ days: 120 }, mockTx);
+        expect(mockPurgeClicks).toHaveBeenCalledWith({ days: 120 }, mockTx);
     });
 
     // ── Error path ────────────────────────────────────────────────────────────

@@ -19,7 +19,11 @@
  * @module cron/jobs/entity-views-purge
  */
 
+import type { StatementBudgetTx } from '../statement-budget.js';
 import type { CronJobDefinition } from '../types.js';
+
+/** Whole-job budget; each bulk statement may use all of it (HOS-2781). */
+const JOB_TIMEOUT_MS = 120_000;
 
 /**
  * TTL threshold in days for the telemetry tables this job purges.
@@ -40,7 +44,7 @@ export const entityViewsPurgeJob: CronJobDefinition = {
     description: `Purge entity_views, partner_logo_clicks and entity_interactions rows older than ${ENTITY_VIEWS_RETENTION_DAYS} days (GDPR-lite data minimisation)`,
     schedule: '30 3 * * *', // Daily at 3:30 Buenos Aires time
     enabled: true,
-    timeoutMs: 120_000, // 2 minutes — table can grow large; allow for bulk deletes
+    timeoutMs: JOB_TIMEOUT_MS, // 2 minutes — table can grow large; allow for bulk deletes
 
     handler: async (ctx) => {
         const { logger, startedAt, dryRun } = ctx;
@@ -69,9 +73,20 @@ export const entityViewsPurgeJob: CronJobDefinition = {
             const { entityViewModel, partnerLogoClickModel, entityInteractionModel } = await import(
                 '@repo/db'
             );
-            const deleted = await entityViewModel.purgeOlderThan({
-                days: ENTITY_VIEWS_RETENTION_DAYS
-            });
+            // Unbounded deletes over telemetry tables: each gets a transaction-local
+            // statement budget instead of the pool's 30s HTTP cap (HOS-2781).
+            const { withStatementBudget } = await import('../statement-budget.js');
+            const budgeted = <T>(run: (tx: StatementBudgetTx) => Promise<T>) =>
+                withStatementBudget({
+                    budgetMs: JOB_TIMEOUT_MS,
+                    deadlineAt: ctx.deadlineAt,
+                    signal: ctx.signal,
+                    run
+                });
+
+            const deleted = await budgeted((tx) =>
+                entityViewModel.purgeOlderThan({ days: ENTITY_VIEWS_RETENTION_DAYS }, tx)
+            );
 
             // `partner_logo_clicks` is purged HERE, on the same horizon, rather
             // than by a second cron (HOS-1063 A-3). It carries the same
@@ -80,18 +95,18 @@ export const entityViewsPurgeJob: CronJobDefinition = {
             // can fall out of step. What survives the purge is the monthly
             // rollup, which is exactly why that rollup had to ship with the
             // counting rather than after it.
-            const deletedClicks = await partnerLogoClickModel.purgeOlderThan({
-                days: ENTITY_VIEWS_RETENTION_DAYS
-            });
+            const deletedClicks = await budgeted((tx) =>
+                partnerLogoClickModel.purgeOlderThan({ days: ENTITY_VIEWS_RETENTION_DAYS }, tx)
+            );
 
             // `entity_interactions` (HOS-2256) rides the same cron and horizon for
             // the same reason: one more `visitor_hash` fingerprint, one more
             // thing that must not drift out of step. Its monthly rollup
             // (`view-monthly-rollup`) runs daily at 04:10, long before any row
             // reaches the 120-day horizon.
-            const deletedInteractions = await entityInteractionModel.purgeOlderThan({
-                days: ENTITY_VIEWS_RETENTION_DAYS
-            });
+            const deletedInteractions = await budgeted((tx) =>
+                entityInteractionModel.purgeOlderThan({ days: ENTITY_VIEWS_RETENTION_DAYS }, tx)
+            );
 
             const durationMs = Date.now() - startedAt.getTime();
 

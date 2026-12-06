@@ -27,7 +27,16 @@ const rollUpViews = vi.fn();
 const rollUpClicks = vi.fn();
 const rollUpInteractions = vi.fn();
 
+const executed: string[] = [];
+const tx = {
+    execute: async (q: { queryChunks?: unknown[] }) => {
+        executed.push(JSON.stringify(q.queryChunks ?? q));
+    }
+};
+
 vi.mock('@repo/db', () => ({
+    sql: { raw: (text: string) => ({ queryChunks: [text] }) },
+    withTransaction: async (cb: (t: unknown) => Promise<unknown>) => cb(tx),
     entityViewModel: { rollUpMonth: (...args: unknown[]) => rollUpViews(...args) },
     partnerLogoClickModel: { rollUpMonth: (...args: unknown[]) => rollUpClicks(...args) },
     entityInteractionModel: { rollUpMonth: (...args: unknown[]) => rollUpInteractions(...args) }
@@ -51,6 +60,44 @@ describe('view-monthly-rollup job', () => {
         rollUpViews.mockResolvedValue(3);
         rollUpClicks.mockResolvedValue(2);
         rollUpInteractions.mockResolvedValue(4);
+    });
+
+    it('gives each month-wide aggregation its own statement budget (HOS-2781)', async () => {
+        // Arrange
+        executed.length = 0;
+        const { viewMonthlyRollupJob } = await import(
+            '../../src/cron/jobs/view-monthly-rollup.job'
+        );
+
+        // Act
+        await viewMonthlyRollupJob.handler(makeCtx(new Date('2026-08-14T04:10:00.000Z')) as never);
+
+        // Assert: 3 tables x 2 months, each in a transaction that lifted the cap, with the tx passed on
+        expect(executed).toHaveLength(6);
+        for (const stmt of executed) expect(stmt).toContain('SET LOCAL statement_timeout = 120000');
+        expect(rollUpViews.mock.calls[0]?.[1]).toBe(tx);
+    });
+
+    it('cannot start another aggregation once the runner deadline passed (HOS-2781)', async () => {
+        // Arrange
+        executed.length = 0;
+        const { viewMonthlyRollupJob } = await import(
+            '../../src/cron/jobs/view-monthly-rollup.job'
+        );
+        const ctx = {
+            ...makeCtx(new Date('2026-08-14T04:10:00.000Z')),
+            deadlineAt: new Date(Date.now() - 1_000)
+        };
+
+        // Act
+        const result = await viewMonthlyRollupJob.handler(ctx as never);
+
+        // Assert
+        expect(result.success).toBe(false);
+        expect(rollUpViews).not.toHaveBeenCalled();
+        expect(rollUpClicks).not.toHaveBeenCalled();
+        expect(rollUpInteractions).not.toHaveBeenCalled();
+        expect(executed).toHaveLength(0);
     });
 
     it('rolls up the PREVIOUS month and the CURRENT month on every run', async () => {
