@@ -167,6 +167,26 @@ describe('whoami', () => {
         expect(outcome).toMatchObject({ ok: true, data: { verticals: [] } });
     });
 
+    it('leaves out a vertical whose only rows are in a state the summary does not count', async () => {
+        // Arrange
+        const base = rows({ accommodation: 1 });
+        const purged = [{ ...listing('p1'), publicationStatus: PublicationStatusEnum.PURGED }];
+        readRows.mockResolvedValue({
+            data: { ...base.data, [VerticalEnum.VENUE]: { rows: purged, total: 1 } }
+        });
+
+        // Act
+        const outcome = await runTool({
+            definition: whoamiTool,
+            actor: actor(),
+            input: {},
+            context
+        });
+
+        // Assert
+        expect(outcome).toMatchObject({ ok: true, data: { verticals: ['accommodation'] } });
+    });
+
     it.each([
         ['prod', 'prod'],
         ['preview', 'staging'],
