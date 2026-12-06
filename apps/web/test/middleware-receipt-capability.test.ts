@@ -146,6 +146,18 @@ describe('capability link, rejected', () => {
         expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     });
 
+    it('applies one conservative shared limit when no trusted IP header arrives', async () => {
+        for (let i = 0; i < 60; i += 1) {
+            const { response } = await run(
+                `/es/mi-cuenta/recibos/${crypto.randomUUID()}/?t=${TOKEN}`
+            );
+            expect(response.status).toBe(200);
+        }
+        const limited = await run(linkPath());
+        expect(limited.response.status).toBe(429);
+        expect(limited.response.headers.get('Cache-Control')).toBe('private, no-store');
+    });
+
     it('limits one visitor IP, and leaves other IPs alone', async () => {
         for (let i = 0; i < 20; i += 1) await run(linkPath(), '203.0.113.7');
         const limited = await run(linkPath(), '203.0.113.7');
@@ -155,12 +167,44 @@ describe('capability link, rejected', () => {
     });
 });
 
+describe('capability link spellings (never redirected, token never in Location)', () => {
+    it.each([
+        ['without the trailing slash', `/es/mi-cuenta/recibos/${RECEIPT}?t=${TOKEN}`],
+        ['without a locale', `/mi-cuenta/recibos/${RECEIPT}/?t=${TOKEN}`],
+        ['without a locale or slash', `/mi-cuenta/recibos/${RECEIPT}?t=${TOKEN}`]
+    ])('opens the PDF %s, normalized internally', async (_name, pathname) => {
+        const { ctx, response } = await run(pathname);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+        expect(response.headers.get('Location')).toBeNull();
+        expect(ctx.redirect).not.toHaveBeenCalled();
+    });
+
+    it('answers an unsupported language with the private 404, no redirect, no API call', async () => {
+        const { ctx, response } = await run(`/xx/mi-cuenta/recibos/${RECEIPT}/?t=${TOKEN}`);
+        expect(response.status).toBe(404);
+        expect(response.headers.get('Location')).toBeNull();
+        expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+        expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+        expect(ctx.redirect).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('answers a genuinely percent-encoded id segment with the private 404, never a redirect', async () => {
+        const { ctx, response } = await run(`/es/mi-cuenta/recibos/a%2Fb/?t=${TOKEN}`);
+        expect(response.status).toBe(404);
+        expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+        expect(ctx.redirect).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+});
+
 describe('what is NOT a capability request', () => {
     it.each([
         ['the receipts list', `/es/mi-cuenta/recibos/?t=${TOKEN}`],
         ['a neighbouring account page', `/es/mi-cuenta/suscripcion/?t=${TOKEN}`],
         ['an extra path segment', `/es/mi-cuenta/recibos/${RECEIPT}/extra/?t=${TOKEN}`],
-        ['a receipt id with an encoded slash', `/es/mi-cuenta/recibos/a%2Fb/x/?t=${TOKEN}`]
+        ['two segments after recibos', `/es/mi-cuenta/recibos/a/b/?t=${TOKEN}`]
     ])('keeps %s behind the sign-in redirect for a guest', async (_name, pathname) => {
         parseSessionUserMock.mockResolvedValue(null);
         const { ctx, response } = await run(pathname);

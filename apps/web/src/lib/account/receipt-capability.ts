@@ -23,12 +23,30 @@ import { isReceiptId, openReceiptPdfWithToken } from './receipt-direct';
 /** Requests per visitor IP and window on the capability URL. */
 export const RECEIPT_CAPABILITY_LIMIT = { requests: 20, windowMs: 60_000 } as const;
 
+/**
+ * Budget shared by EVERY request that arrives without a trusted visitor IP. Without
+ * an IP no caller can be told apart, so one conservative bucket protects the route
+ * instead of skipping the limit. It is deliberately above the per-IP budget so a
+ * couple of real recipients cannot exhaust it alone.
+ */
+export const RECEIPT_CAPABILITY_NO_IP_LIMIT = { requests: 60, windowMs: 60_000 } as const;
+
+const NO_IP_KEY = '__no-trusted-ip__';
+
 const hits = new Map<string, { count: number; resetAt: number }>();
 
 /**
- * Fixed-window limiter by trusted visitor IP, in memory (one web process). The API
- * keeps its own per-IP limit for direct callers. Without a trusted IP nothing is
- * limited here: a shared bucket would let one client lock everybody out.
+ * Fixed-window limiter by visitor IP, in memory (one web process).
+ *
+ * TRUSTED-EDGE ASSUMPTION: the IP comes from `extractVisitorIp`, which reads only
+ * `cf-connecting-ip`. That identifies the visitor ONLY because Cloudflare overwrites
+ * the header on every request and the origin is reachable through it alone. A client
+ * that could reach the origin directly could choose any value, so this limiter is a
+ * best-effort throttle, never a security boundary: the token itself (256 bits, hashed,
+ * single-receipt) is. The API keeps its own limit, keyed on the route.
+ *
+ * With no IP header every request shares one conservative bucket
+ * ({@link RECEIPT_CAPABILITY_NO_IP_LIMIT}) instead of skipping the limit.
  *
  * @param params.ip - The trusted visitor IP, or `undefined`.
  * @param params.now - Current epoch ms.
@@ -41,15 +59,16 @@ export function isReceiptCapabilityRateLimited({
     readonly ip: string | undefined;
     readonly now: number;
 }): boolean {
-    if (!ip) return false;
-    const entry = hits.get(ip);
+    const key = ip ?? NO_IP_KEY;
+    const limit = ip ? RECEIPT_CAPABILITY_LIMIT : RECEIPT_CAPABILITY_NO_IP_LIMIT;
+    const entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {
         if (hits.size > 10_000) hits.clear();
-        hits.set(ip, { count: 1, resetAt: now + RECEIPT_CAPABILITY_LIMIT.windowMs });
+        hits.set(key, { count: 1, resetAt: now + limit.windowMs });
         return false;
     }
     entry.count += 1;
-    return entry.count > RECEIPT_CAPABILITY_LIMIT.requests;
+    return entry.count > limit.requests;
 }
 
 /** Test helper: forgets every counted request. */
@@ -74,7 +93,7 @@ function htmlPage({
 }): Response {
     const escaped = message.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     return new Response(
-        `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escaped}</title></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem"><p>${escaped}</p></body></html>`,
+        `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escaped}</title></head><body><p>${escaped}</p></body></html>`,
         {
             status,
             headers: {
@@ -100,12 +119,15 @@ export async function answerReceiptCapabilityRequest({
     receiptId,
     token,
     locale,
+    unsupportedLocale = false,
     ip,
     fetchImpl
 }: {
     readonly receiptId: string;
     readonly token: string;
     readonly locale: SupportedLocale;
+    /** The path named a language this site does not serve: always the same 404. */
+    readonly unsupportedLocale?: boolean;
     readonly ip: string | undefined;
     readonly fetchImpl?: typeof fetch;
 }): Promise<Response> {
@@ -118,7 +140,7 @@ export async function answerReceiptCapabilityRequest({
         });
     }
     const outcome =
-        isReceiptId({ value: receiptId }) && token
+        !unsupportedLocale && isReceiptId({ value: receiptId }) && token
             ? await openReceiptPdfWithToken({
                   receiptId,
                   token,

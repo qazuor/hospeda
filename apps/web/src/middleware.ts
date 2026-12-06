@@ -77,13 +77,13 @@ import {
     isProfileCompletionRequiredSessionOptionalRoute,
     isProfileCompletionRoute,
     isProtectedRoute,
-    isReceiptCapabilityRequest,
     isServerIslandRoute,
     isSessionOptionalRoute,
     isSetPasswordRoute,
     isStaticAssetRoute,
     parseNoindexHosts,
     parseProfileStatus,
+    parseReceiptCapabilityRequest,
     parseSessionUser,
     resolveSentryReportUri
 } from './lib/middleware-helpers';
@@ -302,6 +302,26 @@ async function runMiddlewarePipeline(
         return next();
     }
 
+    // Step 2b (HOS-2765): the emailed «Ver recibo» link carries its own credential, so
+    // it is answered HERE, before the trailing-slash and locale redirects (which would
+    // copy the token into a `Location` header), before the session and before every
+    // account gate. Supported spellings (no slash, no locale) are normalized internally,
+    // not redirected. A rejected token, or an unsupported language, is a private 404
+    // whatever session the visitor has.
+    const receiptCapability = parseReceiptCapabilityRequest({ path, search: context.url.search });
+    if (receiptCapability) {
+        const capabilityLocale = receiptCapability.locale ?? DEFAULT_LOCALE;
+        (context.locals as { user: null }).user = null;
+        (context.locals as { locale: typeof capabilityLocale }).locale = capabilityLocale;
+        return answerReceiptCapabilityRequest({
+            receiptId: receiptCapability.receiptId,
+            token: context.url.searchParams.get('t') ?? '',
+            locale: capabilityLocale,
+            unsupportedLocale: receiptCapability.unsupportedLocale,
+            ip: extractVisitorIp({ headers: context.request.headers })
+        });
+    }
+
     // Step 3: Enforce trailing slash before Astro tries to resolve the route.
     // With trailingSlash: 'always' in astro.config.mjs, a path without a trailing
     // slash would cause Astro to throw instead of returning a clean 404.
@@ -393,20 +413,6 @@ async function runMiddlewarePipeline(
 
     // Step 5: Store the validated locale in locals for downstream pages/components.
     (context.locals as { locale: typeof locale }).locale = locale;
-
-    // Step 5b (HOS-2765): the emailed «Ver recibo» link carries its own credential, so
-    // it is answered HERE, before the session and before every account gate (password
-    // change, profile completion, sign-in redirect). A rejected token is a 404 whatever
-    // session the visitor has, and no redirect ever carries the token.
-    if (isReceiptCapabilityRequest({ path, search: context.url.search })) {
-        (context.locals as { user: null }).user = null;
-        return answerReceiptCapabilityRequest({
-            receiptId: path.split('/')[4] ?? '',
-            token: context.url.searchParams.get('t') ?? '',
-            locale,
-            ip: extractVisitorIp({ headers: context.request.headers })
-        });
-    }
 
     // Step 6: Parse the session only for routes that actually need it.
     // Calling the auth API on every request would be wasteful; public pages

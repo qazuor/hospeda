@@ -166,34 +166,47 @@ export function isProtectedRoute({ path }: { path: string }): boolean {
     );
 }
 
+/** A parsed emailed «Ver recibo» capability request. */
+export interface ReceiptCapabilityRequest {
+    /** The raw id segment, not yet validated (the handler answers a malformed one with a 404). */
+    readonly receiptId: string;
+    /** The path locale when it is a supported one; `null` when the segment is not a language. */
+    readonly locale: SupportedLocale | null;
+    /** Whether the path locale is a language this site does not serve. */
+    readonly unsupportedLocale: boolean;
+}
+
 /**
- * Whether a request is an emailed «Ver recibo» capability request (HOS-2765):
- * `/{locale}/mi-cuenta/recibos/{id}/` carrying a `t` query param, whatever its value
- * (empty and malformed ones included). The credential is the token alone, so these
- * requests are answered before the session and every account gate, and a token that
- * opens nothing is a 404, never a login redirect.
+ * Parses an emailed «Ver recibo» capability request (HOS-2765): the receipt page
+ * carrying a `t` query param, whatever its value (empty and malformed included).
  *
- * The path is exact: one segment after `recibos`, trailing slash required (the slash
- * redirect of an earlier step puts every other spelling here first). The «Recibos»
- * list, the other account pages and any extra segment are NOT capability requests.
- * The id segment is not validated here; the handler answers a malformed one with the
- * same 404.
+ * The match is deliberately tolerant on the spelling so it can run BEFORE the
+ * trailing-slash and locale redirects, which would otherwise copy `t` into a
+ * `Location` header: the slash is optional and the locale segment may be missing or
+ * unsupported. The caller normalizes the supported variants internally and answers an
+ * unsupported locale with the same private 404. Exactly one segment follows
+ * `recibos`; the list, other account pages and extra segments never match.
  *
  * @param params.path - The URL pathname.
  * @param params.search - The raw query string, with or without the leading `?`.
- * @returns True for the receipt page with a `t` param present.
+ * @returns The parsed request, or `null` when this is not a capability request.
  */
-export function isReceiptCapabilityRequest({
+export function parseReceiptCapabilityRequest({
     path,
     search
 }: {
     readonly path: string;
     readonly search: string;
-}): boolean {
-    return (
-        /^\/[a-z]{2}\/mi-cuenta\/recibos\/[^/]+\/$/.test(path) &&
-        new URLSearchParams(search).has('t')
-    );
+}): ReceiptCapabilityRequest | null {
+    const match = /^(?:\/([a-z]{2}))?\/mi-cuenta\/recibos\/([^/]+)\/?$/.exec(path);
+    if (!match || !new URLSearchParams(search).has('t')) return null;
+    const language = match[1] ?? null;
+    const supported = language === null || isValidLocale(language);
+    return {
+        receiptId: match[2] ?? '',
+        locale: supported ? (language as SupportedLocale | null) : null,
+        unsupportedLocale: !supported
+    };
 }
 
 /**
