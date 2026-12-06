@@ -39,7 +39,7 @@ import {
     XIcon,
     YoutubeIcon
 } from '@repo/icons';
-import { formatArgentinePhone } from '@repo/utils';
+import { formatArgentinePhone } from '@repo/utils/phone';
 import type {
     ListingContactChannel,
     ListingContactMenuLink,
