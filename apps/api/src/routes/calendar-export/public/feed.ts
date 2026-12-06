@@ -31,6 +31,21 @@ const FEED_SUFFIX = '.ics';
 /** Revalidation without shared caches; the token makes the response private. */
 const FEED_CACHE_CONTROL = 'private, no-cache';
 
+/**
+ * Edge directives: the feed is never stored by a CDN, whatever the browser
+ * policy says. `Cache-Control` keeps `private, no-cache` plus the ETag for
+ * revalidation; these two headers are read by Cloudflare and other CDNs.
+ */
+const EDGE_NO_STORE = {
+    'CDN-Cache-Control': 'no-store',
+    'Cloudflare-CDN-Cache-Control': 'no-store'
+} as const;
+
+/** Sets the edge no-store directives on a context (used before any throw). */
+function setEdgeNoStore(ctx: { header: (name: string, value: string) => void }): void {
+    for (const [name, value] of Object.entries(EDGE_NO_STORE)) ctx.header(name, value);
+}
+
 /** Error and 304 responses are never stored by anyone. */
 const MISS_CACHE_CONTROL = 'private, no-store';
 
@@ -52,6 +67,28 @@ function matchesEtag({
         .some((candidate) => candidate === '*' || candidate === strip(etag));
 }
 
+/**
+ * The collection path with no token segment. It never serves anything: it
+ * answers the same non-cacheable 404 as a bad token, instead of the router's
+ * generic route-not-found body that would tell a prober which paths exist.
+ */
+export const publicCalendarExportMissingTokenRoute = createPublicRoute({
+    method: 'get',
+    path: '/',
+    summary: 'Calendar export feed without a token',
+    description: 'Always answers 404, with the same body as an invalid token.',
+    tags: ['Accommodations'],
+    responseSchema: z.null(),
+    handler: async (ctx): Promise<Response> => {
+        ctx.header('Cache-Control', MISS_CACHE_CONTROL);
+        setEdgeNoStore(ctx);
+        ctx.header('Referrer-Policy', 'no-referrer');
+        ctx.header('X-Robots-Tag', 'noindex, nofollow');
+        throw entityNotFoundError({ entityName: 'Calendar' });
+    },
+    options: { customRateLimit: { requests: 60, windowMs: 60_000 } }
+});
+
 /** Serve the `.ics` feed for a secret token. */
 export const publicCalendarExportFeedRoute = createPublicRoute({
     method: 'get',
@@ -65,6 +102,7 @@ export const publicCalendarExportFeedRoute = createPublicRoute({
     responseSchema: z.null(),
     handler: async (ctx, params): Promise<Response> => {
         ctx.header('Cache-Control', MISS_CACHE_CONTROL);
+        setEdgeNoStore(ctx);
         ctx.header('Referrer-Policy', 'no-referrer');
         ctx.header('X-Robots-Tag', 'noindex, nofollow');
 
@@ -76,6 +114,7 @@ export const publicCalendarExportFeedRoute = createPublicRoute({
         if (feed.kind === 'not_found') throw entityNotFoundError({ entityName: 'Calendar' });
 
         const common = {
+            ...EDGE_NO_STORE,
             ETag: feed.etag,
             'Referrer-Policy': 'no-referrer',
             'X-Robots-Tag': 'noindex, nofollow'

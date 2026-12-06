@@ -9,7 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loggerMiddleware } from '../../../src/middlewares/logger';
 import { clearRateLimitStore } from '../../../src/middlewares/rate-limit';
 import { createErrorHandler } from '../../../src/middlewares/response';
-import { publicCalendarExportFeedRoute } from '../../../src/routes/calendar-export/public/feed';
+import {
+    publicCalendarExportFeedRoute,
+    publicCalendarExportMissingTokenRoute
+} from '../../../src/routes/calendar-export/public/feed';
 import type { AppBindings } from '../../../src/types';
 import { apiLogger } from '../../../src/utils/logger';
 
@@ -36,13 +39,15 @@ const BODY = 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n';
 const ETAG = '"abc123"';
 
 function app() {
-    const router = new Hono<AppBindings>();
+    // strict:false mirrors createApp, where `/x/` and `/x` are the same path.
+    const router = new Hono<AppBindings>({ strict: false });
     router.onError(createErrorHandler());
     router.use(loggerMiddleware);
     router.use((ctx, next) => {
         ctx.set('actor', { id: crypto.randomUUID(), roles: [RoleEnum.GUEST], permissions: [] });
         return next();
     });
+    router.route('/api/v1/public/calendar-exports', publicCalendarExportMissingTokenRoute);
     router.route('/api/v1/public/calendar-exports', publicCalendarExportFeedRoute);
     return router;
 }
@@ -69,6 +74,8 @@ describe('GET public calendar-exports/{token}.ics', () => {
         expect(response.headers.get('Content-Type')).toBe('text/calendar; charset=utf-8');
         expect(response.headers.get('Cache-Control')).toBe('private, no-cache');
         expect(response.headers.get('ETag')).toBe(ETAG);
+        expect(response.headers.get('CDN-Cache-Control')).toBe('no-store');
+        expect(response.headers.get('Cloudflare-CDN-Cache-Control')).toBe('no-store');
         expect(response.headers.get('X-Robots-Tag')).toContain('noindex');
         expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
         expect(mocks.read).toHaveBeenCalledWith({ token: TOKEN });
@@ -79,6 +86,8 @@ describe('GET public calendar-exports/{token}.ics', () => {
 
         expect(response.status).toBe(304);
         expect(response.headers.get('ETag')).toBe(ETAG);
+        expect(response.headers.get('CDN-Cache-Control')).toBe('no-store');
+        expect(response.headers.get('Cloudflare-CDN-Cache-Control')).toBe('no-store');
         expect(await response.text()).toBe('');
     });
 
@@ -104,13 +113,17 @@ describe('GET public calendar-exports/{token}.ics', () => {
             path('short'),
             path(TOKEN, ''),
             path(TOKEN, '.ical'),
-            path(TOKEN, '.ics.ics')
+            path(TOKEN, '.ics.ics'),
+            '/api/v1/public/calendar-exports/',
+            '/api/v1/public/calendar-exports'
         ];
         const bodies: string[] = [];
         for (const attempt of attempts) {
             const response = await caller.request(attempt);
             expect(response.status).toBe(404);
             expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+            expect(response.headers.get('CDN-Cache-Control')).toBe('no-store');
+            expect(response.headers.get('Cloudflare-CDN-Cache-Control')).toBe('no-store');
             bodies.push(JSON.stringify((await response.json()).error));
         }
 
