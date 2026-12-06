@@ -260,9 +260,13 @@ export function selectDeclinedNoticesToShow<T extends { readonly subscriptionId:
  * intento»). Those sections start hidden while the attempt is still being checked AND while it
  * is confirmed over such a stale card, because the first paint happens before hydration.
  *
+ * When the protected detail read failed (`returnStatus` null) but the returning id is an owned
+ * card that is still pending, the check starts from that card: the island polls with the actions
+ * hidden instead of showing them under an «unknown» view that never polls.
+ *
  * @param input.returnStatus - The returning attempt's status from the protected read, or null
  * @param input.cardStatus - That attempt's status in the card list snapshot, or null when absent
- * @returns `cardConfirmed` (the card already shows it confirmed) and `hideSections`
+ * @returns The status the island starts from, `cardConfirmed` and `hideSections`
  */
 export function resolveReturnCardState({
     returnStatus,
@@ -270,14 +274,21 @@ export function resolveReturnCardState({
 }: {
     readonly returnStatus: string | null;
     readonly cardStatus: string | null;
-}): { readonly cardConfirmed: boolean; readonly hideSections: boolean } {
+}): {
+    readonly initialStatus: string | null;
+    readonly cardConfirmed: boolean;
+    readonly hideSections: boolean;
+} {
+    const initialStatus =
+        returnStatus ?? (cardStatus === 'PENDING_AUTHORIZATION' ? 'PENDING_AUTHORIZATION' : null);
     const cardConfirmed =
         resolveReturnView({ status: cardStatus, pollsExhausted: false }) === 'confirmed';
     const returnConfirmed =
-        resolveReturnView({ status: returnStatus, pollsExhausted: false }) === 'confirmed';
+        resolveReturnView({ status: initialStatus, pollsExhausted: false }) === 'confirmed';
     return {
+        initialStatus,
         cardConfirmed,
         hideSections:
-            returnStatus === 'PENDING_AUTHORIZATION' || (returnConfirmed && !cardConfirmed)
+            initialStatus === 'PENDING_AUTHORIZATION' || (returnConfirmed && !cardConfirmed)
     };
 }

@@ -148,7 +148,12 @@ if (returnSubscriptionId) {
 // While the attempt is pending, or confirmed over a stale card, the sections («Terminar el pago»,
 // «Cancelar este intento») are server-rendered hidden: the first paint happens before hydration.
 const returnCardRow = ownSubscriptions?.subscriptions.find((row) => row.id === returnSubscriptionId);
-const { cardConfirmed: returnCardConfirmed, hideSections: returnHidesSections } = resolveReturnCardState({
+// A failed detail read over an owned pending card still starts the bounded check, actions hidden.
+const {
+	initialStatus: returnInitialStatus,
+	cardConfirmed: returnCardConfirmed,
+	hideSections: returnHidesSections
+} = resolveReturnCardState({
 	returnStatus,
 	cardStatus: returnCardRow?.status ?? null
 });
@@ -165,7 +170,7 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 		client:load
 		locale={locale}
 		subscriptionId={returnSubscriptionId}
-		initialStatus={returnStatus}
+		initialStatus={returnInitialStatus}
 		billingOptionId={returnBillingOptionId}
 		accountEmail={user.email}
 		declaredPayerEmail={returnDeclaredPayerEmail}

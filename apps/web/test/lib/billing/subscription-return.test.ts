@@ -201,12 +201,17 @@ describe('HOS-2767 review AC-2: resolveReturnCardState', () => {
                 returnStatus: 'PENDING_AUTHORIZATION',
                 cardStatus: 'PENDING_AUTHORIZATION'
             })
-        ).toEqual({ cardConfirmed: false, hideSections: true });
+        ).toEqual({
+            initialStatus: 'PENDING_AUTHORIZATION',
+            cardConfirmed: false,
+            hideSections: true
+        });
     });
 
     it('server-renders them hidden when the return is confirmed over a stale or absent card', () => {
         for (const cardStatus of ['PENDING_AUTHORIZATION', null]) {
             expect(resolveReturnCardState({ returnStatus: 'ACTIVE', cardStatus })).toEqual({
+                initialStatus: 'ACTIVE',
                 cardConfirmed: false,
                 hideSections: true
             });
@@ -215,14 +220,34 @@ describe('HOS-2767 review AC-2: resolveReturnCardState', () => {
 
     it('shows them once the card matches, and for any view that is not being checked', () => {
         expect(resolveReturnCardState({ returnStatus: 'ACTIVE', cardStatus: 'ACTIVE' })).toEqual({
+            initialStatus: 'ACTIVE',
             cardConfirmed: true,
             hideSections: false
         });
-        for (const returnStatus of ['CHARGE_DECLINED', null]) {
+        for (const returnStatus of ['CHARGE_DECLINED']) {
             expect(
                 resolveReturnCardState({ returnStatus, cardStatus: 'PENDING_AUTHORIZATION' })
                     .hideSections
             ).toBe(false);
+        }
+    });
+
+    it('round 3: a failed detail read over an owned pending card starts the check, hidden', () => {
+        expect(
+            resolveReturnCardState({ returnStatus: null, cardStatus: 'PENDING_AUTHORIZATION' })
+        ).toEqual({
+            initialStatus: 'PENDING_AUTHORIZATION',
+            cardConfirmed: false,
+            hideSections: true
+        });
+    });
+
+    it('round 3: a failed detail read with no pending card stays unknown and shows them', () => {
+        for (const cardStatus of [null, 'ACTIVE', 'CHARGE_DECLINED']) {
+            expect(resolveReturnCardState({ returnStatus: null, cardStatus })).toMatchObject({
+                initialStatus: null,
+                hideSections: false
+            });
         }
     });
 });
