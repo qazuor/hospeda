@@ -12,6 +12,7 @@
             "checkingAccess": "Verificando disponibilidad de importación…"
         },
         "errors": {
+            "pollTimeout": "La importación está tardando más de lo normal. Probá de nuevo.",
             "urlRequired": "Ingresá la URL del alojamiento.",
             "urlInvalid": "La URL no es válida.",
             "legalRequired": "Debés confirmar el aviso legal.",
@@ -29,7 +30,7 @@
                 "credentialsMissing": "No pudimos conectar con la fuente en este momento. Probá más tarde o cargá los datos manualmente.",
                 "providerError": "Hubo un problema al consultar la fuente. Probá de nuevo o cargá los datos manualmente.",
                 "timeout": "La fuente tardó demasiado en responder. Probá de nuevo o cargá los datos manualmente.",
-                "nothingFound": "No encontramos datos de alojamiento en esa URL. Podés cargar los datos manualmente."
+                "nothingFound": "No se importó ningún dato desde este enlace. Revisá los datos que ya están en el formulario o completalos manualmente."
             }
         },
         "prefill": {

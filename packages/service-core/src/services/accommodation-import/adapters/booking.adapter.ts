@@ -589,8 +589,19 @@ export function mapApifyItemToRawExtraction(raw: BookingItem): RawExtraction {
     }
 
     // -- description -----------------------------------------------------------
-    if (raw.description) {
-        result.description = { value: raw.description, source: 'official_api' };
+    const rawDescription = raw.description?.trim();
+    const heading = rawDescription?.match(
+        /^(?:About\s+this\s+property|Acerca\s+de\s+este\s+alojamiento|Sobre\s+esta\s+propriedade)/iu
+    )?.[0];
+    const afterHeading = heading ? rawDescription?.slice(heading.length) : undefined;
+    // The scraper can concatenate the heading and the first sentence. Check the
+    // uppercase boundary separately so heading case-folding cannot match a lower-case suffix.
+    const description =
+        afterHeading !== undefined && /^(?:[\s:.]|\p{Lu}|$)/u.test(afterHeading)
+            ? afterHeading.replace(/^\s*[.:]?\s*/, '')
+            : rawDescription;
+    if (description) {
+        result.description = { value: description, source: 'official_api' };
     }
 
     // -- type ------------------------------------------------------------------
