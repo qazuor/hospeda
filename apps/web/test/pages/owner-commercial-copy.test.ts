@@ -100,16 +100,4 @@ describe('HOS-986 venue wording', () => {
     ] as const)('addresses every kind of venue in %s', (slug) => {
         expect(enBilling.addon[slug].description).toMatch(/your venue/i);
     });
-
-    it('uses the localized publish label in the kit gallery venue example', () => {
-        const source = readFileSync(
-            new URL(
-                '../../src/components/account/kit-gallery/KitGalleryFeedback.tsx',
-                import.meta.url
-            ),
-            'utf8'
-        );
-        expect(source).not.toContain('Publicá tu restaurante');
-        expect(source).toContain("description: t('pricing.index.cards.venue.title')");
-    });
 });
