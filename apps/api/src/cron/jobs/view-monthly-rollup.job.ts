@@ -42,7 +42,11 @@
  * @module cron/jobs/view-monthly-rollup
  */
 
+import type { StatementBudgetTx } from '../statement-budget.js';
 import type { CronJobDefinition } from '../types.js';
+
+/** Whole-job budget; each bulk statement may use all of it (HOS-2781). */
+const JOB_TIMEOUT_MS = 120_000;
 
 /**
  * Returns the first instant of the month `monthsAgo` months before `from`.
@@ -67,7 +71,7 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
         'Aggregate entity_views, partner_logo_clicks and entity_interactions into their monthly rollups, so the 120-day purge does not destroy history',
     schedule: '10 4 * * *',
     enabled: true,
-    timeoutMs: 120_000,
+    timeoutMs: JOB_TIMEOUT_MS,
 
     handler: async (ctx) => {
         const { logger, startedAt, dryRun } = ctx;
@@ -106,10 +110,25 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
             let clickRows = 0;
             let interactionRows = 0;
 
+            // Each month-wide aggregation may outlive the pool's 30s statement cap, so it
+            // gets its own transaction-local budget, bounded by the job's (HOS-2781).
+            const { withStatementBudget } = await import('../statement-budget.js');
+            const budgeted = <T>(run: (tx: StatementBudgetTx) => Promise<T>) =>
+                withStatementBudget({
+                    budgetMs: JOB_TIMEOUT_MS,
+                    deadlineAt: ctx.deadlineAt,
+                    signal: ctx.signal,
+                    run
+                });
+
             for (const month of months) {
-                viewRows += await entityViewModel.rollUpMonth({ month });
-                clickRows += await partnerLogoClickModel.rollUpMonth({ month });
-                interactionRows += await entityInteractionModel.rollUpMonth({ month });
+                viewRows += await budgeted((tx) => entityViewModel.rollUpMonth({ month }, tx));
+                clickRows += await budgeted((tx) =>
+                    partnerLogoClickModel.rollUpMonth({ month }, tx)
+                );
+                interactionRows += await budgeted((tx) =>
+                    entityInteractionModel.rollUpMonth({ month }, tx)
+                );
             }
 
             const durationMs = Date.now() - startedAt.getTime();

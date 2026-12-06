@@ -34,7 +34,7 @@
  * `test/integration/cjs-esm-bridges.test.ts` scans the installed dependency tree
  * for CommonJS packages that depend on ESM-only packages and fails if one is
  * reachable from this app without being handled — either bundled via
- * `ssr.noExternal` in `astro.config.mjs` (preferred, it removes the
+ * `SSR_BUNDLED_CJS_ESM_BRIDGES` in `astro.config.mjs` (preferred, it removes the
  * `require(esm)` call entirely) or warmed here (for packages that are impractical
  * to bundle). Read that test before adding to this list.
  *

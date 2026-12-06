@@ -185,6 +185,7 @@ vi.mock('drizzle-orm', () => ({
     and: vi.fn((...args: unknown[]) => ({ and: args })),
     eq: vi.fn((col: unknown, val: unknown) => ({ eq: { col, val } })),
     isNull: vi.fn((col: unknown) => ({ isNull: col })),
+    ne: vi.fn((col: unknown, val: unknown) => ({ ne: { col, val } })),
     desc: vi.fn((col: unknown) => ({ desc: col }))
 }));
 
