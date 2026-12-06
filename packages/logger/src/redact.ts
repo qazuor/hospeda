@@ -96,6 +96,21 @@ const SENSITIVE_KEYS = new Set([
 ]);
 
 /**
+ * Email addresses. The domain is matched as label(.label)+ where a label never contains a dot, so
+ * the label class and the `.` separator never overlap (linear; the old `[A-Za-z0-9.-]+\.` form
+ * backtracked polynomially on `a@a.a.a...`, CodeQL js/polynomial-redos).
+ *
+ * HOS-2728: the local part also takes `'` (valid, e.g. `anne'marie@…`, which survived as
+ * `anne'[REDACTED]`), and the start is a lookbehind on the same class instead of `\b`, so a
+ * leading `+`, `-` or `_` is redacted with the rest. Leading apostrophes are captured apart
+ * (`$1`) and put back, so a single-quoted `'anne@…'` keeps both delimiters. Still linear: a
+ * match can only start where a run of local-part characters starts.
+ * @internal
+ */
+const EMAIL_PATTERN =
+    /(?<![A-Za-z0-9._%+'-])('*)[A-Za-z0-9._%+-][A-Za-z0-9._%+'-]*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g;
+
+/**
  * Patterns for sensitive data values
  * @internal
  */
@@ -119,15 +134,8 @@ const SENSITIVE_PATTERNS = [
     /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,7}\b/g,
     // SSN pattern (US)
     /\b\d{3}[-]?\d{2}[-]?\d{4}\b/g,
-    // Email addresses. The domain is matched as label(.label)+ where a label
-    // never contains a dot, so there is no overlap between the label class and
-    // the `.` separator. This is linear; the previous `[A-Za-z0-9.-]+\.` form
-    // backtracked polynomially on inputs like `a@a.a.a...` (CodeQL js/polynomial-redos).
-    // HOS-2728: the local part also takes `'` (valid, e.g. `anne'marie@…`, which survived as
-    // `anne'[REDACTED]`), and the start is a lookbehind on the same class instead of `\b`, so a
-    // leading `+`, `-` or `_` is redacted with the rest. Still linear: a match can only start
-    // where the run of local-part characters starts.
-    /(?<![A-Za-z0-9._%+'-])[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g,
+    // Email addresses: see EMAIL_PATTERN.
+    EMAIL_PATTERN,
     // Phone numbers (various formats)
     /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}\b/g,
     // Argentine phone numbers
@@ -151,7 +159,11 @@ function redactPatterns(text: string): string {
     for (const pattern of SENSITIVE_PATTERNS) {
         // Reset lastIndex for global patterns
         pattern.lastIndex = 0;
-        redacted = redacted.replace(pattern, '[REDACTED]');
+        // The email pattern puts back the leading apostrophes it captured (HOS-2728).
+        redacted = redacted.replace(
+            pattern,
+            pattern === EMAIL_PATTERN ? '$1[REDACTED]' : '[REDACTED]'
+        );
     }
     return redacted;
 }

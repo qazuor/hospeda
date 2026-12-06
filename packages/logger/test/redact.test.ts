@@ -102,6 +102,30 @@ describe('redactSensitiveData', () => {
             }
         });
 
+        it('HOS-2728: keeps the single-quote delimiters around an address', () => {
+            expect(redactSensitiveData("payer='anne@example.test'")).toBe("payer='[REDACTED]'");
+            expect(redactSensitiveData("payer='anne'marie@example.test'")).toBe(
+                "payer='[REDACTED]'"
+            );
+            expect(redactSensitiveData("where email = '+anne@example.test' and")).toBe(
+                "where email = '[REDACTED]' and"
+            );
+            expect(redactSensitiveData("x ''anne@example.test'' y")).toBe("x ''[REDACTED]'' y");
+        });
+
+        it('stays linear on apostrophe runs with no @', () => {
+            // Arrange
+            const input = `${"'a".repeat(30000)} ${"''''a".repeat(10000)} done`;
+
+            // Act
+            const startedAt = performance.now();
+            const output = redactSensitiveData(input);
+
+            // Assert
+            expect(output).toBe(input);
+            expect(performance.now() - startedAt).toBeLessThan(500);
+        });
+
         it('stays linear on a long run of local-part characters with no @', () => {
             // Arrange
             const input = `${"a'+".repeat(30000)} done`;
