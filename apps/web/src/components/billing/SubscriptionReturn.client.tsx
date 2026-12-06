@@ -91,6 +91,10 @@ export function SubscriptionReturn({
     const emailInputId = useId();
     const needsEmailField = retryNeedsEmailField({ declaredPayerEmail });
     const view: ReturnView = resolveReturnView({ status, pollsExhausted: timedOut });
+    // HOS-2767 AC-2: the server-rendered card still shows the attempt before its payment. Its
+    // actions stay hidden until a load whose card matches; after the one automatic refresh the
+    // person gets a refresh button instead of a second reload.
+    const staleCard = controlsSections && view === 'confirmed' && !cardConfirmed;
 
     useEffect(() => {
         if (
@@ -116,10 +120,9 @@ export function SubscriptionReturn({
         const sections = document.querySelector<HTMLElement>('[data-subscription-sections]');
         if (!sections) return;
 
-        const busy = view === 'processing' || (view === 'confirmed' && refreshFiredRef.current);
-        sections.toggleAttribute('hidden', busy);
+        sections.toggleAttribute('hidden', view === 'processing' || staleCard);
         return () => sections.removeAttribute('hidden');
-    }, [controlsSections, view]);
+    }, [controlsSections, staleCard, view]);
 
     useEffect(() => {
         const onVisibility = () => setTabVisible(document.visibilityState !== 'hidden');
@@ -290,6 +293,21 @@ export function SubscriptionReturn({
                 >
                     {t('billing.checkout.return.stillProcessing.dontCancel')}
                 </p>
+            )}
+            {staleCard && alreadyRefreshed && (
+                <>
+                    <p data-testid="subscription-return-stale-card">
+                        {t('billing.checkout.return.confirmed.staleCard')}
+                    </p>
+                    <button
+                        type="button"
+                        className={styles.action}
+                        data-testid="subscription-return-refresh"
+                        onClick={() => window.location.reload()}
+                    >
+                        {t('billing.checkout.return.confirmed.refresh')}
+                    </button>
+                </>
             )}
             {retryMessageKey && <p role="alert">{t(retryMessageKey)}</p>}
             {(view === 'stillProcessing' || view === 'unknown') && recheck}

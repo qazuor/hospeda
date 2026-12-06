@@ -225,6 +225,72 @@ describe('SubscriptionReturn polling', () => {
         );
     });
 
+    it('AC-2 review: on the marked load a stale card stays hidden and a refresh button shows', () => {
+        // Arrange: the one reload already happened, and the list snapshot is still pending
+        const reload = vi.fn();
+        const sections = document.querySelector<HTMLElement>('[data-subscription-sections]');
+
+        // Act
+        render(
+            <SubscriptionReturn
+                {...baseProps}
+                initialStatus="ACTIVE"
+                cardConfirmed={false}
+                alreadyRefreshed
+                refreshPage={reload}
+            />
+        );
+
+        // Assert: no second reload, no stale actions under the confirmed banner
+        expect(reload).not.toHaveBeenCalled();
+        expect(sections?.hidden).toBe(true);
+        expect(screen.getByTestId('subscription-return-refresh')).toBeTruthy();
+    });
+
+    it('AC-2 review: a check that confirms on the marked load keeps the stale card hidden', async () => {
+        // Arrange
+        const reload = vi.fn();
+        const sections = document.querySelector<HTMLElement>('[data-subscription-sections]');
+        readMock.mockResolvedValue({ ok: true, data: { status: 'ACTIVE' } });
+        render(
+            <SubscriptionReturn
+                {...baseProps}
+                initialStatus="PENDING_AUTHORIZATION"
+                alreadyRefreshed
+                refreshPage={reload}
+            />
+        );
+
+        // Act
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(RETURN_POLL_INTERVAL_MS);
+        });
+
+        // Assert
+        expect(screen.getByTestId('subscription-return').dataset.view).toBe('confirmed');
+        expect(reload).not.toHaveBeenCalled();
+        expect(sections?.hidden).toBe(true);
+        expect(screen.getByTestId('subscription-return-refresh')).toBeTruthy();
+    });
+
+    it('AC-2 review: a matching card shows the sections and no refresh button', () => {
+        // Act
+        render(
+            <SubscriptionReturn
+                {...baseProps}
+                initialStatus="ACTIVE"
+                cardConfirmed
+                alreadyRefreshed
+            />
+        );
+
+        // Assert
+        expect(document.querySelector<HTMLElement>('[data-subscription-sections]')?.hidden).toBe(
+            false
+        );
+        expect(screen.queryByTestId('subscription-return-refresh')).toBeNull();
+    });
+
     it('does not refresh when the return remains pending or is rejected', async () => {
         const reload = vi.fn();
         readMock.mockResolvedValue({ ok: true, data: { status: 'PENDING_AUTHORIZATION' } });

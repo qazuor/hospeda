@@ -317,7 +317,9 @@
         "return": {
             "confirmed": {
                 "title": "Tu suscripción está activa",
-                "body": "Mercado Pago confirmó el pago. Ya podés usar tu plan."
+                "body": "Mercado Pago confirmó el pago. Ya podés usar tu plan.",
+                "staleCard": "Tu suscripción todavía se está actualizando en esta página.",
+                "refresh": "Actualizá la página"
             },
             "processing": {
                 "title": "Estamos confirmando tu pago",

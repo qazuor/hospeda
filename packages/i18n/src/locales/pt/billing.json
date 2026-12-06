@@ -317,7 +317,9 @@
         "return": {
             "confirmed": {
                 "title": "Sua assinatura está ativa",
-                "body": "O Mercado Pago confirmou o pagamento. Você já pode usar seu plano."
+                "body": "O Mercado Pago confirmou o pagamento. Você já pode usar seu plano.",
+                "staleCard": "Sua assinatura ainda está sendo atualizada nesta página.",
+                "refresh": "Atualize a página"
             },
             "processing": {
                 "title": "Estamos confirmando seu pagamento",

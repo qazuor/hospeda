@@ -37,8 +37,9 @@ describe('HOS-2767: the subscription card is out of reach while the payment is b
 
     it('server-renders the sections hidden while the returning attempt is still pending (AC-1)', () => {
         // Before hydration nothing toggles the attribute: the first paint must already hide them.
-        expect(SOURCE).toContain(
-            "const returnHidesSections = returnStatus === 'PENDING_AUTHORIZATION';"
+        // The decision (pending, or confirmed over a stale card) lives in resolveReturnCardState.
+        expect(SOURCE).toMatch(
+            /const \{ cardConfirmed: returnCardConfirmed, hideSections: returnHidesSections \} = resolveReturnCardState\(\{\s*returnStatus,\s*cardStatus: returnCardRow\?\.status \?\? null\s*\}\);/
         );
         expect(SOURCE).toMatch(
             /<div data-subscription-sections class="sub-page__sections" hidden=\{returnHidesSections\}>/

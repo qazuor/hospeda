@@ -317,7 +317,9 @@
         "return": {
             "confirmed": {
                 "title": "Your subscription is active",
-                "body": "Mercado Pago confirmed the payment. You can start using your plan."
+                "body": "Mercado Pago confirmed the payment. You can start using your plan.",
+                "staleCard": "Your subscription is still updating on this page.",
+                "refresh": "Refresh the page"
             },
             "processing": {
                 "title": "We are confirming your payment",

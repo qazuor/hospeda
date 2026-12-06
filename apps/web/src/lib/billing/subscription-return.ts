@@ -251,3 +251,33 @@ export function selectDeclinedNoticesToShow<T extends { readonly subscriptionId:
         (notice) => notice.subscriptionId !== input.returnSubscriptionId
     );
 }
+
+/**
+ * What the server renders for the card while a payer returns from Mercado Pago (HOS-2767).
+ *
+ * The card list is read before the return status, so a notice landing between the two leaves a
+ * card that still shows the attempt before its payment («Terminar el pago», «Cancelar este
+ * intento»). Those sections start hidden while the attempt is still being checked AND while it
+ * is confirmed over such a stale card, because the first paint happens before hydration.
+ *
+ * @param input.returnStatus - The returning attempt's status from the protected read, or null
+ * @param input.cardStatus - That attempt's status in the card list snapshot, or null when absent
+ * @returns `cardConfirmed` (the card already shows it confirmed) and `hideSections`
+ */
+export function resolveReturnCardState({
+    returnStatus,
+    cardStatus
+}: {
+    readonly returnStatus: string | null;
+    readonly cardStatus: string | null;
+}): { readonly cardConfirmed: boolean; readonly hideSections: boolean } {
+    const cardConfirmed =
+        resolveReturnView({ status: cardStatus, pollsExhausted: false }) === 'confirmed';
+    const returnConfirmed =
+        resolveReturnView({ status: returnStatus, pollsExhausted: false }) === 'confirmed';
+    return {
+        cardConfirmed,
+        hideSections:
+            returnStatus === 'PENDING_AUTHORIZATION' || (returnConfirmed && !cardConfirmed)
+    };
+}
