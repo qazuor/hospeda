@@ -974,6 +974,7 @@
                     "emailBodyUnknown": "Mercado Pago did not accept the payment email. Enter the email of your Mercado Pago account and try again.",
                     "failedTitle": "Mercado Pago could not create the payment",
                     "failedBody": "Try again. If it happens again, cancel this attempt and start over, or contact us.",
+                    "failedBodySupport": "Try again with the same option. If it happens again, message us on WhatsApp and we will sort it out.",
                     "emailLabel": "Email of your Mercado Pago account",
                     "emailInvalid": "Enter a valid email.",
                     "retry": "Try again",

@@ -178,6 +178,7 @@ export function PendingAuthorizationActions({
             {view === 'unavailable' && rejection && (
                 <RefusedCreationRetry
                     rejection={rejection}
+                    cancellable={cancellable}
                     locale={locale}
                 />
             )}

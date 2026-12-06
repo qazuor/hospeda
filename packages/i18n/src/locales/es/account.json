@@ -974,6 +974,7 @@
                     "emailBodyUnknown": "Mercado Pago no aceptó el email de pago. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.",
                     "failedTitle": "Mercado Pago no pudo crear el pago",
                     "failedBody": "Probá de nuevo. Si vuelve a pasar, cancelá este intento y empezá otra vez, o escribinos.",
+                    "failedBodySupport": "Probá de nuevo con la misma opción. Si vuelve a pasar, escribinos por WhatsApp y lo resolvemos.",
                     "emailLabel": "Email de tu cuenta de Mercado Pago",
                     "emailInvalid": "Escribí un email válido.",
                     "retry": "Probar de nuevo",

@@ -234,6 +234,27 @@ describe('TEST:2728:11 the card retries or cancels any other refused creation', 
         expect(screen.getByTestId('my-subscription-pending-retry')).toBeTruthy();
         expect(screen.getByTestId('my-subscription-pending-support')).toBeTruthy();
         expect(screen.queryByTestId('my-subscription-pending-cancel')).toBeNull();
+        // The copy says to retry the same option or write on WhatsApp, and never to cancel.
+        const notice = screen.getByTestId('my-subscription-pending-rejection');
+        expect(notice.textContent).toContain(
+            'Probá de nuevo con la misma opción. Si vuelve a pasar, escribinos por WhatsApp y lo resolvemos.'
+        );
+        expect(notice.textContent).not.toMatch(/cancel/i);
+    });
+
+    it('with cancellation, the failed copy offers cancelling this attempt', () => {
+        // Act
+        render(
+            <PendingAuthorizationActions
+                {...props}
+                rejection={failedRejection}
+            />
+        );
+
+        // Assert
+        expect(screen.getByTestId('my-subscription-pending-rejection').textContent).toContain(
+            'cancelá este intento'
+        );
     });
 
     it('asks for an email when the refused attempt declared none', () => {

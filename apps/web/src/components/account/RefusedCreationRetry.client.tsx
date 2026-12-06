@@ -9,7 +9,9 @@
  *
  * «Probar de nuevo» starts the SAME option again (`retryCheckout`, the HOS-1732 flow): the API
  * recreates the authorization on the same pending row, so no second subscription appears. The
- * card around it keeps «Cancelar este intento» and the support line.
+ * card around it keeps «Cancelar este intento» and the support line. When the attempt is NOT
+ * cancellable (an earlier refusal left an unknown outcome at the provider), the copy never
+ * tells the person to cancel: it says to retry the same option or write to support.
  */
 import { useId, useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
@@ -23,6 +25,8 @@ import { Alert, Button, Field, TextInput } from './ui';
 export interface RefusedCreationRetryProps {
     /** Why the provider refused, and what a retry needs. */
     readonly rejection: PendingAuthorizationRejection;
+    /** The server says S40 accepts the cancellation; otherwise the copy never mentions it. */
+    readonly cancellable: boolean;
     readonly locale: SupportedLocale;
 }
 
@@ -34,7 +38,11 @@ const KEY = 'account.subscription.mine.pendingAuthorization.rejection';
  * @param props - See {@link RefusedCreationRetryProps}.
  * @returns The notice, the email field when the email is what failed, and the retry button.
  */
-export function RefusedCreationRetry({ rejection, locale }: RefusedCreationRetryProps) {
+export function RefusedCreationRetry({
+    rejection,
+    cancellable,
+    locale
+}: RefusedCreationRetryProps) {
     const { t } = createTranslations(locale);
     const fieldId = useId();
     // The email the provider refused last: the stored one, then whatever a retry declared.
@@ -93,7 +101,7 @@ export function RefusedCreationRetry({ rejection, locale }: RefusedCreationRetry
                     ? refusedEmail
                         ? t(`${KEY}.emailBody`, undefined, { email: refusedEmail })
                         : t(`${KEY}.emailBodyUnknown`)
-                    : t(`${KEY}.failedBody`)}
+                    : t(cancellable ? `${KEY}.failedBody` : `${KEY}.failedBodySupport`)}
             </Alert>
             {askEmail && (
                 <Field

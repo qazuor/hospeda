@@ -974,6 +974,7 @@
                     "emailBodyUnknown": "O Mercado Pago não aceitou o e-mail de pagamento. Digite o e-mail da sua conta do Mercado Pago e tente de novo.",
                     "failedTitle": "O Mercado Pago não conseguiu criar o pagamento",
                     "failedBody": "Tente de novo. Se acontecer outra vez, cancele esta tentativa e comece de novo, ou fale com a gente.",
+                    "failedBodySupport": "Tente de novo com a mesma opção. Se acontecer outra vez, fale com a gente pelo WhatsApp e resolvemos.",
                     "emailLabel": "E-mail da sua conta do Mercado Pago",
                     "emailInvalid": "Digite um e-mail válido.",
                     "retry": "Tentar de novo",
