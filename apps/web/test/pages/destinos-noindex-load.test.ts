@@ -1,8 +1,8 @@
 /**
  * @file destinos-noindex-load.test.ts
- * @description HOS-1386: runs the destination page's REAL load block (sliced from
- * the source, with the APIs doubled) and feeds what it recorded in `countReads`
- * into the robots decision. A failed count read must not de-index the page; a
+ * @description HOS-1386: runs the destination page's REAL load block, count merge and
+ * robots decision (sliced from the source, with the APIs doubled) and captures the
+ * value the page passes to the layout as `noindex`. A failed count read must not de-index the page; a
  * measured all-zero page still is; a failed cities fetch degrades the cache but
  * never touches the robots directive.
  */
@@ -12,20 +12,20 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { isResponseDegraded, markResponseDegraded } from '@/lib/cache/response-cache';
-import {
-    type DestinationCountReads,
-    resolveDestinationNoindex,
-    settledLoadFailed
-} from '@/lib/seo/destination-noindex';
+import { resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
 
 const source = readFileSync(
     resolve(__dirname, '../../src/pages/[lang]/destinos/[...path].astro'),
     'utf8'
 );
-const start = source.indexOf('function extractItems(');
-const end = source.indexOf("if (statsResult.status === 'fulfilled'", start);
+// The production path: the load block, the count merge and the exact statement that
+// computes the robots input the page hands to the layout (`noindex={isThinContent}`).
+const loadStart = source.indexOf('// --- Previews (accommodations, events, posts)');
+const loadEnd = source.indexOf('// --- Bookmark count', loadStart);
+const decisionStart = source.indexOf('const isThinContent = resolveDestinationNoindex({');
+const decisionEnd = source.indexOf('\n});', decisionStart) + '\n});'.length;
 const block = ts.transpile(
-    `(async () => { ${source.slice(start, end)} __report(countReads); } catch (error) { throw error; } })()`
+    `(async () => { ${source.slice(loadStart, loadEnd)}\n${source.slice(decisionStart, decisionEnd)}\n__report(isThinContent); })()`
 );
 
 type Read = { readonly ok: boolean; readonly data?: unknown } | Error;
@@ -52,32 +52,29 @@ async function loadThenDecide({
     readonly cities?: Read;
 }) {
     const locals = {} as App.Locals;
-    let reads: DestinationCountReads | null | undefined;
+    let noindex: boolean | undefined;
     await runInNewContext(block, {
         Astro: { locals },
         markResponseDegraded,
         settledLoadFailed,
+        resolveDestinationNoindex,
+        toAccommodationCardProps: ({ item }: { item: unknown }) => item,
+        toEventCardProps: ({ item }: { item: unknown }) => item,
+        locale: 'es',
+        attractions: [],
+        dest: {},
         isProvince: true,
         destId: 'destination-id',
-        parentDestinationId: undefined,
-        provinceCities: [],
-        accCards: [],
-        eventCards: [],
-        accCount: 0,
-        eventsCount: 0,
         destinationsApi: { getStats: mock(stats), getDescendants: mock(cities) },
         accommodationsApi: { getByDestination: mock(okEmpty) },
         eventsApi: { list: mock(okEmpty) },
         postsApi: { getByRelatedDestination: mock(okEmpty) },
-        __report: (value: DestinationCountReads | null) => {
-            reads = value;
+        console,
+        __report: (value: boolean) => {
+            noindex = value;
         }
     });
-    const zeros = { accommodationsCount: 0, attractionsCount: 0, eventsCount: 0 };
-    return {
-        noindex: resolveDestinationNoindex({ reads: reads ?? null, counts: zeros }),
-        degraded: isResponseDegraded({ locals })
-    };
+    return { noindex, degraded: isResponseDegraded({ locals }) };
 }
 
 describe('destination page load -> robots decision (HOS-1386)', () => {

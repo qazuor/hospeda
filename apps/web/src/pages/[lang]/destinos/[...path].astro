@@ -2,6 +2,10 @@
 /**
  * @file destinos/[...path].astro
  * @description Destination detail page with hierarchical catch-all routing.
+ *
+ * NOTE: this page is over the 500-line limit. That is a pre-existing, tracked
+ * exception; HOS-1386 only moved the count/noindex decision out to
+ * `@/lib/seo/destination-noindex`, it did not split the page.
  * Handles paths like /destinos/entre-rios/ and /destinos/entre-rios/colon/.
  * @route /{lang}/destinos/{...path}/
  * @rendering SSR + Cloudflare edge cache — TTL from the `detail` cache class
