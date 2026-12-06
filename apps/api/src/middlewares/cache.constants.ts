@@ -49,7 +49,6 @@ export const PUBLIC_CACHE_ENDPOINTS = [
  */
 export const PRIVATE_CACHE_ENDPOINTS = [
     '/api/v1/public/users',
-    '/api/v1/public/conversations',
     '/api/v1/public/user-bookmarks'
 ] as const;
 
@@ -61,6 +60,9 @@ export const NO_CACHE_ENDPOINTS = [
     '/health/db',
     '/docs',
     '/api/v1/webhooks',
+    // Reads bound to a bearer token in the URL (guest thread, verification): a cached
+    // answer would outlive the token's revocation or expiry (HOS-2779).
+    '/api/v1/public/conversations',
     '/api/v1/admin/metrics',
     '/api/auth'
 ] as const;
