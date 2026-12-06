@@ -7,11 +7,11 @@
  *
  * @module utils/phone
  */
-import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
 /**
- * Formats an Argentine phone for display, e.g. `+543442000000` becomes
- * `+54 3442 00-0000`. Only the text changes; build `tel:` links from the
+ * Formats an Argentine phone for display, e.g. `+541145678901` becomes
+ * `+54 11 4567-8901`. Only the text changes; build `tel:` links from the
  * original value. Takes an object and returns a string (RO-RO on input only).
  *
  * The area code is resolved by libphonenumber's Argentine metadata (it depends on
@@ -20,12 +20,17 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
  *
  * @param params - `phone`: the stored number, any separators allowed.
  * @returns The readable international form, or `phone` unchanged when it is not a
- *   `+54` number or the library cannot parse it as a valid one.
+ *   `+54` number, the full (`max`) metadata rejects it as invalid, or normalising it
+ *   would change its digits. Note `+543442000000` (the HOS-2753 example) is not a
+ *   valid range in that metadata, so it stays as stored.
  */
 export function formatArgentinePhone({ phone }: { readonly phone: string }): string {
     if (!/^\+54/.test(phone.replace(/[\s().-]/g, ''))) return phone;
     const parsed = parsePhoneNumberFromString(phone, 'AR');
     if (!parsed || parsed.country !== 'AR' || !parsed.isValid()) return phone;
+    // Display and `tel:` must never disagree: when the library normalised the digits
+    // (e.g. dropped a stray `0` after `+54`), keep the stored value as it is.
+    if (parsed.number.replace(/\D/g, '') !== phone.replace(/\D/g, '')) return phone;
     // `+54 343 543 1234` -> `+54 343 543-1234`: the last group is joined with a dash.
     return parsed.formatInternational().replace(/ (\d+)$/, '-$1');
 }
