@@ -46,5 +46,5 @@
     max-inline-size: 28rem;
     inline-size: 100%;
     border-radius: var(--radius-md, 0.5rem);
-    background: var(--core-muted, #000);
+    background: var(--core-card);
 }
