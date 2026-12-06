@@ -10,6 +10,7 @@ import { ApiInfoSchema } from '@repo/schemas';
 import { mountAccommodationCacheInvalidation } from '../middlewares/accommodation-cache-invalidation';
 import { mustChangePasswordGate } from '../middlewares/must-change-password';
 import { mountPartnerCacheInvalidation } from '../middlewares/partner-cache-invalidation';
+import { mountPublicCacheWriteRules } from '../middlewares/public-cache-strategy';
 import { createSlidingWindowPerUserRateLimit } from '../middlewares/rate-limit';
 import { socialFeatureTagMiddleware } from '../middlewares/social-feature-tag';
 import type { AppOpenAPI } from '../types';
@@ -26,6 +27,7 @@ import { adminExternalReputationRoutes } from './accommodation-external-reputati
 import { protectedExternalReputationRoutes } from './accommodation-external-reputation/protected/index.js';
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
 import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
+import { mountAdminContentRoutes } from './admin-content-routes';
 import {
     adminAiConversationsRoutes,
     adminAiCredentialsRoutes,
@@ -74,7 +76,7 @@ import {
     protectedBillingSubscriptionReadRoutes,
     protectedBillingSubscriptionRoutes
 } from './billing-subscription/index.js';
-import { adminCommentRoutes, protectedCommentRoutes } from './comment';
+import { protectedCommentRoutes } from './comment';
 import { contactRoutes } from './contact';
 import { adminContentModerationRoutes } from './content-moderation/admin';
 import {
@@ -96,7 +98,7 @@ import {
 } from './direct-email';
 import { docsIndexRoutes, scalarRoutes, swaggerRoutes } from './docs';
 import { adminEmailPreviewRoutes } from './email-preview/admin/index.js';
-import { adminEventRoutes, protectedEventRoutes, publicEventRoutes } from './event';
+import { protectedEventRoutes, publicEventRoutes } from './event';
 import {
     adminEventLocationRoutes,
     protectedEventLocationRoutes,
@@ -188,7 +190,7 @@ import { publicSessionRecordingRoutes } from './platform-settings/public/session
 import { adminPoiCategoryRoutes, publicPoiCategoryRoutes } from './poi-category';
 // Points of interest: seed-originated editorial catalog; admin CRUD added HOS-143
 import { adminPointOfInterestRoutes, publicPointOfInterestRoutes } from './point-of-interest';
-import { adminPostRoutes, protectedPostRoutes, publicPostRoutes } from './post';
+import { protectedPostRoutes, publicPostRoutes } from './post';
 // ─── Entities with admin-only or specialized tiers ──────────────────────────
 import { adminPostSponsorRoutes } from './postSponsor';
 import { protectedPriceAlertRoutes } from './price-alert';
@@ -224,11 +226,7 @@ import { adminSponsorshipLevelRoutes } from './sponsorship-level';
 import { adminSponsorshipPackageRoutes } from './sponsorship-package';
 import { publicStatsRoutes } from './stats/public';
 import { adminSystemRoutes } from './system/admin';
-import {
-    adminPostTagAssignmentRoutes,
-    adminPostTagCrudRoutes,
-    publicPostTagRoutes
-} from './tag/post-tag/index.js';
+import { publicPostTagRoutes } from './tag/post-tag/index.js';
 import {
     adminEntityTagRoutes,
     adminInternalTagRoutes,
@@ -510,6 +508,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         apiLogger.debug('🔗 Registering protected routes...');
 
+        // Catalog write rules (HOS-2002): see PUBLIC_CACHE_STRATEGIES. Registered ahead of
+        // every router they cover (first protected route, so also every later protected and admin router).
+        mountPublicCacheWriteRules({ app });
         app.route('/api/v1/protected/auth', protectedAuthRoutes);
         app.route('/api/v1/protected/users', protectedUserRoutes);
 
@@ -661,24 +662,12 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Alliance leads admin inbox (HOS-277)
         app.route('/api/v1/admin/alliance', adminAllianceRoutes);
         app.route('/api/v1/admin/destinations', adminDestinationRoutes);
-        app.route('/api/v1/admin/events', adminEventRoutes);
+        // Admin events, posts (+ tags) and comments: one registration shared with the
+        // cache-strategy router test, so moving a mount breaks that test (HOS-2002).
+        mountAdminContentRoutes({ app });
 
         // SPEC-097 — Geocoding proxy for the admin location picker
         app.route('/api/v1/admin/geocoding', adminGeocodingRoutes);
-
-        // PostTag admin routes (SPEC-086 — public SEO taxonomy for blog posts)
-        // IMPORTANT: more-specific prefix /posts/tags MUST be registered BEFORE /posts
-        // to prevent Hono from matching GET /posts/tags as GET /posts/:id with id='tags'.
-        // CRUD: GET /posts/tags, POST /posts/tags, GET /posts/tags/:id, etc.
-        app.route('/api/v1/admin/posts/tags', adminPostTagCrudRoutes);
-        // Core post CRUD
-        app.route('/api/v1/admin/posts', adminPostRoutes);
-        // Assignment: POST /posts/:postId/tags, DELETE /posts/:postId/tags/:tagId
-        // Registered after /posts/tags to avoid conflict but fine — assignment paths have /:postId/ prefix
-        app.route('/api/v1/admin/posts', adminPostTagAssignmentRoutes);
-
-        // Cross-entity comments (POST + EVENT) — SPEC-165
-        app.route('/api/v1/admin/comments', adminCommentRoutes);
 
         // Supporting entities
         app.route('/api/v1/admin/amenities', adminAmenityRoutes);

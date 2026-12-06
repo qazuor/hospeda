@@ -58,6 +58,7 @@
 
 import { DestinationModel, sql, withTransaction } from '@repo/db';
 import { OpenMeteoClient, WeatherFetcher } from '@repo/service-core';
+import { invalidateCacheByPathPrefix } from '../../middlewares/cache.js';
 import { apiLogger } from '../../utils/logger.js';
 import type { CronJobDefinition } from '../types.js';
 
@@ -179,6 +180,11 @@ export const destinationWeatherFetchJob: CronJobDefinition = {
             });
 
             const durationMs = Date.now() - startedAt.getTime();
+
+            // HOS-2002: a background write the HTTP invalidation never sees.
+            if (!cronResult.skipped && !dryRun) {
+                invalidateCacheByPathPrefix({ pathPrefix: '/api/v1/public/destinations' });
+            }
 
             if (cronResult.skipped) {
                 apiLogger.warn(
