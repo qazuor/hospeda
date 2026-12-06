@@ -12,6 +12,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { publicConversationsApi } from '@/lib/api/endpoints';
+import { formatGuestThreadDate, shouldShowOwnerReadReceipt } from '@/lib/guest-thread';
 
 export const prerender = false;
 
@@ -59,20 +60,13 @@ const { conversation, messages, hasMore } = result.data;
 const closedStatuses = ['CLOSED', 'BLOCKED'];
 const canReply = !closedStatuses.includes(conversation.status.toUpperCase());
 
-let showOwnerReadReceipt = false;
-if (conversation.lastReadAtByOwner) {
-    const lastGuestMsg = [...messages].reverse().find((m) => m.senderType?.toLowerCase() === 'guest');
-    if (lastGuestMsg) {
-        showOwnerReadReceipt =
-            new Date(conversation.lastReadAtByOwner) >= new Date(lastGuestMsg.createdAt);
-    }
-}
+const showOwnerReadReceipt = shouldShowOwnerReadReceipt({
+    messages,
+    lastReadAtByOwner: conversation.lastReadAtByOwner
+});
 
 function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleString(
-        locale === 'pt' ? 'pt-BR' : locale === 'en' ? 'en-US' : 'es-AR',
-        { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }
-    );
+    return formatGuestThreadDate({ iso: dateStr, locale });
 }
 
 const pageTitle = t('conversations.thread.title', undefined, {
