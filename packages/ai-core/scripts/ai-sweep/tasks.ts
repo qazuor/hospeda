@@ -25,6 +25,8 @@ export const TASK_FEATURES = [
     'accommodation_import',
     'faq_draft',
     'support',
+    'whatsapp_assistant',
+    'whatsapp_assistant_step',
     'chat_answer_classifier'
 ] as const;
 
@@ -46,7 +48,9 @@ export const ENGINE_FEATURES = [
     'post_generate',
     'accommodation_import',
     'faq_draft',
-    'support'
+    'support',
+    'whatsapp_assistant',
+    'whatsapp_assistant_step'
 ] as const;
 
 /** One engine feature. */
@@ -65,6 +69,8 @@ export const TASK_CALLS = [
     'accommodation_import',
     'faq_draft',
     'support',
+    'whatsapp_assistant',
+    'whatsapp_assistant_step',
     'chat_answer_classifier'
 ] as const;
 
@@ -81,6 +87,8 @@ export const FEATURE_OF_CALL: Readonly<Record<TaskCall, TaskFeature>> = {
     accommodation_import: 'accommodation_import',
     faq_draft: 'faq_draft',
     support: 'support',
+    whatsapp_assistant: 'whatsapp_assistant',
+    whatsapp_assistant_step: 'whatsapp_assistant_step',
     chat_answer_classifier: 'chat_answer_classifier'
 };
 

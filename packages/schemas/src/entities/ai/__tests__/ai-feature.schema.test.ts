@@ -62,4 +62,26 @@ describe('AiFeatureSchema', () => {
             expect(result.data).toBe('post_generate');
         }
     });
+
+    it('should accept the WhatsApp assistant features (HOS-2185)', () => {
+        expect(AiFeatureSchema.safeParse('whatsapp_assistant').success).toBe(true);
+        expect(AiFeatureSchema.safeParse('whatsapp_assistant_step').success).toBe(true);
+    });
+
+    it('should keep existing values in order and append the WhatsApp features last', () => {
+        expect(AiFeatureSchema.options).toEqual([
+            'text_improve',
+            'chat',
+            'chat_venue',
+            'chat_experience',
+            'search',
+            'support',
+            'translate',
+            'accommodation_import',
+            'post_generate',
+            'faq_draft',
+            'whatsapp_assistant',
+            'whatsapp_assistant_step'
+        ]);
+    });
 });

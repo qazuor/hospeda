@@ -177,7 +177,9 @@ export const FEATURE_LABELS: Record<AiFeatureId, string> = {
     translate: 'Traducción',
     accommodation_import: 'Importar desde URL',
     post_generate: 'Generar post',
-    faq_draft: 'Borrador de respuesta FAQ'
+    faq_draft: 'Borrador de respuesta FAQ',
+    whatsapp_assistant: 'Asistente de WhatsApp',
+    whatsapp_assistant_step: 'Asistente de WhatsApp (paso)'
 } as const;
 
 // ---------------------------------------------------------------------------

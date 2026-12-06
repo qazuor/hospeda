@@ -231,7 +231,8 @@ const FIXTURE_IMPORT_RESPONSE_UNCONFIDENT_DESTINATION: AccommodationImportRespon
  */
 vi.mock('../../../src/components/host/ImportFromUrl.client', () => ({
     ImportFromUrl: ({
-        onImported
+        onImported,
+        onError
     }: {
         locale: string;
         onImported?: (response: AccommodationImportResponse) => void;
@@ -239,6 +240,12 @@ vi.mock('../../../src/components/host/ImportFromUrl.client', () => ({
         onError?: (source: string) => void;
     }) => (
         <div data-testid="import-from-url-stub">
+            <button
+                type="button"
+                onClick={() => onError?.('nothing_found')}
+            >
+                Simulate import failure
+            </button>
             <button
                 type="button"
                 data-testid="stub-trigger-import"
@@ -807,6 +814,50 @@ async function triggerUnconfidentDestinationImport(
 }
 
 describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
+    it('submits manual edits without stale imported extras after a failed re-import', async () => {
+        const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
+        fetchMock.mockResolvedValue(buildFetchResponse({ ok: false, body: {} }));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await triggerFullImport(user);
+        const city = screen.getByTestId('property-city-mock-select');
+        await user.click(city);
+        const description = screen.getByDisplayValue(
+            'Descripción larga importada desde una URL de ejemplo.'
+        );
+        fireEvent.change(description, {
+            target: { value: 'Manually edited description of the property' }
+        });
+        fireEvent.change(screen.getByRole('textbox', { name: /Nombre del alojamiento/i }), {
+            target: { value: 'Manually edited name' }
+        });
+        expect(screen.getByTestId('import-badge-description')).toBeInTheDocument();
+        expect(screen.getByTestId('import-review-notice')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Simulate import failure' }));
+
+        expect(screen.queryAllByTestId(/^import-badge-/)).toHaveLength(0);
+        expect(screen.queryByTestId('import-review-notice')).not.toBeInTheDocument();
+        expect(city).toHaveAttribute('data-selected-id', '11111111-1111-4111-8111-111111111111');
+        expect(
+            screen.getByDisplayValue('Manually edited description of the property')
+        ).toBeInTheDocument();
+
+        await user.click(getSubmitButton());
+
+        const requestBody = fetchMock.mock.calls[0]?.[1].body;
+        expect(typeof requestBody).toBe('string');
+        expect(JSON.parse(String(requestBody))).toEqual({
+            name: 'Manually edited name',
+            summary: 'Descripción importada desde URL.',
+            type: 'CABIN',
+            destinationId: '11111111-1111-4111-8111-111111111111',
+            description: 'Manually edited description of the property'
+        });
+        expect(screen.queryByTestId('extras-coordinates')).not.toBeInTheDocument();
+    });
+
     it('pre-fills the name input from the import draft', async () => {
         // Arrange
         const user = userEvent.setup();

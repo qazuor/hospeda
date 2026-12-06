@@ -63,6 +63,11 @@ function migrationsDir({ files }: { readonly files: Readonly<Record<string, stri
 }
 
 /** A green history: the original catalog, the later activation key, and an unrelated migration. */
+const MIGRATION_0268 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0268_hos2185_whatsapp_catalog_keys.sql'
+);
+
 const GREEN = {
     '0001_unrelated.sql': 'CREATE TABLE "x" ("id" integer);\n',
     '0129_gorgeous_storm.sql': readFileSync(MIGRATION_0129, 'utf8'),
@@ -70,6 +75,7 @@ const GREEN = {
     '0202_hos_2105_faq_draft_catalog.sql': readFileSync(MIGRATION_0202, 'utf8'),
     '0251_hos2589_promotion_catalog_keys.sql': readFileSync(MIGRATION_0251, 'utf8'),
     '0252_hos2184_ai_assistant_access_catalog.sql': readFileSync(MIGRATION_0252, 'utf8'),
+    '0268_hos2185_whatsapp_catalog_keys.sql': readFileSync(MIGRATION_0268, 'utf8'),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,
@@ -96,6 +102,9 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'max_free_visible_promotions',
                         // HOS-2184 (0252).
                         'ai_assistant_access',
+                        // HOS-2185 (0268).
+                        'whatsapp_assistant_access',
+                        'max_whatsapp_interactions_per_month',
                         'max_photos_per_venue',
                         'max_photos_per_experience'
                     ].includes(d.key)

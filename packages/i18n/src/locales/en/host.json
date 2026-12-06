@@ -12,6 +12,7 @@
             "checkingAccess": "Checking import availability…"
         },
         "errors": {
+            "pollTimeout": "The import is taking longer than usual. Please try again.",
             "urlRequired": "Enter the accommodation URL.",
             "urlInvalid": "The URL is not valid.",
             "legalRequired": "You must confirm the legal notice.",
@@ -29,7 +30,7 @@
                 "credentialsMissing": "We couldn't reach the source right now. Try again later or enter the details manually.",
                 "providerError": "There was a problem querying the source. Try again or enter the details manually.",
                 "timeout": "The source took too long to respond. Try again or enter the details manually.",
-                "nothingFound": "We couldn't find accommodation data at that URL. You can enter the details manually."
+                "nothingFound": "Nothing was imported from this link. Review any details already in the form or enter them manually."
             }
         },
         "prefill": {
