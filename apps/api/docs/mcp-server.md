@@ -349,12 +349,13 @@ texts stay Spanish: only the page the link opens changes.
 
 ## Tool catalog
 
-Twenty-two tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
+Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
 
 | Tool | Kind | Annotations | Notes |
 |---|---|---|---|
 | `list_my_listings` | read | read-only | Accommodations, venues and experiences the user owns, in any state. At most 100 per vertical; `total` and `hasMore` say when the list is truncated. With `BILLING_VIEW_OWN`, `plans`: the `get_my_plan` item per listing vertical with a plan, from one plan read per call. |
 | `get_owner_summary` | read | read-only | One summary of all the user's listings: counts per vertical and state, plan-gated metrics per vertical, and up to 10 "needs your attention" items with portal links. Period `7d` or `30d`. |
+| `whoami` | read | read-only | Which account and environment the connection is attached to: `displayName` (null when the account has none), `environment` (`prod`, `staging`, `dev` or `unknown`, from `HOSPEDA_DEPLOY_ENV`) and `verticals` (those with at least one listing, same counting rule as `get_owner_summary`). No email, phone, ids or billing data. |
 | `get_my_plan` | read | read-only | The user's plan per vertical (live subscription, permanent grant, courtesy or running trial): catalog plan name and version, status with its label, next charge, service end, grace end, trial days left, labelled `includes`, recurring add-ons and the subscription page link. Optional `vertical`. Needs `BILLING_VIEW_OWN`. With no plan: an empty list and the plans pages. |
 | `get_listing` | read | read-only | Editable fields, amenities and features as `{ id, slug }`. |
 | `list_amenities_and_features` | read | read-only | Ids to use in `update_listing_basic`. Each entry carries its `category`. |

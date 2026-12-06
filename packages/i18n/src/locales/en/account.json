@@ -636,7 +636,8 @@
                 "list_benefit_usages": "View your benefit uses",
                 "confirm_benefit_usage": "Confirm a benefit use",
                 "reject_benefit_usage": "Reject a benefit use",
-                "undo_benefit_rejection": "Undo a benefit use rejection"
+                "undo_benefit_rejection": "Undo a benefit use rejection",
+                "whoami": "See your account and environment"
             },
             "errorCodes": {
                 "VALIDATION_ERROR": "The assistant sent data that wasn’t valid.",
