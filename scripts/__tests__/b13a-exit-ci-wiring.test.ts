@@ -190,7 +190,11 @@ function needsOf({ block }: { readonly block: string }): readonly string[] {
     return needs;
 }
 function stepRuns({ block }: { readonly block: string }): readonly string[] {
-    return [...block.matchAll(/^\s+run:\s*(.+)$/gm)].map((match) => (match[1] ?? '').trim());
+    // HOS-2801: the vitest JSON-reporter flags CI appends are observability, not part of what these exits assert.
+    const reportFlags = /\s+(?:--\s+)?--reporter=default --reporter=json --outputFile\.json=\S+/;
+    return [...block.matchAll(/^\s+run:\s*(.+)$/gm)].map((match) =>
+        (match[1] ?? '').replace(reportFlags, '').trim()
+    );
 }
 function collectTestFiles(args: { readonly dir: string; readonly out: string[] }): void {
     for (const entry of readdirSync(args.dir, { withFileTypes: true })) {

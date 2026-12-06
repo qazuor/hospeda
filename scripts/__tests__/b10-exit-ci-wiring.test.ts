@@ -248,7 +248,11 @@ function jobBlock({ source, job }: { readonly source: string; readonly job: stri
 
 /** Returns single-line run steps from a CI job. */
 function stepRuns({ block }: { readonly block: string }): readonly string[] {
-    return [...block.matchAll(/^\s+run:\s*(.+)$/gm)].map((match) => (match[1] ?? '').trim());
+    // HOS-2801: the vitest JSON-reporter flags CI appends are observability, not part of what these exits assert.
+    const reportFlags = /\s+(?:--\s+)?--reporter=default --reporter=json --outputFile\.json=\S+/;
+    return [...block.matchAll(/^\s+run:\s*(.+)$/gm)].map((match) =>
+        (match[1] ?? '').replace(reportFlags, '').trim()
+    );
 }
 
 /** Collects every test root used by the B10 exit corpus. */

@@ -215,7 +215,11 @@ function jobBlock(source: string, job: string): string {
     return body.join('\n');
 }
 function runs(block: string): string[] {
-    return [...block.matchAll(/^\s+run:\s*(.+)$/gm)].map((match) => (match[1] ?? '').trim());
+    // HOS-2801: the vitest JSON-reporter flags CI appends are observability, not part of what these exits assert.
+    const reportFlags = /\s+(?:--\s+)?--reporter=default --reporter=json --outputFile\.json=\S+/;
+    return [...block.matchAll(/^\s+run:\s*(.+)$/gm)].map((match) =>
+        (match[1] ?? '').replace(reportFlags, '').trim()
+    );
 }
 function measuredTouches(): { file: string; pr: string }[] {
     return MERGES.flatMap(([pr, sha]) => {
