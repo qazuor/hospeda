@@ -28,7 +28,11 @@ export async function findIncompleteDrafts({
 }: {
     readonly userId: string;
 }): Promise<readonly string[]> {
-    const where = { ownerId: userId, publicationStatus: PublicationStatusEnum.DRAFT };
+    const where = {
+        ownerId: userId,
+        publicationStatus: PublicationStatusEnum.DRAFT,
+        deletedAt: null
+    };
     const options = (page: number) => ({ page, pageSize: PAGE_SIZE, sortBy: 'id' });
     const groups = await Promise.all([
         readIncompleteLinks({

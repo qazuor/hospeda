@@ -1,8 +1,8 @@
-import { subscriptionModel } from '@repo/db';
 import { PendingItemsResponseSchema, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import {
     AccommodationReviewReplyService,
     ConversationService,
+    countOverdueForUser,
     createPendingSources,
     HostTradeUsageService,
     PendingItemsService,
@@ -33,7 +33,7 @@ function getPendingItemsService(): PendingItemsService {
     const reviews = new AccommodationReviewReplyService({ logger: apiLogger });
     cachedService = new PendingItemsService({
         sources: createPendingSources({
-            countOverduePlans: (input) => subscriptionModel.countOverdueForUser(input),
+            countOverduePlans: (input) => countOverdueForUser({ ...input, now: new Date() }),
             findIncompleteDrafts,
             conversations: {
                 getUnreadCount: (input) =>
