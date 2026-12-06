@@ -652,7 +652,7 @@ shared by every open PR: fewer runners per PR means less queueing.
 **Decided 2026-12-06 (owner): (a) + (b).** The promotion gate stays, T-0.8 adds the
 on-demand dispatch, and T-9.4 adds the weekly staging run that opens an issue on a drop.
 
-**OQ-6. The DB-free API integration smoke files (F4).** There are ~126 files in
+**OQ-6. The DB-free API integration smoke files (F4). DECIDED: (a).** There are ~126 files in
 post/event/destination and ~36 elsewhere.
 
 | Option | Tradeoffs |
@@ -661,7 +661,9 @@ post/event/destination and ~36 elsewhere.
 | (b) Move all 178 to the unit suite unchanged | Saves the Postgres-job time, but keeps ~350 tests that cannot fail and adds them to the unit shards. |
 | (c) Keep them, strengthening asserts in place | No time saved. |
 
-**Recommended: (a).**
+**Decided 2026-12-06 (owner): (a).** F4 deletes the permissive mirrors (each in the
+ledger with its covering row in `http-contract.table.test.ts`), moves the behavioural
+DB-free files to unit, and adds the permissive-assert ratchet.
 
 **OQ-7. Is the Playwright e2e suite (`e2e-pr.yml`) in scope?**
 

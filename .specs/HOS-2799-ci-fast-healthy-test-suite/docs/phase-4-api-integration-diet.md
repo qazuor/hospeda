@@ -6,6 +6,8 @@ F4 **owns** `apps/api/test/integration/{post,event,destination}` until its PRs m
 
 ## Goal
 
+OQ-6 is decided: (a) delete the permissive mirrors and move the rest (owner, 2026-12-06).
+
 Every file in the API integration job should need Postgres. To get there, take out the
 ~162 files that do not:
 
