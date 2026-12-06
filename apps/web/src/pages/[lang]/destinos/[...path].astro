@@ -19,7 +19,7 @@ import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro
 import EventCardHorizontal from '@/components/shared/cards/EventCardHorizontal.astro';
 import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
-import { isThinDestination } from '@/lib/seo/thin-destination';
+import { shouldNoindexThinDestination } from '@/lib/seo/thin-destination';
 import { LocationMap } from '@/components/maps/LocationMap.client';
 import DestinationDetailHeader from '@/components/destination/DestinationDetailHeader.astro';
 import DestinationGallery from '@/components/destination/DestinationGallery.astro';
@@ -352,6 +352,7 @@ function extractTotal(settled: PromiseSettledResult<unknown>): number {
 	return 0;
 }
 
+let countsUnavailable = false;
 try {
 	const [
 		accResult,
@@ -420,6 +421,7 @@ try {
 		(isProvince && settledLoadFailed(citiesResult))
 	) {
 		markResponseDegraded({ locals: Astro.locals });
+		countsUnavailable = true;
 	}
 
 	if (statsResult.status === 'fulfilled' && statsResult.value.ok) {
@@ -463,6 +465,7 @@ try {
 	}
 } catch (err) {
 	console.error('[destinos/detail] Error fetching previews:', err);
+	countsUnavailable = true;
 }
 
 // --- Bookmark count (public, visitor-independent) ---------------------------
@@ -566,10 +569,16 @@ const safeDescriptionHtml = renderContent({
 // Thin-content guard (HOS-117 T-006 / US-3): a destination with no accommodations,
 // events, or attractions is noindex'ed (and excluded from the sitemap) via the
 // shared isThinDestination predicate — single source of the rule, no divergence.
-const isThinContent = isThinDestination({
-	accommodationsCount: stats.accommodationsCount,
-	attractionsCount: stats.attractionsCount,
-	eventsCount: stats.eventsCount
+// HOS-1386: when a read feeding the counts failed (or the fetch block threw), the
+// zeros are fallbacks, not measurements, so the page stays indexable (same rule as
+// `autores/[slug]`'s `contentCountsUnavailable`).
+const isThinContent = shouldNoindexThinDestination({
+	counts: {
+		accommodationsCount: stats.accommodationsCount,
+		attractionsCount: stats.attractionsCount,
+		eventsCount: stats.eventsCount
+	},
+	countsUnavailable
 });
 ---
 
