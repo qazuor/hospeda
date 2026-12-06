@@ -33,6 +33,58 @@ Authorization is applied per-route via the factory functions. Each factory injec
 
 Admin access is granted solely by permission, never by role: the actor must hold `PermissionEnum.ACCESS_PANEL_ADMIN` or `PermissionEnum.ACCESS_API_ADMIN` (`hasAdminAccess` in `apps/api/src/middlewares/authorization.ts`). `RoleEnum.SUPER_ADMIN` grants access indirectly, only because its role→permission mapping includes those permissions — the middleware never inspects `actor.roles` directly.
 
+### Machine tiers (API key, no session)
+
+Two more prefixes serve machine callers. They are NOT entity tiers: no session,
+no `PermissionEnum`, and the web and admin apps never call them. Both skip the
+Better Auth session middleware and inject a synthetic `RoleEnum.SYSTEM` actor
+with no permissions (`_isSystemActor: false`), so the permission middleware never
+runs on them; each route decides what the key allows.
+
+| Tier | URL Prefix | Auth | Consumer |
+|------|-----------|------|----------|
+| AI social | `/api/v1/ai/social/*` | One static key, `x-hospeda-ai-key` (`apiKeyMiddleware`, key stored in the social credentials vault) | The Custom GPT of social automation (SPEC-254, HOS-66) |
+| Integrations | `/api/v1/integrations/*` | Per-client key, `x-hospeda-integration-key` (`integrationClientAuth`), plus a per-route scope | Outbound integration clients, e.g. the CRM (HOS-2780) |
+
+**AI social** (`routes/ai/social/`): `GET /catalog`, `POST /drafts` (also gated by
+the operator PIN), `GET /public-data`. Built with `createApiKeyRoute` /
+`createApiKeyListRoute`. Missing or wrong key → 401; an unconfigured key fails
+closed with 401. Responses use the standard `{ success, data }` envelope. These
+routes read DB models directly because the synthetic actor holds no permission.
+
+**Integrations** (`routes/integration-machine/`, mounted next to the AI social
+tier; NOT `routes/integrations/`, which holds the MercadoLibre OAuth admin flow):
+
+| Method | Path | Scope |
+|---|---|---|
+| GET | `/api/v1/integrations/events?after&limit` | `events:read` |
+| GET | `/api/v1/integrations/catalog` | `catalog:read` |
+
+- `integrationClientAuth` (`middlewares/integration-client-auth.ts`), in this
+  order: no key → 401; the key's `HMAC-SHA256(pepper, key)` matches neither the
+  client's current hash nor its previous hash inside the rotation grace period →
+  401 (the row's hash is still compared in constant time); inactive client → 403;
+  the route's scope missing → 403. Then `c.var.integrationClient` is set and the
+  SYSTEM actor's id is the client uuid. An unset
+  `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` answers 401 (fail closed).
+- Rate limit: 120 requests/min per client (`integrationClientRateLimit`, keyed by
+  client id), on top of the general per-IP bucket.
+- Bad query params → 400 `VALIDATION_ERROR`, checked after authentication, as the
+  error contract orders.
+- Bodies are the wire contract (`docs/contract-v1.md` of the spec): the feed is
+  `{ events, nextAfter, hasMore }` and the catalog its own object, with NO
+  `{ success, data }` envelope. The handlers return a raw `Response` because the
+  global response formatter would wrap anything sent through `c.json`. Errors
+  keep the standard error envelope.
+- The catalog sends a strong `ETag` (SHA-256 of the canonical JSON without
+  `generatedAt`) and answers 304 to a matching `If-None-Match`.
+
+The admin side of integrations is an ordinary admin tier:
+`/api/v1/admin/integrations/clients` (`INTEGRATION_CLIENT_VIEW` to list,
+`INTEGRATION_CLIENT_MANAGE` to create, edit and rotate; every mutation writes an
+audit record). Creation and rotation reveal the key or secret once; no response
+ever returns the stored hash or ciphertext.
+
 ---
 
 ## Factory Functions
