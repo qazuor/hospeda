@@ -51,26 +51,32 @@ only WhatsApp.
 - The message is recorded as rule `RP21` in `packages/payments/src/fake/fake-lists.json` (measured
   rows EX-75, watched by hand). It is also row `EX-75` of
   `.specs/HOS-1352-billing-verticals-redesign/docs/06-mp-validation-matrix.md`.
-- What it means: the payer email is not an account the provider accepts for this collector. In
-  sandbox it is a real email against test credentials. It is classified as **the payer email was
-  not accepted**.
+- What it means: it was measured ONLY with test credentials, where the payer was a real email
+  and not a test user. There it means **the payer email was not accepted**. With production
+  credentials it was never measured, and the same message may mean the collector's own
+  configuration, so there it only means **nothing was created**.
 
 ## 3. Design
 
 ### 3.1 Classification (fails closed)
 
-- The adapter (`mercadopago-authorization-refusal.ts`) sets
-  `PaymentProviderError.authorizationRefusal = 'PAYER_EMAIL_NOT_ACCEPTED'` only on an **exact**
-  match of a measured message.
-- Any other 4xx keeps `REJECTED` with no refusal. The service and the web read that as
-  `CREATION_FAILED`, with a generic message that blames nothing.
-- No cause is ever inferred from text that is not measured.
+- The adapter (`mercadopago-authorization-refusal.ts`) classifies only a **measured answer**:
+  the measured HTTP status (400) AND the exact message.
+- What it sets depends on the credentials the adapter runs with (`credentialMode`, set at the
+  composition root from `HOSPEDA_MERCADO_PAGO_SANDBOX`; omitted, `production`):
+  - `sandbox`: `authorizationRefusal = 'PAYER_EMAIL_NOT_ACCEPTED'`;
+  - `production`: `authorizationRefusal = 'NOT_CREATED'`. It is a definitive "nothing was
+    created", but the payer is told only the generic message.
+- Any other 4xx (a 409 included) keeps `REJECTED` with no refusal. The service and the web read
+  that as `CREATION_FAILED`, with a generic message that blames nothing.
+- No cause is ever inferred from an answer that is not measured, nor in a mode it was not
+  measured in.
 
 ### 3.2 Storage and contract
 
 - **Storage.** The rejected creation key stores
-  `{outcome:'REJECTED_BY_PROVIDER', code:'REJECTED', refusal?:'PAYER_EMAIL_NOT_ACCEPTED'}`. Old rows
-  without `refusal` still parse.
+  `{outcome:'REJECTED_BY_PROVIDER', code:'REJECTED', refusal?:'PAYER_EMAIL_NOT_ACCEPTED'|'NOT_CREATED'}`.
+  Old rows without `refusal` still parse.
 - **S1's 422.** It keeps `reason: PROVIDER_REJECTED` and adds
   `details.cause: PAYER_EMAIL_NOT_ACCEPTED | CREATION_FAILED`. This is documented in
   `apps/api/docs/error-contract.md`.
@@ -80,12 +86,19 @@ only WhatsApp.
 
 ### 3.3 Cancelling a refused creation (S40)
 
-- `resolvePendingAttemptCancellability` now accepts a row with no provider link when its newest
-  creation key is complete and recreatable.
+- `resolvePendingAttemptCancellability` now accepts a row with no provider link only when its
+  newest creation was refused with a **measured** answer (`refusal` stored, either value): a
+  definitive "nothing was created".
 - `cancelPendingAttempt` abandons that row without reading or cancelling anything at the provider,
   because nothing exists there.
-- Inside the row lock it re-reads the newest key. A retry (S1) mints its key under the same lock.
-  If a retry got in first, the cancel loses with `409 PREVIOUS_ATTEMPT_IN_PROGRESS`.
+- An **ambiguous** refusal (an unmeasured 4xx such as a 409, or a 429) may have left something at
+  the provider under our reference. S40 refuses it with `409 PREVIOUS_ATTEMPT_IN_PROGRESS` and
+  makes no provider call; the person retries instead (S1 recreates on the same row). Searching
+  the provider was not chosen: `searchAuthorizations` is not a source of truth and its only
+  declared caller is the creations sweep (G17).
+- Inside the row lock it re-reads the newest key BEFORE comparing the link. A retry (S1) mints
+  its key under the same lock. If a retry got in first (still running, or already finished with
+  its link attached), the cancel loses with `409 PREVIOUS_ATTEMPT_IN_PROGRESS`.
 - A row WITH a link is unchanged: it still reads the provider and refuses `COMMITMENT_TAKEN`
   unless the read is `pending` or `cancelled` (HOS-2767 AC-4).
 
@@ -98,7 +111,9 @@ only WhatsApp.
   «Probar de nuevo». The retry calls `retryCheckout` with the stored `billingOptionId` and the
   typed email, then redirects to Mercado Pago.
 - **Mi suscripción, other case.** The card offers «Probar de nuevo» with the declared email (it
-  asks for one if none is stored) and «Cancelar este intento».
+  asks for one if none is stored), and «Cancelar este intento» only when S40 accepts it (a
+  measured refusal under production credentials); for an ambiguous refusal it offers the retry
+  and WhatsApp.
 - **In both card cases.** WhatsApp stays as extra help. The pages stay session-blind: the state is
   read by the account island. i18n is complete for es, en and pt.
 
@@ -112,9 +127,11 @@ only WhatsApp.
 
 | Test | What it proves |
 |---|---|
-| `TEST:2728:1/2` (payments) | Exact-match classification, unknown messages left unclassified |
+| `TEST:2728:1/2` (payments) | Status plus exact-message classification per credential mode; unknown answers and 409s left unclassified |
+| `TEST:2728:12` (api) | The composition root passes the credential mode from `HOSPEDA_MERCADO_PAGO_SANDBOX` |
+| `TEST:2728:13` (service-core, integration) | An ambiguous refusal is refused by S40 with no provider call |
 | `TEST:2728:3` (service-core, integration) | The refusal is stored on the key |
-| `TEST:2728:4` (service-core, integration) | S40 abandons a refused creation with zero provider calls, answers `ALREADY_ABANDONED` on repeat, and loses to a retry that minted a key |
+| `TEST:2728:4` (service-core, integration) | S40 abandons a measured refusal with zero provider calls, answers `ALREADY_ABANDONED` on repeat, and loses to a retry that minted a key (before the gate, between gate and lock, and finished with its link) |
 | read-own-plan-state unit tests | `rejection` cause, payer email and option, and that the row is cancellable |
 | `TEST:2728:5/6` (api) | `details.cause` on the 422, and `rejection` survives the response schema |
 | `TEST:2728:7/8` (web) | The signup cause mapping, and the form coming back to the field |
