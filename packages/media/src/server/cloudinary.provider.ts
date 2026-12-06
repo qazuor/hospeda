@@ -314,8 +314,8 @@ export class CloudinaryProvider implements ImageProvider, VideoDeliveryProvider 
      *
      * SPEC-078-GAPS GAP-078-154 — wasPresent is derived from Cloudinary's
      * `result` field: `'ok'` maps to `true`, `'not found'` maps to `false`.
-     * Any other (defensive) value is treated as not-present so the caller can
-     * still respond consistently.
+     * HOS-2033: any OTHER value is an error (retried, then thrown): a caller that
+     * acknowledges a removal must never do so on an unrecognised answer.
      *
      * SPEC-078-GAPS GAP-078-087 — wrapped with `pRetry` (3 retries, factor 3,
      * minTimeout 1s). Retries on Cloudinary 429 (rate limit) and 5xx upstream
@@ -326,15 +326,24 @@ export class CloudinaryProvider implements ImageProvider, VideoDeliveryProvider 
      * @returns `{ wasPresent }` indicating whether the asset existed at delete time
      */
     async delete(options: DeleteOptions): Promise<DeleteResult> {
-        const response = await pRetry(async () => {
+        const result = await pRetry(async () => {
             try {
-                return (await cloudinary.uploader.destroy(options.publicId, {
+                const response = (await cloudinary.uploader.destroy(options.publicId, {
                     invalidate: true,
                     // Only sent for non-image assets so image deletes keep their
                     // exact historical call shape (HOS-2033).
                     ...(options.resourceType === 'video' ? { resource_type: 'video' } : {}),
                     ...(options.deliveryType === 'authenticated' ? { type: 'authenticated' } : {})
                 })) as { result?: string } | undefined;
+                // Only an explicit answer counts: `'ok'` (deleted) or `'not found'` (already
+                // absent). Anything else (an empty body, `'error'`, a new value) is NOT proof
+                // the asset is gone, so it is a retryable failure, never an acknowledgement.
+                if (response?.result !== 'ok' && response?.result !== 'not found') {
+                    throw new Error(
+                        `Cloudinary destroy returned an unexpected result: ${String(response?.result)}`
+                    );
+                }
+                return response.result;
             } catch (err) {
                 if (isPermanent4xx(err)) {
                     throw new AbortError(err as Error);
@@ -343,8 +352,7 @@ export class CloudinaryProvider implements ImageProvider, VideoDeliveryProvider 
             }
         }, RETRY_OPTIONS);
 
-        const wasPresent = response?.result === 'ok';
-        return { wasPresent };
+        return { wasPresent: result === 'ok' };
     }
 
     /**
