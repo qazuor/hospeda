@@ -25,6 +25,7 @@
 
 import { createRouter } from '../../../utils/create-app';
 import { protectedAiChatRoute } from './chat';
+import { protectedEditorAiAvailabilityRoute } from './editor-availability';
 import { createListingQuestionDismissRoute } from './listing-question-dismiss';
 import { protectedAiListingQuestionFaqDraftRoute } from './listing-question-faq-draft';
 import { protectedAiListingQuestionsRoute } from './listing-questions';
@@ -33,6 +34,7 @@ import { protectedAiTextImproveRoute } from './text-improve';
 import { protectedAiTranslateRoute } from './translate';
 
 const app = createRouter();
+app.route('/', protectedEditorAiAvailabilityRoute);
 
 // ─── Wired routes ────────────────────────────────────────────────────────────
 

@@ -196,16 +196,13 @@ describe('PendingItemsService.listForActor', () => {
 });
 
 describe('pending source registry', () => {
-    const PLANNED: readonly PendingItemKind[] = [
-        'plan_payment_overdue',
-        'draft_missing_publish_data'
-    ];
     const ALL: readonly PendingItemKind[] = [
         'guest_unread_messages',
         'owner_unread_messages',
         'benefit_usages_to_confirm',
         'reviews_to_answer',
-        ...PLANNED
+        'plan_payment_overdue',
+        'draft_missing_publish_data'
     ];
     let sources: readonly PendingSource[];
 
@@ -216,12 +213,14 @@ describe('pending source registry', () => {
             accommodations: { findInboxAccommodationIds: unused },
             benefitUsages: { countPendingForHost: unused },
             reviews: { countUnansweredReceived: unused },
-            canRespondToReviews: unused
+            canRespondToReviews: unused,
+            countOverduePlans: async () => 2,
+            findIncompleteDrafts: async () => ['/mi-cuenta/propiedades/draft-id/editar']
         });
     });
 
-    it('has exactly one source for every non-planned kind', () => {
-        for (const kind of ALL.filter((k) => !PLANNED.includes(k))) {
+    it('has exactly one source for every kind', () => {
+        for (const kind of ALL) {
             expect(
                 sources.filter((s) => s.kind === kind),
                 kind
@@ -229,7 +228,30 @@ describe('pending source registry', () => {
         }
     });
 
-    it('registers no source for a planned kind', () => {
-        expect(sources.filter((s) => PLANNED.includes(s.kind))).toEqual([]);
+    it('adds overdue plans and incomplete drafts to the same counter', async () => {
+        const service = new PendingItemsService({
+            sources: sources.filter(
+                ({ kind }) =>
+                    kind === 'plan_payment_overdue' || kind === 'draft_missing_publish_data'
+            )
+        });
+        expect(await service.listForActor({ actor })).toEqual({
+            total: 3,
+            partial: false,
+            items: [
+                {
+                    kind: 'plan_payment_overdue',
+                    count: 2,
+                    severity: 'critical',
+                    href: '/mi-cuenta/suscripcion'
+                },
+                {
+                    kind: 'draft_missing_publish_data',
+                    count: 1,
+                    severity: 'warning',
+                    href: '/mi-cuenta/propiedades/draft-id/editar'
+                }
+            ]
+        });
     });
 });

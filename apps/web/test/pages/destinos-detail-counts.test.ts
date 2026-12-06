@@ -100,9 +100,8 @@ describe('destinos/[...path].astro — real counts (T-045)', () => {
     });
 
     describe('thin-content noindex (HOS-117 T-006/T-018)', () => {
-        it('computes isThinContent via isThinDestination fed from stats', () => {
-            expect(src).toContain("import { isThinDestination } from '@/lib/seo/thin-destination'");
-            expect(src).toContain('const isThinContent = isThinDestination({');
+        it('computes isThinContent via the outage-aware predicate fed from stats', () => {
+            expect(src).toContain('const isThinContent = resolveDestinationNoindex({');
             expect(src).toContain('accommodationsCount: stats.accommodationsCount');
             expect(src).toContain('attractionsCount: stats.attractionsCount');
             expect(src).toContain('eventsCount: stats.eventsCount');
@@ -110,6 +109,18 @@ describe('destinos/[...path].astro — real counts (T-045)', () => {
 
         it('passes noindex={isThinContent} into DetailLayout', () => {
             expect(src).toContain('noindex={isThinContent}');
+        });
+    });
+
+    describe('HOS-1386: a failed read must not de-index the page', () => {
+        it('feeds the noindex decision through the outage-aware predicate', () => {
+            expect(src).toContain('resolveDestinationNoindex({');
+            expect(src).toContain('reads: countReads');
+            expect(src).toContain('countReads = { accResult, eventsResult, statsResult };');
+            expect(src).toContain('countReads = null;');
+            expect(src).not.toMatch(/=\s*isThinDestination\(/);
+            // the cities fetch degrades the cache but is not a count read
+            expect(src).not.toMatch(/countReads\s*=\s*\{[^}]*citiesResult/);
         });
     });
 });

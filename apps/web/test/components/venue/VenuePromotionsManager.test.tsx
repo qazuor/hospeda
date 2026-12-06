@@ -64,7 +64,8 @@ const promotion = {
     discountValue: 20,
     lifecycleState: 'ACTIVE',
     validFrom: '2026-11-01T00:00:00.000Z',
-    validUntil: null
+    validUntil: null,
+    window: null
 };
 
 function listWithPromotion() {
@@ -81,6 +82,104 @@ async function confirmDeletion(): Promise<HTMLElement> {
 }
 
 describe('VenuePromotionsManager', () => {
+    it('shows each promotion audience and only shows a weekly window when scheduled', async () => {
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    { ...promotion, touristAudience: 'plus' },
+                    {
+                        ...promotion,
+                        id: 'vip-promo',
+                        title: 'Oferta especial',
+                        touristAudience: 'vip',
+                        window: { weekdays: [4], startTime: '00:00', endTime: '23:59' }
+                    }
+                ],
+                meta: { activeCount: 2, maxActive: 5 }
+            }
+        });
+        render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+
+        const [everyone, vip] = await screen.findAllByRole('listitem');
+        expect(within(everyone).getByText('Para quién')).toBeInTheDocument();
+        expect(within(everyone).queryByText('Cuándo')).not.toBeInTheDocument();
+        expect(within(everyone).getByText('Para todos')).toBeInTheDocument();
+        expect(within(everyone).queryByText(/23:59/)).not.toBeInTheDocument();
+        expect(within(vip).getByText('Solo VIP')).toBeInTheDocument();
+        expect(within(vip).getByText('Cuándo')).toBeInTheDocument();
+        expect(within(vip).getByText('Jue, 00 a 23:59')).toBeInTheDocument();
+    });
+
+    it('rejects an earlier day inline, then saves a one-day promotion', async () => {
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [{ ...promotion, description: 'Con la cena' }],
+                meta: { activeCount: 1, maxActive: 5 }
+            }
+        });
+        mocks.update.mockResolvedValue({ ok: true, data: promotion });
+        render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+        const until = screen.getByLabelText('venue.owner.editor.promotionsManager.validUntil');
+        fireEvent.change(until, { target: { value: '2026-10-31' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+        expect(until).toHaveAttribute('aria-invalid', 'true');
+        expect(until).toHaveAccessibleDescription(
+            /La fecha de fin debe ser posterior a la de inicio/
+        );
+        expect(mocks.update).not.toHaveBeenCalled();
+
+        fireEvent.change(until, { target: { value: '2026-11-01' } });
+        expect(until).not.toHaveAttribute('aria-invalid', 'true');
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    {
+                        ...promotion,
+                        validFrom: '2026-11-01T03:00:00.000Z',
+                        validUntil: '2026-11-02T02:59:59.999Z'
+                    }
+                ],
+                meta: { activeCount: 1, maxActive: 5 }
+            }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+        expect(mocks.update).toHaveBeenCalledWith({
+            id: 'venue-id',
+            promotionId: 'promo-id',
+            body: expect.objectContaining({
+                validFrom: new Date('2026-11-01T03:00:00.000Z'),
+                validUntil: new Date('2026-11-02T02:59:59.999Z')
+            })
+        });
+        await waitFor(() => expect(until).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+        expect(
+            screen.getByLabelText('venue.owner.editor.promotionsManager.validUntil')
+        ).toHaveValue('2026-11-01');
+    });
+
     it('pauses a promotion with a lifecycle state accepted by the shared schema', async () => {
         listWithPromotion();
         mocks.patch.mockResolvedValue({ ok: true, data: promotion });

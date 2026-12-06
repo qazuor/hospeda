@@ -5,6 +5,8 @@
  * assert the ORDER of the steps (manual pairs dropped before the gate and the
  * provider) and exactly which `ai_usage` rows a run produces.
  */
+
+import { AiFeatureNotConfiguredError } from '@repo/ai-core';
 import { ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
@@ -74,6 +76,16 @@ const baseInput = {
 };
 
 describe('runMeteredTranslation', () => {
+    it('skips persistence and metering when translation is unconfigured', async () => {
+        mockMeta({});
+        vi.mocked(translateEntity).mockRejectedValue(new AiFeatureNotConfiguredError('translate'));
+        await expect(runMeteredTranslation(baseInput)).resolves.toEqual({ outcome: 'unavailable' });
+        expect(translateEntity).toHaveBeenCalledWith(
+            expect.objectContaining({ requireEditorAvailability: true })
+        );
+        expect(persistTranslations).not.toHaveBeenCalled();
+        expect(meterAiUsage).not.toHaveBeenCalled();
+    });
     beforeEach(() => {
         vi.clearAllMocks();
         (enforceAiQuota as Mock).mockResolvedValue(undefined);
@@ -131,7 +143,8 @@ describe('runMeteredTranslation', () => {
             fields: { description: 'Barra y música' },
             sourceLocale: 'es',
             targetLocales: ['en', 'pt'],
-            skipPairs: new Set(['description:en'])
+            skipPairs: new Set(['description:en']),
+            requireEditorAvailability: true
         });
         expect(persistTranslations).toHaveBeenCalledWith(
             'venue',

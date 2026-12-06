@@ -10,10 +10,12 @@
  * @module services/email-outbox/outbox-renderer-registry
  */
 
+import { getDb } from '@repo/db';
 import type {
     ListingNamesReader,
     OutboxMailRenderer,
     PartnerClaimSecretIssuer,
+    ReceiptAccessTokenIssuer,
     ReconciliationSubjectsReader
 } from '@repo/notifications';
 import {
@@ -37,6 +39,7 @@ import {
     createVerticalListingRenderers,
     OUTBOX_MAIL_RENDERERS
 } from '@repo/notifications';
+import { issueReceiptAccessToken } from '@repo/service-core';
 import { resolveLatePaymentRefundMailCopy } from '../../utils/billing-late-payment-refund-mail-copy.js';
 import { resolveManualInstallmentMailCopy } from '../../utils/billing-manual-installment-mail-copy.js';
 import { resolveOneTimeAddonActivatedMailCopy } from '../../utils/billing-one-time-addon-activated-mail-copy.js';
@@ -61,6 +64,8 @@ export interface BuildOutboxRendererRegistryInput {
     readonly environmentLabel?: string;
     /** Issues and persists a claim secret; tests and the preview inject a fake to avoid database writes. */
     readonly issuePartnerClaimSecret?: PartnerClaimSecretIssuer;
+    /** Mints the «Ver recibo» token per send attempt (HOS-2765); the preview omits it. */
+    readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
 }
 
 /**
@@ -130,7 +135,18 @@ export function buildOutboxRendererRegistry(
             readListingNames: input.readListingNames ?? readListingNames,
             resolveCopy: resolveOneTimeAddonActivatedMailCopy
         }),
-        ...createBillingSignupRenderers({ siteUrl: input.siteUrl }),
+        ...createBillingSignupRenderers({
+            siteUrl: input.siteUrl,
+            issueReceiptAccessToken:
+                input.issueReceiptAccessToken ??
+                (({ receiptId, userId }) =>
+                    issueReceiptAccessToken({
+                        tx: getDb(),
+                        receiptId,
+                        userId,
+                        now: new Date()
+                    }))
+        }),
         ...createVerticalListingRenderers({
             siteUrl: input.siteUrl,
             readListingNames: input.readListingNames ?? readListingNames

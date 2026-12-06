@@ -108,6 +108,7 @@
         "manualHint": "Si la editás, queda como tuya y la IA no la vuelve a cambiar.",
         "pendingHint": "Hay traducciones en curso. Tocá «Actualizar» para ver si ya están listas.",
         "reviewCount": "{{count}} para revisar",
+        "aiUnavailable": "La traducción con IA no está disponible en este momento. Podés traducir manualmente.",
         "loading": "Cargando traducciones…"
     },
     "whatsNewModal": {
@@ -220,7 +221,16 @@
             "body": "Desde acá podés gestionar tu cuenta y el contenido público de tu experiencia."
         },
         "listingExperience": {
+            "title": "Tu experiencia",
             "body": "Editá la descripción, los horarios y los datos visibles de tu experiencia."
+        },
+        "myExperiences": {
+            "title": "Tus experiencias",
+            "body": "Revisá el estado de cada una de tus experiencias y entrá a editarlas."
+        },
+        "experienceViews": {
+            "title": "Visitas a tu experiencia",
+            "body": "Seguí cuántas personas vieron la ficha pública de tu experiencia."
         },
         "greetingEditor": {
             "title": "Bienvenido a tu panel de editor",

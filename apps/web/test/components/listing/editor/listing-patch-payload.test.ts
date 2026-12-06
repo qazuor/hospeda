@@ -8,6 +8,24 @@ const CHECKLISTS = { whatToBring: [], requirements: [], meetingPointDirections: 
 
 describe('buildPatchPayload (HOS-2658)', () => {
     it.each([
+        [' \t ', null],
+        [' https://new.example ', 'https://new.example']
+    ])('normalizes a changed website %j to %j', (website, expected) => {
+        const initial = buildEditData();
+        const baseline = {
+            ...initial,
+            contact: { ...initial.contact, website: 'https://old.example' }
+        };
+        const current = { ...baseline, contact: { ...baseline.contact, website } };
+
+        expect(
+            buildPatchPayload({ current, baseline, vertical: 'venue' }).contactInfo
+        ).toMatchObject({
+            website: expected
+        });
+    });
+
+    it.each([
         'venue',
         'experience'
     ] as const)('sends only the changed Spanish fields for %s, never an *I18n key', (vertical) => {

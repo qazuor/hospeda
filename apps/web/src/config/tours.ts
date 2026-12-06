@@ -39,9 +39,9 @@ export interface TourStepConfig {
  * reached its `/mi-cuenta/comercio/` steps.
  *
  * - `dashboard` — `/{lang}/mi-cuenta/`
- * - `comercio` — `/{lang}/mi-cuenta/comercio/` (both lists, `?vertical=…`, HOS-2559)
+ * - `venue` and `experience` — `/{lang}/mi-cuenta/comercio/?vertical=…`
  */
-export type TourPage = 'dashboard' | 'comercio';
+export type TourPage = 'dashboard' | 'venue' | 'experience';
 
 /** Selects enquiry copy using the same effective-permission policy as the dashboard. */
 export function resolveTourStepBody({
@@ -211,7 +211,7 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
         // A venue owner does not acquire the experience tour.
         roles: ['VENUE_OWNER'],
         trigger: 'auto-first-visit',
-        page: 'comercio',
+        page: 'venue',
         steps: [
             {
                 id: 'greeting',
@@ -276,7 +276,7 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
         // minus the venue-only QR step.
         roles: ['EXPERIENCE_OWNER'],
         trigger: 'auto-first-visit',
-        page: 'comercio',
+        page: 'experience',
         steps: [
             {
                 id: 'greeting',
@@ -289,7 +289,7 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
             {
                 id: 'comercio-listings',
                 target: '[data-tour="comercio-listings-experience"]',
-                title: 'account.welcomeTour.listing.title',
+                title: 'account.welcomeTour.listingExperience.title',
                 body: 'account.welcomeTour.listingExperience.body',
                 side: 'right',
                 align: 'start'
@@ -297,16 +297,16 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
             {
                 id: 'listings',
                 target: '[data-tour="listings"]',
-                title: 'account.welcomeTour.myListings.title',
-                body: 'account.welcomeTour.myListings.body',
+                title: 'account.welcomeTour.myExperiences.title',
+                body: 'account.welcomeTour.myExperiences.body',
                 side: 'top',
                 align: 'start'
             },
             {
                 id: 'listing-views',
                 target: '[data-tour="listing-views"]',
-                title: 'account.welcomeTour.listingViews.title',
-                body: 'account.welcomeTour.listingViews.body',
+                title: 'account.welcomeTour.experienceViews.title',
+                body: 'account.welcomeTour.experienceViews.body',
                 side: 'top',
                 align: 'start'
             }

@@ -19,6 +19,21 @@ const props: CalendarDayCellProps = {
 };
 
 describe('G17 calendar classification', () => {
+    it('labels a selected day as pending without treating it as blocked', () => {
+        const { rerender } = render(<CalendarDayCell {...props} />);
+        expect(screen.getByRole('button', { name: /Free$/ })).toBeEnabled();
+        rerender(
+            <CalendarDayCell
+                {...props}
+                isSelected
+            />
+        );
+        const selected = screen.getByRole('button', { name: /Selected for blocking$/ });
+        expect(selected).toHaveAttribute('title', 'Selected for blocking');
+        expect(selected).toBeEnabled();
+        rerender(<CalendarDayCell {...props} />);
+        expect(screen.getByRole('button', { name: /Free$/ })).toBeEnabled();
+    });
     it('classifies free and past days separately and prevents past selections', () => {
         const { rerender } = render(<CalendarDayCell {...props} />);
         expect(screen.getByRole('button')).toHaveAttribute('data-day-state', 'free');

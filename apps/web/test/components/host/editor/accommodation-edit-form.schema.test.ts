@@ -282,6 +282,9 @@ describe('AccommodationSeoSchema (G7 smoke, H-121)', () => {
 });
 
 describe('AccommodationContactSchema', () => {
+    it('accepts a blank website when editing contact details', () => {
+        expect(AccommodationContactSchema.safeParse({ website: '' }).success).toBe(true);
+    });
     it('should accept an empty phone so the host can clear it', () => {
         expect(AccommodationContactSchema.safeParse({ phone: '' }).success).toBe(true);
     });

@@ -40,8 +40,14 @@ export const RECEIPT_PATH = '/es/mi-cuenta/recibos/';
 export function buildReceiptUrl(input: {
     readonly siteUrl: string;
     readonly receiptId: string;
+    /**
+     * HOS-2765: capability token that opens THIS receipt without a session. Absent on
+     * notices queued before it existed, whose link keeps asking for the login.
+     */
+    readonly token?: string | null;
 }): string {
-    return `${input.siteUrl.replace(/\/$/, '')}${RECEIPT_PATH}${encodeURIComponent(input.receiptId)}/`;
+    const base = `${input.siteUrl.replace(/\/$/, '')}${RECEIPT_PATH}${encodeURIComponent(input.receiptId)}/`;
+    return input.token ? `${base}?t=${encodeURIComponent(input.token)}` : base;
 }
 
 /** The public contact page, where a notice sends a reader with questions. */

@@ -523,6 +523,7 @@
                 "upgradeLink": "Mejorar plan"
             },
             "aiTextImprove": {
+                "unavailable": "La mejora de texto con IA no está disponible en este momento. Podés seguir editando el texto.",
                 "trigger": "Mejorar con IA",
                 "triggerTooltip": "Obtener una sugerencia de mejora con inteligencia artificial",
                 "emptyFieldTooltip": "Escribí un texto para poder mejorarlo con IA.",
@@ -587,6 +588,7 @@
                 "prevMonth": "Mes anterior",
                 "nextMonth": "Mes siguiente",
                 "statusFree": "Libre",
+                "statusSelected": "Seleccionado para bloquear",
                 "statusOccupied": "Ocupado",
                 "rangeHint": "Hacé clic en otro día para completar el rango, o clic de nuevo en el mismo día para elegir solo esa fecha.",
                 "selectionCount_one": "{{count}} día seleccionado",

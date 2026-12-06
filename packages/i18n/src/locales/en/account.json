@@ -105,6 +105,7 @@
             "aiFailed": "We could not translate right now. Please try again in a while.",
             "loadFailed": "We could not load the translations"
         },
+        "aiUnavailable": "AI translation is currently unavailable. You can still translate manually.",
         "manualHint": "If you edit it, it becomes yours and AI will not change it again.",
         "pendingHint": "Some translations are in progress. Press «Refresh» to see whether they are ready.",
         "reviewCount": "{{count}} to review",
@@ -220,7 +221,16 @@
             "body": "From here you can manage your account and the public content of your experience."
         },
         "listingExperience": {
+            "title": "Your experience",
             "body": "Edit the description, schedule and visible details of your experience."
+        },
+        "myExperiences": {
+            "title": "Your experiences",
+            "body": "Check the status of each of your experiences and open it to make changes."
+        },
+        "experienceViews": {
+            "title": "Views of your experience",
+            "body": "Track how many people viewed your experience’s public page."
         },
         "greetingEditor": {
             "title": "Welcome to your editor dashboard",

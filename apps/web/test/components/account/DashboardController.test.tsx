@@ -121,7 +121,7 @@ describe('DashboardController D12 gate', () => {
 
     it('does not gate whats-new on a tour that belongs to another page', () => {
         mockGetWelcomeToursForRoles.mockReturnValue([
-            { id: 'web.venue.welcome', version: 1, page: 'comercio' }
+            { id: 'web.venue.welcome', version: 1, page: 'venue' }
         ]);
         mockUseTourState.mockReturnValue({ isLoading: false, hasSeen: () => false });
         mockUseWhatsNew.mockReturnValue({

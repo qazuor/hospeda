@@ -1,6 +1,10 @@
 /** HOS-2658: the shared listing translations section (AC-11, AC-12, AC-21, AC-23 UI). */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getEditorAiAvailability } from '@/lib/api/editor-ai-availability';
+
+vi.mock('@/lib/api/editor-ai-availability', () => ({ getEditorAiAvailability: vi.fn() }));
+
 import { ListingTranslationsSection } from '@/components/account/editor/ListingTranslationsSection.client';
 
 const { get, saveManual, translateWithAi, addToast } = vi.hoisted(() => ({
@@ -69,7 +73,50 @@ function tab(name: string) {
 }
 
 describe('ListingTranslationsSection', () => {
-    beforeEach(() => vi.resetAllMocks());
+    beforeEach(() => {
+        vi.resetAllMocks();
+        vi.mocked(getEditorAiAvailability).mockResolvedValue({
+            textImprove: true,
+            translate: true
+        });
+    });
+
+    it('keeps manual translation available when AI is not configured', async () => {
+        get.mockResolvedValue({ ok: true, data: VENUE });
+        vi.mocked(getEditorAiAvailability).mockResolvedValue({
+            textImprove: true,
+            translate: false
+        });
+        renderSection();
+        expect(await screen.findByText(/La traducción con IA no está disponible/)).toHaveAttribute(
+            'role',
+            'status'
+        );
+        expect(screen.queryByRole('button', { name: 'Traducir con IA' })).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Nombre (EN)')).toBeEnabled();
+        expect(addToast).not.toHaveBeenCalled();
+    });
+
+    it('stops offering AI after a configuration refusal without raising an error toast', async () => {
+        get.mockResolvedValue({ ok: true, data: VENUE });
+        translateWithAi.mockResolvedValue({
+            ok: false,
+            error: {
+                status: 503,
+                code: 'SERVICE_UNAVAILABLE',
+                reason: 'AI_TRANSLATION_UNAVAILABLE'
+            }
+        });
+        renderSection();
+        const [translate] = await screen.findAllByRole('button', { name: 'Traducir con IA' });
+        fireEvent.click(translate);
+        expect(await screen.findByText(/La traducción con IA no está disponible/)).toHaveAttribute(
+            'role',
+            'status'
+        );
+        expect(screen.queryByRole('button', { name: 'Traducir con IA' })).not.toBeInTheDocument();
+        expect(addToast).not.toHaveBeenCalled();
+    });
 
     it('renders ES | EN | PT tabs with locale-labelled controls after the GET', async () => {
         // Arrange

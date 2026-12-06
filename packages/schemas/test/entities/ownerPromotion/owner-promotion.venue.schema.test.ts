@@ -241,6 +241,44 @@ describe('VenuePromotionCreateRequestSchema', () => {
     });
 });
 
+describe.each([
+    ['create', VenuePromotionCreateRequestSchema],
+    ['update', VenuePromotionUpdateRequestSchema]
+] as const)('venue promotion dates on %s', (_operation, schema) => {
+    const promotion = { title: 'Promo', discountType: 'percentage', discountValue: 20 };
+
+    it('parses equal date-only values as one full Buenos Aires day', () => {
+        expect(
+            schema.parse({ ...promotion, validFrom: '2026-12-01', validUntil: '2026-12-01' })
+        ).toMatchObject({
+            validFrom: new Date('2026-12-01T03:00:00.000Z'),
+            validUntil: new Date('2026-12-02T02:59:59.999Z')
+        });
+    });
+
+    it('accepts timestamps on the same market day even across UTC midnight', () => {
+        expect(
+            schema.safeParse({
+                ...promotion,
+                validFrom: '2026-12-02T01:00:00Z',
+                validUntil: '2026-12-01T23:00:00Z'
+            }).success
+        ).toBe(true);
+    });
+
+    it('rejects an earlier market day with the existing field issue', () => {
+        const result = schema.safeParse({
+            ...promotion,
+            validFrom: '2026-12-02T03:00:00Z',
+            validUntil: '2026-12-02T02:59:59Z'
+        });
+
+        expect(result.error?.issues).toMatchObject([
+            { path: ['validUntil'], message: 'zodError.ownerPromotion.validUntil.beforeValidFrom' }
+        ]);
+    });
+});
+
 describe('VenuePromotionUpdateRequestSchema', () => {
     it('is partial: a pause carries only the lifecycle state', () => {
         const result = VenuePromotionUpdateRequestSchema.safeParse({ lifecycleState: 'ARCHIVED' });

@@ -152,6 +152,7 @@ export * from './billing/payment/fail-payment.service.js';
 export * from './billing/payment/issue-receipt.js';
 export * from './billing/payment/payment-ledger.js';
 export * from './billing/payment/payment-ports.js';
+export * from './billing/payment/receipt-access-token.js';
 export * from './billing/payment/record-charge-fact.service.js';
 export * from './billing/payment/settle-external-charge.service.js';
 export { resolvePlanDisplayName } from './billing/plan-display-name.js';
