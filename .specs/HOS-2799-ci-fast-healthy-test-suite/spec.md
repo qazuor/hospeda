@@ -109,9 +109,9 @@ named kind.
   revisited only through OQ-4 (budget).
 - NG-4. Product code changes. The exception is a test seam that a flaky-test fix
   needs (F2), and that seam must not change behaviour.
-- NG-5. The Playwright e2e suite (`apps/e2e`, `e2e-pr.yml`, `e2e-nightly.yml`) is out
-  of scope unless OQ-7 decides otherwise. F2 T-2.7 and F9 T-9.6 are written
-  conditionally.
+- NG-5. The Playwright e2e suite (`apps/e2e`, `e2e-nightly.yml`) is out of scope, except
+  what OQ-7 = (c) brings in: the e2e flakes (F2 T-2.7) and the `e2e-pr.yml` path filter
+  plus Postgres tuning (F9 T-9.6).
 - NG-6. Mobile (`apps/mobile`) beyond applying the shared worker helper.
 - NG-7. HOS-716 (397 tests mock a whole workspace module). This epic does not fix
   it, but every new mock written here must follow its rule.
@@ -665,7 +665,7 @@ post/event/destination and ~36 elsewhere.
 ledger with its covering row in `http-contract.table.test.ts`), moves the behavioural
 DB-free files to unit, and adds the permissive-assert ratchet.
 
-**OQ-7. Is the Playwright e2e suite (`e2e-pr.yml`) in scope?**
+**OQ-7. Is the Playwright e2e suite (`e2e-pr.yml`) in scope? DECIDED: (c).**
 
 | Option | Tradeoffs |
 |---|---|
@@ -673,7 +673,9 @@ DB-free files to unit, and adds the permissive-assert ratchet.
 | (b) Flake fixes only (F2 T-2.7) | Fixes the noisiest e2e failure cheaply. |
 | (c) Flakes plus path filters and Postgres tuning for e2e (F9 T-9.6) | e2e median is 1171 s; skipping it on docs-only PRs helps G-4 if e2e is a required check. |
 
-**Recommended: (b), plus the T-9.6 path filter if e2e is a required status check.**
+**Decided 2026-12-06 (owner): (c).** e2e is not a required check (no branch protection,
+not part of `ci-pass`), but it holds a runner ~20 min per PR and merges usually wait for
+it, so T-2.7 and T-9.6 are both in scope.
 
 **OQ-8. Home of the per-worker DB harness (F5).**
 

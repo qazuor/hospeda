@@ -26,7 +26,7 @@ Hard dependency: F0 (T-0.1 reports; T-0.3 helper used by the flake-hunt workflow
 | `apps/web/test/components/host/editor/PhotoSection.limit.test.tsx` | 1 | — | — |
 | `AllianceClaimBanner.client.tsx:114` timer after teardown | 1 | `window is not defined` | fixed by `3273ccc022` (2026-12-02); verify only |
 | `packages/db/test/integration/cutover-passage-table-from-empty.test.ts`, `b3-schema-over-data.test.ts` | 1 each | — | deleted by F3 T-3.8 (OQ-1) |
-| e2e `apps/e2e/tests/visual/kit.visual.spec.ts` (3), visual total 4 of 6 e2e failures; `listing-owner-03-owner-edits-type-i18n.spec.ts:251` (2) | — | — | conditional on OQ-7 |
+| e2e `apps/e2e/tests/visual/kit.visual.spec.ts` (3), visual total 4 of 6 e2e failures; `listing-owner-03-owner-edits-type-i18n.spec.ts:251` (2) | — | — | T-2.7 (OQ-7 = c) |
 
 - **The service-core unit suite runs with `retry: 1`**
   (`packages/service-core/vitest.config.ts:11`), so any flake there is invisible.
@@ -137,7 +137,7 @@ likely.
   record "fixed by 3273ccc022" and close.
 - **db cutover-passage / b3.** Not hunted: OQ-1 = delete, so F3 T-3.8 removes both. Record that and close.
 
-**T-2.7 e2e visual (only if OQ-7 = b or c).**
+**T-2.7 e2e visual (in scope: OQ-7 = c).**
 
 - **The problem.** `kit.visual.spec.ts` causes 3 of the 4 visual failures.
 - **Inspect the diff artifacts** (`playwright-visual-report-pr-*`) of the failing runs.
@@ -186,7 +186,7 @@ likely.
 - **AC-F2-6.** HOS-1717, HOS-2792 and HOS-2411 are closed with the fix PRs linked.
 - **AC-F2-7.** `ci-timings` over the 2 weeks after the phase closes: reruns ≤ 2% of runs
   (G-7 trend), and no rerun attributed to a fixed test.
-- **AC-F2-8** (if OQ-7 = b/c). No visual-regression failure in 20 consecutive `e2e-pr` runs.
+- **AC-F2-8.** No visual-regression failure in 20 consecutive `e2e-pr` runs.
 
 ## Risks and mitigations
 
@@ -221,7 +221,7 @@ evidence from flake-hunt before they merge.
 5. `[HOS-<F2>] test(web): stabilise AiChatWidget` (T-2.4)
 6. `[HOS-<F2>] test(web): serve og fonts from a fixture` (T-2.5)
 7. `[HOS-<F2>] test(web): fix the remaining one-off flakes` (T-2.6)
-8. `[HOS-<F2>] test(e2e): stabilise the visual kit` (T-2.7, conditional)
+8. `[HOS-<F2>] test(e2e): stabilise the visual kit` (T-2.7)
 9. `[HOS-<F2>] test(service-core): drop retry after fixing what it hid` (T-2.8). The last PR carries `Closes HOS-<F2>`.
 
 ## Tasks
@@ -234,7 +234,7 @@ evidence from flake-hunt before they merge.
 | T-2.4 | AiChatWidget stabilisation | M | T-2.9 |
 | T-2.5 | og.test fixture fonts | S | — |
 | T-2.6 | Remaining one-off flakes (cookie-forwarding perf, PhotoSection.limit, AllianceClaimBanner verify, db cutover/b3) | M | T-2.9 |
-| T-2.7 | e2e visual stabilisation (conditional on OQ-7) | M | T-2.9 |
+| T-2.7 | e2e visual stabilisation | M | T-2.9 |
 | T-2.8 | Remove service-core `retry: 1` | L | T-2.9 |
 | T-2.9 | flake-hunt workflow + flake rule + `retry:` guard rule | M | T-0.3 |
 

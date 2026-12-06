@@ -12,7 +12,8 @@ Soft dependency: F7, for the scripts filter.
 OQ-3 is decided: `dorny/paths-filter` plus the turbo cache (owner, 2026-12-06).
 OQ-4 is decided: shard counts from measured data, each leg ≤ 8 min (owner, 2026-12-06).
 OQ-5 is decided: promotion gate + on-demand dispatch + weekly staging watch (owner, 2026-12-06).
-Decisions still needed: OQ-7 (e2e).
+OQ-7 is decided: (c), e2e flakes plus the `e2e-pr.yml` filter and tuning (owner, 2026-12-06).
+No decisions remain open for this phase.
 
 ## Goal
 
@@ -41,7 +42,7 @@ Decisions still needed: OQ-7 (e2e).
   `scripts/__tests__/ci-paths-filters.test.ts`.
 - New `vitest.duration-sequencer.ts` (root), plus `test-durations/<package>.json` files.
 - New `.github/workflows/refresh-test-durations.yml`.
-- `.github/workflows/e2e-pr.yml` (conditional, OQ-7).
+- `.github/workflows/e2e-pr.yml` (T-9.6, OQ-7 = c).
 - `vitest.shared.config.ts`: remove the deprecated `resolveMaxForks` and the
   `VITEST_MAX_FORKS` alias.
 
@@ -117,7 +118,7 @@ measure over 5 runs.
 - Update the guide.
 - `rg -n "VITEST_MAX_FORKS" .` must return only historical docs.
 
-### T-9.6 e2e-pr path filter (only if OQ-7 is c, or if e2e is a required check)
+### T-9.6 e2e-pr path filter and Postgres tuning (OQ-7 = c)
 
 - Apply the same `changes` mechanism to `e2e-pr.yml`. Skip e2e on `docs_only` PRs, and
   make the required check pass when skipped. Use a final always-running job that reports
@@ -187,7 +188,7 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 3. `[HOS-<F9>] ci(test): set final shard counts from measurements` (T-9.3)
 4. `[HOS-<F9>] ci(coverage): weekly staging coverage watch` (T-9.4)
 5. `[HOS-<F9>] chore(test): retire VITEST_MAX_FORKS` (T-9.5)
-6. `[HOS-<F9>] ci(e2e): skip e2e on docs-only PRs and tune its Postgres` (T-9.6, conditional)
+6. `[HOS-<F9>] ci(e2e): skip e2e on docs-only PRs and tune its Postgres` (T-9.6)
 7. `[HOS-<F9>] docs(test): close HOS-2799 with the final metrics` (T-9.7). This PR carries
    `Closes HOS-<F9>`. HOS-2799 itself is closed through the project's close-out flow, not
    by a magic word.
@@ -201,7 +202,7 @@ None, except that T-9.5 removes a knob that was inert locally anyway.
 | T-9.3 | Final shard counts | M | T-9.2, F5, F8 |
 | T-9.4 | Weekly staging coverage watch | S | — |
 | T-9.5 | Retire `VITEST_MAX_FORKS` / `resolveMaxForks` | S | T-0.3 |
-| T-9.6 | e2e-pr filter + Postgres tuning (conditional) | M | OQ-7, T-9.1 |
+| T-9.6 | e2e-pr filter + Postgres tuning | M | T-9.1 |
 | T-9.7 | Close-out metrics | S | all |
 
 ### Verification (targeted only)
