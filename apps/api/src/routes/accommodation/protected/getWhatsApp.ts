@@ -13,8 +13,7 @@ import { AccommodationService, resolveListingWhatsappForViewer } from '@repo/ser
 import { ServiceError } from '@repo/service-core/types';
 
 import { protectedAuthMiddleware } from '../../../middlewares/authorization';
-import { privateNoStoreMiddleware } from '../../../middlewares/private-no-store';
-import { createPerRouteRateLimitMiddleware } from '../../../middlewares/rate-limit';
+import { createWhatsappReadRateLimits } from '../../../middlewares/whatsapp-read-guards';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { apiLogger } from '../../../utils/logger';
@@ -41,11 +40,12 @@ export function resolveWhatsAppPayload({ number }: { readonly number: string | n
 
 const app = createRouter();
 
-// Per-viewer contact reveal: never cached, and bounded per client so a script
-// cannot walk accommodation ids (same order as the venue and experience reads).
-app.use('/:id/whatsapp', privateNoStoreMiddleware());
+// Per-viewer contact reveal: never cached, and bounded by the budget the three
+// WhatsApp reads share, per user and per IP, so a script cannot walk listing ids.
+// `private, no-store` on every answer is set at the app level (`whatsappReadNoStore`),
+// so it also covers the errors produced before this router runs.
 app.use('/:id/whatsapp', protectedAuthMiddleware());
-app.use('/:id/whatsapp', createPerRouteRateLimitMiddleware({ requests: 20, windowMs: 60_000 }));
+for (const limiter of createWhatsappReadRateLimits()) app.use('/:id/whatsapp', limiter);
 
 app.get('/:id/whatsapp', async (c) => {
     const actor = getActorFromContext(c);

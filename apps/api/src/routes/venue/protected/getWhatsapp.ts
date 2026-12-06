@@ -20,7 +20,7 @@ import { getVenueWhatsappForViewer, VenueService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { privateNoStoreMiddleware } from '../../../middlewares/private-no-store';
+import { createWhatsappReadRateLimits } from '../../../middlewares/whatsapp-read-guards';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
@@ -61,10 +61,8 @@ export const protectedGetVenueWhatsappRoute = createProtectedRoute({
     handler: async (ctx: Context, params: Record<string, unknown>) =>
         handleGetVenueWhatsapp(ctx, params),
     options: {
-        // A contact reveal for any signed-in account, so it is bounded per
-        // client: 20 per minute is far above a person opening venue pages and
-        // far below a script walking venue ids (same order as the QR sheet).
-        customRateLimit: { requests: 20, windowMs: 60_000 },
-        middlewares: [privateNoStoreMiddleware()]
+        // One budget for the three WhatsApp reads, per user and per IP, whatever the
+        // listing id; `private, no-store` on every answer is set at the app level.
+        middlewares: [...createWhatsappReadRateLimits()]
     }
 });

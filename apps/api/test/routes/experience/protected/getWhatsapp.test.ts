@@ -6,8 +6,6 @@
  * deleted or unpublished experience answers the same 404; a published one with
  * no number answers `{ number: null }`; every answer is `private, no-store`.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 const { findOne } = vi.hoisted(() => ({ findOne: vi.fn() }));
@@ -48,6 +46,8 @@ describe('GET /protected/experiences/:id/whatsapp', () => {
         });
 
         expect(res.status).toBe(401);
+        // The early auth error carries the header too, not only the handler's answers.
+        expect(res.headers.get('cache-control')).toBe('private, no-store');
         expect(await res.text()).not.toContain('7654321');
         expect(findOne).not.toHaveBeenCalled();
     });
@@ -79,15 +79,5 @@ describe('GET /protected/experiences/:id/whatsapp', () => {
         await expect(handleGetExperienceWhatsapp({} as never, { id: ID })).rejects.toMatchObject({
             code: 'NOT_FOUND'
         });
-    });
-
-    it('is rate limited and private, no-store on every answer', () => {
-        const source = readFileSync(
-            resolve(__dirname, '../../../../src/routes/experience/protected/getWhatsapp.ts'),
-            'utf8'
-        );
-
-        expect(source).toMatch(/customRateLimit:\s*\{\s*requests:\s*20,\s*windowMs:\s*60_000\s*\}/);
-        expect(source).toMatch(/middlewares:\s*\[privateNoStoreMiddleware\(\)\]/);
     });
 });

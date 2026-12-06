@@ -21,7 +21,7 @@ import {
 } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { privateNoStoreMiddleware } from '../../../middlewares/private-no-store';
+import { createWhatsappReadRateLimits } from '../../../middlewares/whatsapp-read-guards';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
@@ -65,9 +65,8 @@ export const protectedGetExperienceWhatsappRoute = createProtectedRoute({
     handler: async (ctx: Context, params: Record<string, unknown>) =>
         handleGetExperienceWhatsapp(ctx, params),
     options: {
-        // A contact reveal for any signed-in account: bounded per client, same
-        // order as the accommodation and venue reads.
-        customRateLimit: { requests: 20, windowMs: 60_000 },
-        middlewares: [privateNoStoreMiddleware()]
+        // One budget for the three WhatsApp reads, per user and per IP, whatever the
+        // listing id; `private, no-store` on every answer is set at the app level.
+        middlewares: [...createWhatsappReadRateLimits()]
     }
 });
