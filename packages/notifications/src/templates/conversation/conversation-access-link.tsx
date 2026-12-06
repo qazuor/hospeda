@@ -1,11 +1,12 @@
 import { Text } from '@react-email/components';
 import { Button, Callout, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
+import { CONVERSATION_ACCESS_LINK_COPY } from './conversation-access-link.copy.js';
 import { buildInquiryExcerpt } from './inquiry-excerpt.js';
 
 /**
  * Props for ConversationAccessLink email template.
- * Subject: {@link CONVERSATION_ACCESS_LINK_SUBJECT}.
+ * Subject: `buildConversationAccessLinkSubject({ locale })`.
  */
 export interface ConversationAccessLinkProps {
     /** Name of the accommodation the conversation is about */
@@ -14,7 +15,7 @@ export interface ConversationAccessLinkProps {
     accessUrl: string;
     /** Display name of the guest */
     guestName: string;
-    /** Email locale. Copy is Spanish; included for caller parity */
+    /** Email locale: selects the copy (es, en, pt) */
     locale: 'es' | 'en' | 'pt';
 }
 
@@ -28,36 +29,35 @@ export interface ConversationAccessLinkProps {
 export function ConversationAccessLink({
     accommodationName,
     accessUrl,
-    guestName
+    guestName,
+    locale
 }: ConversationAccessLinkProps) {
+    const copy = CONVERSATION_ACCESS_LINK_COPY[locale] ?? CONVERSATION_ACCESS_LINK_COPY.es;
     // The name is typed by an unverified guest: same neutralization as the verify email.
     const safeName = buildInquiryExcerpt({ message: guestName }).excerpt;
 
     return (
         <EmailLayout
             footerLink="none"
-            previewText="Tu enlace de acceso a la conversación — Hospeda"
+            previewText={copy.previewText}
         >
-            <Heading>Tu enlace de acceso</Heading>
+            <Heading>{copy.heading}</Heading>
 
-            <Text style={styles.greeting}>Hola {safeName},</Text>
+            <Text style={styles.greeting}>{copy.greeting.replace('{name}', safeName)}</Text>
 
             <Text style={styles.paragraph}>
-                Pediste volver a tu conversación sobre <strong>{accommodationName}</strong>. Usá el
-                botón para abrirla y ver los mensajes o responder.
+                {copy.intro[0]}
+                <strong>{accommodationName}</strong>
+                {copy.intro[1]}
             </Text>
 
-            <Button href={accessUrl}>Ver mi conversación</Button>
+            <Button href={accessUrl}>{copy.button}</Button>
 
             <Callout tone="info">
-                <Text style={styles.note}>
-                    Este enlace es personal. No lo compartas: da acceso a tu conversación.
-                </Text>
+                <Text style={styles.note}>{copy.privateNote}</Text>
             </Callout>
 
-            <Text style={styles.footerNote}>
-                Si no pediste este enlace, podés ignorar este mensaje con tranquilidad.
-            </Text>
+            <Text style={styles.footerNote}>{copy.ignoreNote}</Text>
         </EmailLayout>
     );
 }

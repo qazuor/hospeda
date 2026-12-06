@@ -29,7 +29,7 @@
 
 import { createEmailClient } from '@repo/email';
 import {
-    CONVERSATION_ACCESS_LINK_SUBJECT,
+    buildConversationAccessLinkSubject,
     CONVERSATION_VERIFY_SUBJECT,
     ConversationAccessLink,
     ConversationVerify
@@ -129,7 +129,7 @@ export function createConversationMailer(): ConversationMailer | undefined {
             const result = await sendAppEmail({
                 client,
                 to: payload.recipientEmail,
-                subject: CONVERSATION_ACCESS_LINK_SUBJECT,
+                subject: buildConversationAccessLinkSubject({ locale: payload.locale }),
                 react: ConversationAccessLink({
                     accommodationName: payload.accommodationName,
                     accessUrl: payload.accessUrl,

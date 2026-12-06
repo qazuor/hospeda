@@ -282,6 +282,36 @@ describe('createConversationMailer', () => {
             expect(mockConversationVerify).not.toHaveBeenCalled();
         });
 
+        it('sends the access-link email in the guest locale (HOS-2779)', async () => {
+            // Arrange
+            mockEnv.HOSPEDA_EMAIL_API_KEY = 'test-resend-key-123';
+            vi.resetModules();
+            const { createConversationMailer: factory } = await import(
+                '../../src/lib/conversation-mailer'
+            );
+            const mailer = factory();
+            if (!mailer) throw new Error('Expected mailer to be defined');
+            mockSendEmail.mockResolvedValue({ success: true, messageId: 'msg_access' });
+
+            // Act
+            await mailer.sendAccessLinkEmail({
+                conversationId: SAMPLE_PAYLOAD.conversationId,
+                recipientEmail: SAMPLE_PAYLOAD.recipientEmail,
+                accessUrl: 'https://hospeda.com.ar/pt/guest/messages/tok',
+                guestName: SAMPLE_PAYLOAD.guestName,
+                accommodationName: SAMPLE_PAYLOAD.accommodationName,
+                locale: 'pt'
+            });
+
+            // Assert
+            expect(mockSendEmail.mock.calls.at(-1)?.[0]).toMatchObject({
+                subject: 'Seu link de acesso à conversa — Hospeda'
+            });
+            expect(mockConversationAccessLink).toHaveBeenLastCalledWith(
+                expect.objectContaining({ locale: 'pt' })
+            );
+        });
+
         it('attributes the access-link email to its own catalog key (HOS-2359)', async () => {
             // Arrange
             mockEnv.HOSPEDA_EMAIL_API_KEY = 'test-resend-key-123';
