@@ -62,6 +62,7 @@ export const ADDON_CATEGORY_BY_KEY: Readonly<Record<string, AddonCategory>> = {
     ai_accommodation_import: 'other',
     ai_faq_draft: 'other',
     ai_assistant_access: 'other',
+    whatsapp_assistant_access: 'other',
     partner_public_page: 'other',
     partner_carousel_presence: 'other',
     recover_own_listing: 'other',
@@ -92,6 +93,7 @@ export const ADDON_CATEGORY_BY_KEY: Readonly<Record<string, AddonCategory>> = {
     max_ai_translate_per_month: 'other',
     max_ai_accommodation_import_per_month: 'other',
     max_ai_faq_draft_per_month: 'other',
+    max_whatsapp_interactions_per_month: 'other',
     max_free_visible_promotions: 'other'
 };
 

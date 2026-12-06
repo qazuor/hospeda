@@ -2,6 +2,7 @@ export * from './account-closed.data.schema.js';
 export * from './catalog-changed.data.schema.js';
 export * from './integration-captured-tables.js';
 export * from './integration-catalog.schema.js';
+export * from './integration-client.schema.js';
 export * from './integration-common.schema.js';
 export * from './integration-event-data-schemas.js';
 export * from './integration-event-envelope.schema.js';

@@ -32,7 +32,7 @@ covers:
   - "tool:reply_inquiry"
 entryFor:
   - "page:mi-cuenta/consultas-propietario"
-reviewedAt: "2026-12-02"
+reviewedAt: "2026-12-05"
 ---
 
 ## Qué podés hacer

@@ -40,3 +40,4 @@ export * from './trial/index.ts';
 export * from './user/index.ts';
 export * from './venue/index.ts';
 export * from './vertical/index.ts';
+export * from './whatsapp/index.ts';
