@@ -589,8 +589,13 @@ export function mapApifyItemToRawExtraction(raw: BookingItem): RawExtraction {
     }
 
     // -- description -----------------------------------------------------------
-    if (raw.description) {
-        result.description = { value: raw.description, source: 'official_api' };
+    const description = raw.description
+        ?.trimStart()
+        // The scraper sometimes concatenates the heading and the first sentence.
+        .replace(/^About\s+this\s+property(?=\s|:|\p{Lu}|$)\s*:?\s*/u, '')
+        .trimEnd();
+    if (description) {
+        result.description = { value: description, source: 'official_api' };
     }
 
     // -- type ------------------------------------------------------------------
