@@ -206,7 +206,24 @@ describe('buildExperienceContactBlock (HOS-815, HOS-2042)', () => {
             'tel:+543442452345'
         ]);
         expect(block?.blockProps).toEqual({ 'data-umami-block': '' });
-        expect(block?.channels.every((c) => c.interactionKind === undefined)).toBe(true);
+        // HOS-2187: phone and website taps feed the owner panel; email is not counted.
+        expect(block?.channels.map((c) => c.interactionKind)).toEqual([
+            'PHONE_CLICK',
+            'PHONE_CLICK'
+        ]);
+    });
+
+    it('counts the website and leaves the email uncounted', () => {
+        const block = buildExperienceContactBlock({
+            listingId: 'exp-1',
+            contactInfo: { workEmail: 'hola@ejemplo.com', website: 'https://ejemplo.com' },
+            socialNetworks: null,
+            locale: 'es'
+        });
+        expect(block?.channels.map((c) => [c.kind, c.interactionKind ?? null])).toEqual([
+            ['email', null],
+            ['website', 'WEBSITE_CLICK']
+        ]);
     });
 });
 

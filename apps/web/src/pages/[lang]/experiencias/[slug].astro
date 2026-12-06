@@ -49,6 +49,7 @@ import ListingContactBlock from '@/components/listing/contact/ListingContactBloc
 import ExperienceFaqs from '@/components/experience/ExperienceFaqs.astro';
 import { ExperienceReviews } from '@/components/experience/ExperienceReviews.client';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
+import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { experiencesApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { toExperienceDetailPageProps } from '@/lib/api/transforms';
@@ -498,6 +499,12 @@ const headerProps = buildExperienceHeader({
             slug={slug}
             entityId={experience.id}
             locale={locale}
+        />
+        <!-- Taps on phone and website (HOS-2187); see the accommodation page. -->
+        <ListingInteractionTracker
+            client:idle
+            entityType="EXPERIENCE"
+            entityId={experience.id}
         />
     </div>
     <!-- AI chat widget (HOS-400) — signed-in visitors only, resolved in the

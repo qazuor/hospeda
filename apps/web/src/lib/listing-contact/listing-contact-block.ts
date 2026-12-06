@@ -374,7 +374,9 @@ export function buildExperienceContactBlock(input: {
                       kind: 'phone' as const,
                       href: toTelHref(value),
                       label: value,
-                      srHint: `, ${ariaLabel}`
+                      srHint: `, ${ariaLabel}`,
+                      // HOS-2187: the experience page counts phone taps for the owner panel.
+                      interactionKind: 'PHONE_CLICK'
                   }
               ]
             : []
@@ -394,7 +396,8 @@ export function buildExperienceContactBlock(input: {
             kind: 'website',
             href: websiteHref,
             label: websiteLabel(websiteHref),
-            srHint: `, ${t('experience.detail.contactWebsiteAriaLabel', 'Visitar el sitio web del prestador')}`
+            srHint: `, ${t('experience.detail.contactWebsiteAriaLabel', 'Visitar el sitio web del prestador')}`,
+            interactionKind: 'WEBSITE_CLICK'
         });
     }
 

@@ -15,7 +15,7 @@
  * block, which also shows a prompt to anonymous visitors instead of hiding the
  * channel. Only a tap on the RESOLVED `wa.me` link carries
  * `data-interaction-kind="WHATSAPP_CLICK"`: the sign-in link is not a contact
- * attempt and is not counted. The tap is recorded by `VenueInteractionTracker`
+ * attempt and is not counted. The tap is recorded by `ListingInteractionTracker`
  * through the shared attribute, so this island holds no beacon code.
  *
  * Fails closed for a signed-in visitor: an error, or an owner who stopped

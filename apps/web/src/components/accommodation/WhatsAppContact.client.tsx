@@ -226,6 +226,7 @@ export function WhatsAppContact({
                     <a
                         href={waUrl}
                         className={styles.button}
+                        data-interaction-kind="WHATSAPP_CLICK"
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={ctaLabel}

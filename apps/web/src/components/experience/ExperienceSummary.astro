@@ -39,7 +39,13 @@ const {
     fallbackHref
 } = Astro.props;
 const { t } = createTranslations(locale);
-const primary = resolvePriceCardAction({ phoneHref, email, canInquire: hasContactChannel });
+const primary = resolvePriceCardAction({
+    phoneHref,
+    email,
+    canInquire: hasContactChannel,
+    // HOS-2187: the experience page counts phone taps for the owner panel.
+    interactionKinds: { phone: EntityInteractionKindEnum.PHONE_CLICK }
+});
 
 /**
  * HOS-898: `null` when the owner declared no duration, which is also what the
