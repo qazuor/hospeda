@@ -53,7 +53,7 @@ covers:
 entryFor:
   - "page:mi-cuenta/suscripcion"
   - "page:mi-cuenta/recibos"
-reviewedAt: "2026-11-30"
+reviewedAt: "2026-12-06"
 ---
 
 ## Qué podés hacer
@@ -96,7 +96,11 @@ El sitio te explica el motivo. Si lo que querés es sumar algo puntual, quizás 
 
 ### Me rechazaron el primer pago {#pago-rechazado}
 
-Durante unos días después del rechazo, «Suscripción» te muestra el aviso y el botón para volver a intentarlo. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.
+Durante unos días después del rechazo, «Suscripción» te muestra el aviso con la causa y el botón para volver a intentarlo. Si Mercado Pago no aceptó el email con el que pagabas, el aviso te pide que escribas el de tu cuenta de Mercado Pago y probés de nuevo con «Probar de nuevo». En otros casos ves un mensaje general, la opción de reintentar, «Cancelar este intento» (solo cuando se puede cancelar sin riesgo) y un enlace para escribirnos por WhatsApp. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.
+
+### Volví de Mercado Pago y no veo mi plan {#volvi-de-mercado-pago}
+
+Al volver de Mercado Pago, «Suscripción» oculta las acciones de la tarjeta mientras se verifica el pago. Cuando se confirma, la página se actualiza sola una vez. Si pasan unos 2 minutos sin confirmación, ves un aviso y las acciones vuelven a estar disponibles. Si ya pagaste, no canceles el intento: la confirmación puede tardar unos minutos más.
 
 ### Mi plan no incluye el calendario {#sin-calendario}
 
