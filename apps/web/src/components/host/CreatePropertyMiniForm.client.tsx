@@ -224,10 +224,11 @@ function ConfidenceBadge({
     testId,
     t
 }: {
-    readonly meta: FieldImportMeta;
+    readonly meta: FieldImportMeta | undefined;
     readonly testId: string;
     readonly t: (key: string, fallback: string) => string;
 }) {
+    if (!meta) return null;
     return (
         <span
             className={styles.confidenceBadge}
@@ -579,6 +580,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
      * Called by ImportFromUrl on import failure. A7: fire failure event.
      */
     const handleImportError = useCallback((source: string): void => {
+        // Retain editable values and their controls, but remove the previous run's attribution.
+        setImportedOnce(false);
+        setDestinationHint(null);
+        setPriceConversion(null);
         trackEvent(WebEvents.PropertyImportFailed, {
             import_source: source,
             failure_reason: 'client_error'
@@ -832,21 +837,21 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
         }
     }
 
-    // Whether there are any extras to show in the collapsible section
+    const badgeMeta: ImportMeta = importedOnce ? importMeta : {};
+    // Keep previously revealed fields editable even when a later import fails.
     const hasExtras =
-        importedOnce &&
-        (importMeta.description !== undefined ||
-            importMeta.maxGuests !== undefined ||
-            importMeta.bedrooms !== undefined ||
-            importMeta.beds !== undefined ||
-            importMeta.bathrooms !== undefined ||
-            importMeta.basePrice !== undefined ||
-            importMeta.coordinates !== undefined ||
-            importMeta.street !== undefined ||
-            importMeta.number !== undefined ||
-            importMeta.phone !== undefined ||
-            importMeta.website !== undefined ||
-            (extras.amenityIds !== undefined && extras.amenityIds.length > 0));
+        importMeta.description !== undefined ||
+        importMeta.maxGuests !== undefined ||
+        importMeta.bedrooms !== undefined ||
+        importMeta.beds !== undefined ||
+        importMeta.bathrooms !== undefined ||
+        importMeta.basePrice !== undefined ||
+        importMeta.coordinates !== undefined ||
+        importMeta.street !== undefined ||
+        importMeta.number !== undefined ||
+        importMeta.phone !== undefined ||
+        importMeta.website !== undefined ||
+        (extras.amenityIds !== undefined && extras.amenityIds.length > 0);
 
     return (
         <form
@@ -946,7 +951,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     </label>
                     {importMeta.name ? (
                         <ConfidenceBadge
-                            meta={importMeta.name}
+                            meta={badgeMeta.name}
                             testId="import-badge-name"
                             t={t}
                         />
@@ -986,7 +991,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             <div className="form-field">
                 {importMeta.type ? (
                     <ConfidenceBadge
-                        meta={importMeta.type}
+                        meta={badgeMeta.type}
                         testId="import-badge-type"
                         t={t}
                     />
@@ -1107,7 +1112,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     </label>
                     {importMeta.summary ? (
                         <ConfidenceBadge
-                            meta={importMeta.summary}
+                            meta={badgeMeta.summary}
                             testId="import-badge-summary"
                             t={t}
                         />
@@ -1172,7 +1177,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                         onClick={() => setExtrasOpen((prev) => !prev)}
                         data-testid="extras-toggle"
                     >
-                        {t('host.miniForm.importedExtras.sectionTitle', 'Esto importamos')}
+                        {t('host.miniForm.importedExtras.sectionTitle', 'Datos adicionales')}
                         <span
                             className={`${styles.extrasToggleIcon} ${extrasOpen ? styles['extrasToggleIcon--open'] : ''}`}
                             aria-hidden="true"
@@ -1197,7 +1202,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             )}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.description}
+                                            meta={badgeMeta.description}
                                             testId="import-badge-description"
                                             t={t}
                                         />
@@ -1259,7 +1264,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.maxGuests}
+                                                    meta={badgeMeta.maxGuests}
                                                     testId="import-badge-maxGuests"
                                                     t={t}
                                                 />
@@ -1303,7 +1308,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.bedrooms}
+                                                    meta={badgeMeta.bedrooms}
                                                     testId="import-badge-bedrooms"
                                                     t={t}
                                                 />
@@ -1347,7 +1352,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.beds}
+                                                    meta={badgeMeta.beds}
                                                     testId="import-badge-beds"
                                                     t={t}
                                                 />
@@ -1391,7 +1396,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.bathrooms}
+                                                    meta={badgeMeta.bathrooms}
                                                     testId="import-badge-bathrooms"
                                                     t={t}
                                                 />
@@ -1447,7 +1452,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             ) : null}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.basePrice}
+                                            meta={badgeMeta.basePrice}
                                             testId="import-badge-basePrice"
                                             t={t}
                                         />
@@ -1566,7 +1571,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             : ''}
                                     </span>
                                     <ConfidenceBadge
-                                        meta={importMeta.coordinates}
+                                        meta={badgeMeta.coordinates}
                                         testId="import-badge-coordinates"
                                         t={t}
                                     />
@@ -1589,7 +1594,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.street}
+                                                    meta={badgeMeta.street}
                                                     testId="import-badge-street"
                                                     t={t}
                                                 />
@@ -1627,7 +1632,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.number}
+                                                    meta={badgeMeta.number}
                                                     testId="import-badge-number"
                                                     t={t}
                                                 />
@@ -1668,7 +1673,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             )}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.phone}
+                                            meta={badgeMeta.phone}
                                             testId="import-badge-phone"
                                             t={t}
                                         />
@@ -1703,7 +1708,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             )}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.website}
+                                            meta={badgeMeta.website}
                                             testId="import-badge-website"
                                             t={t}
                                         />

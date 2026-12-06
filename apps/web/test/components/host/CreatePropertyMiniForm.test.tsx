@@ -231,7 +231,8 @@ const FIXTURE_IMPORT_RESPONSE_UNCONFIDENT_DESTINATION: AccommodationImportRespon
  */
 vi.mock('../../../src/components/host/ImportFromUrl.client', () => ({
     ImportFromUrl: ({
-        onImported
+        onImported,
+        onError
     }: {
         locale: string;
         onImported?: (response: AccommodationImportResponse) => void;
@@ -239,6 +240,12 @@ vi.mock('../../../src/components/host/ImportFromUrl.client', () => ({
         onError?: (source: string) => void;
     }) => (
         <div data-testid="import-from-url-stub">
+            <button
+                type="button"
+                onClick={() => onError?.('nothing_found')}
+            >
+                Simulate import failure
+            </button>
             <button
                 type="button"
                 data-testid="stub-trigger-import"
@@ -807,6 +814,27 @@ async function triggerUnconfidentDestinationImport(
 }
 
 describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
+    it('removes stale import badges and notices without hiding or erasing editable fields', async () => {
+        const user = userEvent.setup();
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await triggerFullImport(user);
+        const city = screen.getByTestId('property-city-mock-select');
+        await user.click(city);
+        const description = screen.getByDisplayValue(
+            'Descripción larga importada desde una URL de ejemplo.'
+        );
+        fireEvent.change(description, { target: { value: 'Manually edited description' } });
+        expect(screen.getByTestId('import-badge-description')).toBeInTheDocument();
+        expect(screen.getByTestId('import-review-notice')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Simulate import failure' }));
+
+        expect(screen.queryAllByTestId(/^import-badge-/)).toHaveLength(0);
+        expect(screen.queryByTestId('import-review-notice')).not.toBeInTheDocument();
+        expect(city).toHaveAttribute('data-selected-id', '11111111-1111-4111-8111-111111111111');
+        expect(screen.getByDisplayValue('Manually edited description')).toBeInTheDocument();
+    });
+
     it('pre-fills the name input from the import draft', async () => {
         // Arrange
         const user = userEvent.setup();

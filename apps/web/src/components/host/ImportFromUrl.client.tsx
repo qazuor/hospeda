@@ -315,32 +315,40 @@ export function ImportFromUrl({ locale, onImported, onAttempt, onError }: Import
     // this on unrelated re-renders while `pollResult` keeps reporting the same
     // settled run (the hook's returned object is a fresh literal every call).
     useEffect(() => {
-        if (!pollResult.settled || handledSettleRef.current) {
+        if (!runHandle || (!pollResult.settled && !pollResult.error) || handledSettleRef.current) {
             return;
         }
         handledSettleRef.current = true;
         setIsSubmitting(false);
         setRunHandle(null);
 
-        if (pollResult.failureCode) {
-            const camelKey = snakeToCamel(pollResult.failureCode);
+        // Finalization can classify a successful scraper run as an empty import.
+        const response = pollResult.draft;
+        const fallbackFailure = pollResult.error
+            ? 'provider_error'
+            : !response || response.source === 'none'
+              ? 'nothing_found'
+              : null;
+        const failureCode = pollResult.failureCode ?? response?.failureCode ?? fallbackFailure;
+        if (failureCode) {
+            const camelKey = snakeToCamel(failureCode);
             setError(
                 t(
                     `host.importFromUrl.errors.failure.${camelKey}` as Parameters<typeof t>[0],
-                    pollResult.failureCode
+                    failureCode
                 )
             );
-            onError?.(pollResult.failureCode);
+            onError?.(failureCode);
             return;
         }
 
-        if (pollResult.draft) {
-            if (pollResult.draft.message) {
-                setNotice(pollResult.draft.message);
+        if (response) {
+            if (response.message) {
+                setNotice(response.message);
             }
-            onImported?.(pollResult.draft);
+            onImported?.(response);
         }
-    }, [pollResult, onError, onImported, t]);
+    }, [pollResult, runHandle, onError, onImported, t]);
 
     const entitlementDenied = access?.reason === 'entitlement';
     const capReached = access?.reason === 'new_user_cap';

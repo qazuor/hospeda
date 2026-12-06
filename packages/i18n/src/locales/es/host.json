@@ -29,7 +29,7 @@
                 "credentialsMissing": "No pudimos conectar con la fuente en este momento. Probá más tarde o cargá los datos manualmente.",
                 "providerError": "Hubo un problema al consultar la fuente. Probá de nuevo o cargá los datos manualmente.",
                 "timeout": "La fuente tardó demasiado en responder. Probá de nuevo o cargá los datos manualmente.",
-                "nothingFound": "No encontramos datos de alojamiento en esa URL. Podés cargar los datos manualmente."
+                "nothingFound": "No se importó ningún dato desde este enlace. Revisá los datos que ya están en el formulario o completalos manualmente."
             }
         },
         "prefill": {
@@ -807,7 +807,7 @@
             "typeEmpty": "No hay tipos que coincidan"
         },
         "importedExtras": {
-            "sectionTitle": "Esto importamos",
+            "sectionTitle": "Datos adicionales",
             "fields": {
                 "description": "Descripción completa",
                 "maxGuests": "Huéspedes máx.",

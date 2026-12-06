@@ -131,18 +131,17 @@ export function useImportStatus(
     );
 
     useEffect(() => {
-        if (!enabled || runHandle === null) {
-            clearPollInterval();
-            return;
-        }
-
-        // Reset any settled state left over from a PREVIOUS run handle so a
-        // caller reusing this hook across sequential imports doesn't briefly
-        // see stale settle data before the fresh fetch resolves (HOS-50 T-013).
+        // Also reset when the caller releases a settled handle. Waiting until
+        // the next run starts lets its first render consume the old outcome.
         setSettled(false);
         setDraft(null);
         setFailureCode(null);
         setError(null);
+
+        if (!enabled || runHandle === null) {
+            clearPollInterval();
+            return;
+        }
 
         // Initial fetch immediately on enable.
         setIsPolling(true);
