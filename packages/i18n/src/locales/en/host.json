@@ -781,6 +781,36 @@
                     "cancel": "Cancel",
                     "close": "Close"
                 }
+            },
+            "calendarExport": {
+                "title": "Export your calendar",
+                "description": "Generate a private link so Airbnb, Booking.com or Google Calendar can read the dates you blocked in Hospeda.",
+                "manualOnly": "Only the dates you blocked by hand here are exported. Dates that come from other calendars are not exported again.",
+                "loading": "Loading...",
+                "loadError": "We could not load the export status. Please try again later.",
+                "statusActive": "Link active",
+                "statusInactive": "No active link",
+                "generatedOn": "generated on",
+                "urlWarning": "Copy the link now: we will not show it again. If you lose it, generate a new one and the old one stops working.",
+                "urlLabel": "Calendar export link",
+                "copy": "Copy link",
+                "copied": "Link copied.",
+                "copyManual": "We could not copy it automatically. The link is selected: copy it with Ctrl+C.",
+                "create": "Generate link",
+                "regenerate": "Generate new link",
+                "regenerateConfirm": "Generating a new link stops the old one from working, and you will have to update it in every calendar that used it. Continue?",
+                "regenerateAction": "Yes, generate new link",
+                "cancel": "Cancel",
+                "revoke": "Turn off link",
+                "revoked": "The link is turned off. Calendars that used it stop updating.",
+                "revokeError": "We could not turn off the link. Please try again.",
+                "issueError": "We could not generate the link. Please try again.",
+                "instructionsIntro": "Paste the link into the calendar you want to keep up to date:",
+                "instructionsAirbnb": "Airbnb: Calendar, Availability, Connect calendars, Import calendar.",
+                "instructionsBooking": "Booking.com: Rates and availability, Sync calendars, Import calendar.",
+                "instructionsGoogle": "Google Calendar: Other calendars, From URL.",
+                "delayNote": "Each platform refreshes the calendar at its own pace, and a change can take several hours to show up.",
+                "loopWarning": "Do not import this same link back into Hospeda: dates you delete could stay blocked."
             }
         },
         "empty": {
