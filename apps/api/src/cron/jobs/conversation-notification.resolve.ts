@@ -267,7 +267,8 @@ export async function resolveNotification(
 
 /**
  * Name shown for the guest: the account's display name when the guest has one,
- * else the name or email they typed as an anonymous guest.
+ * else the name they typed as an anonymous guest, else a neutral label. An
+ * email address is never used as the label.
  */
 async function resolveGuestName({
     conversation,
@@ -278,10 +279,10 @@ async function resolveGuestName({
 }): Promise<string> {
     if (conversation.userId) {
         const user = await userModel.findById(conversation.userId);
-        const name = user?.displayName ?? user?.email;
-        if (name) return name;
+        // Never the account email: the label is shown to the host (HOS-2779).
+        if (user?.displayName) return user.displayName;
     }
-    return conversation.anonymousName ?? conversation.anonymousEmail ?? 'Huésped';
+    return conversation.anonymousName ?? 'Huésped';
 }
 
 /** Name shown for the host: the writer's display name, else a neutral label. */
