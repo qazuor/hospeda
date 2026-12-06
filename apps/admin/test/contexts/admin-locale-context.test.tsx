@@ -2,10 +2,14 @@
  * HOS-992: the account's saved admin language must drive the panel's copy.
  */
 import { useTranslations } from '@repo/i18n';
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleSettledGate } from '@/components/layout/LocaleSettledGate';
-import { AdminLocaleProvider, resolveAdminLocale } from '@/contexts/admin-locale-context';
+import {
+    AdminLocaleProvider,
+    LOCALE_SETTLE_TIMEOUT_MS,
+    resolveAdminLocale
+} from '@/contexts/admin-locale-context';
 
 const profileState = vi.hoisted(() => ({
     data: undefined as { settings?: Record<string, unknown> } | undefined,
@@ -150,6 +154,31 @@ describe('LocaleSettledGate (HOS-2788)', () => {
 
         expect(screen.queryByTestId('locale-pending')).toBeNull();
         expect(screen.getByTestId('probe')).toBeTruthy();
+    });
+
+    describe('when the profile request hangs', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('keeps the placeholder before the ceiling and renders in the session language after it', () => {
+            profileState.isPending = true;
+            renderGated({ userId: 'u1' });
+
+            act(() => {
+                vi.advanceTimersByTime(LOCALE_SETTLE_TIMEOUT_MS - 1);
+            });
+            expect(screen.getByTestId('locale-pending')).toBeTruthy();
+
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
+            expect(screen.queryByTestId('locale-pending')).toBeNull();
+            expect(screen.getByTestId('probe').textContent).toBe('Mi Configuración');
+        });
     });
 
     it('renders the screen when there is no provider at all', () => {

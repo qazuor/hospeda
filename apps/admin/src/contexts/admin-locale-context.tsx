@@ -21,7 +21,7 @@
 
 import { LocaleProvider, resolveDisplayLocale } from '@repo/i18n';
 import type { UserSettings } from '@repo/schemas';
-import { createContext, type ReactNode, useContext, useEffect } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { env } from '@/env';
 import { useUserProfile } from '@/hooks/use-user-profile';
 import { getSupportedLocales } from '@/lib/locale';
@@ -82,6 +82,13 @@ export function useAdminLocaleSettled(): boolean {
 }
 
 /**
+ * Longest the panel waits for the live profile before it gives up on it and settles on the
+ * session's language. `fetchApi` has no timeout, so without a ceiling a hung profile request would
+ * leave every gated screen on its placeholder for good.
+ */
+export const LOCALE_SETTLE_TIMEOUT_MS = 3000;
+
+/**
  * Props for {@link AdminLocaleProvider}.
  */
 export interface AdminLocaleProviderProps {
@@ -105,7 +112,14 @@ export function AdminLocaleProvider({
     children
 }: AdminLocaleProviderProps) {
     const { data: profile, isPending } = useUserProfile({ userId });
-    const settled = !userId || !isPending;
+    const [timedOut, setTimedOut] = useState(false);
+    const waiting = Boolean(userId) && isPending;
+    const settled = !waiting || timedOut;
+    useEffect(() => {
+        if (!waiting) return;
+        const timer = setTimeout(() => setTimedOut(true), LOCALE_SETTLE_TIMEOUT_MS);
+        return () => clearTimeout(timer);
+    }, [waiting]);
     const locale = resolveAdminLocale({
         profileSettings: profile?.settings,
         initialLanguage,
