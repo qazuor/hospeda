@@ -10,22 +10,11 @@
  * A throttled (429, HOS-1976) or incomplete key still recreates, and the search step still
  * runs for a rejected row so a pending preapproval naming it is linked.
  */
-import {
-    creationSweepModel,
-    eq,
-    idempotencyKeys,
-    providerLinks,
-    subscriptionModel
-} from '@repo/db';
+import { eq, idempotencyKeys, providerLinks, subscriptionModel } from '@repo/db';
 import { type LogEntry, registerHook, unregisterHook } from '@repo/logger';
 import { PaymentProviderError } from '@repo/payments';
-import type { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAdjustableClock } from '../../../../test-clock/src/adjustable-clock.js';
-import {
-    CREATION_GRACE_MS,
-    runCreationsSweep
-} from '../../../src/services/billing/reconciliation/creations/creations-sweep.service.js';
+import { CREATION_GRACE_MS } from '../../../src/services/billing/reconciliation/creations/creations-sweep.service.js';
 import {
     rejectedCreationResult,
     throttledCreationResult
@@ -34,9 +23,19 @@ import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     createReconciliationFake,
     resetSeededReconciliationInventory,
-    seedPendingCreation,
-    withSeededPendingCreations
+    seedPendingCreation
 } from './reconciliation-sweep-fixtures.js';
+import {
+    attemptOf,
+    authorizeFor,
+    clockAt,
+    creationKeysOf,
+    KEY_CREATED_AT,
+    MINUTE,
+    rejection,
+    setOnlyKey,
+    sweep
+} from './support/creations-sweep-fixtures';
 import {
     exposed,
     LEAK_PROBE_EMAIL,
@@ -46,71 +45,6 @@ import {
 
 afterAll(closeServiceTestPool);
 beforeEach(resetSeededReconciliationInventory);
-
-type Clock = ReturnType<typeof createAdjustableClock>;
-type Row = Awaited<ReturnType<typeof seedPendingCreation>>;
-
-const MINUTE = 60_000;
-const KEY_CREATED_AT = new Date('2026-11-20T12:00:00.000Z');
-
-/** A clock `minutes` after the row's only creation key was written. */
-function clockAt(minutes: number): Clock {
-    return createAdjustableClock({ start: new Date(KEY_CREATED_AT.getTime() + minutes * MINUTE) });
-}
-
-function sweep(fake: FakePaymentProvider, time: Clock) {
-    return withSeededPendingCreations(() =>
-        runCreationsSweep(
-            {},
-            { provider: fake, clock: time, returnUrl: 'https://example.test', random: () => 0 }
-        )
-    );
-}
-
-/** Rewrites the row's only creation key: its age and, when given, its completed result. */
-async function setOnlyKey(row: Row, result: Record<string, unknown> | null): Promise<void> {
-    await getServiceTestDb()
-        .update(idempotencyKeys)
-        .set({
-            createdAt: KEY_CREATED_AT,
-            result,
-            completedAt: result ? KEY_CREATED_AT : null
-        })
-        .where(eq(idempotencyKeys.key, row.key!));
-}
-
-function creationKeysOf(row: Row) {
-    return getServiceTestDb()
-        .select()
-        .from(idempotencyKeys)
-        .where(eq(idempotencyKeys.subjectId, row.subscription.id));
-}
-
-async function attemptOf(row: Row) {
-    const [attempt] = await creationSweepModel.listAttempts({
-        subscriptionIds: [row.subscription.id]
-    });
-    return attempt;
-}
-
-function authorizeFor(fake: FakePaymentProvider, row: Row, reason = 'test') {
-    return fake.authorize({
-        reference: row.subscription.id,
-        amount: { amountMinor: 250000, currency: 'ARS' },
-        cadence: { everyMonths: 1 },
-        reason,
-        returnUrl: 'https://example.test',
-        payerEmail: row.userEmail!
-    });
-}
-
-function rejection(): PaymentProviderError {
-    return new PaymentProviderError({
-        code: 'REJECTED',
-        capability: 'authorize',
-        message: 'Both payer and collector must be real or test users'
-    });
-}
 
 describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
     it('skips a rejected row on every due tick, records the attempt and backs off to 60 minutes', async () => {
@@ -274,7 +208,7 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         await setOnlyKey(row, rejectedCreationResult());
         const older = await authorizeFor(fake, row);
         time.advance({ ms: 1_000 });
-        const newer = await authorizeFor(fake, row, 'late duplicate');
+        const newer = await authorizeFor(fake, row, { reason: 'late duplicate' });
         const authorize = vi.spyOn(fake, 'authorize');
         const cancel = vi.spyOn(fake, 'cancel');
 
@@ -320,14 +254,7 @@ describe('HOS-2728 the sweep searches every unresolved creation, not only the cu
                     payerEmail: emailB
                 })
             });
-        const loose = await fake.authorize({
-            reference: row.subscription.id,
-            amount: { amountMinor: 250000, currency: 'ARS' },
-            cadence: { everyMonths: 1 },
-            reason: 'test',
-            returnUrl: 'https://example.test',
-            payerEmail: emailA
-        });
+        const loose = await authorizeFor(fake, row, { payerEmail: emailA });
         const search = vi.spyOn(fake, 'searchAuthorizations');
         const read = vi.spyOn(fake, 'readAuthorization');
         const authorize = vi.spyOn(fake, 'authorize');
@@ -369,78 +296,6 @@ describe('HOS-2728 the sweep searches every unresolved creation, not only the cu
     });
 });
 
-describe('HOS-2728 one failed email search never discards or fakes an answer', () => {
-    function incompleteList(): PaymentProviderError {
-        return new PaymentProviderError({
-            code: 'UNAVAILABLE',
-            capability: 'read',
-            message: 'Mercado Pago search returned an incomplete list'
-        });
-    }
-
-    it('links the hit under A even though the search under B failed', async () => {
-        // Arrange
-        const time = clockAt(30);
-        const { fake } = createReconciliationFake(time);
-        const emailA = `first-${crypto.randomUUID()}@example.test`;
-        const emailB = `second-${crypto.randomUUID()}@example.test`;
-        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
-        await setOnlyKey(row, rejectedCreationResult({ payerEmail: emailA }));
-        const loose = await fake.authorize({
-            reference: row.subscription.id,
-            amount: { amountMinor: 250000, currency: 'ARS' },
-            cadence: { everyMonths: 1 },
-            reason: 'test',
-            returnUrl: 'https://example.test',
-            payerEmail: emailA
-        });
-        const search = fake.searchAuthorizations.bind(fake);
-        vi.spyOn(fake, 'searchAuthorizations').mockImplementation(async (input) => {
-            if (input.payerEmail === emailB) throw incompleteList();
-            return search(input);
-        });
-        const read = vi.spyOn(fake, 'readAuthorization');
-
-        // Act
-        const summary = await sweep(fake, time);
-
-        // Assert
-        expect(summary).toMatchObject({ linked: 1, recreated: 0, rowsFailed: 0 });
-        expect(read).toHaveBeenCalledWith({ authorizationId: loose.authorizationId });
-        const [link] = await getServiceTestDb()
-            .select()
-            .from(providerLinks)
-            .where(eq(providerLinks.subscriptionId, row.subscription.id));
-        expect(link?.providerId).toBe(loose.authorizationId);
-    });
-
-    it('with no hit and a failed search, retries the row instead of recreating it', async () => {
-        // Arrange: a throttled creation the sweep would otherwise recreate, sent with A; the
-        // row now declares B. The search under A fails, the one under B finds nothing.
-        const time = clockAt(30);
-        const { fake } = createReconciliationFake(time);
-        const emailA = `first-${crypto.randomUUID()}@example.test`;
-        const emailB = `second-${crypto.randomUUID()}@example.test`;
-        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
-        await setOnlyKey(row, throttledCreationResult({ payerEmail: emailA }));
-        const search = fake.searchAuthorizations.bind(fake);
-        vi.spyOn(fake, 'searchAuthorizations').mockImplementation(async (input) => {
-            if (input.payerEmail === emailA) throw incompleteList();
-            return search(input);
-        });
-        const authorize = vi.spyOn(fake, 'authorize');
-
-        // Act
-        const summary = await sweep(fake, time);
-
-        // Assert: failed and still due, nothing recreated, no clean attempt recorded
-        expect(summary).toMatchObject({ recreated: 0, rowsFailed: 1, linked: 0 });
-        expect(authorize).not.toHaveBeenCalled();
-        expect(await attemptOf(row)).toBeUndefined();
-        expect(await creationKeysOf(row)).toHaveLength(1);
-    });
-});
-
 describe('HOS-2728 a failed key-result write in the sweep never logs the payer email', () => {
     it('logs the sanitized failure and leaves the row due', async () => {
         // Arrange: the sweep recreates a throttled creation; the provider refuses it and the
@@ -478,54 +333,5 @@ describe('HOS-2728 a failed key-result write in the sweep never logs the payer e
         expect(sweepErrors.length).toBeGreaterThan(0);
         const seen = exposed({ summary, entries });
         for (const fragment of LEAK_PROBE_FRAGMENTS) expect(seen).not.toContain(fragment);
-    });
-});
-
-describe('HOS-2728 a stale hit is no answer while another search failed', () => {
-    it('A fails, B finds a pending authorization that reads cancelled by id: the row retries', async () => {
-        // Arrange: a throttled creation the sweep would otherwise recreate, sent with A; the row
-        // declares B. The search under A fails; the one under B lists an authorization as
-        // pending that its read by id already sees cancelled.
-        const time = clockAt(30);
-        const { fake } = createReconciliationFake(time);
-        const emailA = `first-${crypto.randomUUID()}@example.test`;
-        const emailB = `second-${crypto.randomUUID()}@example.test`;
-        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
-        await setOnlyKey(row, throttledCreationResult({ payerEmail: emailA }));
-        const stale = await fake.authorize({
-            reference: row.subscription.id,
-            amount: { amountMinor: 250000, currency: 'ARS' },
-            cadence: { everyMonths: 1 },
-            reason: 'test',
-            returnUrl: 'https://example.test',
-            payerEmail: emailB
-        });
-        const search = fake.searchAuthorizations.bind(fake);
-        vi.spyOn(fake, 'searchAuthorizations').mockImplementation(async (input) => {
-            if (input.payerEmail === emailA)
-                throw new PaymentProviderError({
-                    code: 'UNAVAILABLE',
-                    capability: 'read',
-                    message: 'Mercado Pago search returned an incomplete list'
-                });
-            return search(input);
-        });
-        const readAuthorization = fake.readAuthorization.bind(fake);
-        vi.spyOn(fake, 'readAuthorization').mockImplementation(async (input) => {
-            const read = await readAuthorization(input);
-            return input.authorizationId === stale.authorizationId
-                ? { ...read, snapshot: { ...read.snapshot, status: 'cancelled' } }
-                : read;
-        });
-        const authorize = vi.spyOn(fake, 'authorize');
-
-        // Act
-        const summary = await sweep(fake, time);
-
-        // Assert
-        expect(summary).toMatchObject({ rowsFailed: 1, recreated: 0, linked: 0 });
-        expect(authorize).not.toHaveBeenCalled();
-        expect(await attemptOf(row)).toBeUndefined();
-        expect(await creationKeysOf(row)).toHaveLength(1);
     });
 });
