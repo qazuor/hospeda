@@ -193,7 +193,7 @@ describe('web tours config', () => {
                 venue: 'web.venue.welcome',
                 experience: 'web.experience.welcome'
             }
-        ])('selects independently on both commerce pages for $roles', ({
+        ])('selects independently on the venue and experience pages for $roles', ({
             roles,
             venue,
             experience
