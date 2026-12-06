@@ -2,7 +2,7 @@ import type { DrizzleClient } from '@repo/db';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { expect, it, vi } from 'vitest';
-import { readLiveGrantAnchors } from '../../../../src/services/billing/coverage/grant-sources';
+import { readLiveGrantAnchors } from '../../../../src/services/billing/coverage/grant-anchors';
 
 it('only queries non-revoked grants of the beneficiary when reading all anchors', async () => {
     const userId = '11111111-1111-4111-8111-111111111111';

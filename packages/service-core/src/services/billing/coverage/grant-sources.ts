@@ -11,7 +11,6 @@ import {
     isNull,
     permanentGrantVerticals,
     permanentGrants,
-    plans,
     type DrizzleClient
 } from '@repo/db';
 
@@ -32,7 +31,24 @@ export async function resolveGrantSources(args: {
     readonly vertical: CoverageArgs['vertical'];
     readonly tx?: DrizzleClient;
 }): Promise<{ readonly sources: CoverageSource[] }> {
-    const rows = await readLiveGrantAnchors(args);
+    const db = args.tx ?? getDb();
+    const rows = await db
+        .select({
+            floorPlanVersionId: permanentGrantVerticals.floorPlanVersionId,
+            createdAt: permanentGrantVerticals.createdAt
+        })
+        .from(permanentGrantVerticals)
+        .innerJoin(
+            permanentGrants,
+            eq(permanentGrants.id, permanentGrantVerticals.permanentGrantId)
+        )
+        .where(
+            and(
+                eq(permanentGrants.beneficiaryUserId, args.userId),
+                eq(permanentGrantVerticals.vertical, args.vertical),
+                isNull(permanentGrants.revokedAt)
+            )
+        );
     return {
         sources: rows.map((row) => ({
             type: 'GRANT',
@@ -45,34 +61,4 @@ export async function resolveGrantSources(args: {
             floor: row.floorPlanVersionId
         }))
     };
-}
-
-/** Reads the live anchors used by effective coverage, with their catalog titles for the owner. */
-export async function readLiveGrantAnchors(args: {
-    readonly userId: string;
-    readonly vertical?: CoverageArgs['vertical'];
-    readonly tx?: DrizzleClient;
-}) {
-    const db = args.tx ?? getDb();
-    return db
-        .select({
-            vertical: permanentGrantVerticals.vertical,
-            plan: { slug: plans.slug, name: plans.name },
-            reason: permanentGrants.reason,
-            floorPlanVersionId: permanentGrantVerticals.floorPlanVersionId,
-            createdAt: permanentGrantVerticals.createdAt
-        })
-        .from(permanentGrantVerticals)
-        .innerJoin(
-            permanentGrants,
-            eq(permanentGrants.id, permanentGrantVerticals.permanentGrantId)
-        )
-        .innerJoin(plans, eq(plans.id, permanentGrantVerticals.planId))
-        .where(
-            and(
-                eq(permanentGrants.beneficiaryUserId, args.userId),
-                args.vertical ? eq(permanentGrantVerticals.vertical, args.vertical) : undefined,
-                isNull(permanentGrants.revokedAt)
-            )
-        );
 }
