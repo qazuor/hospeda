@@ -33,7 +33,7 @@ describe('ListingEngagementService.getForOwner (HOS-2187)', () => {
                 getWindowStats,
                 getMeasurementStart: getFavoriteStart
             } as never,
-            bookmarkModel: { count } as never,
+            bookmarkModel: { countDistinctActiveUsers: count } as never,
             ownerModels: {
                 [VerticalEnum.ACCOMMODATION]: { findIdsByOwnerId },
                 [VerticalEnum.EXPERIENCE]: { findIdsByOwnerId },
@@ -163,10 +163,8 @@ describe('ListingEngagementService.getForOwner (HOS-2187)', () => {
         // Two saves were undone after being counted: activity stays 5, the snapshot is 3.
         expect(result.favorites.activeSaves).toBe(3);
         expect(result.favorites.periodSaves).toBe(5);
-        expect(count).toHaveBeenCalledWith({
-            entityId: LISTING_ID,
-            entityType: 'ACCOMMODATION',
-            deletedAt: null
-        });
+        // Regression: the snapshot asks for DISTINCT accounts, so two concurrent saves of
+        // one account (two active rows) cannot inflate it.
+        expect(count).toHaveBeenCalledWith({ entityId: LISTING_ID, entityType: 'ACCOMMODATION' });
     });
 });

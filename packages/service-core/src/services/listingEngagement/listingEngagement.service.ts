@@ -166,10 +166,11 @@ export class ListingEngagementService {
                     ...nowInput
                 }),
                 this.favorites.getMeasurementStart({ entityType }),
-                this.bookmarks.count({
+                // DISTINCT accounts, not rows: a double submit can leave two active
+                // rows for one account and must not read as two saves.
+                this.bookmarks.countDistinctActiveUsers({
                     entityId: input.listingId,
-                    entityType,
-                    deletedAt: null
+                    entityType
                 })
             ]);
 

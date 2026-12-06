@@ -6,16 +6,31 @@ import { createActor } from '../../factories/actorFactory';
 import { createUserBookmark, createUserBookmarkInput } from '../../factories/userBookmarkFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
 
-const TX = { __tx: true };
+const { executeLock, committed } = vi.hoisted(() => ({
+    executeLock: vi.fn(),
+    /** Rows that survived a transaction: what a COMMIT would have persisted. */
+    committed: [] as unknown[]
+}));
+const TX = { __tx: true, execute: executeLock };
 
-// The real helper opens a database transaction; here it only hands the callback a context.
+// The real helper opens a database transaction. This stand-in hands the callback a context
+// and models atomicity: rows created inside it persist only if the callback resolves.
 vi.mock('../../../src/utils/transaction', () => ({
-    withServiceTransaction: async (fn: (ctx: unknown) => Promise<unknown>) =>
-        fn({ tx: TX, hookState: {} })
+    withServiceTransaction: async (fn: (ctx: unknown) => Promise<unknown>) => {
+        const snapshot = [...committed];
+        try {
+            return await fn({ tx: TX, hookState: {} });
+        } catch (error) {
+            committed.length = 0;
+            committed.push(...snapshot);
+            throw error;
+        }
+    }
 }));
 
 describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () => {
     const create = vi.fn();
+    const findOne = vi.fn();
     const insertActivity = vi.fn();
     let service: UserBookmarkService;
     const bookmark = createUserBookmark();
@@ -26,14 +41,17 @@ describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () =>
 
     beforeEach(() => {
         vi.clearAllMocks();
-        create.mockImplementation(async (data: Record<string, unknown>) => ({
-            ...bookmark,
-            ...data
-        }));
+        committed.length = 0;
+        findOne.mockResolvedValue(null);
+        create.mockImplementation(async (data: Record<string, unknown>) => {
+            const row = { ...bookmark, ...data };
+            committed.push(row);
+            return row;
+        });
         insertActivity.mockResolvedValue(undefined);
         service = new UserBookmarkService(
             { logger: createLoggerMock() },
-            { create } as unknown as UserBookmarkModel,
+            { create, findOne } as unknown as UserBookmarkModel,
             { insertActivity } as unknown as EntityFavoriteActivityModel
         );
     });
@@ -89,5 +107,60 @@ describe('UserBookmarkService.createRecordingFavoriteActivity (HOS-2187)', () =>
 
         expect('error' in result && result.error).toBeTruthy();
         expect(insertActivity).not.toHaveBeenCalled();
+    });
+
+    it('rolls the bookmark back when the activity insert fails: no bookmark without its activity', async () => {
+        insertActivity.mockRejectedValue(new Error('activity insert failed'));
+        const input = createUserBookmarkInput({
+            userId: bookmark.userId,
+            entityId: bookmark.entityId,
+            entityType: EntityTypeEnum.ACCOMMODATION
+        });
+
+        const outcome = await service
+            .createRecordingFavoriteActivity(actor, input, 'acct-key')
+            .catch((error: unknown) => ({ error }));
+
+        expect('error' in outcome && outcome.error).toBeTruthy();
+        expect(create).toHaveBeenCalledOnce();
+        // The create ran, yet nothing persisted: the transaction was rolled back.
+        expect(committed).toHaveLength(0);
+    });
+
+    it('takes a per-(user, entity) lock and re-checks inside the transaction (concurrent saves)', async () => {
+        const input = createUserBookmarkInput({
+            userId: bookmark.userId,
+            entityId: bookmark.entityId,
+            entityType: EntityTypeEnum.VENUE
+        });
+
+        await service.createRecordingFavoriteActivity(actor, input, 'acct-key');
+
+        expect(executeLock).toHaveBeenCalledOnce();
+        expect(findOne).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: bookmark.userId,
+                entityId: bookmark.entityId,
+                deletedAt: null
+            }),
+            TX
+        );
+    });
+
+    it('writes neither a second bookmark nor activity when the loser of a race finds the winner', async () => {
+        const winner = { ...bookmark, id: 'winner' };
+        findOne.mockResolvedValue(winner);
+        const input = createUserBookmarkInput({
+            userId: bookmark.userId,
+            entityId: bookmark.entityId,
+            entityType: EntityTypeEnum.EXPERIENCE
+        });
+
+        const result = await service.createRecordingFavoriteActivity(actor, input, 'acct-key');
+
+        expect(result.data).toEqual(winner);
+        expect(create).not.toHaveBeenCalled();
+        expect(insertActivity).not.toHaveBeenCalled();
+        expect(committed).toHaveLength(0);
     });
 });

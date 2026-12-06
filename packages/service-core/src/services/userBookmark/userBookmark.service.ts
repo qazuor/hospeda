@@ -18,7 +18,7 @@ import {
     type UserBookmarkUpdateNotesInput,
     UserBookmarkUpdateNotesSchema
 } from '@repo/schemas';
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { BaseCrudService } from '../../base/base.crud.service';
 import type { CrudNormalizersFromSchemas } from '../../base/base.crud.types';
@@ -116,6 +116,25 @@ export class UserBookmarkService extends BaseCrudService<
             return this.create(actor, data);
         }
         return withServiceTransaction(async (ctx) => {
+            // Serialize concurrent saves of the same (user, entity): without a unique
+            // index on active rows, two requests could both pass the route's "does it
+            // exist" read and both insert. The advisory lock lives until commit, and
+            // the re-check below makes the loser a no-op that writes no activity.
+            await ctx.tx?.execute(
+                sql`SELECT pg_advisory_xact_lock(hashtextextended(${`user_bookmark:${data.userId}:${entityType}:${data.entityId}`}, 0))`
+            );
+            const existing = await this.model.findOne(
+                {
+                    userId: data.userId,
+                    entityId: data.entityId,
+                    entityType,
+                    deletedAt: null
+                },
+                ctx.tx
+            );
+            if (existing) {
+                return { data: existing };
+            }
             const result = await this.create(actor, data, ctx);
             if (result.data) {
                 await this.activityModel.insertActivity(
