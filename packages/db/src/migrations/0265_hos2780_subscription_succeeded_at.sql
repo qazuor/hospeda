@@ -7,4 +7,10 @@ ALTER TABLE "subscription" ADD COLUMN "succeeded_at" timestamp with time zone;--
 -- `succeeded_at` on every row that has a `succeeded_by_id`. The `set_updated_at` trigger (extras 002)
 -- moves those rows' `updated_at` to the migration instant; `succeeded_at` takes the value before it.
 UPDATE "subscription" SET "succeeded_at" = "updated_at" WHERE "succeeded_by_id" IS NOT NULL AND "succeeded_at" IS NULL;--> statement-breakpoint
+-- HOS-2780 (hand-added): `trg_subscription_tombstone_provider_link` (extras 047) is DEFERRABLE
+-- INITIALLY DEFERRED, so the UPDATE above leaves trigger events pending whenever it touches a row,
+-- and Postgres refuses any ALTER TABLE on "subscription" while they are pending ("cannot ALTER
+-- TABLE because it has pending trigger events"). Firing them now lets the CHECK below be added.
+-- Staging failed exactly this way with four succeeded rows; an empty table never does.
+SET CONSTRAINTS ALL IMMEDIATE;--> statement-breakpoint
 ALTER TABLE "subscription" ADD CONSTRAINT "ck_subscription_succeeded_pair" CHECK (("subscription"."succeeded_by_id" IS NULL) = ("subscription"."succeeded_at" IS NULL));
