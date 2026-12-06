@@ -79,7 +79,12 @@ import { resolveNotification } from '../../src/cron/jobs/conversation-notificati
  */
 function createFakeDb(params: {
     conversationRow?: Record<string, unknown> | null;
-    messageRows?: Array<{ body: string; createdAt: Date }>;
+    messageRows?: Array<{
+        body: string;
+        createdAt: Date;
+        senderType?: string;
+        userId?: string | null;
+    }>;
 }) {
     const { conversationRow = null, messageRows = [] } = params;
 
@@ -371,8 +376,9 @@ describe('resolveNotification', () => {
             expect(result?.recipientEmail).toBe('anon@example.com');
             expect(ConversationNewMessageAnon).toHaveBeenCalled();
             expect(ConversationNewMessage).not.toHaveBeenCalled();
-            // Anonymous guests never trigger a user lookup.
-            expect(userModel.findById).not.toHaveBeenCalled();
+            // An anonymous guest is never looked up as a user (only the host is, to name them).
+            expect(userModel.findById).not.toHaveBeenCalledWith(undefined);
+            expect(userModel.findById).not.toHaveBeenCalledWith(null);
         });
 
         it('resolves an owner recipient (renders ConversationNewMessage)', async () => {
@@ -460,6 +466,124 @@ describe('resolveNotification', () => {
 
             const props = vi.mocked(ConversationNewMessage).mock.calls[0]?.[0];
             expect(props).not.toHaveProperty('inquiry');
+        });
+    });
+
+    describe('author and time zone (HOS-2779)', () => {
+        const baseConversation = {
+            id: CONVERSATION_ID,
+            accommodationId: ACCOMMODATION_ID,
+            userId: null,
+            anonymousEmail: 'anon@example.com',
+            anonymousName: 'Smoke Anon',
+            locale: 'es'
+        };
+
+        function arrange(params: {
+            conversationRow?: Record<string, unknown>;
+            messageRows: Array<{
+                body: string;
+                createdAt: Date;
+                senderType: string;
+                userId?: string | null;
+            }>;
+        }) {
+            accommodationModel.findById.mockResolvedValue({
+                id: ACCOMMODATION_ID,
+                name: 'Test Accommodation',
+                slug: 'test-accommodation',
+                ownerId: 'owner-1'
+            });
+            userModel.findById.mockImplementation(async (id: string) =>
+                id === 'owner-1'
+                    ? { id, email: 'owner@example.com', displayName: 'Ana Anfitriona' }
+                    : { id, email: 'tourist@example.com', displayName: 'Tomas Turista' }
+            );
+            return createFakeDb({
+                conversationRow: params.conversationRow ?? baseConversation,
+                messageRows: params.messageRows
+            });
+        }
+
+        async function run(recipientSide: string, db: unknown) {
+            return resolveNotification({
+                schedule: makeSchedule({ recipientSide }),
+                db: db as never,
+                accommodationModel: accommodationModel as never,
+                userModel: userModel as never,
+                logger: logger as never
+            });
+        }
+
+        it('names the host, not the anonymous guest, when the host wrote last', async () => {
+            const db = arrange({
+                messageRows: [
+                    {
+                        body: 'respuesta',
+                        createdAt: new Date(),
+                        senderType: 'OWNER',
+                        userId: 'owner-1'
+                    },
+                    { body: 'consulta', createdAt: new Date(0), senderType: 'GUEST' }
+                ]
+            });
+
+            await run(NotificationRecipientSideEnum.GUEST, db);
+
+            expect(ConversationNewMessageAnon).toHaveBeenCalledWith(
+                expect.objectContaining({ guestIdentity: 'Ana Anfitriona' })
+            );
+        });
+
+        it('names the account holder, not Huésped, when a registered tourist wrote last', async () => {
+            const db = arrange({
+                conversationRow: { ...baseConversation, userId: 'tourist-1', anonymousName: null },
+                messageRows: [{ body: 'hola', createdAt: new Date(), senderType: 'GUEST' }]
+            });
+
+            await run(NotificationRecipientSideEnum.OWNER, db);
+
+            expect(ConversationNewMessage).toHaveBeenCalledWith(
+                expect.objectContaining({ guestIdentity: 'Tomas Turista' })
+            );
+        });
+
+        it('names the registered tourist, not themselves, when the host wrote last', async () => {
+            const db = arrange({
+                conversationRow: { ...baseConversation, userId: 'tourist-1' },
+                messageRows: [
+                    {
+                        body: 'respuesta',
+                        createdAt: new Date(),
+                        senderType: 'OWNER',
+                        userId: 'owner-1'
+                    }
+                ]
+            });
+
+            await run(NotificationRecipientSideEnum.GUEST, db);
+
+            expect(ConversationNewMessage).toHaveBeenCalledWith(
+                expect.objectContaining({ guestIdentity: 'Ana Anfitriona' })
+            );
+        });
+
+        it('prints message times in Argentina time, not UTC', async () => {
+            const db = arrange({
+                messageRows: [
+                    {
+                        body: 'x',
+                        createdAt: new Date('2026-12-04T19:02:00Z'),
+                        senderType: 'OWNER',
+                        userId: 'owner-1'
+                    }
+                ]
+            });
+
+            await run(NotificationRecipientSideEnum.GUEST, db);
+
+            const props = vi.mocked(ConversationNewMessageAnon).mock.calls[0]?.[0];
+            expect(props?.messages[0]?.timestamp).toMatch(/4:02\D+p\.\s?m\./);
         });
     });
 });

@@ -23,7 +23,8 @@ import {
     ConversationNewMessage,
     ConversationNewMessageAnon
 } from '@repo/notifications';
-import { NotificationRecipientSideEnum } from '@repo/schemas';
+import { MessageSenderTypeEnum, NotificationRecipientSideEnum } from '@repo/schemas';
+import { MARKET_TIMEZONE } from '@repo/utils';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { CONVERSATION_EMAIL_KEYS } from '../../utils/email-attribution';
 import { env } from '../../utils/env.js';
@@ -32,6 +33,22 @@ import { buildConversationEmailUrl } from './conversation-email-urls.js';
 
 /** Maximum number of recent message excerpts included in the email body. */
 const MAX_MESSAGE_EXCERPTS = 3;
+
+/**
+ * Formats a message time for an email. Always in the market time zone: the
+ * process runs in UTC, so a bare `toLocaleString` printed 7:02 p. m. for a
+ * message written at 16:02 in Argentina (HOS-2779). No per-user zone is stored.
+ *
+ * @param params.date - Message creation time.
+ * @returns Short date and time, es-AR.
+ */
+export function formatMessageTimestamp({ date }: { readonly date: Date }): string {
+    return date.toLocaleString('es-AR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: MARKET_TIMEZONE
+    });
+}
 
 /**
  * Rendered email template type, inferred from the notification templates
@@ -113,22 +130,30 @@ export async function resolveNotification(
 
     // Fetch recent message excerpts
     const recentMessages = await db
-        .select({ body: messages.body, createdAt: messages.createdAt })
+        .select({
+            body: messages.body,
+            createdAt: messages.createdAt,
+            senderType: messages.senderType,
+            userId: messages.userId
+        })
         .from(messages)
         .where(eq(messages.conversationId, schedule.conversationId))
         .orderBy(desc(messages.createdAt))
         .limit(MAX_MESSAGE_EXCERPTS);
 
-    const messageExcerpts = recentMessages.reverse().map((m) => ({
+    // Newest first, as queried: the author is whoever wrote the last human message.
+    const lastHumanMessage = recentMessages.find(
+        (m) => m.senderType !== MessageSenderTypeEnum.SYSTEM
+    );
+    const messageExcerpts = [...recentMessages].reverse().map((m) => ({
         excerpt: m.body,
-        timestamp: m.createdAt.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+        timestamp: formatMessageTimestamp({ date: m.createdAt })
     }));
 
     // Determine recipient email and CTA URL
     const isGuestRecipient = schedule.recipientSide === NotificationRecipientSideEnum.GUEST;
 
     let recipientEmail: string | null = null;
-    let guestIdentity: string;
     let ctaUrl: string;
     let isAnonymous = false;
 
@@ -137,7 +162,6 @@ export async function resolveNotification(
             // Authenticated guest
             const user = await userModel.findById(conversation.userId);
             recipientEmail = user?.email ?? null;
-            guestIdentity = user?.displayName ?? user?.email ?? 'Invitado';
             ctaUrl = buildConversationEmailUrl({
                 siteUrl: env.HOSPEDA_SITE_URL,
                 locale: conversation.locale,
@@ -148,7 +172,6 @@ export async function resolveNotification(
             // Anonymous guest
             isAnonymous = true;
             recipientEmail = conversation.anonymousEmail;
-            guestIdentity = conversation.anonymousName ?? conversation.anonymousEmail;
             ctaUrl = buildConversationEmailUrl({
                 siteUrl: env.HOSPEDA_SITE_URL,
                 locale: conversation.locale,
@@ -171,7 +194,6 @@ export async function resolveNotification(
         }
         const owner = await userModel.findById(ownerId);
         recipientEmail = owner?.email ?? null;
-        guestIdentity = conversation.anonymousName ?? conversation.anonymousEmail ?? 'Huésped';
         ctaUrl = buildConversationEmailUrl({
             siteUrl: env.HOSPEDA_SITE_URL,
             locale: conversation.locale,
@@ -188,6 +210,18 @@ export async function resolveNotification(
         });
         return null;
     }
+
+    // The email names whoever wrote the last message, never its recipient
+    // (HOS-2779). Without messages, fall back to the other side of the recipient.
+    const authorIsGuest = lastHumanMessage
+        ? lastHumanMessage.senderType === MessageSenderTypeEnum.GUEST
+        : !isGuestRecipient;
+    const guestIdentity = authorIsGuest
+        ? await resolveGuestName({ conversation, userModel })
+        : await resolveHostName({
+              userId: lastHumanMessage?.userId ?? accommodation.ownerId ?? null,
+              userModel
+          });
 
     // Build email template
     const locale = (conversation.locale as 'es' | 'en' | 'pt' | undefined) ?? 'es';
@@ -229,4 +263,36 @@ export async function resolveNotification(
             ? CONVERSATION_EMAIL_KEYS.newMessageAnon
             : CONVERSATION_EMAIL_KEYS.newMessage
     };
+}
+
+/**
+ * Name shown for the guest: the account's display name when the guest has one,
+ * else the name or email they typed as an anonymous guest.
+ */
+async function resolveGuestName({
+    conversation,
+    userModel
+}: {
+    readonly conversation: typeof conversations.$inferSelect;
+    readonly userModel: UserModel;
+}): Promise<string> {
+    if (conversation.userId) {
+        const user = await userModel.findById(conversation.userId);
+        const name = user?.displayName ?? user?.email;
+        if (name) return name;
+    }
+    return conversation.anonymousName ?? conversation.anonymousEmail ?? 'Huésped';
+}
+
+/** Name shown for the host: the writer's display name, else a neutral label. */
+async function resolveHostName({
+    userId,
+    userModel
+}: {
+    readonly userId: string | null;
+    readonly userModel: UserModel;
+}): Promise<string> {
+    if (!userId) return 'El anfitrión';
+    const user = await userModel.findById(userId);
+    return user?.displayName ?? 'El anfitrión';
 }
