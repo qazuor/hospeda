@@ -210,6 +210,157 @@ describe('createWhatsAppClient', () => {
             expect(result).toMatchObject({ ok: false, error: { code: 'invalid_recipient' } });
         });
 
+        describe('test-number allow list (131030) for Argentine mobiles (HOS-2798)', () => {
+            const allowListMiss = (): Response => errorResponse({ status: 400, code: 131030 });
+
+            it('retries with the 15 form and delivers when one variant is on the allow list', async () => {
+                // Arrange: measured on staging, 06/12/2026. Only the `54 3442 15 …`
+                // form matched the allow-listed "+54 9 3442 45 3797".
+                const { client, fetchImpl } = setup([
+                    allowListMiss(),
+                    allowListMiss(),
+                    allowListMiss(),
+                    sendOk('wamid.AR15')
+                ]);
+
+                // Act
+                const result = await client.sendText({ to: '5493442453797', body: 'Hola' });
+
+                // Assert
+                expect(result).toEqual({ ok: true, wamid: 'wamid.AR15' });
+                const recipients = fetchImpl.mock.calls.map((call) => bodyOf(call as unknown[]).to);
+                expect(recipients).toEqual([
+                    '5493442453797',
+                    '54341542453797',
+                    '54344152453797',
+                    '54344215453797'
+                ]);
+            });
+
+            it('stops at the first variant Meta accepts', async () => {
+                // Arrange
+                const { client, fetchImpl } = setup([allowListMiss(), sendOk('wamid.BA')]);
+
+                // Act
+                const result = await client.sendText({ to: '5491123456789', body: 'Hola' });
+
+                // Assert
+                expect(result).toEqual({ ok: true, wamid: 'wamid.BA' });
+                expect(fetchImpl).toHaveBeenCalledTimes(2);
+                expect(bodyOf(fetchImpl.mock.calls[1] as unknown[]).to).toBe('54111523456789');
+            });
+
+            it('returns the original invalid_recipient when no variant is accepted', async () => {
+                // Arrange
+                const { client, fetchImpl } = setup([
+                    allowListMiss(),
+                    allowListMiss(),
+                    allowListMiss(),
+                    allowListMiss()
+                ]);
+
+                // Act
+                const result = await client.sendText({ to: '5493442453797', body: 'Hola' });
+
+                // Assert
+                expect(result).toMatchObject({
+                    ok: false,
+                    error: { code: 'invalid_recipient', metaCode: 131030 }
+                });
+                expect(fetchImpl).toHaveBeenCalledTimes(4);
+            });
+
+            it('keeps trying when a wrong variant answers another invalid-recipient code', async () => {
+                // Arrange: a wrong area-code split may resolve to a number that is not
+                // on WhatsApp (131026) instead of answering 131030.
+                const { client, fetchImpl } = setup([
+                    allowListMiss(),
+                    errorResponse({ status: 400, code: 131026 }),
+                    allowListMiss(),
+                    sendOk('wamid.LATE')
+                ]);
+
+                // Act
+                const result = await client.sendText({ to: '5493442453797', body: 'Hola' });
+
+                // Assert
+                expect(result).toEqual({ ok: true, wamid: 'wamid.LATE' });
+                expect(fetchImpl).toHaveBeenCalledTimes(4);
+            });
+
+            it('returns the original 131030 when every variant is an invalid recipient', async () => {
+                // Arrange
+                const { client } = setup([
+                    allowListMiss(),
+                    errorResponse({ status: 400, code: 131026 }),
+                    errorResponse({ status: 400, code: 131026 }),
+                    errorResponse({ status: 400, code: 131026 })
+                ]);
+
+                // Act
+                const result = await client.sendText({ to: '5493442453797', body: 'Hola' });
+
+                // Assert
+                expect(result).toMatchObject({ ok: false, error: { metaCode: 131030 } });
+            });
+
+            it('stops retrying when a variant fails for another reason', async () => {
+                // Arrange
+                const { client, fetchImpl } = setup([
+                    allowListMiss(),
+                    errorResponse({ status: 400, code: 131047 })
+                ]);
+
+                // Act
+                const result = await client.sendText({ to: '5493442453797', body: 'Hola' });
+
+                // Assert
+                expect(result).toMatchObject({ ok: false, error: { code: 'window_closed' } });
+                expect(fetchImpl).toHaveBeenCalledTimes(2);
+            });
+
+            it('retries the reply buttons with the same payload and a new recipient', async () => {
+                // Arrange
+                const { client, fetchImpl } = setup([allowListMiss(), sendOk('wamid.BTN')]);
+
+                // Act
+                const result = await client.sendReplyButtons({
+                    to: '5491123456789',
+                    body: '¿Lo envío?',
+                    buttons: [{ id: 'confirm', title: 'Enviar' }]
+                });
+
+                // Assert
+                expect(result).toEqual({ ok: true, wamid: 'wamid.BTN' });
+                const first = bodyOf(fetchImpl.mock.calls[0] as unknown[]);
+                const second = bodyOf(fetchImpl.mock.calls[1] as unknown[]);
+                expect(second).toEqual({ ...first, to: '54111523456789' });
+            });
+
+            it('does not retry a non-Argentine recipient', async () => {
+                // Arrange
+                const { client, fetchImpl } = setup([allowListMiss()]);
+
+                // Act
+                const result = await client.sendText({ to: '59899123456', body: 'Hola' });
+
+                // Assert
+                expect(result).toMatchObject({ ok: false, error: { code: 'invalid_recipient' } });
+                expect(fetchImpl).toHaveBeenCalledTimes(1);
+            });
+
+            it('does not retry other invalid-recipient codes', async () => {
+                // Arrange
+                const { client, fetchImpl } = setup([errorResponse({ status: 400, code: 131026 })]);
+
+                // Act
+                await client.sendText({ to: '5493442453797', body: 'Hola' });
+
+                // Assert
+                expect(fetchImpl).toHaveBeenCalledTimes(1);
+            });
+        });
+
         it('maps anything else to unknown and keeps the Meta code', async () => {
             const { client } = setup([errorResponse({ status: 500, code: 1 })]);
             const result = await client.sendText({ to: '5493442123456', body: 'Hola' });

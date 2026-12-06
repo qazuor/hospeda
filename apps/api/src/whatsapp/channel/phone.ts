@@ -6,9 +6,11 @@
  * written in many ways (`+54 9 11 …`, `011 15 …`, `54 11 15 …`); all of them
  * become `+549<area><number>`, where area + number is always 10 digits.
  *
- * UNVERIFIED: the exact `wa_id` Meta sends for Argentine numbers and the form
- * it accepts as a send recipient. Check both against the first real webhook on
- * staging and adjust {@link toGraphRecipient} (the single place for it).
+ * Measured on staging (06/12/2026, HOS-2798): Meta's `wa_id` for an Argentine
+ * mobile is `549<area><number>`, the canonical form without `+`. A test number's
+ * allow list only matches the `54<area>15<number>` form, so the client retries
+ * with {@link allowListRecipientVariants} when a send answers `131030`. Whether a
+ * production number accepts `549…` directly is still unverified.
  *
  * @module whatsapp/channel/phone
  */
@@ -123,4 +125,38 @@ export function normalizeWhatsAppPhone(input: { readonly raw: string }): { reado
  */
 export function toGraphRecipient(input: { readonly e164: string }): string {
     return input.e164.replace(/^\+/, '');
+}
+
+/** A Graph-form Argentine mobile: `549` plus the 10-digit national number. */
+const AR_MOBILE_RECIPIENT = /^549(\d{10})$/;
+
+/**
+ * Returns the `54 <area> 15 <number>` forms of an Argentine mobile recipient,
+ * one per possible area-code length (2, 3 and 4 digits), for the test-number
+ * allow-list retry in the client (HOS-2798).
+ *
+ * Measured on staging, 06/12/2026: a Meta test number answers `131030`
+ * ("recipient not in allowed list") for `549<area><number>` and for
+ * `54<area><number>`, even when the allow list holds that very number. Only the
+ * `54<area>15<number>` form matches, and Meta resolves it to the same `wa_id`.
+ * The area-code length cannot be read from the digits alone (a `3435…` prefix is
+ * Paraná 343 or Nogoyá 3435 depending on the subscriber range), so every length
+ * is offered and Meta picks. A wrong variant should resolve to another `wa_id`,
+ * which is not on the allow list either, so it is expected to fail without
+ * delivering (inferred from how the allow list works, not measured).
+ *
+ * @param input - A recipient in the Graph form from {@link toGraphRecipient}.
+ * @returns The variants to try in order, or an empty list for any recipient
+ *   that is not an Argentine mobile.
+ */
+export function allowListRecipientVariants(input: {
+    readonly recipient: string;
+}): readonly string[] {
+    const match = AR_MOBILE_RECIPIENT.exec(input.recipient);
+    const national = match?.[1];
+    if (national === undefined) return [];
+    return [2, 3, 4].map(
+        (areaLength) =>
+            `${AR_COUNTRY_CODE}${national.slice(0, areaLength)}15${national.slice(areaLength)}`
+    );
 }
