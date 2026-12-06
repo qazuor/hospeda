@@ -76,6 +76,7 @@ import PresentationFooter from '@/components/presentacion/PresentationFooter.ast
 import PlanTabs from '@/components/presentacion/PlanTabs.astro';
 import InheritedTravelerOffer from '@/components/presentacion/InheritedTravelerOffer.astro';
 import type { SupportedLocale } from '@/lib/i18n';
+import { createT } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
 import { buildUrl } from '@/lib/urls';
@@ -84,6 +85,7 @@ import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
 const locale = Astro.locals.locale as SupportedLocale;
+const t = createT(locale);
 // Closing button: the label is authored in Spanish like the rest of this page (it is not
 // translated, see "NOT TRANSLATED" above). The destination is shown as visible text
 // under the button, derived from the same href, so a PDF export still says where it leads.
@@ -440,10 +442,9 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
     </div>
     <p>Las estadísticas de visitas están en <strong>los tres planes</strong>, desde el Básico. No es un extra que se compra.</p>
     <ul class="plain">
-      <li><span class="tick">&check;</span><span>Cuántas veces vieron tu página, y cuánta gente distinta llegó, en la semana y en el mes.</span></li>
+      <li><span class="tick">&check;</span><span>{t('listing.presentation.basicViewTotals')}</span></li>
       <li><span class="tick">&check;</span><span>Cada local por separado, si tenés más de uno.</span></li>
       <li><span class="tick">&check;</span><span><strong>Cuántos escanearon el QR de tu mesa</strong>, qué día y a qué hora, con qué aparato y en qué idioma. Es la única estadística que no sale de tu página sino del salón.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>En el futuro cercano tendrás</strong>: el detalle día por día, qué plato mira más la gente, de qué destino venía el que entró.</span></li>
     </ul>
   </section>
 
@@ -455,7 +456,6 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
     <p>Sin fechas, porque no las prometemos. Es en lo que estamos trabajando.</p>
     <ul class="plain">
       <li><span class="tick">&rarr;</span><span><strong>Responder las reseñas.</strong> Que tu respuesta se vea abajo de la reseña, en tu página, con tu nombre.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Estadísticas más detalladas.</strong> Las visitas día por día, qué sección de la carta se mira más, y de qué parte del sitio venía el que llegó.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Cuántos te contactaron.</strong> Saber cuántas personas te llamaron o te escribieron desde tu ficha.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Recomendado en el camino.</strong> Que tu local aparezca recomendado junto a salidas y alojamientos cercanos.</span></li>
     </ul>
