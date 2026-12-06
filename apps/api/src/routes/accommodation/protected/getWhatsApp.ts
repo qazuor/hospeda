@@ -1,46 +1,48 @@
 /**
- * GET /api/v1/protected/accommodations/:id/whatsapp.
- * Per-viewer response stays uncached; contact fields follow the viewer’s
- * effective tourist capabilities.
+ * GET /api/v1/protected/accommodations/:id/whatsapp (HOS-2709).
+ *
+ * Any signed-in account (free or VIP) reads the owner's configured WhatsApp
+ * number of a PUBLISHED accommodation. No plan, role or entitlement is checked
+ * (owner decision 2026-11-29). The response is per-viewer and
+ * `private, no-store` on success and on error; the shared-cached public payload
+ * carries only the owner-derived `hasWhatsapp` flag, never the number.
  */
 
-import { PublicationStatusEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
-import { AccommodationService } from '@repo/service-core';
+import { ServiceErrorCode } from '@repo/schemas';
+import { AccommodationService, resolveListingWhatsappForViewer } from '@repo/service-core';
 
+import { privateNoStoreMiddleware } from '../../../middlewares/private-no-store';
+import { createPerRouteRateLimitMiddleware } from '../../../middlewares/rate-limit';
 import { getActorFromContext, isGuestActor } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
-import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
 
 /**
- * Pure gating resolver for the WhatsApp payload (unit-testable; mirrors the
- * `resolvePriceAlertGateState` pattern). Fail-closed: the number is emitted ONLY
- * when the caller is entitled to display AND a non-empty number exists; the
- * `wa.me` `direct` link is authorized only when a number is emitted AND the
- * caller has the DIRECT entitlement.
+ * Builds the viewer payload from the single listing policy.
  *
- * @param params.rawNumber - The owner-stored WhatsApp number (or null/blank).
- * @param params.entitled - Whether the caller has CAN_CONTACT_WHATSAPP_DISPLAY.
- * @param params.canDirect - Whether the caller has CAN_CONTACT_WHATSAPP_DIRECT.
+ * `entitled` and `direct` are kept for the rollout window, when an older web
+ * build may still read them. They are DERIVED from the new rule (a number means
+ * both are true), never from plans or entitlements.
+ *
+ * @param params.number - The configured number, or `null`.
  * @returns The viewer-safe payload `{ number, direct, entitled }`.
  */
-export function resolveWhatsAppPayload({
-    rawNumber,
-    entitled,
-    canDirect
-}: {
-    readonly rawNumber: string | null;
-    readonly entitled: boolean;
-    readonly canDirect: boolean;
-}): { number: string | null; direct: boolean; entitled: boolean } {
-    const number = entitled ? rawNumber : null;
-    const direct = Boolean(number) && canDirect;
-    return { number, direct, entitled };
+export function resolveWhatsAppPayload({ number }: { readonly number: string | null }): {
+    number: string | null;
+    direct: boolean;
+    entitled: boolean;
+} {
+    return { number, direct: number !== null, entitled: true };
 }
 
 const app = createRouter();
+
+// Per-viewer contact reveal: never cached, and bounded per client so a script
+// cannot walk accommodation ids (same order as the venue and experience reads).
+app.use('/:id/whatsapp', createPerRouteRateLimitMiddleware({ requests: 20, windowMs: 60_000 }));
+app.use('/:id/whatsapp', privateNoStoreMiddleware());
 
 app.get('/:id/whatsapp', async (c) => {
     const actor = getActorFromContext(c);
@@ -83,10 +85,10 @@ app.get('/:id/whatsapp', async (c) => {
         );
     }
 
-    const accommodation = result.data;
+    const accommodation = result.data ?? null;
 
-    // Guard: only expose contact data for PUBLISHED accommodations (V6.9b).
-    if (accommodation?.publicationStatus !== PublicationStatusEnum.PUBLISHED) {
+    const outcome = resolveListingWhatsappForViewer({ listing: accommodation });
+    if (!outcome.found) {
         return c.json(
             {
                 success: false,
@@ -95,27 +97,9 @@ app.get('/:id/whatsapp', async (c) => {
             404
         );
     }
+    const payload = resolveWhatsAppPayload({ number: outcome.number });
 
-    const contactInfo = accommodation.contactInfo as { whatsapp?: string | null } | null;
-    const rawNumber =
-        typeof contactInfo?.whatsapp === 'string' && contactInfo.whatsapp.trim().length > 0
-            ? contactInfo.whatsapp.trim()
-            : null;
-
-    const grants = await readEffectiveKeys({
-        userId: actor.id,
-        vertical: VerticalEnum.TOURIST,
-        keys: ['can_contact_whatsapp_display', 'can_contact_whatsapp_direct']
-    });
-    const payload = resolveWhatsAppPayload({
-        rawNumber,
-        entitled: grants.can_contact_whatsapp_display ?? false,
-        canDirect: grants.can_contact_whatsapp_direct ?? false
-    });
-
-    apiLogger.debug(
-        `WhatsApp resolved for ${id}: hasNumber=${!!rawNumber}, entitled=${payload.entitled}, direct=${payload.direct}`
-    );
+    apiLogger.debug(`WhatsApp resolved for ${id}: hasNumber=${payload.number !== null}`);
 
     return c.json({ success: true, data: payload }, 200);
 });

@@ -1,12 +1,9 @@
 /**
- * Tests for GET /api/v1/protected/accommodations/:id/whatsapp (HOS-19).
+ * Tests for GET /api/v1/protected/accommodations/:id/whatsapp (HOS-2709).
  *
- * Two layers:
- * 1. Unit tests for the pure `resolveWhatsAppPayload` gating resolver — the
- *    authoritative fail-closed logic (number leaks NEVER happen for unentitled
- *    callers; the `wa.me` direct link requires both a number and DIRECT).
- * 2. Route tests for registration, authentication, method restrictions, and
- *    fail-closed response for a non-owner with a stored number.
+ * Any signed-in account (free or VIP; no plan is consulted) reads the number of a
+ * PUBLISHED accommodation; guests get 401; an unpublished or deleted accommodation
+ * answers 404 and never a number; every answer is `private, no-store`.
  */
 
 import { AccommodationService } from '@repo/service-core';
@@ -15,47 +12,21 @@ import { initApp } from '../../../../src/app.js';
 import { resolveWhatsAppPayload } from '../../../../src/routes/accommodation/protected/getWhatsApp.js';
 import type { AppOpenAPI } from '../../../../src/types.js';
 
-describe('resolveWhatsAppPayload (HOS-19 gating)', () => {
-    it('emits the number + direct link for a DIRECT-entitled caller (VIP+)', () => {
-        expect(
-            resolveWhatsAppPayload({
-                rawNumber: '+5493442123456',
-                entitled: true,
-                canDirect: true
-            })
-        ).toEqual({ number: '+5493442123456', direct: true, entitled: true });
+describe('resolveWhatsAppPayload (HOS-2709)', () => {
+    it('emits the number with the rollout flags derived from the new rule', () => {
+        expect(resolveWhatsAppPayload({ number: '+5493442123456' })).toEqual({
+            number: '+5493442123456',
+            direct: true,
+            entitled: true
+        });
     });
 
-    it('emits the number WITHOUT the direct link for a display-only caller (Plus)', () => {
-        expect(
-            resolveWhatsAppPayload({
-                rawNumber: '+5493442123456',
-                entitled: true,
-                canDirect: false
-            })
-        ).toEqual({ number: '+5493442123456', direct: false, entitled: true });
-    });
-
-    it('NEVER leaks the number to an unentitled caller (even with DIRECT set)', () => {
-        expect(
-            resolveWhatsAppPayload({
-                rawNumber: '+5493442123456',
-                entitled: false,
-                canDirect: true
-            })
-        ).toEqual({ number: null, direct: false, entitled: false });
-    });
-
-    it('returns a null number (no direct) for an entitled caller when none is stored', () => {
-        expect(
-            resolveWhatsAppPayload({ rawNumber: null, entitled: true, canDirect: true })
-        ).toEqual({ number: null, direct: false, entitled: true });
-    });
-
-    it('returns entitled=false and null number for an unentitled caller with no number', () => {
-        expect(
-            resolveWhatsAppPayload({ rawNumber: null, entitled: false, canDirect: false })
-        ).toEqual({ number: null, direct: false, entitled: false });
+    it('emits a null number with no direct link when none is configured', () => {
+        expect(resolveWhatsAppPayload({ number: null })).toEqual({
+            number: null,
+            direct: false,
+            entitled: true
+        });
     });
 });
 
@@ -113,29 +84,56 @@ describe('GET /api/v1/protected/accommodations/:id/whatsapp', () => {
         });
     });
 
-    it('does not reveal a stored number to an authenticated non-owner', async () => {
-        const getById = vi.spyOn(AccommodationService.prototype, 'getById').mockResolvedValue({
-            data: {
-                id: VALID_UUID,
-                ownerId: 'owner-other',
-                publicationStatus: 'PUBLISHED',
-                contactInfo: { whatsapp: '+5493442123456' }
-            },
+    const USER_HEADERS = {
+        'user-agent': 'vitest',
+        accept: 'application/json',
+        'x-mock-actor-role': 'USER',
+        'x-mock-actor-id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        'x-mock-actor-permissions': JSON.stringify([])
+    };
+
+    const stubAccommodation = (data: Record<string, unknown> | null) =>
+        vi.spyOn(AccommodationService.prototype, 'getById').mockResolvedValue({
+            data,
             error: undefined
-        } as Awaited<ReturnType<AccommodationService['getById']>>);
+        } as unknown as Awaited<ReturnType<AccommodationService['getById']>>);
+
+    it('gives any signed-in account the number of a published accommodation, no-store', async () => {
+        const getById = stubAccommodation({
+            id: VALID_UUID,
+            ownerId: 'owner-other',
+            publicationStatus: 'PUBLISHED',
+            contactInfo: { whatsapp: '+5493442123456' }
+        });
         try {
             const res = await app.request(`${BASE}/${VALID_UUID}/whatsapp`, {
-                headers: {
-                    'user-agent': 'vitest',
-                    accept: 'application/json',
-                    'x-mock-actor-role': 'USER',
-                    'x-mock-actor-id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-                    'x-mock-actor-permissions': JSON.stringify([])
-                }
+                headers: USER_HEADERS
             });
             expect(res.status).toBe(200);
+            expect(res.headers.get('cache-control')).toBe('private, no-store');
             const body = await res.json();
-            expect(body.data).toEqual({ number: null, direct: false, entitled: false });
+            expect(body.data.number).toBe('+5493442123456');
+        } finally {
+            getById.mockRestore();
+        }
+    });
+
+    it.each([
+        ['a draft', { publicationStatus: 'DRAFT' }],
+        ['a deleted accommodation', { publicationStatus: 'PUBLISHED', deletedAt: new Date() }]
+    ])('answers 404 and never a number for %s', async (_name, extra) => {
+        const getById = stubAccommodation({
+            id: VALID_UUID,
+            contactInfo: { whatsapp: '+5493442123456' },
+            ...extra
+        });
+        try {
+            const res = await app.request(`${BASE}/${VALID_UUID}/whatsapp`, {
+                headers: USER_HEADERS
+            });
+            expect(res.status).toBe(404);
+            expect(res.headers.get('cache-control')).toBe('private, no-store');
+            expect(await res.text()).not.toContain('3442123456');
         } finally {
             getById.mockRestore();
         }

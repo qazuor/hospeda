@@ -1,9 +1,9 @@
 /**
  * @file whatsapp.test.ts
- * @description HOS-2256 section 7.8 (AC-17, AC-18, AC-20) — the public
- * `getBySlug` RESPONSE carries the WhatsApp number only when the owner chose
- * `PUBLIC`, never in `contactInfo`, and a stored number with no choice publishes
- * nothing (the behaviour before the setting existed).
+ * @description HOS-2709 AC-2 — the public `getBySlug` RESPONSE never carries the
+ * WhatsApp number, whatever the stored (legacy) visibility, including a warmed
+ * former-`PUBLIC` venue; it carries only the number-free marker. A venue with no
+ * number has no marker.
  *
  * Reads the serialized HTTP body as text: a number that leaked through ANY key
  * would be found, which a field-by-field assertion would not.
@@ -157,28 +157,35 @@ async function getBody(
     return { text, data: (JSON.parse(text) as { data: Record<string, unknown> }).data };
 }
 
-describe('GET /public/venues/slug/:slug — WhatsApp (HOS-2256)', () => {
-    it('AC-17 publishes the number in the whatsapp block when the owner chose PUBLIC', async () => {
-        const { data } = await getBody('PUBLIC');
-
-        expect(data.whatsapp).toEqual({ mode: 'PUBLIC', number: SECRET_NUMBER });
-    });
-
-    it('AC-18 never puts the number anywhere in the response for LOGGED_IN_ONLY', async () => {
-        const { text, data } = await getBody('LOGGED_IN_ONLY');
+describe('GET /public/venues/slug/:slug — WhatsApp (HOS-2709)', () => {
+    it.each([
+        'PUBLIC',
+        'LOGGED_IN_ONLY',
+        null
+    ])('emits only the number-free marker for legacy visibility %s', async (mode) => {
+        const { text, data } = await getBody(mode);
 
         expect(data.whatsapp).toEqual({ mode: 'LOGGED_IN_ONLY' });
         expect(text).not.toContain('7654321');
     });
 
-    it('publishes nothing while the owner has not decided, even with a stored number', async () => {
-        const { text, data } = await getBody(null);
+    it('emits no marker when the venue stores no number', async () => {
+        venueSvc.getBySlug.mockResolvedValue({
+            data: {
+                ...makeVenue({ slug: 'bar', type: 'BAR', businessLines: ['food'] }),
+                contactInfo: { mobilePhone: '+54 9 343 1111111' },
+                whatsappVisibility: 'PUBLIC'
+            }
+        });
+        const res = await app.request('/api/v1/public/venues/slug/bar', {
+            headers: PUBLIC_HEADERS
+        });
+        const data = (await res.json()) as { data: Record<string, unknown> };
 
-        expect(data).not.toHaveProperty('whatsapp');
-        expect(text).not.toContain('7654321');
+        expect(data.data).not.toHaveProperty('whatsapp');
     });
 
-    it('AC-20 keeps whatsapp out of contactInfo in every mode', async () => {
+    it('keeps whatsapp out of contactInfo in every mode', async () => {
         for (const mode of ['PUBLIC', 'LOGGED_IN_ONLY', null]) {
             const { data } = await getBody(mode);
             expect(data.contactInfo).not.toHaveProperty('whatsapp');

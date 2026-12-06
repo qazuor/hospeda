@@ -1,18 +1,17 @@
 /**
  * GET /api/v1/protected/venues/:id/whatsapp
  *
- * The number behind the WhatsApp button of a venue whose owner chose
- * "solo usuarios logueados" (HOS-2256 section 7.8). The public page is
- * session-blind and edge-cached, so in that mode the number is NEVER in the
- * HTML: a client island asks here, with the visitor's session, and only then
- * builds the `wa.me` link.
+ * The number behind the WhatsApp button of a venue, for any signed-in account
+ * (HOS-2709; the owner no longer chooses a visibility). The public page is
+ * session-blind and edge-cached, so the number is NEVER in the HTML: a client
+ * island asks here, with the visitor's session, and only then builds the
+ * `wa.me` link.
  *
  * Answers (error contract order): 401 for a guest (the protected tier rejects
  * it before the handler), 400 for a malformed id, 404 for an unknown,
  * unpublished or deleted venue. For a published venue it answers 200 with
- * `{ number }`; `number` is `null` when the owner stores none or never chose a
- * visibility, so no signed-in visitor can read a number the owner did not opt
- * to share. Per-viewer: never cached.
+ * `{ number }`; `number` is `null` when the owner stores none. Per-viewer:
+ * `private, no-store` on success and on error.
  *
  * @module routes/venue/protected/getWhatsapp
  */
@@ -21,6 +20,7 @@ import { getVenueWhatsappForViewer, VenueService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
 import type { Context } from 'hono';
 import { z } from 'zod';
+import { privateNoStoreMiddleware } from '../../../middlewares/private-no-store';
 import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 
@@ -52,7 +52,7 @@ export const protectedGetVenueWhatsappRoute = createProtectedRoute({
     path: '/{id}/whatsapp',
     summary: 'Get the WhatsApp number of a venue (signed-in visitors)',
     description:
-        "Returns the venue's WhatsApp number to a signed-in visitor when the owner chose to share it with signed-in users. Never exposes the number otherwise. Per-viewer, uncached.",
+        "Returns the venue's WhatsApp number to any signed-in visitor of a published venue. Per-viewer, private and uncached.",
     tags: ['Venue'],
     requestParams: {
         id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
@@ -64,6 +64,7 @@ export const protectedGetVenueWhatsappRoute = createProtectedRoute({
         // A contact reveal for any signed-in account, so it is bounded per
         // client: 20 per minute is far above a person opening venue pages and
         // far below a script walking venue ids (same order as the QR sheet).
-        customRateLimit: { requests: 20, windowMs: 60_000 }
+        customRateLimit: { requests: 20, windowMs: 60_000 },
+        middlewares: [privateNoStoreMiddleware()]
     }
 });

@@ -1,5 +1,5 @@
 /**
- * Tests for GET /api/v1/protected/venues/:id/whatsapp (HOS-2256, AC-18).
+ * Tests for GET /api/v1/protected/venues/:id/whatsapp (HOS-2256, HOS-2709).
  *
  * A guest gets 401 and no number; a malformed id gets 400; the handler answers
  * with whatever the service decided and turns a service error into a thrown
@@ -51,6 +51,15 @@ describe('GET /protected/venues/:id/whatsapp', () => {
         await expect(handleGetVenueWhatsapp({} as never, { id: ID })).rejects.toMatchObject({
             code: 'NOT_FOUND'
         });
+    });
+
+    it('marks every answer private, no-store (AC-2)', () => {
+        const source = readFileSync(
+            resolve(__dirname, '../../../../src/routes/venue/protected/getWhatsapp.ts'),
+            'utf8'
+        );
+
+        expect(source).toMatch(/middlewares:\s*\[privateNoStoreMiddleware\(\)\]/);
     });
 
     it('declares a per-client rate limit, since it reveals a contact to any signed-in account', () => {
