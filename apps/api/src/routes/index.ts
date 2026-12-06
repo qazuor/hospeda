@@ -129,6 +129,8 @@ import { protectedHostOnboardingRoutes } from './host-onboarding';
 import { adminHostTradeRoutes, protectedHostTradeRoutes } from './host-trade';
 import { adminHostTradeCategoryRoutes, publicHostTradeCategoryRoutes } from './host-trade-category';
 import { adminHostTradeCategoryGroupRoutes } from './host-trade-category-group';
+import { adminIntegrationClientRoutes } from './integration-client/admin';
+import { integrationCatalogRoute, integrationEventsRoute } from './integration-machine';
 import {
     mercadoLibreAuthorizeRoute,
     mercadoLibreCallbackRoute
@@ -808,6 +810,14 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // AI social public-data pull (HOS-66 T-023): API-key gated, read-only.
         // Custom GPT pulls public accommodations/destinations to enrich a draft.
         app.route('/api/v1/ai/social/public-data', aiSocialPublicDataRoute);
+
+        // HOS-2780: machine tier of outbound integrations. Authenticated by the client
+        // key (`x-hospeda-integration-key`) and a per-route scope, never a session;
+        // rate-limited per client. Contract v1 bodies (no `{ success, data }` envelope).
+        app.route('/api/v1/integrations/events', integrationEventsRoute);
+        app.route('/api/v1/integrations/catalog', integrationCatalogRoute);
+        // HOS-2780: admin management of integration clients (INTEGRATION_CLIENT_*).
+        app.route('/api/v1/admin/integrations/clients', adminIntegrationClientRoutes);
 
         // Feature flags admin (FEATURE_FLAG_MANAGE permission — SUPER_ADMIN only)
         app.route('/api/v1/admin/feature-flags', adminFeatureFlagRoutes);
