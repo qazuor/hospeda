@@ -198,4 +198,42 @@ describe('CalendarExportSection', () => {
         expect(screen.getByText(/varias horas/)).toBeInTheDocument();
         expect(screen.getByText(/No importes este mismo link/)).toBeInTheDocument();
     });
+
+    it('without the entitlement shows the status and revoke but no issue or regenerate', async () => {
+        mockStatus.mockResolvedValue(active);
+        mockRevoke.mockResolvedValue({ ok: true, data: { revoked: true } });
+        const user = userEvent.setup();
+        render(
+            <CalendarExportSection
+                locale="es"
+                accommodationId={ACC_ID}
+                canIssue={false}
+            />
+        );
+
+        expect(await screen.findByText('Link activo', { exact: false })).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'Generar link nuevo' })
+        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Generar link' })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Desactivar link' }));
+
+        await waitFor(() => expect(mockRevoke).toHaveBeenCalledWith({ id: ACC_ID }));
+        expect(mockIssue).not.toHaveBeenCalled();
+    });
+
+    it('without the entitlement and without a link offers nothing to issue', async () => {
+        mockStatus.mockResolvedValue(inactive);
+        render(
+            <CalendarExportSection
+                locale="es"
+                accommodationId={ACC_ID}
+                canIssue={false}
+            />
+        );
+
+        expect(await screen.findByText('Sin link activo')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Generar link' })).not.toBeInTheDocument();
+    });
 });

@@ -156,6 +156,13 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
                             'Mejorá tu plan para sincronizar tus calendarios externos (Google, Airbnb, Booking.com) y bloquear automáticamente las fechas ocupadas.'
                         )}
                     </p>
+                    {/* HOS-2588: a downgraded owner can still see and revoke an
+                        existing export link; issuing and regenerating stay gated. */}
+                    <CalendarExportSection
+                        locale={locale}
+                        accommodationId={accommodationId}
+                        canIssue={false}
+                    />
                 </DialogBody>
                 <DialogFooter>
                     <LinkButton

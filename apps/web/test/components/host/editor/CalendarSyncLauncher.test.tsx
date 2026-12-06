@@ -62,7 +62,14 @@ vi.mock('@/components/host/editor/CalendarSyncPanel.client', () => ({
 }));
 
 vi.mock('@/components/host/editor/CalendarExportSection.client', () => ({
-    CalendarExportSection: () => <div data-testid="export-section-stub">export</div>
+    CalendarExportSection: ({ canIssue = true }: { canIssue?: boolean }) => (
+        <div
+            data-testid="export-section-stub"
+            data-can-issue={String(canIssue)}
+        >
+            export
+        </div>
+    )
 }));
 
 vi.mock('@repo/icons', () => ({
@@ -119,7 +126,11 @@ describe('CalendarSyncLauncher', () => {
         expect(await screen.findByRole('dialog')).toBeInTheDocument();
         // Never mounts the connect panel for a locked plan.
         expect(screen.queryByTestId('sync-panel-stub')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('export-section-stub')).not.toBeInTheDocument();
+        // HOS-2588: status and revoke stay reachable, with issuing switched off.
+        expect(screen.getByTestId('export-section-stub')).toHaveAttribute(
+            'data-can-issue',
+            'false'
+        );
         // Shows the upgrade CTA linking to the plans page.
         const cta = screen.getByRole('link', { name: /Mejorar plan/i });
         expect(cta).toHaveAttribute('href', `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.owner}/`);

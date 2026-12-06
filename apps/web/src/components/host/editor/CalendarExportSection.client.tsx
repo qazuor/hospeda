@@ -29,6 +29,12 @@ import { CalendarSyncMessage } from './CalendarSyncMessage.client';
 export interface CalendarExportSectionProps {
     readonly locale: SupportedLocale;
     readonly accommodationId: string;
+    /**
+     * Whether the owner's plan grants issuing and regenerating. A downgraded
+     * owner still sees the status and can revoke, but gets neither action
+     * that would mint a new URL. @default true
+     */
+    readonly canIssue?: boolean;
 }
 
 type Busy = 'issuing' | 'revoking' | null;
@@ -37,7 +43,11 @@ type Feedback = { readonly kind: 'success' | 'error' | 'info'; readonly message:
 /**
  * iCal export block: status, copy-on-issue, confirmed regeneration and revoke.
  */
-export function CalendarExportSection({ locale, accommodationId }: CalendarExportSectionProps) {
+export function CalendarExportSection({
+    locale,
+    accommodationId,
+    canIssue = true
+}: CalendarExportSectionProps) {
     // Stable `t` identity: the load effect depends on it (see CalendarSyncPanel).
     const { t } = useMemo(() => createTranslations(locale), [locale]);
 
@@ -241,7 +251,7 @@ export function CalendarExportSection({ locale, accommodationId }: CalendarExpor
                     )}
 
                     <div className={styles.actions}>
-                        {!isActive && (
+                        {canIssue && !isActive && (
                             <Button
                                 variant="primary"
                                 loading={busy === 'issuing'}
@@ -251,7 +261,7 @@ export function CalendarExportSection({ locale, accommodationId }: CalendarExpor
                                 {t('host.properties.editor.calendarExport.create', 'Generar link')}
                             </Button>
                         )}
-                        {isActive && !confirmingRegenerate && (
+                        {canIssue && isActive && !confirmingRegenerate && (
                             <Button
                                 variant="secondary"
                                 disabled={isBusy}
@@ -263,7 +273,7 @@ export function CalendarExportSection({ locale, accommodationId }: CalendarExpor
                                 )}
                             </Button>
                         )}
-                        {isActive && confirmingRegenerate && (
+                        {canIssue && isActive && confirmingRegenerate && (
                             <>
                                 <Button
                                     variant="danger"
