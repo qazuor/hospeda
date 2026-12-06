@@ -893,7 +893,7 @@
                 "courtesyForfeit": "Você tem meses de presente até {{date}}. Se pausar, perderá o tempo restante e ele não voltará.",
                 "courtesyConfirmation": "Ao confirmar a pausa, seus meses de presente terminam hoje e você perde o tempo restante.",
                 "listing": "Seu anúncio sai do site público hoje e volta sozinho quando você retomar, se o plano tiver espaço. Em pausa, ele não é arquivado nem excluído, e você não recebe avisos de retenção. Na volta, esses prazos recomeçam do zero.",
-                "tourist": "A pausa suspende o suporte VIP, o acesso a promoções VIP e o contato direto por WhatsApp onde estiver disponível. Esses benefícios voltam quando você retomar a assinatura.",
+                "tourist": "A pausa suspende o suporte VIP e o acesso a promoções VIP. Esses benefícios voltam quando você retomar a assinatura.",
                 "addonsVertical": "Os complementos recorrentes desta vertical pausam pelos mesmos meses e voltam com o plano:",
                 "addonPauses": "{{name}} pausa porque não resta outra vertical compatível ativa.",
                 "addonContinues": "{{name}} continua ativo porque resta outra vertical compatível.",

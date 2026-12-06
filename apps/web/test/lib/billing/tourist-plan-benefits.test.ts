@@ -126,12 +126,9 @@ describe('buildTouristPlanBenefits', () => {
         }
     });
 
-    describe('WhatsApp rows', () => {
-        const whatsappIds = (benefits: readonly { readonly id: string }[]) =>
-            ids(benefits).filter((id) => id.startsWith('whatsapp'));
-
-        it('lists WhatsApp once when the plan grants both display and direct contact', () => {
-            const [vip] = buildTouristPlanBenefits({
+    describe('WhatsApp (HOS-2709)', () => {
+        it('never advertises WhatsApp as a paid benefit, even for a legacy plan that still carries the keys', () => {
+            const [legacy] = buildTouristPlanBenefits({
                 plans: [
                     plan({
                         slug: 'tourist-vip-test',
@@ -144,21 +141,9 @@ describe('buildTouristPlanBenefits', () => {
                 ]
             });
 
-            expect(whatsappIds(vip?.benefits ?? [])).toEqual(['whatsappDirect']);
-        });
-
-        it('keeps the display row for a plan that only grants display', () => {
-            const [display] = buildTouristPlanBenefits({
-                plans: [
-                    plan({
-                        slug: 'tourist-display-test',
-                        name: 'Plan Display',
-                        entitlements: [EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DISPLAY]
-                    })
-                ]
-            });
-
-            expect(whatsappIds(display?.benefits ?? [])).toEqual(['whatsappDisplay']);
+            expect(ids(legacy?.benefits ?? []).filter((id) => id.startsWith('whatsapp'))).toEqual(
+                []
+            );
         });
     });
 });

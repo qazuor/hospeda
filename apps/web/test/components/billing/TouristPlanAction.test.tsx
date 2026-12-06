@@ -213,7 +213,7 @@ describe('tourist commercial action', () => {
             ...plans.slice(0, 1),
             {
                 ...plans[1],
-                entitlements: ['vip_promotions_access', 'can_contact_whatsapp_direct']
+                entitlements: ['vip_promotions_access']
             }
         ];
         const lean = {
