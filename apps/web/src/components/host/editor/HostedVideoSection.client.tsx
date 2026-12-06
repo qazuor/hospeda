@@ -56,7 +56,7 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
 
     const describeError = useCallback(
         (reason: string): string => {
-            if (reason === 'VIDEO_UPLOAD_NOT_ENTITLED') {
+            if (reason === 'ENTITLEMENT_REQUIRED' || reason === 'VIDEO_UPLOAD_NOT_ENTITLED') {
                 return t(
                     'host.properties.editor.hostedVideo.notEntitled',
                     'Tu plan no incluye subir un video propio.'

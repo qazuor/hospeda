@@ -104,7 +104,7 @@ describe('HostedVideoSection (HOS-2033)', () => {
         api.upload.mockResolvedValue({
             ok: false,
             status: 403,
-            reason: 'VIDEO_UPLOAD_NOT_ENTITLED'
+            reason: 'ENTITLEMENT_REQUIRED'
         });
         render(
             <HostedVideoSection
