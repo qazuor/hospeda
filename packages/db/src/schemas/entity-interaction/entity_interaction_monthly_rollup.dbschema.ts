@@ -22,7 +22,7 @@
  * fail open.
  */
 import { sql } from 'drizzle-orm';
-import { date, integer, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { date, index, integer, pgTable, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { EntityInteractionKindPgEnum, EntityTypePgEnum } from '../enums.dbschema.ts';
 
 /** The "no event" sentinel used inside the unique-key expression. */
@@ -46,7 +46,13 @@ export const entityInteractionMonthlyRollups = pgTable(
         /** Deduplicated total (same 30-minute bucket rule as the live window). */
         total: integer('total').notNull(),
         /** Distinct visitor fingerprints in the month. */
-        uniqueVisitors: integer('unique_visitors').notNull()
+        uniqueVisitors: integer('unique_visitors').notNull(),
+        /**
+         * First interaction of the month, as observed (HOS-2187). "Measured since"
+         * must be the first EVENT, not the first day of the month it fell in.
+         * Nullable: rows written before this column existed fall back to the month.
+         */
+        firstEventAt: timestamp('first_event_at', { withTimezone: true })
     },
     (table) => ({
         /** Idempotency key for the writer and read index for one entity's history. */
@@ -58,7 +64,11 @@ export const entityInteractionMonthlyRollups = pgTable(
             table.kind,
             sql`coalesce(${table.eventId}, ${sql.raw(`'${NIL_EVENT_ID_SQL}'::uuid`)})`,
             table.month
-        )
+        ),
+        /** `rollUpMonth` clears and rewrites a whole month: `DELETE ... WHERE month = $1`. */
+        entityInteractionMonthlyRollups_month_idx: index(
+            'entityInteractionMonthlyRollups_month_idx'
+        ).on(table.month)
     })
 );
 

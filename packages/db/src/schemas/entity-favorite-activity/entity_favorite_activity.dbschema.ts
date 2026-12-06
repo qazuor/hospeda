@@ -41,6 +41,10 @@ export const entityFavoriteActivity = pgTable(
         entityFavoriteActivity_entity_occurredAt_idx: index(
             'entityFavoriteActivity_entity_occurredAt_idx'
         ).on(table.entityType, table.entityId, table.occurredAt),
+        /** Vertical-wide `MIN(occurred_at)` behind "measured since" (HOS-2187). */
+        entityFavoriteActivity_entityType_occurredAt_idx: index(
+            'entityFavoriteActivity_entityType_occurredAt_idx'
+        ).on(table.entityType, table.occurredAt),
         /** Global time-range scan of the TTL purge cron. */
         entityFavoriteActivity_occurredAt_idx: index('entityFavoriteActivity_occurredAt_idx').on(
             table.occurredAt

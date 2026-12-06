@@ -160,7 +160,7 @@ export class EntityFavoriteActivityModel {
                 SELECT LEAST(
                     (SELECT MIN(occurred_at) FROM entity_favorite_activity
                        WHERE entity_type = ${input.entityType}::entity_type_enum),
-                    (SELECT MIN(month)::timestamptz FROM entity_favorite_activity_monthly_rollups
+                    (SELECT MIN(COALESCE(first_event_at, month::timestamptz)) FROM entity_favorite_activity_monthly_rollups
                        WHERE entity_type = ${input.entityType}::entity_type_enum)
                 ) AS "first"
             `);
@@ -203,9 +203,10 @@ export class EntityFavoriteActivityModel {
                 `);
                 return client.execute(sql`
                     INSERT INTO entity_favorite_activity_monthly_rollups
-                        (entity_type, entity_id, month, distinct_accounts)
+                        (entity_type, entity_id, month, distinct_accounts, first_event_at)
                     SELECT entity_type, entity_id, ${monthLabel}::date,
-                           COUNT(DISTINCT account_key)::int
+                           COUNT(DISTINCT account_key)::int,
+                           MIN(occurred_at)
                     FROM entity_favorite_activity
                     WHERE occurred_at >= ${monthStart}
                       AND occurred_at < ${nextMonthStart}

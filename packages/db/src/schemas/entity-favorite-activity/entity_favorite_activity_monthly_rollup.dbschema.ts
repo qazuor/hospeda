@@ -10,7 +10,7 @@
  * retention) and use this table only for calendar-month history.
  */
 
-import { date, integer, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { date, index, integer, pgTable, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { EntityTypePgEnum } from '../enums.dbschema.ts';
 
 export const entityFavoriteActivityMonthlyRollups = pgTable(
@@ -25,13 +25,19 @@ export const entityFavoriteActivityMonthlyRollups = pgTable(
         /** First day of the calendar month in `MARKET_TIMEZONE`. A label, hence `date`. */
         month: date('month').notNull(),
         /** Distinct accounts that saved the listing in the month. */
-        distinctAccounts: integer('distinct_accounts').notNull()
+        distinctAccounts: integer('distinct_accounts').notNull(),
+        /** First save of the month, as observed. "Measured since" is the first event, not the month. */
+        firstEventAt: timestamp('first_event_at', { withTimezone: true })
     },
     (table) => ({
         /** Idempotency key for the writer and read index for one listing's history. */
         entityFavoriteActivityMonthlyRollups_key_uq: uniqueIndex(
             'entityFavoriteActivityMonthlyRollups_key_uq'
-        ).on(table.entityType, table.entityId, table.month)
+        ).on(table.entityType, table.entityId, table.month),
+        /** `rollUpMonth` clears and rewrites a whole month: `DELETE ... WHERE month = $1`. */
+        entityFavoriteActivityMonthlyRollups_month_idx: index(
+            'entityFavoriteActivityMonthlyRollups_month_idx'
+        ).on(table.month)
     })
 );
 

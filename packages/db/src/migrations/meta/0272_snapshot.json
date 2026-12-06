@@ -1,5 +1,5 @@
 {
-  "id": "99c9fdfe-3bea-4f11-882a-e5fc587a25a6",
+  "id": "1d432d70-5118-4a1d-a204-f4f0571da406",
   "prevId": "e271a1fd-fc1a-4a11-86a1-b4194485841d",
   "version": "7",
   "dialect": "postgresql",
@@ -9527,6 +9527,27 @@
           "method": "btree",
           "with": {}
         },
+        "entityFavoriteActivity_entityType_occurredAt_idx": {
+          "name": "entityFavoriteActivity_entityType_occurredAt_idx",
+          "columns": [
+            {
+              "expression": "entity_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "entityFavoriteActivity_occurredAt_idx": {
           "name": "entityFavoriteActivity_occurredAt_idx",
           "columns": [
@@ -9585,6 +9606,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "first_event_at": {
+          "name": "first_event_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -9611,6 +9638,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "entityFavoriteActivityMonthlyRollups_month_idx": {
+          "name": "entityFavoriteActivityMonthlyRollups_month_idx",
+          "columns": [
+            {
+              "expression": "month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9736,6 +9778,27 @@
           "method": "btree",
           "with": {}
         },
+        "entityInteractions_entityType_occurredAt_idx": {
+          "name": "entityInteractions_entityType_occurredAt_idx",
+          "columns": [
+            {
+              "expression": "entity_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "entityInteractions_occurredAt_idx": {
           "name": "entityInteractions_occurredAt_idx",
           "columns": [
@@ -9827,6 +9890,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "first_event_at": {
+          "name": "first_event_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -9865,6 +9934,21 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "entityInteractionMonthlyRollups_month_idx": {
+          "name": "entityInteractionMonthlyRollups_month_idx",
+          "columns": [
+            {
+              "expression": "month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}

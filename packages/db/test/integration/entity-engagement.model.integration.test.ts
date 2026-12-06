@@ -165,6 +165,59 @@ describe('EntityInteractionModel.getLifetimeContactTotal (HOS-920)', () => {
     });
 });
 
+describe('measured since is the first observed event (HOS-2187)', () => {
+    it('keeps the first event instant, not the first day of its month, after rollup and purge', async () => {
+        await withTestTransaction(async (tx) => {
+            // The vertical-wide MIN is isolated by a unique entity type use: HOST_TRADE rows of
+            // this transaction only, because the test transaction rolls back.
+            const provider = crypto.randomUUID();
+            const first = new Date('2026-06-17T13:41:00.000Z');
+            await tx.insert(entityInteractions).values({
+                entityType: 'HOST_TRADE',
+                entityId: provider,
+                kind: 'PROVIDER_CONTACT_CLICK',
+                visitorHash: 'k',
+                occurredAt: first
+            });
+            await interactions.rollUpMonth({ month: first }, tx);
+            await interactions.purgeOlderThan(
+                { days: 10, now: new Date('2026-08-14T18:00:00.000Z') },
+                tx
+            );
+
+            const start = await interactions.getMeasurementStart(
+                { entityType: 'HOST_TRADE', kind: 'PROVIDER_CONTACT_CLICK' },
+                tx
+            );
+
+            // Raw row purged: only the rollup is left, and it remembers the event.
+            expect(start?.toISOString()).toBe(first.toISOString());
+        });
+    });
+
+    it('does the same for favorites', async () => {
+        await withTestTransaction(async (tx) => {
+            const listing = crypto.randomUUID();
+            const first = new Date('2026-06-17T13:41:00.000Z');
+            await tx.insert(entityFavoriteActivity).values({
+                entityType: 'EXPERIENCE',
+                entityId: listing,
+                accountKey: 'k',
+                occurredAt: first
+            });
+            await favorites.rollUpMonth({ month: first }, tx);
+            await tx
+                .delete(entityFavoriteActivity)
+                .where(eq(entityFavoriteActivity.entityId, listing));
+
+            const start = await favorites.getMeasurementStart({ entityType: 'EXPERIENCE' }, tx);
+
+            // Other experience rows in the shared test DB can only make it EARLIER.
+            expect(start && start.getTime() <= first.getTime()).toBe(true);
+        });
+    });
+});
+
 describe('EntityFavoriteActivityModel (HOS-2187)', () => {
     it('counts an account once per window even when it saved on two days', async () => {
         await withTestTransaction(async (tx) => {

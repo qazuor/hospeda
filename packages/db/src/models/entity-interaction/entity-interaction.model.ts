@@ -310,7 +310,7 @@ export class EntityInteractionModel {
                 SELECT LEAST(
                     (SELECT MIN(occurred_at) FROM entity_interactions
                        WHERE entity_type = ${input.entityType}::entity_type_enum ${kindFilter}),
-                    (SELECT MIN(month)::timestamptz FROM entity_interaction_monthly_rollups
+                    (SELECT MIN(COALESCE(first_event_at, month::timestamptz)) FROM entity_interaction_monthly_rollups
                        WHERE entity_type = ${input.entityType}::entity_type_enum ${kindFilter})
                 ) AS "first"
             `);
@@ -509,7 +509,7 @@ export class EntityInteractionModel {
                 `);
                 return client.execute(sql`
                 INSERT INTO entity_interaction_monthly_rollups
-                    (entity_type, entity_id, kind, event_id, month, total, unique_visitors)
+                    (entity_type, entity_id, kind, event_id, month, total, unique_visitors, first_event_at)
                 SELECT
                     entity_type,
                     entity_id,
@@ -520,7 +520,8 @@ export class EntityInteractionModel {
                         visitor_hash,
                         FLOOR(EXTRACT(EPOCH FROM occurred_at) / 1800)
                     ))::int,
-                    COUNT(DISTINCT visitor_hash)::int
+                    COUNT(DISTINCT visitor_hash)::int,
+                    MIN(occurred_at)
                 FROM entity_interactions
                 WHERE occurred_at >= ${monthStart}
                   AND occurred_at < ${nextMonthStart}
@@ -529,7 +530,8 @@ export class EntityInteractionModel {
                 ON CONFLICT (entity_type, entity_id, kind, (coalesce(event_id, ${nilEvent})), month)
                 DO UPDATE SET
                     total = EXCLUDED.total,
-                    unique_visitors = EXCLUDED.unique_visitors
+                    unique_visitors = EXCLUDED.unique_visitors,
+                    first_event_at = EXCLUDED.first_event_at
             `);
             }, tx);
 
