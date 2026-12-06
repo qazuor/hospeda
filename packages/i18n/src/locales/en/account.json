@@ -2736,13 +2736,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email",
             "website": "Website",
-            "whatsappVisibility": {
-                "legend": "Who sees the WhatsApp button",
-                "PUBLIC": "Everyone",
-                "LOGGED_IN_ONLY": "Only signed-in people",
-                "publicWarning": "Your number will be visible on the page and anyone can copy it, including automated programs.",
-                "loggedInHint": "The number is not shown on the page: only people who signed in can see it."
-            }
+            "whatsappHint": "Any signed-in visitor can see this number and message you. Anonymous visitors never see it. Remove the number to stop showing it."
         },
         "social": {
             "title": "Social networks",
