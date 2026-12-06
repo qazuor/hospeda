@@ -1,0 +1,50 @@
+/**
+ * @file HostedVideoSection.module.css
+ * @description The own-MP4 block of the accommodation «Fotos» editor (HOS-2033).
+ */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-start: var(--space-6);
+}
+
+.title {
+    margin: 0;
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+}
+
+.description,
+.hint {
+    margin: 0;
+    font: var(--app-body);
+    color: var(--core-muted-foreground);
+}
+
+.fileInput {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.progress {
+    inline-size: 100%;
+    block-size: 0.5rem;
+}
+
+.preview {
+    max-inline-size: 28rem;
+    inline-size: 100%;
+    border-radius: var(--radius-md, 0.5rem);
+    background: var(--core-muted, #000);
+}

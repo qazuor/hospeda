@@ -899,6 +899,28 @@ export function toTestimonialCardProps({
 // --- Accommodation Detail Page ---
 
 /**
+ * Reads the API's `hostedVideo` projection (HOS-2033). Anything that is not a complete
+ * projection with https URLs is dropped: the page renders no player rather than a broken one.
+ */
+function readHostedVideo(raw: unknown): AccommodationDetailData['media']['hostedVideo'] {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const value = raw as Record<string, unknown>;
+    const { durationSeconds, width, height, playbackUrl, posterUrl } = value;
+    if (
+        typeof durationSeconds !== 'number' ||
+        typeof width !== 'number' ||
+        typeof height !== 'number' ||
+        typeof playbackUrl !== 'string' ||
+        typeof posterUrl !== 'string' ||
+        !playbackUrl.startsWith('https://') ||
+        !posterUrl.startsWith('https://')
+    ) {
+        return undefined;
+    }
+    return { durationSeconds, width, height, playbackUrl, posterUrl };
+}
+
+/**
  * Transforms a raw API accommodation response (from getBySlug) into
  * AccommodationDetailData for the detail page.
  *
@@ -1070,7 +1092,9 @@ export function toAccommodationDetailPageProps({
                 // Preserve caption/description alongside gallery URLs so
                 // photo page and lightbox views can surface them (GAP-078-136).
                 galleryItems,
-                videos
+                videos,
+                // HOS-2033: own MP4, already gated by the API (approved + owner entitled).
+                hostedVideo: readHostedVideo(item.hostedVideo)
             };
         })(),
         // HOS-554: no `location` field here. The public payload's `location` is
