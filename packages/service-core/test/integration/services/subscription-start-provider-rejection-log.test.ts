@@ -178,7 +178,9 @@ describe('TEST:1968 transient authorize failures', () => {
         // HOS-1976: a throttle is recorded distinctly from a real provider rejection.
         expect(row?.idempotencyKey?.result).toEqual({
             outcome: 'THROTTLED_BY_PROVIDER',
-            code: 'RATE_LIMITED'
+            code: 'RATE_LIMITED',
+            // HOS-2728: the email it was sent with, a lookup input for the creations sweep
+            payerEmail: user.email
         });
     });
 
@@ -197,7 +199,8 @@ describe('TEST:1968 transient authorize failures', () => {
         });
         expect(row?.idempotencyKey?.result).toEqual({
             outcome: 'REJECTED_BY_PROVIDER',
-            code: 'REJECTED'
+            code: 'REJECTED',
+            payerEmail: user.email
         });
     });
 
@@ -241,7 +244,8 @@ describe('TEST:2728:3 a measured refusal keeps its cause on the creation key', (
         expect(row?.idempotencyKey?.result).toEqual({
             outcome: 'REJECTED_BY_PROVIDER',
             code: 'REJECTED',
-            refusal: 'PAYER_EMAIL_NOT_ACCEPTED'
+            refusal: 'PAYER_EMAIL_NOT_ACCEPTED',
+            payerEmail: user.email
         });
     });
 });

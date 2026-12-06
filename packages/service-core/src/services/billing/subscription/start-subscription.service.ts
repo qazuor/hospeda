@@ -242,7 +242,11 @@ export async function authorizePendingSubscription(input: {
             await subscriptionModel.recordCreationRejected({
                 idempotencyKey: pending.idempotencyKey,
                 subscriptionId: pending.subscription.id,
-                result: await storedCreationRefusal({ error, pending }),
+                result: await storedCreationRefusal({
+                    error,
+                    pending,
+                    payerEmail: input.payerEmail
+                }),
                 completedAt: input.clock.now()
             });
         }

@@ -155,7 +155,8 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         const keys = await creationKeysOf(row);
         expect(keys).toHaveLength(2);
         const minted = keys.find((key) => key.key !== row.key);
-        expect(minted?.result).toEqual(rejectedCreationResult());
+        // HOS-2728: the sweep sent the row's lookup email, kept on the key for a later search.
+        expect(minted?.result).toEqual(rejectedCreationResult({ payerEmail: row.userEmail! }));
         expect(await attemptOf(row)).toMatchObject({
             attempts: 1,
             nextSearchAt: new Date(time.now().getTime() + 15 * MINUTE),
@@ -207,7 +208,7 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         expect(authorize).toHaveBeenCalledTimes(1);
         expect(await attemptOf(row)).toBeUndefined();
         const minted = (await creationKeysOf(row)).find((key) => key.key !== row.key);
-        expect(minted?.result).toEqual(throttledCreationResult());
+        expect(minted?.result).toEqual(throttledCreationResult({ payerEmail: row.userEmail! }));
         expect(minted?.completedAt).toBeInstanceOf(Date);
     });
 
@@ -278,5 +279,79 @@ describe('HOS-2726 creations sweep never recreates a rejected creation', () => {
         expect(link?.providerId).toBe(newer.authorizationId);
         expect(cancel).toHaveBeenCalledExactlyOnceWith({ authorizationId: older.authorizationId });
         expect(authorize).not.toHaveBeenCalled();
+    });
+});
+
+describe('HOS-2728 the sweep searches every unresolved creation, not only the current email', () => {
+    it('409 under email A, then RP21 under email B: finds and links the preapproval under A', async () => {
+        // Arrange: the first creation was sent with A and answered an ambiguous 409, but the
+        // provider kept a preapproval under A. The same-row retry used B and got the measured RP21,
+        // which overwrote the row's declared email with B.
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const emailA = `first-${crypto.randomUUID()}@example.test`;
+        const emailB = `second-${crypto.randomUUID()}@example.test`;
+        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
+        await setOnlyKey(row, rejectedCreationResult({ payerEmail: emailA }));
+        await getServiceTestDb()
+            .insert(idempotencyKeys)
+            .values({
+                key: crypto.randomUUID(),
+                operation: 'PREAPPROVAL_CREATE',
+                subjectId: row.subscription.id,
+                createdAt: new Date(KEY_CREATED_AT.getTime() + MINUTE),
+                completedAt: new Date(KEY_CREATED_AT.getTime() + MINUTE),
+                result: rejectedCreationResult({
+                    refusal: 'PAYER_EMAIL_NOT_ACCEPTED',
+                    ambiguousEarlier: true,
+                    payerEmail: emailB
+                })
+            });
+        const loose = await fake.authorize({
+            reference: row.subscription.id,
+            amount: { amountMinor: 250000, currency: 'ARS' },
+            cadence: { everyMonths: 1 },
+            reason: 'test',
+            returnUrl: 'https://example.test',
+            payerEmail: emailA
+        });
+        const search = vi.spyOn(fake, 'searchAuthorizations');
+        const read = vi.spyOn(fake, 'readAuthorization');
+        const authorize = vi.spyOn(fake, 'authorize');
+
+        // Act
+        const summary = await sweep(fake, time);
+
+        // Assert: both emails searched, the candidate re-read by id, then linked
+        expect(summary).toMatchObject({ linked: 1, recreated: 0, rowsFailed: 0 });
+        expect(search).toHaveBeenCalledWith({ payerEmail: emailB });
+        expect(search).toHaveBeenCalledWith({ payerEmail: emailA });
+        expect(read).toHaveBeenCalledWith({ authorizationId: loose.authorizationId });
+        const [link] = await getServiceTestDb()
+            .select()
+            .from(providerLinks)
+            .where(eq(providerLinks.subscriptionId, row.subscription.id));
+        expect(link?.providerId).toBe(loose.authorizationId);
+        expect(authorize).not.toHaveBeenCalled();
+    });
+
+    it('does not search the email of a measured refusal, which created nothing', async () => {
+        // Arrange
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const measuredEmail = `measured-${crypto.randomUUID()}@example.test`;
+        const row = await seedPendingCreation();
+        await setOnlyKey(
+            row,
+            rejectedCreationResult({ refusal: 'NOT_CREATED', payerEmail: measuredEmail })
+        );
+        const search = vi.spyOn(fake, 'searchAuthorizations');
+
+        // Act
+        await sweep(fake, time);
+
+        // Assert
+        expect(search).not.toHaveBeenCalledWith({ payerEmail: measuredEmail });
+        expect(search).toHaveBeenCalledTimes(1);
     });
 });

@@ -349,7 +349,8 @@ describe('TEST:2728:14 an earlier ambiguous refusal survives a later measured on
             outcome: 'REJECTED_BY_PROVIDER',
             code: 'REJECTED',
             refusal: 'PAYER_EMAIL_NOT_ACCEPTED',
-            ambiguousEarlier: true
+            ambiguousEarlier: true,
+            payerEmail: 'not-accepted@example.test'
         });
         const read = vi.spyOn(ports.provider, 'readAuthorization');
         const cancel = vi.spyOn(ports.provider, 'cancel');

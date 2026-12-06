@@ -51,13 +51,27 @@ const RejectedCreationResultSchema = z.object({
      * even though this creation's own refusal is measured. Carried forward on every later
      * refusal, so it is never forgotten by the newest key.
      */
-    ambiguousEarlier: z.literal(true).optional()
+    ambiguousEarlier: z.literal(true).optional(),
+    /**
+     * HOS-2728: the payer email this creation was SENT with. A lookup input for reconciliation
+     * only (the creations sweep searches it, and verifies any hit by id): a correction on a later
+     * retry overwrites the row's declared email, so an unresolved creation keeps its own here.
+     * Never read as the payer's identity.
+     */
+    payerEmail: z.string().min(1).optional()
 });
 
 /** A throttled creation (HOS-1976): refused before processing, not a rejection of the payer. */
 const ThrottledCreationResultSchema = z.object({
     outcome: z.literal('THROTTLED_BY_PROVIDER'),
-    code: z.literal('RATE_LIMITED')
+    code: z.literal('RATE_LIMITED'),
+    /**
+     * HOS-2728: the payer email this creation was SENT with. A lookup input for reconciliation
+     * only (the creations sweep searches it, and verifies any hit by id): a correction on a later
+     * retry overwrites the row's declared email, so an unresolved creation keeps its own here.
+     * Never read as the payer's identity.
+     */
+    payerEmail: z.string().min(1).optional()
 });
 
 const logger = createLogger('resolve-live-commitment');
@@ -74,8 +88,41 @@ export type ThrottledCreationResult = z.infer<typeof ThrottledCreationResultSche
  * treats both the same way: recreate on the same row with a fresh key. Stored in the JSON
  * `result` column, so no schema change is needed.
  */
-export function throttledCreationResult(): ThrottledCreationResult {
-    return { outcome: 'THROTTLED_BY_PROVIDER', code: 'RATE_LIMITED' };
+export function throttledCreationResult(
+    input: { readonly payerEmail?: string } = {}
+): ThrottledCreationResult {
+    return {
+        outcome: 'THROTTLED_BY_PROVIDER',
+        code: 'RATE_LIMITED',
+        ...(input.payerEmail ? { payerEmail: input.payerEmail } : {})
+    };
+}
+
+/**
+ * How one stored creation stands for reconciliation (HOS-2728): `unresolved` when its outcome at
+ * the provider is unknown (still open, an unmeasured rejection or a throttle), with the payer
+ * email it was sent with when that was stored. A measured refusal and an applied creation are
+ * resolved.
+ *
+ * @param input.result - The key's `result` JSON (null while open)
+ * @param input.completedAt - The key's completion time (null while open)
+ * @returns `unresolved` and the stored lookup email, or null when none was stored
+ */
+export function readCreationLookup(input: {
+    readonly result: unknown;
+    readonly completedAt: Date | null;
+}): { readonly unresolved: boolean; readonly payerEmail: string | null } {
+    if (input.completedAt === null) return { unresolved: true, payerEmail: null };
+    const rejected = RejectedCreationResultSchema.safeParse(input.result);
+    if (rejected.success)
+        return {
+            unresolved: rejected.data.refusal === undefined,
+            payerEmail: rejected.data.payerEmail ?? null
+        };
+    const throttled = ThrottledCreationResultSchema.safeParse(input.result);
+    if (throttled.success)
+        return { unresolved: true, payerEmail: throttled.data.payerEmail ?? null };
+    return { unresolved: false, payerEmail: null };
 }
 
 /**
@@ -109,16 +156,22 @@ export function isRejectedCreationResult(result: unknown): boolean {
  * @param input.refusal - The measured reason the provider gave (HOS-2728), when it gave one;
  * omitted, the result is the bare rejection every pre-HOS-2728 row carries
  * @param input.ambiguousEarlier - An earlier creation on the row was refused ambiguously
+ * @param input.payerEmail - The email the creation was sent with (a reconciliation lookup input)
  * @returns The result to persist on the creation key
  */
 export function rejectedCreationResult(
-    input: { readonly refusal?: AuthorizationRefusal; readonly ambiguousEarlier?: boolean } = {}
+    input: {
+        readonly refusal?: AuthorizationRefusal;
+        readonly ambiguousEarlier?: boolean;
+        readonly payerEmail?: string;
+    } = {}
 ): RejectedCreationResult {
     return {
         outcome: 'REJECTED_BY_PROVIDER',
         code: 'REJECTED',
         ...(input.refusal === undefined ? {} : { refusal: input.refusal }),
-        ...(input.ambiguousEarlier ? { ambiguousEarlier: true as const } : {})
+        ...(input.ambiguousEarlier ? { ambiguousEarlier: true as const } : {}),
+        ...(input.payerEmail ? { payerEmail: input.payerEmail } : {})
     };
 }
 
@@ -195,16 +248,22 @@ export async function storedCreationRefusal(input: {
         readonly subscription: { readonly id: string };
         readonly idempotencyKey: string;
     };
+    /** The email the creation was sent with, kept for the creations sweep's lookup. */
+    readonly payerEmail?: string;
 }): Promise<RejectedCreationResult | ThrottledCreationResult> {
-    const { error, pending } = input;
-    if (error.transient?.kind === 'RATE_LIMITED') return throttledCreationResult();
+    const { error, pending, payerEmail } = input;
+    if (error.transient?.kind === 'RATE_LIMITED') return throttledCreationResult({ payerEmail });
     const ambiguousEarlier =
         error.authorizationRefusal !== undefined &&
         (await hasEarlierAmbiguousCreation({
             subscriptionId: pending.subscription.id,
             currentKey: pending.idempotencyKey
         }));
-    return rejectedCreationResult({ refusal: error.authorizationRefusal, ambiguousEarlier });
+    return rejectedCreationResult({
+        refusal: error.authorizationRefusal,
+        ambiguousEarlier,
+        payerEmail
+    });
 }
 
 /** The stored result of an applied creation, the one shape S1's reuse accepts. */
