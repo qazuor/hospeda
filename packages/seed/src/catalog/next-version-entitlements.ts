@@ -297,3 +297,33 @@ export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
         limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
     }
 ] as const;
+
+/**
+ * HOS-2783 (owner decision, 2026-12-06): the trial plan of the accommodation, venue and
+ * experience verticals carries `max_whatsapp_interactions_per_trial = 50` as an override
+ * (DEC-TRIAL-001's second override). The key counts over the whole trial
+ * (`trial_period`), never per month. With trials in three verticals a person has 150.
+ * The value is catalog data, adjustable later without code (G7).
+ *
+ * Read by data-migration 0204, which inserts it into EVERY version of these trial plans:
+ * the floor of a running trial points at an older trial-plan version
+ * (`floorTrialPlanVersionId`) and the ratchet compares against it. Deliberately absent:
+ * `tourist` and `partner` (no listings, no override list) and every sellable plan.
+ */
+export const PRODUCTION_PLAN_WHATSAPP_TRIAL_LIMITS = [
+    {
+        vertical: 'accommodation',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    }
+] as const;
