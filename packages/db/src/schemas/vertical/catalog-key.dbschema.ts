@@ -55,9 +55,12 @@ export const catalogKeys = pgTable(
             'ck_catalog_key_class',
             sql`${t.keyClass} IN (${quotedList(KEY_CLASSES)})`
         ),
+        // `IS NOT NULL` is load-bearing: without it a limit row with a NULL window
+        // makes the first disjunct NULL (not FALSE), the whole OR NULL, and a CHECK
+        // that evaluates to NULL PASSES (three-valued logic).
         countingWindowCheck: check(
             'ck_catalog_key_counting_window',
-            sql`(${t.kind} = 'limit' AND ${t.countingWindow} IN (${quotedList(COUNTING_WINDOWS)})) OR (${t.kind} = 'entitlement' AND ${t.countingWindow} IS NULL)`
+            sql`(${t.kind} = 'limit' AND ${t.countingWindow} IS NOT NULL AND ${t.countingWindow} IN (${quotedList(COUNTING_WINDOWS)})) OR (${t.kind} = 'entitlement' AND ${t.countingWindow} IS NULL)`
         )
     })
 );

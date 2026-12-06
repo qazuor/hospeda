@@ -32448,7 +32448,7 @@
         },
         "ck_catalog_key_counting_window": {
           "name": "ck_catalog_key_counting_window",
-          "value": "(\"catalog_key\".\"kind\" = 'limit' AND \"catalog_key\".\"counting_window\" IN ('calendar_month', 'trial_period')) OR (\"catalog_key\".\"kind\" = 'entitlement' AND \"catalog_key\".\"counting_window\" IS NULL)"
+          "value": "(\"catalog_key\".\"kind\" = 'limit' AND \"catalog_key\".\"counting_window\" IS NOT NULL AND \"catalog_key\".\"counting_window\" IN ('calendar_month', 'trial_period')) OR (\"catalog_key\".\"kind\" = 'entitlement' AND \"catalog_key\".\"counting_window\" IS NULL)"
         }
       },
       "isRLSEnabled": false
