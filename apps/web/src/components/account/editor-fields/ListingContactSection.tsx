@@ -12,7 +12,7 @@
  * - `whatsappVisibility` is optional (only a venue stores who sees the button).
  *   It always shows a choice: while nothing is stored the radio reads `PUBLIC`,
  *   the default the save applies (HOS-2557);
- * - `website` is optional (only an accommodation has one).
+ * - `website` is optional.
  *
  * The landline stays optional (HOS-2042). Each channel carries its own Zod key
  * as `name`, so ids, focus-on-error and the PATCH contract stay those of the
