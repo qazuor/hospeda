@@ -74,6 +74,7 @@ import {
     protectedBillingSubscriptionReadRoutes,
     protectedBillingSubscriptionRoutes
 } from './billing-subscription/index.js';
+import { publicGetReceiptPdfByTokenRoute } from './billing-subscription/public/receipt-by-token.js';
 import { adminCommentRoutes, protectedCommentRoutes } from './comment';
 import { contactRoutes } from './contact';
 import { adminContentModerationRoutes } from './content-moderation/admin';
@@ -854,6 +855,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         app.route('/api/v1/webhooks/mercadopago', mercadoPagoWebhookRoutes);
         app.route('/api/v1/webhooks', webhookHealthRoutes);
+
+        // HOS-2765: the emailed «Ver recibo» link opens one receipt PDF with its token
+        // (X-Receipt-Token header), without a session.
+        app.route('/api/v1/public/billing-subscription', publicGetReceiptPdfByTokenRoute);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
         // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and
