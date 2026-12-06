@@ -13,6 +13,7 @@
  * ```
  */
 
+export { accommodationVideoCleanupJob } from './accommodation-video-cleanup.job.js';
 export { aiListingQuestionsRetentionJob } from './ai-listing-questions-retention.job.js';
 export { aiQuestionsWeeklyDigestJob } from './ai-questions-weekly-digest.job.js';
 export { alertsDigestJob } from './alerts-digest.job.js';

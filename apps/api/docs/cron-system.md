@@ -950,6 +950,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `entity-views-purge` | system | `30 3 * * *` | `apps/api/src/cron/jobs/entity-views-purge.job.ts` |
 | `exchange-rate-fetch` | system | `0 */3 * * *` | `apps/api/src/cron/jobs/exchange-rate-fetch.job.ts` |
 | `integration-relay` | system | `* * * * *` | `apps/api/src/cron/jobs/integration-relay.job.ts` (HOS-2780: translates `integration_fact` into `integration_event` under the relay advisory lock; warns when the oldest fact is older than 10 minutes) |
+| `accommodation-video-cleanup` | system | `15 * * * *` | `apps/api/src/cron/jobs/accommodation-video-cleanup.job.ts` (HOS-2033: provider removal of deleted, failed and abandoned own MP4s, retried until acknowledged) |
 | `listing-coverage-reconciler` | system | `0 5 * * *` | `apps/api/src/cron/jobs/listing-coverage-reconciler.job.ts` |
 | `listing-inactivity-archive` | system | `30 5 * * *` | `apps/api/src/cron/jobs/listing-inactivity-archive.job.ts` |
 | `listing-remote-deletion-retry` | system | `45 5 * * *` | `apps/api/src/cron/jobs/listing-remote-deletion-retry.job.ts` |

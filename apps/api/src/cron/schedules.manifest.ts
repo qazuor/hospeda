@@ -79,6 +79,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Retry the pending remote deletions of purged listings (photos and calendar tokens) once per day.'
     },
     {
+        name: 'accommodation-video-cleanup',
+        displayName: 'Limpieza de videos propios en el proveedor',
+        category: 'system',
+        schedule: '15 * * * *',
+        description:
+            'Remove deleted, failed and abandoned accommodation videos from the media provider, retrying until it acknowledges.'
+    },
+    {
         name: 'listing-retention-pass',
         displayName: 'Avisos de retención y borrado del día 180',
         category: 'system',
