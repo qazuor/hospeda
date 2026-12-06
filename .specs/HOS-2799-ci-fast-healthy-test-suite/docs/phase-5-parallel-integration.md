@@ -3,7 +3,7 @@
 Parent: [spec.md](../spec.md) (HOS-2799). Linear phase issue: `HOS-<F5>`.
 Hard dependencies: F0, for the worker helper and `globalPassThroughEnv`.
 Soft dependencies: F1 T-1.1 (Postgres tuning) and F4 (fewer files).
-Requires owner decisions OQ-2 (per-worker DB, recommended) and OQ-8 (harness home).
+OQ-2 is decided: per-worker databases (owner, 2026-12-06). Still requires OQ-8 (harness home).
 
 ## Goal
 

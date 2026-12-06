@@ -606,7 +606,7 @@ The tests involved:
 there will be no rollback. F3 T-3.8 deletes the tests, the cutover scripts and services,
 and the two CI steps; HOS-2365 and HOS-2115 are cancelled as obsolete when it merges.
 
-**OQ-2. Per-worker databases or `isolate: false` for API integration speed.**
+**OQ-2. Per-worker databases or `isolate: false` for API integration speed. DECIDED: (a).**
 
 | Option | Tradeoffs |
 |---|---|
@@ -614,7 +614,8 @@ and the two CI steps; HOS-2365 and HOS-2115 are cancelled as obsolete when it me
 | (b) `isolate: false` on the ~404 files that do not use `vi.mock` | Large import savings: 52-69 s vs 421 s on a 2026-06 api unit run. But 128 of 268 files failed in that experiment. The testDb singleton, `injectClock` and `injectPaymentProvider` module globals leak between files. |
 | (c) Both, (b) only for a curated subset after (a) | Maximum speed, maximum complexity. |
 
-**Recommended: (a).** Revisit (c) only if G-5 is missed after F5.
+**Decided 2026-12-06 (owner): (a) per-worker template clones, `isolate: true` kept.**
+Revisit (c) only if G-5 is missed after F5.
 
 **OQ-3. Path filtering mechanism (F9).**
 
@@ -749,7 +750,7 @@ HOS-1352 programme-closure evidence: `LISTA:B10 clause …` titles and a parser 
 - **It does not change `test` → `dependsOn: ["build"]`.** A `@repo/schemas` change
   invalidating ~21 packages is correct behaviour: the dependents really consume the
   changed code. The real waste was the rebuild per shard, which F1 T-1.2 fixes.
-- **It does not move integration tests to `isolate: false`** (OQ-2).
+- **It does not move integration tests to `isolate: false`** (OQ-2 = per-worker databases).
 
 ## 13. Linear
 
