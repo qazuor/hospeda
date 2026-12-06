@@ -8,7 +8,12 @@
  * @module services/entityInteraction/entityInteraction.channels
  */
 
-import { type EntityInteractionKind, EntityInteractionKindEnum } from '@repo/schemas';
+import {
+    type EntityInteractionKind,
+    EntityInteractionKindEnum,
+    type VenueMapLinkLocation,
+    venueHasMapLink
+} from '@repo/schemas';
 
 /** `contact_info` keys that hold a dialable number. */
 const PHONE_KEYS = ['mobilePhone', 'workPhone', 'homePhone', 'phone', 'landlinePhone'] as const;
@@ -19,13 +24,22 @@ const WEBSITE_KEYS = ['website'] as const;
 /** `contact_info` keys that hold the WhatsApp number. */
 const WHATSAPP_KEYS = ['whatsapp'] as const;
 
-/** Whether a JSON object holds at least one non-empty value (a venue `location`). */
-const hasAnyValue = (value: unknown): boolean =>
-    typeof value === 'object' &&
-    value !== null &&
-    Object.values(value as Record<string, unknown>).some((item) =>
-        typeof item === 'string' ? item.trim().length > 0 : item != null
-    );
+/**
+ * Flattens a stored postal address (`coordinates: { lat, long }`) to the flat
+ * fields the public payload and {@link venueHasMapLink} use.
+ */
+const flattenLocation = (location: unknown): VenueMapLinkLocation | null => {
+    if (typeof location !== 'object' || location === null) return null;
+    const value = location as {
+        street?: unknown;
+        coordinates?: { lat?: unknown; long?: unknown } | null;
+    };
+    return {
+        street: typeof value.street === 'string' ? value.street : null,
+        lat: value.coordinates?.lat as string | number | null | undefined,
+        long: value.coordinates?.long as string | number | null | undefined
+    };
+};
 
 const hasText = (value: unknown): boolean => typeof value === 'string' && value.trim().length > 0;
 
@@ -37,9 +51,10 @@ const anyKey = (info: Readonly<Record<string, unknown>>, keys: readonly string[]
  *
  * Phone, website and WhatsApp read `contact_info` (a venue website may also be its
  * `social_networks.website`); Instagram reads `social_networks.instagram` and the
- * map link needs a non-empty `location` (HOS-2187: venue channels are checked too).
- * Ticket taps are validated by the event ownership check, so they answer `true`
- * here; the per-vertical kind allow-list of the schema bounds the rest.
+ * map link needs what the page needs (`venueHasMapLink`: street plus usable pin;
+ * HOS-2187: venue channels are checked too). Ticket taps are validated against the
+ * event itself in the service (it must belong to the venue and carry a safe ticket
+ * URL), so they answer `true` here; the per-vertical kind allow-list of the schema bounds the rest.
  *
  * @param input.kind - Interaction kind.
  * @param input.contactInfo - The listing's `contact_info`, or nullish.
@@ -62,7 +77,8 @@ export function listingOffersChannel(input: {
         case EntityInteractionKindEnum.INSTAGRAM_CLICK:
             return anyKey(input.socialNetworks ?? {}, ['instagram']);
         case EntityInteractionKindEnum.MAP_CLICK:
-            return hasAnyValue(input.location);
+            // The page renders the map link only with a street line AND a usable pin.
+            return venueHasMapLink({ location: flattenLocation(input.location) });
         case EntityInteractionKindEnum.WHATSAPP_CLICK:
             return anyKey(info, WHATSAPP_KEYS);
         default:

@@ -31,6 +31,7 @@ import {
     EntityInteractionKindEnum,
     EntityTypeEnum,
     PublicationStatusEnum,
+    resolveSafeExternalUrl,
     type TrackableInteractionEntityType,
     VenueWhatsappVisibilityEnum
 } from '@repo/schemas';
@@ -233,6 +234,15 @@ export class EntityInteractionService {
                 const event = await this.eventModel.findOne({ id: eventId, venueId: entityId });
                 if (!event) {
                     return { recorded: false, reason: 'EVENT_NOT_OF_LISTING' };
+                }
+                // The page renders the ticket button only for an event with a safe
+                // ticket URL (VenueEvents.astro), so a tap on any other is fabricated.
+                if (
+                    kind === EntityInteractionKindEnum.TICKET_CLICK &&
+                    resolveSafeExternalUrl((event as { ticketUrl?: string | null }).ticketUrl) ===
+                        undefined
+                ) {
+                    return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
                 }
             }
 

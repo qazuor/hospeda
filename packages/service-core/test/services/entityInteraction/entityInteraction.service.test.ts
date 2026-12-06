@@ -25,7 +25,7 @@ const publishedVenue = {
     // checked against what the venue offers, like the other verticals).
     contactInfo: { mobilePhone: '+5493442123456', website: 'https://example.com' },
     socialNetworks: { instagram: 'https://instagram.com/venue' },
-    location: { street: 'Calle 1', number: '10' }
+    location: { street: 'Calle 1', number: '10', coordinates: { lat: '-32.48', long: '-58.23' } }
 };
 
 describe('EntityInteractionService.capture', () => {
@@ -49,7 +49,7 @@ describe('EntityInteractionService.capture', () => {
         vi.clearAllMocks();
         insertInteraction.mockResolvedValue({ id: 'row' });
         findVenue.mockResolvedValue(publishedVenue);
-        findEvent.mockResolvedValue({ id: EVENT_ID });
+        findEvent.mockResolvedValue({ id: EVENT_ID, ticketUrl: 'https://tickets.example/e' });
         service = new EntityInteractionService({
             logger: logger as never,
             model: { insertInteraction } as unknown as EntityInteractionModel,
@@ -71,6 +71,23 @@ describe('EntityInteractionService.capture', () => {
             eventId: undefined,
             visitorHash: 'hash'
         });
+    });
+
+    it.each([
+        ['no ticket URL', { id: EVENT_ID, ticketUrl: null }],
+        ['an unsafe ticket URL', { id: EVENT_ID, ticketUrl: 'javascript:alert(1)' }],
+        ['a relative ticket URL', { id: EVENT_ID, ticketUrl: '/entradas' }]
+    ])('drops a ticket tap on an event with %s: the page renders no button (HOS-2187)', async (_n, event) => {
+        findEvent.mockResolvedValue(event);
+
+        const result = await service.capture({
+            ...input,
+            kind: EntityInteractionKindEnum.TICKET_CLICK,
+            eventId: EVENT_ID
+        });
+
+        expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+        expect(insertInteraction).not.toHaveBeenCalled();
     });
 
     it('stores the event id of a ticket click when the event belongs to the venue (AC-4)', async () => {
@@ -301,7 +318,20 @@ describe('EntityInteractionService.capture', () => {
             [EntityInteractionKindEnum.PHONE_CLICK, { contactInfo: {} }],
             [EntityInteractionKindEnum.WEBSITE_CLICK, { contactInfo: {}, socialNetworks: {} }],
             [EntityInteractionKindEnum.INSTAGRAM_CLICK, { socialNetworks: {} }],
-            [EntityInteractionKindEnum.MAP_CLICK, { location: null }]
+            [EntityInteractionKindEnum.MAP_CLICK, { location: null }],
+            // The page renders the map link only with a street line AND a usable pin.
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: 'Calle 1', number: '10' } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: '', coordinates: { lat: '-32.48', long: '-58.23' } } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: 'Calle 1', coordinates: { lat: 'x', long: 'y' } } }
+            ]
         ])('drops a venue %s tap when the venue does not publish that channel', async (kind, patch) => {
             findVenue.mockResolvedValue({ ...publishedVenue, ...patch });
 
