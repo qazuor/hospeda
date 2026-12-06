@@ -402,10 +402,10 @@ try {
 	// The cities grid is primary content on province pages; elsewhere no city
 	// lookup was made, so its placeholder result must not demote the response.
 	if (
-		settledLoadFailed(accResult) ||
-		settledLoadFailed(eventsResult) ||
-		settledLoadFailed(statsResult) ||
-		(isProvince && settledLoadFailed(citiesResult))
+		settledLoadFailed({ settled: accResult }) ||
+		settledLoadFailed({ settled: eventsResult }) ||
+		settledLoadFailed({ settled: statsResult }) ||
+		(isProvince && settledLoadFailed({ settled: citiesResult }))
 	) {
 		markResponseDegraded({ locals: Astro.locals });
 	}

@@ -22,10 +22,14 @@ export interface DestinationCountReads {
  * Whether a settled list result represents a FAILED load, as opposed to a
  * successful one that happened to be empty.
  *
- * @param settled - A settled entry from `Promise.allSettled`.
+ * @param params - `settled`: a settled entry from `Promise.allSettled`.
  * @returns `true` when the read rejected or answered `ok: false`.
  */
-export function settledLoadFailed(settled: PromiseSettledResult<unknown>): boolean {
+export function settledLoadFailed({
+    settled
+}: {
+    readonly settled: PromiseSettledResult<unknown>;
+}): boolean {
     if (settled.status === 'rejected') return true;
     return (settled.value as { ok?: boolean } | undefined)?.ok !== true;
 }
@@ -46,6 +50,8 @@ export function resolveDestinationNoindex({
 }): boolean {
     const countsUnavailable =
         reads === null ||
-        [reads.accResult, reads.eventsResult, reads.statsResult].some(settledLoadFailed);
+        [reads.accResult, reads.eventsResult, reads.statsResult].some((settled) =>
+            settledLoadFailed({ settled })
+        );
     return shouldNoindexThinDestination({ counts, countsUnavailable });
 }
