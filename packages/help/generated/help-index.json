@@ -1,5 +1,5 @@
 {
-  "contentHash": "5c84542f7b0e420622821486cbbf46b5b524d5f418e8d80945daf74605d74c91",
+  "contentHash": "1417beb556510853abcad562665d98cf8bbf37f6b0d23a33b0c7dca3c1f31975",
   "locales": {
     "es": [
       {
@@ -1124,7 +1124,7 @@
               "Reordená la galería y elegí cuál es la portada. El orden decide qué fotos se ven si tenés más que tu tope."
             ]
           },
-          "notExpect": "- Subir más fotos que el tope de tu plan: para ampliarlo hay que {{article:change-plan|cambiar a otro plan}}.\n- Archivos de otros formatos o de más de 10 MB: el editor los rechaza.",
+          "notExpect": "- Subir más fotos de las que entran en tu tope: para ampliarlo, sumá un pack de fotos ({{article:addons|cómo comprar un complemento}}) o {{article:change-plan|cambiá a otro plan}}.\n- Archivos de otros formatos o de más de 10 MB: el editor los rechaza.",
           "troubleshooting": "### No me deja subir más fotos {#tope-de-fotos}\n\nLlegaste al tope de la galería. Quitá una foto, sumá un pack de fotos o revisá {{link:plans:accommodation|los planes para alojamientos}}.\n\n### No encuentro dónde cargar las fotos {#donde-cargar}\n\nSi todavía no creaste la publicación, empezá por {{article:create-listing:como-se-hace|crear la publicación}}."
         },
         "summary": "Cómo cargar la foto principal y la galería de tu publicación, y qué fotos acepta el editor.",
@@ -1256,6 +1256,9 @@
           "faltan datos",
           "falta completar",
           "publicar",
+          "publicar alojamiento",
+          "publicar comercio",
+          "publicar experiencia",
           "incompleta",
           "incompleto",
           "excepcion",

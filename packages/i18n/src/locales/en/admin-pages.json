@@ -1821,6 +1821,9 @@
                 "makeCover": "Make cover"
             }
         },
+        "notices": {
+            "pendingApproval": "The photo was added and is pending approval. It will not appear on the public listing until it is approved."
+        },
         "errors": {
             "loadFailed": "Could not load the gallery. Please try again.",
             "addFailed": "Could not add the photo. Please try again.",
