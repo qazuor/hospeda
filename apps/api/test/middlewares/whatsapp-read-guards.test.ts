@@ -129,7 +129,7 @@ describe('private, no-store on every WhatsApp read answer', () => {
         const app = new Hono<AppBindings>();
         app.use(whatsappReadNoStore());
         // An early middleware answering before the route, like auth, a gate or a limiter.
-        app.use('/api/v1/protected/*', (c) => c.json({ success: false }, 401));
+        app.use('/api/v1/protected/*', async (c) => c.json({ success: false }, 401));
 
         const res = await app.request(`/api/v1/protected/${vertical}/${uniqueId()}/whatsapp`);
 
