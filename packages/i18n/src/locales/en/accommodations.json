@@ -611,7 +611,9 @@
             "title": "Videos",
             "play": "Play video",
             "playNamed": "Play video: {{caption}}",
-            "openExternal": "Watch on {{provider}} (opens in a new tab)"
+            "openExternal": "Watch on {{provider}} (opens in a new tab)",
+            "hostedTitle": "Accommodation video",
+            "hostedPlay": "Play the accommodation video"
         },
         "pricing": {
             "from": "From",

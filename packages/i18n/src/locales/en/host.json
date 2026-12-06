@@ -781,6 +781,35 @@
                     "cancel": "Cancel",
                     "close": "Close"
                 }
+            },
+            "hostedVideo": {
+                "title": "Own video (MP4)",
+                "description": "Upload a video of up to {{seconds}} seconds and {{mb}} MB. It goes live once the Hospeda team approves it.",
+                "choose": "Choose video",
+                "replaceHint": "To change it, delete the current one first.",
+                "uploading": "Uploading video… {{percent}}%",
+                "processing": "Checking the video…",
+                "pendingReview": "Under review. It goes live once approved.",
+                "approved": "Live. Visitors see a cover image and play it when they want.",
+                "rejected": "Not approved: {{reason}}",
+                "rejectedNoReason": "Not approved.",
+                "remove": "Delete video",
+                "removing": "Deleting…",
+                "removed": "Video deleted.",
+                "notEntitled": "Your plan does not include uploading your own video. Add it with the add-on or move to a Professional or Premium plan.",
+                "quotaReached": "This property already has a video. Delete it to upload another.",
+                "errors": {
+                    "FILE_TOO_LARGE": "The video is larger than {{mb}} MB.",
+                    "INVALID_TYPE": "The file must be an MP4 video.",
+                    "CORRUPT_FILE": "The video file is damaged.",
+                    "DURATION_UNKNOWN": "We could not read the video duration.",
+                    "DURATION_TOO_LONG": "The video is longer than {{seconds}} seconds.",
+                    "RESOLUTION_TOO_LARGE": "The video resolution is too large (maximum 1920×1080).",
+                    "MULTIPLE_VIDEO_TRACKS": "The video has more than one video track.",
+                    "PROVIDER_VERIFICATION_FAILED": "We could not verify the uploaded video. Try another file.",
+                    "PROVIDER_UPLOAD_FAILED": "We could not upload the video. Try again.",
+                    "generic": "We could not upload the video. Try again in a moment."
+                }
             }
         },
         "empty": {

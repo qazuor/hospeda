@@ -781,6 +781,35 @@
                     "cancel": "Cancelar",
                     "close": "Cerrar"
                 }
+            },
+            "hostedVideo": {
+                "title": "Video propio (MP4)",
+                "description": "Subí un video de hasta {{seconds}} segundos y {{mb}} MB. Se publica cuando lo aprueba el equipo de Hospeda.",
+                "choose": "Elegir video",
+                "replaceHint": "Para cambiarlo, primero eliminá el actual.",
+                "uploading": "Subiendo video… {{percent}}%",
+                "processing": "Verificando el video…",
+                "pendingReview": "En revisión. Se publica cuando lo aprueben.",
+                "approved": "Publicado. Los visitantes lo ven con una imagen de portada y lo reproducen cuando quieren.",
+                "rejected": "No fue aprobado: {{reason}}",
+                "rejectedNoReason": "No fue aprobado.",
+                "remove": "Eliminar video",
+                "removing": "Eliminando…",
+                "removed": "Video eliminado.",
+                "notEntitled": "Tu plan no incluye subir un video propio. Podés sumarlo con el complemento o pasarte a un plan Profesional o Premium.",
+                "quotaReached": "Esta propiedad ya tiene un video. Eliminalo para subir otro.",
+                "errors": {
+                    "FILE_TOO_LARGE": "El video pesa más de {{mb}} MB.",
+                    "INVALID_TYPE": "El archivo tiene que ser un video MP4.",
+                    "CORRUPT_FILE": "El archivo de video está dañado.",
+                    "DURATION_UNKNOWN": "No pudimos leer la duración del video.",
+                    "DURATION_TOO_LONG": "El video dura más de {{seconds}} segundos.",
+                    "RESOLUTION_TOO_LARGE": "La resolución del video es demasiado grande (máximo 1920×1080).",
+                    "MULTIPLE_VIDEO_TRACKS": "El video tiene más de una pista de video.",
+                    "PROVIDER_VERIFICATION_FAILED": "No pudimos verificar el video subido. Probá con otro archivo.",
+                    "PROVIDER_UPLOAD_FAILED": "No pudimos subir el video. Probá de nuevo.",
+                    "generic": "No pudimos subir el video. Probá de nuevo en un momento."
+                }
             }
         },
         "empty": {
