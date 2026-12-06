@@ -167,27 +167,33 @@ export function isProtectedRoute({ path }: { path: string }): boolean {
 }
 
 /**
- * Whether a request is the emailed «Ver recibo» link carrying its access token
- * (HOS-2765): `/{locale}/mi-cuenta/recibos/{uuid}/?t=<token>`. It is the ONE
- * request under a protected segment that may reach its page without a session,
- * because the token (checked by the API, never here) is the credential. The page
- * itself falls back to the sign-in redirect when the token opens nothing.
+ * Whether a request is an emailed «Ver recibo» capability request (HOS-2765):
+ * `/{locale}/mi-cuenta/recibos/{id}/` carrying a `t` query param, whatever its value
+ * (empty and malformed ones included). The credential is the token alone, so these
+ * requests are answered before the session and every account gate, and a token that
+ * opens nothing is a 404, never a login redirect.
+ *
+ * The path is exact: one segment after `recibos`, trailing slash required (the slash
+ * redirect of an earlier step puts every other spelling here first). The «Recibos»
+ * list, the other account pages and any extra segment are NOT capability requests.
+ * The id segment is not validated here; the handler answers a malformed one with the
+ * same 404.
  *
  * @param params.path - The URL pathname.
  * @param params.search - The raw query string, with or without the leading `?`.
- * @returns True only for the receipt page with a token-shaped `t` param.
+ * @returns True for the receipt page with a `t` param present.
  */
-export function isReceiptTokenRequest({
+export function isReceiptCapabilityRequest({
     path,
     search
 }: {
     readonly path: string;
     readonly search: string;
 }): boolean {
-    const onReceiptPage =
-        /^\/[a-z]{2}\/mi-cuenta\/recibos\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/?$/i;
-    if (!onReceiptPage.test(path)) return false;
-    return /^[A-Za-z0-9_-]{20,128}$/.test(new URLSearchParams(search).get('t') ?? '');
+    return (
+        /^\/[a-z]{2}\/mi-cuenta\/recibos\/[^/]+\/$/.test(path) &&
+        new URLSearchParams(search).has('t')
+    );
 }
 
 /**

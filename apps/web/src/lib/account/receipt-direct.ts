@@ -16,6 +16,8 @@
  * whether an id exists. A 400 from the API is an `error`, never `notFound`.
  */
 
+import { RECEIPT_ACCESS_TOKEN_PATTERN } from '@repo/schemas';
+import { getVisitorForwardHeaders } from '@/lib/api/visitor-ip-context';
 import { getApiUrl, getInternalApiUrl, getInternalRequestSecret } from '@/lib/env';
 
 /**
@@ -58,9 +60,6 @@ export type ReceiptDirectOutcome =
     /** Anything else: the API failed or could not be reached. */
     | { readonly kind: 'error' };
 
-/** The shape of a token minted by the API (32 random bytes, base64url). */
-const RECEIPT_TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,128}$/;
-
 /**
  * Whether a query value could be an emailed receipt token (HOS-2765). Shape only:
  * the API decides whether it opens anything.
@@ -68,7 +67,7 @@ const RECEIPT_TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,128}$/;
  * @param params.value - The raw `t` query value.
  */
 export function isReceiptToken({ value }: { readonly value: string | null | undefined }): boolean {
-    return typeof value === 'string' && RECEIPT_TOKEN_PATTERN.test(value);
+    return typeof value === 'string' && RECEIPT_ACCESS_TOKEN_PATTERN.test(value);
 }
 
 /**
@@ -92,7 +91,13 @@ async function fetchReceiptPdf({
         // `error` outcome (fallback viewer), never a 500.
         const internal = getInternalApiUrl();
         const base = internal ?? getApiUrl();
-        const headers: Record<string, string> = { ...credentials, Accept: RECEIPT_ACCEPT };
+        // HOS-2765: the visitor IP is forwarded (HOS-1973) so the API's per-IP limit counts
+        // the visitor, not the web container that every SSR call arrives from.
+        const headers: Record<string, string> = {
+            ...credentials,
+            ...getVisitorForwardHeaders(),
+            Accept: RECEIPT_ACCEPT
+        };
         // Same rule as the API client (HOS-103): the shared secret only travels over
         // the internal network, so it can never leak through the public URL.
         const secret = internal ? getInternalRequestSecret() : undefined;

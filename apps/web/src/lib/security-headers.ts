@@ -81,7 +81,11 @@ export function applySecurityHeaders({
     readonly pathname: string;
 }): void {
     const skipCoop = isCoopExemptPath({ pathname });
+    // HOS-2765: a response that already declared `no-referrer` (the emailed receipt link,
+    // whose URL carries a credential) keeps it. The baseline must not weaken it.
+    const keepNoReferrer = headers.get('Referrer-Policy') === 'no-referrer';
     for (const [name, value] of Object.entries(SECURITY_HEADER_VALUES)) {
+        if (keepNoReferrer && name === 'Referrer-Policy') continue;
         if (skipCoop && name === 'Cross-Origin-Opener-Policy') {
             headers.delete(name);
             continue;

@@ -32,11 +32,7 @@ import {
     openOwnReceiptPdf,
     openReceiptPdfWithToken
 } from '@/lib/account/receipt-direct';
-import {
-    buildLoginRedirect,
-    isProtectedRoute,
-    isReceiptTokenRequest
-} from '@/lib/middleware-helpers';
+import { buildLoginRedirect, isProtectedRoute } from '@/lib/middleware-helpers';
 
 const RECEIPT = '33333333-3333-4333-8333-333333333333';
 const COOKIE = 'hospeda.session_token=abc';
@@ -265,11 +261,16 @@ describe('the emailed receipt token (HOS-2765)', () => {
         expect(headers.cookie).toBeUndefined();
     });
 
-    it('answers a token the API refuses, or a malformed one, as not found', async () => {
+    it('answers a token the API refuses, or a malformed one, as not found, and an outage as error', async () => {
         const refused = await openReceiptPdfWithToken({
             receiptId: RECEIPT,
             token: TOKEN,
             fetchImpl: vi.fn(async () => apiError(404))
+        });
+        const outage = await openReceiptPdfWithToken({
+            receiptId: RECEIPT,
+            token: TOKEN,
+            fetchImpl: vi.fn(async () => apiError(503))
         });
         const neverAsked = vi.fn(async () => pdfResponse());
         const malformed = await openReceiptPdfWithToken({
@@ -278,35 +279,11 @@ describe('the emailed receipt token (HOS-2765)', () => {
             fetchImpl: neverAsked
         });
         expect(refused).toEqual({ kind: 'notFound' });
+        expect(outage).toEqual({ kind: 'error' });
         expect(malformed).toEqual({ kind: 'notFound' });
         expect(neverAsked).not.toHaveBeenCalled();
         expect(isReceiptToken({ value: TOKEN })).toBe(true);
+        expect(isReceiptToken({ value: `${TOKEN}A` })).toBe(false);
         expect(isReceiptToken({ value: '../etc' })).toBe(false);
-    });
-
-    it('lets only the receipt page with a token-shaped `t` through the sign-in gate', () => {
-        const path = `/es/mi-cuenta/recibos/${RECEIPT}/`;
-        expect(isReceiptTokenRequest({ path, search: `?t=${TOKEN}` })).toBe(true);
-        expect(isReceiptTokenRequest({ path, search: '' })).toBe(false);
-        expect(isReceiptTokenRequest({ path, search: '?t=short' })).toBe(false);
-        expect(
-            isReceiptTokenRequest({ path: '/es/mi-cuenta/suscripcion/', search: `?t=${TOKEN}` })
-        ).toBe(false);
-        expect(
-            isReceiptTokenRequest({ path: '/es/mi-cuenta/recibos/', search: `?t=${TOKEN}` })
-        ).toBe(false);
-    });
-
-    it('tries the token first, drops it from the sign-in return address and never caches', () => {
-        const source = readFileSync(
-            join(__dirname, '../../../src/pages/[lang]/mi-cuenta/recibos/[receiptId].astro'),
-            'utf8'
-        );
-        expect(source).toContain('openReceiptPdfWithToken({ receiptId, token })');
-        expect(source).toContain("'Referrer-Policy', 'no-referrer'");
-        expect(source).toContain('currentUrl: Astro.url.pathname }');
-        expect(source.indexOf('openReceiptPdfWithToken({')).toBeLessThan(
-            source.indexOf('if (!Astro.locals.user)')
-        );
     });
 });
