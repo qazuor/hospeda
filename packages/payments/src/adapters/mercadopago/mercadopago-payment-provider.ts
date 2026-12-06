@@ -58,7 +58,10 @@ import {
 import { currentTrafficContext } from '../../provider/traffic-context';
 import { ProviderTrafficGovernor } from '../../provider/traffic-governor';
 import { readMercadoPagoAuthorization } from './mercadopago-authorization-read';
-import { withMeasuredAuthorizationRefusal } from './mercadopago-authorization-refusal';
+import {
+    type MercadoPagoCredentialMode,
+    withMeasuredAuthorizationRefusal
+} from './mercadopago-authorization-refusal';
 import { MERCADOPAGO_CAPABILITY_SUPPORT } from './mercadopago-capability-support';
 import { readMercadoPagoCharge } from './mercadopago-charge-read';
 import { listMercadoPagoCharges } from './mercadopago-charges';
@@ -107,7 +110,8 @@ const MercadoPagoOptionsSchema = z.strictObject({
     authorizationForReference: z
         .custom<AuthorizationForReference>((value) => typeof value === 'function')
         .optional(),
-    warn: z.custom<MercadoPagoWarn>((value) => typeof value === 'function').optional()
+    warn: z.custom<MercadoPagoWarn>((value) => typeof value === 'function').optional(),
+    credentialMode: z.enum(['sandbox', 'production']).optional().default('production')
 });
 
 function isReadRetryPolicy(value: unknown): value is MercadoPagoReadRetryPolicy {
@@ -140,6 +144,7 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
     private readonly oneTimePaymentSchema: z.ZodType<OneTimePaymentInput>;
     private readonly authorizationForReference: AuthorizationForReference | undefined;
     private readonly warn: MercadoPagoWarn | undefined;
+    private readonly credentialMode: MercadoPagoCredentialMode;
 
     private async send(args: {
         readonly capability: PaymentCapability;
@@ -262,6 +267,11 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
          * reference that its authorization never listed. Omitted, warnings are dropped.
          */
         readonly warn?: MercadoPagoWarn;
+        /**
+         * Test (`sandbox`) or real (`production`) credentials (HOS-2728). A refusal measured
+         * only in sandbox keeps its meaning only there. Omitted, it is `production`.
+         */
+        readonly credentialMode?: MercadoPagoCredentialMode;
     }) {
         const parsed = MercadoPagoOptionsSchema.parse(options);
         this.clock = PaymentProviderOptionsSchema.parse({ clock: parsed.clock }).clock;
@@ -278,6 +288,7 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
         });
         this.authorizationForReference = parsed.authorizationForReference;
         this.warn = parsed.warn;
+        this.credentialMode = parsed.credentialMode;
     }
 
     /** Capability 1 · authorize. */
@@ -309,8 +320,8 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
                 this.clock.now()
             );
         } catch (error) {
-            // HOS-2728: a measured refusal message names its cause (RP21); any other stays bare.
-            throw withMeasuredAuthorizationRefusal({ error });
+            // HOS-2728: a measured refusal answer names its meaning (RP21); any other stays bare.
+            throw withMeasuredAuthorizationRefusal({ error, credentialMode: this.credentialMode });
         }
         return { authorizationId: parsed.id, approvalUrl: parsed.init_point };
     }

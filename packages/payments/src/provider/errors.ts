@@ -10,12 +10,16 @@ export type RefundRefusal = 'AMOUNT_NOT_ACCEPTED' | 'KEY_REUSED';
 /**
  * Why the provider refused to create an authorization, when a MEASURED answer says so (HOS-2728).
  *
- * - `PAYER_EMAIL_NOT_ACCEPTED`: the provider does not accept the payer email it was given.
+ * - `PAYER_EMAIL_NOT_ACCEPTED`: the provider does not accept the payer email it was given. Only
+ *   said where the answer was measured to mean that (RP21: test credentials).
+ * - `NOT_CREATED`: a measured answer that creates nothing, whose cause is NOT the payer's to fix
+ *   as far as we know (RP21 under production credentials, where it may be the collector's
+ *   configuration). Nothing exists at the provider, but the payer is told nothing specific.
  *
- * Only measured answers are classified (RP21 of the fake's lists); any other refusal leaves the
- * field unset, so nothing claims a cause the provider did not state.
+ * Only measured answers are classified (status AND exact message); any other refusal leaves the
+ * field unset, so nothing claims a cause, or that nothing was created, without a measurement.
  */
-export type AuthorizationRefusal = 'PAYER_EMAIL_NOT_ACCEPTED';
+export type AuthorizationRefusal = 'PAYER_EMAIL_NOT_ACCEPTED' | 'NOT_CREATED';
 
 /**
  * Why a provider refused.

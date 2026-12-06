@@ -29,17 +29,26 @@ const MEASURED_BODY = {
     status: 400
 };
 
-function adapterAnswering(status: number, body: string) {
+function adapterAnswering(
+    status: number,
+    body: string,
+    credentialMode: 'sandbox' | 'production' | null = 'sandbox'
+) {
     return new MercadoPagoPaymentProvider({
         clock,
         accessToken: 'unit-test-token',
-        fetch: async () => new Response(body, { status })
+        fetch: async () => new Response(body, { status }),
+        ...(credentialMode ? { credentialMode } : {})
     });
 }
 
-async function refusalOf(status: number, body: string): Promise<PaymentProviderError> {
+async function refusalOf(
+    status: number,
+    body: string,
+    credentialMode?: 'sandbox' | 'production'
+): Promise<PaymentProviderError> {
     try {
-        await adapterAnswering(status, body).authorize(authorizeInput);
+        await adapterAnswering(status, body, credentialMode ?? 'sandbox').authorize(authorizeInput);
     } catch (error) {
         if (error instanceof PaymentProviderError) return error;
         throw error;
@@ -48,7 +57,7 @@ async function refusalOf(status: number, body: string): Promise<PaymentProviderE
 }
 
 describe('TEST:2728:1 authorize classifies only measured refusals', () => {
-    it('marks the measured 400 as PAYER_EMAIL_NOT_ACCEPTED and keeps the rest of the error', async () => {
+    it('marks the measured 400 as PAYER_EMAIL_NOT_ACCEPTED with test credentials, keeping the rest', async () => {
         // Act
         const error = await refusalOf(400, JSON.stringify(MEASURED_BODY));
 
@@ -58,6 +67,35 @@ describe('TEST:2728:1 authorize classifies only measured refusals', () => {
         expect(error.authorizationRefusal).toBe('PAYER_EMAIL_NOT_ACCEPTED');
         expect(error.transient).toBeUndefined();
         expect(error.cause).toEqual({ status: 400, body: MEASURED_BODY });
+    });
+
+    it('says only NOT_CREATED for the same answer with production credentials', async () => {
+        // Act
+        const error = await refusalOf(400, JSON.stringify(MEASURED_BODY), 'production');
+
+        // Assert: the email meaning was measured only in sandbox
+        expect(error.code).toBe('REJECTED');
+        expect(error.authorizationRefusal).toBe('NOT_CREATED');
+    });
+
+    it('defaults to production credentials when the mode is not given', async () => {
+        // Arrange
+        const adapter = adapterAnswering(400, JSON.stringify(MEASURED_BODY), null);
+
+        // Act
+        const error = await adapter.authorize(authorizeInput).catch((caught: unknown) => caught);
+
+        // Assert
+        expect((error as PaymentProviderError).authorizationRefusal).toBe('NOT_CREATED');
+    });
+
+    it('does not classify the measured message on another 4xx, such as 409', async () => {
+        // Act
+        const error = await refusalOf(409, JSON.stringify(MEASURED_BODY));
+
+        // Assert
+        expect(error.code).toBe('REJECTED');
+        expect(error.authorizationRefusal).toBeUndefined();
     });
 
     it('leaves an unmeasured 400 message unclassified', async () => {
@@ -98,12 +136,15 @@ describe('TEST:2728:1 authorize classifies only measured refusals', () => {
 
 describe('TEST:2728:2 the classifier matches the measured message exactly', () => {
     it('reads the message from a parsed body or from a body kept as JSON text', () => {
-        expect(classifyMercadoPagoAuthorizationRefusal({ body: MEASURED_BODY })).toBe(
-            'PAYER_EMAIL_NOT_ACCEPTED'
-        );
-        expect(
-            classifyMercadoPagoAuthorizationRefusal({ body: JSON.stringify(MEASURED_BODY) })
-        ).toBe('PAYER_EMAIL_NOT_ACCEPTED');
+        for (const body of [MEASURED_BODY, JSON.stringify(MEASURED_BODY)]) {
+            expect(
+                classifyMercadoPagoAuthorizationRefusal({
+                    status: 400,
+                    body,
+                    credentialMode: 'sandbox'
+                })
+            ).toEqual({ refusal: 'PAYER_EMAIL_NOT_ACCEPTED' });
+        }
     });
 
     it('answers nothing for a near miss, a missing message or a non-object body', () => {
@@ -116,7 +157,13 @@ describe('TEST:2728:2 the classifier matches the measured message exactly', () =
             undefined,
             42
         ]) {
-            expect(classifyMercadoPagoAuthorizationRefusal({ body })).toBeUndefined();
+            expect(
+                classifyMercadoPagoAuthorizationRefusal({
+                    status: 400,
+                    body,
+                    credentialMode: 'sandbox'
+                })
+            ).toEqual({ refusal: undefined });
         }
     });
 
