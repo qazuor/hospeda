@@ -21,14 +21,13 @@ import {
 import styles from './ListingContactCard.module.css';
 import { ListingInquiryLayout } from './ListingInquiryLayout';
 
-/** Public listing data for the sidebar card; WhatsApp entitlement resolves inside WhatsAppContact. */
+/** Public listing data for the sidebar card; the viewer's WhatsApp access resolves inside WhatsAppContact. */
 export interface ListingContactCardProps {
     readonly accommodation: ComponentProps<typeof ContactHost>['accommodation'];
     readonly accommodationName: string;
     readonly hasWhatsapp: boolean;
-    readonly whatsappPlansHref: string;
-    /** Plan names shown in the WhatsApp upsell, read from the catalog by the page. */
-    readonly gatePlanNames?: readonly string[];
+    /** Sign-in URL returning to this page, shown to anonymous visitors in place of the number. */
+    readonly whatsappSignInHref: string;
     readonly phone?: string | null;
     readonly email?: string | null;
     readonly capacity?: number | null;
@@ -48,8 +47,7 @@ export function ListingContactCard({
     accommodation,
     accommodationName,
     hasWhatsapp,
-    whatsappPlansHref,
-    gatePlanNames = [],
+    whatsappSignInHref,
     phone,
     email,
     capacity,
@@ -124,8 +122,7 @@ export function ListingContactCard({
                     ? {
                           accommodationId: accommodation.id,
                           accommodationName,
-                          plansHref: whatsappPlansHref,
-                          gatePlanNames,
+                          signInHref: whatsappSignInHref,
                           locale,
                           origin: 'sidebar'
                       }

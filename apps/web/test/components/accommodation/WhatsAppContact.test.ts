@@ -42,26 +42,24 @@ describe('WhatsAppContact', () => {
     });
 
     describe('early return', () => {
-        it('renders nothing when there is neither a number nor an upsell', () => {
+        it('renders nothing while a signed-in lookup is pending or when there is no number', () => {
             expect(src).toMatch(
-                /if \(!viewer\.showUpsell && !viewer\.number\)\s*return renderLayout\?\.\(\{ channel: null, primary: false \}\) \?\? null;/
+                /if \(lookup\.status === 'loading' \|\| lookup\.status === 'none'\)\s*return renderLayout\?\.\(\{ channel: null, primary: false \}\) \?\? null;/
             );
         });
     });
 
-    describe('viewer resolution (HOS-369 WB0-7)', () => {
-        it('starts from the anonymous variant, so SSR emits the upsell', () => {
+    describe('viewer resolution (HOS-369 WB0-7, HOS-2709)', () => {
+        it('resolves through the one shared reader, so SSR emits the guest variant', () => {
             expect(src).toContain(
-                'const UPSELL_ONLY: WhatsAppViewerState = { number: null, direct: false, showUpsell: true };'
+                "useListingWhatsapp({ vertical: 'accommodation', listingId: accommodationId })"
             );
-            expect(src).toContain('useState<WhatsAppViewerState>(UPSELL_ONLY)');
+            expect(src).toContain("lookup.status === 'guest'");
         });
 
-        it('never calls the protected endpoint without a resolved session', () => {
-            // The number is VIEWER-gated; a guest must not even reach the
-            // endpoint, and must never be able to receive a number.
-            expect(src).toContain('const { user } = useAccountPermissions();');
-            expect(src).toContain('if (!user) {');
+        it('never calls the protected endpoint itself: the shared hook does, only with a session', () => {
+            expect(src).not.toContain('protectedAccommodationsApi');
+            expect(src).not.toContain('useAccountPermissions');
         });
 
         it('takes no viewer state as a prop', () => {
@@ -76,17 +74,18 @@ describe('WhatsAppContact', () => {
             expect(propsBlock, 'WhatsAppContactProps interface not found').not.toBeNull();
             const props = propsBlock?.[1] ?? '';
             expect(props.length).toBeGreaterThan(50);
-            for (const forbidden of ['number', 'direct', 'showUpsell', 'entitled']) {
+            for (const forbidden of ['number', 'direct', 'showUpsell', 'entitled', 'plansHref']) {
                 expect(props).not.toContain(`readonly ${forbidden}`);
             }
         });
     });
 
     describe('direct (wa.me) branch', () => {
-        it('only builds the wa.me URL when the viewer has the direct entitlement', () => {
-            expect(src).toMatch(
-                /const waUrl =\s*viewer\.number && viewer\.direct\s*\? buildWhatsAppLink\(\{ phone: viewer\.number, message \}\)\.url\s*:\s*null/
+        it('builds the wa.me URL for any resolved number, with no plan or direct flag', () => {
+            expect(src).toContain(
+                'const waUrl = number ? buildWhatsAppLink({ phone: number, message }).url : null;'
             );
+            expect(src).not.toMatch(/\.direct\b/);
         });
 
         it('delegates phone sanitizing to the shared builder (HOS-289)', () => {
@@ -105,18 +104,12 @@ describe('WhatsAppContact', () => {
         });
     });
 
-    describe('display-only branch', () => {
-        it('renders the number as text when not entitled to the direct link', () => {
-            expect(src).toContain('className={styles.number}');
-            expect(src).toContain('{viewer.number}');
-        });
-    });
-
-    describe('upsell branch', () => {
-        it('renders the upsell CTA pointing at the plans href', () => {
-            expect(src).toContain('viewer.showUpsell ?');
+    describe('sign-in branch', () => {
+        it('renders the sign-in prompt pointing at the sign-in href for a guest', () => {
+            expect(src).toContain("lookup.status === 'guest'");
             expect(src).toContain('className={styles.upsell}');
-            expect(src).toContain('href={plansHref}');
+            expect(src).toContain('href={signInHref}');
+            expect(src).not.toContain('plansHref');
         });
     });
 
@@ -124,7 +117,7 @@ describe('WhatsAppContact', () => {
         it('uses the accommodations.detail.whatsapp namespace', () => {
             expect(src).toContain('accommodations.detail.whatsapp.title');
             expect(src).toContain('accommodations.detail.whatsapp.cta');
-            expect(src).toContain('accommodations.detail.whatsapp.upsellText');
+            expect(src).toContain('accommodations.detail.whatsapp.signInText');
         });
 
         it('injects the accommodation name into the message template', () => {
@@ -135,10 +128,10 @@ describe('WhatsAppContact', () => {
     });
 
     describe('props', () => {
-        it('accepts accommodationId, accommodationName and plansHref', () => {
+        it('accepts accommodationId, accommodationName and signInHref', () => {
             expect(src).toContain('readonly accommodationId: string');
             expect(src).toContain('readonly accommodationName: string');
-            expect(src).toContain('readonly plansHref: string');
+            expect(src).toContain('readonly signInHref: string');
         });
     });
 

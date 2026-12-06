@@ -42,12 +42,14 @@ const propsSchema = z
          * a rejected bar renders nothing and unpins the dock.
          */
         hasWhatsapp: z.boolean().default(false),
-        /** Venue only: the HOS-2256 public state. */
-        venueWhatsapp: z
-            .union([
-                z.object({ mode: z.literal('PUBLIC'), number: z.string().min(1) }).readonly(),
-                z.object({ mode: z.literal('LOGGED_IN_ONLY') }).readonly()
-            ])
+        /**
+         * Venue and experience only: the number-free WhatsApp marker (HOS-2256,
+         * HOS-2709). A historic `PUBLIC` block, with its number, fails this
+         * schema's allow-list and is stripped to the marker by the page transform.
+         */
+        whatsapp: z
+            .object({ mode: z.literal('LOGGED_IN_ONLY') })
+            .readonly()
             .nullable()
             .default(null),
         phoneHref: z.string().regex(LISTING_BAR_TEL_HREF_PATTERN).nullable(),
