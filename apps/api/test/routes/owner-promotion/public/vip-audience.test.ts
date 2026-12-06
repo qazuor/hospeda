@@ -6,7 +6,7 @@
  * included. The route now resolves the reader's audience scope from the tourist
  * effective set (`vip_promotions_access`; a role never decides) and:
  * - passes it to `OwnerPromotionService.search()` through the service context;
- * - answers a VIP-only promotion by id as `null` (like a DRAFT one) to a non-VIP.
+ * - answers a VIP-only promotion by id as 404 NOT_FOUND (like an unknown id) to a non-VIP.
  *
  * The response must also never be publicly cacheable, since it now varies per actor.
  */
@@ -168,13 +168,14 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
             });
 
             // Assert
-            expect(res.headers.get('cache-control') ?? '').not.toMatch(/public|s-maxage/i);
+            expect(res.headers.get('cache-control')).toBe('private, no-store');
+            expect(res.headers.get('vary') ?? '').toMatch(/cookie/i);
             expect(PUBLIC_CACHE_ENDPOINTS.some((path) => BASE.startsWith(path))).toBe(false);
         });
     });
 
     describe('GET /{id}', () => {
-        it('answers a VIP-only promotion as null to an anonymous reader', async () => {
+        it('answers a VIP-only promotion as 404 to an anonymous reader', async () => {
             // Arrange
             mocks.getById.mockResolvedValue({ data: promotionRow(TouristAudienceEnum.VIP) });
 
@@ -182,13 +183,14 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
             const res = await app.request(`${BASE}/${PROMOTION_ID}`, { headers: guestHeaders });
 
             // Assert
-            expect(res.status).toBe(200);
+            expect(res.status).toBe(404);
+            expect(res.headers.get('cache-control')).toBe('private, no-store');
             const body = await res.json();
-            expect(body.data).toBeNull();
+            expect(body.error.code).toBe('NOT_FOUND');
             expect(JSON.stringify(body)).not.toContain('Noche VIP');
         });
 
-        it('answers a VIP-only promotion as null to a tourist without VIP access', async () => {
+        it('answers a VIP-only promotion as 404 to a tourist without VIP access', async () => {
             // Arrange
             mocks.getById.mockResolvedValue({ data: promotionRow(TouristAudienceEnum.VIP) });
 
@@ -196,8 +198,25 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
             const res = await app.request(`${BASE}/${PROMOTION_ID}`, { headers: userHeaders });
 
             // Assert
-            expect(res.status).toBe(200);
-            expect((await res.json()).data).toBeNull();
+            expect(res.status).toBe(404);
+            expect((await res.json()).error.code).toBe('NOT_FOUND');
+        });
+
+        it('answers a hidden VIP promotion exactly like an unknown id', async () => {
+            // Arrange
+            mocks.getById.mockResolvedValueOnce({ data: promotionRow(TouristAudienceEnum.VIP) });
+            mocks.getById.mockResolvedValueOnce({
+                error: { code: 'FORBIDDEN', message: 'nope' }
+            });
+
+            // Act
+            const hidden = await app.request(`${BASE}/${PROMOTION_ID}`, { headers: guestHeaders });
+            const unknown = await app.request(`${BASE}/${PROMOTION_ID}`, { headers: guestHeaders });
+
+            // Assert
+            expect(hidden.status).toBe(unknown.status);
+            expect((await hidden.json()).error.code).toBe((await unknown.json()).error.code);
+            expect(hidden.headers.get('cache-control')).toBe(unknown.headers.get('cache-control'));
         });
 
         it('serves a VIP-only promotion to a VIP tourist', async () => {
@@ -210,6 +229,7 @@ describe('HOS-2590 public owner promotions hide VIP-only promotions from non-VIP
 
             // Assert
             expect(res.status).toBe(200);
+            expect(res.headers.get('cache-control')).toBe('private, no-store');
             expect((await res.json()).data).toMatchObject({
                 id: PROMOTION_ID,
                 discountValue: 30
