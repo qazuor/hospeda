@@ -8,7 +8,7 @@
  * crashed run's rows come back once its lease expires.
  */
 
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
     type IntegrationDeliveryStatus,
@@ -73,6 +73,12 @@ export interface IntegrationDeliveryAttemptOutcome {
 /** Input of {@link IntegrationDeliveryModel.recordAttempt}. */
 export interface RecordIntegrationDeliveryAttemptInput {
     readonly id: string;
+    /**
+     * The `leaseUntil` of the claim that took the row. The write applies only while
+     * the row still carries that lease: a run that outlived its lease never
+     * overwrites what a later claim wrote.
+     */
+    readonly leaseUntil: Date;
     readonly outcome: IntegrationDeliveryAttemptOutcome;
     /** Written as `updated_at`. */
     readonly now: Date;
@@ -82,6 +88,14 @@ export interface RecordIntegrationDeliveryAttemptInput {
 /** Input of {@link IntegrationDeliveryModel.releaseLeases}. */
 export interface ReleaseIntegrationDeliveryLeasesInput {
     readonly ids: readonly string[];
+    /** The `leaseUntil` of the claim: only rows still under it are released. */
+    readonly leaseUntil: Date;
+    /**
+     * When set, the released rows become due at this instant instead of at once
+     * (`attempts` untouched): used for rows that cannot be sent yet, so they stop
+     * heading every claim.
+     */
+    readonly deferUntil?: Date;
     readonly tx?: DrizzleClient;
 }
 
@@ -167,8 +181,13 @@ export class IntegrationDeliveryModel {
     /**
      * Claims up to `limit` due deliveries (spec 7.6): `pending` or `failed`, due at or
      * before `now`, not leased or whose lease expired (a crashed run's rows), of a
-     * live active client with a webhook. Rows locked by an overlapping claim are
-     * skipped, never waited on.
+     * live active client with a webhook that still subscribes to the event's type.
+     * Rows locked by an overlapping claim are skipped, never waited on.
+     *
+     * Rows of an inactive client, or of a type the client no longer subscribes to, are
+     * LEFT ALONE (not claimed, not marked terminal): the edit is reversible, and a
+     * re-subscription or re-activation makes them due again. They never head the
+     * claim, so they cannot starve other rows.
      *
      * @param input - The instant, the lease end, the batch size and an optional transaction.
      * @returns The claimed deliveries, earliest due first.
@@ -192,12 +211,14 @@ export class IntegrationDeliveryModel {
                     SELECT dd.id
                     FROM integration_delivery dd
                     JOIN integration_client c ON c.id = dd.client_id
+                    JOIN integration_event e ON e.id = dd.event_id
                     WHERE dd.status IN ('pending', 'failed')
                       AND dd.next_attempt_at <= ${input.now}
                       AND (dd.locked_until IS NULL OR dd.locked_until <= ${input.now})
                       AND c.active = true
                       AND c.deleted_at IS NULL
                       AND c.webhook_url IS NOT NULL
+                      AND e.type = ANY(c.event_types)
                     ORDER BY dd.next_attempt_at
                     LIMIT ${input.limit}
                     FOR UPDATE OF dd SKIP LOCKED
@@ -229,14 +250,16 @@ export class IntegrationDeliveryModel {
     }
 
     /**
-     * Writes the outcome of one attempt and releases the lease.
+     * Writes the outcome of one attempt and releases the lease, only while the row
+     * still carries the claim's lease (a stale writer changes nothing).
      *
-     * @param input - The delivery, its outcome, the instant and an optional transaction.
+     * @param input - The delivery, the claim's lease, its outcome, the instant and an optional transaction.
+     * @returns Whether the outcome was written.
      * @throws DbError if the update fails.
      */
-    async recordAttempt(input: RecordIntegrationDeliveryAttemptInput): Promise<void> {
+    async recordAttempt(input: RecordIntegrationDeliveryAttemptInput): Promise<boolean> {
         try {
-            await this.client(input.tx)
+            const written = await this.client(input.tx)
                 .update(integrationDeliveries)
                 .set({
                     status: input.outcome.status,
@@ -249,7 +272,14 @@ export class IntegrationDeliveryModel {
                     lockedUntil: null,
                     updatedAt: input.now
                 })
-                .where(eq(integrationDeliveries.id, input.id));
+                .where(
+                    and(
+                        eq(integrationDeliveries.id, input.id),
+                        eq(integrationDeliveries.lockedUntil, input.leaseUntil)
+                    )
+                )
+                .returning({ id: integrationDeliveries.id });
+            return written.length > 0;
         } catch (error) {
             failIntegrationModel({
                 entity: ENTITY_NAME,
@@ -262,9 +292,11 @@ export class IntegrationDeliveryModel {
 
     /**
      * Releases the lease of claimed rows that were not attempted (the run ran out of
-     * time), so the next run takes them without waiting for the lease to expire.
+     * time, or a row cannot be sent yet), so the next run takes them without waiting
+     * for the lease to expire. Only rows still under the claim's lease are touched.
+     * With `deferUntil` they become due then, `attempts` untouched.
      *
-     * @param input - The ids and an optional transaction.
+     * @param input - The ids, the claim's lease, an optional deferral and transaction.
      * @throws DbError if the update fails.
      */
     async releaseLeases(input: ReleaseIntegrationDeliveryLeasesInput): Promise<void> {
@@ -272,8 +304,16 @@ export class IntegrationDeliveryModel {
         try {
             await this.client(input.tx)
                 .update(integrationDeliveries)
-                .set({ lockedUntil: null })
-                .where(inArray(integrationDeliveries.id, [...input.ids]));
+                .set({
+                    lockedUntil: null,
+                    ...(input.deferUntil ? { nextAttemptAt: input.deferUntil } : {})
+                })
+                .where(
+                    and(
+                        inArray(integrationDeliveries.id, [...input.ids]),
+                        eq(integrationDeliveries.lockedUntil, input.leaseUntil)
+                    )
+                );
         } catch (error) {
             failIntegrationModel({
                 entity: ENTITY_NAME,

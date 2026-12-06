@@ -69,3 +69,10 @@ export const INTEGRATION_DELIVERY_BACKOFF_TAIL_MS = 12 * 60 * 60 * 1000;
  * whose next attempt would fall after it becomes `dead`.
  */
 export const INTEGRATION_DELIVERY_MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * How long the rows of a client whose signing secret cannot be decrypted wait before
+ * they are claimed again. They are deferred, not attempted: no attempt is burnt, and
+ * they stop heading every claim (which would starve the other clients).
+ */
+export const INTEGRATION_DELIVERY_UNSIGNABLE_DEFER_MS = 15 * 60 * 1000;

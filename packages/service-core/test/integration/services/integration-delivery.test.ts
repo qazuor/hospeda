@@ -44,6 +44,11 @@ import type { Actor } from '../../../src/types';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
 
 const LOCK_RETRY_DEADLINE_MS = 20_000;
+/**
+ * The claim is global: rows of the claim suite (run in parallel on this database)
+ * can be due too, so each run takes enough rows to always reach this file's own.
+ */
+const BATCH = 1000;
 
 /** A reversible fake of the apps/api vault: the real crypto is tested there. */
 const vault: IntegrationClientVault = {
@@ -358,7 +363,8 @@ describe('delivery (AC-13, AC-14)', () => {
             clock: testClock,
             vault,
             nodeEnv: 'test',
-            send
+            send,
+            batchSize: BATCH
         });
 
         // Assert 1
@@ -384,7 +390,13 @@ describe('delivery (AC-13, AC-14)', () => {
             input: {}
         });
         clock = new Date(clock.getTime() + 61_000);
-        await deliverIntegrationEvents({ clock: testClock, vault, nodeEnv: 'test', send });
+        await deliverIntegrationEvents({
+            clock: testClock,
+            vault,
+            nodeEnv: 'test',
+            send,
+            batchSize: BATCH
+        });
 
         // Assert 2: headers, signature over "<ts>.<body>", fresh timestamp, double signature.
         expect(requests).toHaveLength(2);
@@ -439,10 +451,22 @@ describe('delivery (AC-13, AC-14)', () => {
         };
 
         // Act
-        await deliverIntegrationEvents({ clock: testClock, vault, nodeEnv: 'test', send });
+        await deliverIntegrationEvents({
+            clock: testClock,
+            vault,
+            nodeEnv: 'test',
+            send,
+            batchSize: BATCH
+        });
         const whileLeased = seen.includes(delivery.id);
         clock = new Date(clock.getTime() + 61_000);
-        await deliverIntegrationEvents({ clock: testClock, vault, nodeEnv: 'test', send });
+        await deliverIntegrationEvents({
+            clock: testClock,
+            vault,
+            nodeEnv: 'test',
+            send,
+            batchSize: BATCH
+        });
 
         // Assert
         expect(whileLeased).toBe(false);

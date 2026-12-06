@@ -20,7 +20,8 @@ import {
     INTEGRATION_DELIVERY_BATCH_SIZE,
     INTEGRATION_DELIVERY_CONCURRENCY,
     INTEGRATION_DELIVERY_LEASE_MS,
-    INTEGRATION_DELIVERY_TIMEOUT_MS
+    INTEGRATION_DELIVERY_TIMEOUT_MS,
+    INTEGRATION_DELIVERY_UNSIGNABLE_DEFER_MS
 } from './integration-relay.constants';
 import {
     createIntegrationWebhookSender,
@@ -185,7 +186,9 @@ async function attempt(input: {
  *
  * Once `signal` aborts or `deadlineAt` passes, no new attempt starts and the claimed
  * rows not attempted are released for the next run. A client whose secret cannot be
- * decrypted has its rows released untouched (no attempt is burnt) and is reported.
+ * decrypted has its rows deferred by {@link INTEGRATION_DELIVERY_UNSIGNABLE_DEFER_MS}
+ * (no attempt is burnt, they stop heading the claim) and is reported. Every write is
+ * guarded by the claim's lease: a run that outlived it changes nothing.
  *
  * @param input - The clock, the vault, the environment and optional sender, limits and models.
  * @returns Counts of the run.
@@ -195,9 +198,10 @@ export async function deliverIntegrationEvents(
 ): Promise<DeliverIntegrationEventsResult> {
     const deliveryModel = input.deliveryModel ?? integrationDeliveryModel;
     const now = input.clock.now();
+    const leaseUntil = new Date(now.getTime() + (input.leaseMs ?? INTEGRATION_DELIVERY_LEASE_MS));
     const claimed = await deliveryModel.claimDue({
         now,
-        leaseUntil: new Date(now.getTime() + (input.leaseMs ?? INTEGRATION_DELIVERY_LEASE_MS)),
+        leaseUntil,
         limit: input.batchSize ?? INTEGRATION_DELIVERY_BATCH_SIZE
     });
     const counts = { delivered: 0, failed: 0, dead: 0 };
@@ -206,61 +210,90 @@ export async function deliverIntegrationEvents(
         return { claimed: 0, ...counts, released: 0, unsignableClientIds: [], errorClasses };
     }
 
-    const events = new Map(
-        (
-            await (input.eventModel ?? integrationEventModel).findByIds({
-                ids: [...new Set(claimed.map((delivery) => delivery.eventId))]
-            })
-        ).map((event) => [event.id, event])
-    );
+    // Every claimed row ends either recorded or released: whatever throws below, the
+    // `finally` gives the rest back, so a failure never leaves the batch leased.
+    const settled = new Set<string>();
+    const deferred: string[] = [];
     const prepared = new Map<string, PreparedClient | null>();
-    for (const client of await (input.clientModel ?? integrationClientModel).listLive()) {
-        if (claimed.some((delivery) => delivery.clientId === client.id)) {
-            prepared.set(client.id, await prepareClient({ client, run: input, now }));
-        }
-    }
-
-    const release: string[] = [];
-    const sendable: ClaimedIntegrationDelivery[] = [];
-    for (const delivery of claimed) {
-        if (prepared.get(delivery.clientId) && events.has(delivery.eventId))
-            sendable.push(delivery);
-        else release.push(delivery.id);
-    }
-
-    const concurrency = Math.max(1, input.concurrency ?? INTEGRATION_DELIVERY_CONCURRENCY);
-    for (let start = 0; start < sendable.length; start += concurrency) {
-        if (shouldStop(input)) {
-            release.push(...sendable.slice(start).map((delivery) => delivery.id));
-            break;
-        }
-        await Promise.all(
-            sendable.slice(start, start + concurrency).map(async (delivery) => {
-                const client = prepared.get(delivery.clientId);
-                const event = events.get(delivery.eventId);
-                if (!client || !event) return;
-                const result = await attempt({ delivery, event, prepared: client, run: input });
-                const attemptedAt = input.clock.now();
-                const outcome = decideIntegrationDeliveryOutcome({
-                    result,
-                    attemptsBefore: delivery.attempts,
-                    firstAttemptAt: delivery.firstAttemptAt,
-                    now: attemptedAt
-                });
-                await deliveryModel.recordAttempt({ id: delivery.id, outcome, now: attemptedAt });
-                counts[outcome.status] += 1;
-                if (outcome.lastError) {
-                    errorClasses[outcome.lastError] = (errorClasses[outcome.lastError] ?? 0) + 1;
-                }
-            })
+    let released = 0;
+    try {
+        const events = new Map(
+            (
+                await (input.eventModel ?? integrationEventModel).findByIds({
+                    ids: [...new Set(claimed.map((delivery) => delivery.eventId))]
+                })
+            ).map((event) => [event.id, event])
         );
+        for (const client of await (input.clientModel ?? integrationClientModel).listLive()) {
+            if (claimed.some((delivery) => delivery.clientId === client.id)) {
+                prepared.set(client.id, await prepareClient({ client, run: input, now }));
+            }
+        }
+
+        const sendable: ClaimedIntegrationDelivery[] = [];
+        for (const delivery of claimed) {
+            if (prepared.get(delivery.clientId) === null) deferred.push(delivery.id);
+            else if (prepared.get(delivery.clientId) && events.has(delivery.eventId)) {
+                sendable.push(delivery);
+            }
+        }
+        // A client whose secret cannot be read: its rows move to the back of the queue
+        // (no attempt burnt), so they never head every claim and starve other clients.
+        if (deferred.length > 0) {
+            await deliveryModel.releaseLeases({
+                ids: deferred,
+                leaseUntil,
+                deferUntil: new Date(now.getTime() + INTEGRATION_DELIVERY_UNSIGNABLE_DEFER_MS)
+            });
+            for (const id of deferred) settled.add(id);
+            released += deferred.length;
+        }
+
+        const concurrency = Math.max(1, input.concurrency ?? INTEGRATION_DELIVERY_CONCURRENCY);
+        for (let start = 0; start < sendable.length; start += concurrency) {
+            if (shouldStop(input)) break;
+            await Promise.allSettled(
+                sendable.slice(start, start + concurrency).map(async (delivery) => {
+                    const client = prepared.get(delivery.clientId);
+                    const event = events.get(delivery.eventId);
+                    if (!client || !event) return;
+                    const result = await attempt({ delivery, event, prepared: client, run: input });
+                    const attemptedAt = input.clock.now();
+                    const outcome = decideIntegrationDeliveryOutcome({
+                        result,
+                        attemptsBefore: delivery.attempts,
+                        firstAttemptAt: delivery.firstAttemptAt,
+                        now: attemptedAt
+                    });
+                    // False when a later claim took the row after this run's lease ran out.
+                    const written = await deliveryModel.recordAttempt({
+                        id: delivery.id,
+                        leaseUntil,
+                        outcome,
+                        now: attemptedAt
+                    });
+                    settled.add(delivery.id);
+                    if (!written) return;
+                    counts[outcome.status] += 1;
+                    if (outcome.lastError) {
+                        errorClasses[outcome.lastError] =
+                            (errorClasses[outcome.lastError] ?? 0) + 1;
+                    }
+                })
+            );
+        }
+    } finally {
+        const rest = claimed.map((delivery) => delivery.id).filter((id) => !settled.has(id));
+        if (rest.length > 0) {
+            await deliveryModel.releaseLeases({ ids: rest, leaseUntil });
+            released += rest.length;
+        }
     }
-    await deliveryModel.releaseLeases({ ids: release });
 
     return {
         claimed: claimed.length,
         ...counts,
-        released: release.length,
+        released,
         unsignableClientIds: [...prepared.entries()]
             .filter(([, client]) => client === null)
             .map(([id]) => id),
