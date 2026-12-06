@@ -398,6 +398,12 @@ export const LISTING_SECTION_RENDERERS: Readonly<
                     onChange: (value) => context.onContactChange({ workEmail: value }),
                     error: context.errors['contactInfo.workEmail']
                 }}
+                website={{
+                    name: 'contactInfo.website',
+                    value: context.data.contact.website,
+                    onChange: (value) => context.onContactChange({ website: value }),
+                    error: context.errors['contactInfo.website']
+                }}
             />
             <EditorSocialLinksSection
                 locale={context.locale}

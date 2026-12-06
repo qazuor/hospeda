@@ -220,7 +220,16 @@
             "body": "From here you can manage your account and the public content of your experience."
         },
         "listingExperience": {
+            "title": "Your experience",
             "body": "Edit the description, schedule and visible details of your experience."
+        },
+        "myExperiences": {
+            "title": "Your experiences",
+            "body": "Check the status of each of your experiences and open it to make changes."
+        },
+        "experienceViews": {
+            "title": "Views of your experience",
+            "body": "Track how many people viewed your experience’s public page."
         },
         "greetingEditor": {
             "title": "Welcome to your editor dashboard",

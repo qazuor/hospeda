@@ -9,6 +9,11 @@
  * The owner, the target type and the target id never come from the body: the
  * route fixes them from the session and the `{id}` path parameter.
  */
+import {
+    getLocalDateString,
+    getUtcInstantForLocalEndOfDay,
+    getUtcInstantForLocalMidnight
+} from '@repo/utils';
 import { z } from 'zod';
 import { LifecycleStatusEnumSchema } from '../../enums/lifecycle-state.schema.js';
 import { OwnerPromotionDiscountTypeEnum } from '../../enums/owner-promotion-discount-type.enum.js';
@@ -86,6 +91,19 @@ const VALUE_DISCOUNT_TYPES = [
     OwnerPromotionDiscountTypeEnum.FIXED
 ] as const;
 
+const calendarDate = z.iso.date();
+
+/** Whether the end falls on an earlier Buenos Aires calendar day than the start. */
+export function isVenuePromotionEndBeforeStart({
+    validFrom,
+    validUntil
+}: {
+    readonly validFrom: Date;
+    readonly validUntil: Date;
+}): boolean {
+    return getLocalDateString({ instant: validUntil }) < getLocalDateString({ instant: validFrom });
+}
+
 /** Fields shared by the create and update bodies of a venue promotion. */
 const venuePromotionFields = {
     title: z
@@ -120,9 +138,23 @@ const venuePromotionFields = {
             message: 'zodError.ownerPromotion.specialOfferText.max'
         })
         .optional(),
-    validFrom: z.coerce.date({ message: 'zodError.ownerPromotion.validFrom.required' }),
-    validUntil: z.coerce
-        .date({ message: 'zodError.ownerPromotion.validUntil.invalid' })
+    // Date-only inputs from the editor cover the whole selected market day.
+    // Explicit timestamps preserve their existing meaning on the wire.
+    validFrom: z.preprocess(
+        (value) =>
+            typeof value === 'string' && calendarDate.safeParse(value).success
+                ? getUtcInstantForLocalMidnight({ date: value })
+                : value,
+        z.coerce.date({ message: 'zodError.ownerPromotion.validFrom.required' })
+    ),
+    validUntil: z
+        .preprocess(
+            (value) =>
+                typeof value === 'string' && calendarDate.safeParse(value).success
+                    ? getUtcInstantForLocalEndOfDay({ date: value })
+                    : value,
+            z.coerce.date({ message: 'zodError.ownerPromotion.validUntil.invalid' })
+        )
         .nullable()
         .optional(),
     /**
@@ -200,7 +232,7 @@ const refineVenueBenefit = (
     if (
         value.validFrom instanceof Date &&
         value.validUntil instanceof Date &&
-        value.validUntil.getTime() <= value.validFrom.getTime()
+        isVenuePromotionEndBeforeStart({ validFrom: value.validFrom, validUntil: value.validUntil })
     ) {
         ctx.addIssue({
             code: 'custom',

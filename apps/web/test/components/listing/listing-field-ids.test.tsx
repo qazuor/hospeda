@@ -27,7 +27,7 @@
  */
 
 import { ExperienceOwnerUpdateInputSchema, VenueOwnerUpdateInputSchema } from '@repo/schemas';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     LISTING_FIELD_ID_SUFFIXES,
@@ -39,6 +39,7 @@ import {
     type ListingEditorFormSectionId
 } from '@/components/listing/editor/listing-section-payload';
 import { ListingEditor } from '@/components/listing/ListingEditor.client';
+import { apiClient } from '@/lib/api/client';
 import { buildFieldId } from '@/lib/forms/build-field-id';
 import type { ListingDetail } from '@/lib/listing/owner-listings';
 
@@ -122,14 +123,18 @@ type Vertical = 'venue' | 'experience';
  * in the split resolves to nothing here, exactly as a key that never had one.
  */
 /** Renders ONE section, for assertions that need a single Save button. */
-function renderSection(vertical: Vertical, sectionId: ListingEditorFormSectionId) {
+function renderSection(
+    vertical: Vertical,
+    sectionId: ListingEditorFormSectionId,
+    initialData = BASE_DATA
+) {
     return render(
         <ListingEditor
             vertical={vertical}
             sectionId={sectionId}
             listingId="abc"
             locale="es"
-            initialData={BASE_DATA}
+            initialData={initialData}
             destinations={[{ id: DESTINATION_ID, name: 'Concepción del Uruguay' }]}
         />
     );
@@ -271,6 +276,40 @@ describe('listing editor — derived field ids (HOS-385 AC-5)', () => {
     for (const vertical of ['venue', 'experience'] as const) {
         describe(vertical, () => {
             const focusable = focusableKeysFor(vertical);
+
+            it('reads, validates, saves and clears the existing nested website field', async () => {
+                vi.mocked(apiClient.patch).mockResolvedValue({ ok: true, data: {} });
+                renderSection(vertical, 'contact', {
+                    ...BASE_DATA,
+                    contactInfo: { website: 'https://old.example' }
+                });
+                const website = screen.getByLabelText(/^Sitio web/);
+                const save = async () => {
+                    await act(async () => {
+                        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+                    });
+                };
+                expect(website).toHaveValue('https://old.example');
+
+                fireEvent.change(website, { target: { value: 'ftp://example.com' } });
+                await save();
+                expect(website).toHaveAttribute('aria-invalid', 'true');
+                expect(apiClient.patch).not.toHaveBeenCalled();
+
+                fireEvent.change(website, { target: { value: 'http://new.example/path' } });
+                await save();
+                await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+                expect(vi.mocked(apiClient.patch).mock.calls[0]?.[0]).toMatchObject({
+                    body: { contactInfo: { website: 'http://new.example/path' } }
+                });
+
+                fireEvent.change(website, { target: { value: '' } });
+                await save();
+                await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(2));
+                expect(vi.mocked(apiClient.patch).mock.calls[1]?.[0]).toMatchObject({
+                    body: { contactInfo: { website: null } }
+                });
+            });
 
             it('should cover every schema key exactly once', () => {
                 const exemptHere = allKeysFor(vertical).filter((key) => key in NO_SINGLE_CONTROL);
