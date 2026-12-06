@@ -16,6 +16,8 @@
  * whether an id exists. A 400 from the API is an `error`, never `notFound`.
  */
 
+import { RECEIPT_ACCESS_TOKEN_PATTERN } from '@repo/schemas';
+import { getVisitorForwardHeaders } from '@/lib/api/visitor-ip-context';
 import { getApiUrl, getInternalApiUrl, getInternalRequestSecret } from '@/lib/env';
 
 /**
@@ -59,38 +61,49 @@ export type ReceiptDirectOutcome =
     | { readonly kind: 'error' };
 
 /**
- * Fetches the owner's receipt PDF from the API and wraps it for the browser.
+ * Whether a query value could be an emailed receipt token (HOS-2765). Shape only:
+ * the API decides whether it opens anything.
  *
- * @param params.receiptId - The receipt id from the route.
- * @param params.cookieHeader - The visitor's raw `Cookie` header.
- * @param params.fetchImpl - Injected `fetch`, for tests.
- * @returns The outcome; never throws.
+ * @param params.value - The raw `t` query value.
  */
-export async function openOwnReceiptPdf({
-    receiptId,
-    cookieHeader,
-    fetchImpl = fetch
-}: {
-    readonly receiptId: string | undefined;
-    readonly cookieHeader: string | undefined;
-    readonly fetchImpl?: typeof fetch;
-}): Promise<ReceiptDirectOutcome> {
-    if (!receiptId || !isReceiptId({ value: receiptId })) return { kind: 'notFound' };
-    if (!cookieHeader) return { kind: 'signIn' };
+export function isReceiptToken({ value }: { readonly value: string | null | undefined }): boolean {
+    return typeof value === 'string' && RECEIPT_ACCESS_TOKEN_PATTERN.test(value);
+}
 
+/**
+ * Calls one of the API's receipt PDF routes and wraps the answer for the browser.
+ * Shared by the session route and the emailed-token route so both map statuses alike.
+ */
+async function fetchReceiptPdf({
+    visibility,
+    receiptId,
+    credentials,
+    fetchImpl
+}: {
+    readonly visibility: 'protected' | 'public';
+    readonly receiptId: string;
+    readonly credentials: Readonly<Record<string, string>>;
+    readonly fetchImpl: typeof fetch;
+}): Promise<ReceiptDirectOutcome> {
     let upstream: Response;
     try {
         // Resolved inside the `try`: a misconfigured env throws here, and that is an
         // `error` outcome (fallback viewer), never a 500.
         const internal = getInternalApiUrl();
         const base = internal ?? getApiUrl();
-        const headers: Record<string, string> = { cookie: cookieHeader, Accept: RECEIPT_ACCEPT };
+        // HOS-2765: the visitor IP is forwarded (HOS-1973) so the API's per-IP limit counts
+        // the visitor, not the web container that every SSR call arrives from.
+        const headers: Record<string, string> = {
+            ...credentials,
+            ...getVisitorForwardHeaders(),
+            Accept: RECEIPT_ACCEPT
+        };
         // Same rule as the API client (HOS-103): the shared secret only travels over
         // the internal network, so it can never leak through the public URL.
         const secret = internal ? getInternalRequestSecret() : undefined;
         if (secret) headers['X-Internal-Request'] = secret;
         upstream = await fetchImpl(
-            `${base}/api/v1/protected/billing-subscription/receipts/${encodeURIComponent(receiptId)}/pdf`,
+            `${base}/api/v1/${visibility}/billing-subscription/receipts/${encodeURIComponent(receiptId)}/pdf`,
             { headers, signal: AbortSignal.timeout(RECEIPT_TIMEOUT_MS) }
         );
     } catch {
@@ -111,6 +124,8 @@ export async function openOwnReceiptPdf({
         'Content-Type': 'application/pdf',
         // A receipt names a private person: never stored by any cache.
         'Cache-Control': 'private, no-store',
+        // HOS-2765: the URL carries a token, so nothing may leak it as a Referer.
+        'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff'
     });
     const disposition = upstream.headers.get('content-disposition');
@@ -122,4 +137,60 @@ export async function openOwnReceiptPdf({
         kind: 'pdf',
         response: new Response(upstream.body, { status: 200, headers: outgoing })
     };
+}
+
+/**
+ * Fetches the owner's receipt PDF from the API and wraps it for the browser.
+ *
+ * @param params.receiptId - The receipt id from the route.
+ * @param params.cookieHeader - The visitor's raw `Cookie` header.
+ * @param params.fetchImpl - Injected `fetch`, for tests.
+ * @returns The outcome; never throws.
+ */
+export async function openOwnReceiptPdf({
+    receiptId,
+    cookieHeader,
+    fetchImpl = fetch
+}: {
+    readonly receiptId: string | undefined;
+    readonly cookieHeader: string | undefined;
+    readonly fetchImpl?: typeof fetch;
+}): Promise<ReceiptDirectOutcome> {
+    if (!receiptId || !isReceiptId({ value: receiptId })) return { kind: 'notFound' };
+    if (!cookieHeader) return { kind: 'signIn' };
+    return fetchReceiptPdf({
+        visibility: 'protected',
+        receiptId,
+        credentials: { cookie: cookieHeader },
+        fetchImpl
+    });
+}
+
+/**
+ * Opens a receipt PDF with the token of the payment email, with no session (HOS-2765).
+ * The token travels in the `X-Receipt-Token` header, never in the API URL. A token
+ * that opens nothing is `notFound`, the same answer as a receipt that does not exist.
+ *
+ * @param params.receiptId - The receipt id from the route.
+ * @param params.token - The raw `t` query value.
+ * @param params.fetchImpl - Injected `fetch`, for tests.
+ * @returns The outcome; never throws.
+ */
+export async function openReceiptPdfWithToken({
+    receiptId,
+    token,
+    fetchImpl = fetch
+}: {
+    readonly receiptId: string | undefined;
+    readonly token: string | null | undefined;
+    readonly fetchImpl?: typeof fetch;
+}): Promise<ReceiptDirectOutcome> {
+    if (!receiptId || !isReceiptId({ value: receiptId })) return { kind: 'notFound' };
+    if (!token || !isReceiptToken({ value: token })) return { kind: 'notFound' };
+    return fetchReceiptPdf({
+        visibility: 'public',
+        receiptId,
+        credentials: { 'x-receipt-token': token },
+        fetchImpl
+    });
 }

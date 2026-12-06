@@ -30,7 +30,13 @@ export const REDACTED_SEGMENT = '[redacted]' as const;
  */
 export const SECRET_PATH_ROUTE_TEMPLATES: readonly string[] = [
     /** Brevo newsletter/transactional event webhook (`routes/webhooks/brevo.ts`). */
-    '/api/v1/public/webhooks/brevo/:token'
+    '/api/v1/public/webhooks/brevo/:token',
+    /**
+     * Emailed receipt link (HOS-2765). The id is not a credential, but redacting it
+     * makes every sink and the rate-limit store key see ONE route, so a caller cannot
+     * get a fresh bucket per receipt id.
+     */
+    '/api/v1/public/billing-subscription/receipts/:receiptId/pdf'
 ] as const;
 
 /**

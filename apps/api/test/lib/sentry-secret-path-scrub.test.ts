@@ -128,3 +128,37 @@ describe('scrubSecretPathsFromBreadcrumb (HOS-2754)', () => {
         });
     });
 });
+
+describe('receipt credential in Sentry events (HOS-2765)', () => {
+    const CREDENTIAL = 'RcptTok_synthetic-credential-0123456789abcdefg';
+
+    it('is absent from an error event and a transaction event, wherever headers live', () => {
+        const headers = { 'X-Receipt-Token': CREDENTIAL, accept: '*/*' };
+        const error = {
+            exception: { values: [{ type: 'Error', value: 'boom' }] },
+            contexts: { request: { method: 'GET', headers } },
+            extra: { headers: { 'x-receipt-token': CREDENTIAL } }
+        } as unknown as Event;
+        const transaction = {
+            type: 'transaction',
+            transaction: 'GET /api/v1/public/billing-subscription/receipts/:receiptId/pdf',
+            request: { headers },
+            contexts: { request: { headers } }
+        } as unknown as Event;
+
+        const scrubbed = [scrubSecretPathsFromEvent(error), scrubSecretPathsFromEvent(transaction)];
+
+        for (const event of scrubbed) expect(JSON.stringify(event)).not.toContain(CREDENTIAL);
+        expect(JSON.stringify(scrubbed[0])).toContain('[REDACTED]');
+    });
+
+    it('redacts the receipt id from the route path, so every receipt shares one bucket', () => {
+        const id = '33333333-3333-4333-8333-333333333333';
+        const event = scrubSecretPathsFromEvent({
+            transaction: `GET /api/v1/public/billing-subscription/receipts/${id}/pdf`
+        } as Event);
+        expect(event.transaction).toBe(
+            'GET /api/v1/public/billing-subscription/receipts/[redacted]/pdf'
+        );
+    });
+});

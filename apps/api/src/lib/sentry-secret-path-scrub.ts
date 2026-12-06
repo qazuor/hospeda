@@ -15,6 +15,9 @@
 import type { Breadcrumb, Event } from '@sentry/node';
 import { redactSecretPaths } from '../utils/redact-secret-path';
 
+/** Header that carries the emailed receipt token (HOS-2765). */
+const RECEIPT_TOKEN_HEADER = 'x-receipt-token';
+
 const scrubString = (value: string): string => redactSecretPaths({ value });
 
 /**
@@ -50,7 +53,12 @@ const scrubDeep = (value: unknown, depth: number, seen: WeakSet<object>): unknow
     }
     const record = value as Record<string, unknown>;
     for (const key of Object.keys(record)) {
-        record[key] = scrubDeep(record[key], depth + 1, seen);
+        // HOS-2765: a receipt credential header is redacted wherever an event keeps
+        // headers (contexts, request, extra), whatever put it there.
+        record[key] =
+            key.toLowerCase() === RECEIPT_TOKEN_HEADER
+                ? '[REDACTED]'
+                : scrubDeep(record[key], depth + 1, seen);
     }
     return value;
 };

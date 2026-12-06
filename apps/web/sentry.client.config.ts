@@ -146,6 +146,8 @@ async function loadAndInitSentry(): Promise<void> {
             dataCollection: SENTRY_DATA_COLLECTION,
 
             beforeSend: scrubSentryEvent,
+            // HOS-2765: transactions carry the request URL too; same scrub (receipt links hold a token).
+            beforeSendTransaction: scrubSentryEvent,
 
             beforeBreadcrumb(breadcrumb) {
                 if (breadcrumb.category === 'console' && breadcrumb.level === 'debug') {

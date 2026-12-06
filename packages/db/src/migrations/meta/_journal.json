@@ -1898,6 +1898,13 @@
       "when": 1796537694901,
       "tag": "0270_hos2780_integration_clients",
       "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1796568328879,
+      "tag": "0271_hos2765_receipt_access_token",
+      "breakpoints": true
     }
   ]
 }
