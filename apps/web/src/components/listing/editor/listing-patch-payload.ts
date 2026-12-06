@@ -172,6 +172,9 @@ export function buildPatchPayload({
                 ? { workPhone: nullWhenEmpty(current.contact.workPhone) }
                 : {}),
             workEmail: nullWhenEmpty(current.contact.workEmail),
+            ...(current.contact.website === baseline.contact.website
+                ? {}
+                : { website: nullWhenEmpty(current.contact.website.trim()) }),
             ...(whatsappChanged ? { whatsapp: nullWhenEmpty(current.whatsapp) } : {})
         };
     }

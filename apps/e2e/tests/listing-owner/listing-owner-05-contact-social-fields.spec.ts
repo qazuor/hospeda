@@ -1,11 +1,11 @@
 /**
- * LISTING-OWNER-05 — Contact section has no `website` field; social section
- * includes `linkedIn` input (SPEC-253 T-030, AC-4).
+ * LISTING-OWNER-05 — Contact section has an editable `website` field; social
+ * section includes `linkedIn` input (SPEC-253 T-030; website restored by HOS-2773).
  *
  * Validates:
- *   1. The contact fieldset in ListingEditor DOES NOT contain an input
- *      with aria-label or label text matching 'website' / 'Sitio Web' /
- *      'sitio web'. (website was present in SPEC-239 but removed per AC-4.)
+ *   1. The contact section contains one website textbox. SPEC-253 AC-4 had
+ *      removed it; HOS-2773 (owner decision) made it editable again for
+ *      venues and experiences.
  *   2. The social fieldset DOES contain a textbox whose accessible name is
  *      "LinkedIn" (the shared field kit labels it with a visible `<label>`).
  *   3. A value entered in the linkedIn input is saved (PATCH succeeds) and
@@ -24,7 +24,7 @@
  *
  * @see SPEC-253 spec.md § AC-4
  * @see apps/web/src/components/listing/ListingEditor.client.tsx
- *   (ContactValues — no website; SocialValues — includes linkedIn)
+ *   (ContactValues — includes website; SocialValues — includes linkedIn)
  * @see apps/e2e/fixtures/react19-input-helpers.ts
  */
 
@@ -92,7 +92,7 @@ async function authenticateContext(
 // Suite
 // ---------------------------------------------------------------------------
 
-test.describe('LISTING-OWNER-05: contact has no website; social includes linkedIn @p0 @listing-owner', () => {
+test.describe('LISTING-OWNER-05: contact has a website; social includes linkedIn @p0 @listing-owner', () => {
     let venueId: string;
     let originalLinkedIn: string | null;
 
@@ -131,7 +131,7 @@ test.describe('LISTING-OWNER-05: contact has no website; social includes linkedI
         await seedCookieConsent(page);
     });
 
-    test('contact fieldset has no website input; social fieldset has linkedIn input', async ({
+    test('contact section has a website input; social fieldset has linkedIn input', async ({
         page,
         context
     }) => {
@@ -163,25 +163,15 @@ test.describe('LISTING-OWNER-05: contact has no website; social includes linkedI
         // proves only that the HTML arrived — not that React attached anything.
         await waitForListingEditorHydration({ page });
 
-        // ── AC-4 assertion 1: no website input in the contact fieldset ────────
-        // ListingEditor renders the contact fieldset with a legend
-        // matching 'Información de contacto'. The ContactValues interface
-        // intentionally omits 'website'. We check every possible label/aria
-        // variant: aria-label, label text, and placeholder containing 'website'
-        // or 'Sitio Web'.
-        //
-        // Using toHaveCount(0) (not .not.toBeVisible()) to avoid strict-mode
-        // violations when the locator would match multiple elements.
-        await expect(
-            page.locator('input[aria-label*="website" i], input[aria-label*="sitio web" i]')
-        ).toHaveCount(0);
-        await expect(page.locator('input[placeholder*="website" i]')).toHaveCount(0);
-        await expect(page.locator('label', { hasText: /sitio web/i })).toHaveCount(0);
-        // The field kit names inputs through visible labels, so also assert on
-        // the accessible name — the check that survives any markup change.
-        await expect(page.getByRole('textbox', { name: /sitio web|website/i })).toHaveCount(0);
+        // ── Assertion 1: the contact section has exactly one website textbox ──
+        // HOS-2773 restored the website field (SPEC-253 AC-4 had removed it).
+        // The field kit names inputs through visible labels, so assert on the
+        // accessible name — the check that survives any markup change.
+        const websiteInput = page.getByRole('textbox', { name: /sitio web|website/i });
+        await expect(websiteInput).toHaveCount(1);
+        await expect(websiteInput).toBeEditable({ timeout: 5_000 });
 
-        // ── AC-4 assertion 2: linkedIn input exists in the social fieldset ────
+        // ── Assertion 2: linkedIn input exists in the social fieldset ────
         // The shared contact component renders each social key as a kit field
         // with a visible label ("LinkedIn", plus an "(opcional)" hint), so the
         // input is reached by its accessible name, anchored at the start.
