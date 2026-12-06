@@ -47,8 +47,12 @@ const CountSchema = z.object({
     total: z.number().int().nonnegative()
 });
 
+/**
+ * One day of a series. `total` is `null` for a day BEFORE the metric was first
+ * recorded: "not measured" is not the same fact as zero.
+ */
 const DailySchema = z.array(
-    z.object({ date: z.string().date(), total: z.number().int().nonnegative() })
+    z.object({ date: z.string().date(), total: z.number().int().nonnegative().nullable() })
 );
 
 /**
