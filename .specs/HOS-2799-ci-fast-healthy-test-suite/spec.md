@@ -677,7 +677,7 @@ DB-free files to unit, and adds the permissive-assert ratchet.
 not part of `ci-pass`), but it holds a runner ~20 min per PR and merges usually wait for
 it, so T-2.7 and T-9.6 are both in scope.
 
-**OQ-8. Home of the per-worker DB harness (F5).**
+**OQ-8. Home of the per-worker DB harness (F5). DECIDED: (a).**
 
 | Option | Tradeoffs |
 |---|---|
@@ -685,7 +685,8 @@ it, so T-2.7 and T-9.6 are both in scope.
 | (b) Shared files under `scripts/test-db/`, imported by relative path | No new package. Relative imports across packages are brittle with aliases, and `scripts/` is not a workspace member. |
 | (c) Inside `packages/db/test/` | No new package. But api, service-core and seed would import test files of another package. |
 
-**Recommended: (a).** Adding a package is an architectural change, so this needs owner approval.
+**Decided 2026-12-06 (owner): (a)** a new private, test-only `@repo/test-db` package,
+following the `@repo/test-clock` precedent.
 
 **OQ-9. Retire the `*-exit-ci-wiring` tests (F3 T-3.7).** These 21 files encode
 HOS-1352 programme-closure evidence: `LISTA:B10 clause …` titles and a parser of

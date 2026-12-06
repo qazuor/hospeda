@@ -3,7 +3,7 @@
 Parent: [spec.md](../spec.md) (HOS-2799). Linear phase issue: `HOS-<F5>`.
 Hard dependencies: F0, for the worker helper and `globalPassThroughEnv`.
 Soft dependencies: F1 T-1.1 (Postgres tuning) and F4 (fewer files).
-OQ-2 is decided: per-worker databases (owner, 2026-12-06). Still requires OQ-8 (harness home).
+OQ-2 is decided: per-worker databases (owner, 2026-12-06). OQ-8 is decided: new test-only package `@repo/test-db` (owner, 2026-12-06).
 
 ## Goal
 
@@ -229,7 +229,7 @@ T-5.1 and T-5.2 are inert until a suite opts in. Each suite flip is its own PR.
 
 | ID | Title | Est. | Deps |
 |---|---|---|---|
-| T-5.1 | `@repo/test-db` package + unit tests | L | OQ-8, T-0.3 |
+| T-5.1 | `@repo/test-db` package + unit tests | L | T-0.3 |
 | T-5.2 | All globalSetups use the template; namespaced names; back-compat | L | T-5.1 |
 | T-5.3 | verticals parallel | S | T-5.2, T-2.9 |
 | T-5.4 | db + seed parallel (seed's own TEMPLATE DBs namespaced) | M | T-5.2 |
