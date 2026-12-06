@@ -70,6 +70,25 @@ const NON_PUBLIC = (() => {
     return list;
 })();
 
+/**
+ * IPv6 ranges that embed an IPv4 address, refused whole for an IPv6 address. Kept
+ * apart because `BlockList` also matches IPv4 addresses against `::/96` and
+ * `::ffff:0:0/96`, which would refuse every IPv4 address.
+ *
+ * - `::/96` IPv4-compatible (`::a.b.c.d`, deprecated) and `::ffff:0:0/96`
+ *   IPv4-mapped in any spelling: the URL parser rewrites `[::ffff:127.0.0.1]` as
+ *   `::ffff:7f00:1`, which the dotted-form check below does not see.
+ * - `2002::/16` 6to4 and `2001::/32` Teredo embed an IPv4 that can be private.
+ */
+const NON_PUBLIC_EMBEDDED_IPV4 = (() => {
+    const list = new BlockList();
+    list.addSubnet('::', 96, 'ipv6');
+    list.addSubnet('::ffff:0:0', 96, 'ipv6');
+    list.addSubnet('2002::', 16, 'ipv6');
+    list.addSubnet('2001::', 32, 'ipv6');
+    return list;
+})();
+
 /** The IPv4 address an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) carries, if any. */
 function mappedIpv4(address: string): string | null {
     const match = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address);
@@ -89,7 +108,9 @@ export function isNonPublicAddress(input: { readonly address: string }): boolean
     if (v4) return NON_PUBLIC.check(v4, 'ipv4');
     const family = isIP(address);
     if (family === 4) return NON_PUBLIC.check(address, 'ipv4');
-    if (family === 6) return NON_PUBLIC.check(address, 'ipv6');
+    if (family === 6) {
+        return NON_PUBLIC.check(address, 'ipv6') || NON_PUBLIC_EMBEDDED_IPV4.check(address, 'ipv6');
+    }
     return true;
 }
 

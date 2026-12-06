@@ -118,6 +118,20 @@ describe('validateIntegrationWebhookUrl', () => {
         expect(v6).toEqual({ ok: false, reason: 'PRIVATE_ADDRESS' });
     });
 
+    it.each([
+        ['https://[::127.0.0.1]/hook'],
+        ['https://[::ffff:127.0.0.1]/hook'],
+        ['https://[::ffff:7f00:1]/hook'],
+        ['https://[2002:7f00:1::1]/hook'],
+        ['https://[2001:0:4136:e378:8000:63bf:3fff:fdd2]/hook']
+    ])('refuses the embedded-IPv4 literal %s in production', async (url) => {
+        // Act
+        const check = await validateIntegrationWebhookUrl({ url, nodeEnv: 'production' });
+
+        // Assert
+        expect(check).toEqual({ ok: false, reason: 'PRIVATE_ADDRESS' });
+    });
+
     it('refuses an unresolvable host in production', async () => {
         // Act
         const thrown = await validateIntegrationWebhookUrl({
@@ -158,6 +172,7 @@ describe('isNonPublicAddress', () => {
 
     it('treats a public address as public', () => {
         expect(isNonPublicAddress({ address: '8.8.8.8' })).toBe(false);
+        expect(isNonPublicAddress({ address: '2606:4700:4700::1111' })).toBe(false);
     });
 });
 
