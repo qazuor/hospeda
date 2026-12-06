@@ -23,7 +23,7 @@ import {
     INTEGRATION_DELIVERY_TIMEOUT_MS
 } from './integration-relay.constants';
 import {
-    fetchIntegrationWebhookSender,
+    createIntegrationWebhookSender,
     type IntegrationWebhookSender
 } from './integration-webhook-sender';
 import {
@@ -39,7 +39,10 @@ export interface DeliverIntegrationEventsInput {
     readonly vault: Pick<IntegrationClientVault, 'decryptSecret'>;
     /** `NODE_ENV`: in production every webhook host is re-checked before sending. */
     readonly nodeEnv: string;
-    /** The HTTP sender; defaults to native `fetch`. */
+    /**
+     * The HTTP sender. Defaults to {@link createIntegrationWebhookSender}, which in
+     * production refuses, at connection time, any address that is not public.
+     */
     readonly send?: IntegrationWebhookSender;
     readonly resolveHost?: IntegrationHostResolver;
     readonly batchSize?: number;
@@ -87,7 +90,11 @@ function shouldStop(input: DeliverIntegrationEventsInput): boolean {
     );
 }
 
-/** Decrypts a client's secrets and re-checks its host; null when a secret cannot be read. */
+/**
+ * Decrypts a client's secrets and pre-checks its host (a cheap early refusal; the
+ * binding check is the sender's guarded lookup at connection time). Null when a
+ * secret cannot be read.
+ */
 async function prepareClient(input: {
     readonly client: SelectIntegrationClient;
     readonly run: DeliverIntegrationEventsInput;
@@ -119,6 +126,18 @@ async function prepareClient(input: {
     return { client, secrets, blockedReason };
 }
 
+const senders = new Map<boolean, IntegrationWebhookSender>();
+
+/** The default sender: the public-address rule binds the connection in production. */
+function defaultSender(input: { readonly nodeEnv: string }): IntegrationWebhookSender {
+    const blockNonPublic = input.nodeEnv === 'production';
+    const cached = senders.get(blockNonPublic);
+    if (cached) return cached;
+    const sender = createIntegrationWebhookSender({ blockNonPublic });
+    senders.set(blockNonPublic, sender);
+    return sender;
+}
+
 /** Sends one attempt: fresh timestamp, fresh signature(s), contract headers. */
 async function attempt(input: {
     readonly delivery: ClaimedIntegrationDelivery;
@@ -133,7 +152,7 @@ async function attempt(input: {
     const body = JSON.stringify(toIntegrationEventEnvelope({ event }));
     // Each attempt is signed again with its own timestamp (contract v1).
     const timestamp = Math.floor(run.clock.now().getTime() / 1000);
-    return (run.send ?? fetchIntegrationWebhookSender)({
+    return (run.send ?? defaultSender({ nodeEnv: run.nodeEnv }))({
         url: prepared.client.webhookUrl,
         body,
         timeoutMs: run.timeoutMs ?? INTEGRATION_DELIVERY_TIMEOUT_MS,
