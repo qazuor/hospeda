@@ -81,8 +81,8 @@ export const protectedCalendarExportStatusRoute = createProtectedRoute({
     ): Promise<CalendarExportStatusResponse> => {
         ctx.header('Cache-Control', NO_STORE);
         const accommodationId = params.id as string;
-        await requireExportOwner(ctx, accommodationId);
-        return getCalendarExportState({ accommodationId });
+        const accommodation = await requireExportOwner(ctx, accommodationId);
+        return getCalendarExportState({ accommodationId, ownerId: accommodation.ownerId });
     }
 });
 

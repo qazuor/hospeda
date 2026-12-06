@@ -245,6 +245,10 @@ describe('GET /:id/calendar-sync/export', () => {
         const res = await buildApp(owner).request(url);
 
         expect(res.status).toBe(200);
+        expect(mocks.getState).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            ownerId: OWNER_ID
+        });
         expect(res.headers.get('Cache-Control')).toBe('private, no-store');
         const body = await res.json();
         expect(body.data.active).toBe(true);

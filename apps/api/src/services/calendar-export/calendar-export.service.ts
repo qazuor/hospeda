@@ -49,13 +49,19 @@ export interface CalendarExportState {
 /**
  * Reads the export state of an accommodation. Never returns the token or digest.
  *
+ * A link issued by a previous owner is reported as none: the feed itself
+ * refuses it after a transfer, so the status must not claim it is live.
+ *
  * @param input.accommodationId - The accommodation.
+ * @param input.ownerId - The listing's current owner.
  */
 export async function getCalendarExportState(input: {
     readonly accommodationId: string;
+    readonly ownerId: string;
 }): Promise<CalendarExportState> {
     const [row] = await getDb()
         .select({
+            ownerId: accommodationCalendarExport.ownerId,
             revokedAt: accommodationCalendarExport.revokedAt,
             issuedAt: accommodationCalendarExport.issuedAt,
             rotatedAt: accommodationCalendarExport.rotatedAt
@@ -63,7 +69,9 @@ export async function getCalendarExportState(input: {
         .from(accommodationCalendarExport)
         .where(eq(accommodationCalendarExport.accommodationId, input.accommodationId))
         .limit(1);
-    if (!row) return { active: false, issuedAt: null, rotatedAt: null };
+    if (!row || row.ownerId !== input.ownerId) {
+        return { active: false, issuedAt: null, rotatedAt: null };
+    }
     return {
         active: row.revokedAt === null,
         issuedAt: row.issuedAt,

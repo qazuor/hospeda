@@ -249,7 +249,9 @@ describe('getCalendarExportState', () => {
     it('is inactive when none was ever issued', async () => {
         state.selects = [[]];
 
-        expect(await getCalendarExportState({ accommodationId: ACCOMMODATION })).toEqual({
+        expect(
+            await getCalendarExportState({ accommodationId: ACCOMMODATION, ownerId: OWNER })
+        ).toEqual({
             active: false,
             issuedAt: null,
             rotatedAt: null
@@ -258,11 +260,39 @@ describe('getCalendarExportState', () => {
 
     it('is inactive after a revocation and never exposes a token or digest', async () => {
         const at = new Date('2026-12-06T10:00:00Z');
-        state.selects = [[{ revokedAt: at, issuedAt: at, rotatedAt: at }]];
+        state.selects = [[{ ownerId: OWNER, revokedAt: at, issuedAt: at, rotatedAt: at }]];
 
-        const status = await getCalendarExportState({ accommodationId: ACCOMMODATION });
+        const status = await getCalendarExportState({
+            accommodationId: ACCOMMODATION,
+            ownerId: OWNER
+        });
 
         expect(status.active).toBe(false);
         expect(Object.keys(status).sort()).toEqual(['active', 'issuedAt', 'rotatedAt']);
+    });
+
+    it('reports a link issued by the previous owner as none after a transfer', async () => {
+        const at = new Date('2026-12-06T10:00:00Z');
+        state.selects = [[{ ownerId: OTHER_OWNER, revokedAt: null, issuedAt: at, rotatedAt: at }]];
+
+        expect(
+            await getCalendarExportState({ accommodationId: ACCOMMODATION, ownerId: OWNER })
+        ).toEqual({
+            active: false,
+            issuedAt: null,
+            rotatedAt: null
+        });
+    });
+
+    it('reports the link active for the owner who issued it', async () => {
+        const at = new Date('2026-12-06T10:00:00Z');
+        state.selects = [[{ ownerId: OWNER, revokedAt: null, issuedAt: at, rotatedAt: at }]];
+
+        const status = await getCalendarExportState({
+            accommodationId: ACCOMMODATION,
+            ownerId: OWNER
+        });
+
+        expect(status.active).toBe(true);
     });
 });
