@@ -208,6 +208,8 @@ export async function runCreationsSweep(
                         break;
                     }
                     if (!winner || !winnerRead) {
+                        // HOS-2728: a stale hit is no answer while another search failed.
+                        if (found.failures.length > 0) throw found.failures[0];
                         skippedRaced++;
                         continue;
                     }

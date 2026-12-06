@@ -480,3 +480,52 @@ describe('HOS-2728 a failed key-result write in the sweep never logs the payer e
         for (const fragment of LEAK_PROBE_FRAGMENTS) expect(seen).not.toContain(fragment);
     });
 });
+
+describe('HOS-2728 a stale hit is no answer while another search failed', () => {
+    it('A fails, B finds a pending authorization that reads cancelled by id: the row retries', async () => {
+        // Arrange: a throttled creation the sweep would otherwise recreate, sent with A; the row
+        // declares B. The search under A fails; the one under B lists an authorization as
+        // pending that its read by id already sees cancelled.
+        const time = clockAt(30);
+        const { fake } = createReconciliationFake(time);
+        const emailA = `first-${crypto.randomUUID()}@example.test`;
+        const emailB = `second-${crypto.randomUUID()}@example.test`;
+        const row = await seedPendingCreation({ declaredPayerEmail: emailB });
+        await setOnlyKey(row, throttledCreationResult({ payerEmail: emailA }));
+        const stale = await fake.authorize({
+            reference: row.subscription.id,
+            amount: { amountMinor: 250000, currency: 'ARS' },
+            cadence: { everyMonths: 1 },
+            reason: 'test',
+            returnUrl: 'https://example.test',
+            payerEmail: emailB
+        });
+        const search = fake.searchAuthorizations.bind(fake);
+        vi.spyOn(fake, 'searchAuthorizations').mockImplementation(async (input) => {
+            if (input.payerEmail === emailA)
+                throw new PaymentProviderError({
+                    code: 'UNAVAILABLE',
+                    capability: 'read',
+                    message: 'Mercado Pago search returned an incomplete list'
+                });
+            return search(input);
+        });
+        const readAuthorization = fake.readAuthorization.bind(fake);
+        vi.spyOn(fake, 'readAuthorization').mockImplementation(async (input) => {
+            const read = await readAuthorization(input);
+            return input.authorizationId === stale.authorizationId
+                ? { ...read, snapshot: { ...read.snapshot, status: 'cancelled' } }
+                : read;
+        });
+        const authorize = vi.spyOn(fake, 'authorize');
+
+        // Act
+        const summary = await sweep(fake, time);
+
+        // Assert
+        expect(summary).toMatchObject({ rowsFailed: 1, recreated: 0, linked: 0 });
+        expect(authorize).not.toHaveBeenCalled();
+        expect(await attemptOf(row)).toBeUndefined();
+        expect(await creationKeysOf(row)).toHaveLength(1);
+    });
+});
