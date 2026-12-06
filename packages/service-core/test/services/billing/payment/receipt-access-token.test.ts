@@ -1,0 +1,47 @@
+import type { DrizzleClient } from '@repo/db';
+import { describe, expect, it, vi } from 'vitest';
+import {
+    hashReceiptAccessToken,
+    issueReceiptAccessToken,
+    RECEIPT_ACCESS_TOKEN_TTL_MS
+} from '../../../../src/services/billing/payment/receipt-access-token';
+
+describe('HOS-2765 receipt access token', () => {
+    it('stores only the hash, scoped to the receipt and user, expiring after the TTL', async () => {
+        const values = vi.fn(async () => undefined);
+        const tx = { insert: vi.fn(() => ({ values })) } as unknown as DrizzleClient;
+        const now = new Date('2026-12-01T00:00:00.000Z');
+
+        const { token } = await issueReceiptAccessToken({ tx, receiptId: 'r1', userId: 'u1', now });
+
+        expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        const stored = (values.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+        expect(stored).toEqual({
+            receiptId: 'r1',
+            userId: 'u1',
+            tokenHash: hashReceiptAccessToken({ token }),
+            expiresAt: new Date(now.getTime() + RECEIPT_ACCESS_TOKEN_TTL_MS)
+        });
+        expect(JSON.stringify(stored)).not.toContain(token);
+    });
+
+    it('mints a different token every time', async () => {
+        const tx = {
+            insert: () => ({ values: async () => undefined })
+        } as unknown as DrizzleClient;
+        const a = await issueReceiptAccessToken({
+            tx,
+            receiptId: 'r',
+            userId: 'u',
+            now: new Date()
+        });
+        const b = await issueReceiptAccessToken({
+            tx,
+            receiptId: 'r',
+            userId: 'u',
+            now: new Date()
+        });
+        expect(a.token).not.toBe(b.token);
+        expect(RECEIPT_ACCESS_TOKEN_TTL_MS).toBe(90 * 24 * 60 * 60 * 1000);
+    });
+});

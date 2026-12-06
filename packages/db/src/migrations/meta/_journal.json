@@ -1870,6 +1870,13 @@
       "when": 1796497433052,
       "tag": "0266_hos2780_refund_executed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1796536907063,
+      "tag": "0267_hos2765_receipt_access_token",
+      "breakpoints": true
     }
   ]
 }

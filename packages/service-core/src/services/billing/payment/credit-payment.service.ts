@@ -39,6 +39,7 @@ import {
     unregisteredPromoExhaustion,
     unwiredCoverageNotices
 } from './payment-ports';
+import { issueReceiptAccessToken } from './receipt-access-token.js';
 import { buildChargedReceiptSnapshot, takeReceiptSnapshot } from './receipt-snapshot.js';
 import { rememberPayerEmail } from './remember-payer-email';
 
@@ -331,6 +332,13 @@ export async function creditPayment(
                                       .limit(1)
                               )[0]
                             : undefined;
+                    // HOS-2765: the email's «Ver recibo» link carries a token scoped to this receipt.
+                    const { token: receiptToken } = await issueReceiptAccessToken({
+                        tx,
+                        receiptId: receipt.receiptId,
+                        userId: payerUserId,
+                        now: ports.clock.now()
+                    });
                     const payload = payment.addonInstanceId
                         ? {
                               paymentId: payment.id,
@@ -338,6 +346,7 @@ export async function creditPayment(
                               amountMinor: payment.amount,
                               currency: payment.currency,
                               receiptId: receipt.receiptId,
+                              receiptToken,
                               receiptNumber: receipt.receiptNumber
                           }
                         : {
@@ -352,6 +361,7 @@ export async function creditPayment(
                               amountMinor: payment.amount,
                               currency: payment.currency,
                               receiptId: receipt.receiptId,
+                              receiptToken,
                               receiptNumber: receipt.receiptNumber
                           };
                     await emailOutboxModel.enqueue(
