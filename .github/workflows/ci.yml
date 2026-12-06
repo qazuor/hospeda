@@ -765,8 +765,10 @@ jobs:
       # generate-env-registry-json.test.ts sat red from the commit that replaced
       # `z.coerce.boolean()` with the `boolEnv` helper until 2026-08-15, and
       # nothing reported it.
+      # HOS-2801 (T-0.1): the JSON reporter writes `.vitest-report/scripts.json`
+      # at the repo root (outputFile resolves against the config root, scripts/).
       - name: Test scripts/ tooling and guards
-        run: pnpm test:scripts
+        run: pnpm test:scripts --reporter=default --reporter=json --outputFile.json=../.vitest-report/scripts.json
       # `hops` (scripts/server-tools) is the third suite that ran nowhere, and
       # the one that matters most: it is the tool operators point at
       # PRODUCTION. It needs its own runtime because the package is
@@ -798,6 +800,22 @@ jobs:
       - name: Test the local hops CLI (scripts/client-tools)
         working-directory: scripts/client-tools
         run: bun test
+      # HOS-2801 (T-0.1): per-file duration data. Summary + upload are
+      # observability only and run even when a test step failed.
+      - name: Summarize vitest durations (guards)
+        if: always()
+        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (guards job)"
+      - name: Upload vitest reports (guards)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-report-guards
+          path: |
+            .vitest-report/**
+          # `.vitest-report` is a dot-directory: skipped unless hidden files are on.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ------------------------------------------------------------------
   # Build all packages and apps. Required by typecheck and tests.
@@ -948,6 +966,7 @@ jobs:
         run: |
           pnpm turbo run test:coverage --concurrency=4 -- \
             --shard=${{ matrix.shard }}/5 \
+            --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json \
             --coverage.thresholds.lines=0 \
             --coverage.thresholds.functions=0 \
             --coverage.thresholds.branches=0 \
@@ -964,7 +983,8 @@ jobs:
         # injected here from CI.
         run: |
           pnpm turbo run test --concurrency=4 -- \
-            --shard=${{ matrix.shard }}/5
+            --shard=${{ matrix.shard }}/5 \
+            --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
         uses: actions/upload-artifact@v7
@@ -975,6 +995,24 @@ jobs:
             packages/*/coverage/coverage-final.json
           if-no-files-found: warn
           retention-days: 7
+      # HOS-2801 (T-0.1): per-file duration data. A package whose test task was a
+      # turbo cache hit writes no report, hence `if-no-files-found: ignore`.
+      - name: Summarize vitest durations (unit shard ${{ matrix.shard }}/5)
+        if: always()
+        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (unit shard ${{ matrix.shard }}/5)"
+      - name: Upload vitest reports (unit shard ${{ matrix.shard }})
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-report-${{ github.job }}-${{ matrix.shard }}
+          path: |
+            apps/*/.vitest-report/**
+            packages/*/.vitest-report/**
+            .vitest-report/**
+          # `.vitest-report` is a dot-directory: skipped unless hidden files are on.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ------------------------------------------------------------------
   # Integration tests requiring a real PostgreSQL instance.
@@ -1080,12 +1118,12 @@ jobs:
       # exactly as before, just as its own step.
       - name: Run integration tests (SPEC-061 db + other packages)
         if: matrix.suite == 'packages'
-        run: pnpm test:integration --filter=!hospeda-api --filter=!@repo/service-core
+        run: pnpm turbo run test:integration --filter=!hospeda-api --filter=!@repo/service-core -- --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }}
+        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-1960: the real-DB suite is what exercises most of
@@ -1095,7 +1133,7 @@ jobs:
       # every such artifact per package, summing hit counts with the unit shards.
       - name: Run integration tests with coverage (SPEC-080 service-core, shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }}
+        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # upload-artifact roots the artifact at the least common ancestor of the
@@ -1136,7 +1174,7 @@ jobs:
       # Pin the values .env.test expects so the suite never depends on secrets.
       - name: Run API integration tests (shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'api')
-        run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }}
+        run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }} --reporter=default --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
           HOSPEDA_TEST_REDIS_URL: redis://localhost:6380
@@ -1153,9 +1191,27 @@ jobs:
         run: git fetch --depth=1 origin c52c57b58749267adf1f2de519574f14571b4125
       - name: Cutover script database tests (U3)
         if: matrix.suite == 'packages'
-        run: pnpm test:cutover-db
+        run: pnpm test:cutover-db --reporter=default --reporter=json --outputFile.json=../.vitest-report/cutover-db.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
+      # HOS-2801 (T-0.1): per-file duration data. Artifact names cannot hold the
+      # `/` of the matrix suite label, so the job index names the leg.
+      - name: Summarize vitest durations (${{ matrix.suite }})
+        if: always()
+        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (integration ${{ matrix.suite }})"
+      - name: Upload vitest reports (integration ${{ matrix.suite }})
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-report-${{ github.job }}-${{ strategy.job-index }}
+          path: |
+            apps/*/.vitest-report/**
+            packages/*/.vitest-report/**
+            .vitest-report/**
+          # `.vitest-report` is a dot-directory: skipped unless hidden files are on.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ------------------------------------------------------------------
   # Coverage threshold check. Downloads the per-shard raw coverage
