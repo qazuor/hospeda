@@ -37,6 +37,7 @@ import {
     Toast
 } from '@/components/account/ui';
 import { buildAccountNavModel } from '@/lib/account-nav-model';
+import { createT } from '@/lib/i18n';
 import { addToast, type Toast as ToastModel } from '@/store/toast-store';
 import styles from './KitGallery.module.css';
 import type { GalleryGroupProps } from './KitGalleryActions';
@@ -68,6 +69,7 @@ const FIXTURE_TOAST = (type: ToastModel['type'], message: string): ToastModel =>
  * @returns The group.
  */
 export function KitGalleryFeedback({ locale, openOverlay }: KitGalleryFeedbackProps) {
+    const t = createT(locale);
     const [open, setOpen] = useState<OverlayName | null>(
         (['dialog', 'confirm', 'drawer-bottom', 'drawer-right'] as const).find(
             (name) => name === openOverlay
@@ -225,7 +227,7 @@ export function KitGalleryFeedback({ locale, openOverlay }: KitGalleryFeedbackPr
                             reason={{
                                 kind: 'role',
                                 feature: 'Mis locales',
-                                description: 'Publicá tu restaurante.',
+                                description: t('pricing.index.cards.venue.title'),
                                 joinHref: '#sumarme'
                             }}
                         />
