@@ -16,6 +16,7 @@ import { EntityFavoriteActivityModel } from '../../src/models/entity-favorite-ac
 import { EntityInteractionModel } from '../../src/models/entity-interaction/entity-interaction.model.ts';
 import { entityFavoriteActivity } from '../../src/schemas/entity-favorite-activity/entity_favorite_activity.dbschema.ts';
 import { entityInteractions } from '../../src/schemas/entity-interaction/entity_interaction.dbschema.ts';
+import { entityInteractionMonthlyRollups } from '../../src/schemas/entity-interaction/entity_interaction_monthly_rollup.dbschema.ts';
 import { closeTestPool, withTestTransaction } from './helpers.ts';
 
 afterAll(async () => closeTestPool());
@@ -219,6 +220,14 @@ describe('rollup finality (HOS-2187)', () => {
             await tx
                 .insert(entityInteractions)
                 .values(row(provider, 'c', '2026-08-30T15:00:00.000Z'));
+            const snapshots = await tx
+                .select({
+                    total: entityInteractionMonthlyRollups.total,
+                    finalizedAt: entityInteractionMonthlyRollups.finalizedAt
+                })
+                .from(entityInteractionMonthlyRollups)
+                .where(eq(entityInteractionMonthlyRollups.entityId, provider));
+            expect(snapshots).toEqual([{ total: 2, finalizedAt: null }]);
 
             // Just after midnight on September 1st (Argentina) the month is closed.
             const rollover = '2026-09-01T03:30:00.000Z';
@@ -242,10 +251,7 @@ describe('rollup finality (HOS-2187)', () => {
             const provider = crypto.randomUUID();
             await tx
                 .insert(entityInteractions)
-                .values([
-                    row(provider, 'a', '2026-08-10T15:00:00.000Z'),
-                    row(provider, 'c', '2026-08-30T15:00:00.000Z')
-                ]);
+                .values(row(provider, 'a', '2026-08-10T15:00:00.000Z'));
             await interactions.rollUpMonth(
                 {
                     month: new Date('2026-08-15T12:00:00.000Z'),
@@ -253,6 +259,9 @@ describe('rollup finality (HOS-2187)', () => {
                 },
                 tx
             );
+            await tx
+                .insert(entityInteractions)
+                .values(row(provider, 'c', '2026-08-30T15:00:00.000Z'));
             const now = new Date('2026-09-02T07:10:00.000Z');
 
             // The method returns the 1st of the month (noon UTC), not a mid-month anchor.

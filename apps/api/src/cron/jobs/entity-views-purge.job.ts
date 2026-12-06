@@ -36,8 +36,8 @@ const ENTITY_VIEWS_RETENTION_DAYS = 120;
 /**
  * Wall-clock budget of the LAST rollup attempt before the interaction deletes
  * (HOS-2187). It is a best effort, so it must never be allowed to eat the time the
- * deletes themselves need: 40s of the 120s job leaves 80s for the purge, the
- * ceiling and the favorites purge.
+ * deletes themselves need: at most 40s, and at most a third of the remaining
+ * job budget after the earlier purges.
  */
 const LAST_ROLLUP_ATTEMPT_MS = 40_000;
 
@@ -136,31 +136,34 @@ export const entityViewsPurgeJob: CronJobDefinition = {
             // BEST EFFORT AND BOUNDED: a rejected or slow rollup is logged and captured
             // but never skips the deletes below. The 120-day ceiling on `visitor_hash`
             // must not depend on the rollup working.
-            const attemptBudgeted = <T>(run: (tx: StatementBudgetTx) => Promise<T>) =>
-                withStatementBudget({
-                    budgetMs: LAST_ROLLUP_ATTEMPT_MS,
-                    deadlineAt: new Date(
-                        Math.min(
-                            Date.now() + LAST_ROLLUP_ATTEMPT_MS,
-                            ctx.deadlineAt?.getTime() ?? Number.POSITIVE_INFINITY
-                        )
-                    ),
-                    signal: ctx.signal,
-                    run
-                });
+            const attemptStartedAt = Date.now();
+            const remaining =
+                (ctx.deadlineAt?.getTime() ?? Number.POSITIVE_INFINITY) - attemptStartedAt;
+            const budgetMs = Math.max(
+                0,
+                Math.min(LAST_ROLLUP_ATTEMPT_MS, Math.floor(remaining / 3))
+            );
+            const deadlineAt = new Date(attemptStartedAt + budgetMs);
+            const wallClock = timeoutAfter(budgetMs);
             const attempt = (async () => {
+                if (budgetMs === 0 || ctx.signal?.aborted) {
+                    throw new Error('No time left for the last rollup attempt');
+                }
                 const unfinalizedMonths = await entityInteractionModel.listUnfinalizedClosedMonths({
                     now: startedAt
                 });
                 for (const month of unfinalizedMonths) {
-                    await attemptBudgeted((tx) =>
-                        entityInteractionModel.rollUpMonth({ month, now: startedAt }, tx)
-                    );
+                    await withStatementBudget({
+                        budgetMs,
+                        deadlineAt,
+                        signal: ctx.signal,
+                        run: (tx) =>
+                            entityInteractionModel.rollUpMonth({ month, now: startedAt }, tx)
+                    });
                 }
             })();
             // A late rejection of an abandoned attempt must not become unhandled.
             attempt.catch(() => undefined);
-            const wallClock = timeoutAfter(LAST_ROLLUP_ATTEMPT_MS);
             try {
                 await Promise.race([attempt, wallClock.promise]);
             } catch (error) {
@@ -168,7 +171,7 @@ export const entityViewsPurgeJob: CronJobDefinition = {
                     'Last rollup attempt before the retention ceiling failed; deleting anyway',
                     {
                         error: error instanceof Error ? error.message : String(error),
-                        budgetMs: LAST_ROLLUP_ATTEMPT_MS
+                        budgetMs
                     },
                     { capture: true }
                 );

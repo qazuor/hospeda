@@ -321,11 +321,16 @@ describe('entityViewsPurgeJob', () => {
             expect(result.success).toBe(true);
         });
 
-        it('gives up on a rollup that never settles after its budget and still deletes', async () => {
+        it('runs the deletes at the timeout and swallows a subsequent rollup rejection', async () => {
             vi.useFakeTimers();
             try {
                 mockUnfinalized.mockResolvedValue([new Date('2026-05-15T12:00:00.000Z')]);
-                mockRollUpInteractions.mockImplementation(() => new Promise(() => undefined));
+                mockRollUpInteractions.mockImplementation(
+                    () =>
+                        new Promise((_resolve, reject) => {
+                            setTimeout(() => reject(new Error('late rollup failure')), 41_000);
+                        })
+                );
                 mockPurgeUnrolled.mockResolvedValue(2);
                 const ctx = makeCronContext();
 
@@ -333,7 +338,7 @@ describe('entityViewsPurgeJob', () => {
                 // Just under the budget nothing has been deleted: the attempt is still allowed to run.
                 await vi.advanceTimersByTimeAsync(39_000);
                 expect(mockPurgeInteractions).not.toHaveBeenCalled();
-                await vi.advanceTimersByTimeAsync(2_000);
+                await vi.advanceTimersByTimeAsync(1_000);
                 const result = await running;
 
                 expectDeletesStillRan(ctx);
@@ -344,6 +349,52 @@ describe('entityViewsPurgeJob', () => {
                 );
                 expect(mockPurgeUnrolled).toHaveBeenCalledOnce();
                 expect(result.success).toBe(true);
+                await vi.advanceTimersByTimeAsync(1_000);
+                expect(ctx.logger.error).not.toHaveBeenCalledWith(
+                    expect.anything(),
+                    expect.objectContaining({ error: 'late rollup failure' }),
+                    expect.anything()
+                );
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('does not start a second month when the first finishes after the shared budget', async () => {
+            vi.useFakeTimers();
+            try {
+                mockUnfinalized.mockResolvedValue([
+                    new Date('2026-05-01T12:00:00.000Z'),
+                    new Date('2026-06-01T12:00:00.000Z')
+                ]);
+                mockRollUpInteractions.mockImplementationOnce(
+                    () => new Promise((resolve) => setTimeout(() => resolve(1), 41_000))
+                );
+
+                const running = entityViewsPurgeJob.handler(makeCronContext());
+                await vi.advanceTimersByTimeAsync(41_000);
+
+                expect((await running).success).toBe(true);
+                expect(mockPurgeUnrolled).toHaveBeenCalledOnce();
+                expect(mockRollUpInteractions).toHaveBeenCalledOnce();
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('leaves time for the deletes when the earlier purges consumed most of the job budget', async () => {
+            vi.useFakeTimers();
+            try {
+                mockUnfinalized.mockImplementation(() => new Promise(() => undefined));
+                const ctx = makeCronContext({ deadlineAt: new Date(Date.now() + 30_000) });
+
+                const running = entityViewsPurgeJob.handler(ctx);
+                await vi.advanceTimersByTimeAsync(40_000);
+
+                expect((await running).success).toBe(true);
+                expect(mockPurgeInteractions).toHaveBeenCalledOnce();
+                expect(mockPurgeUnrolled).toHaveBeenCalledOnce();
+                expect(mockPurgeFavorites).toHaveBeenCalledOnce();
             } finally {
                 vi.useRealTimers();
             }
