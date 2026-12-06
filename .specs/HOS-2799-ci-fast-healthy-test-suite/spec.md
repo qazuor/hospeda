@@ -617,7 +617,7 @@ and the two CI steps; HOS-2365 and HOS-2115 are cancelled as obsolete when it me
 **Decided 2026-12-06 (owner): (a) per-worker template clones, `isolate: true` kept.**
 Revisit (c) only if G-5 is missed after F5.
 
-**OQ-3. Path filtering mechanism (F9).**
+**OQ-3. Path filtering mechanism (F9). DECIDED: (c).**
 
 | Option | Tradeoffs |
 |---|---|
@@ -625,7 +625,8 @@ Revisit (c) only if G-5 is missed after F5.
 | (b) `turbo run --affected` (`TURBO_SCM_BASE`) | Uses the real package graph. It cannot skip the job itself, so runners still start (~2 min each) along with the Postgres service. It also does not cover non-package paths (`scripts/`, `.github/`). |
 | (c) (a) for job gating, plus the turbo cache (F1 T-1.3) for in-job skipping | Best of both, two mechanisms. |
 
-**Recommended: (c).**
+**Decided 2026-12-06 (owner): (c)** `dorny/paths-filter` gates jobs, the turbo cache skips
+unchanged packages inside them, and pushes to `staging`/`main` always run everything.
 
 **OQ-4. Final shard counts and runner-minute budget.** The repo is public, so
 hosted minutes are free (`ci.yml:3-12`), but more shards add ~2 min of fixed cost each.

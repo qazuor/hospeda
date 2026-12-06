@@ -9,7 +9,8 @@ Hard dependencies:
 
 Soft dependency: F7, for the scripts filter.
 
-Decisions needed: OQ-3 (filter mechanism), OQ-4 (shards/budget), OQ-5 (coverage), OQ-7 (e2e).
+OQ-3 is decided: `dorny/paths-filter` plus the turbo cache (owner, 2026-12-06).
+Decisions still needed: OQ-4 (shards/budget), OQ-5 (coverage), OQ-7 (e2e).
 
 ## Goal
 
