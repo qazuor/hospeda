@@ -9,13 +9,14 @@
  * Owner decision (03/12/2026): the «Ver recibo» button opens the PDF with no
  * login. The token is a capability for that one receipt and nothing else: it
  * starts no session. It travels in a header, never in the URL, so it stays out
- * of access logs. Every miss (no header, malformed id, unknown, altered, expired,
+ * of access logs. Every miss (no header, malformed id or token, unknown, altered, expired,
  * revoked, or a token of another receipt) answers the same 404, which never
  * confirms that the receipt exists (`apps/api/docs/error-contract.md`).
  *
  * @module routes/billing-subscription/public/receipt-by-token
  */
 
+import { ReceiptAccessTokenSchema } from '@repo/schemas';
 import { entityNotFoundError } from '@repo/service-core';
 import { z } from 'zod';
 import {
@@ -31,8 +32,11 @@ import { createPublicRoute } from '../../../utils/route-factory';
 /** Request header that carries the raw token. */
 export const RECEIPT_TOKEN_HEADER = 'x-receipt-token';
 
-/** A real token is 43 base64url characters; anything outside this shape cannot match. */
-const TOKEN_SHAPE = /^[A-Za-z0-9_-]{20,128}$/;
+/**
+ * The id is validated in the handler, not by the route schema: a schema failure is the
+ * router's 400, which would tell a prober apart from every other miss.
+ */
+const RECEIPT_ID = z.string().uuid();
 
 /** Download one receipt as a PDF with its emailed access token. */
 export const publicGetReceiptPdfByTokenRoute = createPublicRoute({
@@ -42,15 +46,16 @@ export const publicGetReceiptPdfByTokenRoute = createPublicRoute({
     description:
         'Returns the PDF of one receipt when X-Receipt-Token is a valid token for that receipt. Any other case answers 404.',
     tags: ['Billing subscriptions'],
-    requestParams: { receiptId: z.string().uuid() },
+    requestParams: { receiptId: z.string().max(64) },
     responseSchema: z.null(),
     handler: async (ctx, params): Promise<Response> => {
         const token = ctx.req.header(RECEIPT_TOKEN_HEADER);
-        if (!token || !TOKEN_SHAPE.test(token))
+        const receiptId = RECEIPT_ID.safeParse(params.receiptId);
+        if (!receiptId.success || !ReceiptAccessTokenSchema.safeParse(token).success)
             throw entityNotFoundError({ entityName: 'Receipt' });
         const receipt = await readReceiptByAccessToken({
-            receiptId: params.receiptId as string,
-            token
+            receiptId: receiptId.data,
+            token: token as string
         });
         if (!receipt) throw entityNotFoundError({ entityName: 'Receipt' });
         let details: ReceiptDetails = EMPTY_RECEIPT_DETAILS;

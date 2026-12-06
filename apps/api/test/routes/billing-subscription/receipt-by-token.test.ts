@@ -86,6 +86,7 @@ describe('GET public receipts/{id}/pdf with X-Receipt-Token', () => {
         const attempts = [
             { 'x-receipt-token': 'B'.repeat(43) },
             { 'x-receipt-token': 'short' },
+            { 'x-receipt-token': `${TOKEN}A` },
             {} as Record<string, string>
         ];
         const bodies: unknown[] = [];
@@ -96,6 +97,17 @@ describe('GET public receipts/{id}/pdf with X-Receipt-Token', () => {
         }
         expect(new Set(bodies.map((b) => JSON.stringify(b))).size).toBe(1);
         expect(mocks.readDetails).not.toHaveBeenCalled();
+    });
+
+    it('answers a malformed receipt id with the same 404, not the router 400', async () => {
+        const response = await app().request(
+            '/public/billing-subscription/receipts/not-a-uuid/pdf',
+            {
+                headers: { 'x-receipt-token': TOKEN }
+            }
+        );
+        expect(response.status).toBe(404);
+        expect(mocks.readByToken).not.toHaveBeenCalled();
     });
 
     it('answers the token of another receipt with 404', async () => {
