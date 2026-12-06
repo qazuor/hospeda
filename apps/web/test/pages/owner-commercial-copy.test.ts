@@ -42,26 +42,53 @@ describe('HOS-2341 owner reviews FAQ', () => {
 });
 
 describe('HOS-2708 presentation analytics', () => {
-    it.each([
-        'comer-y-salir',
-        'experiencias'
-    ])('shows basic totals on %s without daily promises', (page) => {
-        const source = readFileSync(
+    const readPresentation = (page: 'comer-y-salir' | 'experiencias') =>
+        readFileSync(
             new URL(`../../src/pages/[lang]/presentacion/${page}/index.astro`, import.meta.url),
             'utf8'
         );
-        expect(source).not.toMatch(/(?<!Horarios )día por día/i);
-        expect(source).toContain("t('listing.presentation.basicViewTotals')");
+
+    describe.each(['comer-y-salir', 'experiencias'] as const)('%s', (page) => {
+        it('shows the Spanish totals directly in the page copy', () => {
+            const source = readPresentation(page);
+            expect(source).toContain(
+                '<span>Consultá los totales de visitas y visitantes únicos de tu ficha en los últimos 7 y 30 días.</span>'
+            );
+            expect(source).not.toContain('listing.presentation.basicViewTotals');
+            expect(source).not.toMatch(/(?<!Horarios )día por día/i);
+        });
+
+        it('documents when to restore the daily views copy', () => {
+            const docblock = readPresentation(page).split('*/', 1)[0];
+            expect(docblock).toMatch(/7- and 30-day totals until HOS-1193 ships/);
+            expect(docblock).toMatch(/restore the daily views copy/);
+        });
     });
 
     it.each([
-        { locale: 'es', listing: esListing, totals: /totales.*7 y 30 días/i },
-        { locale: 'en', listing: enListing, totals: /totals.*7 and 30 days/i },
-        { locale: 'pt', listing: ptListing, totals: /totais.*7 e 30 dias/i }
-    ])('states both rolling windows in $locale', ({ listing, totals }) => {
-        expect(listing).toHaveProperty(
-            'presentation.basicViewTotals',
-            expect.stringMatching(totals)
+        { locale: 'es', listing: esListing },
+        { locale: 'en', listing: enListing },
+        { locale: 'pt', listing: ptListing }
+    ])('keeps the Spanish-only presentation key out of the $locale catalog', ({ listing }) => {
+        expect(listing).not.toHaveProperty('presentation.basicViewTotals');
+    });
+
+    it('explains that experiences do not show visitor origins or prior searches', () => {
+        expect(readPresentation('experiencias')).toContain(
+            'De qué destino venían o qué buscaron antes, todavía no.'
+        );
+    });
+
+    it('explains that venue totals do not show menu section interest or visitor origins', () => {
+        expect(readPresentation('comer-y-salir')).toContain(
+            'Todavía no podés ver qué sección de la carta se mira más ni de qué destino venían quienes entraron.'
+        );
+    });
+
+    it('keeps detailed venue analytics in the roadmap', () => {
+        const roadmap = readPresentation('comer-y-salir').split('<h2>Lo que se viene</h2>')[1];
+        expect(roadmap?.split('</section>', 1)[0]).toContain(
+            '<strong>Estadísticas más detalladas.</strong> Qué sección de la carta se mira más y de qué parte del sitio venía el que llegó.'
         );
     });
 });

@@ -14,7 +14,7 @@
  * the table has no price rows and the prose points to the pricing page instead. The tiers are
  * called "planes" in the copy (owner decision 2026-10-31, same word on the three vertical pages), never "escalones" or "niveles".
  *
- * SIX CLAIMS ARE AHEAD OF THE CODE. OWNER DECISION (2026-09-05): the page goes first and the
+ * FIVE CLAIMS ARE AHEAD OF THE CODE. OWNER DECISION (2026-09-05): the page goes first and the
  * issues follow. They are written in the present tense, without hedging, ON PURPOSE — do NOT
  * "correct" any of them back to today's behaviour. Shipping the issue is what closes the gap:
  *  1. THE 30-DAY TRIAL — masthead factsheet, step 03, closing paragraph. Listing has no trial
@@ -24,19 +24,20 @@
  *     marketing already promises the 30 days, so the page agrees with the site, not with the code.
  *  2. AI TRANSLATION TO ENGLISH AND PORTUGUESE — "Qué podés mostrar". Venue and experience listings have the
  *     FOUR multilang columns but no AI path; the owner types every locale by hand. HOS-1192.
- *  3. STATISTICS BY DAY — "Qué podés mostrar" and "Para ser justos". The daily-series route exists;
- *     the venue/experience widget plots only uniques and totals over a 7d/30d window. HOS-1193.
- *  4. THE PHOTO LADDER 15 / 30 / 50 — the tier table. Today all three tiers get a flat 30
+ *  3. THE PHOTO LADDER 15 / 30 / 50 — the tier table. Today all three tiers get a flat 30
  *     (`MAX_PHOTOS_PER_EXPERIENCE`); HOS-1108, numbers fixed by the owner in a comment on it on
  *     2026-09-05. Note that 50 also implies raising the per-entity ceiling from 30.
- *  5. THAT YOU CAN MOVE DOWN A PLAN — the tier table's closing line. The plan-change route
+ *  4. THAT YOU CAN MOVE DOWN A PLAN — the tier table's closing line. The plan-change route
  *     answers 422 on a downgrade today (HOS-1122); the change is about to land.
- *  6. ANNUAL PRICING ("pagás diez meses y tenés doce") — the paragraph above the tier table.
+ *  5. ANNUAL PRICING ("pagás diez meses y tenés doce") — the paragraph above the tier table.
  *     **MOSTLY SHIPPED by HOS-1285.** The catalogue carries an annual figure per tier, the seed
  *     writes the `'year'` `billing_prices` row, and the checkout accepts
  *     `billingInterval: 'annual'` and resolves that row. What is NOT shipped is the
  *     owner-facing PICKER: the old picker was retired with the old billing flow, so
  *     nothing in the web app sends the field yet. True about the price, still ahead about the gesture.
+ *
+ * Listing view copy is limited to 7- and 30-day totals until HOS-1193 ships;
+ * restore the daily views copy once the owner dashboard shows the series.
  *
  * TWO PIECES OF COPY ARE FROZEN BY TESTS. Both were rewritten away once already, on 2026-09-05.
  *  - THE CONTACT PARAGRAPHS, in "Hoy no se vende el cupo por acá" (title qualified with "hoy" on
@@ -98,7 +99,6 @@ import PresentationFooter from '@/components/presentacion/PresentationFooter.ast
 import PlanTabs from '@/components/presentacion/PlanTabs.astro';
 import InheritedTravelerOffer from '@/components/presentacion/InheritedTravelerOffer.astro';
 import type { SupportedLocale } from '@/lib/i18n';
-import { createT } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
 import { buildUrl } from '@/lib/urls';
@@ -107,7 +107,6 @@ import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
 const locale = Astro.locals.locale as SupportedLocale;
-const t = createT(locale);
 // Closing button: the label is authored in Spanish like the rest of this page (it is not
 // translated, see "WHY IT IS NOT TRANSLATED" above). The destination is shown as visible text
 // under the button, derived from the same href, so a PDF export still says where it leads.
@@ -336,7 +335,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&check;</span><span><strong>Preguntas frecuentes propias</strong>, para todo lo que no entra en los campos: si van chicos, si se puede pagar en el momento, si hay baños en el lugar. De cada una decidís dos cosas: si se ve en la ficha, y si el asistente de inteligencia artificial la puede usar para contestar.</span></li>
       <li><span class="tick">&check;</span><span><strong>Tu ficha en español, inglés y portugués.</strong> Escribís en castellano y la inteligencia artificial la traduce. El turista brasileño te lee en portugués sin que vos hagas nada.</span></li>
       <li><span class="tick">&check;</span><span><strong>Reseñas</strong>, que deja cualquier persona con cuenta en Hospeda, una por persona. Ninguna se publica sola: las revisamos antes de que aparezcan.</span></li>
-      <li><span class="tick">&check;</span><span>{t('listing.presentation.basicViewTotals')}</span></li>
+      <li><span class="tick">&check;</span><span>Consultá los totales de visitas y visitantes únicos de tu ficha en los últimos 7 y 30 días.</span></li>
     </ul>
     <p class="subhead">Tu ficha vive en <strong>https://hospeda.com.ar/es/experiencias/tu-experiencia</strong>, entra en el listado con buscador y filtros por ciudad y por tipo, y está escrita para que Google la muestre como <strong>atracción turística</strong> de la zona. Estas son las categorías entre las que elegís:</p>
     <div class="chips">
@@ -442,6 +441,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
     </div>
     <ul class="plain">
       <li><span class="tick tick--no">!</span><span><strong>Todavía no podés responder una reseña.</strong> Está en la lista de lo que viene, pero hoy no existe la pantalla. Si aparece una que te parece injusta, escribinos y la miramos.</span></li>
+      <li><span class="tick tick--no">!</span><span><strong>Las estadísticas son visitas.</strong> Cuántas veces vieron tu ficha y cuánta gente distinta llegó. De qué destino venían o qué buscaron antes, todavía no.</span></li>
       <li><span class="tick tick--no">!</span><span><strong>Tu WhatsApp no se muestra y no alcanza para publicar.</strong> Cargá un teléfono o un correo de trabajo que puedas atender.</span></li>
       <li><span class="tick tick--no">!</span><span><strong>La prueba es una sola, por única vez.</strong> Son 30 días desde que publicás tu primera experiencia, y no se renuevan: si la dejás pasar y volvés más adelante, ya entrás pagando.</span></li>
       <li><span class="tick tick--no">!</span><span>Si dejás de pagar, tu ficha <strong>deja de verse pero no se borra</strong>: tus fotos, tus textos y tus reseñas quedan, y vuelven a estar en línea cuando reactivás.</span></li>
