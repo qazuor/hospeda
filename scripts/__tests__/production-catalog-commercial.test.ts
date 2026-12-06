@@ -107,7 +107,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads twelve add-ons and leaves the properties pack out', () => {
+    it('loads thirteen add-ons, twelve of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -121,18 +121,23 @@ describe('production catalog add-ons', () => {
             'visibility-boost-venue-7d',
             'visibility-boost-venue-30d',
             'visibility-boost-experience-7d',
-            'visibility-boost-experience-30d'
+            'visibility-boost-experience-30d',
+            'whatsapp-assistant'
         ]);
         expect(addon.rows.some((row) => row[1] === 'extra-properties-5')).toBe(false);
-        expect(version.rows).toHaveLength(12);
-        expect(entitlement.rows.map((row) => row[2])).toEqual(Array(6).fill('featured_listing'));
+        expect(version.rows).toHaveLength(13);
+        expect(entitlement.rows.map((row) => row[2])).toEqual([
+            ...Array(6).fill('featured_listing'),
+            'whatsapp_assistant_access'
+        ]);
         expect(limit.rows.map((row) => `${row[2]}+${row[3]}`)).toEqual([
             'max_accommodations+5',
             'max_photos_per_accommodation+20',
             'max_photos_per_venue+20',
             'max_photos_per_experience+20',
             'max_venues+1',
-            'max_experiences+1'
+            'max_experiences+1',
+            'max_whatsapp_interactions_per_month+300'
         ]);
         expect(product.rows.map((row) => `${row[3]} ${row[5]} ${row[6]} ${row[7]}`)).toEqual([
             '1300000 PERIODICO monthly {accommodation}',
@@ -148,6 +153,25 @@ describe('production catalog add-ons', () => {
             '500000 UNA_VEZ null {experience}',
             '1500000 UNA_VEZ null {experience}'
         ]);
+    });
+
+    it('ships the WhatsApp assistant add-on user-scoped and without a product (not sellable until priced)', () => {
+        const slug = 'whatsapp-assistant';
+        const definition = PRODUCTION_ADDON_CATALOG.find((addon) => addon.slug === slug);
+        const [addon, version, , , product] = buildAddonLoads();
+
+        expect(definition?.version).toEqual({
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'USER',
+            entitlements: ['whatsapp_assistant_access'],
+            limits: [{ key: 'max_whatsapp_interactions_per_month', value: 300 }]
+        });
+        expect(definition?.product).toBeNull();
+        expect(addon.rows.some((row) => row[1] === slug)).toBe(true);
+        expect(version.rows.some((row) => row[4] === 'USER')).toBe(true);
+        const addonId = addon.rows.find((row) => row[1] === slug)?.[0];
+        expect(product.rows.some((row) => row[1] === addonId)).toBe(false);
     });
 
     it.each(['venue', 'experience'])('makes the %s photo pack subscription-scoped', (vertical) => {
@@ -185,7 +209,10 @@ describe('migration 0176 and GUARD:G18', () => {
     it('0176 is byte-identical to the generator for the original offers', () => {
         const sql = readFileSync(join(MIGRATIONS, MIGRATION_0176), 'utf8');
         const originalAddons = PRODUCTION_ADDON_CATALOG.filter(
-            ({ slug }) => slug !== 'extra-photos-venue-20' && slug !== 'extra-photos-experience-20'
+            ({ slug }) =>
+                slug !== 'extra-photos-venue-20' &&
+                slug !== 'extra-photos-experience-20' &&
+                slug !== 'whatsapp-assistant'
         );
         const loads = [buildBillingOptionLoad(), ...buildAddonLoads({ addons: originalAddons })];
         expect(sql.slice(sql.indexOf('\n') + 1)).toBe(

@@ -106,6 +106,8 @@ export interface ReplyInquiryPreview {
     readonly accommodationName: string | null;
     /** Guest name inside the untrusted-data envelope, `null` when unknown. */
     readonly guestName: string | null;
+    /** When the inquiry was opened (ISO 8601): lets the owner tell inquiries apart. */
+    readonly inquiryCreatedAt: string | null;
     /** The exact text that will be sent. */
     readonly text: string;
     /** Single-use token for the second call. */
@@ -158,6 +160,13 @@ async function markReadAfterReply({
             'reply_inquiry sent the reply but could not mark the inquiry read'
         );
     }
+}
+
+/** Serializes a conversation timestamp, `null` when the row carries none. */
+function toIsoOrNull(value: Date | string | null | undefined): string | null {
+    if (value === null || value === undefined) return null;
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 /** The uniform not-found error: a missing, foreign or staff-only id looks the same. */
@@ -317,6 +326,7 @@ export const replyInquiryTool = defineTool({
                     guestName: guestName
                         ? wrapUntrustedText({ text: guestName, source: 'guest_name' })
                         : null,
+                    inquiryCreatedAt: toIsoOrNull(conversation.createdAt),
                     text,
                     confirmationToken: issued.token,
                     expiresInSeconds: issued.expiresInSeconds,

@@ -348,6 +348,48 @@ export const ApiEnvBaseSchema = z.object({
         .string()
         .default('Too many webhook requests, please try again later.'),
 
+    // WhatsApp assistant (HOS-2185). Everything here is optional and a BLANK
+    // value (Coolify keeps a key with an empty value) reads as unset, so it can
+    // never break API boot, flag on or off. The webhook answers 500 while the
+    // app secret is unset and the flag is on; the flag stays off by default.
+    /** Master switch for the WhatsApp assistant; webhook still answers (handshake, 200 to POSTs) but nothing is sent when false */
+    HOSPEDA_WHATSAPP_ASSISTANT_ENABLED: boolEnv(false),
+    /** Permanent System User token for the WhatsApp Cloud API */
+    HOSPEDA_WHATSAPP_ACCESS_TOKEN: blankAsUndefined(z.string().trim().min(1)),
+    /** Phone number id of the WhatsApp Business number */
+    HOSPEDA_WHATSAPP_PHONE_NUMBER_ID: blankAsUndefined(z.string().trim().min(1)),
+    /** Meta app secret; verifies X-Hub-Signature-256 */
+    HOSPEDA_WHATSAPP_APP_SECRET: blankAsUndefined(z.string().trim().min(1)),
+    /** Token Meta echoes in the webhook verification GET */
+    HOSPEDA_WHATSAPP_VERIFY_TOKEN: blankAsUndefined(z.string().trim().min(1)),
+    /** Pinned Graph API version, format vNN.N; blank falls back to the default */
+    HOSPEDA_WHATSAPP_GRAPH_API_VERSION: blankAsUndefined(
+        z.string().regex(/^v\d+\.\d+$/, 'Must look like v27.0')
+    ).default('v27.0'),
+    /** Public number of the assistant in E.164 (builds the wa.me link); optional */
+    HOSPEDA_WHATSAPP_DISPLAY_PHONE: blankAsUndefined(
+        z
+            .string()
+            .trim()
+            .regex(/^\+[1-9]\d{7,14}$/, 'Must be an E.164 number like +5493442000000')
+    ),
+    /**
+     * Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs.
+     * Unset or blank = every user with `whatsapp_assistant_access` passes; set =
+     * only the listed users. It only narrows, it never grants access.
+     */
+    HOSPEDA_WHATSAPP_PILOT_USER_IDS: blankAsUndefined(
+        z
+            .string()
+            .transform((value) =>
+                value
+                    .split(',')
+                    .map((id) => id.trim().toLowerCase())
+                    .filter((id) => id !== '')
+            )
+            .pipe(z.array(z.string().uuid('Must be comma-separated user UUIDs')))
+    ),
+
     // MCP server (HOS-2184)
     /** Master switch for the MCP server; endpoints are not mounted when false */
     HOSPEDA_MCP_ENABLED: boolEnv(false),

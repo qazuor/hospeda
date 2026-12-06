@@ -1870,6 +1870,27 @@
       "when": 1796497433052,
       "tag": "0266_hos2780_refund_executed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1796512969680,
+      "tag": "0267_hos2185_whatsapp_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1796512996717,
+      "tag": "0268_hos2185_whatsapp_catalog_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1796513008450,
+      "tag": "0269_hos2185_whatsapp_assistant_addon",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,30 @@
 import { relations } from 'drizzle-orm';
-import { index, integer, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+    index,
+    integer,
+    jsonb,
+    pgTable,
+    text,
+    timestamp,
+    uuid,
+    varchar
+} from 'drizzle-orm/pg-core';
 import { users } from '../user/user.dbschema.ts';
 import { aiConversations } from './ai_conversations.dbschema.ts';
+
+/**
+ * One tool call stored on an agent message (HOS-2185 T-013). Holds the model-safe
+ * error message and a short output summary, never the raw tool output (it can
+ * contain guest data).
+ */
+export interface AiMessageToolCall {
+    readonly toolName: string;
+    readonly stepIndex: number;
+    readonly input: Readonly<Record<string, unknown>>;
+    readonly status: 'ok' | 'error';
+    readonly outputSummary?: string;
+    readonly errorMessage?: string;
+}
 
 /**
  * AI conversation messages table (SPEC-173 T-007).
@@ -75,6 +98,19 @@ export const aiMessages = pgTable(
          * assistant chat answer — and is never read as either verdict.
          */
         answerStatus: varchar('answer_status', { length: 20 }),
+
+        /**
+         * Tool calls an assistant turn made (HOS-2185 T-013, OQ-1). NULL for every
+         * message that is not an agent turn with tool calls, which includes all
+         * listing-chat rows. Data-minimised: never the full tool output.
+         */
+        toolCalls: jsonb('tool_calls').$type<AiMessageToolCall[]>(),
+
+        /**
+         * Channel the message came through (HOS-2185 T-013), for example
+         * `whatsapp`. NULL means the pre-existing web chat surfaces.
+         */
+        channel: varchar('channel', { length: 20 }),
 
         /** Owner dismissal timestamp for user questions (HOS-2105). */
         ownerDismissedAt: timestamp('owner_dismissed_at', { withTimezone: true }),

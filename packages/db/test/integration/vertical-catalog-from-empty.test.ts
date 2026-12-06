@@ -215,11 +215,33 @@ describe('listing photo packs after db:migrate from empty', () => {
             }))
         );
     });
+
+    it('ships the WhatsApp assistant add-on with its grants and no product (HOS-2185 T-042)', async () => {
+        const { rows } = await scratch.query(`
+            SELECT v.validity, v.scope_type,
+                   (SELECT array_agg(e.key) FROM addon_version_entitlement e WHERE e.addon_version_id = v.id) AS entitlements,
+                   (SELECT array_agg(l.key || '=' || l.value) FROM addon_version_limit l WHERE l.addon_version_id = v.id) AS limits,
+                   (SELECT count(*)::int FROM addon_product p WHERE p.addon_id = a.id) AS products
+            FROM addon a
+            JOIN addon_version v ON v.addon_id = a.id
+            WHERE a.slug = 'whatsapp-assistant'
+        `);
+
+        expect(rows).toEqual([
+            {
+                validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                scope_type: 'USER',
+                entitlements: ['whatsapp_assistant_access'],
+                limits: ['max_whatsapp_interactions_per_month=300'],
+                products: 0
+            }
+        ]);
+    });
 });
 
 // withCleanSlate discards the commercial catalog, so inspect reference offers first.
 describe('reference rows survive the integration clean slate', () => {
-    it('keeps the 5 verticals and the 87 keys after withCleanSlate', async () => {
+    it('keeps the 5 verticals and the 89 keys after withCleanSlate', async () => {
         await withCleanSlate(async () => {
             const verticals = await getTestPool().query('SELECT 1 FROM vertical');
             const keys = await getTestPool().query('SELECT 1 FROM catalog_key');
@@ -229,7 +251,8 @@ describe('reference rows survive the integration clean slate', () => {
             // 82 + vip_only_promotions + max_free_visible_promotions (HOS-2589 D-4, M-4)
             // + ai_assistant_access (HOS-2184 G-6)
             // + max_photos_per_venue + max_photos_per_experience (HOS-2495).
-            expect(keys.rowCount).toBe(87);
+            // + whatsapp_assistant_access + max_whatsapp_interactions_per_month (HOS-2185 T-039).
+            expect(keys.rowCount).toBe(89);
         });
     });
 });
@@ -252,7 +275,8 @@ describe('load-bearing catalog_key rows are pinned independently of the code cat
             'ai_assistant_access',
             'has_verification_badge',
             'priority_support',
-            'vip_support'
+            'vip_support',
+            'whatsapp_assistant_access'
         ]);
     });
 });

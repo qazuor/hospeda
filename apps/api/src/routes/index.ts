@@ -242,10 +242,19 @@ import { protectedUserBookmarkCollectionRoutes } from './user-bookmark-collectio
 import { adminVenueRoutes, protectedVenueRoutes, publicVenueRoutes } from './venue';
 import { adminVerticalDeadlineRoutes } from './vertical-deadlines/admin/index.js';
 import { adminViewsRoutes, protectedViewsRoutes, viewsRoutes } from './views';
-import { brevoWebhookRoutes, mercadoPagoWebhookRoutes, webhookHealthRoutes } from './webhooks';
+import {
+    brevoWebhookRoutes,
+    mercadoPagoWebhookRoutes,
+    webhookHealthRoutes,
+    whatsAppWebhookRoutes
+} from './webhooks';
 import { adminWebhookRouter } from './webhooks/admin';
 import { wellKnownRoutes } from './well-known';
 import { protectedWhatsNewRoutes } from './whats-new';
+import {
+    adminWhatsAppAssistantRoutes,
+    protectedWhatsAppAssistantRoutes
+} from './whatsapp-assistant';
 
 const rootRoute = createSimpleRoute({
     method: 'get',
@@ -512,6 +521,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // Connected AI assistants: list and revoke (HOS-2184 T-026). Not behind the
         // MCP flag: a user can still disconnect while the feature is off.
         app.route('/api/v1/protected/ai-connections', protectedAiConnectionRoutes);
+        // WhatsApp assistant linking (HOS-2185 T-030). Each route answers 404 while
+        // HOSPEDA_WHATSAPP_ASSISTANT_ENABLED is off, after the session check.
+        app.route('/api/v1/protected/whatsapp-assistant', protectedWhatsAppAssistantRoutes);
         // Search history (SPEC-289 — entitlement-gated, plan-limited)
         app.route('/api/v1/protected/search-history', protectedSearchHistoryRoutes);
         // Price alerts (SPEC-286 — entitlement-gated, plan-limited)
@@ -775,6 +787,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/ai/usage', adminAiUsageRoutes);
         app.route('/api/v1/admin/ai/translate', adminAiTranslateRoute);
         app.route('/api/v1/admin/ai/post-generate', adminAiPostGenerateRoute);
+        // HOS-2185 T-050: staff pilot cost report (AI_SETTINGS_MANAGE)
+        app.route('/api/v1/admin/whatsapp-assistant', adminWhatsAppAssistantRoutes);
 
         // SPEC-254 T-052: tag every social-automation route for Sentry grouping.
         // Registered at the mount-point prefixes (before the routes below) so the
@@ -853,6 +867,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // ═══════════════════════════════════════════════════════════════════════
 
         app.route('/api/v1/webhooks/mercadopago', mercadoPagoWebhookRoutes);
+        // HOS-2185: WhatsApp Cloud API webhook (handshake always on; signature-gated POST).
+        app.route('/api/v1/webhooks/whatsapp', whatsAppWebhookRoutes);
         app.route('/api/v1/webhooks', webhookHealthRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated

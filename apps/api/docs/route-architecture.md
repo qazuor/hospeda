@@ -1193,6 +1193,72 @@ remove a connection while the feature is switched off.
   Nothing is disconnected automatically: the web asks on the next page load and the user
   answers. The marker never throws into the reset itself.
 
+## WhatsApp assistant routes (HOS-2185)
+
+The WhatsApp assistant lets a linked owner talk to the Hospeda tools from chat. The
+full design, quotas and runbook are in [whatsapp-assistant.md](whatsapp-assistant.md);
+this section is the route reference. The three route groups live in
+`apps/api/src/routes/whatsapp-assistant/` (protected, admin) and
+`apps/api/src/routes/webhooks/whatsapp.ts`.
+
+**Feature flag.** `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` (default `false`) switches
+the assistant off. While it is off, every protected route answers **404 `NOT_FOUND`**
+as if it did not exist, after the session check (a guest still gets 401 and so never
+learns whether the feature is on). The webhook handshake and the admin cost report
+are NOT behind the flag.
+
+### Protected tier (session required, own link only)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `POST` | `/api/v1/protected/whatsapp-assistant/link-code` | Session | Issues a single-use `HOS-XXXX-XXXX` code valid 15 minutes and invalidates any earlier pending code of the caller. Answers `{ code, expiresAt, waMeUrl }`; `waMeUrl` opens the chat with the code prefilled and is `null` when `HOSPEDA_WHATSAPP_DISPLAY_PHONE` is not configured (the code is still issued). 409 `ALREADY_EXISTS` (`reason: WHATSAPP_ALREADY_LINKED`) when the caller already has an active link. Rate limit 10 requests/min. |
+| `GET` | `/api/v1/protected/whatsapp-assistant/link` | Session | `{ linked, phoneMasked, linkedAt, hasAccess, addonAvailable, usage }`. The number is always masked, never full. `usage` is `{ count, limit }` for the Argentina calendar month (`limit` may be `'unlimited'`). Access and usage come from the plan, not from the link. Rate limit 120 requests/min. |
+| `DELETE` | `/api/v1/protected/whatsapp-assistant/link` | Session | Revokes the active link (`revoked_at` is set, the row is kept as history) so the assistant stops answering that number and both the user and the number may link again. 204 on success, 404 `NOT_FOUND` when there is no active link. Rate limit 30 requests/min. |
+
+### Admin tier
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/whatsapp-assistant/cost-report` | `AI_SETTINGS_MANAGE` | Staff pilot cost report (spec 6.7, G-6). Query: `month` (`YYYY-MM`, Argentina calendar month, required), `metaMessagePriceMicroUsd` (optional integer, price of ONE delivered service message in micro-USD), `page` and `pageSize`. See below. |
+
+`AI_SETTINGS_MANAGE` is the permission that already covers the AI usage reports, so no
+permission was added. The route is a plain admin route (not `createAdminListRoute`)
+because the response carries a `summary` next to `items` and `pagination`.
+
+Response `data`:
+
+- `items`: one row per person ordered by interactions, then LLM cost (both descending),
+  then `userId`. A row holds `userId`, `name`, `email`, `interactions` (answered
+  messages, never model steps), `llmCalls`, `llmCostMicroUsd` (the sum over the
+  `whatsapp_assistant_step` rows), `deliveredServiceMessages`, `metaCostMicroUsd`,
+  `llmCostPerInteractionMicroUsd` and `totalCostPerInteractionMicroUsd`. Money is always
+  an integer micro-USD.
+- `name` and `email` come from ONE batched users read for the rows of the page (never
+  one read per row). A row with `userId: null` (the anonymised bucket of deleted
+  users), a user that no longer exists and a soft-deleted user carry `null` for both:
+  no personal data.
+- `pagination`: the usual page metadata over the full row set.
+- `summary`: `{ month, totalDeliveredServiceMessages, metaCostIsUpperBound: true,
+  metaCostNote }`. `totalDeliveredServiceMessages` is the month's delivered or read
+  service messages over the WHOLE number (every person plus messages with no linked
+  user), not the page. It exists so staff can discount Meta's free service-message
+  tier by hand.
+
+The Meta price is a query parameter on purpose (G7, spec OQ-4): it is never stored or
+hard-coded. Without it every Meta cost column is `null` and the counts are still
+reported. Meta cost is an **upper bound**: it prices every delivered message and does
+NOT subtract the free tier, which Meta applies per phone number, not per person.
+
+### Webhook (no session, signature-gated)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/webhooks/whatsapp` | Verify token | Meta handshake. Echoes `hub.challenge` with 200 only when `hub.mode` is `subscribe` and `hub.verify_token` equals `HOSPEDA_WHATSAPP_VERIFY_TOKEN` (constant-time compare); anything else is 403. Works while the assistant flag is off, so Meta can subscribe before the switch is flipped. |
+| `POST` | `/api/v1/webhooks/whatsapp` | `X-Hub-Signature-256` | Signed delivery. The RAW body is read first and the HMAC is verified over those exact bytes with `HOSPEDA_WHATSAPP_APP_SECRET`. App secret unset answers **500**, a missing or bad signature **401**; in both cases nothing is stored. A verified body is ingested idempotently on `wamid` and answers 200 `{ received: true }`; a storage failure answers 500 so Meta redelivers. With the flag off the body is acknowledged with 200 and nothing is parsed or stored. A body that does not parse is logged (no content) and swallowed so Meta does not retry it forever. |
+
+Ingestion hands the ids of the newly inserted rows to fire-and-forget processing; the
+`whatsapp-inbound-recovery` cron (see [cron-system.md](cron-system.md)) is the backstop.
+
 ## Anti-Patterns
 
 **Never PUT/POST/DELETE in the public tier.**

@@ -159,7 +159,9 @@ async function seedAiSettings(actorId: string): Promise<void> {
             translate: stubFeatureConfig,
             accommodation_import: stubFeatureConfig,
             post_generate: stubFeatureConfig,
-            faq_draft: stubFeatureConfig
+            faq_draft: stubFeatureConfig,
+            whatsapp_assistant: stubFeatureConfig,
+            whatsapp_assistant_step: stubFeatureConfig
         },
         costCeilings: {
             globalMonthlyMicroUsd: LOW_CEILING_MICRO_USD
@@ -358,7 +360,9 @@ describe('AI cost-ceiling hard stop (SPEC-173 T-037 AC-8 + AC-13)', () => {
                     translate: stubFeatureConfig,
                     accommodation_import: stubFeatureConfig,
                     post_generate: stubFeatureConfig,
-                    faq_draft: stubFeatureConfig
+                    faq_draft: stubFeatureConfig,
+                    whatsapp_assistant: stubFeatureConfig,
+                    whatsapp_assistant_step: stubFeatureConfig
                 }
                 // costCeilings: omitted → no ceiling, call should succeed
             };
