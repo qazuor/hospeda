@@ -8,7 +8,7 @@ const NOW = new Date('2026-12-05T12:00:00Z');
 
 type VerticalFixture = { readonly access: boolean; readonly limit?: number };
 
-/** Builds fake ports: an effective-set reader plus a spy-able monthly counter. */
+/** Builds fake ports: an effective-set reader, a trial reader and spy-able counters. */
 function makeDeps(args: {
     readonly byVertical: Partial<Record<VerticalEnum, VerticalFixture>>;
     readonly count?: number;
@@ -25,8 +25,19 @@ function makeDeps(args: {
             }
         } as never;
     });
-    const getMonthlyCallCount = vi.fn(async () => args.count ?? 0);
-    return { deps: { effectiveSet, getMonthlyCallCount }, effectiveSet, getMonthlyCallCount };
+    const countMonthlyAttributed = vi.fn(async () => args.count ?? 0);
+    const countTrialAttributed = vi.fn(async () => 0);
+    const findTrial = vi.fn(async () => null);
+    return {
+        deps: {
+            effectiveSet,
+            trials: { findTrial },
+            consumption: { countMonthlyAttributed, countTrialAttributed }
+        },
+        effectiveSet,
+        countMonthlyAttributed,
+        findTrial
+    };
 }
 
 describe('resolveWhatsAppQuota', () => {
@@ -38,12 +49,16 @@ describe('resolveWhatsAppQuota', () => {
 
         const result = await resolveWhatsAppQuota({ userId: 'u1', now: NOW, deps });
 
-        expect(result).toEqual({
+        expect(result).toMatchObject({
             hasAccess: true,
             limit: 300,
             count: 12,
-            verticalsWithAccess: [VerticalEnum.ACCOMMODATION]
+            remaining: 288,
+            verticalsWithAccess: [VerticalEnum.ACCOMMODATION],
+            period: { kind: 'calendar_month' },
+            trialPlanIdByVertical: {}
         });
+        expect(result.terms.map((term) => term.id)).toEqual(['monthly']);
     });
 
     it('sums the limits of every vertical with access (300 + 100 = 400)', async () => {
@@ -91,7 +106,7 @@ describe('resolveWhatsAppQuota', () => {
     });
 
     it('reports no access (limit 0) when no vertical grants the entitlement', async () => {
-        const { deps, getMonthlyCallCount } = makeDeps({
+        const { deps, countMonthlyAttributed, findTrial } = makeDeps({
             byVertical: { [VerticalEnum.ACCOMMODATION]: { access: false, limit: 300 } },
             count: 7
         });
@@ -102,9 +117,14 @@ describe('resolveWhatsAppQuota', () => {
             hasAccess: false,
             limit: 0,
             count: 0,
-            verticalsWithAccess: []
+            remaining: 0,
+            verticalsWithAccess: [],
+            terms: [],
+            period: null,
+            trialPlanIdByVertical: {}
         });
-        expect(getMonthlyCallCount).not.toHaveBeenCalled();
+        expect(countMonthlyAttributed).not.toHaveBeenCalled();
+        expect(findTrial).not.toHaveBeenCalled();
     });
 
     it('returns unlimited when any vertical with access is unlimited', async () => {
@@ -134,8 +154,8 @@ describe('resolveWhatsAppQuota', () => {
         expect(result.limit).toBe(300);
     });
 
-    it('uses ONE counter per person over the whatsapp_assistant feature, regardless of vertical', async () => {
-        const { deps, getMonthlyCallCount } = makeDeps({
+    it('uses ONE monthly counter per person over the Argentina month, regardless of vertical', async () => {
+        const { deps, countMonthlyAttributed } = makeDeps({
             byVertical: {
                 [VerticalEnum.ACCOMMODATION]: { access: true, limit: 300 },
                 [VerticalEnum.VENUE]: { access: true, limit: 100 }
@@ -146,11 +166,12 @@ describe('resolveWhatsAppQuota', () => {
         const result = await resolveWhatsAppQuota({ userId: 'u1', now: NOW, deps });
 
         expect(result.count).toBe(42);
-        expect(getMonthlyCallCount).toHaveBeenCalledTimes(1);
-        expect(getMonthlyCallCount).toHaveBeenCalledWith({
+        expect(countMonthlyAttributed).toHaveBeenCalledTimes(1);
+        // Argentina month of 2026-12-05: [Dec 1 03:00Z, Jan 1 03:00Z)
+        expect(countMonthlyAttributed).toHaveBeenCalledWith({
             userId: 'u1',
-            features: ['whatsapp_assistant'],
-            now: NOW
+            from: new Date('2026-12-01T03:00:00.000Z'),
+            to: new Date('2027-01-01T03:00:00.000Z')
         });
     });
 

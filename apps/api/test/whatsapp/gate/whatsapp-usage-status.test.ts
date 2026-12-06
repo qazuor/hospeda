@@ -25,8 +25,15 @@ function makeDeps(args: {
             }
         } as never;
     });
-    const getMonthlyCallCount = vi.fn(async () => args.count ?? 0);
-    return { deps: { effectiveSet, getMonthlyCallCount }, getMonthlyCallCount };
+    const countMonthlyAttributed = vi.fn(async () => args.count ?? 0);
+    return {
+        deps: {
+            effectiveSet,
+            trials: { findTrial: vi.fn(async () => null) },
+            consumption: { countMonthlyAttributed, countTrialAttributed: vi.fn(async () => 0) }
+        },
+        countMonthlyAttributed
+    };
 }
 
 describe('getWhatsAppUsageStatus', () => {
@@ -85,7 +92,7 @@ describe('getWhatsAppUsageStatus', () => {
 
     it('reports no access as 0 of 0 with the add-on available', async () => {
         // Arrange
-        const { deps, getMonthlyCallCount } = makeDeps({
+        const { deps, countMonthlyAttributed } = makeDeps({
             byVertical: { [VerticalEnum.ACCOMMODATION]: { access: false, limit: 300 } },
             count: 99
         });
@@ -99,12 +106,12 @@ describe('getWhatsAppUsageStatus', () => {
             addonAvailable: true,
             usage: { count: 0, limit: 0 }
         });
-        expect(getMonthlyCallCount).not.toHaveBeenCalled();
+        expect(countMonthlyAttributed).not.toHaveBeenCalled();
     });
 
     it('counts interaction rows only (feature whatsapp_assistant, never the step feature) in the month of now', async () => {
         // Arrange
-        const { deps, getMonthlyCallCount } = makeDeps({
+        const { deps, countMonthlyAttributed } = makeDeps({
             byVertical: { [VerticalEnum.ACCOMMODATION]: { access: true, limit: 300 } }
         });
 
@@ -112,11 +119,12 @@ describe('getWhatsAppUsageStatus', () => {
         await getWhatsAppUsageStatus({ userId: 'u1', now: NOW, deps });
 
         // Assert
-        expect(getMonthlyCallCount).toHaveBeenCalledTimes(1);
-        expect(getMonthlyCallCount).toHaveBeenCalledWith({
+        expect(countMonthlyAttributed).toHaveBeenCalledTimes(1);
+        // Argentina month of NOW (Dec 31 23:30 local): [Dec 1 03:00Z, Jan 1 03:00Z)
+        expect(countMonthlyAttributed).toHaveBeenCalledWith({
             userId: 'u1',
-            features: ['whatsapp_assistant'],
-            now: NOW
+            from: new Date('2026-12-01T03:00:00.000Z'),
+            to: new Date('2027-01-01T03:00:00.000Z')
         });
     });
 });

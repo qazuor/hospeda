@@ -226,7 +226,7 @@ describe('planWhatsAppQuotaTerms — consumption order', () => {
 });
 
 describe('assembleWhatsAppQuota — balances', () => {
-    const trialOnly = (now: Date, endsAt = ar('2026-12-10')) => [
+    const trialOnly = (_now: Date, endsAt = ar('2026-12-10')) => [
         vertical({ vertical: ACC, trialLimit: 50, trial: liveTrial(ar('2026-11-10'), endsAt) })
     ];
 

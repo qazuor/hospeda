@@ -12,6 +12,7 @@ import {
 import { VerticalEnum } from '@repo/schemas';
 import type { CoverageNoticeRegistry } from '@repo/service-core';
 import {
+    type BootstrapCoverageReader,
     type EffectiveLimitBreakdown,
     type EffectiveSetPort,
     effectiveSetSnapshotCodec,
@@ -41,6 +42,12 @@ export interface ListingAccessPorts {
      */
     readonly billing: BillingForVerticals & Pick<CoverageNoticeRegistry, 'emitCoverageChanged'>;
     readonly effectiveSet: EffectiveSetPort;
+    /**
+     * Read-only trial and BASE reader the effective set resolves with. Exposed so
+     * the WhatsApp quota reads the trial window (`startedAt`/`endsAt`) from the
+     * same rows (HOS-2783 spec 6.5).
+     */
+    readonly trials: BootstrapCoverageReader;
     /**
      * The photo caps a pre-trial owner may use on a DRAFT: what the trial will
      * grant at first publish (HOS-1721). Empty for anyone who is not pre-trial.
@@ -154,6 +161,13 @@ export function getListingAccessPorts(): ListingAccessPorts {
                 : null;
         return { facts: facts ? { ...facts, type } : null, ownerId: facts?.ownerId ?? null };
     };
-    ports = { billing, effectiveSet, preTrialDraftLimits, limitBreakdown, loadFacts };
+    ports = {
+        billing,
+        effectiveSet,
+        trials: reader,
+        preTrialDraftLimits,
+        limitBreakdown,
+        loadFacts
+    };
     return ports;
 }

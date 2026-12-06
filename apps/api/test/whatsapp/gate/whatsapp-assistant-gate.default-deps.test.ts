@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { effectiveSet, countByKindInRange, mockEnv } = vi.hoisted(() => ({
+const { effectiveSet, trials, countByKindInRange, mockEnv } = vi.hoisted(() => ({
     effectiveSet: vi.fn(),
+    trials: { findTrial: vi.fn() },
     countByKindInRange: vi.fn(),
     mockEnv: {
         HOSPEDA_SITE_URL: 'https://hospeda.test/',
@@ -11,14 +12,15 @@ const { effectiveSet, countByKindInRange, mockEnv } = vi.hoisted(() => ({
 
 vi.mock('../../../src/utils/env', () => ({ env: mockEnv }));
 vi.mock('../../../src/utils/listing-access/ports', () => ({
-    getListingAccessPorts: () => ({ effectiveSet })
+    getListingAccessPorts: () => ({ effectiveSet, trials })
 }));
 vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/db')>()),
     whatsappOutboundMessageModel: { countByKindInRange }
 }));
 
-import { getMonthlyCallCount } from '@repo/ai-core';
+import { whatsappQuotaConsumptionModel } from '@repo/db';
+import { VerticalEnum } from '@repo/schemas';
 import {
     createDefaultWhatsAppGateDeps,
     createDefaultWhatsAppQuotaDeps
@@ -30,13 +32,14 @@ describe('createDefaultWhatsAppGateDeps', () => {
         mockEnv.HOSPEDA_WHATSAPP_PILOT_USER_IDS = undefined;
     });
 
-    it('wires the real effective-set port, the AI call counter and the outbound model', () => {
+    it('wires the real effective-set port, the trial reader, the consumption model and the outbound model', () => {
         // Act
         const deps = createDefaultWhatsAppGateDeps();
 
         // Assert
         expect(deps.effectiveSet).toBe(effectiveSet);
-        expect(deps.getMonthlyCallCount).toBe(getMonthlyCallCount);
+        expect(deps.trials).toBe(trials);
+        expect(deps.consumption).toBe(whatsappQuotaConsumptionModel);
         expect(deps.outbound.countByKindInRange).toBe(countByKindInRange);
     });
 
@@ -46,6 +49,9 @@ describe('createDefaultWhatsAppGateDeps', () => {
 
         // Assert
         expect(deps.plansUrl()).toBe('https://hospeda.test/es/planes/anfitriones/');
+        expect(deps.plansUrl({ vertical: VerticalEnum.VENUE })).toBe(
+            'https://hospeda.test/es/planes/comer-y-salir/'
+        );
         expect(deps.panelUrl()).toBe(`https://hospeda.test${PANEL_PATH}`);
     });
 
@@ -60,15 +66,16 @@ describe('createDefaultWhatsAppGateDeps', () => {
 });
 
 describe('createDefaultWhatsAppQuotaDeps', () => {
-    it('wires the same real effective-set port and call counter as the gate', () => {
+    it('wires the same real ports as the gate', () => {
         // Act
         const quotaDeps = createDefaultWhatsAppQuotaDeps();
         const gateDeps = createDefaultWhatsAppGateDeps();
 
         // Assert
         expect(quotaDeps.effectiveSet).toBe(effectiveSet);
-        expect(quotaDeps.getMonthlyCallCount).toBe(getMonthlyCallCount);
+        expect(quotaDeps.consumption).toBe(whatsappQuotaConsumptionModel);
         expect(gateDeps.effectiveSet).toBe(quotaDeps.effectiveSet);
-        expect(gateDeps.getMonthlyCallCount).toBe(quotaDeps.getMonthlyCallCount);
+        expect(gateDeps.trials).toBe(quotaDeps.trials);
+        expect(gateDeps.consumption).toBe(quotaDeps.consumption);
     });
 });
