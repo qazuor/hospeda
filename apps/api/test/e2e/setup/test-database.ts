@@ -285,10 +285,11 @@ export class TestDatabaseManager {
         SELECT tablename
         FROM pg_tables
         WHERE schemaname = 'public'
-        AND tablename NOT IN ('drizzle_migrations', 'vertical', 'catalog_key', 'billing_deadline_version', 'vertical_deadline_version', 'plan', 'plan_version', 'plan_version_entitlement', 'plan_version_limit')
+        AND tablename NOT IN ('drizzle_migrations', 'vertical', 'catalog_key', 'billing_deadline_version', 'vertical_deadline_version', 'plan', 'plan_version', 'plan_version_entitlement', 'plan_version_limit', 'addon', 'addon_version', 'addon_version_entitlement', 'addon_version_limit')
       `);
 
-            // Keep migration-owned reference catalogs: later integration files
+            // Keep migration-owned reference catalogs (plans and, since HOS-2185, the
+            // WhatsApp add-on shipped by migration 0269): later integration files
             // need these rows even after another file calls clean().
             // Truncate the remaining tables in ONE statement. An empty schema would make
             // `TRUNCATE TABLE  CASCADE` a syntax error, so nothing is sent when

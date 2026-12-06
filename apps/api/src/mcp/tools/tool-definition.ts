@@ -87,10 +87,11 @@ export type ToolHandlerResult<TData> =
     | { readonly data?: never; readonly error: ToolErrorPayload };
 
 /**
- * The channel a tool call arrives through. Closed on purpose: HOS-2185 adds
- * its own member when it ships.
+ * The channel a tool call arrives through. Closed on purpose: a new channel
+ * is a deliberate change. `whatsapp` is the HOS-2185 assistant, which runs the
+ * same tools through `executeTool`; the AI-assistant gate stays MCP-only.
  */
-export type ToolChannel = 'mcp';
+export type ToolChannel = 'mcp' | 'whatsapp';
 
 /** Per-call context handed to a handler. Transport details stay out of it. */
 export interface ToolContext {

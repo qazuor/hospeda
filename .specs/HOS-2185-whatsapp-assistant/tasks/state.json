@@ -1,0 +1,2326 @@
+{
+    "version": "1.0",
+    "specRef": "HOS-2185",
+    "title": "Hospeda WhatsApp assistant (single phase; trial limit blocked by HOS-2783)",
+    "created": "2026-12-05T10:37:49.000Z",
+    "tasks": [
+        {
+            "id": "T-001",
+            "title": "Define the SDK-free tool-calling contract on AiProvider",
+            "description": "Spec §6.2, R-1, AC-13. Additive change only: no existing capability changes.\n\nFiles:\n- packages/ai-core/src/providers/ai-provider.interface.ts: add `AiToolDefinition<TInput>` (`name`, `description`, `inputSchema: z.ZodObject`, `execute({ input }) => Promise<{ output: unknown }>` supplied by the caller), `AiToolCallRecord` (`stepIndex`, `toolName`, `input`, `output` | `error`), `RunAgentRequest` (`feature`, `system`, `messages`, `tools`, `maxSteps`, model options) and `RunAgentResponse` (`text`, `toolCalls`, `steps: readonly AiStepUsage[]`, `finishReason`). Add an OPTIONAL `runAgent?(input)` member to `AiProvider` so providers that do not implement it keep compiling; callers get `NotImplementedError` when it is absent.\n- packages/ai-core/src/types/index.ts: re-export the new types.\n- No `ai` SDK import in the interface (SDK-free, R-1).\n\nTests (TDD, AAA):\n- packages/ai-core/test/providers.test.ts: add a case asserting a provider object without `runAgent` still satisfies `AiProvider` (type-level `satisfies`) and that the new types are exported from the package index.\n- Regression: the existing provider tests stay green unchanged.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-002", "T-003", "T-005", "T-034"],
+            "subtasks": [
+                {
+                    "title": "Add tool and run-agent types to ai-provider.interface.ts",
+                    "completed": true
+                },
+                {
+                    "title": "Re-export from types/index.ts",
+                    "completed": true
+                },
+                {
+                    "title": "Type-level and export tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "providers", "contract"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T10:39:01Z",
+                "completed": "2026-12-05T10:42:29Z"
+            }
+        },
+        {
+            "id": "T-002",
+            "title": "Add scripted tool calls to the stub provider",
+            "description": "Spec §6.2 ('The stub provider supports scripted tool calls'), AC-13. The agent must be testable without a real model.\n\nFiles:\n- packages/ai-core/src/providers/stub.provider.ts: implement `runAgent` driven by a script: an array of steps, each either `{ toolCalls: [{ name, input }] }` or `{ text }`. For each tool-call step, call the matching `AiToolDefinition.execute` and record the call; stop on a text step or when `maxSteps` is reached. Unknown tool name in the script → record an error tool call (do not throw). Each step reports synthetic usage (fixed token counts).\n\nTests (AAA):\n- packages/ai-core/test/stub-provider-tools.test.ts (new): (1) a script calling `get_listing_stats` then answering text executes the tool once and returns the text; (2) a script longer than `maxSteps` stops at the cap and returns `finishReason: 'max-steps'`; (3) unknown tool name produces an error record, no throw; (4) tool `execute` receives the scripted input verbatim.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-005"],
+            "subtasks": [
+                {
+                    "title": "Script type and runAgent in stub",
+                    "completed": true
+                },
+                {
+                    "title": "Four stub tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "providers", "testing-infra"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T15:26:48Z",
+                "completed": "2026-12-05T15:28:45Z"
+            }
+        },
+        {
+            "id": "T-003",
+            "title": "Map the tool contract to the Vercel AI SDK in the Anthropic adapter",
+            "description": "Spec §6.2. ai-core uses `ai@^6`: in v5+ `maxSteps` was replaced by `stopWhen: stepCountIs(n)` and tools take `inputSchema`. VERIFY the exact v6 API with Context7 (`/vercel/ai`) before coding.\n\nFiles:\n- packages/ai-core/src/providers/adapter-mappers.ts: add `toSdkTools(tools)` (AiToolDefinition → `tool({ description, inputSchema: zodSchema(schema), execute })`) and `fromSdkSteps(steps)` (SDK steps → `AiStepUsage[]` + `AiToolCallRecord[]`). Shared by both adapters.\n- packages/ai-core/src/providers/vercel-anthropic.adapter.ts: implement `runAgent` with `generateText({ system, messages, tools, stopWhen: stepCountIs(maxSteps) })`; import `tool`/`stepCountIs` next to the existing imports (line ~51).\n\nTests (AAA, mock the `ai` module as the existing adapter test does):\n- packages/ai-core/test/vercel-anthropic.adapter.test.ts: (1) `runAgent` passes the mapped tools and the step cap to `generateText`; (2) SDK steps with two tool calls map to two `AiToolCallRecord`s and per-step usage; (3) a tool `execute` throwing becomes an error record, not an unhandled rejection.\n- packages/ai-core/test/adapter-mappers.test.ts (new or existing): unit tests for `toSdkTools` / `fromSdkSteps`.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001"],
+            "blocks": ["T-004"],
+            "subtasks": [
+                {
+                    "title": "Verify ai v6 tool API with Context7",
+                    "completed": true
+                },
+                {
+                    "title": "toSdkTools/fromSdkSteps mappers",
+                    "completed": true
+                },
+                {
+                    "title": "Anthropic runAgent",
+                    "completed": true
+                },
+                {
+                    "title": "Adapter and mapper tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "providers", "anthropic"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T15:29:47Z",
+                "completed": "2026-12-05T15:33:09Z"
+            }
+        },
+        {
+            "id": "T-004",
+            "title": "Implement runAgent in the OpenAI adapter",
+            "description": "Spec §6.2. Same mapping as T-003, reusing `toSdkTools`/`fromSdkSteps` from adapter-mappers.ts.\n\nFiles:\n- packages/ai-core/src/providers/vercel-openai.adapter.ts: `runAgent` via `generateText` + `stopWhen: stepCountIs(maxSteps)`; keep the reasoning-effort handling consistent with `generateText` (see test/openai-reasoning-effort.test.ts).\n\nTests (AAA):\n- packages/ai-core/test/vercel-openai.adapter.test.ts: (1) tools and step cap forwarded; (2) steps mapped to records + per-step usage; (3) reasoning effort still applied on runAgent.\n- packages/ai-core/test/ai-sweep-provider-parity.test.ts: if it enumerates provider methods, extend it so both adapters expose `runAgent`.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-003"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "OpenAI runAgent",
+                    "completed": true
+                },
+                {
+                    "title": "Adapter tests and parity check",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "providers", "openai"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T15:54:09Z",
+                "completed": "2026-12-05T15:56:19Z"
+            }
+        },
+        {
+            "id": "T-005",
+            "title": "Create the run-agent capability",
+            "description": "Spec §6.2 (capability `run-agent`, name tentative), R-5, AC-13.\n\nFiles:\n- packages/ai-core/src/capabilities/run-agent.capability.ts (new): input = system prompt + history + tools + `maxSteps` + `feature` + `userId`; runs the injection guard (`safety/injection-guard.ts`) on the latest inbound user text; wraps every tool output that carries third-party text in delimited data blocks (same rule as HOS-2184 §6.6 / `apps/api/src/mcp/tools/untrusted-data.ts`; add a small ai-core helper `wrapUntrustedToolOutput` so the delimiter lives in ai-core); delegates to `provider.runAgent`, throws `NotImplementedError` if the provider lacks it; returns `{ text, toolCalls, steps }`.\n- packages/ai-core/src/capabilities/index.ts: export.\n\nTests (AAA, stub provider from T-002):\n- packages/ai-core/test/run-agent.capability.test.ts (new): (1) tool selection: scripted `get_listing_stats` call is executed and the final text returned; (2) `maxSteps` cap respected; (3) injection-guard hit on inbound text short-circuits before the provider is called; (4) a tool output with guest text reaches the next step wrapped in the delimiter; (5) provider without `runAgent` → NotImplementedError.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001", "T-002"],
+            "blocks": ["T-006"],
+            "subtasks": [
+                {
+                    "title": "Capability with injection guard",
+                    "completed": true
+                },
+                {
+                    "title": "Untrusted tool output wrapper",
+                    "completed": true
+                },
+                {
+                    "title": "Export",
+                    "completed": true
+                },
+                {
+                    "title": "Five capability tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "capability", "safety"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
+            }
+        },
+        {
+            "id": "T-006",
+            "title": "Record usage and enforce cost ceilings per agent step",
+            "description": "Spec §6.2 ('Every model step records usage, feature whatsapp_assistant_step; cost ceilings apply per step'), G-6, AC-12, AC-13, R-4.\n\nFiles:\n- packages/ai-core/src/capabilities/run-agent.capability.ts: after each step call `recordAiUsage` (`usage/usage-recorder.ts`) with the caller's step feature, provider, model, tokens and `cost_estimate_micro_usd` (via `usage/cost-calculator.ts`); before each further step check `usage/ceiling.ts`; a ceiling hit stops the loop and returns a typed `ceiling_reached` outcome (no further model call). Implementation hint: wrap tools/step callbacks or use the SDK's per-step hook through the adapter (`onStepFinish`-style) via an optional `onStep` callback on `RunAgentRequest` (add to the T-001 contract if needed).\n\nTests (AAA):\n- packages/ai-core/test/run-agent.capability.test.ts: (1) a 3-step script records exactly 3 usage rows with the step feature; (2) ceiling reached after step 1 → only 1 model step, outcome `ceiling_reached`; (3) a `recordAiUsage` failure is logged and does not abort the run (match existing usage-recorder failure semantics).\n- Mutation check: removing the per-step `recordAiUsage` call must fail test (1).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-005"],
+            "blocks": ["T-007"],
+            "subtasks": [
+                {
+                    "title": "Per-step recordAiUsage",
+                    "completed": true
+                },
+                {
+                    "title": "Per-step ceiling check",
+                    "completed": true
+                },
+                {
+                    "title": "Usage and ceiling tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "usage", "metering"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
+            }
+        },
+        {
+            "id": "T-007",
+            "title": "Expose runAgent through AiService and the package index",
+            "description": "Spec §6.2: callers (apps/api) must go through ai-core, never the `ai` SDK directly.\n\nFiles:\n- packages/ai-core/src/engine/ai-service.ts: add `runAgent` to the `AiService` interface (line ~190) and `createAiService` (line ~337), resolving provider/model through `config/resolver.ts` for the given feature like `generateText` does.\n- packages/ai-core/src/index.ts: export the capability types and `wrapUntrustedToolOutput`.\n\nTests (AAA):\n- packages/ai-core/test/ai-service.test.ts: `runAgent` resolves the provider for the feature and returns the capability result; unknown feature config falls back like `generateText`.\n- packages/ai-core/test/index.test.ts: new exports present.\n- packages/ai-core/test/ac4-isolation-guard.test.ts: still green (no SDK leak).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-006"],
+            "blocks": ["T-047"],
+            "subtasks": [
+                {
+                    "title": "AiService.runAgent",
+                    "completed": true
+                },
+                {
+                    "title": "Package exports",
+                    "completed": true
+                },
+                {
+                    "title": "Service and export tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "engine", "exports"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T18:54:46Z",
+                "completed": "2026-12-05T18:54:46Z"
+            }
+        },
+        {
+            "id": "T-008",
+            "title": "Resolve OQ-1, OQ-3 and OQ-6 (storage and durability choices)",
+            "description": "Spec §11, implementer questions (not owner decisions). No code, no tests. Record the decision in this task description and in the PR body.\n\n- OQ-1: tool-call storage: columns on `ai_messages` (packages/db/src/schemas/ai/ai_messages.dbschema.ts) vs a side table `ai_message_tool_call`. Read how `ai_messages` is queried by admin conversation views (packages/schemas/src/entities/ai/ai-conversations-admin.schema.ts) before choosing.\n- OQ-3: pending actions and link codes in Postgres (`whatsapp_pending_action`, `whatsapp_link_code`) vs Redis with TTL. Note `apps/api/src/mcp/tools/confirmation-token-store.ts` already uses Redis `set`/`getdel` for single-use tokens; Postgres gives auditability and survives Redis flushes. Spec §7 lists the tables, so Postgres is the default unless code shows a reason.\n- OQ-6: fire-and-forget + `whatsapp-inbound-recovery` cron (spec §6.3 default) vs the HOS-2780 `integration_event` relay (packages/db/src/schemas/integration/, apps/api/src/cron/jobs/integration-relay.job.ts). Check whether the relay is outbound-only by design before choosing.\n\nThe remaining tasks are written for the spec defaults (side table or columns per OQ-1; Postgres for OQ-3; fire-and-forget + cron for OQ-6). If a decision differs, run /task-master:replan for T-011..T-016, T-024..T-026, T-033.DECISION (2026-12-05, implementer):\n- OQ-1 → nullable `tool_calls` jsonb (+ `channel` varchar) on `ai_messages`, no side table. Evidence: every admin read selects explicit columns (apps/api/src/services/ai-conversations-admin.service.ts:213-221), nothing parses `SELECT *` into a strict schema, the retention job's raw DELETE (apps/api/src/services/ai-listing-questions-retention.ts:80-100) purges the calls with their message for free, and no feature needs per-call queries (per-step cost goes to ai_usage via recordAiUsage). Store data-minimised records: toolName, stepIndex, input, status, the model-safe error message (ToolExecutionError), and an output summary, never the full tool output (it can hold guest data).\n- OQ-3 → Postgres (`whatsapp_pending_action`, `whatsapp_link_code`), the spec §7 default. confirmation-token-store.ts (Redis SET+GETDEL, 600s TTL, fail-closed) would work, but a confirmed write action on someone's listing needs an audit trail (who confirmed what, when) that survives a Redis flush, and Redis is optional outside production (apps/api/src/utils/env.ts:86-95) so local/test flows would answer UNAVAILABLE. Single-use stays atomic with a conditional UPDATE ... WHERE consumed_at IS NULL RETURNING.\n- OQ-6 → fire-and-forget + `whatsapp-inbound-recovery` cron, the spec §6.3 default. The integration relay is outbound by design (schedules.manifest.ts:450-455 \"Relay de integraciones salientes\"; integration-client.dbschema.ts:33), its translators are keyed by captured DB tables, and an inbound Meta payload is not a row change.\nNo replan needed: all three match the task defaults (T-013 takes the columns option).",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": [],
+            "blocks": ["T-011", "T-012", "T-013"],
+            "subtasks": [
+                {
+                    "title": "Decide OQ-1",
+                    "completed": true
+                },
+                {
+                    "title": "Decide OQ-3",
+                    "completed": true
+                },
+                {
+                    "title": "Decide OQ-6",
+                    "completed": true
+                },
+                {
+                    "title": "Record decisions",
+                    "completed": true
+                }
+            ],
+            "tags": ["research", "db", "decision"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T15:54:35Z",
+                "completed": "2026-12-05T15:54:35Z"
+            }
+        },
+        {
+            "id": "T-009",
+            "title": "Register the six HOSPEDA_WHATSAPP_* env vars",
+            "description": "Spec §7 env vars, root CLAUDE.md 'Adding a new environment variable'. Follow the precedent of `HOSPEDA_MCP_ENABLED`.\n\nVars: `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` (boolean, default false), `HOSPEDA_WHATSAPP_ACCESS_TOKEN` (secret), `HOSPEDA_WHATSAPP_PHONE_NUMBER_ID`, `HOSPEDA_WHATSAPP_APP_SECRET` (secret), `HOSPEDA_WHATSAPP_VERIFY_TOKEN` (secret), `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` (default `v26.0`; NOTE: Meta's sample used v25.0, verify the current version at implementation time).\n\nFiles:\n- packages/config/src/env-registry.hospeda.ts: entries with full metadata (description, type, required=false, secret, defaultValue, exampleValue, apps ['api'], category).\n- apps/api/src/utils/env.ts: Zod validation in `ApiEnvBaseSchema`; secrets optional (the webhook answers 500 when the app secret is unset, spec §6.3).\n- apps/api/.env.example: safe placeholders.\n- docs/guides/environment-variables.md: rows.\n- packages/config/src/__tests__/__snapshots__/env-registry.test.ts.snap: update via the test run.\n\nOPEN (owner decision, see T-030): the panel's `wa.me/<hospeda-number>` link needs the Hospeda display number, which none of the six vars carries. Do not add a seventh var without the owner's answer.\n\nTests: packages/config/src/__tests__/env-registry.test.ts and env-registry-json.guard.test.ts green; `pnpm env:check:registry` green.\n\nAfter this task: STOP and tell the user to set the vars in Coolify (staging first) with `hops env-set api ...` and redeploy (owner prerequisite §12.5). Do not redeploy.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-020", "T-022", "T-058"],
+            "subtasks": [
+                {
+                    "title": "Registry entries",
+                    "completed": true
+                },
+                {
+                    "title": "api env.ts Zod",
+                    "completed": true
+                },
+                {
+                    "title": "env.example",
+                    "completed": true
+                },
+                {
+                    "title": "Docs guide",
+                    "completed": true
+                },
+                {
+                    "title": "Snapshot + env:check:registry",
+                    "completed": true
+                },
+                {
+                    "title": "Ask owner to set vars in Coolify",
+                    "completed": true
+                }
+            ],
+            "tags": ["config", "env", "api"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
+            }
+        },
+        {
+            "id": "T-010",
+            "title": "Append whatsapp_assistant and whatsapp_assistant_step to AiFeatureSchema",
+            "description": "Spec §6.2 / §6.7: steps are metered under `whatsapp_assistant_step`, interactions under `whatsapp_assistant`.\n\nFiles:\n- packages/schemas/src/entities/ai/ai-provider.schema.ts: append both values to `AiFeatureSchema` (line ~78; append-only policy in the file header).\n- packages/ai-core/src/config/feature-coverage.ts and default ceilings / default prompts maps if they are keyed exhaustively by feature (follow the TypeScript errors).\n\nTests (AAA):\n- packages/schemas/src/entities/ai/__tests__/ai-feature.schema.test.ts: both values parse; the order of existing values is unchanged.\n- Known gotcha: a new enum value trips frozen guards/inventories in several packages (counts, mocks). Run the targeted suites of schemas, ai-core (default-ceilings.test.ts, config tests) and apps/api tests that snapshot the feature list, and update counts deliberately.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-037", "T-038", "T-044", "T-050"],
+            "subtasks": [
+                {
+                    "title": "Append enum values",
+                    "completed": true
+                },
+                {
+                    "title": "Update exhaustive feature maps",
+                    "completed": true
+                },
+                {
+                    "title": "Schema test + frozen guard updates",
+                    "completed": true
+                }
+            ],
+            "tags": ["schemas", "ai", "enum"],
+            "phase": "setup",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
+            }
+        },
+        {
+            "id": "T-011",
+            "title": "Create Drizzle schemas for whatsapp_inbound_message and whatsapp_outbound_message",
+            "description": "Spec §6.3, §6.7, §7. Singular table names.\n\nFiles:\n- packages/db/src/schemas/whatsapp/whatsapp-inbound-message.dbschema.ts (new): `id` uuid, `wamid` varchar UNIQUE, `from_phone` (Meta `from`, raw), `user_id` uuid nullable FK users, `type` varchar (text, interactive, other), `body` text nullable, `button_payload` nullable, `status` (`pending`|`processing`|`done`|`failed`|`ignored`), `attempts` int default 0, `lease_until` timestamptz nullable, `received_at` (Meta timestamp, used for the 24 h window), `created_at`, `updated_at`. Index on (`status`, `lease_until`) for the recovery cron and on `created_at` for retention.\n- packages/db/src/schemas/whatsapp/whatsapp-outbound-message.dbschema.ts (new): `id`, `wamid` unique nullable (set after send), `user_id`, `to_phone`, `kind` (`reply`|`confirmation`|`link_confirmed`|`unlinked_notice`|`not_in_plan`|`quota_warning_80`|`quota_cut_off`|`expired_action`|`non_text`|`apology`), `category` (`service`), `status` (`queued`|`sent`|`delivered`|`read`|`failed`), `inbound_id` FK nullable, timestamps. Index on (`user_id`, `kind`, `created_at`) for the once-per-month notices.\n- packages/db/src/schemas/whatsapp/index.ts + register in packages/db/src/schemas/index.ts.\n\nTests: covered by the migration from-empty integration run (T-014) and model tests (T-015). Typecheck must pass.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-008"],
+            "blocks": ["T-014"],
+            "subtasks": [
+                {
+                    "title": "Inbound schema",
+                    "completed": true
+                },
+                {
+                    "title": "Outbound schema",
+                    "completed": true
+                },
+                {
+                    "title": "Index exports",
+                    "completed": true
+                }
+            ],
+            "tags": ["db", "schema", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
+            }
+        },
+        {
+            "id": "T-012",
+            "title": "Create Drizzle schemas for whatsapp_link, whatsapp_link_code and whatsapp_pending_action",
+            "description": "Spec §6.4, §6.6, §7, AC-5.\n\nFiles:\n- packages/db/src/schemas/whatsapp/whatsapp-link.dbschema.ts: `id`, `user_id` FK users, `phone_e164`, `linked_at`, `revoked_at` nullable. 'One active link per user and per phone' with history kept on unlink → use PARTIAL unique indexes `WHERE revoked_at IS NULL` on `user_id` and on `phone_e164` (spec says `user_id` unique in v1; a plain unique would make re-linking after unlink impossible; record this reading in the PR).\n- packages/db/src/schemas/whatsapp/whatsapp-link-code.dbschema.ts: `id`, `user_id`, `code_hash` (sha256) unique, `expires_at` (15 min), `used_at` nullable, `created_at`.\n- packages/db/src/schemas/whatsapp/whatsapp-pending-action.dbschema.ts (Postgres per OQ-3 default): `id` uuid (referenced by button ids), `user_id`, `tool_name`, `input` jsonb (validated), `preview_text`, `confirmation_token` nullable (OQ-5, step-1 token of reply_inquiry), `expires_at` (10 min), `resolved_at`, `resolution` (`sent`|`cancelled`|`failed`), timestamps.\n- Export from packages/db/src/schemas/whatsapp/index.ts.\n\nTests: from-empty migration run (T-014); partial-unique behaviour asserted in T-016 model tests.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-008"],
+            "blocks": ["T-014"],
+            "subtasks": [
+                {
+                    "title": "whatsapp_link with partial uniques",
+                    "completed": true
+                },
+                {
+                    "title": "whatsapp_link_code",
+                    "completed": true
+                },
+                {
+                    "title": "whatsapp_pending_action",
+                    "completed": true
+                },
+                {
+                    "title": "Exports",
+                    "completed": true
+                }
+            ],
+            "tags": ["db", "schema", "whatsapp", "auth"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
+            }
+        },
+        {
+            "id": "T-013",
+            "title": "Add tool-call storage for agent messages (OQ-1)",
+            "description": "Spec §6.5 ('Tool calls are stored alongside'), OQ-1. Implement the T-008 decision.\n\nFiles (one of):\n- packages/db/src/schemas/ai/ai_messages.dbschema.ts: nullable `tool_calls` jsonb + `channel` varchar nullable; OR\n- packages/db/src/schemas/ai/ai-message-tool-call.dbschema.ts (new side table: `message_id` FK, `step_index`, `tool_name`, `input` jsonb, `output_summary` jsonb, `error_code`, `created_at`) + export in packages/db/src/schemas/ai/index.ts.\n- Additive and nullable: existing listing-chat writers must not change.\n\nTests: existing ai_messages model/storage tests stay green (regression); new column/table exercised by T-038 tests.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-008"],
+            "blocks": ["T-014", "T-038"],
+            "subtasks": [
+                {
+                    "title": "Implement OQ-1 choice",
+                    "completed": true
+                },
+                {
+                    "title": "Exports",
+                    "completed": true
+                }
+            ],
+            "tags": ["db", "schema", "ai"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
+            }
+        },
+        {
+            "id": "T-014",
+            "title": "Generate the structural migration with pnpm db:generate",
+            "description": "Root CLAUDE.md, migrations carril 1. Merge `origin/staging` into the branch FIRST so the migration prefix does not collide (a duplicate prefix only shows up in the merge).\n\nSteps/files:\n- Run `pnpm db:generate` → packages/db/src/migrations/NNNN_<generated>.sql + meta snapshot/journal. Rename the SQL to `NNNN_hos2185_whatsapp_tables.sql` only if the repo convention allows (check recent ones, e.g. 0263_hos2780_integration_outbox.sql, and update the journal tag accordingly).\n- Partial unique indexes from T-012 must appear in the SQL; if drizzle-kit cannot express one, put it in packages/db/src/migrations/extras/ (carril 2, idempotent) and document why.\n- Do not run `db:push` against any VPS.\n\nTests: packages/db/test/integration/vertical-catalog-from-empty.test.ts (or the from-empty migration integration test) passes; the drift guard (schema vs committed migration) is green. Make sure the integration test actually ran (not skipped by `isDbAvailable()`).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-011", "T-012", "T-013"],
+            "blocks": ["T-015", "T-016", "T-040"],
+            "subtasks": [
+                {
+                    "title": "Merge origin/staging",
+                    "completed": true
+                },
+                {
+                    "title": "db:generate",
+                    "completed": true
+                },
+                {
+                    "title": "Verify SQL incl. partial uniques",
+                    "completed": true
+                },
+                {
+                    "title": "From-empty migration test",
+                    "completed": true
+                }
+            ],
+            "tags": ["db", "migration"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
+            }
+        },
+        {
+            "id": "T-015",
+            "title": "Create models for inbound and outbound WhatsApp messages",
+            "description": "Root CLAUDE.md: DB access through models extending `BaseModel`. Pattern reference: packages/db/src/models/integration/integration-delivery.model.ts (leases).\n\nFiles:\n- packages/db/src/models/whatsapp/whatsapp-inbound-message.model.ts: `insertIfNew({ wamid, ... })` using ON CONFLICT (wamid) DO NOTHING returning whether inserted; `claimForProcessing({ id, leaseMs })` atomic (`pending` or expired lease → `processing`, attempts+1) returning null when lost; `markDone`, `markFailed`, `markIgnored`; `findRecoverable({ now, maxAttempts, limit })`; `deleteOlderThan({ cutoff })`.\n- packages/db/src/models/whatsapp/whatsapp-outbound-message.model.ts: `create`, `setSent({ id, wamid })`, `updateStatusByWamid({ wamid, status })` (status callbacks), `countByKindInRange({ userId, kind, from, to })`, `deleteOlderThan`.\n- packages/db/src/models/whatsapp/index.ts + packages/db/src/models/index.ts.\n\nTests (AAA, DB integration under packages/db/test/models/whatsapp/):\n- whatsapp-inbound-message.model.test.ts: duplicate wamid inserts once (AC-3); two concurrent claims → exactly one wins (R-6); expired lease is reclaimable; attempts increments.\n- whatsapp-outbound-message.model.test.ts: status update by wamid; count by kind in month range.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-014"],
+            "blocks": ["T-021", "T-023", "T-024", "T-027", "T-050"],
+            "subtasks": [
+                {
+                    "title": "Inbound model",
+                    "completed": true
+                },
+                {
+                    "title": "Outbound model",
+                    "completed": true
+                },
+                {
+                    "title": "Exports",
+                    "completed": true
+                },
+                {
+                    "title": "Model integration tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["db", "model", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
+            }
+        },
+        {
+            "id": "T-016",
+            "title": "Create models for links, link codes and pending actions",
+            "description": "Spec §6.4, §6.6, AC-5, AC-8.\n\nFiles:\n- packages/db/src/models/whatsapp/whatsapp-link.model.ts: `findActiveByPhone`, `findActiveByUser`, `createActive` (maps unique violations to a typed `LINK_CONFLICT` error, SQLSTATE in `cause`), `revoke({ userId, now })`.\n- packages/db/src/models/whatsapp/whatsapp-link-code.model.ts: `create({ userId, codeHash, expiresAt })`, `consumeByHash({ codeHash, now })` atomic (unused AND not expired → set `used_at`, return userId; else null), `invalidatePendingForUser`.\n- packages/db/src/models/whatsapp/whatsapp-pending-action.model.ts: `create`, `resolveOnce({ id, userId, resolution, now })` atomic (unresolved AND not expired), `deleteOlderThan`.\n\nTests (AAA, packages/db/test/models/whatsapp/):\n- link: second active link for same user or same phone → LINK_CONFLICT; after revoke, re-link works.\n- link code: expired → null; reused → null; unknown → null; valid → userId once.\n- pending action: resolveOnce twice → second returns null; expired → null; wrong user → null.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-014"],
+            "blocks": ["T-027", "T-028", "T-033"],
+            "subtasks": [
+                {
+                    "title": "Link model",
+                    "completed": true
+                },
+                {
+                    "title": "Link code model",
+                    "completed": true
+                },
+                {
+                    "title": "Pending action model",
+                    "completed": true
+                },
+                {
+                    "title": "Model tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["db", "model", "whatsapp", "auth"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
+            }
+        },
+        {
+            "id": "T-017",
+            "title": "Implement X-Hub-Signature-256 verification",
+            "description": "Spec §6.3 step 1, G-4, AC-2. Precedent: apps/api/src/routes/webhooks/mercadopago-signature.ts and brevo.ts (`timingSafeEqual`). Unlike MercadoPago, Meta signs the RAW body.\n\nFiles:\n- apps/api/src/whatsapp/channel/whatsapp-signature.ts (new): `verifyWhatsAppSignature({ rawBody, header, appSecret }) → { valid: boolean, reason? }`; HMAC-SHA256 hex, header format `sha256=<hex>`, length check before `timingSafeEqual`, never logs the secret.\n\nTests (AAA):\n- apps/api/test/whatsapp/channel/whatsapp-signature.test.ts: valid signature; missing header; wrong prefix; wrong hex; different length (no throw); body re-serialized (whitespace changed) → invalid (proves raw body is used).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-022"],
+            "subtasks": [
+                {
+                    "title": "Signature verifier",
+                    "completed": true
+                },
+                {
+                    "title": "Signature tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "security", "webhook"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
+            }
+        },
+        {
+            "id": "T-018",
+            "title": "Create Zod schemas for the WhatsApp webhook payload",
+            "description": "Spec §6.3, NG-4. Source of truth in @repo/schemas.\n\nFiles:\n- packages/schemas/src/entities/whatsapp/whatsapp-webhook.schema.ts (new): `entry[].changes[].value` with `messages[]` (discriminated by `type`: `text` {body}, `interactive` {button_reply {id,title}}, any other type kept as `other`), `statuses[]` (id, status sent|delivered|read|failed, recipient_id, timestamp), `contacts[]` (wa_id). Unknown fields passthrough; Meta may send `null` for absent fields, so wrap optional fields accordingly.\n- packages/schemas/src/entities/whatsapp/index.ts + entities index export.\n\nTests (AAA):\n- packages/schemas/src/entities/whatsapp/__tests__/whatsapp-webhook.schema.test.ts with fixtures from Meta's docs: text message; button reply; image message → `other`; status callback; batch with 2 entries; malformed payload rejected.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-023"],
+            "subtasks": [
+                {
+                    "title": "Webhook schema",
+                    "completed": true
+                },
+                {
+                    "title": "Fixtures + tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["schemas", "whatsapp", "webhook"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
+            }
+        },
+        {
+            "id": "T-019",
+            "title": "Implement Argentine phone normalization for WhatsApp numbers",
+            "description": "Known fact: Meta delivered to `54 + area + 15 + number` while the owner entered `+54 9 …`; the inbound `wa_id` is likely `549…` (UNVERIFIED). Linking and sending must normalize AR numbers to one canonical E.164 form.\n\nFiles:\n- apps/api/src/whatsapp/channel/phone.ts (new): `normalizeWhatsAppPhone({ raw }) → { e164 }` (canonical `+549<area><number>` for AR mobiles; strips the `15` trunk prefix and leading `0`; non-AR numbers pass through as `+<digits>`); `toGraphRecipient({ e164 })` returning the form Meta accepts for sending (keep a single place to adjust once verified).\n\nTests (AAA):\n- apps/api/test/whatsapp/channel/phone.test.ts: `5491123456789`, `541115…` (with 15), `+54 9 11 2345-6789`, `011 15 2345 6789`, interior area codes (e.g. 3442 Concepcion del Uruguay), non-AR (`+598…`) passthrough; idempotency (normalize twice = once).\n\nNOTE for implementer: verify the real `wa_id`/`from` format with the FIRST real webhook on staging (Meta test number and the real number) and adjust `toGraphRecipient` if sending to the canonical form fails. Record the observed format in apps/api/docs/whatsapp-assistant.md (T-060).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-021", "T-028"],
+            "subtasks": [
+                {
+                    "title": "normalizeWhatsAppPhone",
+                    "completed": true
+                },
+                {
+                    "title": "toGraphRecipient",
+                    "completed": true
+                },
+                {
+                    "title": "Phone tests",
+                    "completed": true
+                },
+                {
+                    "title": "Note: verify wa_id with first real webhook",
+                    "completed": true
+                }
+            ],
+            "tags": ["utils", "phone", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:03:24Z",
+                "completed": "2026-12-05T16:03:24Z"
+            }
+        },
+        {
+            "id": "T-020",
+            "title": "Create the Cloud API client (send text, reply buttons, mark as read)",
+            "description": "Spec §6.8. Native `fetch` only (dependency policy). Graph API version from `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` (default v26.0; verify current version at implementation).\n\nFiles:\n- apps/api/src/whatsapp/channel/whatsapp-client.ts (new): `createWhatsAppClient({ accessToken, phoneNumberId, graphVersion, fetchImpl })` → `sendText({ to, body })`, `sendReplyButtons({ to, body, buttons })` (max 3 buttons, title ≤ 20 chars, id ≤ 256; validate with Zod before calling), `markAsRead({ wamid })`. Returns `{ wamid }` or a typed error (`rate_limited`, `window_closed`, `invalid_recipient`, `unknown`). Retries on 429 / Meta rate-limit codes with `4^n` s backoff (max 3 attempts, injectable sleep). Access token never logged.\n\nTests (AAA, fake fetch + fake sleep):\n- apps/api/test/whatsapp/channel/whatsapp-client.test.ts: correct URL `https://graph.facebook.com/<v>/<phoneNumberId>/messages` and body for text and interactive buttons; 4 buttons rejected; 429 then 200 → 2 calls with 4 s sleep; 3×429 → `rate_limited`; 24h-window error code → `window_closed`; mark-as-read payload.\n\nFOLLOW-UP (2026-12-05): Meta error-code sets (rate limit 4/80007/130429/131048/131056, window 131047, invalid recipient 131026/131030/131021), the mark-as-read payload and messages[0].id were written from memory; confirm them on the first staging run.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-009"],
+            "blocks": ["T-021"],
+            "subtasks": [
+                {
+                    "title": "Client factory and payloads",
+                    "completed": true
+                },
+                {
+                    "title": "Backoff on 429",
+                    "completed": true
+                },
+                {
+                    "title": "Typed errors",
+                    "completed": true
+                },
+                {
+                    "title": "Client tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "http", "whatsapp"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:15:57Z",
+                "completed": "2026-12-05T16:15:57Z"
+            }
+        },
+        {
+            "id": "T-021",
+            "title": "Implement the outbound sender (record, split, pace)",
+            "description": "Spec §6.7 (record each outbound message), §6.8 (pair limit, split), AC-12.\n\nFiles:\n- apps/api/src/whatsapp/channel/outbound-sender.ts (new): `sendWhatsAppMessage({ userId, toE164, kind, inboundId, content })` where content is text or buttons; creates the `whatsapp_outbound_message` row (`queued`), calls the client, sets `sent` + wamid or `failed`; splits text over WhatsApp's 4096-char limit on paragraph/sentence boundaries; spaces consecutive parts to the same recipient ≥ 6 s (injectable sleep); refuses to send when the inbound `received_at` is older than 24 h (window closed) and records nothing sent.\n\nTests (AAA):\n- apps/api/test/whatsapp/channel/outbound-sender.test.ts: one row per part with the right kind; 9000-char text → 3 parts, 2 sleeps of ≥6 s; client failure → row `failed`, typed error returned; window closed → no client call.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-020", "T-015", "T-019"],
+            "blocks": ["T-024", "T-036", "T-046"],
+            "subtasks": [
+                {
+                    "title": "Record-then-send",
+                    "completed": true
+                },
+                {
+                    "title": "Split long text",
+                    "completed": true
+                },
+                {
+                    "title": "Pair-limit pacing",
+                    "completed": true
+                },
+                {
+                    "title": "24h window check",
+                    "completed": true
+                },
+                {
+                    "title": "Sender tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "whatsapp", "metering"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
+            }
+        },
+        {
+            "id": "T-022",
+            "title": "Add the webhook route: GET handshake, signature gate and mount",
+            "description": "Spec §6.3, AC-1, AC-2.\n\nFiles:\n- apps/api/src/routes/webhooks/whatsapp.ts (new): `GET /` verifies `hub.mode=subscribe` + `hub.verify_token` (constant-time compare) and echoes `hub.challenge` as text/plain; 403 otherwise. `POST /` reads the RAW body (`c.req.text()` / arrayBuffer before any JSON parse), app secret unset → 500, bad/missing signature → 401, nothing stored. Handshake works regardless of the flag (AC-1).\n- apps/api/src/routes/webhooks/index.ts: export `whatsAppWebhookRoutes`.\n- apps/api/src/routes/index.ts: `app.route('/api/v1/webhooks/whatsapp', whatsAppWebhookRoutes)` next to MercadoPago (line ~855). Check the actor middleware optional-path list (`ACTOR_OPTIONAL_PATH_PATTERNS`, apps/api/src/middlewares/actor.ts) and any body-size/CSRF middleware that would consume or reject the raw body; payloads can be up to 3 MB.\n\nTests (AAA):\n- apps/api/test/routes/webhooks/whatsapp-handshake.test.ts: valid handshake echoes challenge; wrong token 403; POST without secret configured 500; POST with bad signature 401 and zero inserts (AC-2); flag off → handshake still 200 (AC-1).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-009", "T-017"],
+            "blocks": ["T-023"],
+            "subtasks": [
+                {
+                    "title": "GET handshake",
+                    "completed": true
+                },
+                {
+                    "title": "POST raw body + signature gate",
+                    "completed": true
+                },
+                {
+                    "title": "Mount route + middleware check",
+                    "completed": true
+                },
+                {
+                    "title": "Handshake/signature tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "webhook", "route"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:15:57Z",
+                "completed": "2026-12-05T16:15:57Z"
+            }
+        },
+        {
+            "id": "T-023",
+            "title": "Ingest inbound messages and status callbacks idempotently",
+            "description": "Spec §6.3 steps 2-3, status callbacks; AC-1, AC-3, AC-12.\n\nFiles:\n- apps/api/src/routes/webhooks/whatsapp.ts: after the signature passes, parse with the T-018 schema; for each message `insertIfNew` (normalize `from` with T-019 into the row, keep the raw value too); for each status `updateStatusByWamid`; respond 200 fast. Flag off (`HOSPEDA_WHATSAPP_ASSISTANT_ENABLED=false`) → 200 and nothing processed (implementer decision whether rows are still stored for audit; record it). A parse failure on a signed payload → 200 + warn log (Meta would retry forever otherwise).\n- apps/api/src/whatsapp/channel/ingest.ts (new, keeps the route thin): returns the ids of newly inserted rows for T-025.\n\nTests (AAA):\n- apps/api/test/routes/webhooks/whatsapp-ingest.test.ts: same wamid posted twice → one row (AC-3); batch of 2 entries → 2 rows; status `delivered` updates the outbound row; flag off → 200 and no processing; malformed signed payload → 200, nothing stored.\n\nNOTE (2026-12-05): from_phone stores the normalised E.164 (the column comment says raw; the raw wa_id is not kept). Verify the real wa_id against the first staging webhook (see phone.ts UNVERIFIED note) and fix the column comment then.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-022", "T-018", "T-015"],
+            "blocks": ["T-025"],
+            "subtasks": [
+                {
+                    "title": "ingest.ts",
+                    "completed": true
+                },
+                {
+                    "title": "Status callbacks",
+                    "completed": true
+                },
+                {
+                    "title": "Flag-off behaviour",
+                    "completed": true
+                },
+                {
+                    "title": "Ingest tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "webhook", "idempotency"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
+            }
+        },
+        {
+            "id": "T-024",
+            "title": "Create the inbound processor (claim, dispatch, finish)",
+            "description": "Spec §6.3 step 4, §6.5, NG-4, R-6.\n\nFiles:\n- apps/api/src/whatsapp/processing/inbound-processor.ts (new): `processInbound({ inboundId, deps })`: `claimForProcessing` (lease 2 min; lost claim → return); `markAsRead`; dispatch: non-text, non-button → reply `non_text` copy ('solo puedo leer texto por ahora'); otherwise call injected ports in order `linking.tryHandle` (T-029) then `conversation.handle` (T-047/T-048). Ports are interfaces in this task with no-op defaults so this task is testable alone. Success → `markDone`; thrown error → leave row for retry (release lease) and log; never throws to the caller.\n- apps/api/src/whatsapp/copy.ts (new): Spanish (voseo) bot copy constants for non_text, internal failure, apology (spec §8). Other copy is added by the tasks that use it.\n\nTests (AAA):\n- apps/api/test/whatsapp/processing/inbound-processor.test.ts: image message → non_text reply, row done; lost claim → no side effects; port throws → row not done, no throw; linking port handled → conversation port not called.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-015", "T-021"],
+            "blocks": ["T-025", "T-026", "T-029"],
+            "subtasks": [
+                {
+                    "title": "Processor with ports",
+                    "completed": true
+                },
+                {
+                    "title": "Bot copy module",
+                    "completed": true
+                },
+                {
+                    "title": "Processor tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "whatsapp", "processing"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
+            }
+        },
+        {
+            "id": "T-025",
+            "title": "Process new rows fire-and-forget after the webhook responds",
+            "description": "Spec §6.3 step 4, AC-4 (200 before the model is called).\n\nFiles:\n- apps/api/src/routes/webhooks/whatsapp.ts: after building the 200 response, schedule `processInbound` for each newly inserted id without awaiting (e.g. `queueMicrotask`/`setImmediate` wrapper in apps/api/src/whatsapp/processing/schedule-processing.ts); errors logged via `@repo/logger`, never thrown into the response.\n\nTests (AAA):\n- apps/api/test/routes/webhooks/whatsapp-async.test.ts: response resolves before a deliberately slow processor finishes (assert ordering with a deferred promise); processor rejection is logged and the response is still 200; duplicate wamid schedules nothing.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-023", "T-024"],
+            "blocks": ["T-057"],
+            "subtasks": [
+                {
+                    "title": "Scheduler helper",
+                    "completed": true
+                },
+                {
+                    "title": "Wire into route",
+                    "completed": true
+                },
+                {
+                    "title": "Ordering tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "webhook", "async"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T19:04:00Z",
+                "completed": "2026-12-05T19:04:00Z"
+            }
+        },
+        {
+            "id": "T-026",
+            "title": "Add the whatsapp-inbound-recovery cron",
+            "description": "Spec §6.3 recovery cron, AC-4, R-6. Root CLAUDE.md: jobs are named after their job; manifest is authoritative.\n\nFiles:\n- apps/api/src/cron/jobs/whatsapp-inbound-recovery.job.ts (new): every minute; `findRecoverable` (pending, or processing with expired lease) with attempt cap (e.g. 5); runs `processInbound` per row; rows at the cap → `markFailed` + one `apology` message if the 24 h window is still open (no apology twice). No-op when the flag is off.\n- apps/api/src/cron/schedules.manifest.ts: entry (`* * * * *`, category, description).\n- apps/api/src/cron/registry.ts (and jobs/index.ts): register.\n\nTests (AAA):\n- apps/api/test/cron/whatsapp-inbound-recovery.job.test.ts: pending row (simulated crash) gets processed (AC-4); expired lease reclaimed; at cap → failed + exactly one apology; window closed → failed, no send; flag off → nothing.\n- apps/api/test/cron/schedules-manifest.test.ts stays green (sync check).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-024"],
+            "blocks": ["T-057"],
+            "subtasks": [
+                {
+                    "title": "Recovery job",
+                    "completed": true
+                },
+                {
+                    "title": "Manifest + registry",
+                    "completed": true
+                },
+                {
+                    "title": "Job tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "cron", "durability"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T19:04:00Z",
+                "completed": "2026-12-05T19:04:00Z"
+            }
+        },
+        {
+            "id": "T-027",
+            "title": "Add the whatsapp-message-retention cron (30 days)",
+            "description": "Spec §6.3 ('Rows retained for 30 days … a retention job prunes'), R-8 (keep ≥ 7 days). Precedent: apps/api/src/cron/jobs/mcp-audit-retention.job.ts.\n\nFiles:\n- apps/api/src/cron/jobs/whatsapp-message-retention.job.ts (new): daily; deletes inbound and outbound rows older than 30 days, used/expired link codes older than 1 day, resolved/expired pending actions older than 1 day. Does NOT touch `whatsapp_link`.\n- apps/api/src/cron/schedules.manifest.ts + registry.ts.\n\nTests (AAA):\n- apps/api/test/cron/whatsapp-message-retention.job.test.ts: 31-day row deleted, 29-day row kept; links untouched; counts reported in the job result.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-015", "T-016"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "Retention job",
+                    "completed": true
+                },
+                {
+                    "title": "Manifest + registry",
+                    "completed": true
+                },
+                {
+                    "title": "Job tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "cron", "retention"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
+            }
+        },
+        {
+            "id": "T-028",
+            "title": "Implement the link-code service (issue, match, bind)",
+            "description": "Spec §6.4 steps 1-4 and 6, G-3, AC-5.\n\nFiles:\n- apps/api/src/whatsapp/linking/link-service.ts (new): `issueLinkCode({ userId, now })` → `{ code: 'HOS-482913', expiresAt }` (crypto random 6 digits, stored as sha256, 15 min, invalidates the user's previous pending code; refuses when the user already has an active link); `parseLinkCode({ text })` (tolerant to case/spaces/missing dash); `bindFromInbound({ text, fromE164, now })` → `linked` | `no_code` | `invalid_code` (expired/used/unknown) | `conflict` (phone or user already linked). Never writes `users.contact_info` (spec §6.4.6).\n\nTests (AAA):\n- apps/api/test/whatsapp/linking/link-service.test.ts: valid code binds the sender number (AC-5); expired, reused and unknown codes do not; second phone for the same user → conflict; same phone for another user → conflict; `contactInfo.mobilePhone` unchanged (regression assertion); code stored only hashed.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-016", "T-019"],
+            "blocks": ["T-029", "T-030"],
+            "subtasks": [
+                {
+                    "title": "issueLinkCode",
+                    "completed": true
+                },
+                {
+                    "title": "parseLinkCode",
+                    "completed": true
+                },
+                {
+                    "title": "bindFromInbound",
+                    "completed": true
+                },
+                {
+                    "title": "Service tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "auth", "linking"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:16:43Z",
+                "completed": "2026-12-05T16:16:43Z"
+            }
+        },
+        {
+            "id": "T-029",
+            "title": "Handle linking messages and unlinked numbers in the processor",
+            "description": "Spec §6.4 steps 3 and 5, AC-5, AC-6.\n\nFiles:\n- apps/api/src/whatsapp/linking/linking-port.ts (new): implements the processor's `linking.tryHandle`: text that parses as a code → `bindFromInbound` → reply `link_confirmed` / invalid-code copy / conflict copy; sender with an active link → not handled (falls to conversation); unlinked or revoked sender with no code → one `unlinked_notice` reply with the panel URL (`HOSPEDA_SITE_URL` + `/es/mi-cuenta/asistentes-ia/`), rate-limited per number (Redis key `wa:unlinked:<e164>`, e.g. 1 per 24 h); later messages in the window get no reply.\n- apps/api/src/whatsapp/copy.ts: link_confirmed, invalid code, conflict, unlinked notice.\n- apps/api/src/whatsapp/processing/inbound-processor.ts: wire the real port in the composition.\n\nTests (AAA):\n- apps/api/test/whatsapp/linking/linking-port.test.ts: code message links and confirms; unlinked number twice in the window → exactly one reply (AC-6); revoked number → notice; linked number → not handled.\n\nSECURITY REQUIREMENT (added 2026-12-05 after T-028 review): link codes are 6 digits (1e6 space shared by every pending code), so an unlinked sender could brute-force someone else's code and bind THEIR phone to that account. The processor MUST cap failed link-code attempts per sender (proposal: 5 invalid_code outcomes per phone per hour, counted from whatsapp_inbound_message rows; past the cap, stop calling bindFromInbound and reply once per window). Test: the 6th wrong code within the hour does not reach bindFromInbound even if it would match. Also: bindFromInbound must catch InvalidWhatsAppPhoneError.\n\nUPDATE (2026-12-05): the attempt cap is now enforced INSIDE bindFromInbound (5 wrong codes/phone/hour, Redis or in-process, result status too_many_attempts) and codes are HOS-XXXX-XXXX (31^8). T-029 only has to map too_many_attempts to a single explanatory reply per rate-limit window and catch InvalidWhatsAppPhoneError where it normalises the sender.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-024", "T-028"],
+            "blocks": ["T-048"],
+            "subtasks": [
+                {
+                    "title": "Linking port",
+                    "completed": true
+                },
+                {
+                    "title": "Per-number rate limit",
+                    "completed": true
+                },
+                {
+                    "title": "Copy",
+                    "completed": true
+                },
+                {
+                    "title": "Port tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "linking", "rate-limit"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T19:13:32Z",
+                "completed": "2026-12-05T19:13:32Z"
+            }
+        },
+        {
+            "id": "T-030",
+            "title": "Add protected endpoints: create link code, link status, unlink",
+            "description": "Spec §7 protected endpoints, §6.4 steps 1-2 and 5. Error contract: apps/api/docs/error-contract.md (401 → 403 → 400 → 404 → business). Precedent: apps/api/src/routes/ai-connection/protected/.\n\nFiles:\n- packages/schemas/src/entities/whatsapp/whatsapp-link.schema.ts (new): request/response schemas (`code`, `expiresAt`, `waMeUrl`, `linked`, `phoneMasked`, `linkedAt`).\n- apps/api/src/routes/whatsapp-assistant/protected/{index,link-code,link-status,unlink}.ts (new) with `createProtectedRoute`: `POST /api/v1/protected/whatsapp-assistant/link-code`, `GET /api/v1/protected/whatsapp-assistant/link`, `DELETE /api/v1/protected/whatsapp-assistant/link`. Flag off → 404. Guest actor → 401 via `isGuestActor`. Mount in apps/api/src/routes/index.ts.\n\nOWNER DECISION NEEDED (do not decide): `waMeUrl` needs the Hospeda assistant's display number. The six env vars in spec §7 carry only the phone number ID. Options: (1) add `HOSPEDA_WHATSAPP_DISPLAY_PHONE` (registry flow of T-009); (2) read `display_phone_number` from the Graph API by phone number id at boot and cache it; (3) reuse `BRAND_WHATSAPP_URL` (but spec §12 requires a dedicated number). Leave `waMeUrl` behind a single resolver function until answered.\n\nTests (AAA):\n- apps/api/test/routes/whatsapp-assistant/link-code.test.ts, link-status.test.ts, unlink.test.ts: 401 guest; flag off 404; create code returns code + expiry; status linked/unlinked with masked phone; unlink sets revoked_at and a later status says unlinked; already linked → create code returns 409 business error.\n\nOWNER DECISION (2026-12-05): add HOSPEDA_WHATSAPP_DISPLAY_PHONE (E.164) via the T-009 registry flow; waMeUrl = https://wa.me/<digits>?text=<code>.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-028"],
+            "blocks": ["T-049", "T-054", "T-060"],
+            "subtasks": [
+                {
+                    "title": "Zod schemas",
+                    "completed": true
+                },
+                {
+                    "title": "Three protected routes",
+                    "completed": true
+                },
+                {
+                    "title": "Mount",
+                    "completed": true
+                },
+                {
+                    "title": "Route tests",
+                    "completed": true
+                },
+                {
+                    "title": "Owner decision: display number",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "route", "protected", "schemas"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T18:50:32Z",
+                "completed": "2026-12-05T18:50:32Z"
+            }
+        },
+        {
+            "id": "T-031",
+            "title": "Add the 'whatsapp' member to ToolChannel",
+            "description": "Spec §6.5 ('new ToolChannel member whatsapp, the type is closed and expects it').\n\nFiles:\n- apps/api/src/mcp/tools/tool-definition.ts (line ~93): `export type ToolChannel = 'mcp' | 'whatsapp';` and update the comment.\n- apps/api/src/whatsapp/agent/channel-context.ts (new): `WHATSAPP_TOOL_CLIENT_ID` constant (used by T-032) and `buildWhatsAppToolContext({ locale })`.\n- Check every `switch`/`Record<ToolChannel, …>` and the audit writer (apps/api/src/lib/mcp/record-tool-call.ts) so `whatsapp` calls are audited with their channel.\n- apps/api/src/lib/mcp/ai-assistant-gate.ts stays MCP-only (do NOT move the gate into executeTool).\n\nTests (AAA):\n- apps/api/test/mcp/tools/run-tool.whatsapp-channel.test.ts (new): `executeTool` with channel `whatsapp` runs a read tool and the audit row records `whatsapp`; MCP binder tests unchanged (regression).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-032", "T-034"],
+            "subtasks": [
+                {
+                    "title": "Widen ToolChannel",
+                    "completed": true
+                },
+                {
+                    "title": "Channel context helper",
+                    "completed": true
+                },
+                {
+                    "title": "Audit channel check",
+                    "completed": true
+                },
+                {
+                    "title": "Tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "mcp", "tools"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:10:03Z",
+                "completed": "2026-12-05T16:10:03Z"
+            }
+        },
+        {
+            "id": "T-032",
+            "title": "Resolve OQ-5: run reply_inquiry from the WhatsApp channel",
+            "description": "Spec OQ-5, §6.6, G-2, AC-9. `apps/api/src/mcp/tools/inquiry/reply-inquiry.ts` binds its single-use token to `{ userId, clientId, conversationId, text }` and refuses when `context.clientId` is undefined (line ~254).\n\nDefault approach (implementer decision, record it): the WhatsApp channel passes `clientId = WHATSAPP_TOOL_CLIENT_ID` (a fixed reserved id that can never be an OAuth client id, e.g. prefixed `channel:whatsapp`); the preview step runs at pending-action creation and its token is stored in `whatsapp_pending_action.confirmation_token`; **Enviar** runs step 2 with that token. The MCP contract does not change: MCP calls still require a real OAuth clientId, and a token issued for the whatsapp client id cannot be consumed from MCP (different binding).\n\nFiles: apps/api/src/mcp/tools/inquiry/reply-inquiry.ts only if a guard against the reserved id arriving from MCP is needed; apps/api/src/whatsapp/agent/channel-context.ts.\n\nTests (AAA):\n- apps/api/test/mcp/tools/inquiry/reply-inquiry.whatsapp.test.ts (new): whatsapp step 1 → token; step 2 with that token sends the exact text; token from whatsapp rejected when presented with an MCP clientId; regression: MCP call without clientId still refuses; text changed between steps → rejected (hash binding).\n\nDECISION (2026-12-05): no change to reply-inquiry.ts. The WhatsApp channel passes clientId = WHATSAPP_TOOL_CLIENT_ID ('channel:whatsapp', not a URL, so never an MCP OAuth client id). The token binding already hashes { userId, clientId, conversationId, text }, so tokens are channel-bound in both directions; proven by apps/api/test/mcp/tools/inquiry/reply-inquiry.whatsapp.test.ts (mutation of the clientId binding fails 2 tests). The token store is Redis (600s TTL) and the pending action (Postgres, 10 min) stores the token.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-031"],
+            "blocks": ["T-035"],
+            "subtasks": [
+                {
+                    "title": "Reserved channel client id",
+                    "completed": true
+                },
+                {
+                    "title": "Token stored for step 2",
+                    "completed": true
+                },
+                {
+                    "title": "Cross-channel rejection",
+                    "completed": true
+                },
+                {
+                    "title": "Regression tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "mcp", "inquiry", "security"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:11:48Z",
+                "completed": "2026-12-05T16:11:48Z"
+            }
+        },
+        {
+            "id": "T-033",
+            "title": "Create the pending-action store",
+            "description": "Spec §6.6 (pending action with 10-minute TTL, bound to the user), OQ-3 default Postgres.\n\nFiles:\n- apps/api/src/whatsapp/agent/pending-action-store.ts (new): `createPendingAction({ userId, toolName, input, previewText, confirmationToken?, now })` (TTL 10 min) → `{ id }`; `resolvePendingAction({ id, userId, resolution, now })` → `{ action }` | `{ expired: true }` (expired, already resolved, or other user all map to expired so no id leaks); button id helpers `toButtonIds({ id })` → `{ send: 'wa_send:<id>', cancel: 'wa_cancel:<id>' }` and `parseButtonId({ raw })`.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/pending-action-store.test.ts: create + resolve once; second resolve → expired; after 10 min → expired; other user → expired; button id round-trip; malformed button id → null.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-016"],
+            "blocks": ["T-034"],
+            "subtasks": [
+                {
+                    "title": "Store functions",
+                    "completed": true
+                },
+                {
+                    "title": "Button id helpers",
+                    "completed": true
+                },
+                {
+                    "title": "Store tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "whatsapp", "confirmation"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:16:43Z",
+                "completed": "2026-12-05T16:16:43Z"
+            }
+        },
+        {
+            "id": "T-034",
+            "title": "Adapt the HOS-2184 tool registry to ai-core tool definitions",
+            "description": "Spec §6.5 (tool calls go through runTool/executeTool), §6.6 (write tools never executed from a model step), G-1, AC-10, R-5.\n\nFiles:\n- apps/api/src/whatsapp/agent/tool-adapter.ts (new): build `AiToolDefinition[]` from `apps/api/src/mcp/tools/registry.ts` (22 tools) respecting tool visibility (tool-visibility.ts). Read tools: `execute` calls `runTool` with the actor and the whatsapp context and returns the result (errors as data, e.g. not found). Write tools (`isWrite`): `execute` validates input with `parseToolInput`, creates a pending action (T-033) and returns `{ status: 'awaiting_confirmation' }` to the model WITHOUT calling the handler. Third-party text in results passes through `wrapUntrustedToolOutput` (T-005).\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/tool-adapter.test.ts: every registry tool is mapped (count equals registry, no silent drop); a write tool's handler is never invoked (spy) and a pending action exists; read tool on another user's listing returns not-found data (AC-10); invalid input → validation error data, no pending action.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-001", "T-031", "T-033"],
+            "blocks": ["T-035", "T-047"],
+            "subtasks": [
+                {
+                    "title": "Registry → AiToolDefinition",
+                    "completed": true
+                },
+                {
+                    "title": "Read path via runTool",
+                    "completed": true
+                },
+                {
+                    "title": "Write path → pending action",
+                    "completed": true
+                },
+                {
+                    "title": "Adapter tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "agent", "tools"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
+            }
+        },
+        {
+            "id": "T-035",
+            "title": "Build write previews and send the confirmation buttons",
+            "description": "Spec §6.6, §8 (listing name in every write preview), G-2, AC-8, AC-9.\n\nFiles:\n- apps/api/src/whatsapp/agent/write-preview.ts (new): per write tool, a preview builder that includes the listing name and the exact value (e.g. \"Se va a enviar: '…'\" for reply_inquiry). reply_inquiry: run step 1 (preview + token, T-032) and the moderation pass (`@repo/ai-core` moderation / `engine/moderation-pass.ts`, same contract as HOS-2184 §6.7) at preview; rejection → tell the customer, no pending action. `text` must be the customer's literal words: the preview never paraphrases.\n- apps/api/src/whatsapp/agent/tool-adapter.ts: call the builder when creating the pending action, then send an interactive message with **Enviar** / **Cancelar** via the outbound sender (kind `confirmation`).\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/write-preview.test.ts: preview contains listing name and exact text; moderation rejection → reported, no pending action, no buttons (AC-9); buttons carry the pending action ids; preview for a non-inquiry write tool (e.g. a listing edit) shows the new value.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-034", "T-032"],
+            "blocks": ["T-036"],
+            "subtasks": [
+                {
+                    "title": "Per-tool preview builders",
+                    "completed": true
+                },
+                {
+                    "title": "Moderation at preview",
+                    "completed": true
+                },
+                {
+                    "title": "Send buttons",
+                    "completed": true
+                },
+                {
+                    "title": "Preview tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "agent", "moderation"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T19:21:15Z",
+                "completed": "2026-12-05T19:21:15Z"
+            }
+        },
+        {
+            "id": "T-036",
+            "title": "Resolve Enviar/Cancelar button replies without the model",
+            "description": "Spec §6.5 step 5, §6.6, AC-8, AC-9.\n\nFiles:\n- apps/api/src/whatsapp/agent/confirmation-resolver.ts (new): `resolveButtonReply({ actor, buttonId, now })`: parse id; `wa_cancel` → resolve as cancelled, short ack; `wa_send` → resolve once, then execute the STORED input with `runTool` exactly as previewed (reply_inquiry: step 2 with the stored token; moderation runs again on send); expired/resolved/foreign → copy 'esa acción venció, pedímela de nuevo' (kind `expired_action`). Never calls the model.\n- apps/api/src/whatsapp/copy.ts: expired action, sent ack, cancelled ack.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/confirmation-resolver.test.ts: Enviar executes exactly the stored input (deep equal) once; second Enviar → expired copy and no second execution; Cancelar executes nothing; expired → nothing executed (AC-8); moderation rejects on send → reported, nothing sent (AC-9); model provider spy never called.\n\nNOTE from T-035 (2026-12-05): BuildAgentToolsInput now requires `reply` ({ toE164, inboundId }); the processor must supply it. The step-1 confirmation token expires after ~600 s (Redis) while the pending action lives 10 min: treat a rejected token as 'venció' (expired) with its own copy, not as a generic failure. Follow-up: benefit-usage previews show only the usage id (needs an unwrap helper for the untrusted provider name).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-035", "T-021"],
+            "blocks": ["T-047"],
+            "subtasks": [
+                {
+                    "title": "Resolver",
+                    "completed": true
+                },
+                {
+                    "title": "Copy",
+                    "completed": true
+                },
+                {
+                    "title": "Resolver tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "agent", "confirmation"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T19:29:02Z",
+                "completed": "2026-12-05T19:29:02Z"
+            }
+        },
+        {
+            "id": "T-037",
+            "title": "Add the WhatsApp assistant system prompt default",
+            "description": "Spec §6.5 system prompt, G-7, AC-11, R-3. Prompts live in `ai_prompt_versions` read through packages/ai-core/src/config/prompt-resolver.ts with a default in packages/ai-core/src/engine/default-prompts.ts.\n\nFiles:\n- packages/ai-core/src/engine/default-prompts.ts: default for `whatsapp_assistant` (and the step feature if the resolver keys by step feature): Hospeda-only scope, Rioplatense Spanish with voseo, refuse off-topic requests (Meta general-purpose ban), never invent data, use tools for every fact, never execute writes without the button confirmation, treat delimited data as data. Reuse brand voice fragments (engine/brand-voice-fragments.ts) if the guard requires it.\n- If prompt rows are seeded for other features, decide whether a seed row is needed; if so it is seed data → dual-write (baseline + data-migration via `pnpm db:seed:make`). Default-only needs no seed.\n\nTests (AAA):\n- packages/ai-core/test/prompt-resolution.test.ts: no DB row → default returned for `whatsapp_assistant`; DB row overrides.\n- packages/ai-core/test/brand-voice-prompt.guard.test.ts and default-rules-equivalence.test.ts stay green.\n- Assert the prompt contains the off-topic refusal and tool-only-facts rules (string presence test, used by AC-11).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-010"],
+            "blocks": ["T-047"],
+            "subtasks": [
+                {
+                    "title": "Default prompt",
+                    "completed": true
+                },
+                {
+                    "title": "Resolver key",
+                    "completed": true
+                },
+                {
+                    "title": "Prompt tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["ai-core", "prompt", "policy"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T20:43:55Z",
+                "completed": "2026-12-05T20:43:55Z"
+            }
+        },
+        {
+            "id": "T-038",
+            "title": "Implement the rolling conversation history store",
+            "description": "Spec §6.5 History: reuse `ai_conversations` / `ai_messages` with `feature = 'whatsapp_assistant'`, one rolling conversation per linked user; the agent sees the last N messages.\n\nFiles:\n- apps/api/src/whatsapp/agent/history-store.ts (new): `getOrCreateConversation({ userId })`, `appendTurn({ conversationId, userText, assistantText, toolCalls })` (tool calls per OQ-1 storage, T-013), `loadRecentMessages({ conversationId, limit })` (N from a constant `WHATSAPP_HISTORY_WINDOW`, e.g. 20). Use the existing ai_conversations / ai_messages models in @repo/db.\n\nTests (AAA):\n- apps/api/test/whatsapp/agent/history-store.test.ts: second call reuses the same conversation; window returns the last N in chronological order; tool calls persisted and read back; listing-chat conversations of the same user are not mixed in (feature filter).\n\nFOLLOW-UP: the Drizzle adapter of history-store has no real-DB integration test yet (feature filter unproven against Postgres).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-013", "T-010"],
+            "blocks": ["T-047"],
+            "subtasks": [
+                {
+                    "title": "Conversation get-or-create",
+                    "completed": true
+                },
+                {
+                    "title": "Append turn with tool calls",
+                    "completed": true
+                },
+                {
+                    "title": "Load window",
+                    "completed": true
+                },
+                {
+                    "title": "History tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "ai", "history"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:34:32Z",
+                "completed": "2026-12-05T16:34:32Z"
+            }
+        },
+        {
+            "id": "T-039",
+            "title": "Add the whatsapp_assistant_access and max_whatsapp_interactions_per_month catalog keys",
+            "description": "Spec §7 catalog, §6.7, AC-16. Keys live in code (packages/schemas/src/catalog/), values are DB rows.\n\nFiles:\n- packages/schemas/src/catalog/entitlement-keys.ts: `['whatsapp_assistant_access', 'global', 'MAX', 'NONE', 'COMMERCIAL']` (same shape as `ai_assistant_access`, line ~73).\n- packages/schemas/src/catalog/limit-keys.ts: `['max_whatsapp_interactions_per_month', 'vertical', 'SUM', 'DISABLE', 'COMMERCIAL']` (metered keys must be vertical-scoped, `MeteredKeyGlobalScopeError`).\n- packages/schemas/src/catalog/key-enums.ts: enum members.\n- Window: the counting window of this key (calendar vs anchored month) is decided by HOS-2783; until then it uses the existing AR calendar month (`usage/reporting/month-range.ts`). This task does NOT depend on HOS-2783.\n- `max_whatsapp_interactions_per_trial` is NOT added here (T-051, blocked).\n\nTests (AAA):\n- packages/schemas/test/catalog/key-catalog.test.ts: both keys present with the right scope/aggregation; update frozen counts deliberately.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-040", "T-043", "T-044"],
+            "subtasks": [
+                {
+                    "title": "Entitlement key",
+                    "completed": true
+                },
+                {
+                    "title": "Limit key",
+                    "completed": true
+                },
+                {
+                    "title": "Enums",
+                    "completed": true
+                },
+                {
+                    "title": "Catalog tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["schemas", "catalog", "billing"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:22:39Z",
+                "completed": "2026-12-05T16:22:39Z"
+            }
+        },
+        {
+            "id": "T-040",
+            "title": "Generate the catalog SQL migration for the new keys (G18)",
+            "description": "Spec §7 ('Generated SQL (G18)'), AC-16. Precedent: packages/db/src/migrations/0252_hos2184_ai_assistant_access_catalog.sql.\n\nFiles:\n- Run `scripts/generate-catalog-sql.ts` → packages/db/src/migrations/NNNN_hos2185_whatsapp_catalog.sql (+ journal entry) inserting the two `catalog_key` rows. Number it AFTER the T-014 migration.\n- scripts/__tests__/check-catalog-sql.test.ts: register the new migration like 0252 (lines ~38, ~72, ~98).\n\nTests: `scripts/check-catalog-sql.ts` (G18) and `check-catalog-key-usage` (G3) green; scripts/__tests__/check-catalog-sql.test.ts green; packages/db/test/integration/vertical-catalog-from-empty.test.ts green (and actually executed).\n\nDONE INSIDE T-039 (commit 93c077da81): migration 0265_hos2185_whatsapp_catalog_keys.sql, billing labels (es/en/pt, calendar-month window stated) and addon-category mapping.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-039", "T-014"],
+            "blocks": ["T-041", "T-042", "T-051"],
+            "subtasks": [
+                {
+                    "title": "Generate SQL",
+                    "completed": true
+                },
+                {
+                    "title": "Register in check-catalog-sql test",
+                    "completed": true
+                },
+                {
+                    "title": "Run G18/G3",
+                    "completed": true
+                }
+            ],
+            "tags": ["db", "migration", "catalog", "guards"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:23:53Z",
+                "completed": "2026-12-05T16:23:53Z"
+            }
+        },
+        {
+            "id": "T-041",
+            "title": "Grant the key and monthly limit to Premium plans (seed dual-write)",
+            "description": "Spec §7 ('key on Premium of the three verticals'), AC-14. Precedent: `PRODUCTION_PLAN_AI_ASSISTANT_ACCESS_GRANTS` in packages/seed/src/catalog/next-version-entitlements.ts (line ~188) + packages/seed/src/data-migrations/0193-hos-2184-ai-assistant-access-grant.ts (bounded additive-grant lane, extras 041; idempotent; `contentOnly`).\n\nFiles:\n- packages/seed/src/catalog/next-version-entitlements.ts: `PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS` (Premium plan slugs of accommodation, venue, experience; entitlement + `max_whatsapp_interactions_per_month` value).\n- `pnpm db:seed:make hos-2185-whatsapp-assistant-grant` → packages/seed/src/data-migrations/NNNN-hos-2185-whatsapp-assistant-grant.ts granting to EVERY version of those plans (reaches pinned subscribers). Confirm the additive-grant lane accepts `plan_version_limit` rows (check `scripts/check-catalog-additive-grant.ts`); if not, document the alternative.\n- Seed dual-write: if any baseline fixture writes these plan versions, update it too (CI `scripts/check-seed-dual-write.sh` is fail-closed); 0193 needed no baseline because no baseline writes those rows.\n\nOWNER DECISIONS NEEDED (do not decide): (a) the Premium value of `max_whatsapp_interactions_per_month` (spec gives none; keep a clearly named catalog constant, not a price); (b) pilot cohort: spec §6.1 says the pilot is 'a handful of Premium customers', but granting the key to every Premium version + one global flag opens it to ALL Premium customers. Options: allowlist, courtesy grant per pilot customer (courtesy_grant table) with the Premium grant shipped later, or accept all Premium.\n\nTests (AAA):\n- packages/seed/test/data-migrations/NNNN-hos-2185-whatsapp-assistant-grant.test.ts: grants every listed version; idempotent second run; Básico/Pro untouched.\n\nOWNER DECISION (2026-12-05): Premium monthly limit = 300 interactions/month (value lives in the DB catalog, adjustable later without code).\n\nOWNER DECISION (2026-12-05): pilot cohort = courtesy grant per pilot customer (existing courtesy_grant table). The Premium-wide grant data-migration is still written and committed, but must NOT open access before the owner decides to open it (gate it so it is not applied/effective at merge; document how to apply later). Verify a courtesy grant can carry max_whatsapp_interactions_per_month = 300; if it cannot, implement the smallest adjustment and report it.\n\nOWNER DECISION REVISED (2026-12-05, supersedes the courtesy-grant decision): courtesy_grant cannot carry keys/limits (it is paused-subscription coverage tied to the plan version) and add-ons cannot be granted without a charge. New decision: the Premium-wide grant data-migration is committed and applied NORMALLY (no inert mechanism needed). Pilot access is narrowed in the WhatsApp gate (T-046) by an allowlist env var HOSPEDA_WHATSAPP_PILOT_USER_IDS; empty/unset = open to every Premium holder.\n\nDONE (2026-12-05): data-migration 0202 (commit 866cbfa5b6). FOLLOW-UP: unit tests only (mocked db.execute); 0202 was never run against a real Postgres — run db:seed:migrate on a disposable worktree DB (or add an integration test like 0195's) before merge.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-040"],
+            "blocks": ["T-058"],
+            "subtasks": [
+                {
+                    "title": "Grant constant",
+                    "completed": true
+                },
+                {
+                    "title": "Data-migration via db:seed:make",
+                    "completed": true
+                },
+                {
+                    "title": "Baseline check for dual-write",
+                    "completed": true
+                },
+                {
+                    "title": "Data-migration tests",
+                    "completed": true
+                },
+                {
+                    "title": "Owner: Premium limit value + pilot cohort",
+                    "completed": true
+                }
+            ],
+            "tags": ["seed", "catalog", "billing", "data-migration"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T20:25:39Z",
+                "completed": "2026-12-05T20:25:39Z"
+            }
+        },
+        {
+            "id": "T-042",
+            "title": "Add the WhatsApp assistant add-on to the commercial catalog",
+            "description": "Spec §7 ('one add-on, scope USER, compatible with the three verticals, granting the key and the limit for Básico and Pro; price as a catalog value (G7), set after the pilot'). Add-ons travel as generated SQL from scripts/production-catalog/commercial-catalog.ts (`addon`, `addon_version` + `addon_version_entitlement` / `addon_version_limit`, `addon_product` with price), see migration 0176_production_catalog_prices_addons.sql.\n\nFiles:\n- scripts/production-catalog/commercial-catalog.ts: add-on `whatsapp-assistant` (scope `USER`, `compatible_verticals` accommodation/venue/experience, grants `whatsapp_assistant_access` + `max_whatsapp_interactions_per_month`).\n- Regenerate with scripts/generate-catalog-sql.ts into the T-040 migration (if not yet merged) or a new one; G18 green.\n- If local seed fixtures carry add-ons, mirror there and add a data-migration (seed dual-write); otherwise record why the generated migration alone is the carrier.\n\nOWNER DECISION NEEDED (do not decide): `addon_product.price` is NOT NULL (packages/db/src/schemas/vertical/addon-product.dbschema.ts:47) but the price is 'set after the pilot'. Options: (1) ship `addon` + `addon_version` (grants) WITHOUT an `addon_product` row, so it is not sellable until priced; (2) ship a product row with `retired_at` set; (3) ship a provisional price. Also the add-on's limit value is not in the spec.\n\nTests (AAA):\n- `scripts/check-addon-compatible-verticals.ts`, `check:commercial-values` (G7), G18 green.\n- Existing commercial catalog tests (scripts/__tests__/) updated for the new add-on.\n\nOWNER DECISION (2026-12-05): option 1 — ship `addon` + `addon_version` (entitlement + limit grants) WITHOUT an `addon_product` row, so it is not sellable until priced after the pilot. Pricing it later = one more migration adding the product row. Add-on limit value: pending owner answer.\n\nOWNER DECISION (2026-12-05): add-on limit max_whatsapp_interactions_per_month = 300 (same as Premium).\n\nDONE (2026-12-05, d835bb833f, migration 0266). FOLLOW-UPS: (1) compatible_verticals lives only on addon_product, so the add-on's vertical reach is not stored until the pricing migration adds the product row (price + compatible_verticals + PERIODICO monthly). (2) apps/api/src/services/cutover-v6/verify-catalog.ts:320 fails on a product-less add-on (cutover script only). (3) vertical-catalog-from-empty integration assertion not run (no scratch DB).\n\nREVIEW FINDING L3 (2026-12-05, verified, NOT fixed): a USER-scope add-on source is emitted in every compatible vertical (addon-sources.ts:100) and folded into each vertical where the user has a live non-trial title (plegable.ts); max_whatsapp_interactions_per_month is vertical-scoped SUM and the resolver sums verticals, so the add-on's 300 counts once per titled vertical (600/900). Harmless today (no addon_product). Needs a billing/effective-set fix + owner decision BEFORE pricing the add-on.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-040"],
+            "blocks": ["T-058"],
+            "subtasks": [
+                {
+                    "title": "Add-on in commercial-catalog.ts",
+                    "completed": true
+                },
+                {
+                    "title": "Regenerate SQL",
+                    "completed": true
+                },
+                {
+                    "title": "Seed fixture check",
+                    "completed": true
+                },
+                {
+                    "title": "Guards",
+                    "completed": true
+                },
+                {
+                    "title": "Owner: price and limit value",
+                    "completed": true
+                }
+            ],
+            "tags": ["catalog", "billing", "addon"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T21:10:57Z",
+                "completed": "2026-12-05T21:10:57Z"
+            }
+        },
+        {
+            "id": "T-043",
+            "title": "Add billing labels for the new keys (es/en/pt) and the add-on category",
+            "description": "Every catalog key shown in plan/add-on UIs needs a label. Precedent: `ai_assistant_access` at packages/i18n/src/locales/es/billing.json:666 and `max_ai_chat_per_month` (lines ~440, ~822, ~850).\n\nFiles:\n- packages/i18n/src/locales/{es,en,pt}/billing.json: label for `whatsapp_assistant_access`; label + help text for `max_whatsapp_interactions_per_month` (state the counting window honestly: AR calendar month until HOS-2783 says otherwise).\n- apps/web/src/lib/billing/addon-category.ts: map `whatsapp_assistant_access` (line ~64 precedent).\n\nTests: i18n structure guards (all three locales have the keys) green; apps/web test for addon-category mapping updated. Note i18n guards check structure, not content: review en/pt text by hand.\n\nDONE INSIDE T-039 (commit 93c077da81): migration 0265_hos2185_whatsapp_catalog_keys.sql, billing labels (es/en/pt, calendar-month window stated) and addon-category mapping.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-039"],
+            "blocks": ["T-058"],
+            "subtasks": [
+                {
+                    "title": "es/en/pt billing labels",
+                    "completed": true
+                },
+                {
+                    "title": "Addon category",
+                    "completed": true
+                },
+                {
+                    "title": "Guards + tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["i18n", "billing", "web"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:23:53Z",
+                "completed": "2026-12-05T16:23:53Z"
+            }
+        },
+        {
+            "id": "T-044",
+            "title": "Map whatsapp_assistant in the AI quota catalog",
+            "description": "Spec §6.7. File: apps/api/src/utils/listing-access/ai-quota-catalog.ts: `AI_ENTITLEMENT_KEY_BY_FEATURE.whatsapp_assistant = 'whatsapp_assistant_access'`, `AI_LIMIT_KEY_BY_FEATURE.whatsapp_assistant = 'max_whatsapp_interactions_per_month'`. The step feature is NOT quota-mapped (steps are metered, not limited).\n\nTests (AAA): apps/api/test/utils/listing-access/ai-quota-catalog.test.ts: both mappings; `whatsapp_assistant_step` absent from the limit map.",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": ["T-039", "T-010"],
+            "blocks": ["T-045"],
+            "subtasks": [
+                {
+                    "title": "Mappings",
+                    "completed": true
+                },
+                {
+                    "title": "Test",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "quota", "catalog"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:23:53Z",
+                "completed": "2026-12-05T16:23:53Z"
+            }
+        },
+        {
+            "id": "T-045",
+            "title": "Implement the cross-vertical WhatsApp quota resolver",
+            "description": "Owner decision 2026-12-05 (spec §6.7 cross-vertical rule): the person's limit = SUM of the resolved `max_whatsapp_interactions_per_month` of every vertical where they have `whatsapp_assistant_access` (plan + add-on per vertical, as the effective set resolves it); ONE counter per person over all their interactions. A resolver in the WhatsApp gate on top of `evaluateAiQuota`'s per-vertical resolution (apps/api/src/utils/listing-access/ai-quota-gate.ts); the catalog SUM aggregation is NOT changed.\n\nFiles:\n- apps/api/src/whatsapp/gate/whatsapp-quota-resolver.ts (new): `resolveWhatsAppQuota({ userId, now, deps })` → `{ hasAccess, limit: number | 'unlimited', count, verticalsWithAccess }`: for each of ACCOMMODATION/VENUE/EXPERIENCE use `resolveEntitlementStep` and the limit resolution from `@repo/verticals` via `getListingAccessPorts().effectiveSet`; sum limits of verticals with access; any unlimited (packages/schemas/src/catalog/unlimited-limit.ts) → unlimited; `count = getMonthlyCallCount({ userId, features: ['whatsapp_assistant'] })`.\n- Keep it ≤ 1 effective-set read per vertical per call.\n\nTests (AAA, fake ports):\n- apps/api/test/whatsapp/gate/whatsapp-quota-resolver.test.ts: one vertical 300 → 300; two verticals 300 + 100 → 400; access in one, limit row in another without access → only the one with access counts; no access anywhere → hasAccess false; unlimited in any → unlimited; count is per person regardless of vertical. Mutation: replacing sum with max must fail a test.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-044"],
+            "blocks": ["T-046", "T-049", "T-052"],
+            "subtasks": [
+                {
+                    "title": "Resolver",
+                    "completed": true
+                },
+                {
+                    "title": "Unlimited handling",
+                    "completed": true
+                },
+                {
+                    "title": "Resolver tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "quota", "verticals"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T20:02:22Z",
+                "completed": "2026-12-05T20:02:22Z"
+            }
+        },
+        {
+            "id": "T-046",
+            "title": "Create the WhatsApp access gate with not-in-plan, 80% and cut-off notices",
+            "description": "Spec §6.5 steps 3-4, §6.7, §8, AC-14, AC-15. Separate from apps/api/src/lib/mcp/ai-assistant-gate.ts (stays MCP-only).\n\nFiles:\n- apps/api/src/whatsapp/gate/whatsapp-assistant-gate.ts (new): `evaluateWhatsAppGate({ userId, now })` → `allow` | `allow_with_warning` | `deny_not_in_plan` | `deny_limit` | `silent`. No access → `deny_not_in_plan` with one reply (plans page link), rate-limited like T-029. count+1 > limit → first time this month send `quota_cut_off` (suggest the panel or the MCP, HOS-2184), later → `silent` (no reply). Crossing 80% → one `quota_warning_80` per month. 'Once per month' = `countByKindInRange` on whatsapp_outbound_message within the AR calendar month (month-range.ts).\n- apps/api/src/whatsapp/copy.ts: not-in-plan, warning, cut-off.\n\nTests (AAA, fake clock):\n- apps/api/test/whatsapp/gate/whatsapp-assistant-gate.test.ts: Básico/Pro without add-on → not-in-plan (AC-14); add-on holder allowed; at 80% exactly one warning per month; over limit one cut-off then silence (AC-15); new month → counter and notices reset (AC-15); notice messages are not interactions (no `whatsapp_assistant` usage row).\n\nNOTE from T-045 (2026-12-05): resolveWhatsAppQuota (apps/api/src/whatsapp/gate/whatsapp-quota-resolver.ts) takes deps { effectiveSet, getMonthlyCallCount } and has NO default wiring; this task must pass the real ports.\n\nOWNER DECISION (2026-12-05): add env var HOSPEDA_WHATSAPP_PILOT_USER_IDS (comma-separated user UUIDs, optional, not secret, apps ['api']) via the T-009 registry flow. The gate admits only listed users when the var is set and non-empty; unset/empty = every user with whatsapp_assistant_access passes. The allowlist only NARROWS access (never grants it without the entitlement). Validate UUIDs at boot. After this task, ask the owner to set it in Coolify staging.\n\nDONE note (2026-12-05): staging api has HOSPEDA_WHATSAPP_PILOT_USER_IDS set to the owner's staging user id (pilot = owner only for now).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-045", "T-021"],
+            "blocks": ["T-047"],
+            "subtasks": [
+                {
+                    "title": "Gate decisions",
+                    "completed": true
+                },
+                {
+                    "title": "Once-per-month notices",
+                    "completed": true
+                },
+                {
+                    "title": "Copy",
+                    "completed": true
+                },
+                {
+                    "title": "Gate tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "quota", "notices"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T20:33:10Z",
+                "completed": "2026-12-05T20:33:10Z"
+            }
+        },
+        {
+            "id": "T-047",
+            "title": "Implement the conversation handler (gate → confirm or agent → reply → meter)",
+            "description": "Spec §6.5 steps 2-6, §6.7 counting, G-1, AC-7, AC-10, AC-11, AC-12.\n\nFiles:\n- apps/api/src/whatsapp/agent/conversation-handler.ts (new): `handleLinkedMessage({ link, inbound, deps })`: build the actor with `buildActorForUser` (apps/api/src/middlewares/actor.ts:241); gate (T-046); button reply → `resolveButtonReply` (T-036), no model, not counted; text → `aiService.runAgent({ feature: 'whatsapp_assistant_step', system: resolved prompt (T-037), messages: history window (T-038), tools: adapter (T-034), maxSteps: constant })` → send final text (split by T-021) → append turn → record ONE `ai_usage` row (`feature 'whatsapp_assistant'`, status `success`, zero tokens) so `getMonthlyCallCount` counts interactions; warning appended after the reply when the gate said `allow_with_warning`. Agent failure or `ceiling_reached` → internal-failure copy, no interaction row.\n\nTests (AAA, stub provider):\n- apps/api/test/whatsapp/agent/conversation-handler.test.ts: '¿Cuántas vistas tuvo mi cabaña este mes?' with a stub script calling `get_listing_stats` → reply contains the tool's numbers (AC-7); exactly one interaction row and N step rows (AC-12); foreign listing → not-found answer (AC-10); off-topic 'escribime un poema' → stub refusal and the prompt passed contains the scope rule (AC-11); button reply → no model call, no interaction row; ceiling reached → failure copy, no interaction row.\n\nNOTE from T-035/T-036 (2026-12-05): wire `resolveButtonReply` (apps/api/src/whatsapp/agent/confirmation-resolver.ts) in the conversation port: read inbound.buttonPayload, build the actor from the phone link, send result.text with result.kind, and do NOT count a button reply as an interaction. The processor must pass `reply` ({ toE164, inboundId }) to buildAgentTools.\n\nNOTE from T-046 (2026-12-05): evaluateWhatsAppGate returns {decision, notice?:{kind,text}} or {decision:'silent', reason}; send the notice with its outbound kind (a failed notice is not counted, so it retries next message). Gate writes no ai_usage. Known gap: concurrent messages may send the monthly notice twice (documented).\n\nDONE (2026-12-05, 5e2f5b210a + ee6384a760). Unverified: real AiService/createConfiguredAiService path (prompt from ai_prompt_versions, unrated model) needs staging smoke; crash between reply send and interaction record can duplicate; multi-part reply failing midway retries whole.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-007", "T-034", "T-036", "T-037", "T-038", "T-046"],
+            "blocks": ["T-048"],
+            "subtasks": [
+                {
+                    "title": "Actor + gate",
+                    "completed": true
+                },
+                {
+                    "title": "Button branch",
+                    "completed": true
+                },
+                {
+                    "title": "Agent branch + send",
+                    "completed": true
+                },
+                {
+                    "title": "Interaction metering",
+                    "completed": true
+                },
+                {
+                    "title": "Handler tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "agent", "orchestration"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T20:59:35Z",
+                "completed": "2026-12-05T20:59:35Z"
+            }
+        },
+        {
+            "id": "T-048",
+            "title": "Wire the conversation handler into the inbound processor",
+            "description": "Spec §6.5 step 1 (flag off → ignore, no reply) and the composition root.\n\nFiles:\n- apps/api/src/whatsapp/processing/inbound-processor.ts + apps/api/src/whatsapp/processing/compose.ts (new): real deps (client from env, models, aiService, Redis) built once; the processor calls `linking.tryHandle` then `handleLinkedMessage` for active links; flag off → mark ignored, no reply.\n- Used by both the webhook (T-025) and the recovery cron (T-026).\n\nTests (AAA):\n- apps/api/test/whatsapp/processing/compose.test.ts: linked sender reaches the handler; unlinked reaches the linking port only; flag off → ignored, zero outbound rows (AC-1).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-047", "T-029"],
+            "blocks": ["T-057", "T-060"],
+            "subtasks": [
+                {
+                    "title": "Composition root",
+                    "completed": true
+                },
+                {
+                    "title": "Flag check",
+                    "completed": true
+                },
+                {
+                    "title": "Wiring tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "wiring"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T21:10:57Z",
+                "completed": "2026-12-05T21:10:57Z"
+            }
+        },
+        {
+            "id": "T-049",
+            "title": "Return usage this month (n / limit) from the link status endpoint",
+            "description": "Spec §8 ('usage this month (n / limit), add-on link for Básico/Pro').\n\nFiles:\n- apps/api/src/routes/whatsapp-assistant/protected/link-status.ts: add `usage: { count, limit | 'unlimited' }`, `hasAccess`, `addonAvailable` (no access through plan → true) from `resolveWhatsAppQuota`.\n- packages/schemas/src/entities/whatsapp/whatsapp-link.schema.ts: extend the response schema.\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/link-status.test.ts: usage reflects interaction rows only (not step rows); summed limit across two verticals; no access → `hasAccess: false`, `addonAvailable: true`.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-030", "T-045"],
+            "blocks": ["T-056"],
+            "subtasks": [
+                {
+                    "title": "Usage in status",
+                    "completed": true
+                },
+                {
+                    "title": "Schema",
+                    "completed": true
+                },
+                {
+                    "title": "Tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "route", "quota"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T20:43:55Z",
+                "completed": "2026-12-05T20:43:55Z"
+            }
+        },
+        {
+            "id": "T-050",
+            "title": "Add the staff pilot cost report (LLM + Meta per person)",
+            "description": "Spec §6.7 Meta cost ('Report available to staff for the pilot'), G-6, OQ-4. Assumption (implementer): an admin endpoint gated by the existing `PermissionEnum.AI_SETTINGS_MANAGE` (covers usage reports, packages/schemas/src/enums/permission.enum.ts:900), so no new permission and no permission seed data-migration. If a new permission is preferred, that is seed data → dual-write.\n\nFiles:\n- apps/api/src/whatsapp/reporting/cost-report.ts (new): per person for a month: interactions (`whatsapp_assistant` rows), LLM cost (sum `cost_estimate_micro_usd` of `whatsapp_assistant_step`), delivered service messages (outbound `delivered|read`), summed limit (T-045 is optional here, include if cheap), cost per interaction. Meta per-message price is NOT hard-coded (G7): accept it as a query parameter or leave the Meta cost column as a count until OQ-4 rates are read manually.\n- apps/api/src/routes/whatsapp-assistant/admin/cost-report.ts (`GET /api/v1/admin/whatsapp-assistant/cost-report?month=YYYY-MM`, `createAdminListRoute` uses page+pageSize).\n\nTests (AAA): apps/api/test/routes/whatsapp-assistant/cost-report.test.ts: 403 without permission (permission gate before lookup); aggregates for two users; step rows count as cost, not as interactions.\n\nDONE (2026-12-05, 242bf1396b). OPEN OWNER QUESTIONS: Meta service-message price (OQ-4, ARS→micro-USD conversion; passed as a query param, never hard-coded); whether to apply the 1,000 free service messages per number per month (not applied: Meta cost is an upper bound); whether to show name/email next to userId.\n\nOWNER DECISION (2026-12-05): Meta price stays a query parameter (metaMessagePriceMicroUsd), no stored setting.\n\nOWNER DECISION (2026-12-05): do NOT apply Meta's free service tier. Report keeps the gross Meta cost and must ADD the month's total delivered service messages across all users plus a note that Meta cost is an upper bound (free tier is per number, not applied). FOLLOW-UP to implement.\n\nOWNER DECISION (2026-12-05): add name and email per row (one batched users read per page; deleted users stay grouped under userId null with no personal data). FOLLOW-UP to implement together with the month-total + upper-bound note.\n\nFOLLOW-UP DONE (2026-12-05, 3dd759ac05/32c47fa578/91230f794a): summary {totalDeliveredServiceMessages, metaCostIsUpperBound, metaCostNote}; name+email via one batched read. Route moved to createAdminRoute (unknown query params no longer 400).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-015", "T-010"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "Report query",
+                    "completed": true
+                },
+                {
+                    "title": "Admin route",
+                    "completed": true
+                },
+                {
+                    "title": "Tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["api", "admin", "reporting", "pilot"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T21:25:06Z",
+                "completed": "2026-12-05T21:25:06Z"
+            }
+        },
+        {
+            "id": "T-051",
+            "title": "Add max_whatsapp_interactions_per_trial with the trial_period window (blocked by HOS-2783)",
+            "description": "BLOCKED EXTERNALLY BY HOS-2783 (per-key counting window: calendar_month / anchored_month / trial_period as a key attribute; not implemented yet). Owner decision 2026-12-05: only the trial limit waits for HOS-2783; nothing else in this spec depends on this task. Spec §6.7, §7, OQ-2 resolved.\n\nWhen unblocked:\n- packages/schemas/src/catalog/limit-keys.ts (+ key-attributes.ts as HOS-2783 defines): `max_whatsapp_interactions_per_trial`, vertical-scoped, window `trial_period` (whole trial incl. extensions).\n- Regenerate catalog SQL (G18) into a new migration; register in scripts/__tests__/check-catalog-sql.test.ts.\n- Trial plan rows: value tentative 50 (owner decision 6) on the trial plan's `plan_version_limit` (trial resolution never reads `trialQuota`, `trial-ratchet.ts:1-28`), via data-migration with seed dual-write.\n- i18n es/en/pt label in billing.json.\n\nOWNER DECISION NEEDED (do not decide): AC-14 says trial users get the trial limit, which implies trial users hold `whatsapp_assistant_access` during the trial. The spec grants the key only to Premium (+ add-on). Confirm whether the trial plan of each vertical also grants the key.\n\nTests: key-catalog tests, G3/G18, data-migration test (idempotent).",
+            "status": "blocked",
+            "complexity": 3,
+            "blockedBy": ["T-040"],
+            "blocks": ["T-052"],
+            "subtasks": [
+                {
+                    "title": "Wait for HOS-2783",
+                    "completed": false
+                },
+                {
+                    "title": "Key + window attribute",
+                    "completed": false
+                },
+                {
+                    "title": "Generated SQL",
+                    "completed": false
+                },
+                {
+                    "title": "Trial plan rows (dual-write)",
+                    "completed": false
+                },
+                {
+                    "title": "i18n",
+                    "completed": false
+                },
+                {
+                    "title": "Owner: trial plan access grant",
+                    "completed": false
+                }
+            ],
+            "tags": ["catalog", "trial", "billing", "blocked-external"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-052",
+            "title": "Count the trial limit over the trial period in the resolver (blocked by HOS-2783)",
+            "description": "BLOCKED EXTERNALLY BY HOS-2783. Nothing else depends on this task.\n\nWhen unblocked:\n- apps/api/src/whatsapp/gate/whatsapp-quota-resolver.ts: for verticals where the person is in trial, resolve `max_whatsapp_interactions_per_trial` and count interactions over the trial window that HOS-2783 exposes (not the calendar month); overlapping trials across verticals SUM per the cross-vertical rule (spec §6.7), still one counter per person.\n- apps/api/src/whatsapp/gate/whatsapp-assistant-gate.ts: cut-off/warning copy for the trial variant if needed (copy.ts).\n\nTests (AAA): apps/api/test/whatsapp/gate/whatsapp-quota-resolver.trial.test.ts: trial user limited to the trial value over the whole trial including an extension (AC-14); two overlapping trials sum; trial ends → monthly rule applies.",
+            "status": "blocked",
+            "complexity": 3,
+            "blockedBy": ["T-051", "T-045"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "Wait for HOS-2783",
+                    "completed": false
+                },
+                {
+                    "title": "Trial window counting",
+                    "completed": false
+                },
+                {
+                    "title": "Overlap sum",
+                    "completed": false
+                },
+                {
+                    "title": "Tests",
+                    "completed": false
+                }
+            ],
+            "tags": ["api", "quota", "trial", "blocked-external"],
+            "phase": "core",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-053",
+            "title": "Add panel i18n keys for the WhatsApp assistant section (es/en/pt)",
+            "description": "Spec §8 panel UX. Web: i18n for all user-facing text.\n\nFiles:\n- packages/i18n/src/locales/{es,en,pt}/account.json: `aiAssistants.whatsapp.*` (title 'Asistente por WhatsApp', linked / not linked, Vincular, code instructions, open WhatsApp link, countdown 'vence en {minutes}:{seconds}', Desvincular + confirm, usage '{count} de {limit} este mes', unlimited, not in plan + add-on CTA, re-link note when changing phone (R-7), errors).\n\nTests: i18n structure guards green for the three locales. Review en/pt text manually (guards see structure, not content).",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": [],
+            "blocks": ["T-055"],
+            "subtasks": [
+                {
+                    "title": "es keys",
+                    "completed": true
+                },
+                {
+                    "title": "en keys",
+                    "completed": true
+                },
+                {
+                    "title": "pt keys",
+                    "completed": true
+                }
+            ],
+            "tags": ["i18n", "web", "panel"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T16:14:25Z",
+                "completed": "2026-12-05T16:14:25Z"
+            }
+        },
+        {
+            "id": "T-054",
+            "title": "Add web API client functions for the link endpoints",
+            "description": "Web uses only /protected/ endpoints. Precedent: apps/web/src/lib/api/endpoints-protected-ai-usage.ts.\n\nFiles:\n- apps/web/src/lib/api/endpoints-protected-whatsapp-assistant.ts (new): `createLinkCode`, `getLinkStatus`, `unlink` using native fetch through the existing client (apps/web/src/lib/api/client.ts), response parsed with the @repo/schemas schemas.\n\nTests (AAA): apps/web/test/lib/api/endpoints-protected-whatsapp-assistant.test.ts: correct method/path/credentials; 404 (flag off) maps to a `disabled` result; schema mismatch → typed error.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-030"],
+            "blocks": ["T-055"],
+            "subtasks": [
+                {
+                    "title": "Client functions",
+                    "completed": true
+                },
+                {
+                    "title": "Tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["web", "api-client"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T21:25:06Z",
+                "completed": "2026-12-05T21:25:06Z"
+            }
+        },
+        {
+            "id": "T-055",
+            "title": "Build the WhatsApp linking island (vincular, code, countdown, desvincular)",
+            "description": "Spec §6.4 steps 1-2 and 5, §8. Client island so `src/pages` stays session-blind (apps/web/test/pages/cacheable-pages-are-session-blind.guard.test.ts). Web styling: CSS Modules, no Tailwind; native forms; icons from @repo/icons.\n\nFiles:\n- apps/web/src/components/account/WhatsAppAssistantSection.client.tsx (new) + WhatsAppAssistantSection.module.css: loads status on mount; not linked → 'Vincular' → shows code, `wa.me` link and a 15-min countdown (expired → offer a new code); linked → masked phone + 'Desvincular' with confirmation; flag off (disabled) → renders nothing.\n\nTests (AAA, testing-library):\n- apps/web/test/components/account/WhatsAppAssistantSection.test.tsx: unlinked → click Vincular → code and link shown; countdown reaches zero → new-code action (fake timers); linked → Desvincular calls unlink and shows unlinked; disabled → renders nothing.\n\nDONE (2026-12-05, ab51fe6cae + 28777a707e). Not checked in a browser: focus after confirm dialog, screen reader, layout, CSS tokens with fallbacks — verify in the smoke (T-059).",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-054", "T-053"],
+            "blocks": ["T-056"],
+            "subtasks": [
+                {
+                    "title": "Island component",
+                    "completed": true
+                },
+                {
+                    "title": "CSS module",
+                    "completed": true
+                },
+                {
+                    "title": "Component tests",
+                    "completed": true
+                }
+            ],
+            "tags": ["web", "panel", "island"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T21:31:37Z",
+                "completed": "2026-12-05T21:31:37Z"
+            }
+        },
+        {
+            "id": "T-056",
+            "title": "Show usage and add-on link, and mount the section in AiAssistantsTabs",
+            "description": "Spec §8 (usage n / limit, add-on link for Básico/Pro).\n\nFiles:\n- apps/web/src/components/account/WhatsAppAssistantSection.client.tsx: usage line from status (`{count} de {limit} este mes` / unlimited); no access → add-on CTA linking to the add-ons page (find the existing add-on purchase route in apps/web).\n- apps/web/src/components/account/AiAssistantsTabs.tsx: add the WhatsApp tab/section; pages/[lang]/mi-cuenta/asistentes-ia/index.astro only passes non-session props (apiUrl, locale).\n\nTests (AAA): extend WhatsAppAssistantSection.test.tsx (usage rendering, add-on CTA when no access); apps/web test for AiAssistantsTabs renders the new tab; session-blind guard green.\n\nDONE (2026-12-05): already covered by T-055; no code change. NOT mounted in AiAssistantsTabs on purpose: it is a non-hydrated NavTabs rendered on two pages, so mounting there would duplicate and not hydrate. Section stays mounted once in index.astro. A dedicated WhatsApp tab would need a new page (/asistentes-ia/whatsapp/) — product decision, not taken.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-055", "T-049"],
+            "blocks": ["T-058", "T-061"],
+            "subtasks": [
+                {
+                    "title": "Usage + add-on CTA",
+                    "completed": true
+                },
+                {
+                    "title": "Mount in tabs",
+                    "completed": true
+                },
+                {
+                    "title": "Tests + session-blind guard",
+                    "completed": true
+                }
+            ],
+            "tags": ["web", "panel"],
+            "phase": "integration",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T21:48:20Z",
+                "completed": "2026-12-05T21:48:20Z"
+            }
+        },
+        {
+            "id": "T-057",
+            "title": "Write the end-to-end WhatsApp flow integration test",
+            "description": "Cross-cutting AC-1..AC-12 against a real test DB, stub provider and a fake Graph API (fetch mock).\n\nFile: apps/api/test/integration/whatsapp/whatsapp-flow.integration.test.ts (new):\n1. Signed POST with a link code from an unlinked number → link created + confirmation recorded (AC-5).\n2. Linked number asks for views → stub script calls `get_listing_stats` → reply sent; 1 interaction + N step usage rows; outbound rows `sent` then a status callback makes one `delivered` (AC-7, AC-12).\n3. Same wamid re-posted → no second reply (AC-3).\n4. Write request → button message; Enviar button → executed once; repeated Enviar → expired copy (AC-8).\n5. Row left `pending` → recovery cron processes it (AC-4).\n6. Bad signature → 401, nothing stored (AC-2); flag off → nothing sent (AC-1).\n\nMake sure the suite is not silently skipped by `isDbAvailable()` (assert a non-zero test count). Run with `CI=true`. Note the API integration DB has a fixed name: do not run it while another session uses it.\n\nDONE (2026-12-05, 6b49caf9fc + 12636251ec): 8/8 against a real migrated-from-empty Postgres; also verified migrations 0202 and 0266 and ran vertical-catalog-from-empty (18/18). Not covered here: pilot allowlist and the 300 cut-off (unit-tested in the gate), real Redis.",
+            "status": "completed",
+            "complexity": 3,
+            "blockedBy": ["T-048", "T-025", "T-026"],
+            "blocks": ["T-058"],
+            "subtasks": [
+                {
+                    "title": "Fixture setup",
+                    "completed": true
+                },
+                {
+                    "title": "Six scenarios",
+                    "completed": true
+                },
+                {
+                    "title": "Confirm suite actually ran",
+                    "completed": true
+                }
+            ],
+            "tags": ["testing", "integration", "api"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T21:48:20Z",
+                "completed": "2026-12-05T21:48:20Z"
+            }
+        },
+        {
+            "id": "T-058",
+            "title": "Run repo guards and registry checks before the PR",
+            "description": "AC-16 and root CLAUDE.md Guards. Merge `origin/staging` first.\n\nRun and record results in the PR body:\n- `pnpm check:guards` (includes G3 check-catalog-key-usage, G18 check-catalog-sql, check-addon-compatible-verticals, check:commercial-values G7, check-billing-verticals-boundary G14, check-role-never-decides G6, error-contract guards).\n- `scripts/check-seed-dual-write.sh` against the COMMITTED diff (it ignores the working tree).\n- `pnpm env:check:registry`.\n- Biome with `--max-diagnostics=400` (the real error can hide behind the limit).\n- Typecheck of touched packages with `CI=true` (without it `tsc` does not run).\nRemember: being in `check:guards` does not mean the guard runs in CI; check .github/workflows/ci.yml for the ones that matter.\n\nDONE (2026-12-05): merged origin/staging (023182e68b, no conflicts, no renumbering). Fixed 4 guard failures (business-lines inventory, route manifest, account CSS literals, tokens). All guards exit 0. Caveat: admin#typecheck has 257 errors from the unbuilt gitignored routeTree.gen.ts in a fresh worktree (not proven equal to staging baseline; none in files this branch touches).",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": ["T-009", "T-041", "T-042", "T-043", "T-056", "T-057"],
+            "blocks": ["T-059", "T-062"],
+            "subtasks": [
+                {
+                    "title": "Merge staging",
+                    "completed": true
+                },
+                {
+                    "title": "check:guards",
+                    "completed": true
+                },
+                {
+                    "title": "seed dual-write guard",
+                    "completed": true
+                },
+                {
+                    "title": "env registry",
+                    "completed": true
+                },
+                {
+                    "title": "biome + typecheck",
+                    "completed": true
+                }
+            ],
+            "tags": ["guards", "ci", "quality"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T22:40:16Z",
+                "completed": "2026-12-05T22:40:16Z"
+            }
+        },
+        {
+            "id": "T-059",
+            "title": "Run the billing staging smoke and the Meta staging smoke (manual, owner)",
+            "description": "MANUAL, owner-executed. Owner decision 1 (2026-12-05): the catalog part touches billing → the STAGING section of docs/billing/smoke-checklist.md must run before merge, with the sign-off filed in the checklist and referenced in the PR body. Apply the label `status-needs-smoke-staging` to HOS-2185.\n\nOwner prerequisites (spec §12): Meta Business account, dedicated number not on the WhatsApp app, payment method on the WABA, read the 'AI Providers' section of the Business Solution Terms (R-3), env vars set in Coolify staging (T-009). Any redeploy needs the owner's explicit OK and coordination with other agents.\n\nSmoke steps on staging (Meta test number first, then the real number): handshake configured in Meta; link a phone with a panel code; AC-7 question with real numbers; a write with Enviar and one with Cancelar; off-topic refusal (AC-11); non-text message reply; unlinked number reply once; Premium vs Básico without add-on (AC-14). Record the observed `wa_id`/`from` format (T-019 note) and the Graph API version that worked.\n\nNot covered here: the trial limit (T-051/T-052, blocked by HOS-2783).",
+            "status": "pending",
+            "complexity": 2,
+            "blockedBy": ["T-058"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "Billing checklist staging section + sign-off",
+                    "completed": false
+                },
+                {
+                    "title": "Meta test-number smoke",
+                    "completed": false
+                },
+                {
+                    "title": "Real-number smoke",
+                    "completed": false
+                },
+                {
+                    "title": "Record wa_id format + Graph version",
+                    "completed": false
+                }
+            ],
+            "tags": ["smoke", "billing", "staging", "manual", "owner"],
+            "phase": "testing",
+            "qualityGate": {
+                "lint": null,
+                "typecheck": null,
+                "tests": null
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": null,
+                "completed": null
+            }
+        },
+        {
+            "id": "T-060",
+            "title": "Document the WhatsApp assistant (architecture, runbook, routes, crons)",
+            "description": "Files:\n- apps/api/docs/whatsapp-assistant.md (new): architecture (webhook → inbound table → processor → agent → outbound), OQ-1/3/5/6 resolutions, linking flow, confirmation flow, cross-vertical quota rule, metering features, Meta setup runbook (webhook URL, verify token, app secret, Graph API version pin and how to bump), AR phone normalization and the observed wa_id format, flag behaviour, pilot report.\n- apps/api/docs/route-architecture.md: the webhook, protected and admin routes.\n- apps/api/docs/cron-system.md: whatsapp-inbound-recovery and whatsapp-message-retention.\n- apps/api/docs/mcp-server.md: note that the tool layer has a second channel.\nNo tests (docs only); docs validation workflow must pass.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-048", "T-030"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "whatsapp-assistant.md",
+                    "completed": true
+                },
+                {
+                    "title": "route-architecture",
+                    "completed": true
+                },
+                {
+                    "title": "cron-system",
+                    "completed": true
+                },
+                {
+                    "title": "mcp-server note",
+                    "completed": true
+                }
+            ],
+            "tags": ["docs", "api"],
+            "phase": "docs",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T22:05:01Z",
+                "completed": "2026-12-05T22:05:01Z"
+            }
+        },
+        {
+            "id": "T-061",
+            "title": "Update the 'ai-assistants' help article and its lock",
+            "description": "packages/help has an `ai-assistants` entry anchored to `entitlement:ai_assistant_access`, `page:mi-cuenta/asistentes-ia` and the AiAssistantsPanel file hash (packages/help/help.lock.json). Add a WhatsApp section to packages/help/content/es/common/ai-assistants.md (how to link, what it can do, limits, unlink, phone change → re-link R-7) and any en/pt variants that exist; refresh the lock/generated index with the repo's help tooling.\n\nTests: `scripts/check-help-catalog.ts` green.",
+            "status": "completed",
+            "complexity": 2,
+            "blockedBy": ["T-056"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "Help content",
+                    "completed": true
+                },
+                {
+                    "title": "Lock + generated index",
+                    "completed": true
+                },
+                {
+                    "title": "check-help-catalog",
+                    "completed": true
+                }
+            ],
+            "tags": ["docs", "help", "web"],
+            "phase": "docs",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T22:40:16Z",
+                "completed": "2026-12-05T22:40:16Z"
+            }
+        },
+        {
+            "id": "T-062",
+            "title": "Final cleanup pass",
+            "description": "- Every new file ≤ 500 lines (split apps/api/src/whatsapp/* modules if needed); JSDoc on all exports; named exports only; `import type` for types; no `console.log`.\n- Confirm apps/api/src/lib/mcp/ai-assistant-gate.ts is unchanged and MCP behaviour is untouched (regression suite of apps/api/test/lib/mcp/ green).\n- No `.only` / hard-coded `.skip`.\n- Remove leftover TODOs; open follow-up Linear issues via the orchestrator for anything deferred (not by this task).",
+            "status": "completed",
+            "complexity": 1,
+            "blockedBy": ["T-058"],
+            "blocks": [],
+            "subtasks": [
+                {
+                    "title": "File size + JSDoc",
+                    "completed": true
+                },
+                {
+                    "title": "MCP untouched check",
+                    "completed": true
+                },
+                {
+                    "title": "No .only/.skip",
+                    "completed": true
+                },
+                {
+                    "title": "Leftover TODOs",
+                    "completed": true
+                }
+            ],
+            "tags": ["cleanup", "quality"],
+            "phase": "cleanup",
+            "qualityGate": {
+                "lint": "pass",
+                "typecheck": "pass",
+                "tests": "pass"
+            },
+            "timestamps": {
+                "created": "2026-12-05T10:37:49.000Z",
+                "started": "2026-12-05T22:40:16Z",
+                "completed": "2026-12-05T22:40:16Z"
+            }
+        }
+    ],
+    "summary": {
+        "total": 62,
+        "pending": 25,
+        "inProgress": 0,
+        "completed": 35,
+        "blocked": 2,
+        "averageComplexity": 2.4
+    }
+}

@@ -58,6 +58,8 @@ import type {
     StreamTextResult
 } from './ai-provider.interface.js';
 import { NotImplementedError } from './ai-provider.interface.js';
+import { runSdkAgent } from './run-sdk-agent.js';
+import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -382,6 +384,30 @@ export class AnthropicAdapter implements AiProvider {
                 'AnthropicAdapter.moderate — Anthropic has no moderation endpoint. Route moderation to OpenAiAdapter (SPEC-173 Q4, §12).'
             )
         );
+    }
+
+    // -------------------------------------------------------------------------
+    // runAgent (HOS-2185 §6.2)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Runs a tool-calling loop with the Anthropic model.
+     *
+     * Delegates to {@link runSdkAgent}: `generateText` with the mapped tools
+     * and `stopWhen: stepCountIs(maxSteps)`. A throwing tool becomes an error
+     * record; a loop cut at the cap reports `finishReason: 'max-steps'`.
+     *
+     * @param input - System prompt, history, tools, step cap and routing fields.
+     * @returns Final text, tool-call records, per-step and summed usage.
+     */
+    runAgent(input: RunAgentRequest): Promise<RunAgentResponse> {
+        const model = resolveModel(input.model, DEFAULT_MODEL);
+        return runSdkAgent({
+            request: input,
+            languageModel: this.provider(model),
+            provider: this.id,
+            model
+        });
     }
 
     // -------------------------------------------------------------------------

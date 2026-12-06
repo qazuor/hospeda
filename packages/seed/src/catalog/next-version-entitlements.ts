@@ -264,3 +264,36 @@ export const PRODUCTION_PLAN_FEATURED_LISTING_GRANTS = [
     { vertical: 'experience', slug: 'experience-pro' },
     { vertical: 'experience', slug: 'experience-premium' }
 ] as const;
+
+/**
+ * HOS-2185 T-041 (owner decision, 2026-12-05): the Premium plan of the accommodation,
+ * venue and experience verticals carries the WhatsApp assistant: the global
+ * `whatsapp_assistant_access` key plus 300 interactions per month. The value is
+ * catalog data, adjustable later without code.
+ *
+ * Read by data-migration 0202, which grants both keys to EVERY version of these
+ * plans through the bounded additive-grant lane, so live subscribers (pinned to
+ * their version) receive them too. The pilot cohort is narrowed in the WhatsApp gate
+ * by `HOSPEDA_WHATSAPP_PILOT_USER_IDS` (T-046), not here. Deliberately absent: Basico and Pro, the `trial` and `pre-trial` plans
+ * and the `floor` plans.
+ */
+export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
+    {
+        vertical: 'accommodation',
+        slug: 'owner-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'venue-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    }
+] as const;

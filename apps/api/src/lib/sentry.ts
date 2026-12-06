@@ -138,12 +138,16 @@ export const PROFILE_LIFECYCLE = 'trace' as const;
  * Header names/fragments never sent to Sentry (matched as substrings, case-insensitive).
  * Extends the v10 default scrub list with explicit credential headers.
  */
-const DENIED_HEADER_FRAGMENTS: string[] = [
+export const DENIED_HEADER_FRAGMENTS: string[] = [
     'authorization',
     'cookie',
     'token',
     'api-key',
     'apikey',
+    // Any `*-key` header carries a credential: `x-hospeda-ai-key`, and the outbound
+    // integration client key (HOS-2780), named explicitly as well.
+    '-key',
+    'x-hospeda-integration-key',
     'csrf',
     'forwarded',
     '-ip',

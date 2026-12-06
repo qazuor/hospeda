@@ -20,8 +20,15 @@ const BILLING_CYCLE_ORDER: Record<BillingCycle, number> = {
     annual: 3
 };
 
-/** Reads the current sellable plan catalog and the optional current floor. */
-export async function readSellablePlanCatalog(args: { vertical: PublicPlanCatalogVertical }) {
+/**
+ * Reads the sellable, current plan versions of a vertical with their content and
+ * billing options, ordered by `pricing_order` then rank. Shared by the public
+ * catalog below and the integration catalog (HOS-2780), which also reads partner.
+ *
+ * @param args - `{ vertical }`, any vertical of the plan catalog.
+ * @returns The sellable plans.
+ */
+export async function readSellablePlans(args: { readonly vertical: string }) {
     const db = getDb();
     const summaries = await planCatalogModel.findSellableCurrentVersions({
         vertical: args.vertical
@@ -91,6 +98,13 @@ export async function readSellablePlanCatalog(args: { vertical: PublicPlanCatalo
     sellablePlans.sort(
         (left, right) => left.pricingOrder - right.pricingOrder || left.rank - right.rank
     );
+    return sellablePlans;
+}
+
+/** Reads the current sellable plan catalog and the optional current floor. */
+export async function readSellablePlanCatalog(args: { vertical: PublicPlanCatalogVertical }) {
+    const db = getDb();
+    const sellablePlans = await readSellablePlans({ vertical: args.vertical });
 
     const [floorPlan] = await db
         .select()
@@ -131,9 +145,12 @@ export async function readSellablePlanCatalog(args: { vertical: PublicPlanCatalo
  * Reads `trial_days` of the current version of the vertical's `role='trial'`
  * plan — the same row the trial engine reads (`trial-start-reader.ts`
  * `findTrialPlan`). `null` when the plan or its current version is missing.
+ *
+ * @param args - `{ vertical }`, any vertical of the plan catalog.
+ * @returns The trial days, or null.
  */
-async function readCurrentTrialPlanDays(args: {
-    readonly vertical: PublicPlanCatalogVertical;
+export async function readCurrentTrialPlanDays(args: {
+    readonly vertical: string;
 }): Promise<number | null> {
     const [trialPlan] = await getDb()
         .select({ id: plans.id })
