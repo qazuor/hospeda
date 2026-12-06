@@ -284,10 +284,11 @@
                 "planAlreadyGranted": "Ya tenés este plan cedido sin vencimiento: no hace falta pagarlo",
                 "commitmentTaken": "Ya tenés una suscripción en curso en esta vertical.",
                 "generic": "No pudimos iniciar tu suscripción. Probá de nuevo en unos minutos.",
-                "providerRejected": "Mercado Pago no aceptó los datos del pago. Revisá que el email sea el de tu cuenta de Mercado Pago y volvé a intentar.",
+                "providerRejected": "Mercado Pago no pudo crear el pago. Probá de nuevo; si vuelve a pasar, escribinos.",
                 "providerBusy": "Mercado Pago está con mucha demanda en este momento. Esperá un minuto y volvé a intentar.",
                 "providerUnavailable": "El proveedor de pagos no respondió. Probá de nuevo en unos minutos.",
-                "planNotSelfService": "La suscripción de aliados no se contrata desde acá. Nuestro equipo te va a contactar para coordinar el pago y activarla."
+                "planNotSelfService": "La suscripción de aliados no se contrata desde acá. Nuestro equipo te va a contactar para coordinar el pago y activarla.",
+                "payerEmailNotAccepted": "Mercado Pago no aceptó ese email. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo."
             },
             "trialNotice": {
                 "running_one": "Estás en tu período de prueba: te queda {{days}} día, hasta el {{date}}.",

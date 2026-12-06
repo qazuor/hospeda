@@ -284,10 +284,11 @@
                 "planAlreadyGranted": "You already have this plan granted with no expiry: there is no need to pay for it",
                 "commitmentTaken": "You already have an active subscription in this vertical.",
                 "generic": "We could not start your subscription. Please try again in a few minutes.",
-                "providerRejected": "Mercado Pago didn't accept the payment details. Check that the email is the one on your Mercado Pago account and try again.",
+                "providerRejected": "Mercado Pago could not create the payment. Try again; if it happens again, contact us.",
                 "providerBusy": "Mercado Pago is very busy right now. Wait a minute and try again.",
                 "providerUnavailable": "The payment provider did not respond. Please try again in a few minutes.",
-                "planNotSelfService": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation."
+                "planNotSelfService": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation.",
+                "payerEmailNotAccepted": "Mercado Pago did not accept that email. Enter the email of your Mercado Pago account and try again."
             },
             "trialNotice": {
                 "running_one": "You are on your trial: {{days}} day left, until {{date}}.",
