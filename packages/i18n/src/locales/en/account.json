@@ -2211,7 +2211,8 @@
             "total": "contact attempts",
             "note": "Counts the times a host tapped your phone, WhatsApp, website or email from the directory. It does not prove they got in touch, and opening the contact window does not count. If the same host taps several times within half an hour, it counts once.",
             "measuredSince": "Counting since {{date}}.",
-            "empty": "Nobody has tapped your contact from the directory yet."
+            "empty": "Nobody has tapped your contact from the directory yet.",
+            "error": "We could not load the statistics. Please try again later."
         }
     },
     "partner": {

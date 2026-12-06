@@ -1838,7 +1838,10 @@ export const hostTradesApi = {
      */
     recordContactClick({ id }: { id: string }): Promise<ApiResult<{ accepted: boolean }>> {
         return apiClient.postProtected({
-            path: `${PROTECTED}/host-trades/${encodeURIComponent(id)}/contact-click`
+            path: `${PROTECTED}/host-trades/${encodeURIComponent(id)}/contact-click`,
+            // The visitor is about to follow the link (often in the same tab for a
+            // `tel:`/`mailto:` hand-off or a navigation): keepalive lets this outlive it.
+            keepalive: true
         });
     },
 

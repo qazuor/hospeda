@@ -2211,7 +2211,8 @@
             "total": "tentativas de contato",
             "note": "Conta as vezes que um anfitrião tocou no seu telefone, WhatsApp, site ou e-mail a partir do diretório. Não garante que a pessoa tenha entrado em contato, e abrir a janela de contato não conta. Se o mesmo anfitrião tocar várias vezes em meia hora, conta uma.",
             "measuredSince": "Medimos desde {{date}}.",
-            "empty": "Ninguém tocou no seu contato a partir do diretório ainda."
+            "empty": "Ninguém tocou no seu contato a partir do diretório ainda.",
+            "error": "Não conseguimos carregar as estatísticas. Tente novamente mais tarde."
         }
     },
     "partner": {
