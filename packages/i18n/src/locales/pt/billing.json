@@ -478,6 +478,9 @@
         "max_ai_faq_draft_per_month": {
             "title": "Limite de rascunhos de FAQ com IA atingido neste mês calendário"
         },
+        "max_whatsapp_interactions_per_month": {
+            "title": "Limite de interações no WhatsApp atingido neste mês calendário"
+        },
         "max_free_visible_promotions": {
             "title": "Limite de promoções visíveis atingido"
         }
@@ -864,7 +867,7 @@
         "max_active_private_galleries": "Quantas galerias privadas você pode manter vivas ao mesmo tempo. Cada galeria expira sozinha quando o prazo termina e é apagada, então as vagas voltam à medida que vencem.",
         "max_ai_faq_draft_per_month": "Quantos rascunhos de resposta você pode gerar com IA por mês para as perguntas das suas fichas. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
         "max_free_visible_promotions": "Quantas promoções «para todos» um turista do plano gratuito vê completas por página. As demais aparecem desfocadas, com um convite para virar VIP.",
-        "max_whatsapp_interactions_per_month": "Quantas interações você pode ter por mês com o assistente do WhatsApp. Segue o mês calendário: renova no dia 1 de cada mês às 00:00 (horário da Argentina), não desde a contratação nem desde o primeiro uso."
+        "max_whatsapp_interactions_per_month": "Quantas interações você pode ter por mês com o assistente do WhatsApp. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do primeiro uso."
     },
     "addon": {
         "extra-accommodations-5": {

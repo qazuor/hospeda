@@ -478,6 +478,9 @@
         "max_ai_faq_draft_per_month": {
             "title": "AI FAQ draft limit reached for this calendar month"
         },
+        "max_whatsapp_interactions_per_month": {
+            "title": "WhatsApp interactions limit reached for this calendar month"
+        },
         "max_free_visible_promotions": {
             "title": "Visible promotions limit reached"
         }
