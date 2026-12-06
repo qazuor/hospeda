@@ -17,6 +17,7 @@ export function SubscriptionNextCharge({
     readonly locale: SupportedLocale;
 }) {
     const [row, setRow] = useState(initialRow);
+    const [needsReload, setNeedsReload] = useState(false);
     const id = initialRow.id;
     useEffect(() => {
         let revision = 0;
@@ -29,9 +30,11 @@ export function SubscriptionNextCharge({
                 const updated = result?.subscriptions.find(
                     (subscription) => subscription.id === id
                 );
-                if (updated && current === revision) setRow(updated);
+                if (current !== revision) return;
+                if (updated?.nextCharge) setRow(updated);
+                setNeedsReload(!updated?.nextCharge);
             } catch {
-                // Keep the last successful quote on a failed refresh.
+                if (current === revision) setNeedsReload(true);
             }
         };
         const event = `subscription-promo-redeemed:${id}`;
@@ -42,12 +45,13 @@ export function SubscriptionNextCharge({
         };
     }, [id]);
 
+    const t = createT(locale);
     const { nextChargeLine, nextChargeParts } = resolveMySubscriptionSummary({
         row,
         locale,
-        t: createT(locale)
+        t
     });
-    if (!nextChargeLine) return null;
+    if (!nextChargeLine && !needsReload) return null;
     return (
         <span
             data-testid="my-subscription-next-charge"
@@ -61,6 +65,12 @@ export function SubscriptionNextCharge({
                 </>
             ) : (
                 nextChargeLine
+            )}
+            {needsReload && (
+                <>
+                    {nextChargeLine && ' '}
+                    <span>{t('account.subscription.mine.nextChargeReloadHint')}</span>
+                </>
             )}
         </span>
     );

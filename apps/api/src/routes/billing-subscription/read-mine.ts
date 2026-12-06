@@ -33,11 +33,7 @@ export const protectedReadOwnSubscriptionsRoute = createProtectedRoute({
         ]);
         return {
             ...(grantAnchors.length > 0 && {
-                permanentGrants: grantAnchors.map(({ vertical, plan, reason }) => ({
-                    vertical,
-                    plan,
-                    reason: reason.trim() || null
-                }))
+                permanentGrants: grantAnchors.map(({ vertical, plan }) => ({ vertical, plan }))
             }),
             // HOS-2553: a declined signup is told ONCE, by `declinedSignups`. That notice
             // follows the same rule the reader applies to `CHARGE_DECLINED` rows and carries

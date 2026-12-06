@@ -833,7 +833,7 @@
                 "courtesyForfeit": "You have gift months until {{date}}. If you pause, you lose the remaining time and it will not return.",
                 "courtesyConfirmation": "When you confirm the pause, your gift months end today and you lose the remaining time.",
                 "listing": "Your listing leaves the public site today and comes back on its own when you resume, if your plan has room. While paused, it is not archived or deleted, and you get no retention notices. When you return, those time limits start from zero.",
-                "tourist": "While paused, you won’t have access to priority support, exclusive promotions, or direct WhatsApp contact with hosts. These benefits return when you resume your subscription.",
+                "tourist": "Pausing suspends VIP support, access to VIP promotions, and direct WhatsApp contact where available. These benefits return when you resume your subscription.",
                 "addonsVertical": "Recurring add-ons for this vertical pause for the same months and return with the plan:",
                 "addonPauses": "{{name}} pauses because no other compatible vertical remains active.",
                 "addonContinues": "{{name}} stays active because another compatible vertical remains.",
@@ -996,6 +996,7 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Next charge: {{date}}, for {{amount}}.",
             "nextChargeDiscounted": "Next payment: {{amount}} on {{date}}, with your discount.",
+            "nextChargeReloadHint": "Your discount was applied. Reload the page to see the updated amount.",
             "listPrice": "Regular price: {{amount}} {{cycle}}",
             "help": {
                 "title": "Need help?",

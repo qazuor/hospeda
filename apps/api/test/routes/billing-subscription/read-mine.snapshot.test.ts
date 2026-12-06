@@ -207,11 +207,11 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
         { verticals: ['venue'] },
         { verticals: ['venue', 'experience'] },
         { verticals: [] }
-    ])('returns only live grant anchors: $verticals', async ({ verticals }) => {
+    ])('returns only beneficiary-safe live grant fields: $verticals', async ({ verticals }) => {
         const anchors = verticals.map((vertical) => ({
             vertical,
             plan: { slug: `${vertical}-example`, name: `${vertical} catalog name` },
-            reason: '  Welcome gift  ',
+            reason: 'Internal admin note',
             floorPlanVersionId: PLAN_VERSION_ID
         }));
         mocks.readLiveGrantAnchors.mockResolvedValue(anchors);
@@ -224,20 +224,19 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
 
         expect(response.status).toBe(200);
         expect(mocks.readLiveGrantAnchors).toHaveBeenCalledWith({ userId: OWNER_ID });
-        const body = await response.json();
+        const body = (await response.json()) as { data: { permanentGrants?: unknown } };
         expect(body).toMatchObject({
             data: {
-                subscriptions: [],
-                ...(anchors.length > 0 && {
-                    permanentGrants: anchors.map(({ vertical, plan }) => ({
-                        vertical,
-                        plan,
-                        reason: 'Welcome gift'
-                    }))
-                })
+                subscriptions: []
             }
         });
-        if (anchors.length === 0) expect(body).not.toHaveProperty('data.permanentGrants');
+        if (anchors.length === 0) {
+            expect(body).not.toHaveProperty('data.permanentGrants');
+        } else {
+            expect(body.data.permanentGrants).toStrictEqual(
+                anchors.map(({ vertical, plan }) => ({ vertical, plan }))
+            );
+        }
     });
 
     afterEach(() => {

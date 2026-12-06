@@ -1,6 +1,5 @@
 import type { OwnSubscriptionsResponseSchema } from '@repo/schemas';
 import type { z } from 'zod';
-import { resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { getPlanName } from '@/lib/billing/plan-name';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 import { PlanSummary, StatusPill } from './ui';
@@ -16,16 +15,13 @@ export function GrantedPlans({
     readonly locale: SupportedLocale;
 }) {
     const t = createT(locale);
-    return grants.map(({ vertical, plan, reason }) => (
+    return grants.map(({ vertical, plan }) => (
         <PlanSummary
             key={vertical}
             name={getPlanName({ plan, t })}
-            scope={t(resolveMySubscriptionVerticalLabelKey({ vertical }))}
             status={
                 <StatusPill tone="success">{t('account.subscription.mine.granted')}</StatusPill>
             }
-        >
-            {reason ? <p>{reason}</p> : null}
-        </PlanSummary>
+        />
     ));
 }

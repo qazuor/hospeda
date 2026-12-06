@@ -833,7 +833,7 @@
                 "courtesyForfeit": "Tenés meses de regalo hasta el {{date}}. Si pausás, perdés lo que queda y no vuelve.",
                 "courtesyConfirmation": "Al confirmar la pausa, tus meses de regalo terminan hoy y perdés el tiempo que quedaba.",
                 "listing": "Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.",
-                "tourist": "Durante la pausa no vas a tener acceso a la atención prioritaria, las promociones exclusivas ni el contacto directo por WhatsApp con anfitriones. Estos beneficios vuelven cuando reanudes la suscripción.",
+                "tourist": "Durante la pausa se suspenden el soporte VIP, el acceso a promociones VIP y el contacto directo por WhatsApp donde esté disponible. Estos beneficios vuelven cuando reanudes la suscripción.",
                 "addonsVertical": "Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:",
                 "addonPauses": "{{name}} se pausa porque no queda otra vertical compatible activa.",
                 "addonContinues": "{{name}} sigue activo porque queda otra vertical compatible.",
@@ -996,6 +996,7 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Próximo cobro: {{date}}, por {{amount}}.",
             "nextChargeDiscounted": "Próximo pago: {{amount}} el {{date}}, con tu descuento.",
+            "nextChargeReloadHint": "El descuento se aplicó; el monto se actualiza al recargar la página.",
             "listPrice": "Precio normal: {{amount}} {{cycle}}",
             "help": {
                 "title": "¿Necesitás ayuda?",

@@ -61,7 +61,13 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island',
         expect(await screen.findByText(new RegExp(message))).toBeInTheDocument();
     });
 
-    it('refreshes the next charge with the policy quote while keeping the redeem notice visible', async () => {
+    it.each([
+        'success',
+        'request failed',
+        'request rejected',
+        'no row',
+        'no quote'
+    ] as const)('keeps the redeem notice visible when the quote refresh returns %s', async (outcome) => {
         const row = {
             id,
             vertical: 'venue',
@@ -78,21 +84,30 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island',
             nextCharge: { at: '2026-12-29T03:00:00.000Z', amount: 10000, currency: 'ARS' }
         } as const;
         vi.mocked(promoCodeApi.redeem).mockResolvedValue(discount('FIRST_CHARGE') as never);
-        vi.mocked(billingSubscriptionApi.listMine).mockResolvedValue({
-            ok: true,
-            data: {
-                subscriptions: [
-                    {
-                        ...row,
-                        promo: { endsAt: null },
-                        nextCharge: { ...row.nextCharge, amount: 7000 }
-                    }
-                ],
-                deferredCourtesies: [],
-                declinedSignups: [],
-                expiredDeclinedSignups: []
-            }
-        });
+        const read = vi.mocked(billingSubscriptionApi.listMine);
+        if (outcome === 'request rejected') {
+            read.mockRejectedValueOnce(new Error('Refresh failed'));
+        } else if (outcome === 'request failed') {
+            read.mockResolvedValueOnce({
+                ok: false,
+                error: { status: 500, code: 'TEST', message: 'Refresh failed' }
+            });
+        } else {
+            const updated = {
+                ...row,
+                promo: { endsAt: null },
+                nextCharge: outcome === 'no quote' ? null : { ...row.nextCharge, amount: 7000 }
+            };
+            read.mockResolvedValueOnce({
+                ok: true,
+                data: {
+                    subscriptions: outcome === 'no row' ? [] : [updated],
+                    deferredCourtesies: [],
+                    declinedSignups: [],
+                    expiredDeclinedSignups: []
+                }
+            });
+        }
         render(
             <>
                 <SubscriptionNextCharge
@@ -113,7 +128,14 @@ describe('AC:B9b:12 HOS-1591 TEST:B9b:12 (support) — promo redemption island',
         fireEvent.change(screen.getByRole('textbox'), { target: { value: 'ONE' } });
         fireEvent.click(screen.getByRole('button', { name: /canjear/i }));
         expect(await screen.findByTestId('promo-redeem-notice')).toHaveTextContent('$ 70,00');
-        await waitFor(() => expect(header).toHaveTextContent('$ 70,00'));
+        const hint = 'El descuento se aplicó; el monto se actualiza al recargar la página.';
+        if (outcome === 'success') {
+            await waitFor(() => expect(header).toHaveTextContent('$ 70,00'));
+            expect(header).not.toHaveTextContent(hint);
+        } else {
+            await waitFor(() => expect(header).toHaveTextContent(hint));
+            expect(header).toHaveTextContent('$ 100');
+        }
     });
     it('announces hydration with data-hydrated only after mount (HOS-2401)', () => {
         render(

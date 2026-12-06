@@ -59,8 +59,7 @@ export const OwnSubscriptionsResponseSchema = z.object({
         .array(
             z.object({
                 vertical: z.string(),
-                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true }),
-                reason: z.string().nullable()
+                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true })
             })
         )
         .optional(),
