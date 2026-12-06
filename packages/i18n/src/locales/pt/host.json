@@ -12,6 +12,7 @@
             "checkingAccess": "Verificando disponibilidade de importação…"
         },
         "errors": {
+            "pollTimeout": "A importação está demorando mais do que o normal. Tente novamente.",
             "urlRequired": "Informe a URL da acomodação.",
             "urlInvalid": "A URL não é válida.",
             "legalRequired": "Você precisa confirmar o aviso legal.",
@@ -807,7 +808,7 @@
             "typeEmpty": "Nenhum tipo encontrado"
         },
         "importedExtras": {
-            "sectionTitle": "Dados adicionais",
+            "sectionTitle": "O que importamos",
             "fields": {
                 "description": "Descrição completa",
                 "maxGuests": "Hóspedes máx.",

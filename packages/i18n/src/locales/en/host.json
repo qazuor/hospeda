@@ -12,6 +12,7 @@
             "checkingAccess": "Checking import availability…"
         },
         "errors": {
+            "pollTimeout": "The import is taking longer than usual. Please try again.",
             "urlRequired": "Enter the accommodation URL.",
             "urlInvalid": "The URL is not valid.",
             "legalRequired": "You must confirm the legal notice.",
@@ -807,7 +808,7 @@
             "typeEmpty": "No types match"
         },
         "importedExtras": {
-            "sectionTitle": "Additional details",
+            "sectionTitle": "What we imported",
             "fields": {
                 "description": "Full description",
                 "maxGuests": "Max guests",

@@ -283,6 +283,46 @@ describe('useImportStatus', () => {
     // ── 4. Silent retry on transient network error ──────────────────────────
 
     describe('transient fetch error: silent retry', () => {
+        it.each([0, 408])('stops at three minutes despite recurring status %i', async (status) => {
+            mockGetStatus.mockResolvedValue(makeHttpErrorResult(status));
+            const { result } = renderHook(() => useImportStatus(RUN_HANDLE, true));
+
+            await tickAndFlush(0);
+            await tickAndFlush(POLL_MS);
+            expect(mockGetStatus).toHaveBeenCalledTimes(2);
+            await tickAndFlush(180_000 - POLL_MS - 1);
+            expect(result.current.error).toBeNull();
+            expect(result.current.isPolling).toBe(true);
+
+            await tickAndFlush(1);
+            expect(result.current.error).toBe('poll_timeout');
+            expect(result.current.isPolling).toBe(false);
+            expect(result.current.settled).toBe(false);
+            const callCount = mockGetStatus.mock.calls.length;
+            await tickAndFlush(POLL_MS * 2);
+            expect(mockGetStatus).toHaveBeenCalledTimes(callCount);
+        });
+
+        it('ignores a successful response that arrives after the polling deadline', async () => {
+            let resolveStatus: (result: ReturnType<typeof makeOkResult>) => void = () => {};
+            mockGetStatus.mockReturnValueOnce(
+                new Promise((resolve) => {
+                    resolveStatus = resolve;
+                })
+            );
+            const { result } = renderHook(() => useImportStatus(RUN_HANDLE, true));
+
+            await tickAndFlush(180_000);
+            await act(async () => {
+                resolveStatus(makeOkResult(true));
+                await flushPromises();
+            });
+
+            expect(result.current.error).toBe('poll_timeout');
+            expect(result.current.draft).toBeNull();
+            expect(mockGetStatus).toHaveBeenCalledTimes(1);
+        });
+
         it('keeps error null after an initial network error', async () => {
             mockGetStatus
                 .mockResolvedValueOnce(makeNetworkErrorResult())

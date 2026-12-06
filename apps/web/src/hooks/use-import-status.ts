@@ -5,13 +5,8 @@
  *
  * Polls `GET /api/v1/protected/accommodations/import-from-url/status` every
  * ~5s while `enabled = true` and the run has not settled. Stops automatically
- * when the run settles, when the component unmounts, or on a hard 4xx/5xx
- * from the endpoint.
- *
- * Adapted from `use-reputation-status.ts`'s hand-rolled `setInterval` pattern
- * (SPEC-250 Phase 7) — same stop conditions and silent-retry-on-transient-error
- * behavior. Interval is 5s (vs reputation's 10s) because here the host is
- * actively watching the import form, not backgrounding a refresh.
+ * when the run settles, the deadline expires, the component unmounts, or a
+ * non-transient endpoint error occurs.
  */
 
 import type {
@@ -19,7 +14,7 @@ import type {
     AccommodationImportResponse,
     ImportFailureCode
 } from '@repo/schemas';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { accommodationsImportApi } from '@/lib/api/endpoints-protected';
 
 // ---------------------------------------------------------------------------
@@ -39,11 +34,8 @@ export interface UseImportStatusResult {
     readonly settled: boolean;
     /** True while the hook is actively polling (from the first fetch until settle/error/disable). */
     readonly isPolling: boolean;
-    /**
-     * Non-null when the status endpoint returns a 4xx/5xx.
-     * Polling is stopped at that point; the caller may show this message.
-     */
-    readonly error: string | null;
+    /** Client-side stop reason, translated by the caller. */
+    readonly error: 'status_endpoint_error' | 'poll_timeout' | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -51,6 +43,7 @@ export interface UseImportStatusResult {
 // ---------------------------------------------------------------------------
 
 const POLL_INTERVAL_MS = 5_000;
+const MAX_POLL_DURATION_MS = 3 * 60_000;
 
 // ---------------------------------------------------------------------------
 // Hook
@@ -76,59 +69,7 @@ export function useImportStatus(
     const [failureCode, setFailureCode] = useState<ImportFailureCode | null>(null);
     const [settled, setSettled] = useState(false);
     const [isPolling, setIsPolling] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    // Stable ref to avoid stale closures inside the interval callback.
-    const settledRef = useRef(settled);
-    settledRef.current = settled;
-
-    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-    const clearPollInterval = useCallback(() => {
-        if (intervalRef.current !== null) {
-            clearInterval(intervalRef.current);
-            intervalRef.current = null;
-        }
-        setIsPolling(false);
-    }, []);
-
-    /**
-     * Performs a single poll of the status endpoint for the given run handle,
-     * via {@link accommodationsImportApi.getStatus} (the shared `apiClient` —
-     * NEVER a direct `fetch()`, which would resolve a root-relative path
-     * against the web app's own origin instead of the API host).
-     *
-     * Returns `{ ok: false }` on a hard 4xx/5xx from the endpoint (polling
-     * should stop), or `{ ok: true, settled }` on success. Transient failures
-     * — network errors and client-side timeouts, surfaced by `apiClient` as
-     * `error.status === 0` / `408` — resolve to `{ ok: true }` and stay
-     * silent, retrying on the next tick.
-     */
-    const fetchStatus = useCallback(
-        async (handle: ImportRunHandle): Promise<{ ok: boolean; settled?: boolean }> => {
-            const result = await accommodationsImportApi.getStatus(handle);
-
-            if (!result.ok) {
-                if (result.error.status === 0 || result.error.status === 408) {
-                    // Transient network error / timeout — stay silent, retry on next tick.
-                    return { ok: true };
-                }
-                setError('status_endpoint_error');
-                return { ok: false };
-            }
-
-            const { data } = result;
-            setSettled(data.settled);
-            if (data.settled) {
-                setDraft(data.draft ?? null);
-                setFailureCode(data.failureCode ?? null);
-            }
-            setError(null);
-
-            return { ok: true, settled: data.settled };
-        },
-        []
-    );
+    const [error, setError] = useState<UseImportStatusResult['error']>(null);
 
     useEffect(() => {
         // Also reset when the caller releases a settled handle. Waiting until
@@ -139,48 +80,55 @@ export function useImportStatus(
         setError(null);
 
         if (!enabled || runHandle === null) {
-            clearPollInterval();
+            setIsPolling(false);
             return;
         }
 
-        // Initial fetch immediately on enable.
-        setIsPolling(true);
-        void fetchStatus(runHandle).then(({ ok, settled: firstSettled }) => {
-            if (!ok) {
-                // Hard error on first fetch — don't start interval.
-                setIsPolling(false);
+        let active = true;
+        let nextPoll: ReturnType<typeof setTimeout> | undefined;
+        const deadline = setTimeout(() => {
+            stopPolling();
+            setError('poll_timeout');
+        }, MAX_POLL_DURATION_MS);
+
+        function dispose() {
+            active = false;
+            clearTimeout(nextPoll);
+            clearTimeout(deadline);
+        }
+
+        function stopPolling() {
+            dispose();
+            setIsPolling(false);
+        }
+
+        async function poll(handle: ImportRunHandle) {
+            const result = await accommodationsImportApi.getStatus(handle);
+            // Ignore responses from timed-out, disabled or superseded runs.
+            if (!active) return;
+
+            if (!result.ok) {
+                if (result.error.status !== 0 && result.error.status !== 408) {
+                    stopPolling();
+                    setError('status_endpoint_error');
+                    return;
+                }
+            } else if (result.data.settled) {
+                stopPolling();
+                setSettled(true);
+                setDraft(result.data.draft ?? null);
+                setFailureCode(result.data.failureCode ?? null);
                 return;
             }
-            // Use the settled value directly from the response, NOT from the
-            // ref (the ref reflects the last render and may not have updated
-            // yet since React batches state updates asynchronously).
-            if (firstSettled === false) {
-                intervalRef.current = setInterval(() => {
-                    void fetchStatus(runHandle).then(({ ok: intervalOk }) => {
-                        if (!intervalOk || settledRef.current) {
-                            clearPollInterval();
-                        }
-                    });
-                }, POLL_INTERVAL_MS);
-            } else {
-                setIsPolling(false);
-            }
-        });
 
-        return () => {
-            clearPollInterval();
-        };
-        // fetchStatus and clearPollInterval are stable via useCallback.
-        // We intentionally re-run the effect only when `enabled` or
-        // `runHandle` changes.
-    }, [enabled, runHandle, fetchStatus, clearPollInterval]);
-
-    // Stop the interval as soon as `settled` transitions to true mid-poll.
-    useEffect(() => {
-        if (settled) {
-            clearPollInterval();
+            // Retry only after this request finishes; slow responses never overlap.
+            nextPoll = setTimeout(() => void poll(handle), POLL_INTERVAL_MS);
         }
-    }, [settled, clearPollInterval]);
+
+        setIsPolling(true);
+        void poll(runHandle);
+        return dispose;
+    }, [enabled, runHandle]);
 
     return { draft, failureCode, settled, isPolling, error };
 }

@@ -666,6 +666,26 @@ describe('BookingAdapter', () => {
             },
             { description: 'About this property', expected: undefined },
             {
+                description: 'ABOUT THIS PROPERTY\nA house by the river.',
+                expected: 'A house by the river.'
+            },
+            {
+                description: 'About this property. A house by the river.',
+                expected: 'A house by the river.'
+            },
+            {
+                description: 'Acerca de este alojamiento:\nUna casa junto al río.',
+                expected: 'Una casa junto al río.'
+            },
+            {
+                description: 'Sobre esta propriedade. Uma casa à beira do rio.',
+                expected: 'Uma casa à beira do rio.'
+            },
+            {
+                description: 'About this propertyless estate',
+                expected: 'About this propertyless estate'
+            },
+            {
                 description: 'Una casa junto al río. About this property aparece en una cita.',
                 expected: 'Una casa junto al río. About this property aparece en una cita.'
             }

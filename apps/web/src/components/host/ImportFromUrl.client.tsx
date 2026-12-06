@@ -280,15 +280,17 @@ export function ImportFromUrl({ locale, onImported, onAttempt, onError }: Import
 
             // Branch 2: 200 response with a machine-readable failureCode — render as error,
             // do NOT fire onImported (SPEC-258 C.1).
-            if (result.data.failureCode) {
-                const camelKey = snakeToCamel(result.data.failureCode);
+            const failureCode =
+                result.data.failureCode ?? (result.data.source === 'none' ? 'nothing_found' : null);
+            if (failureCode) {
+                const camelKey = snakeToCamel(failureCode);
                 setError(
                     t(
                         `host.importFromUrl.errors.failure.${camelKey}` as Parameters<typeof t>[0],
-                        result.data.failureCode
+                        failureCode
                     )
                 );
-                onError?.(result.data.failureCode);
+                onError?.(failureCode);
                 setIsSubmitting(false);
                 return;
             }
@@ -321,6 +323,12 @@ export function ImportFromUrl({ locale, onImported, onAttempt, onError }: Import
         handledSettleRef.current = true;
         setIsSubmitting(false);
         setRunHandle(null);
+
+        if (pollResult.error === 'poll_timeout') {
+            setError(t('host.importFromUrl.errors.pollTimeout'));
+            onError?.('poll_timeout');
+            return;
+        }
 
         // Finalization can classify a successful scraper run as an empty import.
         const response = pollResult.draft;
