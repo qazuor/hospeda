@@ -14,7 +14,7 @@ import {
     EntityInteractionModel,
     UserBookmarkModel
 } from '@repo/db';
-import { PublicationStatusEnum, type VerticalEnum } from '@repo/schemas';
+import { EntityInteractionKindEnum, PublicationStatusEnum, type VerticalEnum } from '@repo/schemas';
 import { AccommodationService, type Actor, entityViewService } from '@repo/service-core';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { Hono } from 'hono';
@@ -86,10 +86,10 @@ describe('panel route and MCP get_listing_stats agree (HOS-2187, AC-4)', () => {
         // Raw rows, not an aggregate: the service must do the summing and filtering itself.
         vi.spyOn(EntityInteractionModel.prototype, 'getEngagementClickRows').mockResolvedValue({
             byKind: [
-                { kind: 'PHONE_CLICK', unique: 2, total: 3 },
-                { kind: 'WHATSAPP_CLICK', unique: 1, total: 2 },
+                { kind: EntityInteractionKindEnum.PHONE_CLICK, unique: 2, total: 3 },
+                { kind: EntityInteractionKindEnum.WHATSAPP_CLICK, unique: 1, total: 2 },
                 // Not a channel an accommodation offers: must never be reported or summed.
-                { kind: 'MAP_CLICK', unique: 9, total: 9 }
+                { kind: EntityInteractionKindEnum.MAP_CLICK, unique: 9, total: 9 }
             ],
             daily: [{ date: '2026-12-06', total: 5 }]
         });
