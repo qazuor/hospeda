@@ -121,7 +121,7 @@ function connectionLookup(input: {
             const usable =
                 family === 0 ? addresses : addresses.filter((entry) => entry.family === family);
             if (options.all) {
-                // The `all` overload of the callback receives the address list.
+                // TYPE-WORKAROUND: Node's LookupFunction types only the single-address callback; with `all` it receives the list.
                 (callback as unknown as (e: null, a: readonly LookupAddress[]) => void)(
                     null,
                     usable
