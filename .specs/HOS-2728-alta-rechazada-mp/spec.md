@@ -102,6 +102,21 @@ only WhatsApp.
   `PREAPPROVAL_CREATE` key of the row). `isDefinitiveCreationRefusal` treats it as not definitive,
   so S40 and the card's `cancellable` flag read the same state and both keep refusing until
   reconciliation (the creations sweep) settles the row.
+- **Lookup inputs.** Every refused or throttled creation also stores the `payerEmail` it was sent
+  with. A same-row retry overwrites the row's declared email, so this is the only place an
+  earlier creation's email survives. It is a search input only, never the payer's identity. The
+  external reference needs no copy: it is always the subscription id.
+- **The creations sweep** searches the current email plus the stored email of every unresolved
+  creation (an unmeasured rejection or a throttle; a measured refusal created nothing and is not
+  searched). It merges the hits by provider id and still re-reads the winner by id before it links
+  (G17).
+- **Window expiry** still abandons an unlinked card row locally: there is no provider id to read or
+  cancel. An empty search is not proof of absence, so when the row has an unresolved creation, the
+  abandonment is captured to Sentry (`logger.error` with `capture: true`, which is how billing
+  escalates what needs a person). A provider object that surfaces later still enters through the
+  existing unknown-authorization path (`handleUnknownAuthorization`), which links it to the row by
+  reference. A reconciliation mark was not used: its reasons are the closed MOT catalog, and adding
+  one is an owner decision.
 - Inside the row lock it re-reads the newest key BEFORE comparing the link. A retry (S1) mints
   its key under the same lock. If a retry got in first (still running, or already finished with
   its link attached), the cancel loses with `409 PREVIOUS_ATTEMPT_IN_PROGRESS`.
@@ -137,6 +152,8 @@ only WhatsApp.
 | `TEST:2728:12` (api) | The composition root passes the credential mode from `HOSPEDA_MERCADO_PAGO_SANDBOX` |
 | `TEST:2728:13` (service-core, integration) | An ambiguous refusal is refused by S40 with no provider call |
 | `TEST:2728:14` (service-core, integration) | 409 then RP21 on the same row: the result keeps `ambiguousEarlier` and S40 still refuses with no provider call |
+| creations sweep (service-core, integration) | 409 under email A, then RP21 under email B: both emails searched, the preapproval under A re-read by id and linked; a measured refusal's email is not searched |
+| window expiry (service-core, integration) | An unlinked row with an unresolved creation is abandoned and captured; a measured refusal is abandoned without capture |
 | `TEST:2728:3` (service-core, integration) | The refusal is stored on the key |
 | `TEST:2728:4` (service-core, integration) | S40 abandons a measured refusal with zero provider calls, answers `ALREADY_ABANDONED` on repeat, and loses to a retry that minted a key (before the gate, between gate and lock, and finished with its link) |
 | read-own-plan-state unit tests | `rejection` cause, payer email and option, that the row is cancellable, and that `ambiguousEarlier` makes both the gate and the card non-cancellable |
