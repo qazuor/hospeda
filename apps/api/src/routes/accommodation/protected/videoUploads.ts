@@ -22,10 +22,15 @@ import {
     AccommodationVideoAssetIdSchema,
     AccommodationVideoUploadStatusSchema,
     DeleteResultSchema,
+    EntitlementKeyEnum,
+    PermissionEnum,
+    ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
-import { AccommodationService } from '@repo/service-core';
+import { AccommodationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { enforceListingAccess } from '../../../middlewares/listing-access';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
 import {
     deleteAccommodationVideo,
@@ -60,6 +65,26 @@ const readOwnerId = async (input: {
     return typeof owner === 'string' ? owner : null;
 };
 
+/**
+ * Listing access of the UPLOAD, run INSIDE the handler (as `upload-entity` does) and not by
+ * the route factory: the error contract orders 400 input shape before 404 ownership, and a
+ * multipart body is not something the factory can validate before its listing step.
+ */
+const UPLOAD_LISTING_ACCESS = {
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' }
+} as const;
+
+/** Actor may manage their own accommodation (permission, never a role). */
+const assertOwnerPermission = (ctx: Context): void => {
+    const actor = getActorFromContext(ctx);
+    if (
+        !actor.permissions.includes(PermissionEnum.ACCOMMODATION_UPDATE_OWN) &&
+        !actor.permissions.includes(PermissionEnum.ACCOMMODATION_UPDATE_ANY)
+    ) {
+        throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Forbidden');
+    }
+};
+
 /** POST /api/v1/protected/accommodations/{id}/videos/uploads */
 export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
     method: 'post',
@@ -70,7 +95,6 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
         'checks. The video stays private until a moderator approves it.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
-    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema },
     responseSchema: AccommodationVideoUploadStatusSchema,
     successStatusCode: 200,
@@ -86,22 +110,8 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
             );
         }
 
-        const ownerId = await readOwnerId({ ctx, accommodationId });
-        if (!ownerId) return mediaEntityNotFoundResponse({ ctx });
-
-        // Plan gate BEFORE the body is read or the provider is called.
-        const { eligible } = await canUploadAccommodationVideo({ ownerId, accommodationId });
-        if (!eligible) {
-            return createErrorResponse(
-                {
-                    code: 'FORBIDDEN',
-                    reason: 'VIDEO_UPLOAD_NOT_ENTITLED',
-                    message: 'Your plan does not include video upload'
-                },
-                ctx,
-                403
-            );
-        }
+        // 3. Permission (403), then input shape (400), per the error contract.
+        assertOwnerPermission(ctx);
 
         // Bounded read: refuse by declared length before buffering anything.
         const contentLength = Number(ctx.req.header('content-length') ?? 0);
@@ -142,6 +152,30 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
                 ctx,
                 400
             );
+        }
+
+        // 4. Existence and ownership (404), then the plan and state gates (403).
+        try {
+            await enforceListingAccess({
+                ctx,
+                params: { id: accommodationId },
+                config: UPLOAD_LISTING_ACCESS.listingAccess,
+                tier: 'protected'
+            });
+        } catch (error) {
+            if (error instanceof HTTPException && error.status === 404) {
+                return mediaEntityNotFoundResponse({ ctx });
+            }
+            throw error;
+        }
+        const ownerId = await readOwnerId({ ctx, accommodationId });
+        if (!ownerId) return mediaEntityNotFoundResponse({ ctx });
+
+        const { eligible } = await canUploadAccommodationVideo({ ownerId, accommodationId });
+        if (!eligible) {
+            throw new ServiceError(ServiceErrorCode.ENTITLEMENT_REQUIRED, 'Entitlement required', {
+                entitlementKey: EntitlementKeyEnum.CAN_UPLOAD_ACCOMMODATION_VIDEO
+            });
         }
 
         const outcome = await uploadAccommodationVideo({
@@ -186,11 +220,14 @@ export const protectedGetAccommodationVideoRoute = createProtectedRoute({
         'Returns the live hosted video of the listing with its processing and review state.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
-    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
+    // Ownership + permission only (READ_OWN: no plan key, no coverage, every non-purged state):
+    // an owner can always see and remove their own video, even after losing the entitlement.
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema },
     responseSchema: AccommodationVideoUploadStatusSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         ctx.header('Cache-Control', 'no-store');
+        assertOwnerPermission(ctx);
         const row = await accommodationVideoAssetModel.findLiveByAccommodation({
             accommodationId: params.id as string
         });
@@ -209,11 +246,14 @@ export const protectedDeleteAccommodationVideoRoute = createProtectedRoute({
         'retried by a background job.',
     tags: ['Accommodations', 'Media'],
     protectedTag: false,
-    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'EDIT', idParam: 'id' },
+    // Ownership + permission only (READ_OWN: no plan key, no coverage, every non-purged state):
+    // an owner can always see and remove their own video, even after losing the entitlement.
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
     requestParams: { id: AccommodationIdSchema, assetId: AccommodationVideoAssetIdSchema },
     responseSchema: DeleteResultSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         ctx.header('Cache-Control', 'no-store');
+        assertOwnerPermission(ctx);
         const accommodationId = params.id as string;
         const outcome = await deleteAccommodationVideo({
             accommodationId,

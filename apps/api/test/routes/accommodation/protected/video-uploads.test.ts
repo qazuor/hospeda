@@ -15,6 +15,8 @@ const UPLOAD_PATH = `${ROOT}/${ACCOMMODATION}/videos/uploads`;
 
 let actorId = OWNER;
 let eligible = true;
+let editKey = true;
+let status: string = PublicationStatusEnum.PUBLISHED;
 let provider = new InMemoryImageProvider();
 const rows: Array<Record<string, unknown>> = [];
 
@@ -23,7 +25,7 @@ vi.mock('../../../../src/utils/listing-access/ports', () => ({
         loadFacts: async () => ({
             facts: {
                 ownerId: OWNER,
-                publicationStatus: PublicationStatusEnum.PUBLISHED,
+                publicationStatus: status,
                 businessLines: ['standard']
             },
             ownerId: OWNER
@@ -36,7 +38,9 @@ vi.mock('../../../../src/utils/listing-access/ports', () => ({
                 vertical,
                 hasLiveNonTrialTitle: false,
                 inheritsTouristVip: false,
-                entries: [{ key: 'edit_accommodation_info', value: 1, strategy: 'MAX' }]
+                entries: editKey
+                    ? [{ key: 'edit_accommodation_info', value: 1, strategy: 'MAX' }]
+                    : []
             })
     })
 }));
@@ -141,6 +145,8 @@ beforeEach(() => {
     rows.length = 0;
     actorId = OWNER;
     eligible = true;
+    editKey = true;
+    status = PublicationStatusEnum.PUBLISHED;
     provider = new InMemoryImageProvider();
 });
 
@@ -172,7 +178,11 @@ describe('video uploads routes (HOS-2033)', () => {
             body: formWith(buildMp4())
         });
         expect(res.status).toBe(403);
-        expect((await res.json()).error.reason).toBe('VIDEO_UPLOAD_NOT_ENTITLED');
+        const body = await res.json();
+        expect(body.error.code).toBe('ENTITLEMENT_REQUIRED');
+        expect(body.error.details).toMatchObject({
+            entitlementKey: 'can_upload_accommodation_video'
+        });
         expect(provider.size).toBe(0);
     });
 
@@ -242,5 +252,62 @@ describe('video uploads routes (HOS-2033)', () => {
             method: 'DELETE'
         });
         expect(again.status).toBe(404);
+    });
+
+    it('answers 400 on a malformed body before 404 for a stranger (shape before ownership)', async () => {
+        actorId = STRANGER;
+        const form = new FormData();
+        form.set('other', 'x');
+        const res = await app().request(UPLOAD_PATH, {
+            method: 'POST',
+            body: form
+        });
+        expect(res.status, await res.clone().text()).toBe(400);
+    });
+
+    it('lets the owner read the status and delete after losing the edit capability on an archived listing', async () => {
+        await app().request(UPLOAD_PATH, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        editKey = false;
+        eligible = false;
+        status = PublicationStatusEnum.ARCHIVED;
+
+        const get = await app().request(UPLOAD_PATH);
+        expect(get.status, await get.clone().text()).toBe(200);
+        expect((await get.json()).data.video.id).toBe(ASSET);
+
+        const del = await app().request(`${UPLOAD_PATH}/${ASSET}`, {
+            method: 'DELETE'
+        });
+        expect(del.status, await del.clone().text()).toBe(200);
+        expect(provider.size).toBe(0);
+    });
+
+    it('still refuses an upload on an archived listing or without the edit capability', async () => {
+        status = PublicationStatusEnum.ARCHIVED;
+        const archived = await app().request(UPLOAD_PATH, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        expect(archived.status).toBe(404);
+        status = PublicationStatusEnum.PUBLISHED;
+        editKey = false;
+        const noKey = await app().request(UPLOAD_PATH, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        expect(noKey.status).toBe(403);
+        expect(provider.size).toBe(0);
+    });
+
+    it('answers 404 to a stranger on status and delete (never 403)', async () => {
+        actorId = STRANGER;
+        expect((await app().request(UPLOAD_PATH)).status).toBe(404);
+        const del = await app().request(`${UPLOAD_PATH}/${ASSET}`, {
+            method: 'DELETE'
+        });
+        expect(del.status).toBe(404);
     });
 });
