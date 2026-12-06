@@ -31,6 +31,7 @@ import { buildUrl } from '@/lib/urls';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
 import { protectedConversationsApi } from '@/lib/api/endpoints-protected';
+import { shouldShowOwnerReadReceipt } from '@/lib/guest-thread';
 
 export const prerender = false;
 
@@ -81,14 +82,9 @@ if (thread) {
     listingAdmitsMessages = listingAvailability === 'AVAILABLE';
     canReply = listingAdmitsMessages && !closedStatuses.includes(conversation.status.toUpperCase());
 
-    // Owner read receipt: shown when the owner read after the guest's last message.
-    const lastGuestMsg = [...messages].reverse().find((m) => m.senderType?.toLowerCase() === 'guest');
-    if (
-        conversation.lastReadAtByOwner &&
-        lastGuestMsg &&
-        new Date(conversation.lastReadAtByOwner) >= new Date(lastGuestMsg.createdAt)
-    ) {
-        readAt = conversation.lastReadAtByOwner;
+    // Owner read receipt: shared rule with the guest token thread (HOS-2779).
+    if (shouldShowOwnerReadReceipt({ messages, lastReadAtByOwner: conversation.lastReadAtByOwner })) {
+        readAt = conversation.lastReadAtByOwner ?? undefined;
     }
 
     // The API already computes the cursor of the previous page (or null).

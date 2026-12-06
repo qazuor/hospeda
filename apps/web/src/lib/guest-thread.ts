@@ -5,10 +5,8 @@
  * @module lib/guest-thread
  */
 
+import { MARKET_TIMEZONE } from '@repo/utils';
 import type { SupportedLocale } from '@/lib/i18n';
-
-/** Market time zone. The SSR process runs in UTC, so it must be passed explicitly. */
-const MARKET_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 const INTL_LOCALE: Readonly<Record<SupportedLocale, string>> = {
     es: 'es-AR',
@@ -38,7 +36,7 @@ export function formatGuestThreadDate({
         year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
-        timeZone: MARKET_TIME_ZONE
+        timeZone: MARKET_TIMEZONE
     });
 }
 
