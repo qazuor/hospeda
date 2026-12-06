@@ -235,20 +235,49 @@ describe('EntityInteractionService.capture', () => {
         it('drops an anonymous WhatsApp tap on a signed-in-only venue but keeps a PUBLIC one', async () => {
             findVenue.mockResolvedValue({
                 ...publishedVenue,
+                contactInfo: { whatsapp: '+5493442123456' },
                 whatsappVisibility: 'LOGGED_IN_ONLY'
             });
             const dropped = await service.capture({
                 ...input,
                 kind: EntityInteractionKindEnum.WHATSAPP_CLICK
             });
-            findVenue.mockResolvedValue({ ...publishedVenue, whatsappVisibility: 'PUBLIC' });
+            expect(insertInteraction).not.toHaveBeenCalled();
+            const signedIn = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
+                actorUserId: 'viewer'
+            });
+            findVenue.mockResolvedValue({
+                ...publishedVenue,
+                contactInfo: { whatsapp: '+5493442123456' },
+                whatsappVisibility: 'PUBLIC'
+            });
             const kept = await service.capture({
                 ...input,
                 kind: EntityInteractionKindEnum.WHATSAPP_CLICK
             });
 
             expect(dropped).toEqual({ recorded: false, reason: 'SIGN_IN_REQUIRED' });
+            expect(signedIn).toEqual({ recorded: true });
             expect(kept).toEqual({ recorded: true });
+            expect(insertInteraction).toHaveBeenCalledTimes(2);
+        });
+
+        it.each([
+            [{}, 'PUBLIC'],
+            [{ whatsapp: '+5493442123456' }, null]
+        ])('drops venue WhatsApp taps when there is no published link (%j, %s)', async (contactInfo, whatsappVisibility) => {
+            findVenue.mockResolvedValue({ ...publishedVenue, contactInfo, whatsappVisibility });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
+                actorUserId: 'viewer'
+            });
+
+            expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+            expect(insertInteraction).not.toHaveBeenCalled();
         });
 
         it("drops the accommodation owner's own tap and a draft listing", async () => {

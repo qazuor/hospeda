@@ -178,7 +178,8 @@ export function buildAccommodationContactBlock(input: {
             kind: 'phone',
             href: `tel:${phone}`,
             label: phone,
-            srHint: `, ${t('accommodations.detail.contact.phoneAriaLabel', 'Llamar al alojamiento')}`
+            srHint: `, ${t('accommodations.detail.contact.phoneAriaLabel', 'Llamar al alojamiento')}`,
+            interactionKind: 'PHONE_CLICK'
         });
     }
     if (landline) {
@@ -186,7 +187,8 @@ export function buildAccommodationContactBlock(input: {
             kind: 'phone',
             href: `tel:${landline}`,
             label: formatArgentinePhone({ phone: landline }),
-            srHint: `, ${t('accommodations.detail.contact.landlineAriaLabel', 'Llamar al teléfono fijo del alojamiento')}`
+            srHint: `, ${t('accommodations.detail.contact.landlineAriaLabel', 'Llamar al teléfono fijo del alojamiento')}`,
+            interactionKind: 'PHONE_CLICK'
         });
     }
     if (email) {
@@ -202,7 +204,8 @@ export function buildAccommodationContactBlock(input: {
             kind: 'website',
             href: websiteHref,
             label: websiteLabel(websiteHref),
-            srHint: `, ${t('accommodations.detail.contact.websiteAriaLabel', 'Visitar sitio web del alojamiento')}`
+            srHint: `, ${t('accommodations.detail.contact.websiteAriaLabel', 'Visitar sitio web del alojamiento')}`,
+            interactionKind: 'WEBSITE_CLICK'
         });
     }
 

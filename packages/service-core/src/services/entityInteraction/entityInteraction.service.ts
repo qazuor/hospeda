@@ -35,6 +35,7 @@ import {
     VenueWhatsappVisibilityEnum
 } from '@repo/schemas';
 import type { ServiceConfig } from '../../types';
+import { resolveVenuePublicWhatsapp } from '../venue/venue.whatsapp';
 import { listingOffersChannel } from './entityInteraction.channels';
 
 /** Why an interaction was not recorded. Never exposed over HTTP. */
@@ -171,10 +172,8 @@ export class EntityInteractionService {
      * signed-in-only; (4) an `eventId` must belong to that listing; (5) the
      * owner's own taps do not count; (6) insert.
      *
-     * Step 2 is NOT applied to venues: their channels were validated by the
-     * event/ownership checks only since HOS-2256, and tightening them now could
-     * silently drop taps on a venue whose contact shape differs (history stays
-     * comparable).
+     * Venue WhatsApp follows the public payload's visibility rule. Other venue
+     * channels still use the legacy event/ownership checks from HOS-2256.
      *
      * @param input - See {@link CaptureInteractionInput}.
      * @returns `{ recorded: true }`, or `{ recorded: false, reason }`. Never throws.
@@ -200,11 +199,22 @@ export class EntityInteractionService {
             // A signed-in-only WhatsApp link is only ever rendered to a signed-in
             // viewer, so an anonymous request for it is fabricated. Accommodation
             // WhatsApp is shown only to entitled signed-in viewers (HOS-19).
-            if (kind === EntityInteractionKindEnum.WHATSAPP_CLICK && actorUserId === null) {
-                const signedInOnly =
-                    entityType === EntityTypeEnum.ACCOMMODATION ||
-                    listing.whatsappVisibility === VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY;
-                if (signedInOnly) {
+            if (kind === EntityInteractionKindEnum.WHATSAPP_CLICK) {
+                const venueWhatsapp =
+                    entityType === EntityTypeEnum.VENUE
+                        ? resolveVenuePublicWhatsapp({
+                              contactInfo: listing.contactInfo,
+                              mode: listing.whatsappVisibility
+                          })
+                        : undefined;
+                if (entityType === EntityTypeEnum.VENUE && !venueWhatsapp) {
+                    return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
+                }
+                if (
+                    actorUserId === null &&
+                    (entityType === EntityTypeEnum.ACCOMMODATION ||
+                        venueWhatsapp?.mode === VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY)
+                ) {
                     return { recorded: false, reason: 'SIGN_IN_REQUIRED' };
                 }
             }
@@ -247,5 +257,5 @@ interface ListingRow {
     readonly publicationStatus?: string | null;
     readonly deletedAt?: Date | null;
     readonly contactInfo?: Record<string, unknown> | null;
-    readonly whatsappVisibility?: string | null;
+    readonly whatsappVisibility?: VenueWhatsappVisibilityEnum | null;
 }

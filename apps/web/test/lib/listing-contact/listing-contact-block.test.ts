@@ -49,11 +49,11 @@ describe('buildAccommodationContactBlock (H-118, HOS-2042)', () => {
             locale: 'es'
         });
         // Assert
-        expect(block?.channels.map((c) => [c.kind, c.href])).toEqual([
-            ['phone', 'tel:+5493442452345'],
-            ['phone', 'tel:+543442452345'],
-            ['email', 'mailto:hola@cabana.ar'],
-            ['website', 'https://cabana.ar']
+        expect(block?.channels.map((c) => [c.kind, c.href, c.interactionKind])).toEqual([
+            ['phone', 'tel:+5493442452345', 'PHONE_CLICK'],
+            ['phone', 'tel:+543442452345', 'PHONE_CLICK'],
+            ['email', 'mailto:hola@cabana.ar', undefined],
+            ['website', 'https://cabana.ar', 'WEBSITE_CLICK']
         ]);
         expect(block?.channels[1]?.srHint).toMatch(/^, /);
         expect(block?.shell).toBe('card');
