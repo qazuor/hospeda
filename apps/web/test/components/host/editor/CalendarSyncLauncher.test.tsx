@@ -24,7 +24,10 @@ import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 // Hoisted mocks
 // ---------------------------------------------------------------------------
 
-const { mockHas } = vi.hoisted(() => ({ mockHas: vi.fn() }));
+const { mockHas, entState } = vi.hoisted(() => ({
+    mockHas: vi.fn(),
+    entState: { isLoading: false }
+}));
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -41,7 +44,7 @@ vi.mock('@/hooks/useMyEntitlements', () => ({
         has: mockHas,
         limit: () => -1,
         plan: null,
-        isLoading: false,
+        isLoading: entState.isLoading,
         error: null
     })
 }));
@@ -84,6 +87,7 @@ const props = { locale: 'es' as const, accommodationId: 'acc-1' };
 const openButton = () => screen.getByRole('button', { name: /Conectar calendarios externos/i });
 
 beforeEach(() => {
+    entState.isLoading = false;
     mockHas.mockReturnValue(true); // entitled by default
 });
 
@@ -134,6 +138,30 @@ describe('CalendarSyncLauncher', () => {
         // Shows the upgrade CTA linking to the plans page.
         const cta = screen.getByRole('link', { name: /Mejorar plan/i });
         expect(cta).toHaveAttribute('href', `/es/${PRICING_PAGE_PATH_BY_AUDIENCE.owner}/`);
+    });
+
+    it('keeps issue and regenerate off while entitlements load and after they are denied', async () => {
+        // A deep link opens the regular dialog before the entitlement answer arrives.
+        window.history.replaceState({}, '', '/editar/#calendar-sync');
+        entState.isLoading = true;
+        mockHas.mockReturnValue(false);
+        const { rerender } = render(<CalendarSyncLauncher {...props} />);
+
+        const section = await screen.findByTestId('export-section-stub');
+        expect(section).toHaveAttribute('data-can-issue', 'false');
+
+        // Loading ends with a denial: the dialog stays open and issuing stays off.
+        entState.isLoading = false;
+        rerender(<CalendarSyncLauncher {...props} />);
+        expect(screen.getByTestId('export-section-stub')).toHaveAttribute(
+            'data-can-issue',
+            'false'
+        );
+
+        // Confirmed entitlement turns it on.
+        mockHas.mockReturnValue(true);
+        rerender(<CalendarSyncLauncher {...props} />);
+        expect(screen.getByTestId('export-section-stub')).toHaveAttribute('data-can-issue', 'true');
     });
 
     it('closes the dialog on Escape', async () => {

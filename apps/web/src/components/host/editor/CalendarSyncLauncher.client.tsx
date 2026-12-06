@@ -72,6 +72,10 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
     // resolved "no entitlement" locks the button into the upsell path — the API
     // still enforces the gate server-side regardless.
     const isLocked = !isLoading && !has(SYNC_ENTITLEMENT);
+    // Issuing and regenerating an export URL need the entitlement CONFIRMED:
+    // unlike the button, this stays off while it loads and when it is denied
+    // (a deep link can open the regular dialog before the answer arrives).
+    const canIssueExport = !isLoading && has(SYNC_ENTITLEMENT);
 
     // Auto-open the connect panel when returning from Google OAuth
     // (?calendarSync=...) or via the broken-feed email link (#calendar-sync),
@@ -131,6 +135,7 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
                     <CalendarExportSection
                         locale={locale}
                         accommodationId={accommodationId}
+                        canIssue={canIssueExport}
                     />
                 </DialogBody>
             </Dialog>
