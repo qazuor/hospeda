@@ -63,6 +63,9 @@ describe('PUBLIC_CACHE_ENDPOINTS strategy guard', () => {
         const firstAt = source.indexOf("app.route('/api/v1/protected/auth'");
         expect(mountAt).toBeGreaterThan(-1);
         expect(mountAt).toBeLessThan(firstAt);
+        // The admin content routers are registered through the function the router test mounts.
+        const adminAt = source.indexOf('mountAdminContentRoutes({ app })');
+        expect(adminAt).toBeGreaterThan(mountAt);
     });
 });
 

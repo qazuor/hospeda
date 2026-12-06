@@ -15,9 +15,7 @@ import { createMockEvent } from '../../../../packages/service-core/test/factorie
 import { createMockPost } from '../../../../packages/service-core/test/factories/postFactory.js';
 import { clearCache, createCacheMiddleware } from '../../src/middlewares/cache.js';
 import { mountPublicCacheWriteRules } from '../../src/middlewares/public-cache-strategy.js';
-import { adminCommentRoutes } from '../../src/routes/comment/index.js';
-import { adminSetEventPublishStateRoute } from '../../src/routes/event/admin/publishState.js';
-import { adminSetPostPublishStateRoute } from '../../src/routes/post/admin/publishState.js';
+import { mountAdminContentRoutes } from '../../src/routes/admin-content-routes.js';
 import type { AppBindings } from '../../src/types.js';
 
 vi.mock('../../src/utils/env.js', async (importOriginal) => {
@@ -87,9 +85,8 @@ function buildApp(): Hono<AppBindings> {
     });
     app.get('/api/v1/public/*', (c) => c.json({ ok: true }));
     mountPublicCacheWriteRules({ app });
-    app.route('/api/v1/admin/comments', adminCommentRoutes);
-    app.route('/api/v1/admin/posts', adminSetPostPublishStateRoute);
-    app.route('/api/v1/admin/events', adminSetEventPublishStateRoute);
+    // The very registration production runs (routes/index.ts calls the same function).
+    mountAdminContentRoutes({ app: app as never });
     return app;
 }
 
