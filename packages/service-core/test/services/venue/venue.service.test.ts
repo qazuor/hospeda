@@ -217,7 +217,7 @@ describe('VenueService.updateOwn', () => {
         });
     });
 
-    it('HOS-2557: a WhatsApp number written with no stored choice defaults to PUBLIC', async () => {
+    it('HOS-2709: a WhatsApp number written with no stored choice defaults to LOGGED_IN_ONLY', async () => {
         const service = makeService(makeVenueEntity({ whatsappVisibility: null }));
         const result = await service.updateOwn(
             ENTITY_ID,
@@ -226,7 +226,7 @@ describe('VenueService.updateOwn', () => {
         );
 
         expect(result.error).toBeUndefined();
-        expect(result.data?.whatsappVisibility).toBe('PUBLIC');
+        expect(result.data?.whatsappVisibility).toBe('LOGGED_IN_ONLY');
     });
 
     it('HOS-2557: never overrides a stored choice when a number is written', async () => {
