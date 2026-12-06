@@ -38,8 +38,12 @@ import {
  * (`propiedades/[id]/codigo-qr`, `comercio/[vertical]/[id]/codigo-qr`). Both
  * point at the planned `listing-brochure-qr` article, so they leave together
  * with it.
+ *
+ * Raised from 119 to 120 by HOS-2790, which added the `whoami` MCP tool. It
+ * points at the planned `ai-assistant-tools` article, like the other owner
+ * tools, so it leaves together with it.
  */
-const MAX_PENDING_CONTENT = 119;
+const MAX_PENDING_CONTENT = 120;
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
