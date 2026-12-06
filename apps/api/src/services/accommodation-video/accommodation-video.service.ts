@@ -38,7 +38,8 @@ export interface VideoAssetRow {
     readonly accommodationId: string;
     readonly providerPublicId: string;
     readonly processingState: 'RESERVED' | 'READY' | 'FAILED';
-    readonly moderationState: 'PENDING' | 'APPROVED' | 'REJECTED';
+    /** `PENDING` | `APPROVED` | `REJECTED` (the DB enum is typed as a string by Drizzle). */
+    readonly moderationState: string;
     readonly bytes: number | null;
     readonly durationMs: number | null;
     readonly width: number | null;
@@ -119,7 +120,7 @@ export function toOwnerView(input: {
     return {
         id: row.id,
         processingState: row.processingState,
-        moderationState: row.moderationState,
+        moderationState: row.moderationState as AccommodationVideoAssetOwner['moderationState'],
         durationSeconds:
             row.durationMs === null ? null : Math.max(1, Math.round(row.durationMs / 1000)),
         width: row.width,

@@ -58,6 +58,11 @@ import { protectedUpdateAccommodationRoute } from './update';
 import { updateFaqRoute } from './updateFaq';
 import { protectedUpdateMediaRoute } from './updateMedia';
 import { protectedUpdateOccupancyEventRoute } from './updateOccupancyEvent';
+import {
+    protectedDeleteAccommodationVideoRoute,
+    protectedGetAccommodationVideoRoute,
+    protectedUploadAccommodationVideoRoute
+} from './videoUploads';
 
 /**
  * Sub-router for ownership-protected CRUD routes.
@@ -107,6 +112,10 @@ app.route('/', protectedGetAccommodationQrCodeRoute);
 // GET /:id/sections - Section and trait availability for the owner (HOS-1809)
 app.route('/', protectedGetAccommodationSectionStatesRoute);
 app.route('/', protectedGetAccommodationPhotoAllowanceRoute);
+// GET/POST /:id/videos/uploads, DELETE /:id/videos/uploads/:assetId - own MP4 (HOS-2033)
+app.route('/', protectedGetAccommodationVideoRoute);
+app.route('/', protectedUploadAccommodationVideoRoute);
+app.route('/', protectedDeleteAccommodationVideoRoute);
 
 // GET /:id - Get own accommodation by ID (ownership check in handler)
 app.route('/', protectedGetOwnAccommodationByIdRoute);

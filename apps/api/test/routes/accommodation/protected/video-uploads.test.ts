@@ -1,0 +1,233 @@
+import { buildMp4, InMemoryImageProvider } from '@repo/media/test-utils';
+import { PermissionEnum, PublicationStatusEnum } from '@repo/schemas';
+import { rehydrateEffectiveSet } from '@repo/verticals';
+import { Hono } from 'hono';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppBindings } from '../../../../src/types.js';
+
+const OWNER = '11111111-1111-4111-8111-111111111111';
+const STRANGER = '22222222-2222-4222-8222-222222222222';
+const ACCOMMODATION = '33333333-3333-4333-8333-333333333333';
+const ASSET = '44444444-4444-4444-8444-444444444444';
+
+let actorId = OWNER;
+let eligible = true;
+let provider = new InMemoryImageProvider();
+const rows: Array<Record<string, unknown>> = [];
+
+vi.mock('../../../../src/utils/listing-access/ports', () => ({
+    getListingAccessPorts: () => ({
+        loadFacts: async () => ({
+            facts: {
+                ownerId: OWNER,
+                publicationStatus: PublicationStatusEnum.PUBLISHED,
+                businessLines: ['standard']
+            },
+            ownerId: OWNER
+        }),
+        billing: { coverage: async () => ({ covered: false, sources: [{ type: 'BASE' }] }) },
+        effectiveSet: async ({ userId, vertical }: { userId: string; vertical: never }) =>
+            rehydrateEffectiveSet({
+                version: 1,
+                userId,
+                vertical,
+                hasLiveNonTrialTitle: false,
+                inheritsTouristVip: false,
+                entries: [{ key: 'edit_accommodation_info', value: 1, strategy: 'MAX' }]
+            })
+    })
+}));
+vi.mock('../../../../src/services/media', () => ({ getMediaProvider: () => provider }));
+vi.mock('../../../../src/utils/listing-access/accommodation-video-eligibility', () => ({
+    canUploadAccommodationVideo: async () => ({ eligible })
+}));
+vi.mock('../../../../src/utils/accommodation-video/revalidate-listing', () => ({
+    revalidateAccommodationListing: vi.fn()
+}));
+vi.mock('@repo/service-core', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@repo/service-core')>();
+    return {
+        ...original,
+        AccommodationService: class {
+            async getById() {
+                return { data: { id: ACCOMMODATION, ownerId: OWNER } };
+            }
+        }
+    };
+});
+vi.mock('@repo/db', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@repo/db')>();
+    return {
+        ...original,
+        accommodationVideoAssetModel: {
+            reserveSlot: async (input: { accommodationId: string; providerPublicId: string }) => {
+                if (rows.some((r) => r.accommodationId === input.accommodationId && !r.deletedAt)) {
+                    return null;
+                }
+                const row = {
+                    id: ASSET,
+                    ...input,
+                    processingState: 'RESERVED',
+                    moderationState: 'PENDING',
+                    bytes: null,
+                    durationMs: null,
+                    width: null,
+                    height: null,
+                    rejectionReason: null,
+                    createdAt: new Date(0),
+                    deletedAt: null
+                };
+                rows.push(row);
+                return row;
+            },
+            markReady: async (input: Record<string, unknown>) => {
+                const row = rows[0] as Record<string, unknown>;
+                Object.assign(row, { processingState: 'READY', ...input });
+                return row;
+            },
+            markFailedAndQueueCleanup: async () => undefined,
+            findLiveByAccommodation: async () => rows.find((r) => !r.deletedAt) ?? null,
+            softDeleteAndQueueCleanup: async (input: { id: string; accommodationId: string }) => {
+                const row = rows.find(
+                    (r) =>
+                        r.id === input.id &&
+                        r.accommodationId === input.accommodationId &&
+                        !r.deletedAt
+                );
+                if (!row) return null;
+                row.deletedAt = new Date();
+                return row;
+            },
+            markProviderDeleted: async () => undefined
+        }
+    };
+});
+
+const {
+    protectedUploadAccommodationVideoRoute,
+    protectedGetAccommodationVideoRoute,
+    protectedDeleteAccommodationVideoRoute
+} = await import('../../../../src/routes/accommodation/protected/videoUploads.js');
+const { createErrorHandler } = await import('../../../../src/middlewares/response.js');
+
+function app() {
+    const instance = new Hono<AppBindings>();
+    instance.onError(createErrorHandler());
+    instance.use((ctx, next) => {
+        ctx.set('actor', {
+            id: actorId,
+            roles: [],
+            permissions: [PermissionEnum.ACCOMMODATION_UPDATE_OWN]
+        } as never);
+        return next();
+    });
+    instance.route('/', protectedUploadAccommodationVideoRoute);
+    instance.route('/', protectedGetAccommodationVideoRoute);
+    instance.route('/', protectedDeleteAccommodationVideoRoute);
+    return instance;
+}
+
+function formWith(buffer: Buffer, type = 'video/mp4') {
+    const form = new FormData();
+    form.set('file', new File([buffer], 'clip.mp4', { type }));
+    return form;
+}
+
+beforeEach(() => {
+    rows.length = 0;
+    actorId = OWNER;
+    eligible = true;
+    provider = new InMemoryImageProvider();
+});
+
+describe('video uploads routes (HOS-2033)', () => {
+    it('uploads a valid MP4, answers no-store and stays pending review', async () => {
+        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: formWith(buildMp4({ durationSeconds: 20 }))
+        });
+        expect(res.status, await res.clone().text()).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('no-store');
+        const { data } = await res.json();
+        expect(data.video).toMatchObject({ processingState: 'READY', moderationState: 'PENDING' });
+        expect(provider.size).toBe(1);
+    });
+
+    it('answers 403 with a typed reason and never calls the provider when the plan lacks the key', async () => {
+        eligible = false;
+        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        expect(res.status).toBe(403);
+        expect((await res.json()).error.reason).toBe('VIDEO_UPLOAD_NOT_ENTITLED');
+        expect(provider.size).toBe(0);
+    });
+
+    it('answers 404 to a stranger (a foreign listing is never confirmed)', async () => {
+        actorId = STRANGER;
+        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        expect(res.status).toBe(404);
+        expect(provider.size).toBe(0);
+    });
+
+    it('answers 400 when the file field is missing', async () => {
+        const form = new FormData();
+        form.set('other', 'x');
+        const res = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: form
+        });
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.reason).toBe('MISSING_FILE');
+    });
+
+    it('answers 413 above the declared length cap and 422 for a spoofed MIME', async () => {
+        const big = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            headers: { 'content-length': String(80 * 1024 * 1024) },
+            body: formWith(buildMp4())
+        });
+        expect(big.status).toBe(413);
+        const spoof = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: formWith(Buffer.from('GIF89a'.padEnd(64, 'x')))
+        });
+        expect(spoof.status).toBe(422);
+    });
+
+    it('answers 409 to the second upload of the same listing', async () => {
+        const first = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        expect(first.status).toBe(200);
+        const second = await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        expect(second.status).toBe(409);
+        expect((await second.json()).error.reason).toBe('VIDEO_QUOTA_REACHED');
+    });
+
+    it('lets the owner read the status and delete, and a repeated delete answers 404', async () => {
+        await app().request(`/${ACCOMMODATION}/videos/uploads`, {
+            method: 'POST',
+            body: formWith(buildMp4())
+        });
+        const get = await app().request(`/${ACCOMMODATION}/videos/uploads`);
+        expect((await get.json()).data.video.id).toBe(ASSET);
+        const del = await app().request(`/${ACCOMMODATION}/videos/uploads/${ASSET}`, {
+            method: 'DELETE'
+        });
+        expect(del.status).toBe(200);
+        expect(provider.size).toBe(0);
+        const again = await app().request(`/${ACCOMMODATION}/videos/uploads/${ASSET}`, {
+            method: 'DELETE'
+        });
+        expect(again.status).toBe(404);
+    });
+});
