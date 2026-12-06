@@ -2085,6 +2085,10 @@
             "empty": "Esta suscripción no tiene pedidos de devolución abiertos.",
             "loadError": "No pudimos leer los pedidos de devolución abiertos. Recargá la página para volver a intentar.",
             "noPermission": "Ver y asentar los pedidos de devolución abiertos lo hace otra persona del equipo con los permisos para inspeccionar suscripciones y asentar lo que pasó por fuera.",
+            "confirm": {
+                "hint": "Si el sistema debe enviarla a Mercado Pago, confirmala acá. Si ya la hiciste por fuera, asentala.",
+                "noPermission": "Confirmar la devolución lo hace otra persona del equipo con el permiso para confirmar devoluciones."
+            },
             "failed": {
                 "notice": "MP rechazó la devolución {{refundId}} el {{at}}: {{message}}. Detalle: {{detail}}. No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
                 "noDetail": "sin detalle adicional"
