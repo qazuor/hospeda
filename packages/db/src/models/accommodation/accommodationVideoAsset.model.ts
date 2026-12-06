@@ -75,12 +75,20 @@ export const accommodationVideoAssetModel = {
     },
 
     /**
-     * Releases the slot of a failed upload and queues the provider removal, in one
-     * statement (the provider may already hold bytes). Idempotent.
+     * Releases the slot of a failed upload and queues the provider removal, in one statement.
+     * It is a compare-and-set on `RESERVED`: a row that already became `READY` (for instance
+     * because the `markReady` response was lost after it committed) or was deleted is left
+     * untouched.
+     *
+     * @returns The row this call claimed, or `null` when it was not RESERVED any more. A
+     *   caller may destroy the provider asset ONLY when this returns the row.
      */
-    async markFailedAndQueueCleanup(input: { readonly id: string }): Promise<void> {
+    async markFailedAndQueueCleanup(input: {
+        readonly id: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationVideoAsset | null> {
         const now = new Date();
-        await getDb()
+        const rows = await (input.tx ?? getDb())
             .update(accommodationVideoAssets)
             .set({
                 processingState: 'FAILED',
@@ -93,9 +101,12 @@ export const accommodationVideoAssetModel = {
             .where(
                 and(
                     eq(accommodationVideoAssets.id, input.id),
+                    eq(accommodationVideoAssets.processingState, 'RESERVED'),
                     isNull(accommodationVideoAssets.deletedAt)
                 )
-            );
+            )
+            .returning();
+        return rows[0] ?? null;
     },
 
     /** Finds the live (not deleted) video of an accommodation. */

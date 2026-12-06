@@ -223,4 +223,61 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
             expect(row?.providerDeletionPendingAt).not.toBeNull();
         });
     });
+
+    it('does not overwrite a READY row when the failure update arrives late (compare-and-set)', async () => {
+        await withTestTransaction(async (tx) => {
+            const { accommodation } = await seedAccommodation(tx);
+            const reserved = await accommodationVideoAssetModel.reserveSlot({
+                accommodationId: accommodation.id,
+                providerPublicId: `hospeda/test/${accommodation.id}/video/late-failure`,
+                tx
+            });
+            if (!reserved) throw new Error('setup');
+            await accommodationVideoAssetModel.markReady({
+                id: reserved.id,
+                bytes: 10,
+                durationMs: 30_000,
+                width: 1280,
+                height: 720,
+                tx
+            });
+
+            const claimed = await accommodationVideoAssetModel.markFailedAndQueueCleanup({
+                id: reserved.id,
+                tx
+            });
+
+            expect(claimed).toBeNull();
+            const [row] = await tx
+                .select()
+                .from(accommodationVideoAssets)
+                .where(eq(accommodationVideoAssets.id, reserved.id));
+            expect(row).toMatchObject({
+                processingState: 'READY',
+                deletedAt: null,
+                providerDeletionPendingAt: null
+            });
+        });
+    });
+
+    it('claims a RESERVED row on failure and returns it', async () => {
+        await withTestTransaction(async (tx) => {
+            const { accommodation } = await seedAccommodation(tx);
+            const reserved = await accommodationVideoAssetModel.reserveSlot({
+                accommodationId: accommodation.id,
+                providerPublicId: `hospeda/test/${accommodation.id}/video/failure`,
+                tx
+            });
+            if (!reserved) throw new Error('setup');
+
+            const claimed = await accommodationVideoAssetModel.markFailedAndQueueCleanup({
+                id: reserved.id,
+                tx
+            });
+
+            expect(claimed?.id).toBe(reserved.id);
+            expect(claimed?.providerDeletionPendingAt).not.toBeNull();
+            expect(claimed?.uploadEndedAt).not.toBeNull();
+        });
+    });
 });
