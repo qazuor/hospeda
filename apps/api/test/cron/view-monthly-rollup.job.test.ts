@@ -78,6 +78,28 @@ describe('view-monthly-rollup job', () => {
         expect(rollUpViews.mock.calls[0]?.[1]).toBe(tx);
     });
 
+    it('cannot start another aggregation once the runner deadline passed (HOS-2781)', async () => {
+        // Arrange
+        executed.length = 0;
+        const { viewMonthlyRollupJob } = await import(
+            '../../src/cron/jobs/view-monthly-rollup.job'
+        );
+        const ctx = {
+            ...makeCtx(new Date('2026-08-14T04:10:00.000Z')),
+            deadlineAt: new Date(Date.now() - 1_000)
+        };
+
+        // Act
+        const result = await viewMonthlyRollupJob.handler(ctx as never);
+
+        // Assert
+        expect(result.success).toBe(false);
+        expect(rollUpViews).not.toHaveBeenCalled();
+        expect(rollUpClicks).not.toHaveBeenCalled();
+        expect(rollUpInteractions).not.toHaveBeenCalled();
+        expect(executed).toHaveLength(0);
+    });
+
     it('rolls up the PREVIOUS month and the CURRENT month on every run', async () => {
         // Arrange
         const { viewMonthlyRollupJob } = await import(

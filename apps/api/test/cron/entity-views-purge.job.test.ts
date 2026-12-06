@@ -92,6 +92,23 @@ describe('entityViewsPurgeJob', () => {
 
     // ── Normal path ───────────────────────────────────────────────────────────
 
+    it('cannot start another delete once the runner deadline passed (HOS-2781)', async () => {
+        mockExecuted.length = 0;
+        mockPurgeOlderThan.mockClear();
+        mockPurgeClicks.mockClear();
+        mockPurgeInteractions.mockClear();
+
+        const result = await entityViewsPurgeJob.handler(
+            makeCronContext({ deadlineAt: new Date(Date.now() - 1_000) })
+        );
+
+        expect(result.success).toBe(false);
+        expect(mockPurgeOlderThan).not.toHaveBeenCalled();
+        expect(mockPurgeClicks).not.toHaveBeenCalled();
+        expect(mockPurgeInteractions).not.toHaveBeenCalled();
+        expect(mockExecuted).toHaveLength(0);
+    });
+
     it('calls purgeOlderThan with days: 120 and reports the deleted count', async () => {
         mockExecuted.length = 0;
         mockPurgeOlderThan.mockResolvedValue(42);

@@ -114,7 +114,12 @@ export const viewMonthlyRollupJob: CronJobDefinition = {
             // gets its own transaction-local budget, bounded by the job's (HOS-2781).
             const { withStatementBudget } = await import('../statement-budget.js');
             const budgeted = <T>(run: (tx: StatementBudgetTx) => Promise<T>) =>
-                withStatementBudget({ budgetMs: JOB_TIMEOUT_MS, run });
+                withStatementBudget({
+                    budgetMs: JOB_TIMEOUT_MS,
+                    deadlineAt: ctx.deadlineAt,
+                    signal: ctx.signal,
+                    run
+                });
 
             for (const month of months) {
                 viewRows += await budgeted((tx) => entityViewModel.rollUpMonth({ month }, tx));

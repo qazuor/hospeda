@@ -21,23 +21,46 @@ import { sql, withTransaction } from '@repo/db';
 /** Transaction client handed to `run`. */
 export type StatementBudgetTx = Parameters<Parameters<typeof withTransaction>[0]>[0];
 
+/** Thrown instead of starting work once the run's deadline passed or it was aborted. */
+export class StatementBudgetExhaustedError extends Error {
+    constructor() {
+        super('Cron deadline reached or run aborted: not starting another statement');
+        this.name = 'StatementBudgetExhaustedError';
+    }
+}
+
 /**
- * Runs `run` in a transaction whose statements may take up to `budgetMs`.
+ * Runs `run` in a transaction whose statements may take up to the budget.
  *
- * @param params.budgetMs - Statement timeout for this transaction, in ms. Keep it at
- *   or below the job's own `timeoutMs`.
+ * The budget is `min(budgetMs, time left before deadlineAt)`: a statement can never
+ * outlive the runner's deadline, and once the deadline has passed (or the run was
+ * aborted) no new transaction is started at all.
+ *
+ * @param params.budgetMs - Upper bound for the statement timeout, in ms.
+ * @param params.deadlineAt - Runner deadline (`ctx.deadlineAt`), when supplied.
+ * @param params.signal - Runner abort signal (`ctx.signal`), when supplied.
+ * @param params.now - Clock, injectable for tests.
  * @param params.run - Work to run; receives the transaction client to pass to the
  *   model methods.
  * @returns Whatever `run` returns.
+ * @throws {StatementBudgetExhaustedError} When the deadline passed or the run was aborted.
  */
 export async function withStatementBudget<T>({
     budgetMs,
+    deadlineAt,
+    signal,
+    now = Date.now,
     run
 }: {
     readonly budgetMs: number;
+    readonly deadlineAt?: Date;
+    readonly signal?: AbortSignal;
+    readonly now?: () => number;
     readonly run: (tx: StatementBudgetTx) => Promise<T>;
 }): Promise<T> {
-    const ms = Math.max(1, Math.trunc(budgetMs));
+    const remaining = deadlineAt ? deadlineAt.getTime() - now() : Number.POSITIVE_INFINITY;
+    if (signal?.aborted || remaining <= 0) throw new StatementBudgetExhaustedError();
+    const ms = Math.max(1, Math.trunc(Math.min(budgetMs, remaining)));
     return withTransaction(async (tx) => {
         await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${ms}`));
         return run(tx);

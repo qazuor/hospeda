@@ -77,7 +77,12 @@ export const entityViewsPurgeJob: CronJobDefinition = {
             // statement budget instead of the pool's 30s HTTP cap (HOS-2781).
             const { withStatementBudget } = await import('../statement-budget.js');
             const budgeted = <T>(run: (tx: StatementBudgetTx) => Promise<T>) =>
-                withStatementBudget({ budgetMs: JOB_TIMEOUT_MS, run });
+                withStatementBudget({
+                    budgetMs: JOB_TIMEOUT_MS,
+                    deadlineAt: ctx.deadlineAt,
+                    signal: ctx.signal,
+                    run
+                });
 
             const deleted = await budgeted((tx) =>
                 entityViewModel.purgeOlderThan({ days: ENTITY_VIEWS_RETENTION_DAYS }, tx)
