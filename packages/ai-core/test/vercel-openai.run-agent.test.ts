@@ -192,6 +192,17 @@ describe('OpenAiAdapter.runAgent', () => {
             expect(second.messages.at(-1).content).toBe(WRAP_UP_INSTRUCTION);
         });
 
+        it('rejects when the wrap-up call fails, so the caller takes its failure path', async () => {
+            // Arrange
+            sdk.generateText
+                .mockResolvedValueOnce(emptyAfterTools)
+                .mockRejectedValueOnce(new Error('provider down'));
+            const adapter = new OpenAiAdapter({ apiKey: 'k' });
+
+            // Act / Assert
+            await expect(adapter.runAgent(buildRequest())).rejects.toThrow('provider down');
+        });
+
         it('does not run it when the model already answered', async () => {
             // Arrange
             const adapter = new OpenAiAdapter({ apiKey: 'k' });
