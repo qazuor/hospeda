@@ -35,7 +35,7 @@ const MB = Math.round(ACCOMMODATION_VIDEO_MAX_BYTES / (1024 * 1024));
 
 /** Own-MP4 block of the accommodation editor. */
 export function HostedVideoSection({ locale, accommodationId }: HostedVideoSectionProps) {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const inputRef = useRef<HTMLInputElement>(null);
     const [phase, setPhase] = useState<Phase>('loading');
     const [video, setVideo] = useState<AccommodationVideoAssetOwner | null>(null);
@@ -92,9 +92,9 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
                         'No pudimos leer la duración del video.'
                     );
                 case 'DURATION_TOO_LONG':
-                    return t(
+                    return tPlural(
                         'host.properties.editor.hostedVideo.errors.DURATION_TOO_LONG',
-                        'El video dura demasiado.',
+                        ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
                         params
                     );
                 case 'RESOLUTION_TOO_LARGE':
@@ -129,7 +129,7 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
                     );
             }
         },
-        [t]
+        [t, tPlural]
     );
 
     const handleSelect = useCallback(
@@ -192,9 +192,9 @@ export function HostedVideoSection({ locale, accommodationId }: HostedVideoSecti
                 {t('host.properties.editor.hostedVideo.title', 'Video propio (MP4)')}
             </h3>
             <p className={styles.description}>
-                {t(
+                {tPlural(
                     'host.properties.editor.hostedVideo.description',
-                    'Subí un video de hasta {{seconds}} segundos y {{mb}} MB.',
+                    ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS,
                     { seconds: ACCOMMODATION_VIDEO_MAX_DURATION_SECONDS, mb: MB }
                 )}
             </p>

@@ -25,7 +25,9 @@ vi.mock('@/lib/i18n', async (importOriginal) => ({
                 (acc, k) => acc.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(params?.[k])),
                 raw
             );
-        }
+        },
+        tPlural: (key: string, count: number, params?: Record<string, unknown>) =>
+            `${key}${count === 1 ? '_one' : '_other'}|${JSON.stringify({ ...params, count })}`
     })
 }));
 
@@ -98,6 +100,30 @@ describe('HostedVideoSection (HOS-2033)', () => {
 
         expect(await screen.findByText('El archivo tiene que ser un video MP4.')).toBeTruthy();
         expect(api.upload).not.toHaveBeenCalled();
+    });
+
+    it('reads the description and the too-long error through the plural-aware translator', async () => {
+        api.upload.mockResolvedValue({ ok: false, status: 422, reason: 'DURATION_TOO_LONG' });
+        render(
+            <HostedVideoSection
+                locale="es"
+                accommodationId="a1"
+            />
+        );
+        await waitFor(() => expect(api.get).toHaveBeenCalled());
+        expect(
+            screen.getByText(/^host\.properties\.editor\.hostedVideo\.description_other\|/)
+        ).toBeTruthy();
+
+        fireEvent.change(screen.getByTestId('hosted-video-input'), {
+            target: { files: [file('video/mp4')] }
+        });
+
+        expect(
+            await screen.findByText(
+                /^host\.properties\.editor\.hostedVideo\.errors\.DURATION_TOO_LONG_other\|/
+            )
+        ).toBeTruthy();
     });
 
     it('shows the plan message when the server answers not entitled, and recovers to idle', async () => {
