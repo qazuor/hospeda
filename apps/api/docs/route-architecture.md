@@ -90,12 +90,14 @@ The outbox operations (HOS-2780 PR 5) sit on the same tier:
 | Method | Path | Permission | Notes |
 |---|---|---|---|
 | GET | `/api/v1/admin/integrations/clients` | `INTEGRATION_CLIENT_VIEW` | Each client also carries `deliveryCounts` (`pending`/`failed`/`dead`); the body adds the global `oldestUntranslatedFactAgeSeconds` |
-| POST | `/api/v1/admin/integrations/clients/:id/backfill` | `INTEGRATION_CLIENT_MANAGE` | Body `{ dryRun? }`. Historical events through the live translators, idempotent, never pushed; reports inserted/skipped per type. Audited |
+| POST | `/api/v1/admin/integrations/clients/:id/backfill` | `INTEGRATION_CLIENT_MANAGE` | Body `{ dryRun? }`. Historical events through the live translators, idempotent, never pushed. A dry run answers the report (200, inserted/skipped per type). A real run starts in the background of the API process and answers 202 `{ started, runId }`; its result is written to the audit log when it ends. 409 `CONFLICT` while another run goes on in the same process. Audited |
 | GET | `/api/v1/admin/integrations/deliveries` | `INTEGRATION_CLIENT_VIEW` | `clientId`, `status`, `page`, `pageSize` (`createAdminListRoute`: unknown params are a 400) |
 | POST | `/api/v1/admin/integrations/deliveries/requeue` | `INTEGRATION_CLIENT_MANAGE` | `{ ids }` or `{ clientId, status: failed\|dead }`. Attempts reset, due now, new 7-day window. Audited |
 | GET | `/api/v1/admin/integrations/events/quarantined` | `INTEGRATION_CLIENT_VIEW` | `page`, `pageSize`. Events refused by the v1 contract, with the reason |
 
-The same command-line backfill is `pnpm integrations:backfill --client=<slug> [--dry-run]`.
+The same command-line backfill is `pnpm integrations:backfill --client=<slug> [--dry-run]`:
+the recommended path for large loads. It runs in its own process, prints the report and
+writes the same audit entry with the result.
 
 ---
 

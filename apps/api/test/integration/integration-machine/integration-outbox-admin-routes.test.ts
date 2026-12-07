@@ -11,7 +11,9 @@
  *
  * The backfill is exercised as a dry run here: a real run writes historical events for
  * every row of this shared database. Its effects are tested in service-core
- * (integration-backfill.test.ts).
+ * (integration-backfill.test.ts). A real run's HTTP side (202 with a `runId`, 409 while
+ * one runs, the audit of its result when it ends) is checked with the background runner
+ * stubbed, so nothing is written.
  */
 import { randomUUID } from 'node:crypto';
 import { eq, getDb, integrationDeliveries, integrationEvents } from '@repo/db';
@@ -25,6 +27,7 @@ vi.mock('../../../src/utils/audit-logger', async (importOriginal) => ({
 }));
 
 import { initApp } from '../../../src/app';
+import { integrationBackfillRunner } from '../../../src/services/integration/integration-backfill-runner';
 import { AuditEventType, auditLog } from '../../../src/utils/audit-logger';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -226,7 +229,8 @@ describe('admin integration outbox routes', () => {
         expect(((await requeue.json()) as { data: { requeued: number } }).data.requeued).toBe(1);
         expect(backfill.status).toBe(200);
         const report = (JSON.parse(backfillText) as { data: Record<string, unknown> }).data;
-        expect(report).toMatchObject({ clientId: client.id, dryRun: true, inserted: 0 });
+        expect(report).toMatchObject({ clientId: client.id, dryRun: true });
+        expect(report.deferred).toEqual(expect.any(Number));
         expect(Array.isArray(report.byType)).toBe(true);
 
         // Assert AC-21: no credential, stored or plaintext, in any admin response.
@@ -243,6 +247,83 @@ describe('admin integration outbox routes', () => {
             `${ADMIN}/deliveries/requeue`,
             `${ADMIN}/clients/${client.id}/backfill`
         ]);
+        expect(audits[1]).toMatchObject({
+            statusCode: 200,
+            result: { outcome: 'completed', dryRun: true, inserted: report.inserted }
+        });
+    });
+
+    it('starts a real run in the background (202), refuses a second (409) and audits the result when it ends', async () => {
+        // Arrange: the runner is stubbed, so no run writes anything.
+        const client = await createClient(`background-${suffix}`);
+        const runId = randomUUID();
+        const start = vi.spyOn(integrationBackfillRunner, 'start');
+        start.mockImplementationOnce(() => ({
+            started: true,
+            runId,
+            completion: Promise.resolve()
+        }));
+        start.mockImplementationOnce(() => ({ started: false, holderRunId: runId }));
+        vi.mocked(auditLog).mockClear();
+
+        try {
+            // Act
+            const first = await send('POST', `${ADMIN}/clients/${client.id}/backfill`, MANAGER, {});
+            const second = await send('POST', `${ADMIN}/clients/${client.id}/backfill`, MANAGER, {
+                dryRun: false
+            });
+            const onSettled = start.mock.calls[0]?.[0].onSettled;
+            onSettled?.({
+                runId,
+                ok: true,
+                report: {
+                    clientId: client.id,
+                    dryRun: false,
+                    facts: 3,
+                    inserted: 2,
+                    skipped: 1,
+                    quarantined: 0,
+                    deferred: 1,
+                    byType: [{ type: 'user.created', inserted: 2, skipped: 1 }],
+                    failures: [{ table: 'subscription', rowId: randomUUID(), reason: 'X:Y' }]
+                }
+            });
+
+            // Assert: 202 with the run id; 409 naming the run that holds the slot.
+            expect(first.status).toBe(202);
+            expect(((await first.json()) as { data: unknown }).data).toEqual({
+                started: true,
+                runId
+            });
+            expect(second.status).toBe(409);
+            const conflict = (await second.json()) as {
+                error: { code: string; details: { holderRunId: string } };
+            };
+            expect(conflict.error).toMatchObject({
+                code: 'CONFLICT',
+                details: { holderRunId: runId }
+            });
+
+            // Assert: the start is audited (202), then the result once the run ends.
+            const audits = mutationAudits();
+            expect(
+                audits.map((entry) => ('statusCode' in entry ? entry.statusCode : null))
+            ).toEqual([202, 200]);
+            expect(audits[1]).toMatchObject({
+                path: `${ADMIN}/clients/${client.id}/backfill`,
+                result: {
+                    outcome: 'completed',
+                    runId,
+                    inserted: 2,
+                    skipped: 1,
+                    deferred: 1,
+                    byType: [{ type: 'user.created', inserted: 2, skipped: 1 }],
+                    failuresByTable: { subscription: 1 }
+                }
+            });
+        } finally {
+            start.mockRestore();
+        }
     });
 
     it('lists quarantined events with their reason', async () => {

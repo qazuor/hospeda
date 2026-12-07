@@ -8,8 +8,9 @@
  * record never contains it (the body logged is the request, which has none).
  *
  * PR 5 adds per-client delivery counts and the backfill backlog age to the list, and
- * the historical backfill (`POST /{id}/backfill`). The deliveries and quarantined
- * events routes live in `./deliveries.ts` and `./events.ts`.
+ * the historical backfill (`POST /{id}/backfill`): a dry run answers its report, a real
+ * run starts in the background (202) and records its result in the audit log. The
+ * deliveries and quarantined events routes live in `./deliveries.ts` and `./events.ts`.
  *
  * @module routes/integration-client/admin/clients
  */
@@ -17,7 +18,7 @@
 import {
     CreateIntegrationClientInputSchema,
     IntegrationBackfillInputSchema,
-    IntegrationBackfillReportSchema,
+    IntegrationBackfillResponseSchema,
     IntegrationClientListResponseSchema,
     IntegrationClientRevealSchema,
     IntegrationClientSchema,
@@ -30,17 +31,27 @@ import {
     createIntegrationClient,
     type IntegrationClientServiceDeps,
     listIntegrationClientsForAdmin,
+    prepareIntegrationClientBackfill,
     rotateIntegrationClientKey,
     rotateIntegrationClientSecret,
-    runIntegrationClientBackfill,
     updateIntegrationClient
 } from '@repo/service-core';
 import type { Context } from 'hono';
+import {
+    auditIntegrationBackfill,
+    summarizeIntegrationBackfillError,
+    summarizeIntegrationBackfillReport
+} from '../../../services/integration/integration-backfill-audit';
+import {
+    type IntegrationBackfillRunOutcome,
+    integrationBackfillRunner
+} from '../../../services/integration/integration-backfill-runner';
 import { buildIntegrationTranslatorDeps } from '../../../services/integration/integration-translator-deps';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { env } from '../../../utils/env';
 import { integrationVault } from '../../../utils/integration-vault';
+import { apiLogger } from '../../../utils/logger';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { z } from '../../../utils/zod';
 
@@ -222,32 +233,107 @@ export const adminRotateIntegrationClientSecretRoute = createAdminRoute({
     }
 });
 
-/** POST /{id}/backfill: emit the historical events (spec 7.11); `dryRun` writes nothing. */
+/** The request a background backfill came from, captured before the response is sent. */
+interface BackfillRequestOrigin {
+    readonly actor: Actor;
+    readonly method: string;
+    readonly path: string;
+    readonly requestBody: unknown;
+}
+
+/**
+ * Logs and audits the end of a background backfill run: its report, or the class and
+ * code of the error it threw (never the message, which can carry row values).
+ *
+ * @param input - Where the run came from and how it ended.
+ */
+export function reportIntegrationBackfillRun(input: {
+    readonly origin: BackfillRequestOrigin;
+    readonly outcome: IntegrationBackfillRunOutcome;
+}): void {
+    const { origin, outcome } = input;
+    const result = outcome.ok
+        ? summarizeIntegrationBackfillReport({ report: outcome.report, runId: outcome.runId })
+        : summarizeIntegrationBackfillError({ error: outcome.error, runId: outcome.runId });
+    if (outcome.ok) {
+        apiLogger.info(result, '[integrations] background backfill completed');
+    } else {
+        apiLogger.error(result, '[integrations] background backfill failed');
+    }
+    auditIntegrationBackfill({
+        actorId: origin.actor.id,
+        actorRole: origin.actor.roles.join(','),
+        method: origin.method,
+        path: origin.path,
+        statusCode: outcome.ok ? 200 : 500,
+        requestBody: origin.requestBody,
+        result
+    });
+}
+
+/**
+ * POST /{id}/backfill: emit the historical events (spec 7.11). `dryRun` answers its
+ * report at once (200); a real run starts in the background and answers 202 with its
+ * `runId`, and its result goes to the audit log when it ends. A second real run while
+ * one goes on in this process answers 409.
+ */
 export const adminBackfillIntegrationClientRoute = createAdminRoute({
     method: 'post',
     path: '/{id}/backfill',
     summary: 'Run the integrations historical backfill (admin)',
     description:
-        'Emits the historical events (`historical: true`, never pushed) for users, listings, trials, subscriptions, covered periods, executed refunds, chargebacks and recorded plan changes, through the same translators as live capture. Idempotent: an event already stored is skipped. `dryRun: true` only counts. Reports inserted and skipped per event type.',
+        'Emits the historical events (`historical: true`, never pushed) for users, listings, trials, subscriptions, covered periods, executed refunds, chargebacks and recorded plan changes, through the same translators as live capture. Idempotent: an event already stored is skipped. `dryRun: true` only counts and answers the report (200). A real run starts in the background of the API process and answers 202 with its `runId`; its result (inserted, skipped and failures per type) is written to the audit log when it ends. 409 while another run goes on in the same process. For large loads, prefer the `pnpm integrations:backfill` script.',
     tags: TAGS,
     requiredPermissions: [PermissionEnum.INTEGRATION_CLIENT_MANAGE],
     requestParams: ClientIdParams,
     requestBody: IntegrationBackfillInputSchema,
     requestBodyRequired: false,
-    successStatusCode: 200,
-    responseSchema: IntegrationBackfillReportSchema,
+    successStatusCode: (result) =>
+        typeof result === 'object' && result !== null && 'started' in result ? 202 : 200,
+    responseSchema: IntegrationBackfillResponseSchema,
     handler: async (ctx, params, body) => {
         const actor = getActorFromContext(ctx);
-        const report = await runIntegrationClientBackfill({
+        const requestBody = body ?? {};
+        const prepared = await prepareIntegrationClientBackfill({
             actor,
             client: { clientId: params.id as string },
-            input: body ?? {},
+            input: requestBody,
             deps: {
                 clock: { now: () => new Date() },
                 translatorDeps: buildIntegrationTranslatorDeps()
             }
         });
-        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body ?? {} });
-        return report;
+        const origin: BackfillRequestOrigin = {
+            actor,
+            method: ctx.req.method,
+            path: ctx.req.path,
+            requestBody
+        };
+        if (prepared.dryRun) {
+            const report = await prepared.execute();
+            auditIntegrationBackfill({
+                actorId: actor.id,
+                actorRole: actor.roles.join(','),
+                method: origin.method,
+                path: origin.path,
+                statusCode: 200,
+                requestBody,
+                result: summarizeIntegrationBackfillReport({ report })
+            });
+            return report;
+        }
+        const decision = integrationBackfillRunner.start({
+            execute: prepared.execute,
+            onSettled: (outcome) => reportIntegrationBackfillRun({ origin, outcome })
+        });
+        if (!decision.started) {
+            throw Object.assign(new Error('An integrations backfill is already running'), {
+                statusCode: 409,
+                code: 'CONFLICT',
+                details: { holderRunId: decision.holderRunId }
+            });
+        }
+        auditIntegrationAdminMutation({ ctx, actor, statusCode: 202, requestBody });
+        return { started: true as const, runId: decision.runId };
     }
 });
