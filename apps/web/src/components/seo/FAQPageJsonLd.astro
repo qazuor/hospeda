@@ -6,6 +6,11 @@
  * schema.org `FAQPage` block with a `mainEntity` array of `Question` items.
  *
  * SPEC-096 / REQ-096-42.
+ *
+ * HOS-1019: `acceptedAnswer.text` carries the stored answer verbatim, plain `\n`
+ * included. Do not inject break tags or other HTML here: the consumer is a crawler,
+ * and schema.org allows plain text in `Answer.text`. Line breaks are rendered by
+ * CSS (`white-space: pre-line`) on the visual surfaces only.
  */
 
 import JsonLd from './JsonLd.astro';

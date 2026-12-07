@@ -1,0 +1,86 @@
+---
+/**
+ * @file VenueSummary.astro
+ * @description Slot 2 («summary») of the venue detail page (HOS-2579 §6.1.1):
+ * the price-range label and the primary contact action, right under the
+ * gallery.
+ *
+ * The price range used to be a badge of `VenueDetailHeader`. The header is now
+ * one frame for the three verticals (`ListingHeader`), so the venue's price
+ * moved here, next to the action it argues for, exactly like the accommodation
+ * price sits in `MobileBookingSummary` and the experience price in
+ * `ExperienceSummary`.
+ *
+ * Direct channels use native links. Other published channels stay reachable
+ * via the panel and its pre-hydration in-page fallback.
+ *
+ * Renders nothing when there is neither a price range nor an action. Public
+ * listing data only, so the cached page stays session-blind.
+ */
+import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
+import ListingPriceCard from '@/components/listing/contact/ListingPriceCard.astro';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import type { VenueContactMode } from '@/lib/listing-contact/listing-channels';
+import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
+import { EntityInteractionKindEnum } from '@repo/schemas';
+
+interface Props {
+    readonly listingId: string;
+    readonly locale: SupportedLocale;
+    /** Price tier enum value (`BUDGET` | `MID` | `HIGH` | `PREMIUM`), or `null`. */
+    readonly priceRange: string | null;
+    /** The page's contact decision (`resolveVenueContactMode`). */
+    readonly contactMode: VenueContactMode;
+    readonly phoneHref: string | null;
+    readonly email?: string | null;
+    readonly panelId: string;
+    /** In-page anchor of the contact block (no-JS / pre-hydration fallback). */
+    readonly fallbackHref: string;
+}
+
+const { listingId, locale, priceRange, contactMode, panelId, fallbackHref, phoneHref, email } = Astro.props;
+const { t } = createTranslations(locale);
+
+const priceRangeLabel = priceRange ? t(`venue.card.priceRange.${priceRange}`, priceRange) : null;
+const primary = resolvePriceCardAction({
+    menuHref: contactMode.kind === 'menu' ? contactMode.href : undefined,
+    phoneHref,
+    email,
+    canInquire: contactMode.kind === 'panel',
+    // HOS-2768: the «Llamar» of the card is counted like the other phone links.
+    interactionKinds: { phone: EntityInteractionKindEnum.PHONE_CLICK }
+});
+---
+
+{(priceRangeLabel || primary.kind !== 'none') && (
+    <section
+        class="venue-summary"
+        aria-label={t('accommodations.detail.listingContact.summary.title')}
+    >
+        <ListingPriceCard listingId={listingId} vertical="venue" locale={locale} rangeLabel={priceRangeLabel} action={primary}>
+            {primary.kind === 'inquire' && (
+                <ListingSummaryActions
+                    client:idle
+                    listingId={listingId}
+                    vertical="venue"
+                    locale={locale}
+                    hasWhatsapp={false}
+                    panelId={panelId}
+                    primaryLabelKey={primary.labelKey}
+                    fallbackHref={fallbackHref}
+                />
+            )}
+        </ListingPriceCard>
+    </section>
+)}
+
+<style>
+    .venue-summary {
+        padding: var(--space-4, 16px);
+        background: var(--core-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+    }
+
+</style>

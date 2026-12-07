@@ -10,6 +10,7 @@
 import type { Context, Next } from 'hono';
 import { Sentry, setUserFromContext } from '../lib/sentry';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /**
  * Sentry middleware for error tracking and performance monitoring
@@ -29,7 +30,8 @@ export function sentryMiddleware() {
             return next();
         }
 
-        const requestPath = c.req.path;
+        // HOS-2754: a webhook secret can travel in the path; never ship it raw.
+        const requestPath = redactSecretPaths({ value: c.req.path });
         const requestMethod = c.req.method;
 
         // Add request context
@@ -84,14 +86,26 @@ export function sentryMiddleware() {
  * @param headers - Request headers
  * @returns Sanitized headers
  */
-function sanitizeHeaders(headers: Record<string, string | undefined>): Record<string, string> {
+export function sanitizeHeaders(
+    headers: Record<string, string | undefined>
+): Record<string, string> {
     const sanitized: Record<string, string> = {};
-    const sensitiveHeaders = ['authorization', 'cookie', 'x-api-key', 'x-auth-token'];
+    const sensitiveHeaders = [
+        'authorization',
+        'cookie',
+        'x-api-key',
+        'x-auth-token',
+        // HOS-2765: the emailed receipt link's credential.
+        'x-receipt-token',
+        'x-hospeda-integration-key'
+    ];
 
     for (const [key, value] of Object.entries(headers)) {
         if (value !== undefined) {
-            // Redact sensitive headers
-            if (sensitiveHeaders.includes(key.toLowerCase())) {
+            const name = key.toLowerCase();
+            // Redact sensitive headers. Any `*-key` header is a credential
+            // (`x-hospeda-ai-key`, `x-hospeda-integration-key`, HOS-2780).
+            if (sensitiveHeaders.includes(name) || name.endsWith('-key')) {
                 sanitized[key] = '[REDACTED]';
             } else {
                 sanitized[key] = value;

@@ -13,7 +13,7 @@
 
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { Hono } from 'hono';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { protectedBillingSubscriptionReadRoutes } from '../../../src/routes/billing-subscription/index';
 import type { AppBindings } from '../../../src/types';
 import { injectClock } from '../../../src/utils/clock';
@@ -27,12 +27,14 @@ const OPTION_ID = '77777777-7777-4777-8777-777777777777';
 
 const mocks = vi.hoisted(() => ({
     readOwnPlanState: vi.fn(),
+    readLiveGrantAnchors: vi.fn(),
     readOwnDeclinedSignups: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    readOwnPlanState: mocks.readOwnPlanState
+    readOwnPlanState: mocks.readOwnPlanState,
+    readLiveGrantAnchors: mocks.readLiveGrantAnchors
 }));
 vi.mock('../../../src/routes/billing-subscription/read-own-declined-signups', () => ({
     readOwnDeclinedSignups: mocks.readOwnDeclinedSignups
@@ -172,7 +174,8 @@ const FROZEN_BODY = JSON.stringify({
             declinedAt: '2026-11-01T10:00:00.000Z',
             plan: { slug: 'venue-pro', name: 'venue-pro' }
         }
-    ]
+    ],
+    expiredDeclinedSignups: []
 });
 
 /** The protected read router behind a fixed, permitted owner. */
@@ -196,11 +199,51 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
         injectClock({ clock: { now: () => new Date('2026-11-19T12:00:00.000Z') } });
     });
 
+    beforeEach(() => {
+        mocks.readLiveGrantAnchors.mockResolvedValue([]);
+    });
+
+    it.each([
+        { verticals: ['venue'] },
+        { verticals: ['venue', 'experience'] },
+        { verticals: [] }
+    ])('returns only beneficiary-safe live grant fields: $verticals', async ({ verticals }) => {
+        const anchors = verticals.map((vertical) => ({
+            vertical,
+            plan: { slug: `${vertical}-example`, name: `${vertical} catalog name` },
+            reason: 'Internal admin note',
+            floorPlanVersionId: PLAN_VERSION_ID
+        }));
+        mocks.readLiveGrantAnchors.mockResolvedValue(anchors);
+        mocks.readOwnPlanState.mockResolvedValue({ subscriptions: [], deferredCourtesies: [] });
+        mocks.readOwnDeclinedSignups.mockResolvedValue({ retry: [], expired: [] });
+
+        const response = await app().request('/api/v1/protected/billing-subscription', {
+            headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' }
+        });
+
+        expect(response.status).toBe(200);
+        expect(mocks.readLiveGrantAnchors).toHaveBeenCalledWith({ userId: OWNER_ID });
+        const body = (await response.json()) as { data: { permanentGrants?: unknown } };
+        expect(body).toMatchObject({
+            data: {
+                subscriptions: []
+            }
+        });
+        if (anchors.length === 0) {
+            expect(body).not.toHaveProperty('data.permanentGrants');
+        } else {
+            expect(body.data.permanentGrants).toStrictEqual(
+                anchors.map(({ vertical, plan }) => ({ vertical, plan }))
+            );
+        }
+    });
+
     afterEach(() => {
         vi.clearAllMocks();
     });
 
-    it('answers byte for byte what it answered before, without the reader-only planVersionId', async () => {
+    it('answers the frozen contract body (declined and expired notices included), without the reader-only planVersionId', async () => {
         // Arrange
         mocks.readOwnPlanState.mockResolvedValue({
             subscriptions: readerRows(),
@@ -208,16 +251,19 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
                 { courtesyGrantId: COURTESY_ID, vertical: 'accommodation', balanceMonths: 3 }
             ]
         });
-        mocks.readOwnDeclinedSignups.mockResolvedValue([
-            {
-                subscriptionId: SUBSCRIPTION_ID,
-                vertical: 'venue',
-                billingOptionId: OPTION_ID,
-                declaredPayerEmail: null,
-                declinedAt: new Date('2026-11-01T10:00:00.000Z'),
-                plan: { slug: 'venue-pro', name: 'venue-pro' }
-            }
-        ]);
+        mocks.readOwnDeclinedSignups.mockResolvedValue({
+            retry: [
+                {
+                    subscriptionId: SUBSCRIPTION_ID,
+                    vertical: 'venue',
+                    billingOptionId: OPTION_ID,
+                    declaredPayerEmail: null,
+                    declinedAt: new Date('2026-11-01T10:00:00.000Z'),
+                    plan: { slug: 'venue-pro', name: 'venue-pro' }
+                }
+            ],
+            expired: []
+        });
 
         // Act
         const response = await app().request('/api/v1/protected/billing-subscription', {
@@ -229,9 +275,88 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
         expect(response.status).toBe(200);
         expect(mocks.readOwnPlanState).toHaveBeenCalledWith({
             userId: OWNER_ID,
-            now: expect.any(Date)
+            now: expect.any(Date),
+            // HOS-2553: Mi suscripcion also shows the two unsettled states.
+            includeUnsettled: true
         });
         expect(JSON.stringify(body.data)).toBe(FROZEN_BODY);
         expect(JSON.stringify(body.data)).not.toContain('planVersionId');
+    });
+
+    it('tells a declined signup once, through declinedSignups, never as a subscription row (HOS-2553)', async () => {
+        // Arrange: the reader lists the decline (it passed the rule) and so does the notice
+        const [active] = readerRows();
+        mocks.readOwnPlanState.mockResolvedValue({
+            subscriptions: [
+                { ...active, id: SUCCESSOR_ID, status: 'CHARGE_DECLINED', nextCharge: null },
+                active
+            ],
+            deferredCourtesies: []
+        });
+        mocks.readOwnDeclinedSignups.mockResolvedValue({
+            retry: [
+                {
+                    subscriptionId: SUCCESSOR_ID,
+                    vertical: 'accommodation',
+                    billingOptionId: OPTION_ID,
+                    declaredPayerEmail: null,
+                    declinedAt: new Date('2026-11-18T10:00:00.000Z'),
+                    plan: { slug: 'owner-pro', name: 'owner-pro' }
+                }
+            ],
+            expired: []
+        });
+
+        // Act
+        const response = await app().request('/api/v1/protected/billing-subscription', {
+            headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' }
+        });
+        const body = (await response.json()) as {
+            data: {
+                subscriptions: { id: string; status: string }[];
+                declinedSignups: { subscriptionId: string }[];
+            };
+        };
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(body.data.subscriptions.map((row) => row.status)).toEqual(['ACTIVE']);
+        expect(body.data.declinedSignups.map((notice) => notice.subscriptionId)).toEqual([
+            SUCCESSOR_ID
+        ]);
+    });
+
+    it('exposes the expired declined signups with an ISO declinedAt (HOS-2193)', async () => {
+        // Arrange
+        mocks.readOwnPlanState.mockResolvedValue({ subscriptions: [], deferredCourtesies: [] });
+        mocks.readOwnDeclinedSignups.mockResolvedValue({
+            retry: [],
+            expired: [
+                {
+                    subscriptionId: SUBSCRIPTION_ID,
+                    vertical: 'venue',
+                    declinedAt: new Date('2026-11-01T10:00:00.000Z'),
+                    plan: { slug: 'venue-pro', name: 'Pro' }
+                }
+            ]
+        });
+
+        // Act
+        const response = await app().request('/api/v1/protected/billing-subscription', {
+            headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' }
+        });
+        const body = (await response.json()) as { data: { expiredDeclinedSignups: unknown } };
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(mocks.readOwnDeclinedSignups).toHaveBeenCalledWith(OWNER_ID);
+        expect(body.data.expiredDeclinedSignups).toEqual([
+            {
+                subscriptionId: SUBSCRIPTION_ID,
+                vertical: 'venue',
+                declinedAt: '2026-11-01T10:00:00.000Z',
+                plan: { slug: 'venue-pro', name: 'Pro' }
+            }
+        ]);
     });
 });

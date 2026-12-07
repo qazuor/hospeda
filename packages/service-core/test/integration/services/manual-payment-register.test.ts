@@ -22,6 +22,7 @@ import {
 } from '../../../src/services/billing/subscription/register-manual-payment.service';
 import { retainPaymentForSuccession } from '../../../src/services/billing/subscription/succession-retained-payment';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
 const now = new Date('2026-09-04T12:00:00.000Z');
 const periodStart = new Date('2026-09-03T12:00:00.000Z');
@@ -71,7 +72,7 @@ async function seed(
         .values({
             planId: plan.id,
             vertical: 'partner',
-            rank: Math.floor(Math.random() * 100000000) + 1000,
+            rank: nextPlanVersionRank(),
             sellable: true,
             current: true,
             trialDays: 0,
@@ -130,7 +131,7 @@ async function seed(
         permissions: [PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT]
     };
     const request = { actor, subscriptionId: subscription.id, manualPaymentId: installment.id };
-    return { payer, admin, subscription, installment, actor, request };
+    return { payer, admin, plan, version, subscription, installment, actor, request };
 }
 
 async function state(fixture: Awaited<ReturnType<typeof seed>>) {
@@ -182,6 +183,25 @@ describe('TEST:B5:7 MP1 / S29 / S5', () => {
             );
             // Assert
             const rows = await state(fixture);
+            // HOS-2687 AC-1: the manual receipt freezes price, plan, cycle and period.
+            expect(rows.receipt[0]?.dataSnapshot).toEqual({
+                schemaVersion: 1,
+                amounts: {
+                    currency: 'ARS',
+                    subtotalMinor: 3000000,
+                    discounts: [],
+                    totalMinor: 3000000,
+                    totalSource: 'INSTALLMENT_PRICE'
+                },
+                plan: {
+                    planVersionId: fixture.version.id,
+                    slug: fixture.plan.slug,
+                    name: 'MP1 plan'
+                },
+                vertical: 'partner',
+                cycle,
+                period: { start: periodStart.toISOString(), end: next }
+            });
             expect(result).toEqual({
                 outcome: 'REGISTERED',
                 effect: 'S29',

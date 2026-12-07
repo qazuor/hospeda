@@ -6,9 +6,7 @@
     "popularBadge": "Popular",
     "seo": {
         "collectionName": "Hospeda features",
-        "collectionDescription": "The complete catalog of what the Hospeda platform offers, organized by audience: travelers, hosts, food and experiences, and brands.",
-        "breadcrumbHome": "Home",
-        "breadcrumbCurrent": "Features"
+        "collectionDescription": "The complete catalog of what the Hospeda platform offers, organized by audience: travelers, hosts, food and experiences, and brands."
     },
     "hero": {
         "logoAlt": "Hospeda — back to top",
@@ -16,7 +14,7 @@
         "titleMain": "Everything",
         "titleAccent": "Hospeda",
         "titleEnd": "does for you.",
-        "lede": "The platform for discovering and managing tourism in Concepción del Uruguay and Argentina's Litoral. For the people who travel, for the people who welcome guests, and for the businesses and brands that want to be where getaways get planned. Here it is, in plain words: everything you'll find inside.",
+        "lede": "The platform for discovering and managing tourism in the Entre Ríos Litoral. For the people who travel, for the people who welcome guests, and for the businesses and brands that want to be where getaways get planned. Here it is, in plain words: everything you'll find inside.",
         "stats": {
             "features": {
                 "value": "+120",
@@ -72,7 +70,7 @@
         "who": "For travelers",
         "eyebrow": "your getaway, made easier",
         "title": "Explore for free. Save what you love. When you want more, there's more.",
-        "description": "The whole catalog is public and you can browse it without an account. A free account lets you save favorites, leave reviews and message hosts. And if you travel often, the Plus and VIP plans add a comparison tool, price alerts, collections and exclusive offers.",
+        "description": "The whole catalog is public and you can browse it without an account. A free account lets you save favorites, leave reviews and message hosts.",
         "list": {
             "search": {
                 "title": "Search without the hassle",
@@ -114,9 +112,7 @@
         "table": {
             "header": "With your account",
             "plans": {
-                "free": "Free",
-                "plus": "Plus",
-                "vip": "VIP"
+                "free": "Free"
             },
             "rows": {
                 "favorites": {
@@ -144,9 +140,7 @@
                     "label": "Exclusive offers"
                 },
                 "hostWhatsapp": {
-                    "label": "Host's WhatsApp",
-                    "plusValue": "view",
-                    "vipValue": "direct"
+                    "label": "Host's WhatsApp"
                 },
                 "aiSearch": {
                     "label": "AI search",
@@ -197,10 +191,6 @@
             "calendarSync": {
                 "title": "Google Calendar sync",
                 "description": "Connect your Google Calendar with read-only access to block out booked dates and avoid double bookings."
-            },
-            "vipTraveler": {
-                "title": "Plus, you travel as a VIP",
-                "description": "Every host gets the full VIP traveler pack for free: unlimited favorites, the comparison tool, alerts and more."
             },
             "guestChat": {
                 "title": "AI chat for your guests",
@@ -415,7 +405,7 @@
         "button": "Explore Hospeda"
     },
     "footer": {
-        "tagline": "Litoral tourism · Concepción del Uruguay, Entre Ríos",
+        "tagline": "Litoral tourism · Entre Ríos",
         "note": "This is a plain-words summary of what the platform offers today."
     }
 }

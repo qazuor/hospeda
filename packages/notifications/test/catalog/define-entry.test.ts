@@ -26,6 +26,7 @@ describe('defineEmailCatalogEntry', () => {
             id: 'sample',
             name: 'Ejemplo',
             domain: 'auth',
+            audience: 'user',
             scenarios: [{ id: 'one', label: 'Uno', input: { word: 'hola' } }],
             render: ({ scenario }) => ({
                 subject: scenario.word,
@@ -37,7 +38,7 @@ describe('defineEmailCatalogEntry', () => {
         // Assert
         expect(entry.key).toBe('auth.sample');
         expect(entry.wired).toBe(true);
-        expect(entry.scenarios).toEqual([{ id: 'one', label: 'Uno' }]);
+        expect(entry.scenarios).toEqual([{ id: 'one', label: 'Uno', locale: 'es' }]);
     });
 
     it('rejects duplicate scenario ids at definition time', () => {
@@ -47,6 +48,7 @@ describe('defineEmailCatalogEntry', () => {
                 id: 'dup',
                 name: 'Duplicado',
                 domain: 'auth',
+                audience: 'user',
                 scenarios: [
                     { id: 'same', label: 'A', input: null },
                     { id: 'same', label: 'B', input: null }
@@ -60,12 +62,76 @@ describe('defineEmailCatalogEntry', () => {
         ).toThrow('Duplicate scenario id "same" in email catalog entry "auth.dup"');
     });
 
+    it('resolves a scenario locale, defaulting to es (HOS-2565 D14)', () => {
+        // Act
+        const entry = defineEmailCatalogEntry<{ readonly locale?: 'es' | 'pt' }>({
+            sendPath: 'auth',
+            id: 'locales',
+            name: 'Idiomas',
+            domain: 'auth',
+            audience: 'user',
+            scenarios: [
+                { id: 'implicit', label: 'Implícito', input: {} },
+                { id: 'portuguese', label: 'Portugués', locale: 'pt', input: { locale: 'pt' } }
+            ],
+            render: () => ({ subject: 'x', react: createElement(Text, null, 'x'), warnings: [] })
+        });
+
+        // Assert
+        expect(entry.scenarios.map(({ id, locale }) => [id, locale])).toEqual([
+            ['implicit', 'es'],
+            ['portuguese', 'pt']
+        ]);
+    });
+
+    it.each([
+        ['at the top level', { locale: 'en' }],
+        ['inside the payload', { payload: { locale: 'en' } }]
+    ])('rejects a scenario whose input carries a locale it does not declare, %s (AC-3.2)', (_where, input) => {
+        expect(() =>
+            defineEmailCatalogEntry<Record<string, unknown>>({
+                sendPath: 'auth',
+                id: 'liar',
+                name: 'Mentiroso',
+                domain: 'auth',
+                audience: 'user',
+                scenarios: [{ id: 'english', label: 'Inglés', input }],
+                render: () => ({
+                    subject: 'x',
+                    react: createElement(Text, null, 'x'),
+                    warnings: []
+                })
+            })
+        ).toThrow('carries locale "en" but declares "es"');
+    });
+
+    it('accepts a scenario that declares the locale its input carries', () => {
+        expect(() =>
+            defineEmailCatalogEntry<Record<string, unknown>>({
+                sendPath: 'auth',
+                id: 'honest',
+                name: 'Honesto',
+                domain: 'auth',
+                audience: 'user',
+                scenarios: [
+                    { id: 'english', label: 'Inglés', locale: 'en', input: { locale: 'en' } }
+                ],
+                render: () => ({
+                    subject: 'x',
+                    react: createElement(Text, null, 'x'),
+                    warnings: []
+                })
+            })
+        ).not.toThrow();
+    });
+
     it('rejects an unknown scenario id on render', async () => {
         const entry = defineEmailCatalogEntry<null>({
             sendPath: 'auth',
             id: 'one',
             name: 'Uno',
             domain: 'auth',
+            audience: 'user',
             scenarios: [{ id: 'a', label: 'A', input: null }],
             render: () => ({ subject: 'x', react: createElement(Text, null, 'x'), warnings: [] })
         });
@@ -86,6 +152,7 @@ describe('defineOutboxEntry', () => {
             template: 'billing.sample',
             name: 'Ejemplo',
             domain: 'billing',
+            audience: 'user',
             scenarios: [
                 {
                     id: 'a',
@@ -143,6 +210,7 @@ describe('defineNotificationEntry', () => {
             type: NotificationType.PARTNER_REVOKED,
             name: 'Aliado dado de baja',
             domain: 'partner',
+            audience: 'user',
             scenarios: [{ id: 'a', label: 'A', input: scenario(NotificationType.PARTNER_REVOKED) }]
         });
         expect(entry.key).toBe('notification.partner_revoked');
@@ -155,6 +223,7 @@ describe('defineNotificationEntry', () => {
                 type: NotificationType.HOST_TRADE_REVOKED,
                 name: 'Ficha dada de baja',
                 domain: 'host-trade',
+                audience: 'user',
                 scenarios: [
                     {
                         id: 'copied',

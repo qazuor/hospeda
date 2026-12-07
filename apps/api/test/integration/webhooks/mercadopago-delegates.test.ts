@@ -52,7 +52,16 @@ import {
 
 const DAY = 24 * 60 * 60 * 1000;
 const clock = createAdjustableClock({ start: new Date('2026-10-12T12:00:00.000Z') });
-const fake = new FakePaymentProvider({ clock, idNamespace: crypto.randomUUID() });
+const fake = new FakePaymentProvider({
+    clock,
+    idNamespace: crypto.randomUUID(),
+    honestAbout: [
+        {
+            lie: 'M15',
+            why: 'this adapter has no reference lookup; HOS-2748 is defended in service-core and e2e'
+        }
+    ]
+});
 const subjects = createSubjects();
 let server: FakeProviderServer;
 let app: ReturnType<typeof initApp>;
@@ -274,7 +283,7 @@ describe('TEST:1676:6 the three delegates are registered in the API, one notice 
             .where(eq(subscriptions.id, successor.subscriptionId));
         await getDb()
             .update(subscriptions)
-            .set({ succeededById: successor.subscriptionId })
+            .set({ succeededById: successor.subscriptionId, succeededAt: new Date() })
             .where(eq(subscriptions.id, predecessor.subscriptionId));
         // Its first charge is rejected ⇒ S4's successor branch opens grace.
         server.mercadoPagoDeliveries({ webhookSecret: SIGNING_KEY });

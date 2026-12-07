@@ -14,6 +14,10 @@ import { nodeProfilingIntegration } from '@sentry/profiling-node';
 import type { Context } from 'hono';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import {
+    scrubSecretPathsFromBreadcrumb,
+    scrubSecretPathsFromEvent
+} from './sentry-secret-path-scrub';
 
 /**
  * Known noise patterns in Sentry event messages that should be dropped
@@ -120,7 +124,8 @@ export function applyBeforeSend(event: ErrorEvent, _hint?: EventHint): ErrorEven
         });
     }
 
-    return event;
+    // HOS-2754: a webhook secret can travel in the request path.
+    return scrubSecretPathsFromEvent(event);
 }
 
 /**
@@ -133,12 +138,16 @@ export const PROFILE_LIFECYCLE = 'trace' as const;
  * Header names/fragments never sent to Sentry (matched as substrings, case-insensitive).
  * Extends the v10 default scrub list with explicit credential headers.
  */
-const DENIED_HEADER_FRAGMENTS: string[] = [
+export const DENIED_HEADER_FRAGMENTS: string[] = [
     'authorization',
     'cookie',
     'token',
     'api-key',
     'apikey',
+    // Any `*-key` header carries a credential: `x-hospeda-ai-key`, and the outbound
+    // integration client key (HOS-2780), named explicitly as well.
+    '-key',
+    'x-hospeda-integration-key',
     'csrf',
     'forwarded',
     '-ip',
@@ -287,13 +296,17 @@ export function initializeSentry(config: SentryConfig = {}): boolean {
             // drop/scrub rationale and SPEC-143 T-143-47 expected_error convention.
             beforeSend: applyBeforeSend,
 
+            // HOS-2754: transactions are named after the concrete URL and their
+            // spans record it, so a secret path segment must be scrubbed here too.
+            beforeSendTransaction: scrubSecretPathsFromEvent,
+
             // Before breadcrumb hook - filter sensitive breadcrumbs
             beforeBreadcrumb(breadcrumb) {
                 // Skip console logs in production
                 if (env.NODE_ENV === 'production' && breadcrumb.category === 'console') {
                     return null;
                 }
-                return breadcrumb;
+                return scrubSecretPathsFromBreadcrumb(breadcrumb);
             }
         });
 

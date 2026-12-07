@@ -12,6 +12,7 @@ import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import { publicConversationsApi } from '@/lib/api/endpoints';
+import { formatGuestThreadDate, shouldShowOwnerReadReceipt } from '@/lib/guest-thread';
 
 export const prerender = false;
 
@@ -59,20 +60,15 @@ const { conversation, messages, hasMore } = result.data;
 const closedStatuses = ['CLOSED', 'BLOCKED'];
 const canReply = !closedStatuses.includes(conversation.status.toUpperCase());
 
-let showOwnerReadReceipt = false;
-if (conversation.lastReadAtByOwner) {
-    const lastGuestMsg = [...messages].reverse().find((m) => m.senderType?.toLowerCase() === 'guest');
-    if (lastGuestMsg) {
-        showOwnerReadReceipt =
-            new Date(conversation.lastReadAtByOwner) >= new Date(lastGuestMsg.createdAt);
-    }
-}
+const showOwnerReadReceipt = shouldShowOwnerReadReceipt({
+    messages,
+    lastReadAtByOwner: conversation.lastReadAtByOwner,
+    // An older-messages page ends at a historical guest message, never at the latest one.
+    isLatestPage: cursor === undefined
+});
 
 function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleString(
-        locale === 'pt' ? 'pt-BR' : locale === 'en' ? 'en-US' : 'es-AR',
-        { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }
-    );
+    return formatGuestThreadDate({ iso: dateStr, locale });
 }
 
 const pageTitle = t('conversations.thread.title', undefined, {
@@ -228,14 +224,19 @@ const olderCursor = hasMore && oldestMessage ? oldestMessage.createdAt : null;
     .guest-thread__message--guest .guest-thread__bubble {
         background-color: var(--brand-primary);
         color: white;
-        border-radius: var(--radius-organic-sm, 0px 75px);
+        /* Chat bubble shape, same as the account kit's MessageBubble: card
+           radius with a small corner on the author's side. The organic hero
+           radii (0 75px / 100px 0) deformed short bubbles. */
+        border-radius: var(--radius-card);
+        border-end-end-radius: var(--radius-control);
         padding: var(--space-3, 12px) var(--space-4, 16px);
     }
 
     .guest-thread__message--owner .guest-thread__bubble {
         background-color: var(--core-card);
         border: 1px solid var(--border);
-        border-radius: var(--radius-organic-alt, 100px 0px);
+        border-radius: var(--radius-card);
+        border-end-start-radius: var(--radius-control);
         padding: var(--space-3, 12px) var(--space-4, 16px);
     }
 

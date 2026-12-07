@@ -1,3 +1,4 @@
+import { StarIcon } from '@repo/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SkeletonCardList } from '@/components/shared/feedback/SkeletonCard';
 import { Spinner } from '@/components/shared/feedback/Spinner';
@@ -23,6 +24,8 @@ interface ReviewItem {
     readonly rating?: Readonly<Record<string, number>>;
     readonly user?: { readonly name: string | null; readonly image: string | null };
     readonly createdAt?: string;
+    /** The host's public reply (HOS-2199). */
+    readonly reply?: { readonly content: string; readonly editedAt: string | null } | null;
 }
 
 const RATING_CATEGORIES = [
@@ -189,12 +192,34 @@ export function ReviewsModal({ accommodationId, reviewsCount, locale }: ReviewsM
                                     </div>
                                     {review.averageRating != null && (
                                         <span className={styles.reviewRating}>
-                                            &#9733; {review.averageRating.toFixed(1)}
+                                            <StarIcon
+                                                size={14}
+                                                weight="fill"
+                                                color="var(--rating-star)"
+                                                aria-hidden="true"
+                                            />{' '}
+                                            {review.averageRating.toFixed(1)}
                                         </span>
                                     )}
                                 </div>
                                 {review.content && (
                                     <p className={styles.reviewContent}>{review.content}</p>
+                                )}
+                                {review.reply?.content && (
+                                    <div
+                                        className={styles.hostReply}
+                                        data-review-reply
+                                    >
+                                        <span className={styles.hostReplyLabel}>
+                                            {t('accommodations.detail.reviewsDetail.hostReply')}
+                                            {review.reply.editedAt
+                                                ? ` · ${t('accommodations.detail.reviewsDetail.hostReplyEdited')}`
+                                                : ''}
+                                        </span>
+                                        <p className={styles.hostReplyText}>
+                                            {review.reply.content}
+                                        </p>
+                                    </div>
                                 )}
                                 {review.rating && (
                                     <ul

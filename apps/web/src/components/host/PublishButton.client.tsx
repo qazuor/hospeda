@@ -36,12 +36,24 @@ import {
     DUPLICATE_LOCATION_REASON,
     parsePublishRequirementsReason
 } from '@repo/schemas';
-import { type JSX, useState } from 'react';
+import { type JSX, useEffect, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
+import { LinkButton } from '@/components/account/ui/LinkButton';
 import { PaidSignupsPausedNotice } from '@/components/billing/PaidSignupsPausedNotice';
 import { LocationExceptionRequestForm } from '@/components/listing/LocationExceptionRequestForm.client';
 import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
+import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
+import {
+    CAP_ADDON_CTA_KEY,
+    type CapAddonOffer,
+    capAddonHref,
+    findCapAddonOffer
+} from '@/lib/billing/addon-cap-offer';
+import { getAddonName } from '@/lib/billing/addon-purchase';
+import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildSubscribeToPublishCopy } from '@/lib/listing/listing-notices';
+import { announceListingQrPageOnce, type ListingQrNotice } from '@/lib/listing/listing-qr-page';
 import {
     publishListing,
     resolvePublishEditorPath,
@@ -143,6 +155,13 @@ export interface PublishButtonProps {
     readonly confirmTrialNote: string;
     /** Label for the "choose a plan" action shown in place of Publish. */
     readonly choosePlanLabel: string;
+    /**
+     * The one-time "your QR is ready" notice (HOS-2688), already translated.
+     * Pass it ONLY for a first publish (a draft's «Publicar», never «Publicar
+     * de nuevo»). On success it is queued as a toast for the page the reload
+     * lands on, once per listing (`announceListingQrPageOnce`).
+     */
+    readonly qrNotice?: ListingQrNotice;
 }
 
 // ---------------------------------------------------------------------------
@@ -175,7 +194,8 @@ export function PublishButton({
     affordance,
     checkFailedText,
     confirmTrialNote,
-    choosePlanLabel
+    choosePlanLabel,
+    qrNotice
 }: PublishButtonProps): JSX.Element {
     const [state, setState] = useState<PublishState>('idle');
     const [apiError, setApiError] = useState<string | null>(null);
@@ -185,7 +205,26 @@ export function PublishButton({
     const [missingRequirements, setMissingRequirements] = useState<
         readonly AccommodationPublishRequirementId[]
     >([]);
+    /** HOS-2632: the catalog add-on that widens the cap, read once the cap is hit. */
+    const [capAddon, setCapAddon] = useState<CapAddonOffer | null>(null);
     const { t } = createTranslations(locale);
+    useEffect(() => {
+        if (state !== 'limitReached') return;
+        let alive = true;
+        void billingAddonApi
+            .offers()
+            .then((result) => {
+                if (alive && result.ok) {
+                    setCapAddon(findCapAddonOffer({ offers: result.data.items, vertical }));
+                }
+            })
+            .catch(() => {
+                // The plan change stays as the only way out.
+            });
+        return () => {
+            alive = false;
+        };
+    }, [state, vertical]);
     /**
      * Row 21 (AC:V8a:4, HOS-1492): "subscribe to publish". Only the copy; it
      * shows where the affordance (`checkout`) or the server
@@ -280,6 +319,10 @@ export function PublishButton({
             return;
         }
 
+        // HOS-2688: the first publish announces the listing's printable QR,
+        // once per listing. Queued, because the reload below unmounts this.
+        if (qrNotice) announceListingQrPageOnce({ listingId, notice: qrNotice });
+
         // Reload so the card re-renders with the new ACTIVE status.
         window.location.reload();
     }
@@ -345,12 +388,11 @@ export function PublishButton({
             >
                 <strong>{subscribeToPublish.title}</strong>
                 <span>{subscribeToPublish.body}</span>
-                <a
+                <LinkButton
                     href={buildUrl({ locale, path: resolvePublishPricingPath({ vertical }) })}
-                    className={`${styles.action} ${styles.primary}`}
                 >
                     {choosePlanLabel}
-                </a>
+                </LinkButton>
             </span>
         );
     }
@@ -359,13 +401,7 @@ export function PublishButton({
     if (state === 'idle' || state === 'error') {
         return (
             <span style={{ display: 'contents' }}>
-                <button
-                    type="button"
-                    className={`${styles.action} ${styles.primary}`}
-                    onClick={handleRequestConfirm}
-                >
-                    {label}
-                </button>
+                <Button onClick={handleRequestConfirm}>{label}</Button>
                 {state === 'error' && apiError && (
                     <span
                         role="alert"
@@ -392,9 +428,8 @@ export function PublishButton({
                                 onCancel={() => setExceptionFormOpen(false)}
                             />
                         ) : (
-                            <button
-                                type="button"
-                                className={`${styles.action} ${styles.secondary}`}
+                            <Button
+                                variant="secondary"
                                 onClick={() => setExceptionFormOpen(true)}
                                 data-testid="publish-location-exception-open"
                             >
@@ -402,7 +437,7 @@ export function PublishButton({
                                     'listing.owner.locationException.requestButton',
                                     'Pedir una excepción'
                                 )}
-                            </button>
+                            </Button>
                         )}
                     </span>
                 )}
@@ -423,12 +458,7 @@ export function PublishButton({
             >
                 <strong>{subscribeToPublish.title}</strong>
                 <span>{subscribeToPublish.body}</span>
-                <a
-                    href={plansUrl}
-                    className={`${styles.action} ${styles.primary}`}
-                >
-                    {subscriptionRequiredCta}
-                </a>
+                <LinkButton href={plansUrl}>{subscriptionRequiredCta}</LinkButton>
             </span>
         );
     }
@@ -442,12 +472,27 @@ export function PublishButton({
                 data-testid="publish-limit-reached"
             >
                 <span>{t('publish.limitReached.body')}</span>
-                <a
+                <LinkButton
                     href={buildUrl({ locale, path: resolvePublishPricingPath({ vertical }) })}
-                    className={`${styles.action} ${styles.primary}`}
                 >
                     {t('publish.limitReached.cta')}
-                </a>
+                </LinkButton>
+                {capAddon && (
+                    <LinkButton
+                        variant="secondary"
+                        href={capAddonHref({ locale, vertical })}
+                        data-testid="publish-limit-reached-addon"
+                    >
+                        {t(CAP_ADDON_CTA_KEY, undefined, {
+                            name: getAddonName({ offer: { ...capAddon, description: null }, t }),
+                            price: formatPrice({
+                                amount: capAddon.price / 100,
+                                currency: capAddon.currency,
+                                locale
+                            })
+                        })}
+                    </LinkButton>
+                )}
             </span>
         );
     }
@@ -491,12 +536,7 @@ export function PublishButton({
                 >
                     {message}
                 </span>
-                <a
-                    href={editUrl}
-                    className={`${styles.action} ${styles.primary}`}
-                >
-                    {missingRequirementsCta}
-                </a>
+                <LinkButton href={editUrl}>{missingRequirementsCta}</LinkButton>
             </span>
         );
     }
@@ -527,33 +567,24 @@ export function PublishButton({
                  * spent never reaches the confirm step at all.
                  */}
                 {affordance.startsTrial && <p className={styles.calloutNote}>{confirmTrialNote}</p>}
-                <button
-                    type="button"
-                    className={`${styles.action} ${styles.primary}`}
-                    onClick={handleConfirm}
-                >
-                    {confirmYes}
-                </button>
-                <button
-                    type="button"
-                    className={`${styles.action} ${styles.secondary}`}
+                <Button onClick={handleConfirm}>{confirmYes}</Button>
+                <Button
+                    variant="secondary"
                     onClick={handleCancel}
                 >
                     {confirmNo}
-                </button>
+                </Button>
             </span>
         );
     }
 
     // ── Pending ───────────────────────────────────────────────────────────
     return (
-        <button
-            type="button"
-            className={`${styles.action} ${styles.primary}`}
+        <Button
             disabled
             aria-busy="true"
         >
             {confirmYes}…
-        </button>
+        </Button>
     );
 }

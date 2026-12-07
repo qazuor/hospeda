@@ -11,6 +11,7 @@ vi.mock('../../../src/lib/api/endpoints-protected', () => ({
     listingAnalyticsApi: { getVenueStats: mockGetVenueStats }
 }));
 vi.mock('../../../src/lib/i18n', () => ({
+    createT: () => (key: string) => key,
     createTranslations: () => ({
         t: (_key: string, fallback?: string, params?: Record<string, unknown>) =>
             Object.entries(params ?? {}).reduce(
@@ -61,6 +62,20 @@ const LOCKED = {
 };
 
 describe('VenueListingStatsPanel (HOS-2261)', () => {
+    it('uses a kit skeleton while metrics are pending', () => {
+        mockGetVenueStats.mockReturnValue(new Promise(() => {}));
+        const { container } = render(
+            <VenueListingStatsPanel
+                locale="es"
+                listings={LISTINGS}
+                unlockingPlanName="Premium"
+            />
+        );
+        expect(
+            container.querySelector('[aria-busy="true"] [aria-hidden="true"]')
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Cargando métricas…')).toBeNull();
+    });
     beforeEach(() => {
         vi.clearAllMocks();
         mockGetVenueStats.mockResolvedValue(READY);
@@ -111,11 +126,16 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
             />
         );
         expect(await screen.findByTestId('venue-stats-daily-views')).toBeInTheDocument();
-        expect(screen.getByText('50%')).toBeVisible();
+        expect(screen.getByText('visitas')).toBeVisible();
         expect(screen.getByTestId('venue-listing-stats-panel')).toBeVisible();
+        const section = screen
+            .getByTestId('venue-listing-stats-panel')
+            .querySelector('[data-kit-section]');
+        expect(section).toHaveAttribute('data-help', 'section:comercio.metricas');
+        expect(section?.querySelector('dl')).toBeInTheDocument();
     });
 
-    it('shows daily views, channel totals and the click-rate explanation', async () => {
+    it('shows only views: contact numbers come from the shared engagement panel (HOS-2187)', async () => {
         render(
             <VenueListingStatsPanel
                 locale="es"
@@ -124,11 +144,12 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
             />
         );
         expect(await screen.findByTestId('venue-stats-daily-views')).toBeInTheDocument();
-        expect(
-            screen.getByText('De cada 100 visitas, cuántas tocaron algún contacto.')
-        ).toBeVisible();
-        expect(screen.getByText('phone')).toBeVisible();
-        expect(screen.getByText('map')).toBeVisible();
+        // Regression: the legacy rolling-window click counters and click rate were
+        // removed, so this panel can no longer disagree with the shared reader.
+        expect(screen.queryByText('clics de contacto')).toBeNull();
+        expect(screen.queryByText('tasa de clics')).toBeNull();
+        expect(screen.queryByText('phone')).toBeNull();
+        expect(screen.queryByText('map')).toBeNull();
     });
 
     it('loads the selected venue and window after user changes', async () => {

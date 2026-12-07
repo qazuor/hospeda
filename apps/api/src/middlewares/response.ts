@@ -21,6 +21,7 @@ import { env, getResponseConfig } from '../utils/env';
 import { resolveErrorCodeForStatus } from '../utils/http-error-codes';
 import { resolveHttpStatusLogLevel } from '../utils/http-status-log-level';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 import { RefinedBodyValidationError } from '../utils/refined-body';
 import { maskServerErrorPayload, shouldMaskServerError } from '../utils/server-error-masking';
 
@@ -61,13 +62,16 @@ const ERROR_CODE_TO_HTTP: Record<ServiceErrorCode, number> = {
     [ServiceErrorCode.SELF_USAGE_FORBIDDEN]: 403,
     [ServiceErrorCode.REVIEW_ALREADY_EXISTS]: 409,
     [ServiceErrorCode.PROVIDER_REVOKED]: 422,
+    [ServiceErrorCode.PRICE_ALERT_NO_PRICE]: 422,
     // Admin-paused self-service signups (platform_settings['billing.paidSignupsFreeze'], HOS-1749)
     [ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN]: 409,
     [ServiceErrorCode.ADDON_PURCHASES_FROZEN]: 409,
     // Provider trade catalog: deleting a group/category still in use (HOS-919)
     [ServiceErrorCode.CATEGORY_IN_USE]: 409,
     // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
-    [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409
+    [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
+    // Sandbox (demo) account refused a write (HOS-2184)
+    [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
 };
 
 /**
@@ -380,7 +384,7 @@ export const createErrorHandler = () => {
                 ? resolveHttpStatusLogLevel(error.status)
                 : resolveErrorLogLevel(undefined);
         apiLogger[logLevel](
-            `Caught error in ${c.req.method} ${c.req.path}: [${error.name}] ${error.message}`
+            `Caught error in ${c.req.method} ${redactSecretPaths({ value: c.req.path })}: [${error.name}] ${error.message}`
         );
         if (logLevel === 'error' && error.stack) {
             apiLogger.error(`📋 Stack: ${error.stack}`);

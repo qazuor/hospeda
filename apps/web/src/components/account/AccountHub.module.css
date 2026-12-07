@@ -1,0 +1,121 @@
+/* AccountHub.module.css — the big-row hubs «Mis viajes», «Mi perfil» and «Mis
+   negocios» (HOS-2756 section 6.4). Each group is a kit Section card (flush)
+   whose rows are split by dividers, no accordions: body text of at least 17px
+   and rows of at least 3.5rem for an older audience. The cards keep the shell's
+   section rhythm (--space-6) between them (visual review). */
+
+.hub {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list > li + li {
+    border-block-start: 1px solid var(--border);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-block-size: 3.5rem;
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+    font-size: var(--text-body-lg);
+    text-decoration: none;
+}
+
+/* Inset ring: a flush Section clips its overflow, so an outer ring would be cut. */
+.row:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+
+/* Padding for non-row content inside a flush card (a notice, an empty text). */
+.inset {
+    padding: var(--space-4);
+}
+
+.icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--brand-primary-text);
+}
+
+.text {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.label {
+    display: block;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.description {
+    display: block;
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body);
+    overflow-wrap: anywhere;
+}
+
+.chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--core-muted-foreground);
+}
+
+/* Sign-out: a full-width red row at the bottom of Mi perfil. */
+.signOut {
+    inline-size: 100%;
+    border: 1px solid var(--destructive);
+    border-radius: var(--radius-surface);
+    background-color: var(--destructive);
+    color: var(--destructive-foreground);
+    font: inherit;
+    font-size: var(--text-body-lg);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.signOut .icon {
+    color: inherit;
+}
+
+.signOut:focus-visible {
+    outline-offset: 2px;
+}
+
+.signOut:disabled {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+/* «Mis fichas» (HOS-2756 section 6.5): one big row per owned listing, with the
+   vertical and the state under the name. */
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body);
+}
+
+.emptyText {
+    margin: 0;
+    color: var(--core-muted-foreground);
+    font-size: var(--text-body-lg);
+}

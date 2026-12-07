@@ -19,6 +19,7 @@ import {
     retainingSuspendedBranch6Predecessor,
     retireBranch6
 } from './support/branch6-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 import {
     retireRevocationRows,
     revocationFixture,
@@ -45,7 +46,7 @@ afterEach(async () => {
             .where(inArray(successionRetainedPayments.subscriptionId, ids));
         await getServiceTestDb()
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: crypto.randomUUID() })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: crypto.randomUUID() }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, ids),

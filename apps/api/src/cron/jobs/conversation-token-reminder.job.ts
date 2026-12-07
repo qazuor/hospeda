@@ -87,10 +87,15 @@ import {
 } from '@repo/notifications';
 import { PermissionEnum } from '@repo/schemas';
 import { AccessTokenService, createSystemActor } from '@repo/service-core';
+import {
+    buildTransactionalAttribution,
+    TOKEN_REMINDER_TEMPLATE_KEYS
+} from '../../utils/email-attribution';
 import { sendAppEmail } from '../../utils/email-sender.js';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
 import type { CronJobContext, CronJobDefinition } from '../types.js';
+import { buildConversationEmailUrl } from './conversation-email-urls.js';
 import { resolveTokenContext } from './conversation-token-reminder.resolve.js';
 
 // ---------------------------------------------------------------------------
@@ -180,7 +185,10 @@ async function dispatchTokenReminder(input: DispatchTokenReminderInput): Promise
         client: emailClient,
         to: recipientEmail,
         subject,
-        react: emailTemplate
+        react: emailTemplate,
+        attribution: buildTransactionalAttribution({
+            templateKey: TOKEN_REMINDER_TEMPLATE_KEYS[reminderType]
+        })
     });
 
     if (!emailResult.success) {
@@ -368,7 +376,12 @@ export const conversationTokenReminderJob: CronJobDefinition = {
                         }
 
                         const { recipientEmail, accommodationName, locale } = resolved;
-                        const renewUrl = `${env.HOSPEDA_SITE_URL}/guest/messages/${token.conversationId}`;
+                        const renewUrl = buildConversationEmailUrl({
+                            siteUrl: env.HOSPEDA_SITE_URL,
+                            locale,
+                            audience: 'anonymous-guest',
+                            conversationId: token.conversationId
+                        }).url;
                         const expiryDate = token.expiresAt.toLocaleDateString('es-AR', {
                             year: 'numeric',
                             month: 'long',

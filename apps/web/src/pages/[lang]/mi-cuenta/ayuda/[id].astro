@@ -5,25 +5,25 @@
  * @route /{lang}/mi-cuenta/ayuda/{id}/
  * @rendering SSR
  *
- * Breadcrumb, title, summary, audience chips and review date; the five
- * sections with their fixed anchors; the generated «Relacionados»; a side
- * index (a `details` on narrow screens); a «Páginas» box. Content comes from
- * `@repo/help`, already rendered by `buildHelpArticleView`, and is the same for
- * every reader (D-H4). A page locale with no translation renders the es
- * article inside `lang="es"` with a notice (AC-11). An unknown id answers 404
- * (AC-10). The `HelpLimitValues` island loads only when the article has a
- * `{{limit}}` token.
+ * Shared breadcrumbs, article sections and audience-aware related links come
+ * from `@repo/help` through `buildHelpArticleView` (D-H4). Missing translations
+ * render the Spanish article with a notice (AC-11); unknown ids answer 404
+ * (AC-10). `HelpLimitValues` loads only for articles with a `{{limit}}` token.
  */
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import AccountPageHeader from '@/components/account/AccountPageHeader.astro';
+import { PageHeader } from '@/components/account/ui';
+import { Breadcrumbs } from '@/components/shared/navigation/Breadcrumbs';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { HelpLimitValues } from '@/components/account/help/HelpLimitValues.client';
 import type { VerticalEnum } from '@repo/schemas';
 import { getSiteUrl } from '@/lib/env';
 import { buildHelpArticleView } from '@/lib/help/help-article-view';
+import { helpCrumbAudience, withHelpAudienceParam } from '@/lib/help/help-audience-shared';
 import { HELP_AUDIENCE_LABEL_KEYS } from '@/lib/help/help-audience';
 import { findLocalizedHelpArticle, parseHelpAudience } from '@/lib/help/help-catalog';
 import { createTranslations } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 
@@ -31,7 +31,9 @@ const locale = Astro.locals.locale as SupportedLocale;
 const user = Astro.locals.user;
 
 if (!user) {
-	return Astro.redirect(buildUrl({ locale, path: 'auth/signin' }));
+	return Astro.redirect(
+		buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }),
+	);
 }
 
 const found = findLocalizedHelpArticle({ id: Astro.params.id ?? '', locale });
@@ -43,17 +45,22 @@ const { article, contentLocale, isFallback } = found;
 const { t } = createTranslations(locale);
 const contentT = createTranslations(contentLocale).t;
 
+const para = parseHelpAudience({ value: Astro.url.searchParams.get('para') });
+// The reader's tab comes from the URL (the landing links carry `?para=`);
+// unknown means no audience level, never the article's first audience.
+const crumbAudience = helpCrumbAudience({ para, audiences: article.audiences });
+
 const view = buildHelpArticleView({
 	article,
 	locale,
 	contentLocale,
 	neutralLimitText: contentT('account.help.article.limitNeutral'),
+	editorSectionLabel: ({ label, vertical }) =>
+		contentT(`account.help.article.editorSectionLabel.${vertical}`, undefined, { label }),
 	siteOrigin: getSiteUrl(),
+	readerAudience: crumbAudience,
 });
 
-const para = parseHelpAudience({ value: Astro.url.searchParams.get('para') });
-const crumbAudience =
-	para !== undefined && article.audiences.includes(para) ? para : article.audiences[0];
 const landingPath = buildUrl({ locale, path: 'mi-cuenta/ayuda' });
 const reviewedOn = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
 	new Date(`${article.reviewedAt}T00:00:00Z`),
@@ -63,30 +70,45 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 ---
 
 <AccountLayout locale={locale} title={pageTitle} description={article.summary} activeSection="ayuda">
-	<nav class="help-crumbs" aria-label={t('account.help.article.breadcrumbLabel')}>
-		<ol class="help-crumbs__list">
-			<li><a href={landingPath}>{t('account.help.article.breadcrumbRoot')}</a></li>
-			{crumbAudience !== undefined && (
-				<li>
-					<a href={`${landingPath}?para=${crumbAudience}`}>{t(HELP_AUDIENCE_LABEL_KEYS[crumbAudience])}</a>
-				</li>
-			)}
-			<li aria-current="page">{article.title}</li>
-		</ol>
-	</nav>
+	<Breadcrumbs
+		locale={locale}
+		homeLabel=""
+		ariaLabel={t('account.help.article.breadcrumbLabel')}
+		includeHome={false}
+		items={[
+			{ label: t('account.help.article.breadcrumbRoot'), path: 'mi-cuenta/ayuda' },
+			...(crumbAudience !== undefined ? [{
+				label: t(HELP_AUDIENCE_LABEL_KEYS[crumbAudience]),
+				path: `mi-cuenta/ayuda?para=${crumbAudience}`
+			}] : []),
+			{ label: article.title }
+		]}
+	/>
 
 	{isFallback && <p class="help-article__notice" role="note">{t('account.help.article.onlySpanish')}</p>}
 
 	<search class="help-article__search">
 		<form action={landingPath} method="get" class="help-article__search-form">
 			<label class="help-article__search-label" for="help-article-q">{t('account.help.search.label')}</label>
-			<input class="help-article__search-input" id="help-article-q" type="search" name="q" autocomplete="off" />
-			<button class="help-article__search-button" type="submit">{t('account.help.search.submit')}</button>
+			<div class="help-article__search-row">
+				<input
+					class="help-article__search-input"
+					id="help-article-q"
+					type="search"
+					name="q"
+					autocomplete="off"
+					placeholder={t('account.help.search.placeholder')}
+				/>
+				<button class="help-article__search-button" type="submit">{t('account.help.search.submit')}</button>
+			</div>
+			{crumbAudience !== undefined && <input type="hidden" name="para" value={crumbAudience} />}
 		</form>
 	</search>
 
 	<article class="help-article" lang={contentLocale}>
-		<AccountPageHeader title={article.title} description={article.summary} />
+		<PageHeader title={article.title} description={article.summary} locale={locale}>
+			<PageHelpLink slot="help" locale={locale} />
+		</PageHeader>
 
 		<div class="help-article__meta">
 			<ul class="help-article__chips" aria-label={t('account.help.audiencesLabel')}>
@@ -120,7 +142,7 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 					<ul class="help-article__related">
 						{view.related.map((entry) => (
 							<li>
-								<a href={entry.href}>{entry.title}</a>
+								<a href={withHelpAudienceParam({ href: entry.href, audience: crumbAudience, audiences: entry.audiences })}>{entry.title}</a>
 								<p>{entry.summary}</p>
 							</li>
 						))}
@@ -165,27 +187,6 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 </script>
 
 <style>
-	.help-crumbs__list {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		list-style: none;
-		margin: 0 0 var(--space-3);
-		padding: 0;
-		font-family: var(--font-sans);
-		font-size: 0.875rem;
-		color: var(--core-muted-foreground);
-	}
-
-	.help-crumbs__list li + li::before {
-		content: '›';
-		margin-right: var(--space-2);
-	}
-
-	.help-crumbs__list a {
-		color: var(--brand-primary);
-	}
-
 	.help-article__notice {
 		margin: 0 0 var(--space-4);
 		padding: var(--space-3) var(--space-4);
@@ -197,26 +198,30 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 
 	.help-article__search-form {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		flex-direction: column;
 		gap: var(--space-2);
 		margin-bottom: var(--space-6);
 	}
 
+	.help-article__search-row {
+		display: flex;
+		gap: var(--space-2);
+	}
+
 	.help-article__search-label {
-		width: 100%;
 		font-family: var(--font-sans);
-		font-size: 0.875rem;
+		font-size: var(--text-body-md);
 		font-weight: 600;
 		color: var(--core-foreground);
 	}
 
 	.help-article__search-input {
 		flex: 1;
-		min-width: 12rem;
+		min-width: 0;
 		min-height: 44px;
-		padding: var(--space-2) var(--space-3);
+		padding: var(--space-3) var(--space-4);
 		font-family: var(--font-sans);
+		font-size: var(--text-body);
 		color: var(--core-foreground);
 		background-color: var(--core-card);
 		border: 1px solid var(--border);
@@ -248,7 +253,7 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 		gap: var(--space-3);
 		margin: calc(-1 * var(--space-3)) 0 var(--space-6);
 		font-family: var(--font-sans);
-		font-size: 0.875rem;
+		font-size: var(--text-body-sm);
 		color: var(--core-muted-foreground);
 	}
 
@@ -300,7 +305,7 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 		flex-direction: column;
 		gap: var(--space-1);
 		font-family: var(--font-sans);
-		font-size: 0.9375rem;
+		font-size: var(--text-body-md);
 	}
 
 	.help-article__toc a,
@@ -318,7 +323,7 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 	.help-article__toc-title {
 		margin: 0;
 		font-family: var(--font-sans);
-		font-size: 0.75rem;
+		font-size: var(--text-caption);
 		font-weight: 600;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -326,10 +331,11 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 	}
 
 	/*
-	 * Side index from 1100px: below that the account sidebar leaves too little
-	 * width for two columns (the editor shell uses the same breakpoint).
+	 * Side index from 80rem: below that the account sidebar leaves too little
+	 * width for two columns. 80rem is the closest closed breakpoint above the
+	 * editor shell's legacy 1100px (D6, HOS-2469).
 	 */
-	@media (min-width: 1100px) {
+	@media (min-width: 80rem) {
 		.help-article__toc-mobile {
 			display: none;
 		}
@@ -350,20 +356,86 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 
 	.help-article__section {
 		margin-bottom: var(--space-8);
-		scroll-margin-top: 120px;
 	}
 
 	.help-article__h2 {
 		margin: 0 0 var(--space-3);
 		font-family: var(--font-heading);
-		font-size: 1.375rem;
+		font-size: var(--text-xl);
 		color: var(--core-foreground);
-		scroll-margin-top: 120px;
+	}
+
+	/*
+	 * Global scroll-padding clears the navbar (HOS-2552). Below 64rem, add only
+	 * the AccountBar's border-box height (HOS-2563), kept in sync with its CSS
+	 * by test/pages/help-pages.test.ts. Use mobile-first min-width (HOS-2469).
+	 */
+	.help-article {
+		--help-account-bar-height: 3rem;
+	}
+
+	.help-article__h2,
+	.help-article__prose :global(h3) {
+		scroll-margin-top: var(--help-account-bar-height);
+	}
+
+	/* Small screens: a tighter header so the article starts higher (HOS-2552). */
+	.help-article__search-form {
+		margin-bottom: var(--space-4);
+	}
+
+	.help-article__search-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	.help-article__meta {
+		margin-bottom: var(--space-4);
+	}
+
+	.help-article__toc-mobile {
+		margin-bottom: var(--space-4);
+	}
+
+	@media (min-width: 64rem) {
+		.help-article__h2,
+		.help-article__prose :global(h3) {
+			scroll-margin-top: 0;
+		}
+
+		.help-article__search-form {
+			margin-bottom: var(--space-6);
+		}
+
+		.help-article__search-label {
+			position: static;
+			width: auto;
+			height: auto;
+			margin: 0;
+			overflow: visible;
+			clip: auto;
+			white-space: normal;
+		}
+
+		.help-article__meta {
+			margin-bottom: var(--space-6);
+		}
+
+		.help-article__toc-mobile {
+			margin-bottom: var(--space-6);
+		}
 	}
 
 	.help-article__prose {
 		font-family: var(--font-sans);
-		font-size: var(--text-body, 1rem);
+		font-size: var(--text-body);
 		line-height: 1.6;
 		color: var(--core-foreground);
 	}
@@ -371,8 +443,7 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 	.help-article__prose :global(h3) {
 		margin: var(--space-5) 0 var(--space-2);
 		font-family: var(--font-heading);
-		font-size: 1.0625rem;
-		scroll-margin-top: 120px;
+		font-size: var(--text-body-lg);
 	}
 
 	.help-article__prose :global(a),
@@ -399,7 +470,7 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 
 	.help-article__related p {
 		margin: var(--space-1) 0 0;
-		font-size: 0.9375rem;
+		font-size: var(--text-body-md);
 		color: var(--core-muted-foreground);
 	}
 
@@ -414,7 +485,7 @@ const pageTitle = t('account.help.article.title', undefined, { title: article.ti
 	.help-article__pages-title {
 		margin: 0 0 var(--space-2);
 		font-family: var(--font-heading);
-		font-size: 1.125rem;
+		font-size: var(--text-body-lg);
 		color: var(--core-foreground);
 	}
 

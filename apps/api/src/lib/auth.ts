@@ -42,6 +42,11 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { admin } from 'better-auth/plugins';
 import { claimPartnerOnEmailVerification } from '../services/partner-application/partner-claim.service';
+import {
+    AUTH_EMAIL_KEYS,
+    buildAppEmailLayout,
+    buildTransactionalAttribution
+} from '../utils/email-attribution';
 import { sendAppEmail } from '../utils/email-sender';
 import { env } from '../utils/env';
 import { captureServerAnalyticsEvent } from './analytics-client';
@@ -51,10 +56,12 @@ import { isUserSoftDeleted } from './auth-deleted-user-guard';
 import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
+import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
 import { captureSignupCompleted, resolveSignInVisitor } from './auth-signup-analytics';
 import { grantBaselineUserRole } from './auth-signup-baseline-role';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
 import { AUTH_BASE_PATH } from './mcp-well-known';
+import { readSandboxAccountFlag } from './sandbox-account';
 import { resolveSessionAuthMethod } from './session-auth-method';
 import { resolveVerificationUrl } from './verification-callback';
 
@@ -334,6 +341,12 @@ function buildAuth() {
                             react: ResetPasswordTemplate({
                                 name: user.name,
                                 resetUrl
+                            }),
+                            attribution: buildTransactionalAttribution({
+                                templateKey: AUTH_EMAIL_KEYS.resetPassword
+                            }),
+                            layout: buildAppEmailLayout({
+                                templateKey: AUTH_EMAIL_KEYS.resetPassword
                             })
                         });
                         if (result.success) {
@@ -418,6 +431,12 @@ function buildAuth() {
                             react: VerifyEmailTemplate({
                                 name: user.name,
                                 verificationUrl
+                            }),
+                            attribution: buildTransactionalAttribution({
+                                templateKey: AUTH_EMAIL_KEYS.verifyEmail
+                            }),
+                            layout: buildAppEmailLayout({
+                                templateKey: AUTH_EMAIL_KEYS.verifyEmail
                             })
                         });
                         if (result.success) {
@@ -607,6 +626,13 @@ function buildAuth() {
              * @see apps/mobile/docs/auth-spike.md — SPEC-243 T-003 auth spike doc
              */
             expo(),
+            /**
+             * HOS-2184: a sandbox (demo) session cannot change the account
+             * through Better Auth even if the HTTP guard saw a guest (the auth
+             * middleware swallows a `getSession` failure). See
+             * `./auth-sandbox-guard.ts`.
+             */
+            createSandboxAccountAuthGuard({ readSandboxFlag: readSandboxAccountFlag }),
             /**
              * HOS-2184: `jwt`, `oauthProvider` and `cimd`, only when
              * HOSPEDA_MCP_ENABLED is on. See `./auth-mcp-oauth.ts`.

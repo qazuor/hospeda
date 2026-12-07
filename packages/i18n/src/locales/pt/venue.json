@@ -1,5 +1,9 @@
 {
     "aiChat": {
+        "guestIntro": "Pergunte à IA o que quiser saber sobre este local.",
+        "guestExample1": "Têm opções sem glúten?",
+        "guestExample2": "Há mesas ao ar livre?",
+        "guestExample3": "Até que horas funcionam?",
         "fabLabel": "Perguntar à IA sobre este local",
         "headerDisclaimer": "As respostas são geradas por IA e podem conter erros. Confirme sempre as informações com o local.",
         "panelLabel": "Chat com IA — Perguntas sobre o local",
@@ -21,7 +25,7 @@
         "results_one": "{{count}} estabelecimento encontrado",
         "results_other": "{{count}} estabelecimentos encontrados",
         "search": "Busca por texto",
-        "searchPlaceholder": "Buscar por nome ou descrição...",
+        "searchPlaceholder": "Buscar estabelecimentos",
         "destination": "Destino",
         "type": "Tipo de estabelecimento",
         "priceRange": "Faixa de preço",
@@ -48,7 +52,6 @@
         "opensAt": "Abre às {{time}}",
         "featured": "Destaque",
         "promo": "Oferta",
-        "promoVip": "Oferta VIP",
         "promoNow": "Agora"
     },
     "detail": {
@@ -84,6 +87,7 @@
             "messageTemplate": "Olá, vi a ficha de {{name}} na Hospeda e queria perguntar uma coisa."
         },
         "menuCarta": {
+            "viewExternal": "Ver cardápio (site externo)",
             "title": "Cardápio",
             "attachmentImage": "Cardápio em imagem",
             "attachmentPdf": "Cardápio em PDF",
@@ -175,7 +179,8 @@
                 "everyDay": "Todos os dias",
                 "now": "Agora"
             }
-        }
+        },
+        "priceRangeLabel": "Faixa de preço"
     },
     "types": {
         "RESTAURANT": "Restaurante",
@@ -206,8 +211,16 @@
                 "desc": "Adicione fotos, opções de comida ou bebida e horários em um painel simples. Edite quando quiser."
             },
             "item3": {
-                "title": "Preço fixo, sem comissões",
-                "desc": "Você paga um valor mensal fixo. Nenhuma reserva ou consulta gera comissão extra."
+                "title": "Sem comissão por consulta",
+                "desc": "Você paga seu plano (mensal ou anual) e pronto. Nenhuma consulta gera comissão extra."
+            },
+            "item4": {
+                "title": "Promoções e prato do dia",
+                "desc": "Publique promoções, o prato do dia e eventos do seu estabelecimento, de acordo com o seu plano."
+            },
+            "item5": {
+                "title": "Cardápio com código QR",
+                "desc": "Monte o seu cardápio na Hospeda e compartilhe com um QR. Nos planos que incluem, você vê quantas vezes ele foi escaneado."
             }
         },
         "howItWorks": {
@@ -237,7 +250,7 @@
             "trial_other": "{{count}} dias de teste grátis na sua primeira assinatura",
             "feature1": "1 ficha de Comer e sair publicada",
             "feature2": "Presença no catálogo do Hospeda",
-            "feature3": "Sem comissão por reserva ou consulta",
+            "feature3": "Sem comissão por consulta",
             "cta": "Começar agora",
             "unavailable": "Não conseguimos carregar o preço agora. Tente novamente mais tarde."
         },
@@ -245,9 +258,9 @@
             "tagline": "Tire suas dúvidas",
             "title": "Perguntas frequentes",
             "q1": "Quanto custa publicar meu estabelecimento no Hospeda?",
-            "a1_one": "Um pagamento mensal fixo, com {{count}} dia de teste grátis na sua primeira assinatura. Sem comissão por reserva ou consulta.",
-            "a1_other": "Um pagamento mensal fixo, com {{count}} dias de teste grátis na sua primeira assinatura. Sem comissão por reserva ou consulta.",
-            "a1NoTrial": "Um pagamento mensal fixo. Sem comissão por reserva ou consulta.",
+            "a1_one": "Você paga seu plano (mensal ou anual), com {{count}} dia de teste grátis na sua primeira assinatura. Sem comissão por consulta.",
+            "a1_other": "Você paga seu plano (mensal ou anual), com {{count}} dias de teste grátis na sua primeira assinatura. Sem comissão por consulta.",
+            "a1NoTrial": "Você paga seu plano (mensal ou anual). Sem comissão por consulta.",
             "q2": "Existe algum compromisso de permanência?",
             "a2": "Não. Você pode cancelar sua assinatura quando quiser pela sua conta.",
             "q3": "Quantas fichas posso publicar?",
@@ -320,9 +333,9 @@
                 "saving": "Salvando…",
                 "saved": "Cardápio salvo.",
                 "saveError": "Não foi possível salvar o cardápio.",
-                "linkSave": "Salvar link",
-                "linkSaved": "Link salvo.",
                 "linkSaveError": "Não foi possível salvar o link.",
+                "savedMenuNotLink": "O cardápio foi salvo, mas o link do cardápio não. Tente salvar de novo.",
+                "savedLinkNotMenu": "O link do cardápio foi salvo, mas o cardápio não. Tente salvar de novo.",
                 "locked": "Seu cardápio completo está disponível a partir do plano {{plan}}.",
                 "lockedNoPlan": "Seu cardápio completo está disponível em um plano pago.",
                 "lockedPreTrial": "O cardápio é liberado quando você publicar sua ficha.",
@@ -349,7 +362,20 @@
                 "translationLocked": "Traduzir o cardápio está disponível a partir do plano {{plan}}. Você pode apagar as traduções e salvar o cardápio apenas em espanhol.",
                 "translationLockedNoPlan": "Traduzir o cardápio está disponível em um plano pago. Você pode apagar as traduções e salvar o cardápio apenas em espanhol.",
                 "translationLockedHint": "Disponível a partir do plano {{plan}}. Apague o inglês e o português para salvar o cardápio apenas em espanhol.",
-                "translationLockedHintNoPlan": "Disponível em um plano pago. Apague o inglês e o português para salvar o cardápio apenas em espanhol."
+                "translationLockedHintNoPlan": "Disponível em um plano pago. Apague o inglês e o português para salvar o cardápio apenas em espanhol.",
+                "removeSectionConfirm": {
+                    "title": "Remover seção",
+                    "message": "Remover esta seção e todos os seus pratos do cardápio?",
+                    "confirm": "Remover seção"
+                },
+                "removeItemConfirm": {
+                    "title": "Remover prato",
+                    "message": "Remover este prato do cardápio?",
+                    "confirm": "Remover prato"
+                },
+                "itemPriceHint": "Em pesos. Vazio é “sob consulta”.",
+                "newItem": "Novo prato",
+                "itemsOf": "Pratos de {{section}}"
             },
             "dailySpecials": {
                 "title": "Menu do dia",
@@ -421,7 +447,8 @@
                 "saveError": "Não foi possível salvar a agenda.",
                 "locked": "Manter uma agenda de eventos está disponível a partir do plano {{plan}}.",
                 "lockedNoPlan": "Manter uma agenda de eventos está disponível em um plano pago.",
-                "lockedPreTrial": "A agenda de eventos é liberada quando você publicar sua ficha."
+                "lockedPreTrial": "A agenda de eventos é liberada quando você publicar sua ficha.",
+                "recurrence": "Quando acontece"
             },
             "lockedSection": {
                 "vaciar": "Esvaziar",
@@ -438,11 +465,13 @@
                 "fileUnavailable": "Não é possível abrir este arquivo."
             },
             "promotionsManager": {
+                "cardAudience": "Para quem",
+                "cardWhen": "Quando",
                 "title": "Promoções",
                 "empty": "Você ainda não adicionou promoções.",
                 "count": "Promoções ativas: {{count}} / {{max}}",
                 "unlimitedCount": "Promoções ativas: {{count}} · sem limite",
-                "create": "Nova promoção",
+                "create": "Adicionar promoção",
                 "actions": {
                     "delete": "Excluir",
                     "edit": "Alterar",
@@ -477,7 +506,8 @@
                     "draft": "Rascunho"
                 },
                 "limitReached": "Você atingiu o limite. O plano {{plan}} permite mais promoções.",
-                "limitReachedNoPlan": "Você atingiu o limite de promoções do seu plano."
+                "limitReachedNoPlan": "Você atingiu o limite de promoções do seu plano.",
+                "lockedExisting": "Com seu plano atual você pode ver e pausar suas promoções, mas não criá-las nem editá-las."
             }
         }
     },

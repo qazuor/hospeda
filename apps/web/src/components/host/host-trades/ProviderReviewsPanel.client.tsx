@@ -18,6 +18,8 @@
  */
 
 import { useState } from 'react';
+import { Avatar, StatusPill } from '@/components/account/ui';
+import { Button } from '@/components/account/ui/Button';
 import type {
     OwnerReviewReply,
     OwnerReviewRow,
@@ -111,10 +113,23 @@ export function ProviderReviewsPanel({
                             key={review.id}
                         >
                             <div className={styles.rowHeader}>
+                                <Avatar
+                                    src={author?.image}
+                                    name={
+                                        author?.displayName ??
+                                        t('host-trades.provider.reviews.anonymous')
+                                    }
+                                    decorative
+                                />
                                 <p className={styles.rowTitle}>
                                     {author?.displayName ??
                                         t('host-trades.provider.reviews.anonymous', 'Un anfitrión')}
                                 </p>
+                                <StatusPill
+                                    domain="moderation"
+                                    status={review.moderationState}
+                                    locale={locale}
+                                />
                                 <span
                                     className={styles.stars}
                                     aria-hidden="true"
@@ -225,8 +240,8 @@ export function ProviderReviewsPanel({
                                     reviewId={review.id}
                                 />
                             ) : (
-                                <button
-                                    className={styles.secondaryAction}
+                                <Button
+                                    variant="secondary"
                                     onClick={() => setOpenReviewId(review.id)}
                                     type="button"
                                 >
@@ -236,7 +251,7 @@ export function ProviderReviewsPanel({
                                               'Editar tu respuesta'
                                           )
                                         : t('host-trades.provider.reviews.reply.open', 'Responder')}
-                                </button>
+                                </Button>
                             )}
                         </li>
                     );

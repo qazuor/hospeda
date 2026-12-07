@@ -11,8 +11,17 @@ const source = readFileSync(
 describe('comercio index publish affordance — TEST:1729:6', () => {
     it('reads the canonical destination resolver and passes its per-card result', () => {
         expect(source).toContain('resolveListingPublishAffordances({ listings, cookieHeader })');
-        expect(source).toContain(
-            'publishAffordance={publishAffordances.get(listing.vertical) ?? UNKNOWN_PUBLISH_AFFORDANCE}'
+        expect(source).toMatch(
+            /const affordance =\s*publishAffordances\.get\(listing\.vertical\) \?\? UNKNOWN_PUBLISH_AFFORDANCE;/
+        );
+        expect(source).toContain('publishAffordance={affordance}');
+        expect(source).toContain('<OwnerListingCard listing={listing}');
+        const card = readFileSync(
+            resolve(__dirname, '../../src/components/account/OwnerListingCard.astro'),
+            'utf8'
+        );
+        expect(card).toContain(
+            'resolveOwnerListingPrimaryAction({ listing, affordance: publishAffordance })'
         );
         expect(source).toContain('UNKNOWN_PUBLISH_AFFORDANCE');
         expect(source).not.toContain('canPublish = true');

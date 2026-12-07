@@ -8,20 +8,8 @@
  */
 
 import { render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AllianceClaimBanner } from '../../../src/components/account/AllianceClaimBanner.client';
-
-vi.mock('../../../src/lib/i18n', () => ({
-    createTranslations: (_locale: string) => ({
-        t: (_key: string, fallback?: string) => fallback ?? _key
-    })
-}));
-
-vi.mock('../../../src/components/account/AllianceClaimBanner.module.css', () => ({
-    default: new Proxy({} as Record<string, string>, {
-        get: (_target, prop) => String(prop)
-    })
-}));
 
 const LEAD_ID = '00000000-0000-4000-a000-000000000002';
 
@@ -41,6 +29,10 @@ beforeEach(() => {
     // non-configurable, so `vi.spyOn` throws "Cannot redefine property". It
     // does not need stubbing either — the reload sits behind a 1200ms timeout
     // and these tests never advance timers, so it cannot fire inside one.
+});
+
+afterEach(() => {
+    vi.useRealTimers();
 });
 
 describe('AllianceClaimBanner', () => {
@@ -138,13 +130,38 @@ describe('AllianceClaimBanner', () => {
             expect(await screen.findByText(/no pudimos confirmar/i)).toBeInTheDocument();
         });
 
-        it('announces itself politely to assistive tech', async () => {
+        it('announces itself as a kit status alert, and a failure as an alert', async () => {
+            vi.mocked(global.fetch).mockResolvedValue({ ok: true } as Response);
+            const { unmount } = renderBanner();
+            const status = await screen.findByRole('status');
+            expect(status).toHaveAttribute('data-tone');
+            unmount();
+
+            setUrl(`?lead=${LEAD_ID}&claim=raw-token`);
+            vi.mocked(global.fetch).mockResolvedValue({ ok: false, status: 404 } as Response);
+            renderBanner();
+            expect(await screen.findByRole('alert')).toHaveAttribute('data-tone', 'danger');
+        });
+
+        it('does not reload when unmounted before the reload timer fires', async () => {
+            // jsdom reports an attempted navigation as a "not implemented"
+            // console error, which is how a reload becomes observable.
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            vi.useFakeTimers({ shouldAdvanceTime: true });
             vi.mocked(global.fetch).mockResolvedValue({ ok: true } as Response);
 
-            renderBanner();
+            const { unmount } = renderBanner();
+            await screen.findByText(/vinculamos la postulación/i);
+            unmount();
 
-            const status = await screen.findByRole('status');
-            expect(status).toHaveAttribute('aria-live', 'polite');
+            // The reload timer must be cancelled by the unmount itself.
+            expect(vi.getTimerCount()).toBe(0);
+            await vi.advanceTimersByTimeAsync(5000);
+            expect(errorSpy).not.toHaveBeenCalledWith(
+                expect.stringContaining('navigation'),
+                expect.anything()
+            );
+            errorSpy.mockRestore();
         });
     });
 });

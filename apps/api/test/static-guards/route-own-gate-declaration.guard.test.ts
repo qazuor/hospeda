@@ -77,8 +77,6 @@ const SAMPLE_PARAM = '00000000-0000-4000-8000-000000000001';
  */
 const NO_OWN_GATE_ALLOWLIST: Readonly<Record<string, string>> = {
     'GET /api/v1/protected/accommodations/:id/contact': 'plain Hono route; inline isGuestActor 401',
-    'GET /api/v1/protected/accommodations/:id/whatsapp':
-        'plain Hono route; inline isGuestActor 401',
     'GET /api/v1/admin/conversations/unread-count':
         'router-level requireAuthenticatedAdminConversation',
     'GET /api/v1/admin/conversations': 'router-level requireAuthenticatedAdminConversation',
@@ -302,6 +300,22 @@ describe('HOS-1908 static guard — every route declares its own gate', () => {
             .filter((e) => e.servedBy !== e.key)
             .map((e) => `${e.key} -> ${e.servedBy ?? 'nothing'}`);
         expect(misrouted).toEqual([]);
+    });
+
+    it('mounts dynamic newsletter endpoints with their own campaign permissions', () => {
+        for (const [key, permission] of [
+            [
+                'POST /api/v1/admin/newsletter/campaigns/:id/resolve-preview',
+                'newsletter.campaign.send'
+            ],
+            ['GET /api/v1/admin/newsletter/dynamic-sources', 'newsletter.campaign.view']
+        ]) {
+            const endpoint = endpoints.find((entry) => entry.key === key);
+            expect(endpoint?.servedBy).toBe(key);
+            expect(endpoint?.own).toEqual([
+                { level: 'admin', requiredPermissions: [permission], anyOfPermissions: [] }
+            ]);
+        }
     });
 
     it("no route runs a gate declared by another route's method or path", () => {

@@ -12,18 +12,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { destinationWeatherFetchJob } from '../../src/cron/jobs/destination-weather-fetch.job.js';
 import type { CronJobContext } from '../../src/cron/types.js';
 
-const { mockFetchAll, mockPersist, mockWithTransaction, _mockTx } = vi.hoisted(() => {
-    const tx = {
-        execute: vi.fn().mockResolvedValue({ rows: [{ acquired: true }] })
-    };
-    const withTx = vi.fn(async <T>(callback: (innerTx: typeof tx) => Promise<T>) => callback(tx));
-    return {
-        mockFetchAll: vi.fn().mockResolvedValue([]),
-        mockPersist: vi.fn().mockResolvedValue({ processed: 0, updated: 0, errors: [] }),
-        mockWithTransaction: withTx,
-        _mockTx: tx
-    };
-});
+const { mockFetchAll, mockPersist, mockWithTransaction, _mockTx, mockInvalidateCache } = vi.hoisted(
+    () => {
+        const tx = {
+            execute: vi.fn().mockResolvedValue({ rows: [{ acquired: true }] })
+        };
+        const withTx = vi.fn(async <T>(callback: (innerTx: typeof tx) => Promise<T>) =>
+            callback(tx)
+        );
+        return {
+            mockFetchAll: vi.fn().mockResolvedValue([]),
+            mockPersist: vi.fn().mockResolvedValue({ processed: 0, updated: 0, errors: [] }),
+            mockWithTransaction: withTx,
+            _mockTx: tx,
+            mockInvalidateCache: vi.fn()
+        };
+    }
+);
+
+vi.mock('../../src/middlewares/cache.js', () => ({
+    invalidateCacheByPathPrefix: mockInvalidateCache
+}));
 
 vi.mock('@repo/db', () => ({
     DestinationModel: vi.fn(),
@@ -101,6 +110,26 @@ describe('Destination Weather Fetch Cron Job', () => {
             expect(result.processed).toBe(3);
             expect(result.message).toContain('Refreshed weather for 3/3');
             expect(result.details?.dryRun).toBe(false);
+        });
+
+        it('evicts the public destination cache after persisting (HOS-2002)', async () => {
+            mockInvalidateCache.mockClear();
+            mockPersist.mockResolvedValue({ processed: 3, updated: 3, errors: [] });
+
+            await destinationWeatherFetchJob.handler(mockContext);
+
+            expect(mockInvalidateCache).toHaveBeenCalledWith({
+                pathPrefix: '/api/v1/public/destinations'
+            });
+        });
+
+        it('does not evict on a dry run or when the lock was not acquired', async () => {
+            mockInvalidateCache.mockClear();
+            await destinationWeatherFetchJob.handler({ ...mockContext, dryRun: true });
+            _mockTx.execute.mockResolvedValueOnce({ rows: [{ acquired: false }] });
+            await destinationWeatherFetchJob.handler(mockContext);
+
+            expect(mockInvalidateCache).not.toHaveBeenCalled();
         });
 
         it('does not persist in dry-run mode', async () => {

@@ -1,6 +1,7 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import {
     addonInstances,
+    type ChargebackOutcome,
     type DrizzleClient,
     eq,
     getDb,
@@ -15,24 +16,21 @@ import { isSystemActor } from '../../../utils/system-actor.js';
 import { createPaymentReconciliationMarkPayments } from '../payment/payment-ledger.js';
 import { isHeldChargeMark } from './held-charge-mark.js';
 import { resolveHungPaymentsWithoutRefund } from './hung-payment-resolution.js';
-import { liftReconciliationMark } from './lift-reconciliation-mark.service.js';
+import {
+    assertChargebackOutcome,
+    liftReconciliationMark
+} from './lift-reconciliation-mark.service.js';
 import type { HangablePayment } from './reconciliation-mark-payments.port.js';
 
 const ACTION = 'ACC_7' as const;
 
-/** Every typed rejection of the admin S15 action. */
-export const LIFT_RECONCILIATION_MARK_REJECTIONS = [
-    'MARK_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'MARK_ALREADY_LIFTED',
-    'MARK_VERSION_CONFLICT',
-    'MARK_HAS_UNRESOLVED_PAYMENTS',
-    'MARK_PAYMENT_NOT_HUNG',
-    'MARK_CLOSES_ONLY_BY_REFUND'
-] as const;
-
-/** A typed rejection of the admin S15 action. */
-export type LiftReconciliationMarkRejection = (typeof LIFT_RECONCILIATION_MARK_REJECTIONS)[number];
+export type { LiftReconciliationMarkRejection } from '@repo/schemas';
+/**
+ * Every typed rejection of the admin S15 action. The tuple and its type live in `@repo/schemas`
+ * (single source of truth) and are re-exported here so existing consumers keep importing them
+ * from `@repo/service-core`.
+ */
+export { LIFT_RECONCILIATION_MARK_REJECTIONS } from '@repo/schemas';
 
 /** Input for lifting one mark and naming any payments resolved without a refund. */
 export type LiftReconciliationMarkByAdminInput = {
@@ -40,6 +38,8 @@ export type LiftReconciliationMarkByAdminInput = {
     readonly markId: string;
     readonly expectedVersion: number;
     readonly resolveWithoutRefund: readonly HangablePayment[];
+    /** Required when the mark is a `CONTRACARGO`, refused otherwise (HOS-2780 D-6). */
+    readonly chargebackOutcome?: ChargebackOutcome;
 };
 
 /** Persisted mark and named payment resolutions returned for route audit. */
@@ -51,6 +51,8 @@ export type LiftReconciliationMarkByAdminResult = {
     readonly liftedBy: string;
     readonly version: number;
     readonly resolvedWithoutRefund: readonly HangablePayment[];
+    /** Recorded outcome of a `CONTRACARGO` mark; null for every other reason (HOS-2780 D-6). */
+    readonly chargebackOutcome: ChargebackOutcome | null;
 };
 
 async function readSubject(
@@ -121,6 +123,8 @@ export async function liftReconciliationMarkByAdmin(
             );
         const subjectId = await readSubject(tx, mark);
         authorize(input.actor, subjectId);
+        // HOS-2780 D-6: the outcome rule is answered before any payment is resolved.
+        assertChargebackOutcome({ mark, outcome: input.chargebackOutcome });
         const resolvedWithoutRefund = [
             ...new Map(
                 input.resolveWithoutRefund.map((payment) => [
@@ -150,6 +154,9 @@ export async function liftReconciliationMarkByAdmin(
                 markId: input.markId,
                 expectedVersion: input.expectedVersion,
                 liftedBy: input.actor.id,
+                ...(input.chargebackOutcome === undefined
+                    ? {}
+                    : { chargebackOutcome: input.chargebackOutcome }),
                 tx
             },
             {
@@ -164,7 +171,8 @@ export async function liftReconciliationMarkByAdmin(
             liftedAt: lifted.mark.liftedAt as Date,
             liftedBy: lifted.mark.liftedBy as string,
             version: lifted.mark.version,
-            resolvedWithoutRefund
+            resolvedWithoutRefund,
+            chargebackOutcome: (lifted.mark.chargebackOutcome as ChargebackOutcome | null) ?? null
         };
     });
 }

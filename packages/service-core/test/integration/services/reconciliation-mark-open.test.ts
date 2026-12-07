@@ -13,6 +13,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service';
 import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { noTouristVip } from './support/tourist-vip.ts';
 
 afterAll(closeServiceTestPool);
@@ -27,7 +28,8 @@ afterEach(async () => {
                 markId: mark.id,
                 expectedVersion: mark.version,
                 liftedBy: fixture.userId,
-                now: new Date()
+                now: new Date(),
+                ...(mark.reason === 'CONTRACARGO' ? { chargebackOutcome: 'UPHELD' as const } : {})
             });
         }
         await db
@@ -73,7 +75,7 @@ async function fixture() {
     const versionId = (
         await getServiceTestPool().query<{ id: string }>(
             "INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, 'accommodation', $2, true, true, 0, false) RETURNING id",
-            [planId, Math.floor(Math.random() * 1e8) + 1]
+            [planId, nextPlanVersionRank()]
         )
     ).rows[0]?.id;
     const optionId = (
@@ -367,10 +369,10 @@ describe('TEST:B3:14 S14 reconciliation marks', () => {
             authorizationWindowDeadlineVersion: 1,
             authorizationWindowEndsAt: new Date('2027-01-01T00:00:00Z')
         });
-        await getServiceTestPool().query('UPDATE subscription SET succeeded_by_id=$2 WHERE id=$1', [
-            subscriptionId,
-            successor.subscription.id
-        ]);
+        await getServiceTestPool().query(
+            'UPDATE subscription SET succeeded_by_id=$2, succeeded_at=now() WHERE id=$1',
+            [subscriptionId, successor.subscription.id]
+        );
         await getServiceTestPool().query('UPDATE subscription SET succeeds_id=$2 WHERE id=$1', [
             successor.subscription.id,
             subscriptionId

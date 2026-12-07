@@ -1,11 +1,12 @@
 import { eq, payments, users } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import type { BillingFact } from '../../../src/services/billing/facts/billing-fact-sink';
+import type { SinkFact } from '../../../src/services/billing/facts/billing-fact-sink';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service';
 import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen';
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service';
 import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { noTouristVip } from './support/tourist-vip';
 
 afterAll(closeServiceTestPool);
@@ -34,7 +35,7 @@ describe('TEST:1734 rejected charge without a retry window', () => {
         const versionId = (
             await getServiceTestPool().query<{ id: string }>(
                 "INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause, inherits_tourist_vip) VALUES ($1, 'accommodation', $2, true, true, 0, false, false) RETURNING id",
-                [planId, Math.floor(Math.random() * 1_000_000_000)]
+                [planId, nextPlanVersionRank()]
             )
         ).rows[0]?.id;
         if (!versionId) throw new Error('Missing version');
@@ -73,7 +74,7 @@ describe('TEST:1734 rejected charge without a retry window', () => {
         await fake.cancel({ authorizationId: started.authorizationId });
         const read = await fake.readCharge({ chargeId: charge.chargeId });
         expect(read.snapshot.expiresAt).toBeNull();
-        const facts: BillingFact[] = [];
+        const facts: SinkFact[] = [];
         const result = await recordChargeFact(
             { chargeId: charge.chargeId },
             {

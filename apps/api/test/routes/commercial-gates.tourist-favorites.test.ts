@@ -45,6 +45,8 @@ vi.mock('@repo/service-core', async (importOriginal) => {
             findExistingBookmark = mocks.bookmarkFind;
             softDelete = mocks.bookmarkDelete;
             create = mocks.bookmarkCreate;
+            // HOS-2187: the toggle saves through the activity-recording variant.
+            createRecordingFavoriteActivity = mocks.bookmarkCreate;
             countBookmarksForUser = mocks.bookmarkCount;
         },
         UserBookmarkCollectionService: class {

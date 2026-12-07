@@ -26,6 +26,7 @@ import type { ChargebackDetection } from '../../../../src/services/billing/recon
 import type { BeforeCancelNotice } from '../../../../src/services/billing/subscription/start-subscription.service.js';
 import { getServiceTestDb } from '../helpers.js';
 import { graceWithFailedCycle } from './grace-fixtures.js';
+import { liftedMarkColumns } from './lifted-mark-columns';
 import { paymentFixture } from './payment-fixtures.js';
 
 const beforeCancelNotice = { beforeCancel: async () => 'SENT' as const };
@@ -200,7 +201,7 @@ export async function retireChargebackFixtures(): Promise<void> {
                 );
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: userId }))
             .where(
                 and(
                     eq(reconciliationMarks.subscriptionId, subscriptionId),

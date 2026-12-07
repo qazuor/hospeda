@@ -41,24 +41,29 @@ export { DEFAULT_COST_CEILINGS, MODEL_RATES } from './model-rates.js';
 // Monthly call-count helper for quota enforcement (SPEC-173 T-031)
 // SPEC-260: new reporting wrappers — byModel, byProvider, byFeatureModel, daily
 export {
+    type GetCallCountInRangeInput,
     type GetDailyUsageInput,
     type GetMonthlyCallCountInput,
     type GetMonthlyUsageInput,
+    type GetQuotaMonthRangeForYearMonthInput,
+    type GetQuotaMonthRangeInput,
     type GetUsageByFeatureInput,
     type GetUsageByFeatureModelInput,
     type GetUsageByModelInput,
     type GetUsageByProviderInput,
     type GetUsageByUserInput,
-    type GetUtcMonthRangeInput,
+    getCallCountInRange,
     getDailyUsage,
     getMonthlyCallCount,
     getMonthlyUsage,
+    getQuotaMonthRange,
+    getQuotaMonthRangeForYearMonth,
     getUsageByFeature,
     getUsageByFeatureModel,
     getUsageByModel,
     getUsageByProvider,
     getUsageByUser,
-    getUtcMonthRange,
-    type UtcMonthRange
+    InvalidCountRangeError,
+    type QuotaMonthRange
 } from './reporting/index.js';
 export { type RecordAiUsageInput, recordAiUsage } from './usage-recorder.js';

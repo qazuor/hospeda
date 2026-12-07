@@ -15,7 +15,7 @@
             "centerLogo": {
                 "levelRequiredWithLogo": "Al activar el logo central hay que indicar también el nivel de corrección de errores, porque el guardado no se puede ver desde acá",
                 "logoRequiredWithLevel": "Al bajar el nivel de corrección de errores hay que indicar también si el código lleva logo central, porque el guardado no se puede ver desde acá",
-                "requiresErrorCorrection": "Para llevar el logo central, el código necesita un nivel de corrección de errores más alto (Q o H): el logo tapa parte del símbolo y sólo la corrección lo vuelve legible"
+                "requiresErrorCorrection": "Con este nivel de corrección de errores el logo central no entra: tendría que ser tan chico que no se reconocería. Elegí un nivel M, Q o H"
             },
             "color": {
                 "invalid": "El color debe ser hexadecimal, con el formato #rgb, #rrggbb o #rrggbbaa"
@@ -42,6 +42,10 @@
         "targetUrl": {
             "invalidUrl": "El destino debe ser una URL válida",
             "max": "El destino no puede superar los {{max}} caracteres"
+        },
+        "utmCampaign": {
+            "min": "La campaña no puede estar vacía",
+            "max": "La campaña no puede superar los {{max}} caracteres"
         }
     },
     "reviewMarkedFields": "Revisá los campos marcados.",
@@ -1426,6 +1430,11 @@
             "required": "El resumen es obligatorio"
         }
     },
+    "listingTranslation": {
+        "value": {
+            "max": "La traducción supera la longitud máxima de este campo."
+        }
+    },
     "listingLead": {
         "adminNote": {
             "max": "La nota de administrador no puede superar los {{max}} caracteres"
@@ -2071,6 +2080,13 @@
         }
     },
     "conversation": {
+        "checkIn": {
+            "invalid": "La fecha de llegada no es válida"
+        },
+        "checkOut": {
+            "afterCheckIn": "La fecha de salida tiene que ser posterior a la de llegada",
+            "invalid": "La fecha de salida no es válida"
+        },
         "guestEmail": {
             "invalid": "El email no es válido"
         },
@@ -2080,6 +2096,11 @@
         },
         "guestPhone": {
             "max": "El teléfono no puede superar los {{max}} caracteres"
+        },
+        "guests": {
+            "invalid": "La cantidad de huéspedes tiene que ser un número entero",
+            "max": "La cantidad de huéspedes no puede superar {{max}}",
+            "min": "Tiene que haber al menos un huésped"
         },
         "message": {
             "max": "El mensaje no puede superar los {{max}} caracteres",
@@ -2251,6 +2272,35 @@
             },
             "token": {
                 "required": "El token es obligatorio"
+            }
+        },
+        "directEmail": {
+            "subject": {
+                "min": "El asunto es obligatorio",
+                "max": "El asunto no puede superar los 200 caracteres"
+            },
+            "body": {
+                "empty": "El cuerpo del correo no puede estar vacío"
+            },
+            "email": {
+                "invalid": "La dirección de correo no es válida"
+            },
+            "recipients": {
+                "min": "Indicá al menos un destinatario",
+                "max": "No podés enviar a más de 20 destinatarios a la vez",
+                "duplicate": "Hay destinatarios repetidos"
+            },
+            "token": {
+                "invalid": "El enlace de baja no es válido"
+            }
+        },
+        "directEmailTemplate": {
+            "name": {
+                "min": "El nombre es obligatorio",
+                "max": "El nombre no puede superar los 120 caracteres"
+            },
+            "update": {
+                "empty": "Indicá al menos un campo para actualizar"
             }
         }
     },
@@ -2623,6 +2673,12 @@
         },
         "amenityAvailability": {
             "invalid": "Elegí si la comodidad está disponible todo el año o por temporada"
+        },
+        "directEmailRecipientStatus": {
+            "invalid": "El estado del destinatario no es válido"
+        },
+        "directEmailSuppressionReason": {
+            "invalid": "El motivo de la supresión no es válido"
         }
     },
     "event": {
@@ -3601,6 +3657,12 @@
             "min": "La calificación mínima es {{min}}"
         }
     },
+    "accommodationReviewReply": {
+        "content": {
+            "max": "La respuesta no puede superar los {{max}} caracteres",
+            "min": "La respuesta no puede estar vacía"
+        }
+    },
     "hostTradeReviewReply": {
         "content": {
             "max": "La respuesta no puede superar los {{max}} caracteres",
@@ -3743,9 +3805,6 @@
             "max": "El título no puede superar los {{max}} caracteres",
             "min": "El título debe tener al menos {{min}} caracteres",
             "required": "El título es obligatorio"
-        },
-        "touristAudience": {
-            "venuePlusOnly": "Las promociones de un local solo admiten la audiencia general"
         },
         "validFrom": {
             "required": "La fecha de inicio es obligatoria"
@@ -5289,6 +5348,11 @@
             }
         }
     },
+    "listingEngagement": {
+        "window": {
+            "invalid": "La ventana debe ser de 1, 7, 30 o 90 días"
+        }
+    },
     "partnerStats": {
         "windowDays": {
             "unsupported": "La ventana de días solicitada no está disponible"
@@ -5357,6 +5421,15 @@
             "max": "El motivo no puede superar los 500 caracteres",
             "min": "El motivo debe tener al menos 10 caracteres",
             "required": "El motivo es obligatorio"
+        }
+    },
+    "qrCodeTag": {
+        "name": {
+            "min": "El nombre de la etiqueta es obligatorio",
+            "max": "El nombre de la etiqueta no puede superar los {{max}} caracteres"
+        },
+        "tagIds": {
+            "max": "Demasiadas etiquetas para un código QR: el máximo es {{max}}"
         }
     }
 }

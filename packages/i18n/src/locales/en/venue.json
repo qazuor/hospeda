@@ -1,5 +1,9 @@
 {
     "aiChat": {
+        "guestIntro": "Ask the AI anything you want to know about this place.",
+        "guestExample1": "Do you have gluten-free options?",
+        "guestExample2": "Is there outdoor seating?",
+        "guestExample3": "What time do you close?",
         "fabLabel": "Ask the AI about this venue",
         "headerDisclaimer": "Answers are AI-generated and may contain errors. Always confirm the information with the venue.",
         "panelLabel": "AI chat — Questions about the venue",
@@ -21,7 +25,7 @@
         "results_one": "{{count}} establishment found",
         "results_other": "{{count}} establishments found",
         "search": "Text search",
-        "searchPlaceholder": "Search by name or description...",
+        "searchPlaceholder": "Search venues",
         "destination": "Destination",
         "type": "Establishment type",
         "priceRange": "Price range",
@@ -48,7 +52,6 @@
         "opensAt": "Opens at {{time}}",
         "featured": "Featured",
         "promo": "Deal",
-        "promoVip": "VIP deal",
         "promoNow": "Now"
     },
     "detail": {
@@ -84,6 +87,7 @@
             "messageTemplate": "Hi, I saw your listing for {{name}} on Hospeda and wanted to ask something."
         },
         "menuCarta": {
+            "viewExternal": "View menu (external site)",
             "title": "Menu",
             "attachmentImage": "Menu photo",
             "attachmentPdf": "Menu PDF",
@@ -175,7 +179,8 @@
                 "everyDay": "Every day",
                 "now": "Now"
             }
-        }
+        },
+        "priceRangeLabel": "Price range"
     },
     "types": {
         "RESTAURANT": "Restaurant",
@@ -206,8 +211,16 @@
                 "desc": "Add photos, food or drinks, and opening hours from a simple dashboard. Edit anytime."
             },
             "item3": {
-                "title": "Flat price, no commissions",
-                "desc": "Pay one fixed monthly amount. No booking or inquiry is charged a separate commission."
+                "title": "No commission per inquiry",
+                "desc": "You pay your plan (monthly or annual) and that's it. No inquiry is charged a separate commission."
+            },
+            "item4": {
+                "title": "Promotions and daily special",
+                "desc": "Publish promotions, the daily special and events for your venue, depending on your plan."
+            },
+            "item5": {
+                "title": "Menu with a QR code",
+                "desc": "Build your menu on Hospeda and share it with a QR. With the plans that include it, you see how many times it was scanned."
             }
         },
         "howItWorks": {
@@ -237,7 +250,7 @@
             "trial_other": "{{count}} days free trial on your first subscription",
             "feature1": "1 published Food & nightlife listing",
             "feature2": "Presence in the Hospeda catalog",
-            "feature3": "No commission on bookings or inquiries",
+            "feature3": "No commission per inquiry",
             "cta": "Get started",
             "unavailable": "We couldn't load the price right now. Please try again later."
         },
@@ -245,9 +258,9 @@
             "tagline": "Have questions?",
             "title": "Frequently asked questions",
             "q1": "How much does it cost to list my venue on Hospeda?",
-            "a1_one": "One fixed monthly payment, with a {{count}}-day free trial on your first subscription. No commission on bookings or inquiries.",
-            "a1_other": "One fixed monthly payment, with a {{count}}-day free trial on your first subscription. No commission on bookings or inquiries.",
-            "a1NoTrial": "One fixed monthly payment. No commission on bookings or inquiries.",
+            "a1_one": "You pay your plan (monthly or annual), with a {{count}}-day free trial on your first subscription. No commission per inquiry.",
+            "a1_other": "You pay your plan (monthly or annual), with a {{count}}-day free trial on your first subscription. No commission per inquiry.",
+            "a1NoTrial": "You pay your plan (monthly or annual). No commission per inquiry.",
             "q2": "Is there a minimum commitment?",
             "a2": "No. You can cancel your subscription anytime from your account.",
             "q3": "How many listings can I publish?",
@@ -320,9 +333,9 @@
                 "saving": "Saving…",
                 "saved": "Menu saved.",
                 "saveError": "The menu could not be saved.",
-                "linkSave": "Save link",
-                "linkSaved": "Link saved.",
                 "linkSaveError": "The link could not be saved.",
+                "savedMenuNotLink": "The menu was saved, but not the menu link. Try saving again.",
+                "savedLinkNotMenu": "The menu link was saved, but not the menu. Try saving again.",
                 "locked": "Your full menu is available starting with the {{plan}} plan.",
                 "lockedNoPlan": "Your full menu is available on a paid plan.",
                 "lockedPreTrial": "The menu unlocks when you publish your listing.",
@@ -349,7 +362,20 @@
                 "translationLocked": "Translating the menu is available starting with the {{plan}} plan. You can clear the translations and save the menu in Spanish only.",
                 "translationLockedNoPlan": "Translating the menu is available on a paid plan. You can clear the translations and save the menu in Spanish only.",
                 "translationLockedHint": "Available starting with the {{plan}} plan. Clear the English and Portuguese fields to save the menu in Spanish only.",
-                "translationLockedHintNoPlan": "Available on a paid plan. Clear the English and Portuguese fields to save the menu in Spanish only."
+                "translationLockedHintNoPlan": "Available on a paid plan. Clear the English and Portuguese fields to save the menu in Spanish only.",
+                "removeSectionConfirm": {
+                    "title": "Remove section",
+                    "message": "Remove this section and all its dishes from the menu?",
+                    "confirm": "Remove section"
+                },
+                "removeItemConfirm": {
+                    "title": "Remove dish",
+                    "message": "Remove this dish from the menu?",
+                    "confirm": "Remove dish"
+                },
+                "itemPriceHint": "In pesos. Leave it empty for “price on request”.",
+                "newItem": "New dish",
+                "itemsOf": "Dishes in {{section}}"
             },
             "dailySpecials": {
                 "title": "Today's menu",
@@ -421,7 +447,8 @@
                 "saveError": "The schedule could not be saved.",
                 "locked": "Keeping a venue schedule is available starting with the {{plan}} plan.",
                 "lockedNoPlan": "Keeping a venue schedule is available on a paid plan.",
-                "lockedPreTrial": "The venue schedule unlocks when you publish your listing."
+                "lockedPreTrial": "The venue schedule unlocks when you publish your listing.",
+                "recurrence": "When it happens"
             },
             "lockedSection": {
                 "vaciar": "Empty",
@@ -438,11 +465,13 @@
                 "fileUnavailable": "This file cannot be opened."
             },
             "promotionsManager": {
+                "cardAudience": "Audience",
+                "cardWhen": "When",
                 "title": "Promotions",
                 "empty": "You have not added any promotions yet.",
                 "count": "Active promotions: {{count}} / {{max}}",
                 "unlimitedCount": "Active promotions: {{count}} · no limit",
-                "create": "New promotion",
+                "create": "Add promotion",
                 "actions": {
                     "delete": "Delete",
                     "edit": "Edit",
@@ -477,7 +506,8 @@
                     "draft": "Draft"
                 },
                 "limitReached": "You reached the limit. The {{plan}} plan allows more promotions.",
-                "limitReachedNoPlan": "You reached your plan’s promotion limit."
+                "limitReachedNoPlan": "You reached your plan’s promotion limit.",
+                "lockedExisting": "With your current plan you can view and pause your promotions, but not create or edit them."
             }
         }
     },

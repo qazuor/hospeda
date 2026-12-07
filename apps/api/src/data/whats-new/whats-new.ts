@@ -152,55 +152,430 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
-    // origin: #4634
+    // origin: #4983
     {
-        id: '2026-11-20-unlimited-favorites-shown-as-unlimited',
+        id: '2026-12-07-admin-revocation-refund-fixes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Las devoluciones de pagos manuales y las rechazadas por Mercado Pago se ven claras',
+            en: 'Refunds of manual payments and refunds rejected by Mercado Pago are now clear',
+            pt: 'Os reembolsos de pagamentos manuais e os recusados pelo Mercado Pago ficam claros'
+        },
+        body: {
+            es: 'En la pantalla de revocación de una suscripción, la devolución de un pago manual ya no ofrece «Confirmar y enviar»: explica que se asienta con el formulario de asentar. Y las devoluciones que Mercado Pago rechazó sin que quedara registrado el motivo ahora aparecen con el aviso del rechazo y el formulario para asentarlas.',
+            en: 'On a subscription\'s revocation screen, the refund of a manual payment no longer offers "Confirm and send": it explains that it is settled with the settle form. And refunds that Mercado Pago rejected without the reason being recorded now appear with the rejection notice and the form to settle them.',
+            pt: 'Na tela de revogação de uma assinatura, o reembolso de um pagamento manual não oferece mais «Confirmar e enviar»: explica que ele é liquidado com o formulário de liquidação. E os reembolsos que o Mercado Pago recusou sem que o motivo ficasse registrado agora aparecem com o aviso da recusa e o formulário para liquidá-los.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4955
+    {
+        id: '2026-12-06-mcp-whoami-tool',
         publishedAt: 'on-promotion',
         highlight: false,
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
-            es: 'Tus favoritos sin límite ahora se muestran como «ilimitado»',
-            en: 'Your unlimited favorites now show as «unlimited»',
-            pt: 'Seus favoritos sem limite agora aparecem como «ilimitado»'
+            es: 'Tu asistente de IA ya sabe con qué cuenta está conectado',
+            en: 'Your AI assistant now knows which account it is connected to',
+            pt: 'Seu assistente de IA agora sabe a qual conta está conectado'
         },
         body: {
-            es: 'Si tu plan de propietario te da los beneficios de Turista VIP, tu plan y el asistente muestran los favoritos y las alertas de precio como «ilimitado», en lugar de un número enorme sin sentido.',
-            en: 'If your owner plan gives you Tourist VIP benefits, your plan and the assistant now show favorites and price alerts as «unlimited» instead of a huge meaningless number.',
-            pt: 'Se o seu plano de proprietário dá os benefícios do Turista VIP, o seu plano e o assistente mostram os favoritos e os alertas de preço como «ilimitado», em vez de um número enorme sem sentido.'
+            es: 'Preguntale a tu asistente de IA conectado a Hospeda «¿con qué cuenta estoy?» y te responde tu nombre, si está en el sitio real o en el de pruebas, y en qué rubros tenés publicaciones. No muestra tu email ni otros datos personales.',
+            en: 'Ask your AI assistant connected to Hospeda "which account am I on?" and it tells you your name, whether it is on the live site or the test one, and in which categories you have listings. It does not show your email or other personal data.',
+            pt: 'Pergunte ao seu assistente de IA conectado à Hospeda «em qual conta estou?» e ele responde seu nome, se está no site real ou no de testes, e em quais categorias você tem publicações. Ele não mostra seu e-mail nem outros dados pessoais.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #4629
+    // origin: #4950
     {
-        id: '2026-11-20-screens-translated-on-first-load',
+        id: '2026-12-06-mcp-help-more-topics',
         publishedAt: 'on-promotion',
         highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
-            es: 'Las pantallas se ven traducidas desde la primera carga',
-            en: 'Screens now show translated from the first load',
-            pt: 'As telas aparecem traduzidas desde o primeiro carregamento'
+            es: 'Respuestas de ayuda más completas en tu asistente de IA',
+            en: 'More complete help answers in your AI assistant',
+            pt: 'Respostas de ajuda mais completas no seu assistente de IA'
         },
         body: {
-            es: 'Al abrir Hospeda por primera vez en inglés o en portugués, las pantallas y el aviso de cookies ya aparecen en tu idioma, sin textos sueltos ni español de por medio. Además, la hora del aviso de suscripción pendiente se muestra con un solo punto.',
-            en: 'When you open Hospeda for the first time in English or Portuguese, screens and the cookie notice now appear in your language, with no stray text or Spanish in between. Also, the time in the pending subscription notice now shows a single period.',
-            pt: 'Ao abrir o Hospeda pela primeira vez em inglês ou em português, as telas e o aviso de cookies já aparecem no seu idioma, sem textos soltos nem espanhol no meio. Além disso, o horário do aviso de assinatura pendente aparece com um único ponto.'
+            es: 'Cuando le preguntás a tu asistente cómo publicar, ahora también te trae qué hace falta para hacerlo. La ayuda sobre fotos explica que podés ampliar el tope con un pack de fotos o cambiando de plan, y cada enlace a los planes dice de qué rubro es.',
+            en: 'When you ask your assistant how to publish, it now also tells you what is needed to do it. The photo help explains that you can raise the limit with a photo pack or by changing plan, and each link to the plans says which category it belongs to.',
+            pt: 'Quando você pergunta ao seu assistente como publicar, agora ele também traz o que é preciso para isso. A ajuda sobre fotos explica que você pode ampliar o limite com um pacote de fotos ou mudando de plano, e cada link para os planos diz a que categoria pertence.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #4631, #4632, #4620
+    // origin: #4953
     {
-        id: '2026-11-20-owner-plans-show-tourist-vip-benefits',
+        id: '2026-12-06-admin-photos-foreign-listing',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Ya podés agregar fotos a la galería de cualquier comercio o experiencia',
+            en: 'You can now add photos to the gallery of any venue or experience',
+            pt: 'Agora você pode adicionar fotos à galeria de qualquer comércio ou experiência'
+        },
+        body: {
+            es: 'Desde el admin, agregar una foto a la galería de un comercio o una experiencia de otro dueño ya no da error. La foto queda pendiente de aprobación y no se ve en la ficha pública hasta que la aprueben. Si la subida se rechaza, el aviso explica el motivo.',
+            en: 'From the admin, adding a photo to the gallery of a venue or experience owned by someone else no longer fails. The photo stays pending approval and is not shown on the public page until it is approved. If the upload is rejected, the notice explains why.',
+            pt: 'No admin, adicionar uma foto à galeria de um comércio ou de uma experiência de outro dono não dá mais erro. A foto fica pendente de aprovação e não aparece na página pública até ser aprovada. Se o envio for recusado, o aviso explica o motivo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4952
+    {
+        id: '2026-12-06-admin-confirm-revocation-refunds',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Las devoluciones de una revocación se confirman desde su pantalla',
+            en: 'Revocation refunds are confirmed from their own screen',
+            pt: 'As devoluções de uma revogação são confirmadas na própria tela'
+        },
+        body: {
+            es: 'En la pantalla de revocación de una suscripción, cada devolución abierta ofrece «Confirmar y enviar», con el mismo diálogo que las devoluciones propuestas. Al asentar o confirmar, la lista se actualiza sola, y las pantallas de devoluciones se ven en tu idioma desde el principio.',
+            en: 'On a subscription\'s revocation screen, each open refund offers "Confirm and send", with the same dialog as proposed refunds. When you settle or confirm, the list refreshes by itself, and the refund screens show in your language from the start.',
+            pt: 'Na tela de revogação de uma assinatura, cada devolução aberta oferece «Confirmar e enviar», com o mesmo diálogo das devoluções propostas. Ao liquidar ou confirmar, a lista se atualiza sozinha, e as telas de devoluções aparecem no seu idioma desde o início.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4954
+    {
+        id: '2026-12-06-venue-map-loads-clean',
         publishedAt: 'on-promotion',
         highlight: false,
         title: {
-            es: 'Los planes para propietarios muestran los beneficios de Turista VIP',
-            en: 'Owner plans now show their Tourist VIP benefits',
-            pt: 'Os planos para proprietários mostram os benefícios do Turista VIP'
+            es: 'El mapa de la ficha de un comercio carga sin errores',
+            en: 'The venue page map loads without errors',
+            pt: 'O mapa da página de um comércio carrega sem erros'
         },
         body: {
-            es: 'En la comparativa de planes de alojamiento, locales y experiencias, cada plan para propietarios muestra los beneficios de Turista VIP que incluye, como favoritos sin límite, colecciones de viaje y más consultas con IA.',
-            en: 'In the plan comparison for accommodations, venues and experiences, each owner plan now shows the Tourist VIP benefits it includes, such as unlimited favorites, travel collections and more AI queries.',
-            pt: 'Na comparação de planos de hospedagens, locais e experiências, cada plano para proprietários mostra os benefícios do Turista VIP que inclui, como favoritos sem limite, coleções de viagem e mais consultas de IA.'
+            es: 'El mapa de ubicación de las fichas de comercios y experiencias ahora carga de forma más limpia, en el celular y en la computadora.',
+            en: 'The location map on venue and experience pages now loads more cleanly, on mobile and on desktop.',
+            pt: 'O mapa de localização das páginas de comércios e experiências agora carrega de forma mais limpa, no celular e no computador.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4281, #4286
+    {
+        id: '2026-11-11-plan-price-change-notice',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Te avisamos por mail antes de que cambie el precio de tu plan',
+            en: 'We email you before your plan price changes',
+            pt: 'Avisamos você por e-mail antes de o preço do seu plano mudar'
+        },
+        body: {
+            es: 'Cuando el precio de tu plan va a cambiar, te mandamos un mail unos días antes del próximo cobro con el precio actual, el nuevo y la fecha desde la que rige. Si pagás con tarjeta, Mercado Pago también te avisa del cambio de monto.',
+            en: 'When your plan price is about to change, we email you a few days before your next charge with the current price, the new one and the date it starts. If you pay by card, Mercado Pago also notifies you of the amount change.',
+            pt: 'Quando o preço do seu plano vai mudar, enviamos um e-mail alguns dias antes da próxima cobrança com o preço atual, o novo e a data de início. Se você paga com cartão, o Mercado Pago também avisa sobre a mudança de valor.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4657, #4649, #4663, #4674
+    {
+        id: '2026-11-21-account-area-redesign',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Mi cuenta estrena diseño en computadora y celular',
+            en: 'My account has a new look on desktop and mobile',
+            pt: 'Minha conta ganha novo visual no computador e no celular'
+        },
+        body: {
+            es: 'Rediseñamos Mi cuenta: menú lateral y encabezado nuevos, tarjetas y avisos más claros, estados vacíos con una acción principal y una barra «Mi cuenta» fija en el celular. Todas las páginas (inicio, alojamientos, suscripción, consultas, favoritos, perfil y ayuda) comparten ahora el mismo estilo.',
+            en: 'We redesigned My account: a new side menu and header, clearer cards and notices, empty states with a main action and a sticky "My account" bar on mobile. Every page (home, listings, subscription, inquiries, favourites, profile and help) now shares the same style.',
+            pt: 'Redesenhamos a Minha conta: novo menu lateral e cabeçalho, cartões e avisos mais claros, estados vazios com uma ação principal e uma barra «Minha conta» fixa no celular. Todas as páginas (início, hospedagens, assinatura, consultas, favoritos, perfil e ajuda) agora compartilham o mesmo estilo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4655, #4661, #4665
+    {
+        id: '2026-11-21-help-center-in-your-account',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Un centro de ayuda dentro de Mi cuenta',
+            en: 'A help centre inside My account',
+            pt: 'Uma central de ajuda dentro da Minha conta'
+        },
+        body: {
+            es: 'En Mi cuenta → Ayuda encontrás artículos paso a paso para publicar en Hospeda, con buscador e índice de cada artículo. Además, los botones «?» de Suscripción y Complementos te llevan directo al artículo que explica esa pantalla.',
+            en: 'In My account → Help you will find step-by-step articles on publishing on Hospeda, with a search box and a table of contents for each article. The "?" buttons in Subscription and Add-ons also take you straight to the article that explains that screen.',
+            pt: 'Em Minha conta → Ajuda você encontra artigos passo a passo para publicar na Hospeda, com busca e índice em cada artigo. Além disso, os botões «?» de Assinatura e Complementos levam direto ao artigo que explica essa tela.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4324
+    {
+        id: '2026-11-12-partner-installment-card',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['SPONSOR'],
+        title: {
+            es: 'Tu cuota a pagar, a la vista en tu panel de aliado',
+            en: 'Your installment due, visible in your partner panel',
+            pt: 'Sua parcela a pagar, à vista no seu painel de parceiro'
+        },
+        body: {
+            es: 'Si pagás tu plan de aliado por transferencia, en Mi cuenta → Aliado ves una tarjeta «Tu cuota a pagar» con el plan, el monto, la fecha de vencimiento y cómo pagarla. También te avisamos por mail cuando se abre una cuota.',
+            en: 'If you pay your partner plan by bank transfer, My account → Partner shows an "Installment due" card with the plan, amount, due date and how to pay it. We also email you when an installment opens.',
+            pt: 'Se você paga seu plano de parceiro por transferência, em Minha conta → Parceiro aparece um cartão «Parcela a pagar» com o plano, o valor, o vencimento e como pagá-la. Também avisamos por e-mail quando uma parcela é aberta.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4360, #4431, #4797, #4800, #4802, #4809, #4816
+    {
+        id: '2026-11-14-connect-your-ai-assistant-to-hospeda',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Manejá tus publicaciones desde Claude, ChatGPT o Gemini',
+            en: 'Manage your listings from Claude, ChatGPT or Gemini',
+            pt: 'Gerencie seus anúncios pelo Claude, ChatGPT ou Gemini'
+        },
+        body: {
+            es: 'Conectá tu asistente de IA con tu cuenta de Hospeda y pedile en el chat que te muestre tus alojamientos, comercios y experiencias, que cambie la descripción, los horarios o los datos de contacto, que pause o reactive una ficha, que te lea las consultas de los huéspedes y que te dé las estadísticas. Para responder una consulta, el asistente te muestra el texto y lo manda recién cuando confirmás. Viene incluido sin costo extra en todos los planes. Los pasos para conectarlo y la lista de asistentes conectados están en Mi cuenta → Asistentes de IA, y desde ahí podés desconectar uno cuando quieras.',
+            en: "Connect your AI assistant to your Hospeda account and ask it in the chat to show your accommodations, venues and experiences, change the description, hours or contact details, pause or resume a listing, read your guests' inquiries and give you your stats. To answer an inquiry, the assistant shows you the text and sends it only once you confirm. It is included at no extra cost in every plan. The steps to connect it and the list of connected assistants are in My account → AI assistants, where you can disconnect one at any time.",
+            pt: 'Conecte seu assistente de IA à sua conta da Hospeda e peça no chat que mostre suas hospedagens, estabelecimentos e experiências, mude a descrição, os horários ou os dados de contato, pause ou reative um anúncio, leia as consultas dos hóspedes e mostre suas estatísticas. Para responder uma consulta, o assistente mostra o texto e só envia quando você confirma. Está incluído sem custo extra em todos os planos. Os passos para conectá-lo e a lista de assistentes conectados ficam em Minha conta → Assistentes de IA, onde você pode desconectar um quando quiser.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4865, #4875
+    {
+        id: '2026-11-28-receipt-direct-link-and-branded-pdf',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tu recibo de pago se abre directo desde el mail',
+            en: 'Your payment receipt opens straight from the email',
+            pt: 'O seu recibo de pagamento abre direto pelo e-mail'
+        },
+        body: {
+            es: 'El botón «Ver recibo» del mail «Recibimos tu pago» ahora abre el PDF del recibo directamente (te pide iniciar sesión si hace falta). Además, el recibo estrena un diseño con la identidad de Hospeda y todos los datos del pago.',
+            en: 'The "View receipt" button in the "We received your payment" email now opens the receipt PDF directly (it asks you to sign in first if needed). The receipt also has a new Hospeda-branded design with all the payment details.',
+            pt: 'O botão «Ver recibo» do e-mail «Recebemos o seu pagamento» agora abre o PDF do recibo diretamente (pede para você entrar na conta, se for preciso). Além disso, o recibo ganhou um novo design com a identidade da Hospeda e todos os dados do pagamento.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4867
+    {
+        id: '2026-11-28-listing-qr-own-page-sticker',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'El código QR de tu ficha tiene su propia página y un calco listo para imprimir',
+            en: 'Your listing QR code has its own page and a print-ready sticker',
+            pt: 'O código QR do seu anúncio tem página própria e um adesivo pronto para imprimir'
+        },
+        body: {
+            es: 'Abrí el menú «⋯» de tu ficha publicada y elegí «Código QR». Ahí ves el código y descargás una hoja A4 con un calco de Hospeda, con el nombre de tu lugar, para recortar y pegar en la puerta o el mostrador. Cuando publicás una ficha por primera vez, te avisamos que ya lo tenés.',
+            en: "Open the «⋯» menu on your published listing and choose «QR code». There you see the code and download an A4 sheet with a Hospeda sticker showing your place's name, ready to cut out and stick on the door or counter. When you publish a listing for the first time, we let you know it is ready.",
+            pt: 'Abra o menu «⋯» do seu anúncio publicado e escolha «Código QR». Lá você vê o código e baixa uma folha A4 com um adesivo da Hospeda com o nome do seu lugar, para recortar e colar na porta ou no balcão. Quando você publica um anúncio pela primeira vez, avisamos que ele já está pronto.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4817
+    {
+        id: '2026-11-26-reply-to-reviews',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Ahora podés responder las reseñas de tu alojamiento',
+            en: "You can now reply to your accommodation's reviews",
+            pt: 'Agora você pode responder às avaliações do seu alojamento'
+        },
+        body: {
+            es: 'En **Mi cuenta > Reseñas recibidas** ves las reseñas de tus alojamientos y respondés a cada huésped. Podés editar o eliminar tu respuesta, volver a responder y filtrar las reseñas **Sin responder**. Tu respuesta se muestra en la ficha pública. Responder está incluido en los planes de alojamiento que lo ofrecen.',
+            en: "In **My account > Received reviews** you see your accommodations' reviews and reply to each guest. You can edit or delete your reply, reply again, and filter the reviews **Unanswered**. Your reply is shown on the public listing. Replying is included in the accommodation plans that offer it.",
+            pt: 'Em **Minha conta > Avaliações recebidas** você vê as avaliações dos seus alojamentos e responde a cada hóspede. Você pode editar ou excluir sua resposta, responder de novo e filtrar as avaliações **Sem resposta**. Sua resposta aparece na página pública. Responder está incluído nos planos de alojamento que o oferecem.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4845, #4843, #4837
+    {
+        id: '2026-11-27-price-alert-target-price',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        title: {
+            es: 'Elegí cuándo te avisamos si baja un precio',
+            en: 'Choose when we tell you a price drops',
+            pt: 'Escolha quando avisamos que um preço baixou'
+        },
+        body: {
+            es: 'Al crear una alerta de precio podés poner un porcentaje de baja o directamente el precio que querés pagar, y ves al instante a qué precio te vamos a avisar. La alerta activa muestra ese umbral. Además, el aviso para guardar favoritos sin cuenta ahora se lee mejor en el celular.',
+            en: 'When you create a price alert you can set a percentage drop or simply the price you want to pay, and you instantly see the price at which we will notify you. The active alert shows that threshold. Also, the notice about saving favorites without an account is now easier to read on your phone.',
+            pt: 'Ao criar um alerta de preço, você pode definir uma porcentagem de queda ou diretamente o preço que quer pagar, e vê na hora a que preço vamos avisar. O alerta ativo mostra esse limite. Além disso, o aviso para salvar favoritos sem conta agora se lê melhor no celular.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4834
+    {
+        id: '2026-11-27-host-dashboard-plan-card',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Tu tablero muestra tu plan y cuándo es tu próximo cobro',
+            en: 'Your dashboard now shows your plan and your next charge',
+            pt: 'Seu painel agora mostra seu plano e sua próxima cobrança'
+        },
+        body: {
+            es: 'En el tablero de **Mi cuenta** hay una tarjeta **Plan** junto a tus propiedades y mensajes. Te muestra el plan que tenés y el próximo paso, como «Tu próximo cobro es en 4 días», con un link a **Mi suscripción**.',
+            en: 'The **My account** dashboard has a **Plan** card next to your properties and messages. It shows your current plan and the next step, such as «Your next charge is in 4 days», with a link to **My subscription**.',
+            pt: 'O painel de **Minha conta** tem um cartão **Plano** ao lado das suas propriedades e mensagens. Ele mostra o seu plano atual e o próximo passo, como «Sua próxima cobrança é em 4 dias», com um link para **Minha assinatura**.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4830
+    {
+        id: '2026-11-27-listing-translations-one-model',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Las traducciones de tu ficha se hacen solas y podés corregirlas',
+            en: 'Your listing translations are now automatic, and you can correct them',
+            pt: 'As traduções do seu anúncio agora são automáticas, e você pode corrigi-las'
+        },
+        body: {
+            es: 'Cuando guardás un texto en español, lo traducimos al inglés y al portugués. Si corregís una traducción en la sección **Traducciones**, queda como tuya y no se pisa; si después cambiás el español, te avisamos que puede estar desactualizada y podés volver a generarla con **Traducir con IA**. Funciona igual en alojamientos, comercios y experiencias.',
+            en: 'When you save a text in Spanish, we translate it into English and Portuguese. If you correct a translation in the **Translations** section, it stays yours and is never overwritten; if you later change the Spanish, we warn you it may be outdated and you can regenerate it with **Translate with AI**. It works the same for accommodations, venues and experiences.',
+            pt: 'Quando você salva um texto em espanhol, nós o traduzimos para o inglês e o português. Se você corrigir uma tradução na seção **Traduções**, ela fica sua e nunca é sobrescrita; se depois você mudar o espanhol, avisamos que pode estar desatualizada e você pode gerá-la de novo com **Traduzir com IA**. Funciona igual para hospedagens, estabelecimentos e experiências.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4826
+    {
+        id: '2026-11-26-listing-detail-actions-and-compare',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La ficha tiene acciones más claras y modo comparar',
+            en: 'Listings have clearer actions and a compare mode',
+            pt: 'A ficha tem ações mais claras e modo comparar'
+        },
+        body: {
+            es: 'En el celular, la barra de acciones muestra el nombre bajo cada ícono, y la tarjeta de precio tiene un botón según el canal (Llamar, Escribir un email o Pedir precio). Las funciones VIP se marcan antes de tocarlas, podés comparar con casillas y el chat de IA muestra tu cupo mensual.',
+            en: 'On mobile, the action bar shows a label under each icon, and the price card has a button that matches the channel (Call, Write an email or Ask for price). VIP features are marked before you tap them, you can compare using checkboxes and the AI chat shows your monthly quota.',
+            pt: 'No celular, a barra de ações mostra o nome sob cada ícone, e o cartão de preço tem um botão conforme o canal (Ligar, Escrever um e-mail ou Pedir preço). Os recursos VIP são marcados antes de você tocar neles, você pode comparar com caixas de seleção e o chat de IA mostra sua cota mensal.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4799
+    {
+        id: '2026-11-26-venue-experience-minimal-create-step',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Creá tu comercio o experiencia con solo cuatro datos',
+            en: 'Create your venue or experience with just four details',
+            pt: 'Crie seu comércio ou experiência com apenas quatro dados'
+        },
+        body: {
+            es: 'El alta de un comercio o una experiencia ahora pide solo nombre, categoría, resumen y destino. Se crea un borrador y se abre el editor, que te avisa qué falta para publicar, por ejemplo la descripción.',
+            en: 'Creating a venue or an experience now asks only for a name, category, summary and destination. A draft is created and the editor opens, telling you what is still missing to publish, such as the description.',
+            pt: 'O cadastro de um comércio ou de uma experiência agora pede apenas nome, categoria, resumo e destino. Um rascunho é criado e o editor abre, avisando o que falta para publicar, como a descrição.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4714, #4715, #4718, #4720, #4735, #4737, #4739, #4747, #4754, #4755, #4758, #4759, #4766, #4781, #4784
+    {
+        id: '2026-11-23-listing-pages-easier-to-browse',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'Las fichas de alojamientos, experiencias y comer y salir son más fáciles de recorrer',
+            en: 'Accommodation, experience and food and nightlife pages are easier to browse',
+            pt: 'As páginas de hospedagens, experiências e gastronomia e saídas ficaram mais fáceis de explorar'
+        },
+        body: {
+            es: 'Las pestañas de sección quedan fijas al bajar, las comodidades y la descripción larga se resumen con «Ver todas» y «Leer más», y cada alojamiento muestra a su anfitrión y sus reseñas destacadas. Las fotos se abren al instante en pantalla completa, sobre un fondo más oscuro. Además, las tres fichas siguen ahora el mismo orden y el mismo encabezado: el contacto aparece en un solo bloque con los logos de cada red, los locales muestran su mapa y su agenda junto a la carta en «Lo que ofrece», y las experiencias muestran el punto de encuentro en el mapa. En el celular, una barra fija abajo junta Consultar, WhatsApp, Llamar, Favorito, Compartir y Comparar.',
+            en: 'Section tabs stay fixed as you scroll, amenities and long descriptions are summarized with «See all» and «Read more», and each accommodation shows its host and featured reviews. Photos open instantly in full screen, over a darker background. The three pages now also follow the same order and the same header: contact details sit in a single block with the logo of each network, venues show their map and their schedule next to the menu under «What they offer», and experiences show the meeting point on the map. On mobile, a bar fixed at the bottom gathers Ask, WhatsApp, Call, Favorite, Share and Compare.',
+            pt: 'As abas de seção ficam fixas ao rolar, as comodidades e a descrição longa são resumidas com «Ver todas» e «Ler mais», e cada hospedagem mostra seu anfitrião e suas avaliações em destaque. As fotos abrem na hora em tela cheia, sobre um fundo mais escuro. Além disso, as três páginas agora seguem a mesma ordem e o mesmo cabeçalho: o contato fica em um único bloco com o logo de cada rede, os estabelecimentos mostram seu mapa e sua agenda junto ao cardápio em «O que oferece», e as experiências mostram o ponto de encontro no mapa. No celular, uma barra fixa embaixo reúne Consultar, WhatsApp, Ligar, Favorito, Compartilhar e Comparar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4732
+    {
+        id: '2026-11-23-unpublish-without-plan',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Podés despublicar o pausar tu ficha aunque no tengas un plan activo',
+            en: 'You can unpublish or pause your listing even without an active plan',
+            pt: 'Você pode despublicar ou pausar seu anúncio mesmo sem um plano ativo'
+        },
+        body: {
+            es: 'Si no tenés un plan activo, ahora podés despublicar o pausar una ficha. En alojamientos, desde «Más acciones → Despublicar»; en comercios y experiencias, a través del asistente de IA. Para volver a publicarla sigue haciendo falta un plan.',
+            en: 'If you have no active plan, you can now unpublish or pause a listing. For accommodations, use "More actions → Unpublish"; for venues and experiences, use the AI assistant. Publishing it again still requires a plan.',
+            pt: 'Se você não tem um plano ativo, agora pode despublicar ou pausar um anúncio. Em acomodações, use «Mais ações → Despublicar»; em estabelecimentos e experiências, use o assistente de IA. Para publicá-lo novamente ainda é necessário um plano.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4713
+    {
+        id: '2026-11-23-faster-mobile-home',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'La página de inicio carga más rápido en el celular',
+            en: 'The home page loads faster on mobile',
+            pt: 'A página inicial carrega mais rápido no celular'
+        },
+        body: {
+            es: 'La portada muestra su contenido antes y la imagen principal aparece en menos de la mitad del tiempo. Además, mejoramos el contraste y las etiquetas de varios botones para que el sitio sea más fácil de usar con lectores de pantalla.',
+            en: 'The home page shows its content sooner and the main image appears in less than half the time. We also improved the contrast and labels of several buttons so the site is easier to use with screen readers.',
+            pt: 'A página inicial mostra seu conteúdo antes e a imagem principal aparece em menos da metade do tempo. Também melhoramos o contraste e os rótulos de vários botões para que o site seja mais fácil de usar com leitores de tela.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4414
+    {
+        id: '2026-11-16-owners-can-downgrade-their-plan',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Ya podés bajar de plan sin que te lo rechacen',
+            en: 'You can now move to a lower plan without being turned down',
+            pt: 'Agora você pode passar para um plano menor sem ser recusado'
+        },
+        body: {
+            es: 'Si pagás con tarjeta, podés pedir un plan más chico desde Mi suscripción. El cambio queda programado para tu próxima fecha de cobro, el próximo cobro ya sale al precio nuevo y mientras tanto conservás todo lo de tu plan actual.',
+            en: 'If you pay by card, you can ask for a smaller plan from My subscription. The change is scheduled for your next charge date, the next charge already comes at the new price, and until then you keep everything in your current plan.',
+            pt: 'Se você paga com cartão, pode pedir um plano menor em Minha assinatura. A mudança fica programada para a sua próxima data de cobrança, a próxima cobrança já sai com o preço novo e, até lá, você mantém tudo o que o seu plano atual oferece.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4618, #4636
+    {
+        id: '2026-11-20-buy-one-time-highlights-in-store',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        title: {
+            es: 'Ya podés comprar destaques de pago único en la tienda',
+            en: 'You can now buy one-time highlights in the store',
+            pt: 'Agora você pode comprar destaques de pagamento único na loja'
+        },
+        body: {
+            es: 'En **Comprar complementos** elegís un impulso de visibilidad de 7 o 30 días y la ficha que querés destacar, y pagás una sola vez en Mercado Pago, sin cargar la tarjeta en Hospeda. Si la ficha no está publicada, te avisamos antes de pagar.',
+            en: 'In **Buy add-ons** you pick a 7- or 30-day visibility boost and the listing you want to highlight, and pay once on Mercado Pago, without entering your card on Hospeda. If the listing is not published, we tell you before you pay.',
+            pt: 'Em **Comprar complementos** você escolhe um impulso de visibilidade de 7 ou 30 dias e o anúncio que quer destacar, e paga uma só vez no Mercado Pago, sem informar o cartão no Hospeda. Se o anúncio não estiver publicado, avisamos antes de pagar.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -240,383 +615,6 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #4592
-    {
-        id: '2026-11-19-admin-partner-page-updates-right-away',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Los cambios de un aliado se ven enseguida en su ficha pública',
-            en: "A partner's changes show up right away on its public page",
-            pt: 'As mudanças de um parceiro aparecem logo na sua página pública'
-        },
-        body: {
-            es: 'Si cambiás el tipo de un aliado o renombrás un tipo de aliado desde el panel, su ficha pública muestra la etiqueta nueva en segundos, en lugar de seguir mostrando la anterior durante varios minutos.',
-            en: "If you change a partner's type or rename a partner type from the panel, its public page shows the new label within seconds, instead of keeping the old one for several minutes.",
-            pt: 'Se você mudar o tipo de um parceiro ou renomear um tipo de parceiro pelo painel, a página pública dele mostra o novo rótulo em segundos, em vez de continuar exibindo o antigo por vários minutos.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4551
-    {
-        id: '2026-11-19-partner-claim-warns-wrong-account',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        title: {
-            es: 'El link para reclamar tu Partner te avisa si entraste con otra cuenta',
-            en: 'The link to claim your Partner warns you if you signed in with another account',
-            pt: 'O link para reivindicar seu Partner avisa se você entrou com outra conta'
-        },
-        body: {
-            es: 'Si abrís el link con una cuenta distinta a la del correo donde lo recibiste, lo ves antes de tocar nada y podés cerrar sesión y seguir con la cuenta correcta en un solo paso.',
-            en: 'If you open the link with an account other than the one for the email where you received it, you see it before touching anything and can sign out and continue with the right account in one step.',
-            pt: 'Se você abrir o link com uma conta diferente da do e-mail onde o recebeu, verá isso antes de tocar em qualquer coisa e poderá sair e continuar com a conta certa em um único passo.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4584
-    {
-        id: '2026-11-19-checkout-shows-promo-price',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Al confirmar tu suscripción ves el precio con tu código promocional',
-            en: 'When you confirm your subscription you see the price with your promo code',
-            pt: 'Ao confirmar sua assinatura você vê o preço com seu código promocional'
-        },
-        body: {
-            es: 'Si ya canjeaste un código, la confirmación muestra lo que vas a pagar, con el precio de lista tachado y una línea con el código, cuántos cobros dura el descuento y cuánto pagás después.',
-            en: 'If you already redeemed a code, the confirmation shows what you will pay, with the list price struck through and a line with the code, how many charges the discount lasts and what you pay afterwards.',
-            pt: 'Se você já resgatou um código, a confirmação mostra quanto você vai pagar, com o preço de tabela riscado e uma linha com o código, por quantas cobranças dura o desconto e quanto você paga depois.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4585
-    {
-        id: '2026-11-19-queued-plan-change-stays-visible',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Mi suscripción te muestra cuándo cambia tu plan',
-            en: 'My subscription shows when your plan changes',
-            pt: 'Minha assinatura mostra quando seu plano muda'
-        },
-        body: {
-            es: 'Si programaste un cambio a un plan más bajo, Mi suscripción muestra «Tu plan cambia el…» con la fecha, también cuando volvés a entrar o recargás la página.',
-            en: 'If you scheduled a change to a lower plan, My subscription shows "Your plan changes on…" with the date, also when you come back or reload the page.',
-            pt: 'Se você agendou uma troca para um plano menor, Minha assinatura mostra «Seu plano muda em…» com a data, também quando você volta ou recarrega a página.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4548
-    {
-        id: '2026-11-19-admin-restored-records-come-back-inactive',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Lo que restaurás en el admin vuelve inactivo, como estaba',
-            en: 'What you restore in the admin comes back inactive, as it was',
-            pt: 'O que você restaura no admin volta inativo, como estava'
-        },
-        body: {
-            es: 'Si desactivás, eliminás y restaurás un tipo de partner, un grupo de categorías de proveedores o una categoría de rubro, ahora vuelve como INACTIVO y no como ACTIVO: conserva el estado que tenía. Lo mismo vale para amenities, características, categorías de puntos de interés, atracciones y etiquetas.',
-            en: 'If you deactivate, delete and restore a partner type, a provider trade category group or a trade category, it now comes back as INACTIVE instead of ACTIVE: it keeps the state it had. The same applies to amenities, features, point of interest categories, attractions and tags.',
-            pt: 'Se você desativar, excluir e restaurar um tipo de parceiro, um grupo de categorias de prestadores ou uma categoria de ofício, agora ele volta como INATIVO e não como ATIVO: mantém o estado que tinha. O mesmo vale para comodidades, características, categorias de pontos de interesse, atrações e etiquetas.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4552
-    {
-        id: '2026-11-19-reconciliation-prices-promos-at-charge-time',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'La conciliación ya no marca cobros de menos por promos agotadas',
-            en: 'Reconciliation no longer flags undercharges for used-up promos',
-            pt: 'A conciliação não marca mais cobranças a menos por promoções esgotadas'
-        },
-        body: {
-            es: 'Cada cobro con promo queda registrado con la promo que estaba vigente en ese momento, así que la conciliación ya no reporta un cobro de menos cuando la promo se agotó después. Además, al encolar una baja de plan, la promo termina en ese momento, como avisa la pantalla del cliente.',
-            en: 'Each charge with a promo is recorded with the promo that was in force at that moment, so reconciliation no longer reports an undercharge when the promo ran out later. Also, when a plan downgrade is queued, the promo ends right then, as the customer screen warns.',
-            pt: 'Cada cobrança com promoção fica registrada com a promoção vigente naquele momento, então a conciliação não reporta mais uma cobrança a menos quando a promoção se esgotou depois. Além disso, ao agendar um downgrade de plano, a promoção termina nesse momento, como avisa a tela do cliente.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4553
-    {
-        id: '2026-11-19-unfinished-plan-change-stops-blocking',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Un cambio de plan que no terminaste ya no te traba la suscripción',
-            en: 'A plan change you did not finish no longer blocks your subscription',
-            pt: 'Uma troca de plano que você não terminou não trava mais sua assinatura'
-        },
-        body: {
-            es: 'Si empezaste un cambio de plan y no completaste el pago, cuando ese intento vence o lo reiniciás tu suscripción vuelve a la normalidad: podés usar códigos promocionales y registrar pagos como siempre.',
-            en: 'If you started a plan change and did not complete the payment, once that attempt expires or you start it again your subscription goes back to normal: you can use promo codes and payments are recorded as usual.',
-            pt: 'Se você começou uma troca de plano e não concluiu o pagamento, quando essa tentativa vence ou você a reinicia sua assinatura volta ao normal: você pode usar códigos promocionais e os pagamentos são registrados como sempre.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4549
-    {
-        id: '2026-11-19-addon-purchase-errors-explained',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        title: {
-            es: 'Si una compra de complemento no sale, te decimos por qué',
-            en: 'If an add-on purchase fails, we tell you why',
-            pt: 'Se a compra de um complemento não der certo, dizemos por quê'
-        },
-        body: {
-            es: 'En **Comprar complementos**, cuando una compra no se puede hacer ves un mensaje claro en lugar de un código de error: por ejemplo, que necesitás un plan activo que lo permita, o que el complemento cambió y conviene recargar la página.',
-            en: 'In **Buy add-ons**, when a purchase cannot go through you see a clear message instead of an error code: for example, that you need an active plan that allows it, or that the add-on changed and you should reload the page.',
-            pt: 'Em **Comprar complementos**, quando uma compra não pode ser feita você vê uma mensagem clara em vez de um código de erro: por exemplo, que precisa de um plano ativo que o permita, ou que o complemento mudou e é melhor recarregar a página.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4531
-    {
-        id: '2026-11-19-active-addons-show-as-active',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        title: {
-            es: 'Los complementos que ya tenés aparecen como «Activo»',
-            en: 'Add-ons you already have show as «Active»',
-            pt: 'Os complementos que você já tem aparecem como «Ativo»'
-        },
-        body: {
-            es: 'En **Comprar complementos**, un complemento que ya tenés activo muestra la etiqueta «Activo» y no se puede volver a comprar. Si igual intentás comprarlo, te avisamos con un mensaje claro en lugar de un código de error.',
-            en: 'In **Buy add-ons**, an add-on you already have active shows an «Active» label and cannot be bought again. If you still try to buy it, you get a clear message instead of an error code.',
-            pt: 'Em **Comprar complementos**, um complemento que você já tem ativo mostra a etiqueta «Ativo» e não pode ser comprado de novo. Se mesmo assim tentar comprá-lo, você recebe uma mensagem clara em vez de um código de erro.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4474, #4532
-    {
-        id: '2026-11-17-assistant-refusals-link-to-the-fix',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Cuando tu asistente de IA no puede hacer algo, te deja el link para hacerlo vos',
-            en: 'When your AI assistant cannot do something, it leaves you the link to do it yourself',
-            pt: 'Quando seu assistente de IA não pode fazer algo, ele deixa o link para você fazer'
-        },
-        body: {
-            es: 'Si le pedís al asistente algo que no puede hacer desde el chat, como cambiar el nombre de tu publicación o publicarla sin plan, ahora te responde con un link directo a la página de Hospeda donde lo resolvés: la sección exacta del editor, la página de planes o la parte de la ficha que falta completar. El link respeta el idioma de tu cuenta.',
-            en: 'If you ask the assistant for something it cannot do from the chat, such as renaming your listing or publishing it without a plan, it now answers with a direct link to the Hospeda page where you can fix it: the exact editor section, the plans page or the part of the listing that is still missing. The link follows your account language.',
-            pt: 'Se você pedir ao assistente algo que ele não pode fazer pelo chat, como mudar o nome do seu anúncio ou publicá-lo sem plano, agora ele responde com um link direto para a página do Hospeda onde você resolve: a seção exata do editor, a página de planos ou a parte do anúncio que falta preencher. O link respeita o idioma da sua conta.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4512
-    {
-        id: '2026-11-18-admin-trade-categories-restore-and-search',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Restaurá categorías de proveedores borradas y encontrá rubros más fácil',
-            en: 'Restore deleted provider categories and find trades more easily',
-            pt: 'Restaure categorias de fornecedores apagadas e encontre ramos com mais facilidade'
-        },
-        body: {
-            es: 'En Categorías de proveedores, el interruptor «Mostrar borrados» te deja ver grupos y categorías borrados, con su etiqueta «Borrado» y un botón «Restaurar». Si el grupo de una categoría sigue borrado, te avisa que primero tenés que restaurar el grupo. En el formulario de proveedores, el selector de rubros ahora busca por palabras relacionadas, sin importar tildes ni mayúsculas, en español, inglés y portugués: «pozo» encuentra Destapaciones y desagotes y «aire» encuentra Climatización, y las coincidencias por nombre salen primero. Además, las listas de grupos y categorías ahora tienen un orden estable: peso del grupo, peso de la categoría y nombre.',
-            en: 'In Provider categories, the «Show deleted» toggle lets you see deleted groups and categories, with a «Deleted» badge and a «Restore» button. If the group of a category is still deleted, it warns you that you need to restore the group first. In the provider form, the trade selector now searches by related words, ignoring accents and case, in Spanish, English and Portuguese: «pozo» finds Destapaciones y desagotes and «aire» finds Climatización, and name matches come first. The group and category lists also now have a stable order: group weight, category weight and name.',
-            pt: 'Em Categorias de fornecedores, o interruptor «Mostrar apagados» permite ver grupos e categorias apagados, com o selo «Apagado» e um botão «Restaurar». Se o grupo de uma categoria ainda estiver apagado, o sistema avisa que você precisa restaurar o grupo primeiro. No formulário de fornecedores, o seletor de ramos agora busca por palavras relacionadas, sem diferenciar acentos nem maiúsculas, em espanhol, inglês e português: «pozo» encontra Destapaciones y desagotes e «aire» encontra Climatización, e as correspondências por nome aparecem primeiro. Além disso, as listas de grupos e categorias agora têm uma ordem estável: peso do grupo, peso da categoria e nome.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4491, #4476
-    {
-        id: '2026-11-17-assistant-creates-listing-drafts',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER', 'USER'],
-        title: {
-            es: 'Creá un borrador de tu alojamiento, comercio o experiencia conversando con tu asistente de IA',
-            en: 'Create a draft of your accommodation, venue or experience by chatting with your AI assistant',
-            pt: 'Crie um rascunho da sua hospedagem, comércio ou experiência conversando com seu assistente de IA'
-        },
-        body: {
-            es: 'Contale al asistente qué querés publicar y te va pidiendo los datos de a uno, te muestra cómo va a quedar y recién crea el borrador cuando confirmás. Podés pegarle un link de Google Maps para la ubicación. El asistente nunca publica solo: cuando quieras publicar, te deja el link a la página donde lo hacés.',
-            en: 'Tell the assistant what you want to list and it asks for the details one at a time, shows you a preview, and only creates the draft once you confirm. You can paste a Google Maps link for the location. The assistant never publishes on its own: when you want to publish, it leaves you the link to the page where you do it.',
-            pt: 'Conte ao assistente o que você quer publicar e ele pede os dados um de cada vez, mostra uma prévia e só cria o rascunho quando você confirma. Você pode colar um link do Google Maps para a localização. O assistente nunca publica sozinho: quando você quiser publicar, ele deixa o link para a página onde você faz isso.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4483
-    {
-        id: '2026-11-18-ai-assistant-answers-photo-upload-help',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Tu asistente de IA ya sabe explicarte cómo cargar fotos en Hospeda',
-            en: 'Your AI assistant can now explain how to upload photos on Hospeda',
-            pt: 'Seu assistente de IA agora sabe explicar como enviar fotos na Hospeda'
-        },
-        body: {
-            es: 'Si conectás el asistente de Claude con Hospeda y le preguntás «¿cómo subo fotos de mi ficha?», te responde con los pasos de Hospeda y links directos a la sección de fotos del editor de cada ficha. Si preguntás algo que no está en la ayuda, te comparte las preguntas frecuentes y el soporte, sin inventar pasos.',
-            en: "If you connect the Claude assistant to Hospeda and ask «how do I upload photos to my listing?», it answers with Hospeda's own steps and direct links to the photos section of each listing's editor. If you ask something outside the help content, it shares the FAQ and support links without inventing steps.",
-            pt: 'Se você conectar o assistente do Claude à Hospeda e perguntar «como envio fotos da minha ficha?», ele responde com os passos da Hospeda e links diretos para a seção de fotos do editor de cada ficha. Se você perguntar algo fora da ajuda, ele compartilha as perguntas frequentes e o suporte, sem inventar passos.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4578
-    {
-        id: '2026-11-19-provider-sees-which-host-declared-a-usage',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        title: {
-            es: 'Como proveedor, ahora ves qué anfitrión registró cada uso de tu beneficio',
-            en: 'As a provider, you now see which host registered each use of your benefit',
-            pt: 'Como fornecedor, agora você vê qual anfitrião registrou cada uso do seu benefício'
-        },
-        body: {
-            es: 'En tu ficha de proveedor, en la pestaña Usos, cada uso que registró un anfitrión muestra su nombre, así sabés a quién le confirmás o rechazás. Tu asistente de IA también te lo dice cuando le preguntás por tus usos.',
-            en: 'In your provider page, under the Uses tab, every use a host registered shows their name, so you know whom you are confirming or rejecting. Your AI assistant also tells you when you ask about your uses.',
-            pt: 'Na sua ficha de fornecedor, na aba Usos, cada uso que um anfitrião registrou mostra o nome dele, assim você sabe quem está confirmando ou recusando. Seu assistente de IA também informa quando você pergunta pelos seus usos.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4479
-    {
-        id: '2026-11-17-assistant-reads-your-reviews',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Preguntale a tu asistente de IA qué dicen las reseñas de tus publicaciones',
-            en: 'Ask your AI assistant what the reviews of your listings say',
-            pt: 'Pergunte ao seu assistente de IA o que dizem as avaliações dos seus anúncios'
-        },
-        body: {
-            es: 'El asistente te lista las reseñas de tus alojamientos, comercios y experiencias, de la más nueva a la más vieja, con la calificación, el texto y si está aprobada, pendiente o rechazada. Podés filtrar por publicación, calificación, fecha o estado.',
-            en: 'The assistant lists the reviews of your accommodations, venues and experiences, newest first, with the rating, the text and whether each one is approved, pending or rejected. You can filter by listing, rating, date or status.',
-            pt: 'O assistente lista as avaliações das suas hospedagens, comércios e experiências, da mais nova para a mais antiga, com a nota, o texto e se cada uma está aprovada, pendente ou rejeitada. Você pode filtrar por anúncio, nota, data ou status.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4577
-    {
-        id: '2026-11-19-assistant-listing-location-and-amenities',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Tu asistente de IA ya sabe dónde queda tu publicación y qué comodidades tiene',
-            en: 'Your AI assistant now knows where your listing is and what amenities it has',
-            pt: 'Seu assistente de IA agora sabe onde fica seu anúncio e quais comodidades ele tem'
-        },
-        body: {
-            es: 'Preguntale «¿qué características tiene mi alojamiento y dónde queda?» y te responde con la dirección, el destino y las comodidades y servicios por nombre, sin que tengas que buscarlos.',
-            en: 'Ask it «what features does my listing have and where is it?» and it answers with the address, the destination and the amenities and services by name, without you having to look them up.',
-            pt: 'Pergunte «quais características tem meu anúncio e onde fica?» e ele responde com o endereço, o destino e as comodidades e serviços pelo nome, sem que você precise procurar.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4478
-    {
-        id: '2026-11-17-assistant-amenities-by-category',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Tu asistente de IA ya puede revisar y cambiar los servicios de tu alojamiento por categoría',
-            en: 'Your AI assistant can now review and change your listing amenities by category',
-            pt: 'Seu assistente de IA agora pode revisar e alterar as comodidades da sua hospedagem por categoria'
-        },
-        body: {
-            es: 'Con el asistente de IA conectado a Hospeda, podés ver los servicios y amenidades de tu alojamiento o comercio agrupados por categoría y con sus nombres en español. También podés agregar o quitar servicios de una categoría sin tocar el resto. El cambio se ve enseguida en el editor y en la página pública.',
-            en: 'With the AI assistant connected to Hospeda, you can see the amenities of your accommodation or venue grouped by category and with Spanish labels. You can also add or remove amenities in one category without touching the rest. The change shows up right away in the editor and on the public page.',
-            pt: 'Com o assistente de IA conectado ao Hospeda, você pode ver as comodidades da sua hospedagem ou estabelecimento agrupadas por categoria e com nomes em espanhol. Também pode adicionar ou remover comodidades de uma categoria sem mexer nas demais. A mudança aparece na hora no editor e na página pública.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4501, #4476
-    {
-        id: '2026-11-17-assistant-provider-search-and-benefit-usages',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        title: {
-            es: 'Buscá proveedores y respondé usos de beneficios desde tu asistente de IA',
-            en: 'Search providers and answer benefit usages from your AI assistant',
-            pt: 'Busque fornecedores e responda usos de benefícios pelo seu assistente de IA'
-        },
-        body: {
-            es: 'Preguntale al asistente por un proveedor, por ejemplo «plomeros con descuento», y te muestra los mismos proveedores del directorio, con su beneficio y contacto. También te lista los usos de beneficios pendientes y te deja confirmarlos o rechazarlos, siempre después de mostrarte qué va a hacer.',
-            en: 'Ask the assistant for a provider, for example «plumbers with a discount», and it shows you the same providers as the directory, with their benefit and contact. It also lists your pending benefit usages and lets you confirm or reject them, always after showing you what it is about to do.',
-            pt: 'Pergunte ao assistente por um fornecedor, por exemplo «encanadores com desconto», e ele mostra os mesmos fornecedores do diretório, com o benefício e o contato. Ele também lista os usos de benefícios pendentes e deixa você confirmá-los ou rejeitá-los, sempre depois de mostrar o que vai fazer.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4511
-    {
-        id: '2026-11-18-assistant-owner-summary',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Preguntale a tu asistente de IA «¿cómo vengo?» y recibí un resumen de tus publicaciones',
-            en: 'Ask your AI assistant «how am I doing?» and get a summary of your listings',
-            pt: 'Pergunte ao seu assistente de IA «como estou indo?» e receba um resumo dos seus anúncios'
-        },
-        body: {
-            es: 'En una sola respuesta, el asistente te dice cuántas publicaciones tenés por tipo y en qué estado están, los números principales del período y lo que necesita tu atención: consultas sin responder, pedidos de arreglo y usos de beneficios pendientes, cada uno con el link para resolverlo.',
-            en: 'In a single answer, the assistant tells you how many listings you have of each type and their status, the key numbers for the period, and what needs your attention: unanswered inquiries, fix requests and pending benefit usages, each with the link to handle it.',
-            pt: 'Em uma única resposta, o assistente diz quantos anúncios você tem de cada tipo e em que estado estão, os números principais do período e o que precisa da sua atenção: consultas sem resposta, pedidos de ajuste e usos de benefícios pendentes, cada um com o link para resolver.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4523
-    {
-        id: '2026-11-18-admin-provider-lead-approval-categories',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Aprobar un lead de prestador ahora te avisa si no se pudo crear el proveedor',
-            en: 'Approving a provider lead now tells you if the provider could not be created',
-            pt: 'Aprovar um lead de prestador agora avisa se o fornecedor não pôde ser criado'
-        },
-        body: {
-            es: 'En Leads de aliados, al aprobar un lead de prestador de servicios el diálogo lista los rubros que eligió el solicitante y marca los que están inactivos, eliminados o inexistentes. Si ninguno está activo, el lead se aprueba igual, pero te aparece un aviso amarillo con el motivo de que el proveedor no se creó. Esos leads muestran la etiqueta Proveedor no creado en el listado y un botón Crear proveedor: reactivá un rubro y reintentá desde ahí, sin que se vuelva a enviar el mail de aprobación.',
-            en: 'In Partner leads, when you approve a service provider lead the dialog lists the categories the applicant chose and marks any that are inactive, deleted or missing. If none of them is active, the lead is still approved, but you get a yellow warning with the reason the provider was not created. Those leads show a Provider not created badge in the list and a Create provider button: reactivate a category and retry from there, without the approval email being sent again.',
-            pt: 'Em Leads de parceiros, ao aprovar um lead de prestador de serviços o diálogo lista as categorias escolhidas pelo solicitante e marca as que estão inativas, excluídas ou inexistentes. Se nenhuma estiver ativa, o lead é aprovado mesmo assim, mas aparece um aviso amarelo com o motivo de o fornecedor não ter sido criado. Esses leads mostram o selo Fornecedor não criado na lista e um botão Criar fornecedor: reative uma categoria e tente de novo a partir dali, sem que o e-mail de aprovação seja enviado outra vez.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4514, #4526, #4532, #4535
-    {
-        id: '2026-11-18-assistant-activity-history',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER', 'USER'],
-        title: {
-            es: 'Mirá en tu cuenta todo lo que hizo tu asistente de IA',
-            en: 'See in your account everything your AI assistant did',
-            pt: 'Veja na sua conta tudo o que seu assistente de IA fez'
-        },
-        body: {
-            es: 'En Mi cuenta › Asistentes de IA › Historial ves cada acción que hizo un asistente conectado con tu cuenta: qué hizo, sobre qué publicación, cuándo, desde qué asistente y si salió bien, fue rechazada o tuvo un error. Podés filtrar por resultado y elegir si mostrar también lo que solo miró. Nunca guardamos el texto de tus mensajes.',
-            en: 'In My account › AI assistants › History you see every action an assistant connected to your account took: what it did, on which listing, when, from which assistant, and whether it worked, was refused or failed. You can filter by result and choose whether to also show what it only viewed. We never store the text of your messages.',
-            pt: 'Em Minha conta › Assistentes de IA › Histórico você vê cada ação que um assistente conectado à sua conta realizou: o que fez, em qual anúncio, quando, de qual assistente e se deu certo, foi recusada ou teve erro. Você pode filtrar por resultado e escolher se também quer ver o que ele apenas consultou. Nunca guardamos o texto das suas mensagens.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
     // origin: #4528
     {
         id: '2026-11-19-venue-event-ticket-link',
@@ -632,168 +630,6 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             es: 'En **Mi comercio → Eventos** podés pegar el link de la ticketera donde ya vendés las entradas (Passline, Venti o tu web). En la ficha, ese evento muestra el botón «Comprar entrada», que abre la venta en una pestaña nueva.',
             en: 'In **My business → Events** you can paste the link to the ticketing site where you already sell tickets (Passline, Venti or your own website). On your listing, that event shows a «Buy tickets» button that opens the sale in a new tab.',
             pt: 'Em **Meu comércio → Eventos** você pode colar o link da plataforma onde já vende os ingressos (Passline, Venti ou seu site). Na ficha, esse evento mostra o botão «Comprar ingresso», que abre a venda em uma nova aba.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4514, #4527
-    {
-        id: '2026-11-18-admin-assistant-activity-log',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['SUPER_ADMIN'],
-        title: {
-            es: 'Nuevo log en el admin con todo lo que hicieron los asistentes de IA',
-            en: 'New admin log of everything the AI assistants did',
-            pt: 'Novo log no admin com tudo o que os assistentes de IA fizeram'
-        },
-        body: {
-            es: 'En Plataforma, la pantalla «Uso de asistentes IA» te muestra cada uso de los asistentes de IA de todas las cuentas, con usuario, asistente, herramienta, resultado y fecha. Podés filtrar por usuario, herramienta, resultado, asistente y rango de fechas. Solo lo ven los Super Admin.',
-            en: 'In Platform, the «AI assistant activity» screen shows you every use of the AI assistants across all accounts, with user, assistant, tool, result and date. You can filter by user, tool, result, assistant and date range. Only Super Admins can see it.',
-            pt: 'Em Plataforma, a tela «Uso de assistentes IA» mostra cada uso dos assistentes de IA de todas as contas, com usuário, assistente, ferramenta, resultado e data. Você pode filtrar por usuário, ferramenta, resultado, assistente e intervalo de datas. Só os Super Admins podem ver.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4500
-    {
-        id: '2026-11-18-plan-change-checkout-resume-or-cancel',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Podés retomar o cancelar un cambio de plan que dejaste a medias',
-            en: 'You can resume or cancel a plan change you left halfway',
-            pt: 'Você pode retomar ou cancelar uma mudança de plano que deixou pela metade'
-        },
-        body: {
-            es: 'Si empezaste un cambio de plan y no terminaste el pago en Mercado Pago, Mi suscripción ahora te ofrece retomar ese mismo checkout o cancelar el cambio. Al cancelarlo, tu plan actual sigue igual y podés volver a cambiar de plan cuando quieras.',
-            en: 'If you started a plan change and did not finish paying in Mercado Pago, My subscription now lets you resume that same checkout or cancel the change. When you cancel it, your current plan stays the same and you can change plans again whenever you want.',
-            pt: 'Se você começou uma mudança de plano e não terminou o pagamento no Mercado Pago, Minha assinatura agora permite retomar esse mesmo checkout ou cancelar a mudança. Ao cancelar, seu plano atual continua igual e você pode mudar de plano de novo quando quiser.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4480, #4496
-    {
-        id: '2026-11-18-providers-multiple-trade-categories',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        title: {
-            es: 'Los proveedores ahora muestran todos sus rubros',
-            en: 'Providers now show all their trades',
-            pt: 'Os fornecedores agora mostram todos os seus ramos'
-        },
-        body: {
-            es: 'En el directorio de proveedores cada proveedor puede tener varios rubros, por ejemplo plomería y electricidad. Podés filtrar por más de un rubro a la vez y ves a todos los que ofrecen alguno de ellos.',
-            en: 'In the provider directory each provider can have several trades, such as plumbing and electrical work. You can filter by more than one trade at once and see everyone who offers any of them.',
-            pt: 'No diretório de fornecedores cada fornecedor pode ter vários ramos, por exemplo encanamento e elétrica. Você pode filtrar por mais de um ramo ao mesmo tempo e ver todos que oferecem algum deles.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4447
-    {
-        id: '2026-11-17-venue-location-exception-request-from-editor',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['VENUE_OWNER'],
-        title: {
-            es: 'Pedí una excepción de dirección desde el editor de tu local',
-            en: 'Request an address exception from your venue editor',
-            pt: 'Peça uma exceção de endereço no editor do seu local'
-        },
-        body: {
-            es: 'Si la dirección que cargás ya la usa otra ficha tuya publicada, el editor te muestra el botón «Pedir una excepción». Escribís el motivo, enviás el pedido y ves que quedó en revisión. Antes el botón de enviar no hacía nada.',
-            en: 'If the address you enter is already used by another published listing of yours, the editor shows a "Request an exception" button. Write your reason, send the request and see it is under review. Before, the send button did nothing.',
-            pt: 'Se o endereço que você informa já é usado por outra ficha sua publicada, o editor mostra o botão «Pedir uma exceção». Escreva o motivo, envie o pedido e veja que ele ficou em análise. Antes, o botão de enviar não fazia nada.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4449
-    {
-        id: '2026-11-17-venue-address-errors-translated-field-names',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['VENUE_OWNER'],
-        title: {
-            es: 'Los errores de la dirección del local ahora se entienden',
-            en: 'Venue address errors now read clearly',
-            pt: 'Os erros do endereço do local agora são claros'
-        },
-        body: {
-            es: 'Si te equivocás al cargar la dirección, por ejemplo con una calle de una sola letra, el campo marcado dice qué corregir con el nombre del campo traducido, como «La calle debe tener al menos 2 caracteres». Antes aparecía el nombre interno del campo.',
-            en: 'If you make a mistake entering the address, such as a one-letter street, the marked field now tells you what to fix with a translated field name, like "The street must be at least 2 characters". Before, it showed the internal field name.',
-            pt: 'Se você errar ao informar o endereço, por exemplo com uma rua de uma só letra, o campo marcado diz o que corrigir com o nome do campo traduzido, como «A rua deve ter pelo menos 2 caracteres». Antes aparecia o nome interno do campo.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4446
-    {
-        id: '2026-11-17-removed-venue-address-leaves-duplicates-list',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Al quitar la dirección de un local, sale de la lista de direcciones repetidas',
-            en: 'Removing a venue address takes it off the repeated-address list',
-            pt: 'Ao remover o endereço de um local, ele sai da lista de endereços repetidos'
-        },
-        body: {
-            es: 'Cuando vaciás la dirección de un local desde el panel, la ficha deja de figurar en el listado de direcciones repetidas y libera esa dirección. Antes seguía apareciendo aunque ya no tuviera dirección.',
-            en: 'When you clear a venue address from the panel, the listing no longer appears in the repeated-address list and frees that address. Before, it kept showing up even with no address.',
-            pt: 'Quando você limpa o endereço de um local pelo painel, a ficha deixa de aparecer na lista de endereços repetidos e libera esse endereço. Antes continuava aparecendo mesmo sem endereço.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4450
-    {
-        id: '2026-11-17-admin-ai-conversations-list-shows-content',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'El listado de conversaciones del chat IA muestra mensajes y primera pregunta',
-            en: 'The AI chat conversations list shows message count and first question',
-            pt: 'A lista de conversas do chat com IA mostra mensagens e primeira pergunta'
-        },
-        body: {
-            es: 'En Conversaciones del chat IA, cada fila trae la cantidad real de mensajes y la primera pregunta con los datos personales ya ocultos. Además, el rubro se llama «Comer y salir» en lugar de «Espacio». Antes los mensajes figuraban en 0 y la pregunta salía vacía.',
-            en: 'In AI chat conversations, each row now shows the real message count and the first question with personal data already hidden. The vertical is also called "Eat and go out" instead of "Space". Before, messages showed 0 and the question was empty.',
-            pt: 'Em Conversas do chat com IA, cada linha traz a quantidade real de mensagens e a primeira pergunta com os dados pessoais já ocultos. Além disso, o segmento se chama «Comer e sair» em vez de «Espaço». Antes as mensagens apareciam como 0 e a pergunta saía vazia.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4455
-    {
-        id: '2026-11-17-ai-questions-hidden-contact-data-readable',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Los datos de contacto ocultos en las preguntas a la IA se leen bien',
-            en: 'Hidden contact data in AI questions now reads clearly',
-            pt: 'Os dados de contato ocultos nas perguntas à IA agora são legíveis'
-        },
-        body: {
-            es: 'En el panel «Preguntas a la IA» y en el mail semanal, el mail y el teléfono que dejó un visitante aparecen como «[email oculto]» y «[teléfono oculto]», en tu idioma. Antes se veían marcadores técnicos como «[REDACTED_EMAIL]».',
-            en: 'In the "AI questions" panel and the weekly email, the email and phone a visitor left now appear as "[email hidden]" and "[phone hidden]", in your language. Before, you saw technical markers like "[REDACTED_EMAIL]".',
-            pt: 'No painel «Perguntas à IA» e no e-mail semanal, o e-mail e o telefone que um visitante deixou aparecem como «[e-mail oculto]» e «[telefone oculto]», no seu idioma. Antes você via marcadores técnicos como «[REDACTED_EMAIL]».'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4448
-    {
-        id: '2026-11-17-addon-purchase-rejected-clear-message-retry',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        title: {
-            es: 'Si Mercado Pago rechaza un complemento, el mensaje es claro y podés reintentar',
-            en: 'If Mercado Pago rejects an add-on, the message is clear and you can retry',
-            pt: 'Se o Mercado Pago recusar um complemento, a mensagem é clara e você pode tentar de novo'
-        },
-        body: {
-            es: 'Cuando Mercado Pago no acepta los datos de la compra de un complemento, ves el mensaje en tu idioma con lo que tenés que corregir, y podés volver a intentar enseguida. Antes el mensaje salía en inglés y el pedido podía quedar trabado.',
-            en: 'When Mercado Pago does not accept the details of an add-on purchase, you see the message in your language saying what to fix, and you can try again right away. Before, the message was in English and the order could get stuck.',
-            pt: 'Quando o Mercado Pago não aceita os dados da compra de um complemento, você vê a mensagem no seu idioma dizendo o que corrigir e pode tentar de novo imediatamente. Antes a mensagem saía em inglês e o pedido podia ficar travado.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -814,347 +650,6 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #4469
-    {
-        id: '2026-11-17-reset-password-with-another-session-open',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        title: {
-            es: 'Te avisamos si tenés otra sesión abierta al iniciar sesión o cambiar la contraseña',
-            en: 'We let you know when another session is open as you sign in or reset a password',
-            pt: 'Avisamos se houver outra sessão aberta ao entrar ou redefinir a senha'
-        },
-        body: {
-            es: 'Si ya tenés una sesión abierta, la pantalla de ingreso te muestra con qué cuenta estás y te deja seguir o usar otra cuenta. Y si cambiás la contraseña de otra cuenta, al terminar te ofrece cerrar la sesión actual para entrar con la nueva.',
-            en: 'If you already have a session open, the sign-in screen shows which account you are using and lets you continue or use another account. And if you reset the password of a different account, when you finish it offers to sign out of the current session so you can sign in with the new one.',
-            pt: 'Se você já tem uma sessão aberta, a tela de entrada mostra com qual conta você está e permite continuar ou usar outra conta. E se você redefinir a senha de outra conta, ao terminar ela oferece encerrar a sessão atual para entrar com a nova.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4423, #4444, #4464
-    {
-        id: '2026-11-16-plan-change-from-my-subscription-checkout',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Cambiar de plan desde Mi suscripción te lleva directo al checkout',
-            en: 'Changing plans from My subscription takes you straight to checkout',
-            pt: 'Mudar de plano em Minha assinatura leva você direto ao checkout'
-        },
-        body: {
-            es: 'Al pasar a un plan superior desde Mi suscripción, ahora llegás al checkout de Mercado Pago con tu correo de pagador ya cargado. Tu plan actual sigue hasta que autorices, y lo que ya pagaste se convierte en días de crédito antes del primer cobro del plan nuevo.',
-            en: 'When you upgrade to a higher plan from My subscription, you now land on the Mercado Pago checkout with your payer email already filled in. Your current plan stays until you authorize, and what you have already paid is converted into credit days before the first charge of the new plan.',
-            pt: 'Ao passar para um plano superior em Minha assinatura, agora você chega ao checkout do Mercado Pago com o seu e-mail de pagador já preenchido. Seu plano atual continua até que você autorize, e o que você já pagou é convertido em dias de crédito antes da primeira cobrança do novo plano.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4423
-    {
-        id: '2026-11-16-admin-plan-change-checkout-link',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Cambiar el plan de un cliente desde el panel ya genera el checkout',
-            en: "Changing a customer's plan from the panel now generates the checkout",
-            pt: 'Alterar o plano de um cliente pelo painel agora gera o checkout'
-        },
-        body: {
-            es: 'Al cambiar el plan de una suscripción desde el panel, ahora obtenés el enlace de autorización para enviarle al cliente, con la fecha del primer cobro y los días de crédito. El plan actual sigue vigente hasta que el cliente autorice.',
-            en: "When you change a subscription's plan from the panel, you now get the authorization link to send to the customer, with the first charge date and the credit days. The current plan stays in effect until the customer authorizes.",
-            pt: 'Ao alterar o plano de uma assinatura pelo painel, agora você obtém o link de autorização para enviar ao cliente, com a data da primeira cobrança e os dias de crédito. O plano atual continua vigente até que o cliente autorize.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4424
-    {
-        id: '2026-11-16-plan-change-replaced-subscription-shown',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Después de cambiar de plan, ves claro cuál es tu suscripción vigente',
-            en: 'After changing plans, it is clear which subscription is current',
-            pt: 'Depois de mudar de plano, fica claro qual é a sua assinatura vigente'
-        },
-        body: {
-            es: 'Cuando cambiás de plan, tu suscripción anterior aparece como «Reemplazada por» el plan nuevo, sin acciones, hasta que se da de baja en la próxima hora. La nueva queda como la única activa.',
-            en: 'When you change plans, your previous subscription appears as "Replaced by" the new plan, with no actions, until it is cancelled within the next hour. The new one remains the only active subscription.',
-            pt: 'Quando você muda de plano, sua assinatura anterior aparece como «Substituída por» o novo plano, sem ações, até ser cancelada na próxima hora. A nova fica como a única ativa.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4463
-    {
-        id: '2026-11-17-admin-plan-change-preview-names-and-date',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'La vista previa de cambio de plan muestra los planes y la fecha',
-            en: 'The plan change preview shows the plans and the date',
-            pt: 'A pré-visualização da mudança de plano mostra os planos e a data'
-        },
-        body: {
-            es: 'Al previsualizar un cambio de plan desde el admin, los planes aparecen con su nombre en español y, si es una baja, se ve la fecha en que entra en vigencia (por ejemplo 01/12/2026). Si la suscripción no está activa, el mensaje dice «La suscripción no está activa.».',
-            en: 'When you preview a plan change from the admin, the plans appear with their names in Spanish and, for a downgrade, you see the date it takes effect (for example 01/12/2026). If the subscription is not active, the message says "La suscripción no está activa.".',
-            pt: 'Ao pré-visualizar uma mudança de plano no admin, os planos aparecem com o nome em espanhol e, no caso de um downgrade, você vê a data em que ele entra em vigor (por exemplo 01/12/2026). Se a assinatura não estiver ativa, a mensagem diz «La suscripción no está activa.».'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4452
-    {
-        id: '2026-11-17-promo-code-valid-through-end-of-end-date',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Un código promocional vale hasta el final de su fecha de cierre',
-            en: 'A promo code stays valid through the end of its end date',
-            pt: 'Um código promocional vale até o fim da sua data de término'
-        },
-        body: {
-            es: 'Si un código promocional termina el día D, sigue siendo válido hasta el final de ese día en hora de Argentina, y la lista muestra la fecha D.',
-            en: 'If a promo code ends on day D, it stays valid through the end of that day in Argentina time, and the list shows date D.',
-            pt: 'Se um código promocional termina no dia D, ele continua válido até o fim desse dia no horário da Argentina, e a lista mostra a data D.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4460
-    {
-        id: '2026-11-17-manual-partner-installment-saves-note',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'La cuota manual de un Partner guarda tu nota',
-            en: 'A manual Partner installment saves your note',
-            pt: 'A parcela manual de um Partner guarda a sua nota'
-        },
-        body: {
-            es: 'Al registrar una cuota manual de un Partner, la nota o referencia del comprobante que escribís (por ejemplo, una nota de transferencia) queda guardada junto con la cuota.',
-            en: 'When you record a manual Partner installment, the note or proof reference you type (for example, a transfer note) is saved with the installment.',
-            pt: 'Ao registrar uma parcela manual de um Partner, a nota ou referência do comprovante que você escreve (por exemplo, uma nota de transferência) fica salva junto com a parcela.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4468
-    {
-        id: '2026-11-17-partner-claim-link-creates-or-links-account',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['SPONSOR'],
-        title: {
-            es: 'Reclamar un Partner desde el link del correo es más simple',
-            en: 'Claiming a Partner from the email link is simpler',
-            pt: 'Reivindicar um Partner pelo link do e-mail ficou mais simples'
-        },
-        body: {
-            es: 'Con una cuenta nueva, se crea ya verificada y queda vinculada al Partner en un solo paso. Si ya tenés cuenta, iniciás sesión y lo reclamás. Si el link no es válido, la pantalla dice «No encontramos este Partner».',
-            en: 'With a new account, it is created already verified and linked to the Partner in a single step. If you already have an account, you sign in and claim it. If the link is not valid, the screen says "No encontramos este Partner".',
-            pt: 'Com uma conta nova, ela é criada já verificada e vinculada ao Partner em um único passo. Se você já tem conta, entra e reivindica o Partner. Se o link não for válido, a tela diz «No encontramos este Partner».'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4467
-    {
-        id: '2026-11-17-addon-names-in-page-language',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Los add-ons se ven con su nombre en el idioma de la página',
-            en: 'Add-ons show their name in the page language',
-            pt: 'Os add-ons aparecem com o nome no idioma da página'
-        },
-        body: {
-            es: 'La tienda de add-ons y la tarjeta «Tus destaques recurrentes» muestran el nombre de cada add-on en el idioma de la página (español, inglés o portugués), portugués incluido.',
-            en: 'The add-ons store and the "Tus destaques recurrentes" card show each add-on name in the page language (Spanish, English or Portuguese), Portuguese included.',
-            pt: 'A loja de add-ons e o cartão «Tus destaques recurrentes» mostram o nome de cada add-on no idioma da página (espanhol, inglês ou português), incluindo o português.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4440
-    {
-        id: '2026-11-17-temporary-courtesy-starts-at-next-charge',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Una cortesía temporal empieza en el próximo cobro',
-            en: 'A temporary courtesy starts at the next charge',
-            pt: 'Uma cortesia temporária começa na próxima cobrança'
-        },
-        body: {
-            es: 'Una cortesía temporal de N meses ahora arranca en la fecha del próximo cobro, así que realmente saltea los próximos N cobros. La vista previa muestra la fecha de fin correcta.',
-            en: 'A temporary courtesy of N months now starts at the next charge date, so it really skips the next N charges. The preview shows the correct end date.',
-            pt: 'Uma cortesia temporária de N meses agora começa na data da próxima cobrança, então ela realmente pula as próximas N cobranças. A pré-visualização mostra a data de término correta.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4454
-    {
-        id: '2026-11-17-my-subscription-updates-right-away',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: '«Mi suscripción» se actualiza al instante',
-            en: '"Mi suscripción" updates right away',
-            pt: '«Mi suscripción» é atualizada na hora'
-        },
-        body: {
-            es: 'Al pausar, reanudar o cancelar tu suscripción, la tarjeta se actualiza enseguida, sin recargar la página. Además, el diálogo de pausa ya no muestra un encabezado de add-ons vacío.',
-            en: 'When you pause, resume or cancel your subscription, the card updates right away, without reloading the page. Also, the pause dialog no longer shows an empty add-ons header.',
-            pt: 'Ao pausar, retomar ou cancelar a sua assinatura, o cartão é atualizado na hora, sem recarregar a página. Além disso, o diálogo de pausa não mostra mais um cabeçalho de add-ons vazio.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4461
-    {
-        id: '2026-11-17-payer-email-field-explains-mercado-pago',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'El campo de correo de pago explica con qué correo vas a pagar',
-            en: 'The payer email field explains which email you will pay with',
-            pt: 'O campo de e-mail de pagamento explica com qual e-mail você vai pagar'
-        },
-        body: {
-            es: 'Al contratar un plan o comprar un add-on, el campo de correo aclara que es el correo con el que vas a pagar en Mercado Pago.',
-            en: 'When you subscribe to a plan or buy an add-on, the email field explains that it is the email you will pay with in Mercado Pago.',
-            pt: 'Ao contratar um plano ou comprar um add-on, o campo de e-mail explica que é o e-mail com o qual você vai pagar no Mercado Pago.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4453
-    {
-        id: '2026-11-17-addon-listing-picker-shows-name-and-status',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Al comprar un add-on ves el nombre y el estado de cada publicación',
-            en: "When buying an add-on you see each listing's name and status",
-            pt: 'Ao comprar um add-on você vê o nome e o status de cada publicação'
-        },
-        body: {
-            es: 'Al comprar un add-on para una publicación, el selector muestra el nombre de cada una y su estado de publicación, en vez de un identificador.',
-            en: "When buying an add-on for a listing, the picker shows each listing's name and publication status instead of an id.",
-            pt: 'Ao comprar um add-on para uma publicação, o seletor mostra o nome de cada uma e o status de publicação, em vez de um identificador.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4432
-    {
-        id: '2026-11-17-url-import-keeps-capacity-and-address',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST'],
-        title: {
-            es: 'Importar desde una URL trae más datos de tu alojamiento',
-            en: 'Importing from a URL brings in more of your property details',
-            pt: 'Importar de uma URL traz mais dados da sua hospedagem'
-        },
-        body: {
-            es: 'Cuando importás tu alojamiento desde la página de tu propio sitio, ahora se completan también la cantidad de huéspedes, la dirección y el teléfono, además del nombre, el tipo y la descripción. Antes esos datos se podían perder sin aviso.',
-            en: 'When you import your property from your own website, the number of guests, the address and the phone number are now filled in too, along with the name, type and description. Before, those details could be lost without warning.',
-            pt: 'Quando você importa a sua hospedagem a partir do seu próprio site, agora também são preenchidos o número de hóspedes, o endereço e o telefone, além do nome, do tipo e da descrição. Antes esses dados podiam se perder sem aviso.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4392
-    {
-        id: '2026-11-17-partner-claim-only-with-application-email',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['SPONSOR', 'ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Un Partner sólo se reclama con la cuenta del correo de la solicitud',
-            en: 'A Partner can only be claimed with the account for the application email',
-            pt: 'Um Partner só pode ser reivindicado com a conta do e-mail da solicitação'
-        },
-        body: {
-            es: 'El link para reclamar un Partner aprobado ahora funciona sólo con la cuenta del correo con el que se hizo la solicitud. Si lo abrís con otra cuenta, la pantalla te dice con qué cuenta iniciaste sesión y que entres con la correcta, o que escribas a Hospeda si querés administrarlo con otro correo.',
-            en: 'The link to claim an approved Partner now works only with the account for the email address used in the application. If you open it with another account, the screen tells you which account you are signed in with and asks you to sign in with the right one, or to contact Hospeda if you want to manage it with a different email address.',
-            pt: 'O link para reivindicar um Partner aprovado agora funciona só com a conta do e-mail usado na solicitação. Se você abrir com outra conta, a tela mostra com qual conta você entrou e pede para entrar com a conta certa, ou para falar com a Hospeda se quiser administrá-lo com outro e-mail.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4316
-    {
-        id: '2026-11-12-grace-emails-mention-scheduled-plan-change',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
-        title: {
-            es: 'Los avisos de gracia te recuerdan tu cambio de plan programado',
-            en: 'Grace-period emails remind you of your scheduled plan change',
-            pt: 'Os avisos de carência lembram a sua mudança de plano agendada'
-        },
-        body: {
-            es: 'Si tenés un cambio de plan programado y tu suscripción entra en período de gracia, el mail de inicio y los recordatorios te dicen a qué plan vas a pasar y desde qué fecha, para que no creas que el cambio se perdió. Sin cambio programado, los mails salen igual que siempre.',
-            en: 'If you have a scheduled plan change and your subscription enters its grace period, the start email and the reminders tell you which plan you will move to and from which date, so you do not think the change was lost. With no scheduled change, the emails are the same as always.',
-            pt: 'Se você tem uma mudança de plano agendada e a sua assinatura entra em período de carência, o e-mail de início e os lembretes dizem para qual plano você vai passar e a partir de que data, para você não achar que a mudança se perdeu. Sem mudança agendada, os e-mails saem iguais aos de sempre.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4303
-    {
-        id: '2026-11-12-admin-billing-screens-visual-fixes',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Las pantallas de billing del admin se leen y se usan mejor',
-            en: 'The admin billing screens are easier to read and use',
-            pt: 'As telas de billing do admin ficam mais fáceis de ler e usar'
-        },
-        body: {
-            es: 'La conciliación de pagos y sus eventos ahora muestran todo con etiquetas en español, sin valores internos a la vista. En el diálogo «Nuevo código» los botones Cancelar y Revisar quedan siempre visibles aunque la ventana sea baja, y el botón de dar de baja una suscripción ya no se sale de la tarjeta en el celular.',
-            en: 'Payment reconciliation and its events now show everything with readable labels, with no internal values on screen. In the "New code" dialog the Cancel and Review buttons always stay visible even in a short window, and the button to cancel a subscription no longer spills out of its card on a phone.',
-            pt: 'A conciliação de pagamentos e seus eventos agora mostram tudo com rótulos legíveis, sem valores internos na tela. No diálogo «Novo código» os botões Cancelar e Revisar ficam sempre visíveis mesmo com a janela baixa, e o botão de cancelar uma assinatura não sai mais do cartão no celular.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4318
-    {
-        id: '2026-11-12-only-the-owner-publishes-a-listing',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['HOST', 'ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Sólo el dueño publica su ficha, y queda registrado quién lo hizo',
-            en: 'Only the owner publishes a listing, and who did it is recorded',
-            pt: 'Só o dono publica a sua página, e fica registrado quem o fez'
-        },
-        body: {
-            es: 'Un administrador ya no puede publicar la ficha de otra persona: la publicación la hace el dueño. Cada cambio de estado de una ficha guarda quién lo hizo, y sólo la publicación del propio dueño cuenta como publicación manual.',
-            en: "An administrator can no longer publish somebody else's listing: the owner does it. Every status change of a listing records who made it, and only the owner's own publication counts as a manual publication.",
-            pt: 'Um administrador não pode mais publicar a página de outra pessoa: a publicação é feita pelo dono. Cada mudança de estado de uma página guarda quem a fez, e só a publicação do próprio dono conta como publicação manual.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
-    // origin: #4280
-    {
-        id: '2026-11-11-scheduled-changes-failures-visible',
-        publishedAt: 'on-promotion',
-        highlight: false,
-        roles: ['ADMIN', 'SUPER_ADMIN'],
-        title: {
-            es: 'Los cambios de plan programados que fallan ya no frenan al resto',
-            en: 'Scheduled plan changes that fail no longer hold back the rest',
-            pt: 'As mudanças de plano agendadas que falham não seguram mais as demais'
-        },
-        body: {
-            es: 'Si un cambio de plan programado falla una y otra vez, ya no bloquea la cola de los demás: se registra cuántas veces falló y el último error, y cada corrida informa cuántos quedaron agotados.',
-            en: 'If a scheduled plan change keeps failing, it no longer blocks the queue for the others: how many times it failed and the last error are recorded, and each run reports how many were exhausted.',
-            pt: 'Se uma mudança de plano agendada falha repetidamente, ela não bloqueia mais a fila das demais: fica registrado quantas vezes falhou e o último erro, e cada execução informa quantas ficaram esgotadas.'
-        },
-        translations: { en: 'machine', pt: 'machine' }
-    },
     // origin: #4308, #4329
     {
         id: '2026-11-12-gallery-lightbox-captions',
@@ -1170,7 +665,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you open a stay\'s gallery, under each photo you see its title, the description the host wrote and, where it applies, who took it. On your phone, long descriptions are trimmed with a "See more".',
             pt: 'Ao abrir a galeria de uma hospedagem, embaixo de cada foto você vê o título, a descrição que o anfitrião escreveu e, quando for o caso, quem a tirou. No celular, as descrições longas são cortadas com um «Ver mais».'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4306, #4327
     {
@@ -1188,7 +683,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'When you turn something visitors asked in **AI questions** into a FAQ, the form has a new button: **Suggest an answer with AI**. It drafts an answer from your listing details, in the language of the question, for you to review and save. If your listing does not have that information yet, it tells you instead of making it up: add it and ask again. It is included in your plan, with a monthly limit of suggestions.',
             pt: 'Quando você transforma em pergunta frequente algo que perguntaram em **Perguntas à IA**, o formulário tem um botão novo: **Sugerir resposta com IA**. Ele monta um rascunho com os dados da sua página, no idioma da pergunta, para você revisar e salvar. Se a sua página ainda não tem essa informação, ele avisa em vez de inventar: complete e peça de novo. Está incluído no seu plano, com um limite mensal de sugestões.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4321
     {
@@ -1205,7 +700,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "If you ask a stay's AI chat whether they take a deposit, which languages they speak or whether you can throw a birthday party, it answers with what the host filled in: the deposit percentage, the languages and the event conditions, notes included.",
             pt: 'Se você perguntar ao chat com IA de uma hospedagem se pedem sinal, em quais idiomas atendem ou se dá para fazer um aniversário, ele responde com o que o anfitrião preencheu: a porcentagem do sinal, os idiomas e as condições do evento, com as observações.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4322
     {
@@ -1223,7 +718,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "In **Services and amenities** you browse the catalog by category, each showing how many you picked, and the search box looks through the whole catalog. Each item's details (private or shared, season, extra charge) are edited in a separate window, and **Policies** now have their own page in the editor.",
             pt: 'Em **Serviços e comodidades** o catálogo é percorrido por categorias, cada uma mostrando quantas você escolheu, e a busca procura no catálogo inteiro. Os detalhes de cada item (privado ou compartilhado, temporada, custo extra) são editados em uma janela à parte, e as **Políticas** agora têm sua própria página no editor.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4312
     {
@@ -1241,7 +736,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "Under **Policies** you can say whether you take a deposit to book, with its percentage and a note, and which languages you speak. If you allow private events, add the maximum number of guests, the end time, whether music is allowed and whether there is an extra charge. All of it shows in your listing's house rules.",
             pt: 'Em **Políticas** você pode indicar se pede sinal para reservar, com a porcentagem e uma observação, e os idiomas em que atende. Se você permite eventos privados, acrescente o número máximo de convidados, o horário limite, se pode ter música e se há custo extra. Tudo aparece nas regras da sua página.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4312
     {
@@ -1259,7 +754,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **Capacity and price** the maximum stay now sits next to the minimum. You can also clear the minimum stay and parts of the address, such as floor, apartment or number, and the change is saved.',
             pt: 'Em **Capacidade e preço** a estadia máxima ficou ao lado da mínima. Além disso, agora você pode apagar a estadia mínima e partes do endereço, como andar, apartamento ou número, e a mudança é salva.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4311
     {
@@ -1277,7 +772,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **Photos** you can grab a photo and drop it wherever you want, and the order saves itself. The up and down buttons are still there. And when you change the cover, the gallery shows the same order that gets saved.',
             pt: 'Em **Fotos** você pode pegar uma foto e soltá-la onde quiser, e a ordem é salva sozinha. Os botões de subir e descer continuam lá. E quando você troca a capa, a galeria mostra a mesma ordem que fica salva.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4309
     {
@@ -1286,7 +781,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         highlight: false,
         title: {
             es: 'El menú de tu cuenta se pliega por secciones',
-            en: 'Your account menu folds by section',
+            en: 'Your account menu now collapses by section',
             pt: 'O menu da sua conta se recolhe por seções'
         },
         body: {
@@ -1294,7 +789,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: 'In **My account** each menu group opens and closes, and next time you find it the way you left it. The traveller area moved to the bottom and starts closed, so what you use most stays at hand.',
             pt: 'Em **Minha conta** cada grupo do menu abre e fecha, e na próxima vez você o encontra como deixou. A área de turista ficou no final e começa fechada, para deixar à mão o que você mais usa.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'reviewed', pt: 'reviewed' }
     },
     // origin: #4279, #4283
     {
@@ -1906,9 +1401,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Novos planos para publicar hospedagens, locais de Comer e sair e experiências'
         },
         body: {
-            es: 'Ahora podés publicar tu restaurante o tu experiencia, además de tu alojamiento, cada uno con sus propios planes. Empezás con 30 días de prueba gratis, sin cargar tarjeta, y recién después elegís si pagar. Todos los planes para publicar incluyen los beneficios de Turista VIP.',
-            en: 'You can now list your restaurant or your experience, as well as your accommodation, each with its own plans. You start with a 30-day free trial, with no card required, and only then choose whether to pay. Every publishing plan includes the Tourist VIP benefits.',
-            pt: 'Agora você pode publicar seu restaurante ou sua experiência, além da sua hospedagem, cada um com seus próprios planos. Você começa com 30 dias de teste grátis, sem cadastrar cartão, e só depois escolhe se quer pagar. Todos os planos para publicar incluem os benefícios do Turista VIP.'
+            es: 'Ahora podés publicar tu local gastronómico o tu experiencia, además de tu alojamiento, cada uno con sus propios planes. Empezás con 30 días de prueba gratis, sin cargar tarjeta, y recién después elegís si pagar. Todos los planes para publicar incluyen los beneficios de Turista VIP.',
+            en: 'You can now list your food or nightlife venue or your experience, as well as your accommodation, each with its own plans. You start with a 30-day free trial, with no card required, and only then choose whether to pay. Every publishing plan includes the Tourist VIP benefits.',
+            pt: 'Agora você pode publicar seu estabelecimento gastronômico ou sua experiência, além da sua hospedagem, cada um com seus próprios planos. Você começa com 30 dias de teste grátis, sem cadastrar cartão, e só depois escolhe se quer pagar. Todos os planos para publicar incluem os benefícios do Turista VIP.'
         },
         translations: { en: 'reviewed', pt: 'reviewed' }
     },

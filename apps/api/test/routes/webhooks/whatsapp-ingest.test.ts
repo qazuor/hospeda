@@ -1,0 +1,312 @@
+import { createHmac } from 'node:crypto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+    createWhatsAppWebhookRoutes,
+    whatsAppWebhookRoutes
+} from '../../../src/routes/webhooks/whatsapp';
+import { env } from '../../../src/utils/env';
+import {
+    createWhatsAppSignedBodyHandler,
+    type IngestDeps
+} from '../../../src/whatsapp/channel/ingest';
+
+/**
+ * HOS-2185 T-023: idempotent ingest of signed webhook bodies (AC-1, AC-3, AC-12).
+ * Models are in-memory fakes (the global @repo/db mock has no WhatsApp models);
+ * the env is the real live binding, mutated per test.
+ */
+
+const mockEnv = new Proxy({} as Record<string, unknown>, {
+    get: (_t, key) => (env as unknown as Record<string | symbol, unknown>)[key],
+    set: (_t, key, value) => {
+        (env as unknown as Record<string | symbol, unknown>)[key] = value;
+        return true;
+    }
+});
+
+const sign = (body: string): string =>
+    `sha256=${createHmac('sha256', 'app-secret').update(body).digest('hex')}`;
+
+interface InRow {
+    id: string;
+    wamid: string;
+    fromPhone: string;
+    type: string;
+    body: string | null;
+    buttonPayload: string | null;
+    receivedAt: Date;
+}
+
+const textMessage = (id: string, from = '5493442123456', body = 'hola') => ({
+    from,
+    id,
+    timestamp: '1764936000',
+    type: 'text',
+    text: { body }
+});
+
+const envelope = (value: Record<string, unknown>[]) =>
+    JSON.stringify({
+        object: 'whatsapp_business_account',
+        entry: value.map((v, i) => ({
+            id: `waba-${i}`,
+            changes: [{ field: 'messages', value: { messaging_product: 'whatsapp', ...v } }]
+        }))
+    });
+
+const setup = () => {
+    const rows: InRow[] = [];
+    const statusCalls: { wamid: string; status: string }[] = [];
+    const deps: IngestDeps = {
+        inbound: {
+            async insertIfNew(args) {
+                if (rows.some((r) => r.wamid === args.wamid)) return { inserted: false, row: null };
+                const row: InRow = {
+                    id: `in-${rows.length + 1}`,
+                    wamid: args.wamid,
+                    fromPhone: args.fromPhone,
+                    type: args.type,
+                    body: args.body ?? null,
+                    buttonPayload: args.buttonPayload ?? null,
+                    receivedAt: args.receivedAt
+                };
+                rows.push(row);
+                return { inserted: true, row: row as never };
+            }
+        },
+        outbound: {
+            async updateStatusByWamid(args) {
+                statusCalls.push({ wamid: args.wamid, status: args.status });
+                return {} as never;
+            }
+        }
+    };
+    const dispatch = vi.fn(async (_input: { inboundIds: readonly string[] }) => undefined);
+    const app = createWhatsAppWebhookRoutes({
+        onSignedBody: createWhatsAppSignedBodyHandler({ deps, dispatch })
+    });
+    const post = (body: string) =>
+        app.request('http://localhost/', {
+            method: 'POST',
+            body,
+            headers: { 'x-hub-signature-256': sign(body) }
+        });
+    return { rows, statusCalls, dispatch, post };
+};
+
+describe('WhatsApp webhook ingest', () => {
+    beforeEach(() => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = true;
+        mockEnv.HOSPEDA_WHATSAPP_APP_SECRET = 'app-secret';
+    });
+
+    it('stores one normalized row for an inbound text and dispatches its id', async () => {
+        const { rows, dispatch, post } = setup();
+
+        const res = await post(envelope([{ messages: [textMessage('wamid.A')] }]));
+
+        expect(res.status).toBe(200);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({
+            wamid: 'wamid.A',
+            fromPhone: '+5493442123456',
+            type: 'text',
+            body: 'hola',
+            receivedAt: new Date(1764936000 * 1000)
+        });
+        expect(dispatch).toHaveBeenCalledWith({ inboundIds: ['in-1'] });
+    });
+
+    it('stores one row when the same wamid is posted twice and dispatches once (AC-3)', async () => {
+        const { rows, dispatch, post } = setup();
+        const body = envelope([{ messages: [textMessage('wamid.A')] }]);
+
+        const first = await post(body);
+        const second = await post(body);
+
+        expect(first.status).toBe(200);
+        expect(second.status).toBe(200);
+        expect(rows).toHaveLength(1);
+        expect(dispatch).toHaveBeenCalledTimes(1);
+    });
+
+    it('stores both messages of a 2-entry batch', async () => {
+        const { rows, dispatch, post } = setup();
+
+        const res = await post(
+            envelope([
+                { messages: [textMessage('wamid.A')] },
+                { messages: [textMessage('wamid.B', '5493442000111', 'chau')] }
+            ])
+        );
+
+        expect(res.status).toBe(200);
+        expect(rows.map((r) => r.wamid)).toEqual(['wamid.A', 'wamid.B']);
+        expect(dispatch).toHaveBeenCalledWith({ inboundIds: ['in-1', 'in-2'] });
+    });
+
+    it.each([
+        ['Danish', '4520123456', '+4520123456'],
+        ['Singapore', '6591234567', '+6591234567'],
+        ['US', '14155550123', '+14155550123'],
+        ['Argentine mobile', '5493442123456', '+5493442123456'],
+        ['Argentine wa_id without the 9', '543442123456', '+5493442123456']
+    ])('stores a %s wa_id as its own E.164 number, never as a fake Argentine one', async (_label, from, expected) => {
+        const { rows, post } = setup();
+
+        await post(envelope([{ messages: [textMessage('wamid.A', from)] }]));
+
+        expect(rows[0]?.fromPhone).toBe(expected);
+    });
+
+    it('stores a button reply payload and an unsupported type as other', async () => {
+        const { rows, post } = setup();
+
+        await post(
+            envelope([
+                {
+                    messages: [
+                        {
+                            from: '5493442123456',
+                            id: 'wamid.BTN',
+                            timestamp: '1764936000',
+                            type: 'interactive',
+                            interactive: {
+                                type: 'button_reply',
+                                button_reply: { id: 'confirm:1', title: 'Sí' }
+                            }
+                        },
+                        {
+                            from: '5493442123456',
+                            id: 'wamid.IMG',
+                            timestamp: '1764936000',
+                            type: 'image'
+                        }
+                    ]
+                }
+            ])
+        );
+
+        expect(rows[0]).toMatchObject({ type: 'interactive', buttonPayload: 'confirm:1' });
+        expect(rows[1]).toMatchObject({ type: 'other', body: null, buttonPayload: null });
+    });
+
+    it('applies a delivered status to the outbound row and dispatches nothing', async () => {
+        const { statusCalls, dispatch, post } = setup();
+
+        const res = await post(
+            envelope([
+                {
+                    statuses: [
+                        {
+                            id: 'wamid.OUT',
+                            status: 'delivered',
+                            timestamp: '1764936000',
+                            recipient_id: '5493442123456'
+                        }
+                    ]
+                }
+            ])
+        );
+
+        expect(res.status).toBe(200);
+        expect(statusCalls).toEqual([{ wamid: 'wamid.OUT', status: 'delivered' }]);
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('answers 200 and processes nothing with the flag off (AC-1)', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        const { rows, statusCalls, dispatch, post } = setup();
+
+        const res = await post(
+            envelope([
+                {
+                    messages: [textMessage('wamid.A')],
+                    statuses: [{ id: 'w', status: 'read', timestamp: '1', recipient_id: '549' }]
+                }
+            ])
+        );
+
+        expect(res.status).toBe(200);
+        expect(rows).toHaveLength(0);
+        expect(statusCalls).toHaveLength(0);
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('answers 200 and stores nothing for a malformed signed payload', async () => {
+        const { rows, dispatch, post } = setup();
+
+        const notJson = await post('not json at all');
+        const wrongShape = await post(JSON.stringify({ object: 'page', entry: 'x' }));
+
+        expect(notJson.status).toBe(200);
+        expect(wrongShape.status).toBe(200);
+        expect(rows).toHaveLength(0);
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('answers 500 when storage fails so Meta redelivers', async () => {
+        const failing = createWhatsAppWebhookRoutes({
+            onSignedBody: createWhatsAppSignedBodyHandler({
+                deps: {
+                    inbound: {
+                        async insertIfNew() {
+                            throw new Error('db down');
+                        }
+                    },
+                    outbound: { updateStatusByWamid: async () => null }
+                },
+                dispatch: async () => undefined
+            })
+        });
+        const body = envelope([{ messages: [textMessage('wamid.A')] }]);
+
+        const res = await failing.request('http://localhost/', {
+            method: 'POST',
+            body,
+            headers: { 'x-hub-signature-256': sign(body) }
+        });
+
+        expect(res.status).toBe(500);
+    });
+
+    it('does not let a failing dispatch affect the response', async () => {
+        const { dispatch, post } = setup();
+        dispatch.mockRejectedValueOnce(new Error('boom'));
+
+        const res = await post(envelope([{ messages: [textMessage('wamid.A')] }]));
+
+        expect(res.status).toBe(200);
+    });
+});
+
+describe('mounted WhatsApp webhook instance', () => {
+    it('is wired to ingestion: flag off answers 200 without touching any model (AC-1)', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        mockEnv.HOSPEDA_WHATSAPP_APP_SECRET = 'app-secret';
+        const body = envelope([{ messages: [textMessage('wamid.A')] }]);
+
+        const res = await whatsAppWebhookRoutes.request('http://localhost/', {
+            method: 'POST',
+            body,
+            headers: { 'x-hub-signature-256': sign(body) }
+        });
+
+        expect(res.status).toBe(200);
+    });
+
+    it('is wired to ingestion: flag on reaches the real models (mocked away here), so storage fails with 500', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = true;
+        mockEnv.HOSPEDA_WHATSAPP_APP_SECRET = 'app-secret';
+        const body = envelope([{ messages: [textMessage('wamid.A')] }]);
+
+        const res = await whatsAppWebhookRoutes.request('http://localhost/', {
+            method: 'POST',
+            body,
+            headers: { 'x-hub-signature-256': sign(body) }
+        });
+
+        expect(res.status).toBe(500);
+    });
+});

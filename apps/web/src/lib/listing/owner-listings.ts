@@ -14,14 +14,13 @@
 import type {
     ExperienceOwnerCreateInput,
     ExperienceProtected,
-    ListingCompletenessListing,
     OwnerListingSummary,
     ResolveListingCompletenessResult,
     VenueOrExperience,
     VenueOwnerCreateInput,
     VenueProtected
 } from '@repo/schemas';
-import { PublicationStatusEnum, resolveListingCompleteness } from '@repo/schemas';
+import { PublicationStatusEnum } from '@repo/schemas';
 import { apiClient } from '../api/client';
 import type { ApiResult } from '../api/types';
 
@@ -136,6 +135,35 @@ export async function fetchOwnerListingDetail({
     id: string;
     cookieHeader?: string;
 }): Promise<ListingDetail | null> {
+    const outcome = await loadOwnerListingDetail({ vertical, id, cookieHeader });
+    return outcome.status === 'ok' ? outcome.detail : null;
+}
+
+/** The three answers a detail read can give, kept apart (HOS-2688). */
+export type OwnerListingDetailOutcome =
+    | { readonly status: 'ok'; readonly detail: ListingDetail }
+    /** 404/403/410 or an empty body: the listing is not there for this caller. */
+    | { readonly status: 'notFound' }
+    /** Anything else (5xx, network): the read failed, the listing may well exist. */
+    | { readonly status: 'error' };
+
+/**
+ * Reads one owner listing and keeps "not found" apart from "the read failed",
+ * which {@link fetchOwnerListingDetail} folds into one `null`. A page that
+ * answers 404 must not do so for a transient 5xx.
+ *
+ * @param params - Vertical, id and the SSR cookie header.
+ * @returns The listing, `notFound`, or `error`.
+ */
+export async function loadOwnerListingDetail({
+    vertical,
+    id,
+    cookieHeader
+}: {
+    readonly vertical: VenueOrExperience;
+    readonly id: string;
+    readonly cookieHeader?: string;
+}): Promise<OwnerListingDetailOutcome> {
     const path = `${PROTECTED_COLLECTION_PATH[vertical]}/${id}`;
 
     const result = await apiClient.getProtected<ListingDetail | null>({
@@ -143,7 +171,13 @@ export async function fetchOwnerListingDetail({
         cookieHeader
     });
 
-    return result.ok ? (result.data ?? null) : null;
+    if (result.ok) {
+        return result.data ? { status: 'ok', detail: result.data } : { status: 'notFound' };
+    }
+    const status = result.error?.status ?? 0;
+    return status === 404 || status === 403 || status === 410
+        ? { status: 'notFound' }
+        : { status: 'error' };
 }
 
 // ---------------------------------------------------------------------------
@@ -157,7 +191,7 @@ export async function fetchOwnerListingDetail({
  *
  * `completeness` is `null` when the listing is already public (no need to
  * compute it — a public listing is complete by construction, per G-3) or
- * when its detail fetch failed (degrades to an "unknown" card state rather
+ * when the list carried no requirements for it (degrades to an "unknown" card state rather
  * than a wrong one — see `resolveListingCardState`).
  */
 export interface OwnerListingSummaryWithState extends OwnerListingSummary {
@@ -165,62 +199,49 @@ export interface OwnerListingSummaryWithState extends OwnerListingSummary {
 }
 
 /**
- * Fetches the owner's listings (both verticals) and enriches every
- * non-public one with a completeness preview, fetched from the same
- * protected getById the editor uses. Public listings are skipped (G-3: a
- * public listing is complete by construction, and paying for the extra
- * fetch would tell the owner nothing new).
+ * Fetches the owner's listings of ONE vertical with their state, in a single
+ * request (HOS-2484, AC-7 «one list request»).
  *
- * The per-listing detail fetch is fanned out with `Promise.all` — venue/experience
- * owners are expected to hold a handful of listings (HOS-166 OQ-4: no cap in
- * v1, but not a bulk-catalog use case), so an N+1 SSR fetch here is an
- * accepted tradeoff over adding new API surface. This preview calls the SAME
- * canonical `resolveListingCompleteness` (from `@repo/schemas`, HOS-166
- * judgment-day R-5) as the checkout route's server-side gate and the
- * visibility reconciler — one definition, three consumers, no separately
- * maintained web mirror to drift out of lockstep with the other two.
+ * Before HOS-2484 this fetched both verticals and then every non-public
+ * listing's detail to compute its checklist: one request per listing. The
+ * `/mine` endpoint now carries each unpublished listing's unmet requirements
+ * (`missingRequirements`), computed server-side in one batch by
+ * `evaluateListingsPublishCompleteness` (via `buildOwnerListingSummaries`),
+ * which applies the canonical `resolveListingCompleteness` the checkout gate
+ * and the reconciler use: one definition, three consumers.
  *
- * @param cookieHeader - Raw `Cookie` header from the SSR request.
- * @returns The merged, enriched list.
- * @throws {OwnerListingsUnavailableError} See {@link fetchOwnerListings}.
+ * `completeness` is `null` for a public or purged listing (nothing to check)
+ * and whenever the summary carries no requirements (the API could not read
+ * them): the card then shows an «unknown» state, never a false «complete».
+ *
+ * @param input.vertical - The list the page shows (`?vertical=`).
+ * @param input.cookieHeader - Raw `Cookie` header from the SSR request.
+ * @returns That vertical's listings, enriched.
+ * @throws {OwnerListingsUnavailableError} When the list could not be read.
  */
 export async function fetchOwnerListingsWithState({
+    vertical,
     cookieHeader
 }: {
-    cookieHeader?: string;
+    readonly vertical: VenueOrExperience;
+    readonly cookieHeader?: string;
 }): Promise<readonly OwnerListingSummaryWithState[]> {
-    const summaries = await fetchOwnerListings({ cookieHeader });
-
-    return Promise.all(
-        summaries.map(async (summary): Promise<OwnerListingSummaryWithState> => {
-            // A purged listing has nothing left to complete (HOS-1641): its card
-            // renders no action, so its detail is not fetched either.
-            if (summary.isPublic || summary.publicationStatus === PublicationStatusEnum.PURGED) {
-                return { ...summary, completeness: null };
-            }
-
-            const detail = await fetchOwnerListingDetail({
-                vertical: summary.vertical,
-                id: summary.id,
-                cookieHeader
-            });
-
-            if (!detail) {
-                return { ...summary, completeness: null };
-            }
-
-            // `detail` is a venue|experience union whose two members share no
-            // nameable structural supertype; the canonical function reads a narrow,
-            // field-compatible subset (`ListingCompletenessListing`).
-            const completeness = resolveListingCompleteness({
-                entityType: summary.vertical,
-                // TYPE-WORKAROUND: union detail → narrow completeness subset (see above).
-                listing: detail as unknown as ListingCompletenessListing
-            });
-
-            return { ...summary, completeness };
-        })
-    );
+    const result = await apiClient.getProtected<ListResponse>({
+        path: vertical === VENUE_VERTICAL ? VENUE_MINE_PATH : EXPERIENCE_MINE_PATH,
+        cookieHeader
+    });
+    if (!result.ok) throw new OwnerListingsUnavailableError();
+    return result.data.listings.map((summary): OwnerListingSummaryWithState => {
+        const missing = summary.missingRequirements;
+        if (
+            summary.isPublic ||
+            summary.publicationStatus === PublicationStatusEnum.PURGED ||
+            missing === undefined
+        ) {
+            return { ...summary, completeness: null };
+        }
+        return { ...summary, completeness: { complete: missing.length === 0, missing } };
+    });
 }
 
 /** Payload accepted by {@link createOwnerListing} — one per vertical. */

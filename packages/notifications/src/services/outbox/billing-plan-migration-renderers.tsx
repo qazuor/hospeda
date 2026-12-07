@@ -16,6 +16,7 @@ import {
     PlanMigrationUpcoming
 } from '../../templates/billing/plan-migration-upcoming.js';
 import { formatCurrency } from '../../templates/utils/index.js';
+import { CONTACT_PATH, SUBSCRIPTION_PATH } from './account-listing-paths.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 
 const nonEmptyString = z.string().refine((value) => value.trim() !== '');
@@ -27,6 +28,8 @@ const migrationDetailsSchema = z.object({
     targetPlanName: nonEmptyString,
     direction: z.enum(['UP', 'DOWN']),
     losesPromo: z.boolean(),
+    /** Absent on rows queued before HOS-2608; absent means false. */
+    keepsPromo: z.boolean().optional(),
     currentAmountMinor: amountMinor,
     newAmountMinor: amountMinor,
     currency: nonEmptyString,
@@ -68,7 +71,7 @@ function migrationAmounts(data: MigrationDetailsPayload) {
     };
 }
 
-function announced(row: EmailOutboxRow) {
+function announced(row: EmailOutboxRow, actionUrl: string, contactUrl: string) {
     const parsed = announcedSchema.safeParse(row.payload);
     if (!parsed.success) throw new TypeError('Faltan datos requeridos del anuncio de migración');
     const data = parsed.data;
@@ -89,7 +92,10 @@ function announced(row: EmailOutboxRow) {
                 newAmount={amounts?.next ?? null}
                 applicationDate={data.variant === 'SCHEDULED' ? data.applicationDate : null}
                 losesPromo={data.variant === 'TO_RESOLVE' ? false : data.losesPromo}
+                keepsPromo={data.variant === 'TO_RESOLVE' ? false : (data.keepsPromo ?? false)}
                 reason={reason}
+                actionUrl={actionUrl}
+                contactUrl={contactUrl}
             />
         )
     };
@@ -117,6 +123,7 @@ function upcoming(row: EmailOutboxRow) {
                 newAmount={amounts.next}
                 applicationDate={data.applicationDate}
                 losesPromo={data.losesPromo}
+                keepsPromo={data.keepsPromo ?? false}
                 providerNotifies={data.providerNotifies ?? false}
                 reason={reason}
             />
@@ -152,11 +159,14 @@ function cancelled(row: EmailOutboxRow) {
 }
 
 /** Builds renderers for plan migration notices in the shared email outbox. */
-export function createBillingPlanMigrationRenderers(_input: {
+export function createBillingPlanMigrationRenderers(input: {
     readonly siteUrl: string;
 }): Readonly<Record<string, OutboxMailRenderer>> {
+    const site = input.siteUrl.replace(/\/$/, '');
+    const actionUrl = `${site}${SUBSCRIPTION_PATH}`;
+    const contactUrl = `${site}${CONTACT_PATH}`;
     return {
-        'billing.plan-migration-announced': ({ row }) => announced(row),
+        'billing.plan-migration-announced': ({ row }) => announced(row, actionUrl, contactUrl),
         'billing.plan-migration-upcoming': ({ row }) => upcoming(row),
         'billing.plan-migration-cancelled': ({ row }) => cancelled(row)
     };

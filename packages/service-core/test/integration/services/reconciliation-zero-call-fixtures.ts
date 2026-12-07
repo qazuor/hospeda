@@ -28,7 +28,7 @@ export async function seedSuccession(predecessorStatus: string, successorStatus 
         .where(eq(subscriptions.id, successor.subscription.id));
     await getServiceTestDb()
         .update(subscriptions)
-        .set({ succeededById: successor.subscription.id })
+        .set({ succeededById: successor.subscription.id, succeededAt: new Date() })
         .where(eq(subscriptions.id, predecessor.subscription.id));
     return { predecessor: predecessor.subscription, successor: successor.subscription };
 }

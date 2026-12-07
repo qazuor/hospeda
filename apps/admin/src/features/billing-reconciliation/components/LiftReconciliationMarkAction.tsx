@@ -4,7 +4,12 @@
  */
 
 import { formatCurrency, type TranslationKey } from '@repo/i18n';
-import { PermissionEnum, type ReconciliationMarkListResponseSchema } from '@repo/schemas';
+import {
+    CHARGEBACK_OUTCOME_VALUES,
+    type ChargebackOutcomeValue,
+    PermissionEnum,
+    type ReconciliationMarkListResponseSchema
+} from '@repo/schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { z } from 'zod';
@@ -35,6 +40,12 @@ const PROPOSALS: Readonly<Record<Proposal, TranslationKey>> = {
     NONE: 'admin-billing.reconciliationMarks.proposals.none'
 };
 
+/** Copy of each chargeback outcome choice (HOS-2780 D-6). */
+const CHARGEBACK_OUTCOME_KEYS: Readonly<Record<ChargebackOutcomeValue, TranslationKey>> = {
+    UPHELD: 'admin-billing.reconciliationMarks.lift.chargebackOutcome.upheld',
+    REVERSED: 'admin-billing.reconciliationMarks.lift.chargebackOutcome.reversed'
+};
+
 /** Props for the lift action of one actionable mark. */
 export interface LiftReconciliationMarkActionProps {
     /** Mark and version shown in its article. */
@@ -53,13 +64,17 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
     const [note, setNote] = useState('');
     const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+    const [chargebackOutcome, setChargebackOutcome] = useState<ChargebackOutcomeValue | null>(null);
+    // HOS-2780 D-6: only a chargeback mark asks how it ended, and it cannot be lifted without it.
+    const asksChargebackOutcome = mark.reason === 'CONTRACARGO';
+    const outcomeMissing = asksChargebackOutcome && chargebackOutcome === null;
     const unresolved = mark.payments.filter((payment) => payment.resolvedAt === null);
     const unresolvedLeft = unresolved.some(
         (payment) => !selected.has(`${payment.source}:${payment.paymentId}`)
     );
 
     const confirm = async () => {
-        if (mutation.isPending) return;
+        if (mutation.isPending || outcomeMissing) return;
         setErrorKey(null);
         const resolveWithoutRefund = unresolved
             .filter((payment) => selected.has(`${payment.source}:${payment.paymentId}`))
@@ -69,7 +84,8 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                 markId: mark.markId,
                 expectedVersion: mark.version,
                 resolveWithoutRefund,
-                ...(note.trim().length > 0 ? { note: note.trim() } : {})
+                ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+                ...(asksChargebackOutcome && chargebackOutcome ? { chargebackOutcome } : {})
             });
             setOpen(false);
             addToast({
@@ -119,7 +135,10 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                 open={open}
                 onOpenChange={(nextOpen) => {
                     setOpen(nextOpen);
-                    if (!nextOpen) setErrorKey(null);
+                    if (!nextOpen) {
+                        setErrorKey(null);
+                        setChargebackOutcome(null);
+                    }
                 }}
             >
                 <Button
@@ -199,6 +218,50 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                             </label>
                         );
                     })}
+                    {asksChargebackOutcome ? (
+                        <fieldset
+                            className="grid gap-2"
+                            data-testid="reconciliation-mark-lift-chargeback-outcome"
+                            aria-describedby={
+                                outcomeMissing
+                                    ? `reconciliation-mark-lift-outcome-required-${mark.markId}`
+                                    : undefined
+                            }
+                        >
+                            <legend className="font-medium">
+                                {t(
+                                    'admin-billing.reconciliationMarks.lift.chargebackOutcome.label'
+                                )}
+                            </legend>
+                            {CHARGEBACK_OUTCOME_VALUES.map((outcome) => (
+                                <label
+                                    key={outcome}
+                                    className="flex items-center gap-2"
+                                >
+                                    <input
+                                        type="radio"
+                                        name={`reconciliation-mark-lift-outcome-${mark.markId}`}
+                                        value={outcome}
+                                        required
+                                        data-testid={`reconciliation-mark-lift-outcome-${outcome}`}
+                                        checked={chargebackOutcome === outcome}
+                                        onChange={() => setChargebackOutcome(outcome)}
+                                    />
+                                    <span>{t(CHARGEBACK_OUTCOME_KEYS[outcome])}</span>
+                                </label>
+                            ))}
+                            {outcomeMissing ? (
+                                <p
+                                    id={`reconciliation-mark-lift-outcome-required-${mark.markId}`}
+                                    className="text-muted-foreground text-sm"
+                                >
+                                    {t(
+                                        'admin-billing.reconciliationMarks.lift.chargebackOutcome.required'
+                                    )}
+                                </p>
+                            ) : null}
+                        </fieldset>
+                    ) : null}
                     {unresolvedLeft ? (
                         <p>{t('admin-billing.reconciliationMarks.lift.unresolvedNotice')}</p>
                     ) : null}
@@ -229,7 +292,7 @@ export function LiftReconciliationMarkAction({ mark, locale }: LiftReconciliatio
                         <Button
                             data-testid="reconciliation-mark-lift-confirm"
                             onClick={() => void confirm()}
-                            disabled={mutation.isPending}
+                            disabled={mutation.isPending || outcomeMissing}
                         >
                             {t('admin-billing.reconciliationMarks.lift.confirm')}
                         </Button>

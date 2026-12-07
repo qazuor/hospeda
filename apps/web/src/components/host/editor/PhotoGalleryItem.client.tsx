@@ -59,12 +59,20 @@
  */
 
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core';
-import { GripVerticalIcon, StarIcon } from '@repo/icons';
+import {
+    ChevronDownIcon,
+    ChevronUpIcon,
+    DeleteIcon,
+    GripVerticalIcon,
+    StarIcon
+} from '@repo/icons';
 import { getMediaUrl } from '@repo/media';
 import type { CSSProperties } from 'react';
+import { Button, PhotoTile } from '@/components/account/ui';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { PhotoAltBadge } from './PhotoAltBadge';
 import { PhotoMetadataEditor } from './PhotoMetadataEditor.client';
 import styles from './PhotoSection.module.css';
 import type { PhotoMetadataUpdateBody } from './photo-section-helpers';
@@ -106,6 +114,13 @@ export interface PhotoGalleryItemProps {
     readonly isDragging?: boolean;
     /** Drag handle wiring; when omitted no handle is rendered. */
     readonly dragHandle?: PhotoDragHandleProps;
+    /**
+     * The photo is beyond the owner's cap, so the public gallery does not show
+     * it (HOS-2495). It is marked and dimmed, never hidden, and every control
+     * stays enabled: reorder, metadata, cover and delete are never refused by
+     * the cap.
+     */
+    readonly isOverCap?: boolean;
 }
 
 /**
@@ -128,7 +143,8 @@ export function PhotoGalleryItem({
     sortableId,
     sortableStyle,
     isDragging = false,
-    dragHandle
+    dragHandle,
+    isOverCap = false
 }: PhotoGalleryItemProps) {
     const { t } = createTranslations(locale);
     const canOperate = !disabled && Boolean(item.id);
@@ -154,98 +170,142 @@ export function PhotoGalleryItem({
         { index: position }
     );
 
+    const overCapNoteId = isOverCap ? `photo-over-cap-${sortableId ?? position}` : undefined;
+
     return (
-        <div
+        <PhotoTile
+            className={isOverCap ? styles.overCapTile : undefined}
+            describedBy={overCapNoteId}
             ref={sortableRef}
-            data-sortable-id={sortableId}
-            style={sortableStyle}
-            className={`${styles.galleryItemWrapper} ${isDragging ? styles.galleryItemDragging : ''}`}
-        >
-            <div className={styles.galleryItem}>
-                <img
-                    src={thumbnailUrl}
-                    alt={
-                        item.alt ??
-                        t('host.properties.editor.photo.galleryAlt', undefined, {
-                            index: position
-                        })
-                    }
-                    className={styles.galleryItemImage}
-                />
-                <div className={styles.galleryItemActions}>
-                    <button
-                        type="button"
-                        className={styles.previewButton}
-                        onClick={() => onRemove(item)}
-                        disabled={!canOperate}
-                        aria-label={t('host.properties.editor.photo.remove', 'Eliminar')}
-                    >
-                        ✕
-                    </button>
-                </div>
-            </div>
-            <div className={styles.galleryItemToolbar}>
-                {dragHandle && (
-                    <button
-                        type="button"
-                        ref={dragHandle.ref}
-                        className={`${styles.toolbarButton} ${styles.dragHandle}`}
-                        {...dragHandle.attributes}
-                        {...dragHandle.listeners}
-                        // After the dnd-kit spreads on purpose: their
-                        // `aria-roledescription` stays, but the accessible
-                        // name must say WHICH photo this handle moves.
-                        disabled={dragHandle.disabled}
-                        aria-label={dragHandleAriaLabel}
-                        title={dragHandleAriaLabel}
-                    >
-                        <GripVerticalIcon
-                            size="sm"
-                            color="#ffffff"
-                        />
-                    </button>
-                )}
-                <button
-                    type="button"
-                    className={styles.toolbarButton}
-                    onClick={() => onMoveUp(item)}
-                    disabled={!canOperate || isFirst}
-                    aria-label={t(
-                        'host.properties.editor.photo.moveUpAria',
-                        'Mover foto {{index}} hacia arriba',
-                        { index: position }
-                    )}
-                >
-                    ↑
-                </button>
-                <button
-                    type="button"
-                    className={styles.toolbarButton}
-                    onClick={() => onMoveDown(item)}
-                    disabled={!canOperate || isLast}
-                    aria-label={t(
-                        'host.properties.editor.photo.moveDownAria',
-                        'Mover foto {{index}} hacia abajo',
-                        { index: position }
-                    )}
-                >
-                    ↓
-                </button>
-                <button
-                    type="button"
-                    className={styles.toolbarButton}
-                    onClick={() => onPromote(item)}
+            sortableId={sortableId}
+            dragStyle={sortableStyle}
+            isDragging={isDragging}
+            src={thumbnailUrl}
+            alt={
+                item.alt ??
+                t('host.properties.editor.photo.galleryAlt', undefined, {
+                    index: position
+                })
+            }
+            actions={
+                <Button
+                    variant="secondary"
+                    size="lg"
+                    iconOnly
+                    onClick={() => onRemove(item)}
                     disabled={!canOperate}
-                    aria-label={promoteAriaLabel}
-                    title={promoteAriaLabel}
+                    aria-label={t('host.properties.editor.photo.remove', 'Eliminar')}
                 >
-                    <StarIcon
+                    <DeleteIcon
                         size="sm"
-                        weight={item.isFeatured ? 'fill' : 'regular'}
-                        color="#ffffff"
+                        aria-hidden="true"
                     />
-                </button>
-            </div>
+                </Button>
+            }
+            badge={
+                <>
+                    {isOverCap && (
+                        <span
+                            id={overCapNoteId}
+                            className={styles.overCapBadge}
+                            data-testid="photo-over-cap-badge"
+                        >
+                            {t(
+                                'account.listingPhotos.overCapBadge',
+                                'No se muestra: superás tu tope'
+                            )}
+                        </span>
+                    )}
+                    <PhotoAltBadge
+                        locale={locale}
+                        item={item}
+                    />
+                </>
+            }
+            toolbar={
+                <div
+                    role="toolbar"
+                    aria-label={t(
+                        'account.myContent.editor.media.photoActions',
+                        'Photo actions {{index}}',
+                        { index: position }
+                    )}
+                    className={styles.galleryToolbar}
+                >
+                    {dragHandle && (
+                        <Button
+                            variant="secondary"
+                            size="lg"
+                            iconOnly
+                            ref={dragHandle.ref}
+                            className={styles.dragHandle}
+                            {...dragHandle.attributes}
+                            {...dragHandle.listeners}
+                            // After the dnd-kit spreads on purpose: their
+                            // `aria-roledescription` stays, but the accessible
+                            // name must say WHICH photo this handle moves.
+                            disabled={dragHandle.disabled}
+                            aria-label={dragHandleAriaLabel}
+                            title={dragHandleAriaLabel}
+                        >
+                            <GripVerticalIcon
+                                size="sm"
+                                aria-hidden="true"
+                            />
+                        </Button>
+                    )}
+                    <Button
+                        variant="secondary"
+                        size="lg"
+                        iconOnly
+                        onClick={() => onMoveUp(item)}
+                        disabled={!canOperate || isFirst}
+                        aria-label={t(
+                            'host.properties.editor.photo.moveUpAria',
+                            'Mover foto {{index}} hacia arriba',
+                            { index: position }
+                        )}
+                    >
+                        <ChevronUpIcon
+                            size="sm"
+                            aria-hidden="true"
+                        />
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        size="lg"
+                        iconOnly
+                        onClick={() => onMoveDown(item)}
+                        disabled={!canOperate || isLast}
+                        aria-label={t(
+                            'host.properties.editor.photo.moveDownAria',
+                            'Mover foto {{index}} hacia abajo',
+                            { index: position }
+                        )}
+                    >
+                        <ChevronDownIcon
+                            size="sm"
+                            aria-hidden="true"
+                        />
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        size="lg"
+                        iconOnly
+                        onClick={() => onPromote(item)}
+                        disabled={!canOperate}
+                        aria-label={promoteAriaLabel}
+                        title={promoteAriaLabel}
+                    >
+                        <StarIcon
+                            size="sm"
+                            weight={item.isFeatured ? 'fill' : 'regular'}
+                            aria-hidden="true"
+                        />
+                    </Button>
+                </div>
+            }
+        >
             <PhotoMetadataEditor
                 locale={locale}
                 item={item}
@@ -264,6 +324,6 @@ export function PhotoGalleryItem({
                 )}
                 onSave={onUpdateMetadata}
             />
-        </div>
+        </PhotoTile>
     );
 }

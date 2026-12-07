@@ -1,0 +1,54 @@
+/* ReceiptsList.module.css (HOS-2566, HOS-2713). Tokens only. */
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--subcard-border, var(--border));
+    border-radius: var(--radius-surface);
+    background-color: var(--subcard-bg, var(--core-card));
+}
+
+/* HOS-2892: the document icon tile beside the date, amount and receipt number. */
+.lead {
+    display: flex;
+    flex: 1 1 16rem;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+}
+
+.text {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.number {
+    color: var(--core-foreground);
+    font-weight: 600;
+}
+
+.line {
+    margin: 0;
+    color: var(--core-muted-foreground);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+}

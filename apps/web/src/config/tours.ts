@@ -8,11 +8,15 @@
  * because the web layout is different from the admin panel.
  */
 
+import { canAccessPublisherArea } from '@/lib/account/publisher-access';
+
 export interface TourStepConfig {
     readonly id: string;
     readonly target: string;
     readonly title: string;
     readonly body: string;
+    /** Copy for accounts that receive venue or experience enquiries. */
+    readonly ownerBody?: string;
     /**
      * HOS-2073: alternative body used when `anchor` is absent from the DOM. Lets
      * a step stop naming a feature the viewer does not have (e.g. the menu for a
@@ -35,9 +39,22 @@ export interface TourStepConfig {
  * reached its `/mi-cuenta/comercio/` steps.
  *
  * - `dashboard` — `/{lang}/mi-cuenta/`
- * - `comercio` — `/{lang}/mi-cuenta/comercio/`
+ * - `venue` and `experience` — `/{lang}/mi-cuenta/comercio/?vertical=…`
  */
-export type TourPage = 'dashboard' | 'comercio';
+export type TourPage = 'dashboard' | 'venue' | 'experience';
+
+/** Selects enquiry copy using the same effective-permission policy as the dashboard. */
+export function resolveTourStepBody({
+    step,
+    permissions
+}: {
+    readonly step: TourStepConfig;
+    readonly permissions: readonly string[];
+}): string {
+    return step.ownerBody && canAccessPublisherArea({ area: 'venueOrExperience', permissions })
+        ? step.ownerBody
+        : step.body;
+}
 
 export interface TourConfig {
     readonly id: string;
@@ -119,6 +136,7 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
                 target: '[data-tour="inbox"]',
                 title: 'account.welcomeTour.inbox.title',
                 body: 'account.welcomeTour.inbox.body',
+                ownerBody: 'account.welcomeTour.inbox.ownerBody',
                 side: 'right',
                 align: 'start'
             },
@@ -193,7 +211,7 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
         // A venue owner does not acquire the experience tour.
         roles: ['VENUE_OWNER'],
         trigger: 'auto-first-visit',
-        page: 'comercio',
+        page: 'venue',
         steps: [
             {
                 id: 'greeting',
@@ -205,7 +223,7 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
             },
             {
                 id: 'comercio-listings',
-                target: '[data-tour="comercio-listings"]',
+                target: '[data-tour="comercio-listings-venue"]',
                 title: 'account.welcomeTour.listing.title',
                 body: 'account.welcomeTour.listingVenue.body',
                 bodyWhenAnchorAbsent: {
@@ -258,7 +276,7 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
         // minus the venue-only QR step.
         roles: ['EXPERIENCE_OWNER'],
         trigger: 'auto-first-visit',
-        page: 'comercio',
+        page: 'experience',
         steps: [
             {
                 id: 'greeting',
@@ -270,8 +288,8 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
             },
             {
                 id: 'comercio-listings',
-                target: '[data-tour="comercio-listings"]',
-                title: 'account.welcomeTour.listing.title',
+                target: '[data-tour="comercio-listings-experience"]',
+                title: 'account.welcomeTour.listingExperience.title',
                 body: 'account.welcomeTour.listingExperience.body',
                 side: 'right',
                 align: 'start'
@@ -279,16 +297,16 @@ export const WEB_TOURS: ReadonlyArray<TourConfig> = [
             {
                 id: 'listings',
                 target: '[data-tour="listings"]',
-                title: 'account.welcomeTour.myListings.title',
-                body: 'account.welcomeTour.myListings.body',
+                title: 'account.welcomeTour.myExperiences.title',
+                body: 'account.welcomeTour.myExperiences.body',
                 side: 'top',
                 align: 'start'
             },
             {
                 id: 'listing-views',
                 target: '[data-tour="listing-views"]',
-                title: 'account.welcomeTour.listingViews.title',
-                body: 'account.welcomeTour.listingViews.body',
+                title: 'account.welcomeTour.experienceViews.title',
+                body: 'account.welcomeTour.experienceViews.body',
                 side: 'top',
                 align: 'start'
             }

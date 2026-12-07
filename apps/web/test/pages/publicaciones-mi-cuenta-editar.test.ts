@@ -17,6 +17,11 @@ const pageSource = readFileSync(
     'utf8'
 );
 
+const helperSource = readFileSync(
+    resolve(__dirname, '../../src/lib/editor/resolve-authored-editor-item.ts'),
+    'utf8'
+);
+
 /**
  * The rendered TEMPLATE only — everything after the frontmatter's closing `---`.
  *
@@ -41,15 +46,24 @@ describe('mi-cuenta/publicaciones/[id]/editar.astro — data path', () => {
         // The public getById would also answer for an author, but it carries
         // `cacheTTL: 300` — an actor-shaped response there would be cached and
         // then served to the next anonymous visitor.
-        expect(pageSource).toContain('postEditApi.getById(');
-        expect(pageSource).toContain("Astro.request.headers.get('cookie')");
-        expect(pageSource).toContain('cookieHeader');
+        // The page hands the protected read to resolveAuthoredEditorItem, which
+        // forwards the session cookie to it (HOS-2556).
+        expect(pageSource).toContain('fetchById: postEditApi.getById');
+        expect(helperSource).toContain("astro.request.headers.get('cookie')");
+        expect(helperSource).toContain('fetchById({ id, cookieHeader })');
         expect(pageSource).not.toContain('/public/posts/');
+        expect(helperSource).not.toContain('/public/posts/');
+        expect(helperSource).not.toContain('fetch(');
     });
 
-    it('redirects to the listing when the post cannot be loaded', () => {
-        expect(pageSource).toContain('if (!result.ok)');
-        expect(pageSource).toContain('Astro.redirect(listUrl)');
+    it('renders the in-layout 404 (no redirect to the list) when the post cannot be loaded', () => {
+        expect(pageSource).toContain('resolveAuthoredEditorItem(');
+        expect(pageSource).toContain('if (loaded.notFound)');
+        expect(pageSource).toContain('return loaded.notFound');
+        expect(helperSource).toContain('if (!result.ok)');
+        expect(helperSource).toContain('astro.rewrite(buildAccountNotFoundTarget');
+        expect(pageSource).not.toContain('Astro.redirect(listUrl)');
+        expect(helperSource).not.toContain('redirect(');
     });
 
     it('redirects unauthenticated visitors to the login page', () => {
@@ -103,8 +117,19 @@ describe('mi-cuenta/publicaciones/[id]/editar.astro — what it renders', () => 
     });
 
     it('always offers a way back to the listing, including under the edit lock', () => {
-        // The editor drops its whole ActionBar (Save AND Cancel) when locked,
-        // so this link is the only exit left on that path.
-        expect(template).toContain('href={listUrl}');
+        // The editor drops its save bar when locked, so this link is the only
+        // exit left on that path.
+        // The shared account breadcrumb lives outside the editor island.
+        expect(template).toContain('breadcrumbs={buildAccountBreadcrumbs(');
+        expect(template).not.toMatch(/\bback=\{/);
+    });
+
+    it('HOS-2505: shows a permission LockedState instead of redirecting to mi-cuenta (D9)', () => {
+        expect(pageSource).toContain('<LockedState');
+        expect(pageSource).toContain("kind: 'permission'");
+        expect(pageSource).not.toMatch(
+            /Astro\.redirect\(buildUrl\(\{ locale, path: 'mi-cuenta' \}\)\)/
+        );
+        expect(pageSource).toMatch(/if \(canManagePosts\) \{[\s\S]*resolveAuthoredEditorItem\(/);
     });
 });

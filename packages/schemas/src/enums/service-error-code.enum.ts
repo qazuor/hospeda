@@ -144,6 +144,15 @@ export enum ServiceErrorCode {
     PROVIDER_REVOKED = 'PROVIDER_REVOKED',
 
     /**
+     * A price alert was requested for an accommodation that has no price
+     * («Precio a consultar»), so there is nothing to drop (HOS-2671). Maps to
+     * HTTP 422: the request is well-formed and the listing exists, but its state
+     * makes the action meaningless. Not `VALIDATION_ERROR` (400), which is
+     * reserved for malformed input.
+     */
+    PRICE_ALERT_NO_PRICE = 'PRICE_ALERT_NO_PRICE',
+
+    /**
      * New self-service paid signups are paused platform-wide by an admin
      * (`platform_settings['billing.paidSignupsFreeze']`, HOS-1749). Maps to HTTP 409 — the request
      * is well-formed and the caller is allowed to make it; it conflicts with
@@ -170,5 +179,15 @@ export enum ServiceErrorCode {
      * one non-deleted partner still uses it (HOS-2336). Maps to HTTP 409. The
      * error details carry the partner `count`.
      */
-    PARTNER_TYPE_IN_USE = 'PARTNER_TYPE_IN_USE'
+    PARTNER_TYPE_IN_USE = 'PARTNER_TYPE_IN_USE',
+
+    /**
+     * The caller is a sandbox (demo) account (`users.is_sandbox_account`,
+     * HOS-2184): it may read what its session allows but may not change
+     * anything outside a minimal allowlist, and nothing it does may become
+     * public or reach a third party. Maps to HTTP 403. An account-state refusal
+     * (step 2 of the error contract), not a permission one: the response is the
+     * same whatever permissions the account holds.
+     */
+    SANDBOX_ACCOUNT_READ_ONLY = 'SANDBOX_ACCOUNT_READ_ONLY'
 }

@@ -5,7 +5,7 @@
  * Astro components cannot be rendered in Vitest / jsdom so we assert on
  * the source text to verify structure, semantics, and the REQ-096-16
  * requirements: nav items, Publicar CTA visibility, UserMenu island wiring,
- * and mobile hamburger behaviour.
+ * and the mobile «Menú» (HOS-2756, which replaced the hamburger and the avatar sheet).
  */
 
 import { readFileSync } from 'node:fs';
@@ -18,8 +18,7 @@ describe('TEST:B13a:25 header', () => {
     const islandSources = [
         ['Header.astro', '../../src/layouts/Header.astro'],
         ['UserMenu.client.tsx', '../../src/components/shared/navigation/UserMenu.client.tsx'],
-        ['MobileMenuIsland.astro', '../../src/components/shared/navigation/MobileMenuIsland.astro'],
-        ['MobileMenu.client.tsx', '../../src/components/shared/navigation/MobileMenu.client.tsx'],
+        ['MainMenu.client.tsx', '../../src/components/shared/navigation/MainMenu.client.tsx'],
         ['PublishMenu.client.tsx', '../../src/components/shared/navigation/PublishMenu.client.tsx']
     ] as const;
 
@@ -156,11 +155,11 @@ describe('Header.astro — Publicar CTA', () => {
         expect(ctaCss).not.toMatch(/\.header__cta[^{]*\{[^}]*display:\s*none/);
     });
 
-    it('renders the CTA outside the hamburger-only area (within header__right)', () => {
-        // CTA and hamburger must both be inside .header__right
+    it('renders the CTA outside the «Menú»-only area (within header__right)', () => {
+        // CTA and the «Menú» slot must both be inside .header__right
         const rightBlock = src.slice(src.indexOf('header__right'));
         expect(rightBlock).toContain('header__cta');
-        expect(rightBlock).toContain('header__hamburger');
+        expect(rightBlock).toContain('header__main-menu');
     });
 });
 
@@ -207,56 +206,43 @@ describe('Header.astro — UserMenu island', () => {
     });
 });
 
-// ─── Mobile hamburger ─────────────────────────────────────────────────────────
+// ─── Mobile «Menú» ────────────────────────────────────────────────────────────
 
-describe('Header.astro — mobile hamburger', () => {
-    it('renders a hamburger button', () => {
-        expect(src).toContain('HamburgerIcon');
+describe('Header.astro — mobile «Menú» (HOS-2756)', () => {
+    const islandTag = src.slice(
+        src.indexOf('<MainMenu'),
+        src.indexOf('/>', src.indexOf('<MainMenu')) + 2
+    );
+
+    it('mounts exactly one MainMenu island and probes no MCP flag', () => {
+        expect(src.match(/<MainMenu\b/g)).toHaveLength(1);
+        expect(src).not.toContain('getConfiguredMcpUrl');
     });
 
-    it('wires hamburger with data-mobile-toggle', () => {
-        expect(src).toContain('"mobile-toggle"');
+    it('leaves no avatar sheet, hamburger or old menu island behind (AC-8)', () => {
+        expect(src).not.toContain('AccountSheet');
+        expect(src).not.toContain('HamburgerIcon');
+        expect(src).not.toContain('mobile-toggle');
+        expect(src).not.toContain('MobileMenuIsland');
     });
 
-    it('hides hamburger on desktop (≥1025px) via CSS', () => {
-        expect(src).toContain('max-width: 1024px');
-        expect(src).toContain('.header__hamburger');
-    });
-
-    // SPEC-103 section 3.B: the `[data-mobile-menu-open]` attribute hook
-    // moved out of Header.astro during the VPS-migration sprint (the
-    // mobile menu open/close state is now coordinated by MobileMenuIsland).
-    // Skipped so the green-build gate passes; re-author against the new
-    // coordination surface when the mobile menu is next touched.
-    it.skipIf(true)('hides hamburger when mobile menu is open (retired data-attr)', () => {
-        expect(src).toContain('[data-mobile-menu-open]');
-    });
-
-    it('renders MobileMenuIsland WITHOUT server:defer (fixed the get-session flood)', () => {
-        // server:defer islands are a SEPARATE browser→server request. Mounted
-        // in the global Header, it fired an extra get-session call on EVERY
-        // page view and flooded the API's `auth` rate-limit bucket. The
-        // mobile menu now renders inline and resolves auth state client-side
-        // (see MobileMenuIsland.astro / MobileMenu.client.tsx).
-        expect(src).toContain('<MobileMenuIsland');
-        const islandTag = src.slice(
-            src.indexOf('<MobileMenuIsland'),
-            src.indexOf('/>', src.indexOf('<MobileMenuIsland')) + 2
+    it('hides the «Menú» slot from 1025px, where UserMenu takes over (AC-13)', () => {
+        expect(src).toMatch(
+            /@media \(min-width: 1025px\) \{\s*\.header__main-menu \{\s*display: none;/
         );
+    });
+
+    it('hydrates with client:load, never server:defer (fixed the get-session flood)', () => {
+        // server:defer islands are a SEPARATE browser→server request, which once
+        // flooded the API's `auth` rate-limit bucket on every page view.
+        expect(islandTag).toContain('client:load');
         expect(islandTag).not.toContain('server:defer');
     });
 
-    it('passes the SSR auth hint (initialUser/initialRoles) to MobileMenuIsland', () => {
-        expect(src).toContain('initialUser={initialUserMenuUser}');
-        expect(src).toContain('initialRoles={serverUserRoles}');
-    });
-
-    it('passes adminPanelUrl to MobileMenuIsland', () => {
-        const islandTag = src.slice(
-            src.indexOf('<MobileMenuIsland'),
-            src.indexOf('/>', src.indexOf('<MobileMenuIsland')) + 2
-        );
-        expect(islandTag).toContain('adminPanelUrl={adminPanelUrl}');
+    it('passes the SSR auth hint (initialUser/initialRoles) and the site sections', () => {
+        expect(islandTag).toContain('initialUser={initialUserMenuUser}');
+        expect(islandTag).toContain('initialRoles={serverUserRoles}');
+        expect(islandTag).toContain('navItems={mobileNavItems}');
     });
 });
 
@@ -269,10 +255,6 @@ describe('Header.astro — accessibility', () => {
 
     it('logo link has aria-label', () => {
         expect(src).toContain('nav.goHome');
-    });
-
-    it('hamburger button has ariaLabel', () => {
-        expect(src).toContain('nav.openMenu');
     });
 
     it('search icon is absent (removed by c4b9da5cc — nav.search key no longer in header)', () => {
@@ -309,8 +291,9 @@ describe('Header.astro — styling', () => {
         expect(src).toContain('var(--brand-primary)');
     });
 
-    it('uses var(--font-decorative) for logo text', () => {
-        expect(src).toContain('var(--font-decorative)');
+    it('delegates the sans brand to the shared static wordmark', () => {
+        expect(src).toContain('<BrandWordmark logoSrc={mobileLogoSrc} size="lg" />');
+        expect(src).not.toContain('var(--font-decorative)');
     });
 
     it('uses var(--font-sans) for nav links', () => {

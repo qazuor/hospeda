@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     AGGREGATION_STRATEGIES,
     CatalogKeyDefinitionSchema,
+    COUNTING_WINDOWS,
     ENFORCEMENT_STRATEGIES,
     KEY_CLASSES,
     KEY_SCOPES
@@ -12,6 +13,7 @@ import {
     getCatalogKey,
     isCatalogKey
 } from '../../src/catalog/key-catalog.js';
+import { getLimitKeyCountingWindow, UnknownLimitKeyError } from '../../src/catalog/limit-keys.js';
 import {
     VERTICAL_ACTIVATION_EVENT_BY_VERTICAL,
     VERTICAL_ACTIVATION_EVENT_VALUES,
@@ -38,6 +40,7 @@ describe('TEST:1819:3 AC:1:3 — TEST:V1:2 — every catalog key declares its fo
     it('carries names and attributes only: no value, price or assignment on any key', () => {
         const allowed = [
             'aggregationStrategy',
+            'countingWindow',
             'enforcementStrategy',
             'key',
             'keyClass',
@@ -137,7 +140,15 @@ describe('vertical activation events (DEC-TRIAL-006)', () => {
  * change of the code and the migration still turns this file red.
  */
 const EXPECTED_BASE_KEYS = ['activate_trial', 'recover_own_listing', 'subscribe_to_plan'];
-const EXPECTED_GLOBAL_KEYS = ['has_verification_badge', 'priority_support', 'vip_support'];
+// HOS-2184 G-6 added ai_assistant_access (one answer per account, from any vertical).
+// HOS-2185 T-039 added whatsapp_assistant_access (same shape).
+const EXPECTED_GLOBAL_KEYS = [
+    'ai_assistant_access',
+    'has_verification_badge',
+    'priority_support',
+    'vip_support',
+    'whatsapp_assistant_access'
+];
 const EXPECTED_LISTING_CAPS = [
     'max_accommodations',
     'max_experiences',
@@ -154,7 +165,8 @@ const EXPECTED_METERED_KEYS = [
     'max_ai_search_per_month',
     'max_ai_support_per_month',
     'max_ai_text_improve_per_month',
-    'max_ai_translate_per_month'
+    'max_ai_translate_per_month',
+    'max_whatsapp_interactions_per_month'
 ];
 
 describe('load-bearing key attributes are pinned to the spec', () => {
@@ -194,5 +206,77 @@ describe('load-bearing key attributes are pinned to the spec', () => {
                 keyClass: 'COMMERCIAL'
             });
         }
+    });
+});
+
+describe('HOS-2783 AC-1 — every limit key declares its counting window', () => {
+    it('has the closed list the spec fixes (anchored_month is out of scope)', () => {
+        expect([...COUNTING_WINDOWS]).toEqual(['calendar_month', 'trial_period']);
+    });
+
+    it('gives every limit a window from the closed list and every entitlement null', () => {
+        for (const definition of CATALOG_KEY_DEFINITIONS) {
+            if (definition.kind === 'limit') {
+                expect(COUNTING_WINDOWS).toContain(definition.countingWindow);
+            } else {
+                expect(definition.countingWindow).toBeNull();
+            }
+        }
+    });
+
+    it('keeps every pre-existing limit on calendar_month and only the trial key on trial_period', () => {
+        const trialKeys = CATALOG_KEY_DEFINITIONS.filter(
+            (d) => d.countingWindow === 'trial_period'
+        ).map((d) => d.key);
+        expect(trialKeys).toEqual(['max_whatsapp_interactions_per_trial']);
+        expect(getLimitKeyCountingWindow({ key: 'max_whatsapp_interactions_per_month' })).toBe(
+            'calendar_month'
+        );
+    });
+
+    it('declares the trial key as vertical, summed, disabled on excess, commercial', () => {
+        expect(getCatalogKey({ key: 'max_whatsapp_interactions_per_trial' })).toStrictEqual({
+            key: 'max_whatsapp_interactions_per_trial',
+            kind: 'limit',
+            scope: 'vertical',
+            aggregationStrategy: 'SUM',
+            enforcementStrategy: 'DISABLE',
+            keyClass: 'COMMERCIAL',
+            countingWindow: 'trial_period'
+        });
+    });
+
+    it('rejects a limit without a window', () => {
+        const limit = getCatalogKey({ key: 'max_accommodations' });
+        expect(
+            CatalogKeyDefinitionSchema.safeParse({ ...limit, countingWindow: null }).success
+        ).toBe(false);
+        const { countingWindow: _omit, ...withoutWindow } = limit ?? {};
+        expect(CatalogKeyDefinitionSchema.safeParse(withoutWindow).success).toBe(false);
+    });
+
+    it('rejects an entitlement that carries a window', () => {
+        const entitlement = getCatalogKey({ key: 'publish_venue' });
+        expect(
+            CatalogKeyDefinitionSchema.safeParse({
+                ...entitlement,
+                countingWindow: 'calendar_month'
+            }).success
+        ).toBe(false);
+    });
+
+    it('rejects a window outside the closed list', () => {
+        const limit = getCatalogKey({ key: 'max_accommodations' });
+        expect(
+            CatalogKeyDefinitionSchema.safeParse({ ...limit, countingWindow: 'anchored_month' })
+                .success
+        ).toBe(false);
+    });
+
+    it('throws UnknownLimitKeyError for an unknown key and for an entitlement key', () => {
+        expect(() => getLimitKeyCountingWindow({ key: 'not_a_key' })).toThrow(UnknownLimitKeyError);
+        expect(() => getLimitKeyCountingWindow({ key: 'publish_venue' })).toThrow(
+            UnknownLimitKeyError
+        );
     });
 });

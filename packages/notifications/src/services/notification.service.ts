@@ -146,12 +146,28 @@ export class NotificationService {
                 to: recipientEmail,
                 subject,
                 react: emailTemplate,
+                attribution: {
+                    medium: 'transactional',
+                    templateKey: `notification.${type}`
+                },
                 tags: [
                     { name: 'notification_type', value: type },
                     { name: 'category', value: NOTIFICATION_CATEGORY_MAP[type] }
                 ],
                 attachments: options?.emailAttachments
             });
+
+            if (result.skipped) {
+                const skippedReason = 'Recipient not in the email allowlist';
+                if (!options?.skipDb) {
+                    await this.logNotification({
+                        payload,
+                        status: 'skipped',
+                        error: skippedReason
+                    });
+                }
+                return { success: false, status: 'skipped', skippedReason };
+            }
 
             if (!options?.skipLogging) {
                 logger.info(

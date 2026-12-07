@@ -1,0 +1,159 @@
+---
+import SmartSticky from '@/components/shared/layout/SmartSticky.astro';
+/**
+ * @file AccountShell.astro
+ * @description The new account page frame (HOS-2413 T-020, OD-1/OD-2). An Astro
+ * LAYOUT composing React pieces: `BaseLayout` with the account chrome slots (the
+ * 64px header and the two-row footer of HOS-2550, no dock, account toast region),
+ * the `AccountBar` island below 64rem and the `AccountSidebar` from 64rem.
+ *
+ * `AccountLayout` always renders it: the pre-kit frame it replaced was removed
+ * by HOS-2508.
+ *
+ * The session is read by `AccountLayout`, which hands this layout the already
+ * built `navModel`; nothing here reads the request session, so every page that uses
+ * it stays session-blind.
+ *
+ * The content column carries `container-type: inline-size` and
+ * `container-name: account-content` (BaseLayout owns `<main id="main-content">`
+ * that wraps this whole shell, so the skip link keeps working).
+ */
+
+import { getImage } from 'astro:assets';
+import SEOHead from '@/components/seo/SEOHead.astro';
+import { getSiteUrl } from '@/lib/env';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import type { AccountNavModel } from '@/lib/account-nav-model';
+import { AccountBar } from '@/components/account/ui/AccountBar';
+import { AccountBusinessesBlock } from '@/components/account/AccountBusinessesBlock';
+import { AccountSidebar } from '@/components/account/ui/AccountSidebar';
+import { ACCOUNT_NAV_ICONS } from '@/lib/account-nav-icons';
+import { buildSidebarView } from '@/components/account/ui/account-sidebar-view';
+import {
+	type AccountShellTemplate,
+	resolveShellTemplate,
+} from '@/components/account/ui/account-shell-template';
+import { BenefitUsagesCountPill } from '@/components/host/host-trades/BenefitUsagesCountPill.client';
+import { AccountFooter } from '@/components/account/ui/AccountFooter';
+import { AccountToastRegion } from '@/components/account/ui/AccountToastRegion';
+import AccountTabBar from '@/components/account/AccountTabBar.astro';
+import type { AccountTab, AccountTabId } from '@/lib/account-nav-tabs';
+import AccountHeader from './AccountHeader.astro';
+import BaseLayout from './BaseLayout.astro';
+import styles from './AccountShell.module.css';
+import logoSrc from '@/assets/images/logo.webp';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	readonly navModel: AccountNavModel;
+	readonly title?: string;
+	readonly description?: string;
+	readonly template?: AccountShellTemplate;
+	/** The bottom-bar tabs, built by `AccountLayout` from the session (HOS-2756). */
+	readonly tabs?: readonly AccountTab[];
+	/** The tab that stays highlighted for this page. */
+	readonly activeTab?: AccountTabId;
+	/** True when the page is the active tab's own page (not a deeper page of its section). */
+	readonly activeTabIsRoot?: boolean;
+}
+
+const { locale, navModel, title, description, template, tabs = [], activeTab = 'home', activeTabIsRoot = true } = Astro.props;
+// Every account page shows the bar, editors included (owner decision, HOS-2756
+// visual review, replacing AC-20's opt-out): it hides on a scroll down instead,
+// and `StickySaveBar` stacks above it.
+const showTabBar = tabs.length > 0;
+
+const { t } = createTranslations(locale);
+const canonicalUrl = new URL(Astro.url.pathname, getSiteUrl()).href;
+const resolvedTitle = title ?? t('account.title');
+const resolvedDescription = description ?? t('account.description');
+const resolvedTemplate = resolveShellTemplate({ template });
+
+const view = buildSidebarView({ model: navModel, locale });
+
+let footerLogoSrc = logoSrc.src;
+try {
+	footerLogoSrc = (await getImage({ src: logoSrc, width: 44, format: 'webp' })).src;
+} catch {
+	// Fall back to the unprocessed asset path
+}
+
+---
+
+<BaseLayout locale={locale} title={resolvedTitle} description={resolvedDescription}>
+	<AccountHeader slot="chrome-header" locale={locale} />
+	<AccountFooter
+		slot="chrome-footer"
+		locale={locale}
+		year={new Date().getFullYear()}
+		logoSrc={footerLogoSrc}
+	/>
+	{/* Room under the footer for the fixed bottom bar, so the last row of the footer
+	    is never hidden behind it (HOS-2756). Same slot as the footer: slots concatenate. */}
+	{showTabBar && <div slot="chrome-footer" class={styles.tabBarSpacer} aria-hidden="true" data-tab-bar-spacer />}
+	<AccountToastRegion slot="chrome-toasts" client:idle locale={locale} />
+	<slot name="head-early" slot="head-early" />
+	<SEOHead
+		slot="head"
+		title={resolvedTitle}
+		description={resolvedDescription}
+		locale={locale}
+		canonical={canonicalUrl}
+		noindex={true}
+	/>
+
+	{showTabBar && <AccountTabBar locale={locale} tabs={tabs} activeTab={activeTab} activeTabIsRoot={activeTabIsRoot} />}
+
+	<div class={styles.shell} data-account-shell>
+		<div class={styles.bar}>
+			<AccountBar client:media="(max-width: 63.99rem)" view={view} locale={locale} pageTitle={title} />
+		</div>
+
+		<SmartSticky />
+		<aside class={styles.sidebar} data-smart-sticky>
+			<AccountSidebar view={view} locale={locale} icons={ACCOUNT_NAV_ICONS}>
+				<BenefitUsagesCountPill slot="benefitUsagesCount" locale={locale} client:idle />
+				<AccountBusinessesBlock slot="businesses" links={navModel.shell.zoneLinks} locale={locale} />
+			</AccountSidebar>
+		</aside>
+		{/* Applies the remembered open/closed nav state BEFORE first paint (HOS-2549), so a
+		    remembered-open area does not collapse and expand on every navigation. Static
+		    body, so the csp-soft-nav-hashes integration hashes it at build (no nonce, CSP
+		    untouched). Keep the storage key in sync with ACCOUNT_NAV_STORAGE_KEY: pinned
+		    by test/layouts/account-shell.test.ts. */}
+		<script is:inline data-astro-rerun>
+			(function () {
+				try {
+					var raw = localStorage.getItem('hospeda:account-nav:v1');
+					if (!raw) return;
+					var stored = JSON.parse(raw);
+					if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return;
+					var groups = document.querySelectorAll('[data-account-sidebar] details[data-nav-group]');
+					for (var i = 0; i < groups.length; i++) {
+						var d = groups[i];
+						var v = stored[d.getAttribute('data-nav-group')];
+						if (typeof v === 'boolean' && d.getAttribute('data-contains-active') !== 'true') d.open = v;
+					}
+				} catch (e) {}
+			})();
+		</script>
+
+		<div class={styles.content} data-account-content data-template={resolvedTemplate}>
+			<slot />
+		</div>
+	</div>
+</BaseLayout>
+
+<script>
+	import { applyStoredNavState } from '@/lib/account-nav-collapse';
+
+	/**
+	 * Layers the remembered open/closed state of each nav area on top of the
+	 * server-rendered `open` defaults (HOS-2124, HOS-2549). Storage access is
+	 * wrapped in try/catch inside the helper.
+	 */
+	document.addEventListener('astro:page-load', () => {
+		applyStoredNavState({ root: document, storage: () => localStorage });
+	});
+</script>

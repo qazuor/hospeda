@@ -8,6 +8,7 @@
  * floats a popover in the centre when `element` does not resolve.
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -42,7 +43,7 @@ vi.mock('@/hooks/use-tour-state', () => ({
 /** Renders every venue-tour target except the menu QR anchor. */
 function mountAnchors({ withVenueQr }: { readonly withVenueQr: boolean }): void {
     document.body.innerHTML = `
-        <a data-tour="comercio-listings"></a>
+        <a data-tour="comercio-listings-venue"></a>
         <div data-tour="listings"></div>
         <div data-tour="listing-views"></div>
         ${withVenueQr ? '<div data-tour="venue-qr"></div>' : ''}
@@ -81,6 +82,24 @@ describe('TourController — listing step copy without a menu (HOS-2073)', () =>
         document.body.innerHTML = '';
     });
 
+    it.each([
+        [[], /conversaciones.*anfitriones/i],
+        [[PermissionEnum.VENUE_EDIT_OWN], /recibí y respondé.*viajeros/i],
+        [[PermissionEnum.EXPERIENCE_EDIT_OWN], /recibí y respondé.*viajeros/i]
+    ] as const)('hands the driver enquiry copy for effective permissions %j', async (permissions, expected) => {
+        document.body.innerHTML = '<a data-tour="inbox"></a>';
+        render(
+            <TourController
+                locale="es"
+                userRoles={['USER']}
+                permissions={permissions}
+                page="dashboard"
+            />
+        );
+        await waitFor(() => expect(driverMock).toHaveBeenCalledTimes(1));
+        expect(driverStepDescription({ selector: '[data-tour="inbox"]' })).toMatch(expected);
+    });
+
     it('does not mention the menu in the listing step when the venue-qr anchor is absent', async () => {
         mountAnchors({ withVenueQr: false });
 
@@ -88,13 +107,15 @@ describe('TourController — listing step copy without a menu (HOS-2073)', () =>
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 
         await waitFor(() => expect(driverMock).toHaveBeenCalledTimes(1));
 
-        const description = driverStepDescription({ selector: '[data-tour="comercio-listings"]' });
+        const description = driverStepDescription({
+            selector: '[data-tour="comercio-listings-venue"]'
+        });
         expect(description).toBeTruthy();
         expect(description).not.toMatch(/men[uú]|carta/i);
     });
@@ -106,16 +127,16 @@ describe('TourController — listing step copy without a menu (HOS-2073)', () =>
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 
         await waitFor(() => expect(driverMock).toHaveBeenCalledTimes(1));
 
         // HOS-2093: the es copy names the offering «carta o barra», not «menú».
-        expect(driverStepDescription({ selector: '[data-tour="comercio-listings"]' })).toMatch(
-            /carta/i
-        );
+        expect(
+            driverStepDescription({ selector: '[data-tour="comercio-listings-venue"]' })
+        ).toMatch(/carta/i);
     });
 });
 
@@ -137,7 +158,7 @@ describe('TourController — steps without a destination (HOS-1856)', () => {
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 
@@ -145,7 +166,7 @@ describe('TourController — steps without a destination (HOS-1856)', () => {
 
         const elements = driverStepElements();
         expect(elements).not.toContain('[data-tour="venue-qr"]');
-        expect(elements).toContain('[data-tour="comercio-listings"]');
+        expect(elements).toContain('[data-tour="comercio-listings-venue"]');
         expect(elements).toContain('[data-tour="listings"]');
         expect(elements).toContain('[data-tour="listing-views"]');
     });
@@ -157,7 +178,7 @@ describe('TourController — steps without a destination (HOS-1856)', () => {
             <TourController
                 locale="es"
                 userRoles={['VENUE_OWNER']}
-                page="comercio"
+                page="venue"
             />
         );
 

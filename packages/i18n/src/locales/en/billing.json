@@ -1,5 +1,7 @@
 {
     "common": {
+        "rememberedPayerEmail": "We will use {{email}}, the email of the Mercado Pago account you paid with last time. If Mercado Pago tells you your e-mail does not match, you signed in with a different account: switch accounts in Mercado Pago or enter here the email of the account you want to use.",
+        "rememberedPayerEmailChange": "Use another email",
         "retry": "Retry",
         "cancel": "Cancel",
         "close": "Close",
@@ -242,6 +244,15 @@
             "title": "Confirm your subscription",
             "intro": "You will authorize the payment with Mercado Pago.",
             "planSummary": "{{plan}} · {{amount}} {{cycle}}",
+            "back": "Back",
+            "summary": {
+                "touristCategory": "tourist",
+                "title": "Subscription summary",
+                "plan": "Plan",
+                "vertical": "Category",
+                "period": "Billing period",
+                "total": "Total per period"
+            },
             "promo": {
                 "limited_one": "With code {{code}}: {{amount}} {{cycle}} for {{count}} charge (then {{listAmount}}).",
                 "limited_other": "With code {{code}}: {{amount}} {{cycle}} for {{count}} charges (then {{listAmount}}).",
@@ -257,7 +268,7 @@
             "submitting": "Preparing your payment…",
             "payerEmail": {
                 "label": "Which email do you use to sign in to Mercado Pago?",
-                "hint": "It is the email you will pay with on Mercado Pago. We’ve filled in your Hospeda email; change it only if you use another one in Mercado Pago. If they don’t match, the payment is rejected and you won’t be charged.",
+                "hint": "This is the email of your Mercado Pago account. If you pay with a different account, change it here: if it does not match, the payment is rejected.",
                 "invalid": "Enter a valid email."
             },
             "pending": {
@@ -271,12 +282,13 @@
                 "previousAttemptClosing": "We are closing your previous attempt. Please try again in a few minutes.",
                 "previousAttemptInProgress": "We are still preparing your previous attempt with Mercado Pago. Please try again in a few minutes.",
                 "touristVipInherited": "Your current plan already includes Turista VIP benefits",
+                "planAlreadyGranted": "You already have this plan granted with no expiry: there is no need to pay for it",
                 "commitmentTaken": "You already have an active subscription in this vertical.",
                 "generic": "We could not start your subscription. Please try again in a few minutes.",
                 "providerRejected": "Mercado Pago didn't accept the payment details. Check that the email is the one on your Mercado Pago account and try again.",
                 "providerBusy": "Mercado Pago is very busy right now. Wait a minute and try again.",
                 "providerUnavailable": "The payment provider did not respond. Please try again in a few minutes.",
-                "partnerManualOnly": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation."
+                "planNotSelfService": "Partner subscriptions cannot be purchased here. Our team will contact you to coordinate payment and activation."
             },
             "trialNotice": {
                 "running_one": "You are on your trial: {{days}} day left, until {{date}}.",
@@ -313,7 +325,7 @@
             },
             "stillProcessing": {
                 "title": "We do not have the confirmation yet",
-                "body": "We do not see the payment yet. If you already completed it, it can take a few minutes to show up. If you did not complete it, you can pick it up again from the checkout.",
+                "body": "We do not see the payment yet. If you already completed it, it can take a few minutes to show up. If you did not complete it, you can finish the payment on Mercado Pago.",
                 "refresh": "Check again"
             },
             "rejected": {
@@ -335,6 +347,7 @@
         }
     },
     "limit": {
+        "addonCta": "Extend with {{name}} ({{price}})",
         "max_favorites": {
             "title": "You've reached your favorites limit",
             "message_one": "You've saved {{currentCount}} of {{maxAllowed}} favorite in your plan. Upgrade to save more.",
@@ -348,8 +361,8 @@
             "cta": "View my subscription",
             "atLimitPanel": {
                 "title": "You've reached your plan limit",
-                "body_one": "You're using {{currentCount}} of {{maxAllowed}} property. To publish another, upgrade your plan.",
-                "body_other": "You're using {{currentCount}} of {{maxAllowed}} properties. To publish another, upgrade your plan.",
+                "body_one": "You have {{currentCount}} of {{maxAllowed}} property published. Drafts do not count towards this limit. Upgrade your plan to publish another one.",
+                "body_other": "You have {{currentCount}} of {{maxAllowed}} properties published. Drafts do not count towards this limit. Upgrade your plan to publish another one.",
                 "primaryCta": "View my subscription",
                 "secondaryCta": "View my properties"
             }
@@ -361,8 +374,8 @@
             "cta": "View my subscription",
             "atLimitPanel": {
                 "title": "You've reached your plan's limit",
-                "body_one": "You're using {{currentCount}} of {{maxAllowed}} Food & nightlife listing. Upgrade your plan to publish another one.",
-                "body_other": "You're using {{currentCount}} of {{maxAllowed}} Food & nightlife listings. Upgrade your plan to publish another one.",
+                "body_one": "You have {{currentCount}} of {{maxAllowed}} Food & nightlife listing published. Drafts do not count towards this limit. Upgrade your plan to publish another one.",
+                "body_other": "You have {{currentCount}} of {{maxAllowed}} Food & nightlife listings published. Drafts do not count towards this limit. Upgrade your plan to publish another one.",
                 "primaryCta": "View my subscription",
                 "secondaryCta": "View my listings"
             }
@@ -374,11 +387,23 @@
             "cta": "View my subscription",
             "atLimitPanel": {
                 "title": "You've reached your plan's limit",
-                "body_one": "You're using {{currentCount}} of {{maxAllowed}} experience. Upgrade your plan to publish another one.",
-                "body_other": "You're using {{currentCount}} of {{maxAllowed}} experiences. Upgrade your plan to publish another one.",
+                "body_one": "You have {{currentCount}} of {{maxAllowed}} experience published. Drafts do not count towards this limit. Upgrade your plan to publish another one.",
+                "body_other": "You have {{currentCount}} of {{maxAllowed}} experiences published. Drafts do not count towards this limit. Upgrade your plan to publish another one.",
                 "primaryCta": "View my subscription",
                 "secondaryCta": "View my experiences"
             }
+        },
+        "max_photos_per_venue": {
+            "title": "You've reached your venue photo limit",
+            "message_one": "You've uploaded {{currentCount}} of {{maxAllowed}} allowed photo. Add a photo pack to upload more.",
+            "message_other": "You've uploaded {{currentCount}} of {{maxAllowed}} allowed photos. Add a photo pack to upload more.",
+            "cta": "View photo packs"
+        },
+        "max_photos_per_experience": {
+            "title": "You've reached your experience photo limit",
+            "message_one": "You've uploaded {{currentCount}} of {{maxAllowed}} allowed photo. Add a photo pack to upload more.",
+            "message_other": "You've uploaded {{currentCount}} of {{maxAllowed}} allowed photos. Add a photo pack to upload more.",
+            "cta": "View photo packs"
         },
         "max_photos_per_accommodation": {
             "title": "You've reached your photo limit",
@@ -452,7 +477,16 @@
             "title": "You've reached your active private galleries limit"
         },
         "max_ai_faq_draft_per_month": {
-            "title": "Monthly AI FAQ draft limit reached"
+            "title": "AI FAQ draft limit reached for this calendar month"
+        },
+        "max_whatsapp_interactions_per_month": {
+            "title": "WhatsApp interactions limit reached for this calendar month"
+        },
+        "max_whatsapp_interactions_per_trial": {
+            "title": "WhatsApp interactions limit reached for your trial"
+        },
+        "max_free_visible_promotions": {
+            "title": "Visible promotions limit reached"
         }
     },
     "limits": {
@@ -540,7 +574,7 @@
         },
         "tourist-vip": {
             "name": "VIP",
-            "description": "VIP support, exclusive promotions, and direct WhatsApp contact with hosts."
+            "description": "VIP support and exclusive promotions."
         },
         "venue-basico": {
             "name": "Basic",
@@ -614,7 +648,7 @@
         "can_view_search_history": "View search history",
         "can_view_recommendations": "Personalized recommendations",
         "ai_text_improve": "AI writing assistant",
-        "ai_chat": "Ask about the accommodation (AI)",
+        "ai_chat": "Ask about your listing (AI)",
         "ai_search": "Smart search",
         "multi_property_management": "Multi-property management",
         "consolidated_analytics": "Consolidated analytics",
@@ -634,7 +668,10 @@
         "recover_own_listing": "View, export, reactivate or delete your listings",
         "subscribe_to_plan": "Subscribe to a plan",
         "activate_trial": "Start the trial period",
-        "ai_faq_draft": "AI FAQ answer drafts"
+        "ai_faq_draft": "AI FAQ answer drafts",
+        "vip_only_promotions": "\"VIP only\" promotions",
+        "ai_assistant_access": "AI assistant (ChatGPT, Claude)",
+        "whatsapp_assistant_access": "WhatsApp assistant"
     },
     "entitlementByAudience": {
         "venue": {
@@ -677,8 +714,6 @@
             "compare": "Compare accommodations",
             "searchHistory": "Search history",
             "alertsOffers": "Alerts & offers",
-            "whatsappDisplay": "WhatsApp contact",
-            "whatsappDirect": "Direct WhatsApp with owner",
             "aiSearch": "AI-powered search",
             "aiChat": "AI chat about the accommodation",
             "publish": "Published accommodations",
@@ -727,8 +762,6 @@
             "compare": "See key details of multiple accommodations side by side.",
             "searchHistory": "Quickly pick up where your last search left off.",
             "alertsOffers": "Get notified when deals appear on accommodations you're following.",
-            "whatsappDisplay": "Shows the owner's WhatsApp number directly on the listing.",
-            "whatsappDirect": "Start a WhatsApp chat with the owner directly from Hospeda.",
             "aiSearch": "Search by describing what you want in plain, natural language.",
             "aiChat": "Ask anything about a listing and get instant AI answers.",
             "publish": "Number of active listings you can have published at once.",
@@ -746,10 +779,10 @@
             "featured": "Your listing appears in top positions in search results.",
             "branding": "Customize your listing's look with your own visual identity.",
             "verificationBadge": "An official badge showing your property has been verified by Hospeda.",
-            "aiTextImprove": "Monthly uses of AI to improve and refine your listing text.",
-            "aiTranslate": "Monthly AI-powered translations of your listing content.",
-            "aiImport": "Monthly AI-assisted imports of listing data from external sources.",
-            "aiChatOwner": "Monthly AI queries available to you as a host.",
+            "aiTextImprove": "Uses of AI to improve and refine your listing text, per calendar month.",
+            "aiTranslate": "AI-powered translations of your listing content, per calendar month.",
+            "aiImport": "AI-assisted imports of listing data from external sources, per calendar month.",
+            "aiChatOwner": "AI queries available to you as a host, per calendar month.",
             "aiSupport": "An AI assistant that helps you resolve platform questions in real time.",
             "menuQrScanMetrics": "A table QR that opens your menu, with a scan panel: total, by day, and by device and language.",
             "maxVenues": "Number of venues you can have published at once.",
@@ -767,11 +800,11 @@
             "experienceDirections": "Explain how to reach the meeting point so nobody gets lost.",
             "experienceCertificate": "Issue a certificate to those who took part in your experience.",
             "listingPdf": "Download your listing as a PDF to share or print.",
-            "aiChatListing": "Number of monthly AI queries available for your listing."
+            "aiChatListing": "Number of AI queries available for your listing, per calendar month."
         },
         "note": {
-            "aiSearch": "For registered users",
-            "aiChatTourist": "Available in accommodations that enabled it",
+            "aiSearch": "For registered users. Per calendar month.",
+            "aiChatTourist": "Total per calendar month across the accommodations, venues and experiences that enabled it",
             "aiChatOwner": "You enable it for your guests",
             "aiSupportAddon": "Available as an add-on",
             "featuredAddon": "Also available as an add-on on any plan"
@@ -781,6 +814,8 @@
             "max_venues": "Published Food & nightlife listings",
             "max_experiences": "Published experiences",
             "max_photos_per_accommodation": "Photos per accommodation",
+            "max_photos_per_venue": "Photos per venue",
+            "max_photos_per_experience": "Photos per experience",
             "max_active_promotions": "Active promotions",
             "max_favorites": "Favorites",
             "max_properties": "Complex properties",
@@ -799,39 +834,55 @@
             "max_search_history_entries": "Search history entries",
             "max_collections": "Favorites collections",
             "max_active_private_galleries": "Active private galleries",
-            "max_ai_faq_draft_per_month": "AI FAQ answer drafts per month"
+            "max_ai_faq_draft_per_month": "AI FAQ answer drafts per month",
+            "max_free_visible_promotions": "Promotions visible on the free plan",
+            "max_whatsapp_interactions_per_month": "WhatsApp interactions per month",
+            "max_whatsapp_interactions_per_trial": "WhatsApp interactions during the trial"
         },
         "lineMark": "For listings in the {{rubro}} category"
     },
     "limitHelp": {
         "max_accommodations": "How many places you can have published at once. At the cap you need to unpublish one, or move up a plan, to add another.",
         "max_photos_per_accommodation": "How many photos you can upload to each place. At the cap you have to delete one to upload another.",
+        "max_photos_per_venue": "How many photos you can upload to each venue's gallery. The cover photo doesn't count.",
+        "max_photos_per_experience": "How many photos you can upload to each experience's gallery. The cover photo doesn't count.",
         "max_active_promotions": "How many promotions you can run at the same time. At the cap you need to end one to launch another.",
         "max_favorites": "How many places you can save as favourites. At the cap you have to remove one to save another.",
         "max_properties": "How many properties you can manage inside a complex. At the cap you need a higher plan to add another.",
         "max_staff_accounts": "How many team accounts can manage the complex. At the cap you have to remove one to invite someone else.",
         "max_active_alerts": "How many price alerts you can keep active at once. At the cap you have to turn one off to create another.",
         "max_compare_items": "How many places you can compare on one screen. At the cap you have to drop one to add another.",
-        "max_ai_text_improve_per_month": "How many times a month you can ask the AI to improve your texts. The quota resets at the start of each month.",
-        "max_ai_chat_per_month": "How many questions the AI can answer about your places each month. Once spent, it comes back the following month.",
-        "max_ai_chat_consumer_per_month": "How many questions you can ask the AI assistant each month. Once spent, the quota resets the following month.",
-        "max_ai_chat_venue_per_month": "How many questions the AI can answer about your venue each month. Once spent, it comes back the following month.",
-        "max_ai_chat_experience_per_month": "How many questions the AI can answer about your experience each month. Once spent, it comes back the following month.",
-        "max_ai_search_per_month": "How many AI searches you can run each month. Once spent, you keep using the regular search until the following month.",
-        "max_ai_support_per_month": "How many questions a month you can ask the AI support assistant. The quota resets at the start of each month.",
-        "max_ai_translate_per_month": "How many automatic translations of your content you can request each month. The quota resets at the start of each month.",
-        "max_ai_accommodation_import_per_month": "How many places you can import from another platform each month with AI help. The quota resets at the start of each month.",
+        "max_ai_text_improve_per_month": "How many times a month you can ask the AI to improve your texts. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_per_month": "How many questions the AI can answer about your places each month. Once spent, the chat is available again when the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_consumer_per_month": "How many questions you can ask the AI assistant each month. It is one total shared across accommodations, venues and experiences. Once spent, the quota renews with the new month. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_venue_per_month": "How many questions the AI can answer about your venue each month. Once spent, the chat is available again when the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_chat_experience_per_month": "How many questions the AI can answer about your experience each month. Once spent, the chat is available again when the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_search_per_month": "How many AI searches you can run each month. Once spent, you keep using the regular search until the quota renews. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_support_per_month": "How many questions a month you can ask the AI support assistant. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_translate_per_month": "How many automatic translations of your content you can request each month. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_ai_accommodation_import_per_month": "How many places you can import from another platform each month with AI help. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
         "max_search_history_entries": "How many past searches are kept in your history. Beyond the cap, the oldest ones are removed.",
         "max_collections": "How many favourite lists you can keep. At the cap you have to delete one to create another.",
         "max_venues": "How many food and drink venues you can have published at once. At the cap you need a higher plan to add another.",
         "max_experiences": "How many experiences you can have published at once. At the cap you need a higher plan to add another.",
         "max_active_private_galleries": "How many private galleries you can keep alive at the same time. Each gallery expires on its own once its term is up and is deleted, so slots free up as they lapse.",
-        "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. The quota resets at the start of each month."
+        "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
+        "max_free_visible_promotions": "How many \"for everyone\" promotions a tourist on the free plan sees in full per page. The rest appear blurred, with an invitation to become VIP.",
+        "max_whatsapp_interactions_per_month": "How many interactions you can have per month with the WhatsApp assistant. It follows the calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or first used it.",
+        "max_whatsapp_interactions_per_trial": "How many interactions you can have with the WhatsApp assistant during your whole free trial of that vertical. It does not renew when a new month starts: it lasts as long as the trial, even if the trial is extended."
     },
     "addon": {
         "extra-accommodations-5": {
             "name": "Extra Accommodations Pack (+5)",
             "description": "Adds 5 additional accommodations to your plan. Renews monthly."
+        },
+        "extra-photos-venue-20": {
+            "name": "Extra venue photos (+20)",
+            "description": "Adds 20 gallery photos to each venue listing. Renews monthly."
+        },
+        "extra-photos-experience-20": {
+            "name": "Extra experience photos (+20)",
+            "description": "Adds 20 gallery photos to each experience listing. Renews monthly."
         },
         "extra-photos-20": {
             "name": "Extra Photos Pack (+20 photos)",
@@ -855,11 +906,11 @@
         },
         "visibility-boost-venue-7d": {
             "name": "Visibility Boost — Comer y salir (7 days)",
-            "description": "Your restaurant appears featured in search results for 7 days."
+            "description": "Your venue appears featured in search results for 7 days."
         },
         "visibility-boost-venue-30d": {
             "name": "Visibility Boost — Comer y salir (30 days)",
-            "description": "Your restaurant appears featured in search results for 30 days."
+            "description": "Your venue appears featured in search results for 30 days."
         },
         "visibility-boost-experience-7d": {
             "name": "Visibility Boost — Experience (7 days)",
@@ -868,10 +919,30 @@
         "visibility-boost-experience-30d": {
             "name": "Visibility Boost — Experience (30 days)",
             "description": "Your experience appears featured in search results for 30 days."
+        },
+        "whatsapp-assistant": {
+            "name": "WhatsApp Assistant",
+            "description": "Use the Hospeda assistant from WhatsApp: ask about your listings and act on them from chat."
         }
     },
     "addonPurchase": {
+        "addSectionTitle": "Add add-ons",
+        "verticalTitle": "Add-ons for {{vertical}}",
+        "filterCategory": "Filter add-ons by category",
+        "allCategories": "All",
+        "category": {
+            "visibility": "Visibility",
+            "listings": "Listings",
+            "media": "Photos and media",
+            "other": "Other"
+        },
+        "group": { "packs": "Recurring packs", "boosts": "Listing boosts and extras" },
         "title": "Buy add-ons",
+        "noSubscription": {
+            "title": "You need to subscribe to a plan first",
+            "description": "Add-ons are added to a plan. Choose your plan, then come back to buy add-ons.",
+            "viewPlans": "View plans"
+        },
         "chooseOffer": "Choose an add-on",
         "back": "Back",
         "noOffers": "No add-ons are available.",
@@ -881,6 +952,9 @@
         "noSubscriptions": "No subscriptions are available for this add-on.",
         "noSubscriptionsBody": "Add-ons are attached to an active paid plan. If you are still on the free trial or have no plan, choose one and come back here to add it.",
         "noSubscriptionsCta": "See plans",
+        "noSubscriptionsInactiveBody": "You have a subscription for this add-on, but it is not active right now. Once it is active again you can add it.",
+        "noSubscriptionsInactiveCta": "See my subscription",
+        "summaryDestination": "For: {{name}}",
         "summary": "Confirm add-on",
         "freeUnderGrant": "Free with your benefit",
         "days_one": "{{count}} day",
@@ -890,7 +964,7 @@
         "chooseFree": "Choose for free",
         "payerEmailLabel": "Payer email",
         "payerEmailInvalid": "Enter a valid payer email.",
-        "payerEmailHint": "It is the email you will pay with on Mercado Pago. You declare it; the provider does not confirm it.",
+        "payerEmailHint": "This is the email of your Mercado Pago account. If you pay with a different account, change it here: if it does not match, the payment is rejected.",
         "confirmPurchase": "Confirm purchase",
         "oneTimeSummary": "One-time payment: charged once and never renewed.",
         "instantMethodsOnly": "You pay on Mercado Pago with a credit or debit card or your account balance. Cash payments are not accepted.",
@@ -904,6 +978,16 @@
         "waitingPaymentMail": "We don't have Mercado Pago's confirmation yet. We will email you once it is credited.",
         "active": "Active",
         "closed": "The purchase ended without activation.",
+        "returnActions": {
+            "retry": "Retry the payment",
+            "useOtherEmail": "Use another email",
+            "otherEmailConfirm": "Continue with this email",
+            "startNew": "Start a new purchase",
+            "alreadyPaid": "Mercado Pago already registered your payment. We are activating it: you will see it active in a few minutes, there is no need to pay again.",
+            "stillPreparing": "Mercado Pago is still preparing the payment. Try again in a few minutes.",
+            "backToStore": "Back to the store",
+            "addAnother": "Add another add-on"
+        },
         "pageExpired": "The payment page expired without an approved payment. You can buy it again.",
         "paymentNotConfirmed": "We could not confirm the payment for this add-on. You can buy it again if you want.",
         "paused": {
@@ -925,18 +1009,28 @@
             "annual": "Yearly"
         },
         "recurringAddons": {
-            "title": "Your recurring featured add-ons",
-            "loading": "Loading recurring featured add-ons…",
-            "empty": "You have no active recurring featured add-ons.",
-            "loadError": "We could not load your recurring featured add-ons.",
+            "title": "Your active add-ons",
+            "loading": "Loading active add-ons…",
+            "empty": "You have no active add-ons.",
+            "viewSubscriptions": "View subscriptions and add-ons",
+            "emptyPurchaseBelow": "You can add add-ons right below.",
+            "emptyNeedsActiveSubscription": "To add add-ons, your subscription has to be active.",
+            "viewSubscription": "View my subscription",
+            "loadError": "We could not load your active add-ons.",
             "invalidListing": "The listing is invalid.",
             "noListing": "No associated listing",
             "withdraw": "Withdraw",
-            "confirmText": "Confirming stops charges and turns off the featured add-on today. There is no refund. The provider may send a cancellation email.",
+            "confirmText": "Confirming stops charges and deactivates the add-on today. There is no refund. The provider may send a cancellation email.",
             "confirm": "Confirm withdrawal",
             "cancel": "Cancel",
-            "withdrawn": "The featured add-on was withdrawn.",
-            "withdrawError": "We could not withdraw the featured add-on."
+            "withdrawn": "The add-on was withdrawn.",
+            "withdrawError": "We could not withdraw the add-on."
+        },
+        "steps": {
+            "label": "Purchase steps",
+            "offer": "Add-on",
+            "target": "Target",
+            "confirm": "Confirm"
         }
     }
 }

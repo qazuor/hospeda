@@ -37,12 +37,13 @@
  */
 
 import type { AiFeature } from '@repo/schemas';
+import { getLocalMonthWindow } from '@repo/utils';
 import { resolveConfig } from '../config/index.js';
 import { AiCeilingHitError } from '../engine/errors.js';
 import type { AggregateAiUsageByMonthInput } from '../storage/index.js';
 import { aggregateAiUsageByMonth } from '../storage/index.js';
 import { DEFAULT_COST_CEILINGS } from './model-rates.js';
-import { getUtcMonthRange } from './reporting/month-range.js';
+import { getQuotaMonthRange } from './reporting/month-range.js';
 
 // ---------------------------------------------------------------------------
 // I/O shapes
@@ -69,7 +70,7 @@ export interface ThresholdAlertInput {
     /** Configured ceiling value, in micro-USD. */
     readonly ceilingMicroUsd: number;
     /**
-     * Calendar month identifier in `YYYY-MM` format (UTC).
+     * Calendar month identifier in `YYYY-MM` format (Argentina time, HOS-2674 D-2b).
      *
      * @example `'2026-06'`
      */
@@ -104,8 +105,8 @@ export interface CheckCostCeilingInput {
      * non-deterministic time in isolated logic.  The `apps/api` route layer
      * (T-019) is responsible for supplying `now`.
      *
-     * `year` and `month` are derived from this via `getUTCFullYear()` /
-     * `getUTCMonth() + 1`.
+     * The month window is the Argentina calendar month containing it
+     * (`getQuotaMonthRange`).
      */
     readonly now: Date;
 
@@ -257,12 +258,11 @@ export async function checkCostCeiling(input: CheckCostCeilingInput): Promise<vo
             : DEFAULT_COST_CEILINGS;
 
     // 3. Derive the current calendar-month boundaries from the supplied `now`.
-    //    `getUTCMonth()` returns 0-based (0 = Jan), so add 1 for 1-based month.
-    const year = now.getUTCFullYear();
-    const month = now.getUTCMonth() + 1;
-    const { monthStart, monthEnd } = getUtcMonthRange({ year, month });
+    //    HOS-2674 D-2b: the month is the Argentina calendar month, the same
+    //    window every AI quota uses. `monthLabel` is `YYYY-MM-01` for it.
+    const { monthStart, monthEnd } = getQuotaMonthRange({ now });
     // Build the period string once — shared by both scope checks below.
-    const period = `${String(year)}-${String(month).padStart(2, '0')}`;
+    const period = getLocalMonthWindow({ instant: now }).monthLabel.slice(0, 7);
 
     // 4. GLOBAL ceiling check.
     //    Comparison is >= (at-or-over blocks) per AC-8 boundary decision above.

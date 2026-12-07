@@ -45,6 +45,7 @@
  */
 
 import { type JSX, useCallback, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
 import type {
     ApiResult,
     EditorContentLifecycleState,
@@ -117,6 +118,8 @@ export interface PublicationSectionProps {
      * surprising thing.
      */
     readonly hasUnsavedChanges: boolean;
+    /** Optional editorial prerequisite that blocks publication but allows unpublishing. */
+    readonly publicationBlock?: string;
     /** Called with the new visibility after a successful publish-state change. */
     readonly onVisibilityChange: (visibility: EditorContentVisibility) => void;
     /** Called with `'APPROVED'` after a successful approve action (HOS-1037). */
@@ -175,6 +178,7 @@ export function PublicationSection({
     canPublish,
     canDelete,
     hasUnsavedChanges,
+    publicationBlock,
     onVisibilityChange,
     onModerationStateChange
 }: PublicationSectionProps): JSX.Element {
@@ -284,48 +288,48 @@ export function PublicationSection({
             {(canPublish || canDelete) && (
                 <div className={styles.actions}>
                     {canPublish && (
-                        <button
-                            type="button"
-                            className={styles.publishButton}
+                        <Button
+                            variant="primary"
                             onClick={handlePrimaryAction}
-                            disabled={isPublishing || hasUnsavedChanges}
+                            disabled={
+                                isPublishing ||
+                                hasUnsavedChanges ||
+                                (!isLive && Boolean(publicationBlock))
+                            }
                             data-testid="content-publish-toggle"
                         >
                             {isLive ? labels.unpublish : labels.publish}
-                        </button>
+                        </Button>
                     )}
 
                     {canDelete && deleteState === 'idle' && (
-                        <button
-                            type="button"
-                            className={styles.deleteButton}
+                        <Button
+                            variant="danger"
                             onClick={() => setDeleteState('confirming')}
                             data-testid="content-delete"
                         >
                             {labels.delete}
-                        </button>
+                        </Button>
                     )}
 
                     {canDelete && deleteState !== 'idle' && (
                         <span className={styles.confirm}>
                             <span className={styles.confirmText}>{labels.deleteConfirm}</span>
-                            <button
-                                type="button"
-                                className={styles.deleteButton}
+                            <Button
+                                variant="danger"
                                 onClick={handleDelete}
                                 disabled={deleteState === 'pending'}
                                 data-testid="content-delete-confirm"
                             >
                                 {labels.deleteYes}
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.cancelButton}
+                            </Button>
+                            <Button
+                                variant="secondary"
                                 onClick={() => setDeleteState('idle')}
                                 disabled={deleteState === 'pending'}
                             >
                                 {labels.deleteNo}
-                            </button>
+                            </Button>
                         </span>
                     )}
                 </div>
@@ -333,6 +337,9 @@ export function PublicationSection({
 
             {canPublish && hasUnsavedChanges && (
                 <p className={fieldStyles.fieldHint}>{labels.blockedByUnsaved}</p>
+            )}
+            {canPublish && !isLive && publicationBlock && (
+                <p className={fieldStyles.fieldHint}>{publicationBlock}</p>
             )}
         </fieldset>
     );

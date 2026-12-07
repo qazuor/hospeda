@@ -19,7 +19,8 @@ describe('isMcpCimdUrlAllowed', () => {
     it.each([
         'https://claude.ai/oauth/mcp-client-metadata',
         'https://claude.com/oauth/client.json',
-        'https://chatgpt.com/oauth/client.json'
+        'https://chatgpt.com/oauth/client.json',
+        'https://grok.com/oauth/mcp-client.json'
     ])('allows %s', (url) => {
         expect(isMcpCimdUrlAllowed(url)).toBe(true);
     });

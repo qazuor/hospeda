@@ -12,6 +12,7 @@ import {
     buildLocaleRedirect,
     buildLoginRedirect,
     buildProfileCompletionRedirect,
+    buildRedirectResponse,
     buildSetPasswordRedirect,
     extractLocaleFromPath,
     IMAGE_ENDPOINT_CACHE_CONTROL,
@@ -416,37 +417,23 @@ describe('REQ-19 regression guard: buildLoginRedirect (auth redirect) must remai
  * per-response hashes — spelling out empty lists at every call site would bury
  * what each test is actually checking.
  */
-const NO_HASHES = { scriptHashes: [] as readonly string[], styleHashes: [] as readonly string[] };
+const NO_HASHES = { scriptHashes: [] as readonly string[] };
 
 describe('buildCspHeader', () => {
     it('should emit the supplied inline-script hashes as script-src sources', () => {
-        const header = buildCspHeader({
-            scriptHashes: ['sha256-SCRIPTHASH'],
-            styleHashes: []
-        });
+        const header = buildCspHeader({ scriptHashes: ['sha256-SCRIPTHASH'] });
         const scriptSrc = header.split('; ').find((d) => d.startsWith('script-src ')) ?? '';
         expect(scriptSrc).toContain("'sha256-SCRIPTHASH'");
     });
 
-    it('should emit the supplied inline-style hashes as style-src sources', () => {
-        const header = buildCspHeader({ scriptHashes: [], styleHashes: ['sha256-STYLEHASH'] });
+    it('should not put script hashes in style-src (HOS-2576)', () => {
+        const header = buildCspHeader({ scriptHashes: ['sha256-SCRIPTHASH'] });
         const styleSrc = header.split('; ').find((d) => d.startsWith('style-src ')) ?? '';
-        expect(styleSrc).toContain("'sha256-STYLEHASH'");
-    });
-
-    it('should not put script hashes in style-src, nor style hashes in script-src', () => {
-        const header = buildCspHeader({
-            scriptHashes: ['sha256-SCRIPTHASH'],
-            styleHashes: ['sha256-STYLEHASH']
-        });
-        const scriptSrc = header.split('; ').find((d) => d.startsWith('script-src ')) ?? '';
-        const styleSrc = header.split('; ').find((d) => d.startsWith('style-src ')) ?? '';
-        expect(scriptSrc).not.toContain('STYLEHASH');
         expect(styleSrc).not.toContain('SCRIPTHASH');
     });
 
     it('should leave no dangling separator when a hash list is empty', () => {
-        const header = buildCspHeader({ scriptHashes: [], styleHashes: [] });
+        const header = buildCspHeader({ scriptHashes: [] });
         expect(header).not.toContain('  ');
         expect(header).not.toContain(' ;');
     });
@@ -623,6 +610,15 @@ describe('buildCspHeader', () => {
         expect(imgSrc).toContain('https://img.youtube.com');
     });
 
+    // HOS-2184: the OAuth consent page renders the AI assistant's own
+    // `logo_uri` as a plain <img>. ChatGPT serves it from
+    // persistent.oaistatic.com; without the host the logo shows broken.
+    it('should allowlist the ChatGPT client-logo host in img-src (HOS-2184)', () => {
+        const header = buildCspHeader({ ...NO_HASHES });
+        const imgSrc = header.split('; ').find((d) => d.startsWith('img-src ')) ?? '';
+        expect(imgSrc.split(' ')).toContain('https://persistent.oaistatic.com');
+    });
+
     it('should use exact cloudinary hostname, not a wildcard', () => {
         const header = buildCspHeader({ ...NO_HASHES });
         expect(header).not.toContain('https://*.cloudinary.com');
@@ -635,35 +631,34 @@ describe('buildCspHeader', () => {
         expect(imgSrc).toContain('blob:');
     });
 
-    it('should allow Astro client runtime inline style via SHA-256 hash', () => {
+    it("should allow Astro client runtime inline style via 'unsafe-inline', not a hash (HOS-2576)", () => {
         // The Astro client runtime injects an inline <style> at hydration with
         // the fixed content `astro-island,astro-slot,astro-static-slot{display:contents}`.
-        // Hash-allowed in style-src because the injection happens via JS after
-        // the response was sent, so the walker never sees it. The hash is
-        // stable (CSS is hardcoded
-        // in Astro's runtime), so a regression here would indicate Astro
-        // upstream changed the inlined CSS — bump the hash and update the
-        // comment in buildCspHeader.
+        // It used to be hash-allowed; since HOS-2576 `style-src` is
+        // 'unsafe-inline' and must carry NO hash (CSP3 would ignore
+        // 'unsafe-inline' next to one), so the fixed hash is gone.
         const header = buildCspHeader({ ...NO_HASHES });
         const styleSrc = header.split('; ').find((d) => d.startsWith('style-src ')) ?? '';
-        expect(styleSrc).toContain("'sha256-vv9IoKo7BSLbWcUHr3tNmfNVmm5L/9Cfn2H6LMk7/ow='");
+        expect(styleSrc).toContain("'unsafe-inline'");
+        expect(styleSrc).not.toContain("'sha256-");
     });
 
     it('should allow inline style attributes via style-src-attr', () => {
         // Inline style="..." attributes (used for tokenized colors on cards
         // and per-card transition-delay in the stagger pattern) cannot use a
-        // hash by CSP spec. We override only -attr with 'unsafe-inline' so
-        // <style> blocks remain hash-gated.
+        // hash by CSP spec, so -attr carries its own 'unsafe-inline'. Since
+        // HOS-2576 the main style-src carries one too (see below).
         const header = buildCspHeader({ ...NO_HASHES });
         const attrDirective = header.split('; ').find((d) => d.startsWith('style-src-attr ')) ?? '';
         expect(attrDirective).toContain("'unsafe-inline'");
     });
 
-    it('should not leak unsafe-inline into directives other than style-src-attr', () => {
-        // The lax override on -attr must NOT bleed into script-src, the main
-        // style-src (which gates <style> blocks), or any other directive.
+    it('should not leak unsafe-inline into directives other than style-src and style-src-attr', () => {
+        // The lax sources must NOT bleed into script-src or any other directive.
         const header = buildCspHeader({ ...NO_HASHES });
-        const directives = header.split('; ').filter((d) => !d.startsWith('style-src-attr '));
+        const directives = header
+            .split('; ')
+            .filter((d) => !d.startsWith('style-src-attr ') && !d.startsWith('style-src '));
         for (const d of directives) {
             expect(d).not.toContain("'unsafe-inline'");
         }
@@ -675,7 +670,7 @@ describe('buildCspHeader', () => {
     // exact-string equality which made any new https: host (e.g. an analytics
     // ingestion host) regress the test.
     it('script-src must have self + the response hashes and no unsafe-inline', () => {
-        const header = buildCspHeader({ scriptHashes: ['sha256-abc123'], styleHashes: [] });
+        const header = buildCspHeader({ scriptHashes: ['sha256-abc123'] });
         const scriptSrc = header.split('; ').find((d) => d.startsWith('script-src '));
         expect(scriptSrc).toBeDefined();
         expect(scriptSrc).toContain("'self'");
@@ -688,26 +683,25 @@ describe('buildCspHeader', () => {
         // allowing only nonce/hash-tagged scripts. A hash cannot vouch for an
         // external <script src> (that needs `integrity`, which Astro does not
         // emit), so every /_astro/*.js island bundle would be blocked.
-        const header = buildCspHeader({ scriptHashes: ['sha256-abc123'], styleHashes: [] });
+        const header = buildCspHeader({ scriptHashes: ['sha256-abc123'] });
         const scriptSrc = header.split('; ').find((d) => d.startsWith('script-src ')) ?? '';
         expect(scriptSrc).not.toContain("'strict-dynamic'");
     });
 
-    it('style-src must use hash-based policy without unsafe-inline', () => {
-        const header = buildCspHeader({ scriptHashes: [], styleHashes: ['sha256-abc123'] });
+    it("style-src must be 'unsafe-inline' with no hash and no nonce (HOS-2576)", () => {
+        // CSP3: any hash/nonce in this directive makes browsers ignore 'unsafe-inline'.
+        const header = buildCspHeader({ scriptHashes: ['sha256-abc123'] });
         const styleSrc = header.split('; ').find((d) => d.startsWith('style-src '));
         expect(styleSrc).toBeDefined();
-        expect(styleSrc).toContain("'sha256-abc123'");
-        expect(styleSrc).not.toContain('unsafe-inline');
+        expect(styleSrc).toContain("'unsafe-inline'");
+        expect(styleSrc).not.toContain("'sha256-");
+        expect(styleSrc).not.toContain("'nonce-");
     });
 
     it('no directive may carry a nonce source — the migration removed them (HOS-369 D-9)', () => {
         // A nonce cached at the edge is a static, publicly readable token for
         // the whole TTL. See spec §5.13.
-        const header = buildCspHeader({
-            scriptHashes: ['sha256-abc123'],
-            styleHashes: ['sha256-def456']
-        });
+        const header = buildCspHeader({ scriptHashes: ['sha256-abc123'] });
         expect(header).not.toContain("'nonce-");
     });
 
@@ -1337,6 +1331,34 @@ describe('parseSessionUser — /auth/me (HOS-296)', () => {
         });
     });
 
+    it('carries ownsPartner from the payload onto the session user (HOS-2551)', async () => {
+        mockAuthMe({
+            data: {
+                actor: { id: 'u1', name: 'Aliado', email: 'a@test', roles: ['USER'] },
+                isAuthenticated: true,
+                ownsPartner: true
+            }
+        });
+
+        await expect(parseSessionUser({ cookieHeader: COOKIE })).resolves.toMatchObject({
+            ownsPartner: true
+        });
+    });
+
+    it('reads a non-boolean ownsPartner as false, never as truthy (HOS-2551)', async () => {
+        mockAuthMe({
+            data: {
+                actor: { id: 'u1', name: 'Aliado', email: 'a@test', roles: ['USER'] },
+                isAuthenticated: true,
+                ownsPartner: 'yes'
+            }
+        });
+
+        await expect(parseSessionUser({ cookieHeader: COOKIE })).resolves.toMatchObject({
+            ownsPartner: false
+        });
+    });
+
     it('maps the actor onto the session user, including the FULL role set', async () => {
         mockAuthMe({
             data: {
@@ -1362,7 +1384,8 @@ describe('parseSessionUser — /auth/me (HOS-296)', () => {
             mustChangePassword: false,
             // Absent from this payload, so it reads as "owns no listing" —
             // the lowest-privilege default (H-158).
-            ownsHostTradeListing: false
+            ownsHostTradeListing: false,
+            ownsPartner: false
         });
     });
 
@@ -1748,5 +1771,63 @@ describe('HOS-838: onboarding redirects carry the interrupted destination', () =
                 })
             ).toBe('/es/mi-cuenta/cambiar-contrasena/');
         });
+    });
+});
+
+describe('signin return path keeps the query and stays same-origin (HOS-2555)', () => {
+    it('accepts a relative path carrying a query string', async () => {
+        const { resolveSafeReturnPath } = await import('../../src/lib/auth-redirect');
+        expect(
+            resolveSafeReturnPath({ rawReturn: '/es/mi-cuenta/propiedades/?page=2', locale: 'es' })
+        ).toBe('/es/mi-cuenta/propiedades/?page=2');
+    });
+
+    it('still rejects open-redirect shapes', async () => {
+        const { resolveSafeReturnPath } = await import('../../src/lib/auth-redirect');
+        for (const rawReturn of ['//evil.com/?a=1', 'https://evil.com/?a=1', '/\\evil.com']) {
+            expect(resolveSafeReturnPath({ rawReturn, locale: 'es' })).toBe('/es/mi-cuenta/');
+        }
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-2359 (OD-6): a redirect that copies the query string is never cacheable
+// ---------------------------------------------------------------------------
+describe('buildRedirectResponse', () => {
+    const context = {
+        redirect: (url: string, status?: number) =>
+            new Response(null, { status: status ?? 302, headers: { location: url } })
+    };
+
+    it('marks a redirect whose Location carries a query as Cache-Control: no-store', () => {
+        // Act
+        const response = buildRedirectResponse({
+            context,
+            location: '/es/?utm_source=x',
+            status: 301
+        });
+
+        // Assert
+        expect(response.status).toBe(301);
+        expect(response.headers.get('location')).toBe('/es/?utm_source=x');
+        expect(response.headers.get('cache-control')).toBe('no-store');
+    });
+
+    it('leaves a query-less redirect without no-store', () => {
+        const response = buildRedirectResponse({ context, location: '/es/', status: 301 });
+
+        expect(response.headers.get('location')).toBe('/es/');
+        expect(response.headers.get('cache-control')).toBeNull();
+    });
+
+    it('keeps the status it is given (308 legacy alias)', () => {
+        const response = buildRedirectResponse({
+            context,
+            location: '/es/mi-cuenta/consultas/?a=1',
+            status: 308
+        });
+
+        expect(response.status).toBe(308);
+        expect(response.headers.get('cache-control')).toBe('no-store');
     });
 });

@@ -41,6 +41,10 @@ const PAGE_CASES: readonly {
     { destination: { kind: 'page', page: 'accountHome' }, route: 'mi-cuenta' },
     { destination: { kind: 'page', page: 'accountPublicProfile' }, route: 'mi-cuenta/publica' },
     { destination: { kind: 'page', page: 'hostDashboard' }, route: 'mi-cuenta/host-dashboard' },
+    {
+        destination: { kind: 'page', page: 'receivedReviews' },
+        route: 'mi-cuenta/resenas-recibidas'
+    },
     { destination: { kind: 'page', page: 'promotions' }, route: 'mi-cuenta/promociones' },
     { destination: { kind: 'page', page: 'promotionNew' }, route: 'mi-cuenta/promociones/nueva' },
     {
@@ -64,6 +68,7 @@ const PAGE_CASES: readonly {
     { destination: { kind: 'page', page: 'accountPreferences' }, route: 'mi-cuenta/preferencias' },
     { destination: { kind: 'page', page: 'accountNewsletter' }, route: 'mi-cuenta/newsletter' },
     { destination: { kind: 'page', page: 'accountAllies' }, route: 'mi-cuenta/aliados' },
+    { destination: { kind: 'page', page: 'accountReceipts' }, route: 'mi-cuenta/recibos' },
     { destination: { kind: 'page', page: 'checkout' }, route: 'suscriptores/checkout' },
     { destination: { kind: 'page', page: 'subscriberPlans' }, route: 'suscriptores/planes' },
     { destination: { kind: 'page', page: 'joinPartner' }, route: 'sumate/partner' },

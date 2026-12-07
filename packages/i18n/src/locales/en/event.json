@@ -85,7 +85,7 @@
         "categories": {
             "MUSIC": {
                 "name": "Music",
-                "description": "Discover the best concerts, folk gatherings, and live shows in Concepción del Uruguay and the Entre Ríos Litoral. Music for every taste, from folklore to rock.",
+                "description": "Discover the best concerts, folk gatherings, and live shows in the Entre Ríos Litoral. Music for every taste, from folklore to rock.",
                 "pageTitle": "Music Events"
             },
             "CULTURE": {
@@ -95,17 +95,17 @@
             },
             "SPORTS": {
                 "name": "Sports",
-                "description": "Competitions, tournaments, and sporting activities in Concepción del Uruguay. Events for all ages, from amateur to professional.",
+                "description": "Competitions, tournaments, and sporting activities in the Entre Ríos Litoral. Events for all ages, from amateur to professional.",
                 "pageTitle": "Sports Events"
             },
             "GASTRONOMY": {
                 "name": "Gastronomy",
-                "description": "Food festivals and gastronomic events in Concepción del Uruguay. Unique flavors of regional Entre Ríos Litoral cuisine.",
+                "description": "Food festivals and gastronomic events in Entre Ríos. Unique flavors of regional Litoral cuisine.",
                 "pageTitle": "Gastronomy Events"
             },
             "FESTIVAL": {
                 "name": "Festivals",
-                "description": "Discover the best festivals in Concepción del Uruguay and the Argentine Litoral region. Music, art, and culture for everyone.",
+                "description": "Discover the best festivals in the Entre Ríos Litoral. Music, art, and culture for everyone.",
                 "pageTitle": "Festivals"
             },
             "NATURE": {
@@ -115,7 +115,7 @@
             },
             "THEATER": {
                 "name": "Theater",
-                "description": "Plays, stage productions, and live performances in Concepción del Uruguay and the region.",
+                "description": "Plays, stage productions, and live performances in the Entre Ríos Litoral.",
                 "pageTitle": "Theater Events"
             },
             "WORKSHOP": {
@@ -130,8 +130,6 @@
             }
         },
         "labels": {
-            "breadcrumbHome": "Home",
-            "breadcrumbEvents": "Events",
             "emptyTitle": "No {category} events available"
         }
     },

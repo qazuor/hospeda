@@ -1,7 +1,8 @@
 /**
  * @file use-photo-gallery-mutations.ts
- * @description Non-upload photo mutations for the accommodation photo editor
- * (HOS-122): removing the portada, removing a gallery photo, promoting a
+ * @description Non-upload photo mutations for the shared listing photo editor
+ * (HOS-122; accommodation, venue and experience since HOS-2495, through the
+ * vertical's `ListingPhotoApi`): removing the portada, removing a gallery photo, promoting a
  * gallery photo to portada, and manual reordering. Split out of
  * `use-photo-section.ts` to keep both files under the repo's 500-line
  * ceiling.
@@ -10,12 +11,18 @@
  * loading) owned by `usePhotoSection` — they receive the setters as params
  * rather than owning their own `useState`, so there is exactly one source of
  * truth for the section's local state.
+ *
+ * Every failure is rendered through `translateApiError` (HOS-2495, AC-10): a
+ * 403 `ENTITLEMENT_REQUIRED` or `LIMIT_REACHED` shows its localized copy, never
+ * the API's English `message`.
  */
 
 import { useCallback } from 'react';
-import { accommodationMediaApi } from '@/lib/api/endpoints-protected';
+import { runRetryableEditorAutoSave } from '@/components/account/editor-shell/editor-auto-save-signal';
+import type { ListingPhotoApi } from '@/lib/api/listing-photo-api';
 import type { AccommodationMediaItem } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
+import { useSingleFlight } from '@/lib/forms/use-single-flight';
 import {
     buildReorderPayload,
     mediaRowToItem,
@@ -26,7 +33,9 @@ import {
 } from './photo-section-helpers';
 
 export interface UsePhotoGalleryMutationsParams {
-    readonly accommodationId: string;
+    /** The vertical's photo API (HOS-2495). */
+    readonly api: ListingPhotoApi;
+    readonly listingId: string;
     readonly t: Translate;
     readonly featuredItem: AccommodationMediaItem | null;
     readonly galleryItems: readonly AccommodationMediaItem[];
@@ -38,6 +47,14 @@ export interface UsePhotoGalleryMutationsParams {
     readonly setError: (message: string | null) => void;
     readonly setOpLoading: (loading: boolean) => void;
     readonly reportUploadError: (message: string) => void;
+    /** Asks before a delete (HOS-2429); the section renders the kit `useConfirm` dialog. */
+    readonly confirmRemoval: () => Promise<boolean>;
+    /**
+     * Re-reads the photo allowance after an operation that changes what counts
+     * against the cap (a delete, a cover change). Reorder and text edits do not
+     * call it: they change no count (HOS-2495).
+     */
+    readonly onUsageChanged: () => Promise<void>;
 }
 
 export interface UsePhotoGalleryMutationsResult {
@@ -59,7 +76,8 @@ export interface UsePhotoGalleryMutationsResult {
  * photo to portada, and manual reordering (buttons and drag-and-drop).
  */
 export function usePhotoGalleryMutations({
-    accommodationId,
+    api,
+    listingId,
     t,
     featuredItem,
     galleryItems,
@@ -68,38 +86,61 @@ export function usePhotoGalleryMutations({
     setGalleryItems,
     setError,
     setOpLoading,
-    reportUploadError
+    reportUploadError,
+    confirmRemoval,
+    onUsageChanged
 }: UsePhotoGalleryMutationsParams): UsePhotoGalleryMutationsResult {
+    const runSingleFlight = useSingleFlight();
+
     /**
      * Delete the current featured (portada) row.
      * There is no "unfeature" endpoint — removing is the clear action.
      */
     const handleFeaturedRemove = useCallback(async () => {
         if (!featuredItem?.id) return;
-        setError(null);
-        setOpLoading(true);
-
-        const result = await accommodationMediaApi.removeMedia({
-            id: accommodationId,
-            mediaId: featuredItem.id
+        // HOS-2429: the delete is immediate and irreversible, so ask first.
+        if (!(await runSingleFlight(confirmRemoval))) return;
+        const mediaId = featuredItem.id;
+        // HOS-2489: every persisted photo action reports to the shell chip.
+        await runRetryableEditorAutoSave({
+            save: async () => {
+                setError(null);
+                setOpLoading(true);
+                const result = await api.removeMedia({
+                    id: listingId,
+                    mediaId
+                });
+                if (result.ok) {
+                    setFeaturedItem(null);
+                    void onUsageChanged();
+                } else {
+                    setError(
+                        translateApiError({
+                            error: result.error,
+                            t,
+                            fallback: t(
+                                'host.properties.editor.photo.removeFailed',
+                                'No se pudo eliminar la imagen'
+                            )
+                        })
+                    );
+                }
+                setOpLoading(false);
+                return result.ok;
+            }
         });
-
-        if (result.ok) {
-            setFeaturedItem(null);
-        } else {
-            setError(
-                translateApiError({
-                    error: result.error,
-                    t,
-                    fallback: t(
-                        'host.properties.editor.photo.removeFailed',
-                        'No se pudo eliminar la imagen'
-                    )
-                })
-            );
-        }
-        setOpLoading(false);
-    }, [featuredItem, accommodationId, t, setError, setOpLoading, setFeaturedItem]);
+    }, [
+        featuredItem,
+        api,
+        listingId,
+        t,
+        setError,
+        setOpLoading,
+        setFeaturedItem,
+        runSingleFlight,
+        confirmRemoval,
+        onUsageChanged
+    ]);
 
     /**
      * Delete a gallery photo by its DB UUID.
@@ -108,31 +149,47 @@ export function usePhotoGalleryMutations({
     const handleGalleryRemove = useCallback(
         async (item: AccommodationMediaItem) => {
             if (!item.id) return;
-            setError(null);
-            setOpLoading(true);
-
-            const result = await accommodationMediaApi.removeMedia({
-                id: accommodationId,
-                mediaId: item.id
+            // HOS-2429: the delete is immediate and irreversible, so ask first.
+            if (!(await runSingleFlight(confirmRemoval))) return;
+            await runRetryableEditorAutoSave({
+                save: async () => {
+                    setError(null);
+                    setOpLoading(true);
+                    const result = await api.removeMedia({
+                        id: listingId,
+                        mediaId: item.id
+                    });
+                    if (result.ok) {
+                        setGalleryItems((prev) => prev.filter((g) => g.id !== item.id));
+                        void onUsageChanged();
+                    } else {
+                        setError(
+                            translateApiError({
+                                error: result.error,
+                                t,
+                                fallback: t(
+                                    'host.properties.editor.photo.removeFailed',
+                                    'No se pudo eliminar la imagen'
+                                )
+                            })
+                        );
+                    }
+                    setOpLoading(false);
+                    return result.ok;
+                }
             });
-
-            if (result.ok) {
-                setGalleryItems((prev) => prev.filter((g) => g.id !== item.id));
-            } else {
-                setError(
-                    translateApiError({
-                        error: result.error,
-                        t,
-                        fallback: t(
-                            'host.properties.editor.photo.removeFailed',
-                            'No se pudo eliminar la imagen'
-                        )
-                    })
-                );
-            }
-            setOpLoading(false);
         },
-        [accommodationId, t, setError, setOpLoading, setGalleryItems]
+        [
+            api,
+            listingId,
+            t,
+            setError,
+            setOpLoading,
+            setGalleryItems,
+            runSingleFlight,
+            confirmRemoval,
+            onUsageChanged
+        ]
     );
 
     /**
@@ -150,14 +207,13 @@ export function usePhotoGalleryMutations({
      * list after the promotion and renders exactly what was saved. The local
      * composition survives only as a best-effort fallback for a failed re-read.
      */
-    const handlePromoteToFeatured = useCallback(
-        async (item: AccommodationMediaItem) => {
-            if (!item.id) return;
+    const promote = useCallback(
+        async (item: AccommodationMediaItem): Promise<boolean> => {
             setError(null);
             setOpLoading(true);
 
-            const result = await accommodationMediaApi.setFeaturedMedia({
-                id: accommodationId,
+            const result = await api.setFeaturedMedia({
+                id: listingId,
                 mediaId: item.id
             });
 
@@ -173,12 +229,10 @@ export function usePhotoGalleryMutations({
                     })
                 );
                 setOpLoading(false);
-                return;
+                return false;
             }
 
-            const refreshed = await accommodationMediaApi
-                .listMedia({ id: accommodationId })
-                .catch(() => null);
+            const refreshed = await api.listMedia({ id: listingId }).catch(() => null);
 
             if (refreshed?.ok) {
                 const { featured, gallery } = splitMediaRows(refreshed.data.media);
@@ -194,17 +248,30 @@ export function usePhotoGalleryMutations({
                 setFeaturedItem(mediaRowToItem(result.data.media));
             }
             setOpLoading(false);
+            // The demoted cover now counts toward the gallery: re-read the cap.
+            void onUsageChanged();
+            return true;
         },
         [
-            accommodationId,
+            api,
+            listingId,
             featuredItem,
             t,
             reportUploadError,
             setError,
             setOpLoading,
             setGalleryItems,
-            setFeaturedItem
+            setFeaturedItem,
+            onUsageChanged
         ]
+    );
+
+    const handlePromoteToFeatured = useCallback(
+        async (item: AccommodationMediaItem) => {
+            if (!item.id) return;
+            await runRetryableEditorAutoSave({ save: () => promote(item) });
+        },
+        [promote]
     );
 
     /**
@@ -225,41 +292,45 @@ export function usePhotoGalleryMutations({
             if (nextGalleryItems.some((g) => !g.id) || (featuredItem && !featuredItem.id)) return;
 
             const previousGalleryItems = galleryItems;
-            setError(null);
-            setOpLoading(true);
-            setGalleryItems(nextGalleryItems);
-
             const orderedIds = buildReorderPayload({
                 featuredId: featuredItem?.id ?? null,
                 galleryIds: nextGalleryItems.map((g) => g.id)
             });
 
-            const result = await accommodationMediaApi.reorderMedia({
-                id: accommodationId,
-                orderedIds
+            await runRetryableEditorAutoSave({
+                save: async () => {
+                    setError(null);
+                    setOpLoading(true);
+                    setGalleryItems(nextGalleryItems);
+                    const result = await api.reorderMedia({
+                        id: listingId,
+                        orderedIds
+                    });
+                    if (result.ok) {
+                        const { featured, gallery } = splitMediaRows(result.data.media);
+                        setFeaturedItem(featured);
+                        setGalleryItems(gallery);
+                    } else {
+                        setGalleryItems(previousGalleryItems);
+                        reportUploadError(
+                            translateApiError({
+                                error: result.error,
+                                t,
+                                fallback: t(
+                                    'host.properties.editor.photo.reorderFailed',
+                                    'No se pudo guardar el nuevo orden'
+                                )
+                            })
+                        );
+                    }
+                    setOpLoading(false);
+                    return result.ok;
+                }
             });
-
-            if (result.ok) {
-                const { featured, gallery } = splitMediaRows(result.data.media);
-                setFeaturedItem(featured);
-                setGalleryItems(gallery);
-            } else {
-                setGalleryItems(previousGalleryItems);
-                reportUploadError(
-                    translateApiError({
-                        error: result.error,
-                        t,
-                        fallback: t(
-                            'host.properties.editor.photo.reorderFailed',
-                            'No se pudo guardar el nuevo orden'
-                        )
-                    })
-                );
-            }
-            setOpLoading(false);
         },
         [
-            accommodationId,
+            api,
+            listingId,
             featuredItem,
             galleryItems,
             isHydrated,
@@ -315,14 +386,13 @@ export function usePhotoGalleryMutations({
      * state. It never asks about other photos' missing alt text: the HOS-1018
      * warning fires only when the host leaves Fotos (HOS-2043).
      */
-    const handleUpdateMediaText = useCallback(
+    const updateText = useCallback(
         async (item: AccommodationMediaItem, body: PhotoMetadataUpdateBody): Promise<boolean> => {
-            if (!item.id) return false;
             setError(null);
             setOpLoading(true);
 
-            const result = await accommodationMediaApi.updateMedia({
-                id: accommodationId,
+            const result = await api.updateMedia({
+                id: listingId,
                 mediaId: item.id,
                 body
             });
@@ -352,7 +422,8 @@ export function usePhotoGalleryMutations({
             return true;
         },
         [
-            accommodationId,
+            api,
+            listingId,
             t,
             reportUploadError,
             setError,
@@ -360,6 +431,17 @@ export function usePhotoGalleryMutations({
             setFeaturedItem,
             setGalleryItems
         ]
+    );
+
+    const handleUpdateMediaText = useCallback(
+        async (item: AccommodationMediaItem, body: PhotoMetadataUpdateBody): Promise<boolean> => {
+            if (!item.id) return false;
+            const { ok } = await runRetryableEditorAutoSave({
+                save: () => updateText(item, body)
+            });
+            return ok;
+        },
+        [updateText]
     );
 
     return {

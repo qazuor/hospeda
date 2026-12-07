@@ -35,37 +35,37 @@ const DETAIL_PAGES: ReadonlyArray<{
         file: 'alojamientos/[slug].astro',
         typedComponent: 'LodgingBusinessJsonLd',
         // FAQPage emitted conditionally when faqs.length > 0
-        extras: ['BreadcrumbJsonLd', 'FAQPageJsonLd']
+        extras: ['FAQPageJsonLd']
     },
     {
         name: 'event detail',
         file: 'eventos/[slug].astro',
         typedComponent: 'EventJsonLd',
-        extras: ['BreadcrumbJsonLd']
+        extras: []
     },
     {
         name: 'destination detail',
         file: 'destinos/[...path].astro',
         typedComponent: 'PlaceJsonLd',
-        extras: ['BreadcrumbJsonLd']
+        extras: []
     },
     {
         name: 'post detail',
         file: 'publicaciones/[slug].astro',
         typedComponent: 'ArticleJsonLd',
-        extras: ['BreadcrumbJsonLd']
+        extras: []
     },
     {
         name: 'venue detail',
         file: 'comer-y-salir/[slug].astro',
         typedComponent: 'VenueJsonLd',
-        extras: ['BreadcrumbJsonLd']
+        extras: ['FAQPageJsonLd']
     },
     {
         name: 'experience detail',
         file: 'experiencias/[slug].astro',
         typedComponent: 'TouristAttractionJsonLd',
-        extras: ['BreadcrumbJsonLd']
+        extras: ['FAQPageJsonLd']
     }
 ];
 
@@ -73,8 +73,21 @@ const DETAIL_PAGES: ReadonlyArray<{
 const FAQ_PAGES: ReadonlyArray<{ name: string; file: string }> = [
     { name: 'cookies policy', file: 'legal/cookies/index.astro' },
     { name: 'privacy policy', file: 'legal/privacidad/index.astro' },
-    { name: 'terms', file: 'legal/terminos/index.astro' }
+    { name: 'terms', file: 'legal/terminos/index.astro' },
+    { name: 'FAQ directory', file: 'preguntas-frecuentes/index.astro' },
+    { name: 'destination detail', file: 'destinos/[...path].astro' }
 ];
+
+function matchesFaqSlot({
+    source,
+    legal
+}: {
+    readonly source: string;
+    readonly legal: boolean;
+}): boolean {
+    const slot = legal ? 'head' : 'head-extra';
+    return new RegExp(`<FAQPageJsonLd\\s+slot=["']${slot}["']\\s+sections=\\{`).test(source);
+}
 
 /** Pages that emit AboutPage JSON-LD. */
 const ABOUT_PAGES: ReadonlyArray<{ name: string; file: string }> = [
@@ -125,14 +138,15 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
                     expect(src).toMatch(new RegExp(`<${page.typedComponent}\\b`));
                 });
 
-                it('imports BreadcrumbJsonLd', () => {
+                it('imports the shared intrinsic breadcrumb component', () => {
                     expect(src).toContain(
-                        "import BreadcrumbJsonLd from '@/components/seo/BreadcrumbJsonLd.astro'"
+                        "import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro'"
                     );
                 });
 
-                it('mounts <BreadcrumbJsonLd /> into the head-extra slot', () => {
-                    expect(src).toMatch(/<BreadcrumbJsonLd[^>]*slot=["']head-extra["'][^>]*\/>/);
+                it('mounts Breadcrumbs without manual JSON-LD', () => {
+                    expect(src).toContain('<Breadcrumbs');
+                    expect(src).not.toContain('BreadcrumbJsonLd');
                 });
 
                 if (page.extras?.includes('FAQPageJsonLd')) {
@@ -145,6 +159,7 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
                     it('renders FAQPageJsonLd when faqSections has items', () => {
                         // Conditional emission pattern: faqSections.length > 0
                         expect(src).toMatch(/faqSections\.length\s*>\s*0[\s\S]*?<FAQPageJsonLd/);
+                        expect(matchesFaqSlot({ source: src, legal: false })).toBe(true);
                     });
                 }
                 if (page.name === 'venue detail') {
@@ -158,15 +173,25 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
     });
 
     describe('FAQ-like pages emit FAQPage JSON-LD', () => {
+        it.each([
+            { legal: true, wrongSlot: 'head-extra' },
+            { legal: false, wrongSlot: 'head' }
+        ])('rejects $wrongSlot when legal is $legal', ({ legal, wrongSlot }) => {
+            const source = `<FAQPageJsonLd slot="${wrongSlot}" sections={sections} />`;
+
+            expect(matchesFaqSlot({ source, legal })).toBe(false);
+        });
+
         for (const page of FAQ_PAGES) {
             it(`${page.name} imports + mounts FAQPageJsonLd`, () => {
-                const src = readPage(page.file);
+                const pageSource = readPage(page.file);
+                const legal = page.file.startsWith('legal/');
+                const src = legal ? readPage('../../layouts/LegalLayout.astro') : pageSource;
+                if (legal) expect(pageSource).toMatch(/<LegalLayout\b[^>]*\barticles=\{articles\}/);
                 expect(src).toContain(
                     "import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro'"
                 );
-                expect(src).toMatch(
-                    /<FAQPageJsonLd[^>]*slot=["']head-extra["'][^>]*sections=\{[^}]+\}\s*\/>/
-                );
+                expect(matchesFaqSlot({ source: src, legal })).toBe(true);
             });
         }
     });
@@ -240,11 +265,18 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
         });
 
         it('TouristAttractionJsonLd component references schema.org context', () => {
+            // Since HOS-2579 the component delegates its shape to the pure
+            // builder in lib/seo, which owns `@context` and the multi-type.
             const componentSrc = readFileSync(
                 resolve(__dirname, '../../src/components/seo/TouristAttractionJsonLd.astro'),
                 'utf8'
             );
-            expect(componentSrc).toContain("'@context': 'https://schema.org'");
+            const builderSrc = readFileSync(
+                resolve(__dirname, '../../src/lib/seo/tourist-attraction-jsonld.ts'),
+                'utf8'
+            );
+            expect(componentSrc).toContain('buildTouristAttractionJsonLd(Astro.props)');
+            expect(builderSrc).toContain("'@context': 'https://schema.org'");
         });
 
         it('event detail maps cancelled → EventCancelled', () => {
@@ -301,7 +333,7 @@ describe('JSON-LD coverage across pages (SPEC-096 REQ-096-37)', () => {
  */
 function headExtraContributorDepths(src: string): number[] {
     // Skip the frontmatter — only the template region can contribute to a slot.
-    const templateStart = src.indexOf('---', src.indexOf('---') + 3) + 3;
+    const templateStart = src.match(/^---\s*$[\s\S]*?^---\s*$/m)?.[0].length ?? 0;
     const template = src.slice(templateStart);
 
     const depths: number[] = [];
@@ -361,7 +393,7 @@ const x = 1;
     for (const page of DETAIL_PAGES) {
         it(`${page.name}: no plain head-extra contributor follows an expression-wrapped one`, () => {
             const depths = headExtraContributorDepths(readPage(page.file));
-            expect(depths.length).toBeGreaterThan(1);
+            expect(depths.length).toBeGreaterThan(0);
 
             const firstNestedAt = depths.findIndex((d) => d > 0);
             if (firstNestedAt === -1) return;

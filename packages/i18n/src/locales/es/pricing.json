@@ -1,4 +1,43 @@
 {
+    "noCost": "Sin costo",
+    "planStatus": {
+        "current": "Tu plan actual",
+        "named": "Tu plan actual: {{plan}}",
+        "manage": "Gestionar mi plan",
+        "upgrade": "Pasate a {{plan}}",
+        "offer": "{{free}} o {{paid}} desde {{price}}",
+        "compare": "{{free}} vs. {{paid}}",
+        "granted": "Plan cedido, sin vencimiento"
+    },
+    "hub": {
+        "title": "Planes de Hospeda",
+        "tagline": "Tu lugar en Hospeda",
+        "heading": "Un plan para cada forma de sumarse",
+        "description": "Explorá las opciones para viajar, recibir huéspedes, ofrecer experiencias o dar a conocer tu comercio.",
+        "cardsHeading": "Encontrá los planes para vos",
+        "cards": {
+            "tourist": {
+                "title": "Turistas",
+                "description": "Descubrí destinos, guardá tus lugares favoritos y conectá con anfitriones.",
+                "cta": "Ver planes para turistas"
+            },
+            "host": {
+                "title": "Anfitriones",
+                "description": "Mostrá tu alojamiento y conectá con viajeros que buscan su próxima estadía.",
+                "cta": "Ver planes para anfitriones"
+            },
+            "experience": {
+                "title": "Experiencias",
+                "description": "Compartí tus actividades y paseos con quienes exploran la región.",
+                "cta": "Ver planes de experiencias"
+            },
+            "venue": {
+                "title": "Comercios",
+                "description": "Ayudá a los visitantes a descubrir tu comercio y lo que lo hace especial.",
+                "cta": "Ver planes para comercios"
+            }
+        }
+    },
     "cta": "Empezar",
     "free": "Gratis",
     "recommended": "Recomendado",
@@ -39,7 +78,10 @@
     "baseHighlightText": "Todo lo esencial para arrancar, sin compromiso.",
     "group": {
         "tourist": "Todas las funciones de turista",
-        "touristVip": "Incluye todos los beneficios de Turista VIP",
+        "touristVip": "Incluye todos los beneficios para viajeros",
+        "touristPlan": "Incluye todos los beneficios de {{plan}}",
+        "inheritedTravelerHeading": "Además, tu plan incluye {{plan}}",
+        "inheritedTravelerBody": "Accedé a los beneficios para viajeros de tu plan sin pagar una segunda suscripción.",
         "ai": "Suite de IA: textos, traducción, importación y consultas"
     },
     "features": {
@@ -67,7 +109,7 @@
         "tagline": "Planes y precios",
         "heading": "Un plan para cada audiencia",
         "subtitle": "Hospeda tiene cuatro formas de sumarse. Elegí la tuya y mirá qué incluye cada una.",
-        "cardsHeading": "Elegí tu audiencia",
+        "cardsHeading": "¿Querés viajar o publicar?",
         "highlightsLabel": "Qué obtenés",
         "from": "Desde {{price}}",
         "trial_one": "{{count}} día de prueba gratis",
@@ -89,7 +131,7 @@
                 "cta": "Ver planes para viajeros",
                 "highlights": {
                     "item1": "Guardá favoritos y organizalos en colecciones de viaje.",
-                    "item2": "Recibí alertas de precio y accedé a ofertas exclusivas.",
+                    "item2": "Descubrí destinos y planificá tus escapadas.",
                     "item3": "Compará alojamientos y escribí tus reseñas."
                 }
             },
@@ -100,7 +142,7 @@
                 "highlights": {
                     "item1": "Ficha con fotos, horarios, datos de contacto y lo que ofrecés.",
                     "item2": "Aparecé en la guía de Comer y salir que consultan los turistas.",
-                    "item3": "Precio mensual fijo, sin comisión por consulta ni reserva."
+                    "item3": "Pagás tu plan (mensual o anual) y listo: las consultas de tus clientes no te suman cargos."
                 }
             },
             "experience": {
@@ -110,7 +152,7 @@
                 "highlights": {
                     "item1": "Publicá excursiones, paseos y actividades con fotos y horarios.",
                     "item2": "Aparecé entre las experiencias que se buscan en el Litoral.",
-                    "item3": "Un monto mensual fijo: ninguna reserva te cobra comisión aparte."
+                    "item3": "Un plan mensual o anual, sin comisión por cada persona que te consulta."
                 }
             }
         }
@@ -149,6 +191,8 @@
         "hero": {
             "tagline": "Para viajeros",
             "title": "Todo el Litoral, en un solo lugar",
+            "titleMain": "Todo el Litoral, en un solo",
+            "titleAccent": "lugar",
             "desc": "Encontrá dónde dormir, dónde comer y qué hacer en la costa del Río Uruguay. Guardá lo que te gusta y hablá directo con quien te recibe."
         },
         "steps": {
@@ -176,8 +220,8 @@
             "title": "Antes de empezar",
             "1": {
                 "q": "¿Cuánto cuesta usar Hospeda?",
-                "a_one": "Crear tu cuenta es gratis: guardás hasta 5 favoritos y escribís reseñas. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones, comparador y contacto directo por WhatsApp, con {{count}} día de prueba.",
-                "a_other": "Crear tu cuenta es gratis: guardás hasta 5 favoritos y escribís reseñas. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones, comparador y contacto directo por WhatsApp, con {{count}} días de prueba."
+                "a_one": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y comparador, con {{count}} día de prueba.",
+                "a_other": "Crear tu cuenta es gratis: guardás hasta 5 favoritos, escribís reseñas y podés escribir por WhatsApp a quienes cargaron su número. El plan VIP suma favoritos y alertas de precio ilimitados, colecciones y comparador, con {{count}} días de prueba."
             },
             "2": {
                 "q": "¿Me cobran comisión por reservar?",

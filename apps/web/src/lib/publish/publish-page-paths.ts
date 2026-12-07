@@ -23,6 +23,14 @@
  */
 
 import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildUrl, buildUrlWithParams } from '@/lib/urls';
+
+/** Query parameter identifying a publish journey started on the plans pages. */
+export const PUBLISH_FROM_PLANS_PARAM = 'desde';
+
+/** Exact plans-origin marker value; other origins do not select the direct flow. */
+export const PUBLISH_FROM_PLANS_VALUE = 'planes';
 
 /**
  * Each vertical's publish page, as a `buildUrl` path (no locale, no slashes at
@@ -36,6 +44,19 @@ export const PUBLISH_PAGE_PATH_BY_VERTICAL: Readonly<Record<PublishVerticalSlug,
     venue: 'publicar/comer-y-salir',
     experience: 'publicar/experiencias'
 } as const;
+
+/**
+ * The in-account publish hub (`/mi-cuenta/publica/`): the page that lists the
+ * three verticals and knows which ones the account already holds.
+ *
+ * It is where a request to start a listing lands when it names no vertical —
+ * "+ Nuevo comercio" on `/mi-cuenta/comercio/`, and the retired
+ * `/mi-cuenta/comercio/nuevo/` picker's 301 (HOS-2602). "Comercio" means a venue
+ * or an experience, so sending that URL to the accommodation page
+ * (`PUBLISH_PAGE_PATH_BY_VERTICAL.accommodation`) put a venue owner on the
+ * wrong form.
+ */
+export const ACCOUNT_PUBLISH_HUB_PATH = 'mi-cuenta/publica';
 
 /**
  * Where an owner manages the listings of one vertical — "Ver mis fichas" on the
@@ -74,3 +95,26 @@ export const PRICING_PAGE_PATH_BY_VERTICAL: Readonly<Record<PublishVerticalSlug,
     venue: `${PLANS_PAGE_PATH_BY_VERTICAL.venue}/precios`,
     experience: `${PLANS_PAGE_PATH_BY_VERTICAL.experience}/precios`
 } as const;
+
+/**
+ * The subscription page, scoped to the vertical's own billing domain.
+ *
+ * `/mi-cuenta/suscripcion/` defaults to the accommodation subscription and takes
+ * `?domain=` for the others (HOS-689). Sending a venue/experience owner to the bare URL
+ * would show them a page about a subscription they may not even hold.
+ */
+export function buildVerticalSubscriptionUrl(input: {
+    readonly locale: SupportedLocale;
+    readonly vertical: PublishVerticalSlug;
+}): string {
+    const { locale, vertical } = input;
+
+    if (vertical === 'accommodation') {
+        return buildUrl({ locale, path: 'mi-cuenta/suscripcion' });
+    }
+    return buildUrlWithParams({
+        locale,
+        path: 'mi-cuenta/suscripcion',
+        params: { domain: vertical }
+    });
+}

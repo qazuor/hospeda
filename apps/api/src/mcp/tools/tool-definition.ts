@@ -12,7 +12,7 @@
  */
 
 import type { PortalDestination, PortalLocale } from '@repo/portal-routes';
-import type { ServiceErrorCode } from '@repo/schemas';
+import type { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import type { EmailUnverifiedAllowedOperation } from '@repo/verticals';
 import type { z } from 'zod';
@@ -124,10 +124,11 @@ export interface ToolNeedsConfirmation {
 export type ToolHandlerOutput<TData> = ToolHandlerResult<TData> | ToolNeedsConfirmation;
 
 /**
- * The channel a tool call arrives through. Closed on purpose: HOS-2185 adds
- * its own member when it ships.
+ * The channel a tool call arrives through. Closed on purpose: a new channel
+ * is a deliberate change. `whatsapp` is the HOS-2185 assistant, which runs the
+ * same tools through `executeTool`; the AI-assistant gate stays MCP-only.
  */
-export type ToolChannel = 'mcp';
+export type ToolChannel = 'mcp' | 'whatsapp';
 
 /** Per-call context handed to a handler. Transport details stay out of it. */
 export interface ToolContext {
@@ -196,18 +197,50 @@ export type ToolAuditDetails = Readonly<Record<string, string | number | boolean
 
 /**
  * Behaviour hints for the client (MCP tool annotations). `readOnlyHint` is
- * not here: it is derived from {@link ToolDefinition.isWrite} so the two can
- * never disagree. `destructiveHint` and `idempotentHint` only mean something
- * on write tools.
+ * not here: it is derived from the definition's `isWrite` so the two can
+ * never disagree.
  */
 export interface ToolHints {
-    /** The call may irreversibly hide or remove something (e.g. pausing a listing). */
-    readonly destructiveHint?: boolean;
-    /** Repeating the call with the same input has no further effect. */
+    /** Repeating the call with the same input has no further effect. Write tools only. */
     readonly idempotentHint?: boolean;
     /** The tool reaches outside Hospeda. Defaults to `false`. */
     readonly openWorldHint?: boolean;
 }
+
+/**
+ * Hints of a read tool. A read tool never destroys anything, so
+ * `destructiveHint` is not declarable: the MCP annotations always publish it
+ * as `false` (ChatGPT directory submission requires all three hints explicit).
+ */
+export interface ReadToolHints extends ToolHints {
+    readonly destructiveHint?: never;
+}
+
+/**
+ * Hints of a write tool. `destructiveHint` is REQUIRED so a new write tool
+ * cannot ship without deciding it: `true` when the call can overwrite or
+ * replace existing user data or perform an irreversible, externally visible
+ * action; `false` when it is purely additive and reversible.
+ */
+export interface WriteToolHints extends ToolHints {
+    /** Whether the call may overwrite existing data or do something irreversible. */
+    readonly destructiveHint: boolean;
+}
+
+/** Read/write kind of a definition: a write tool must declare `destructiveHint`. */
+export type ToolKind =
+    | {
+          /** `true` when the call changes data. Drives `readOnlyHint` and auditing. */
+          readonly isWrite: false;
+          /** Extra client hints. */
+          readonly hints?: ReadToolHints;
+      }
+    | {
+          /** `true` when the call changes data. Drives `readOnlyHint` and auditing. */
+          readonly isWrite: true;
+          /** Client hints; `destructiveHint` is mandatory on a write tool. */
+          readonly hints: WriteToolHints;
+      };
 
 /**
  * A Hospeda assistant tool.
@@ -219,7 +252,7 @@ export interface ToolHints {
  * @template TSchema - Zod object schema of the input
  * @template TData - Success payload
  */
-export interface ToolDefinition<TSchema extends z.ZodObject = z.ZodObject, TData = unknown> {
+export interface ToolDefinitionBase<TSchema extends z.ZodObject = z.ZodObject, TData = unknown> {
     /** Stable tool name (`snake_case`), e.g. `list_my_listings`. */
     readonly name: string;
     /** Short human title. */
@@ -231,10 +264,6 @@ export interface ToolDefinition<TSchema extends z.ZodObject = z.ZodObject, TData
     readonly description: string;
     /** Input schema. Reuse `@repo/schemas` (`.pick()`), never a new shape. */
     readonly inputSchema: TSchema;
-    /** `true` when the call changes data. Drives `readOnlyHint` and auditing. */
-    readonly isWrite: boolean;
-    /** Extra client hints. */
-    readonly hints?: ToolHints;
     /**
      * Out-of-band confirmation (HOS-2247). Every tool whose input carries a
      * `confirmationToken` declares it; a registry test enforces it (AC-C65).
@@ -248,6 +277,24 @@ export interface ToolDefinition<TSchema extends z.ZodObject = z.ZodObject, TData
      * `READ_OWN`; ordinary writes declare nothing.
      */
     readonly emailUnverifiedOperation?: EmailUnverifiedAllowedOperation;
+    /**
+     * Permissions that make the tool visible (HOS-2184 T-042), any-of: the
+     * actor needs at least one. Absent or empty means any authenticated
+     * account. `tools/list` publishes only the tools the actor satisfies and
+     * `tools/call` answers a hidden one like an unknown one.
+     *
+     * It mirrors the handler's own permission check and never replaces it: the
+     * handler keeps refusing on its own. `test/mcp/tools/required-permissions.registry.test.ts`
+     * pins it per tool and compares it with the handler source.
+     */
+    readonly requiredPermissions?: readonly PermissionEnum[];
+    /**
+     * `true` when the tool is never behind the `ai_assistant_access` plan gate
+     * (HOS-2184 T-040): the tools that explain the assistant and the plan itself
+     * (`get_help`, `get_my_plan`), so a refused owner can still learn why.
+     * Pinned in `test/lib/mcp/bind-tool.ai-gate.test.ts`.
+     */
+    readonly aiAccessExempt?: true;
     /**
      * Spanish messages for specific `reason` values (e.g.
      * `MESSAGE_CONTENT_BLOCKED`), shown instead of the code's default message.
@@ -311,6 +358,19 @@ export interface ToolDefinition<TSchema extends z.ZodObject = z.ZodObject, TData
         readonly context: ToolContext;
     }): Promise<ToolHandlerOutput<TData>>;
 }
+
+/**
+ * A Hospeda assistant tool: the shared {@link ToolDefinitionBase} plus the
+ * read/write {@link ToolKind}, which makes `destructiveHint` mandatory on
+ * write tools.
+ *
+ * @template TSchema - Zod object schema of the input
+ * @template TData - Success payload
+ */
+export type ToolDefinition<
+    TSchema extends z.ZodObject = z.ZodObject,
+    TData = unknown
+> = ToolDefinitionBase<TSchema, TData> & ToolKind;
 
 /**
  * Identity helper that infers a definition's generics from its schema and

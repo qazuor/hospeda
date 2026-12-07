@@ -348,11 +348,59 @@ export const ApiEnvBaseSchema = z.object({
         .string()
         .default('Too many webhook requests, please try again later.'),
 
+    // WhatsApp assistant (HOS-2185). Everything here is optional and a BLANK
+    // value (Coolify keeps a key with an empty value) reads as unset, so it can
+    // never break API boot, flag on or off. The webhook answers 500 while the
+    // app secret is unset and the flag is on; the flag stays off by default.
+    /** Master switch for the WhatsApp assistant; webhook still answers (handshake, 200 to POSTs) but nothing is sent when false */
+    HOSPEDA_WHATSAPP_ASSISTANT_ENABLED: boolEnv(false),
+    /** Permanent System User token for the WhatsApp Cloud API */
+    HOSPEDA_WHATSAPP_ACCESS_TOKEN: blankAsUndefined(z.string().trim().min(1)),
+    /** Phone number id of the WhatsApp Business number */
+    HOSPEDA_WHATSAPP_PHONE_NUMBER_ID: blankAsUndefined(z.string().trim().min(1)),
+    /** Meta app secret; verifies X-Hub-Signature-256 */
+    HOSPEDA_WHATSAPP_APP_SECRET: blankAsUndefined(z.string().trim().min(1)),
+    /** Token Meta echoes in the webhook verification GET */
+    HOSPEDA_WHATSAPP_VERIFY_TOKEN: blankAsUndefined(z.string().trim().min(1)),
+    /** Pinned Graph API version, format vNN.N; blank falls back to the default */
+    HOSPEDA_WHATSAPP_GRAPH_API_VERSION: blankAsUndefined(
+        z.string().regex(/^v\d+\.\d+$/, 'Must look like v27.0')
+    ).default('v27.0'),
+    /** Public number of the assistant in E.164 (builds the wa.me link); optional */
+    HOSPEDA_WHATSAPP_DISPLAY_PHONE: blankAsUndefined(
+        z
+            .string()
+            .trim()
+            .regex(/^\+[1-9]\d{7,14}$/, 'Must be an E.164 number like +5493442000000')
+    ),
+    /**
+     * Pilot allowlist of the WhatsApp assistant: comma-separated user UUIDs.
+     * Unset or blank = every user with `whatsapp_assistant_access` passes; set =
+     * only the listed users. It only narrows, it never grants access.
+     */
+    HOSPEDA_WHATSAPP_PILOT_USER_IDS: blankAsUndefined(
+        z
+            .string()
+            .transform((value) =>
+                value
+                    .split(',')
+                    .map((id) => id.trim().toLowerCase())
+                    .filter((id) => id !== '')
+            )
+            .pipe(z.array(z.string().uuid('Must be comma-separated user UUIDs')))
+    ),
+
     // MCP server (HOS-2184)
     /** Master switch for the MCP server; endpoints are not mounted when false */
     HOSPEDA_MCP_ENABLED: boolEnv(false),
     /** Canonical public MCP URL (token audience). Required when HOSPEDA_MCP_ENABLED is true */
     HOSPEDA_MCP_RESOURCE_URL: z.string().url('Must be a valid MCP resource URL').optional(),
+    /**
+     * OpenAI apps domain-verification token (ChatGPT directory). Public, served as
+     * plain text at `/.well-known/openai-apps-challenge`; the route 404s when unset
+     * or empty. Trimmed, so a token pasted with a stray newline still matches.
+     */
+    HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN: z.string().trim().optional(),
     /** MCP rate-limit window in milliseconds */
     HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
     /** Max MCP requests per rate-limit window */
@@ -542,6 +590,14 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_EMAIL_API_KEY: z.string().optional(),
     HOSPEDA_EMAIL_FROM_EMAIL: z.string().email().optional(),
     HOSPEDA_EMAIL_FROM_NAME: z.string().optional(),
+    /**
+     * Recipient allowlist for outgoing email (HOS-2751): comma-separated addresses or
+     * domains. Unset or empty = no filtering. Read by `@repo/email` at the Brevo send
+     * chokepoints; declared here so the value is validated and documented.
+     */
+    HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST: z.string().optional(),
+    /** Sender of admin direct emails (HOS-2685). Unset falls back to HOSPEDA_EMAIL_FROM_EMAIL. */
+    HOSPEDA_DIRECT_EMAIL_FROM_EMAIL: z.string().email().optional(),
     /** Comma-separated list of admin emails for system notifications */
     HOSPEDA_ADMIN_NOTIFICATION_EMAILS: z.string().optional(),
 
@@ -575,7 +631,8 @@ export const ApiEnvBaseSchema = z.object({
     /**
      * Postgres URL of the Umami database for the restricted retention role
      * (SELECT and DELETE on `session_replay` and `heatmap_event` only; secret, HOS-2347).
-     * Unset disables the recording purge. The single allowed Umami write path of the api.
+     * Unset disables the recording purge. The only Umami DATABASE write path of the api
+     * (the api holds no Umami API write credential since HOS-2583).
      */
     HOSPEDA_UMAMI_DATABASE_URL: blankAsUndefined(z.string().min(1)),
     HOSPEDA_SENTRY_RELEASE: z.string().optional(),
@@ -782,6 +839,24 @@ export const ApiEnvBaseSchema = z.object({
         .string()
         .min(32, 'HOSPEDA_SOCIAL_VAULT_MASTER_KEY must be at least 32 characters')
         .optional(),
+
+    // Outbound integrations (HOS-2780)
+    /**
+     * Master key of the outbound integrations vault: encrypts each client's signing
+     * secret and derives the pepper of the client API key hashes. Separate blast
+     * radius from the AI and social vault keys. Optional at boot: it is needed only
+     * once an integration client exists (creating or rotating one, signing a
+     * delivery, authenticating a feed call), and those paths fail closed without it.
+     */
+    HOSPEDA_INTEGRATION_VAULT_MASTER_KEY: z
+        .string()
+        .min(32, 'HOSPEDA_INTEGRATION_VAULT_MASTER_KEY must be at least 32 characters')
+        .optional(),
+    /**
+     * Kill switch of outbound integration push. `false` stops the relay's fan-out and
+     * delivery steps; translation and the feed keep working. Default true.
+     */
+    HOSPEDA_INTEGRATIONS_RELAY_ENABLED: boolEnv(true),
 
     // External reputation / review aggregation (SPEC-237)
     /**

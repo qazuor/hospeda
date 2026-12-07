@@ -53,7 +53,8 @@ import { BasicInfoSection } from '@/components/host/editor/BasicInfoSection.clie
 // Mocks
 // ---------------------------------------------------------------------------
 
-vi.mock('@/lib/i18n', () => ({
+vi.mock('@/lib/i18n', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/i18n')>()),
     createTranslations: (_locale: string) => ({
         t: (_key: string, fallback?: string) => fallback ?? _key,
         tPlural: (_key: string, _count: number, fallback?: string) => fallback ?? _key
@@ -90,6 +91,13 @@ vi.mock('@/hooks/useMyEntitlements', () => ({
         limit: vi.fn(() => -1),
         plan: null
     })
+}));
+
+// HOS-2205: the AI panel renders only when the editor-availability read says
+// the feature is configured. Force it 'available' so the `fetch` mock below
+// stays dedicated to the text-improve endpoint.
+vi.mock('@/hooks/use-editor-ai-availability', () => ({
+    useEditorAiAvailability: () => 'available'
 }));
 
 // ---------------------------------------------------------------------------
@@ -259,7 +267,7 @@ describe('BasicInfoSection integration — description field, real hook + real p
         const errorMessage = await screen.findByTestId('ai-text-improve-error-message');
         expect(errorMessage).toHaveAttribute('role', 'alert');
         expect(errorMessage).toHaveTextContent(
-            'Alcanzaste el límite mensual de mejoras con IA. Actualizá tu plan o esperá el próximo mes.'
+            'Alcanzaste el límite mensual de mejoras con IA. Actualizá tu plan o esperá al día 1 del mes que viene (mes calendario).'
         );
 
         fireEvent.click(screen.getByTestId('ai-text-improve-dismiss'));

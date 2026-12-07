@@ -1,4 +1,5 @@
 /** @module test/lib/mobile-dock/mobile-dock-measure */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
     initMobileDock,
@@ -84,5 +85,41 @@ describe('TEST:1768:4 initMobileDock', () => {
         expect(dock.hasAttribute('data-empty')).toBe(false);
         expect(dock.hasAttribute('data-row-empty')).toBe(true);
         cleanup.cleanup();
+    });
+});
+
+/**
+ * Owner smoke (HOS-2520, option 1): scroll-to-top left the row and floats above the
+ * dock, so it is no longer a measured item. A dock that holds only that button is
+ * empty: it publishes no height and paints no band. This replaces the PR #4739
+ * floating-only row special case, which existed only for that button.
+ */
+describe('HOS-2520 scroll-to-top is not a dock item', () => {
+    it('leaves the dock empty when the floating button is its only visible content', () => {
+        const dock = document.createElement('div');
+        dock.innerHTML =
+            '<div class="mobile-dock__row"></div><button id="scroll-to-top">top</button>';
+        vi.spyOn(dock, 'getBoundingClientRect').mockReturnValue({ height: 0 } as DOMRect);
+        const root = document.createElement('html');
+        const { cleanup } = initMobileDock({
+            dock,
+            root,
+            matchMedia: () =>
+                ({
+                    matches: true,
+                    addEventListener: vi.fn(),
+                    removeEventListener: vi.fn()
+                }) as unknown as MediaQueryList
+        });
+        expect(dock.hasAttribute('data-empty')).toBe(true);
+        expect(dock.hasAttribute('data-row-empty')).toBe(true);
+        expect(dock.hasAttribute('data-row-floating')).toBe(false);
+        expect(root.style.getPropertyValue('--mobile-dock-height')).toBe('0px');
+        cleanup();
+    });
+
+    it('keeps the measurement free of a floating-row attribute', () => {
+        const src = readFileSync('src/lib/mobile-dock/mobile-dock-measure.ts', 'utf8');
+        expect(src).not.toMatch(/data-dock-floating|data-row-floating/);
     });
 });

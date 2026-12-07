@@ -197,6 +197,13 @@ export function redactSensitiveData(value: unknown, key?: string): unknown {
         return errorObj;
     }
 
+    // Dates have no own enumerable keys, so the generic object branch below
+    // would collapse them to `{}` (HOS-2895). Emit ISO strings; an invalid
+    // Date has no ISO form (toISOString throws), so it becomes null.
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? null : value.toISOString();
+    }
+
     // Handle arrays
     if (Array.isArray(value)) {
         return value.map((item) => redactSensitiveData(item));

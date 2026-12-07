@@ -12,26 +12,45 @@ describe('rendered contact-link contracts (Astro source)', () => {
             'Accommodation',
             'alojamientos',
             'accommodation',
-            'phone phone email website social social'
+            'phone phone email website'
         ],
         ['experience', 'Experience', 'experiencias', 'experience', 'phone email website'],
-        ['venue', 'Venue', 'comer-y-salir', 'venue', 'phone email website menu social']
-    ])('annotates each %s contact anchor with its channel and listing context', (directory, component, route, vertical, channels) => {
-        const block = readSource(`components/${directory}/${component}ContactBlock.astro`);
+        ['venue', 'Venue', 'comer-y-salir', 'venue', 'phone email website']
+    ])('annotates each %s contact channel with its kind and listing context', (_directory, component, route, vertical, kinds) => {
+        const builders = readSource('lib/listing-contact/listing-contact-block.ts');
+        const builderName = `build${component}ContactBlock`;
+        const start = builders.indexOf(`export function ${builderName}`);
+        const next = builders.indexOf('\nexport function', start + 1);
+        const body = builders.slice(start, next === -1 ? undefined : next);
         const page = pageSource(route);
 
-        const anchors = [...block.matchAll(/<a\s+[^>]*>/g)].map(([tag]) => tag);
+        // The builder owns the channel kinds and the tracking context...
+        const declared = [...body.matchAll(/kind: '(phone|email|website)'/g)].map(
+            ([, kind]) => kind
+        );
+        expect(new Set(declared)).toEqual(new Set(kinds.split(' ')));
+        expect(body).toContain(
+            `trackingDataFor({ listingId: input.listingId, vertical: '${vertical}' })`
+        );
+        expect(builders).toContain("const origin: ContactOrigin = 'contact_block';");
+        expect(builders).toContain("'listing-id': input.listingId");
+        expect(builders).toContain("'contact-origin': origin");
+        // ...and the page hands it the listing id and renders the shared block.
+        expect(page).toContain(`${builderName}({`);
+        expect(page).toMatch(new RegExp(`listingId: ${vertical}\\.id`));
+        expect(page).toContain('ListingContactBlock');
+    });
 
-        expect(anchors).toHaveLength(channels.split(' ').length);
-        for (const [index, anchor] of anchors.entries()) {
-            expect(anchor).toContain(`data-contact-channel="${channels.split(' ')[index]}"`);
-            expect(anchor).toContain('{...trackingAttributes}');
-        }
-        expect(block).toContain(`'data-vertical': '${vertical}'`);
-        expect(block).toContain("'data-listing-id': listingId");
-        expect(block).toContain("'data-contact-origin': contactOrigin");
-        expect(block).toContain("contactOrigin: ContactOrigin = 'contact_block'");
-        expect(page).toMatch(new RegExp(`listingId(?:=\\{|: )${vertical}\\.id`));
+    it('stamps every shared channel and social link with the wrapper tracking data', () => {
+        const shared = readSource('components/listing/contact/ListingContactBlock.astro');
+        const social = readSource('components/listing/contact/ListingSocialLinks.astro');
+
+        expect(shared).toContain('...trackingData');
+        expect(shared).toContain("'contact-channel': kind");
+        expect(shared).toContain("'contact-channel': 'menu'");
+        expect(shared).toContain('trackingData={trackingData}');
+        expect(social).toContain('...trackingData');
+        expect(social).toContain("'contact-channel': 'social'");
     });
 
     it('renders partner phone and email using the resolver, preserving text for other fields', () => {

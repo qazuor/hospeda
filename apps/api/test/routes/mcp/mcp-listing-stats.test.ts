@@ -19,7 +19,12 @@ const { USER_ID, CLIENT_ID, VALID_TOKEN, ACTOR, findOneMock, latestReviews, enfo
             USER_ID: userId,
             CLIENT_ID: 'https://claude.ai/oauth/mcp-client-metadata',
             VALID_TOKEN: 'valid-access-token-0123456789',
-            ACTOR: { id: userId, roles: ['HOST'], permissions: [], emailVerified: true },
+            ACTOR: {
+                id: userId,
+                roles: ['HOST'],
+                permissions: ['accommodation.create'],
+                emailVerified: true
+            },
             findOneMock: vi.fn(),
             latestReviews: vi.fn(),
             enforceGate: vi.fn()
@@ -75,6 +80,7 @@ vi.mock('../../../src/middlewares/actor', async (importOriginal) => ({
 }));
 
 import { initApp } from '../../../src/app';
+import { listingToolEngagementService } from '../../../src/mcp/tools/listing/listing-services';
 import { env, validateApiEnv } from '../../../src/utils/env';
 import { notFoundWithListLink } from './not-found-text';
 
@@ -134,6 +140,13 @@ const callTool = (name: string, args: Record<string, unknown>) =>
 
 const VENUE_ID = 'b1111111-1111-4111-8111-111111111111';
 
+/** Engagement block the (stubbed) shared owner reader returns (HOS-2187). */
+const ENGAGEMENT = {
+    window: '7d',
+    clicks: { measuredSince: null, total: null, byKind: {}, daily: [] },
+    favorites: { measuredSince: null, activeSaves: 0, periodSaves: null, daily: [] }
+} as unknown as Awaited<ReturnType<typeof listingToolEngagementService.getForOwner>>;
+
 describe('/mcp get_listing_stats (end to end)', () => {
     const original = {
         enabled: undefined as boolean | undefined,
@@ -155,6 +168,7 @@ describe('/mcp get_listing_stats (end to end)', () => {
         );
         latestReviews.mockResolvedValue([]);
         enforceGate.mockResolvedValue(undefined);
+        vi.spyOn(listingToolEngagementService, 'getForOwner').mockResolvedValue(ENGAGEMENT);
     });
 
     afterEach(() => {
@@ -177,6 +191,7 @@ describe('/mcp get_listing_stats (end to end)', () => {
             annotations: {
                 title: 'Estadísticas de la publicación',
                 readOnlyHint: true,
+                destructiveHint: false,
                 openWorldHint: false
             },
             inputSchema: { type: 'object', required: ['vertical', 'listingId'] }
@@ -241,6 +256,7 @@ describe('/mcp get_listing_stats (end to end)', () => {
             vertical: 'venue',
             name: 'La Parrilla',
             period: '7d',
+            engagement: ENGAGEMENT,
             views: {
                 current: { from: '2026-06-09', to: '2026-06-10', views: 6 },
                 previous: { from: '2026-06-07', to: '2026-06-08', views: 4 },

@@ -1,4 +1,10 @@
-import type { EntityInteractionModel, VenueEventModel, VenueModel } from '@repo/db';
+import type {
+    AccommodationModel,
+    EntityInteractionModel,
+    ExperienceModel,
+    VenueEventModel,
+    VenueModel
+} from '@repo/db';
 import { EntityInteractionKindEnum, EntityTypeEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -14,12 +20,19 @@ const publishedVenue = {
     id: VENUE_ID,
     ownerId: OWNER_ID,
     publicationStatus: 'PUBLISHED',
-    deletedAt: null
+    deletedAt: null,
+    // A venue that publishes every channel a venue can tap (HOS-2187: venue channels are
+    // checked against what the venue offers, like the other verticals).
+    contactInfo: { mobilePhone: '+5493442123456', website: 'https://example.com' },
+    socialNetworks: { instagram: 'https://instagram.com/venue' },
+    location: { street: 'Calle 1', number: '10', coordinates: { lat: '-32.48', long: '-58.23' } }
 };
 
 describe('EntityInteractionService.capture', () => {
     const insertInteraction = vi.fn();
     const findVenue = vi.fn();
+    const findAccommodation = vi.fn();
+    const findExperience = vi.fn();
     const findEvent = vi.fn();
     const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() };
     let service: EntityInteractionService;
@@ -36,11 +49,19 @@ describe('EntityInteractionService.capture', () => {
         vi.clearAllMocks();
         insertInteraction.mockResolvedValue({ id: 'row' });
         findVenue.mockResolvedValue(publishedVenue);
-        findEvent.mockResolvedValue({ id: EVENT_ID });
+        findEvent.mockResolvedValue({
+            id: EVENT_ID,
+            ticketUrl: 'https://tickets.example/e',
+            isActive: true,
+            recurrence: 'weekly',
+            startTime: '20:00'
+        });
         service = new EntityInteractionService({
             logger: logger as never,
             model: { insertInteraction } as unknown as EntityInteractionModel,
             venueModel: { findOne: findVenue } as unknown as VenueModel,
+            accommodationModel: { findOne: findAccommodation } as unknown as AccommodationModel,
+            experienceModel: { findOne: findExperience } as unknown as ExperienceModel,
             eventModel: { findOne: findEvent } as unknown as VenueEventModel
         });
     });
@@ -56,6 +77,44 @@ describe('EntityInteractionService.capture', () => {
             eventId: undefined,
             visitorHash: 'hash'
         });
+    });
+
+    it.each([
+        ['no ticket URL', { id: EVENT_ID, ticketUrl: null }],
+        ['an unsafe ticket URL', { id: EVENT_ID, ticketUrl: 'javascript:alert(1)' }],
+        ['a relative ticket URL', { id: EVENT_ID, ticketUrl: '/entradas' }]
+    ])('drops a ticket tap on an event with %s: the page renders no button (HOS-2187)', async (_n, event) => {
+        findEvent.mockResolvedValue(event);
+
+        const result = await service.capture({
+            ...input,
+            kind: EntityInteractionKindEnum.TICKET_CLICK,
+            eventId: EVENT_ID
+        });
+
+        expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+        expect(insertInteraction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['inactive', { isActive: false, recurrence: 'weekly' }],
+        ['expired', { isActive: true, recurrence: 'once', date: '2020-01-01' }]
+    ])('drops a ticket tap on an %s event even when its URL is safe', async (_name, event) => {
+        findEvent.mockResolvedValue({
+            id: EVENT_ID,
+            startTime: '20:00',
+            ticketUrl: 'https://tickets.example/e',
+            ...event
+        });
+
+        const result = await service.capture({
+            ...input,
+            kind: EntityInteractionKindEnum.TICKET_CLICK,
+            eventId: EVENT_ID
+        });
+
+        expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+        expect(insertInteraction).not.toHaveBeenCalled();
     });
 
     it('stores the event id of a ticket click when the event belongs to the venue (AC-4)', async () => {
@@ -119,5 +178,217 @@ describe('EntityInteractionService.capture', () => {
         expect(result).toEqual({ recorded: false, reason: 'DB_ERROR' });
         expect(logger.error).toHaveBeenCalledOnce();
         expect(JSON.stringify(logger.error.mock.calls)).not.toContain('hash"');
+    });
+
+    describe('accommodations and experiences (HOS-2187)', () => {
+        const ACCOMMODATION_ID = '880e8400-e29b-41d4-a716-446655440000';
+        const publishedAccommodation = {
+            id: ACCOMMODATION_ID,
+            ownerId: OWNER_ID,
+            publicationStatus: 'PUBLISHED',
+            deletedAt: null,
+            contactInfo: { mobilePhone: '+5493442123456', website: 'https://example.com' }
+        };
+        const accommodationInput: CaptureInteractionInput = {
+            ...input,
+            entityType: EntityTypeEnum.ACCOMMODATION,
+            entityId: ACCOMMODATION_ID
+        };
+
+        beforeEach(() => {
+            findAccommodation.mockResolvedValue(publishedAccommodation);
+            findExperience.mockResolvedValue({
+                ...publishedAccommodation,
+                contactInfo: { workPhone: '+5493442123456' }
+            });
+        });
+
+        it('records a phone tap on a published accommodation and never reads the venue table', async () => {
+            const result = await service.capture(accommodationInput);
+
+            expect(result).toEqual({ recorded: true });
+            expect(findAccommodation).toHaveBeenCalledWith({ id: ACCOMMODATION_ID });
+            expect(findVenue).not.toHaveBeenCalled();
+            expect(insertInteraction).toHaveBeenCalledWith(
+                expect.objectContaining({ entityType: 'ACCOMMODATION', kind: 'PHONE_CLICK' })
+            );
+        });
+
+        it('records a website tap on an experience that publishes a website', async () => {
+            findExperience.mockResolvedValue({
+                ...publishedAccommodation,
+                contactInfo: { website: 'https://example.com' }
+            });
+
+            const result = await service.capture({
+                ...accommodationInput,
+                entityType: EntityTypeEnum.EXPERIENCE,
+                kind: EntityInteractionKindEnum.WEBSITE_CLICK
+            });
+
+            expect(result).toEqual({ recorded: true });
+            expect(findExperience).toHaveBeenCalledOnce();
+        });
+
+        it.each([
+            ['phone', EntityInteractionKindEnum.PHONE_CLICK, { website: 'https://example.com' }],
+            ['website', EntityInteractionKindEnum.WEBSITE_CLICK, { mobilePhone: '+5493442123456' }],
+            [
+                'whatsapp',
+                EntityInteractionKindEnum.WHATSAPP_CLICK,
+                { mobilePhone: '+5493442123456' }
+            ]
+        ])('drops a %s tap when the listing does not publish that channel', async (_n, kind, contactInfo) => {
+            findAccommodation.mockResolvedValue({ ...publishedAccommodation, contactInfo });
+
+            const result = await service.capture({
+                ...accommodationInput,
+                kind,
+                actorUserId: 'viewer'
+            });
+
+            expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it('drops an anonymous WhatsApp tap on an accommodation (the link is signed-in only)', async () => {
+            findAccommodation.mockResolvedValue({
+                ...publishedAccommodation,
+                contactInfo: { whatsapp: '+5493442123456' }
+            });
+
+            const result = await service.capture({
+                ...accommodationInput,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK
+            });
+
+            expect(result).toEqual({ recorded: false, reason: 'SIGN_IN_REQUIRED' });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it('counts a signed-in WhatsApp tap on an accommodation', async () => {
+            findAccommodation.mockResolvedValue({
+                ...publishedAccommodation,
+                contactInfo: { whatsapp: '+5493442123456' }
+            });
+
+            const result = await service.capture({
+                ...accommodationInput,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
+                actorUserId: 'viewer'
+            });
+
+            expect(result).toEqual({ recorded: true });
+        });
+
+        it('drops an anonymous venue WhatsApp tap and keeps a signed-in one (HOS-2709)', async () => {
+            findVenue.mockResolvedValue({
+                ...publishedVenue,
+                contactInfo: { whatsapp: '+5493442123456' }
+            });
+            const dropped = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK
+            });
+            expect(insertInteraction).not.toHaveBeenCalled();
+            const signedIn = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
+                actorUserId: 'viewer'
+            });
+
+            expect(dropped).toEqual({ recorded: false, reason: 'SIGN_IN_REQUIRED' });
+            expect(signedIn).toEqual({ recorded: true });
+            expect(insertInteraction).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            [{}],
+            [{ whatsapp: '12' }]
+        ])('drops venue WhatsApp taps when there is no usable number (%j)', async (contactInfo) => {
+            findVenue.mockResolvedValue({ ...publishedVenue, contactInfo });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
+                actorUserId: 'viewer'
+            });
+
+            expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it("drops the accommodation owner's own tap and a draft listing", async () => {
+            const own = await service.capture({ ...accommodationInput, actorUserId: OWNER_ID });
+            findAccommodation.mockResolvedValue({
+                ...publishedAccommodation,
+                publicationStatus: 'DRAFT'
+            });
+            const draft = await service.capture(accommodationInput);
+
+            expect(own).toEqual({ recorded: false, reason: 'OWNER_INTERACTION' });
+            expect(draft).toEqual({ recorded: false, reason: 'LISTING_NOT_PUBLISHED' });
+        });
+
+        it.each([
+            [EntityInteractionKindEnum.PHONE_CLICK, { contactInfo: {} }],
+            [EntityInteractionKindEnum.WEBSITE_CLICK, { contactInfo: {}, socialNetworks: {} }],
+            [EntityInteractionKindEnum.INSTAGRAM_CLICK, { socialNetworks: {} }],
+            [EntityInteractionKindEnum.MAP_CLICK, { location: null }],
+            // The page renders the map link only with a street line AND a usable pin.
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: 'Calle 1', number: '10' } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: '', coordinates: { lat: '-32.48', long: '-58.23' } } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: 'Calle 1', coordinates: { lat: 'x', long: 'y' } } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: '   ', coordinates: { lat: '-32.48', long: '-58.23' } } }
+            ],
+            [
+                EntityInteractionKindEnum.MAP_CLICK,
+                { location: { street: 'Calle 1', coordinates: { lat: ' ', long: '-58.23' } } }
+            ]
+        ])('drops a venue %s tap when the venue does not publish that channel', async (kind, patch) => {
+            findVenue.mockResolvedValue({ ...publishedVenue, ...patch });
+
+            const result = await service.capture({ ...input, kind });
+
+            expect(result).toEqual({ recorded: false, reason: 'CHANNEL_NOT_OFFERED' });
+            expect(insertInteraction).not.toHaveBeenCalled();
+        });
+
+        it('counts a venue website tap when the website is only in its social networks', async () => {
+            findVenue.mockResolvedValue({
+                ...publishedVenue,
+                contactInfo: {},
+                socialNetworks: { website: 'https://venue.example' }
+            });
+
+            const result = await service.capture({
+                ...input,
+                kind: EntityInteractionKindEnum.WEBSITE_CLICK
+            });
+
+            expect(result).toEqual({ recorded: true });
+        });
+
+        it.each([
+            EntityInteractionKindEnum.PHONE_CLICK,
+            EntityInteractionKindEnum.WEBSITE_CLICK,
+            EntityInteractionKindEnum.INSTAGRAM_CLICK,
+            EntityInteractionKindEnum.MAP_CLICK
+        ])('still counts a venue %s tap on a venue that publishes it', async (kind) => {
+            const result = await service.capture({ ...input, kind });
+
+            expect(result).toEqual({ recorded: true });
+        });
     });
 });

@@ -84,15 +84,6 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     // AI cost threshold alert (SPEC-173 T-025) — sent to SUPER_ADMIN only
     [NotificationType.AI_COST_THRESHOLD_ALERT]: NotificationCategory.ADMIN,
 
-    // Soft-cancel confirmation (SPEC-147) — always sent, user-initiated
-    [NotificationType.SUBSCRIPTION_CANCEL_CONFIRMED]: NotificationCategory.TRANSACTIONAL,
-
-    // D3 access-ending reminder (SPEC-147 T-010) — REMINDER: user can opt out
-    [NotificationType.SUBSCRIPTION_ACCESS_ENDING_SOON]: NotificationCategory.REMINDER,
-
-    // Plan retirement notification (SPEC-148) — TRANSACTIONAL: admin-triggered, always sent
-    [NotificationType.PLAN_BEING_RETIRED]: NotificationCategory.TRANSACTIONAL,
-
     // Alliance claim invitation (HOS-278 §6.2) — TRANSACTIONAL: a
     // security-relevant confirmation about the recipient's OWN account, and the
     // only channel the claim token is ever delivered through. Opting out would
@@ -141,5 +132,15 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
     // Location exception decisions (HOS-2192) — TRANSACTIONAL: the answer to
     // something the owner asked for.
     [NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED]: NotificationCategory.TRANSACTIONAL,
-    [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: NotificationCategory.TRANSACTIONAL
+    [NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED]: NotificationCategory.TRANSACTIONAL,
+    // HOS-2589 — the VIP digest is an opt-out-able nudge; the pause notice explains a
+    // change made to the owner's own promotions.
+    [NotificationType.VIP_PROMOTIONS_WEEKLY_DIGEST]: NotificationCategory.REMINDER,
+    [NotificationType.VIP_PROMOTIONS_PAUSED]: NotificationCategory.TRANSACTIONAL,
+    // HOS-2674 D-4b — TRANSACTIONAL, not a REMINDER: it reports that tourists are
+    // being, or are about to be, turned away from the owner's OWN listing. An
+    // owner who opted out of reminders and then finds the chat gone with no notice
+    // reads it as the platform failing silently; it is operational information
+    // about their account, not a nudge.
+    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: NotificationCategory.TRANSACTIONAL
 };

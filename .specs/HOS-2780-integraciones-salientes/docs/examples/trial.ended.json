@@ -1,0 +1,19 @@
+{
+    "id": "70d3a185-f294-45e6-a187-293a4b5c6d78",
+    "seq": 18512,
+    "type": "trial.ended",
+    "version": 1,
+    "occurredAt": "2027-01-16T09:00:00.000Z",
+    "emittedAt": "2027-01-16T09:01:12.400Z",
+    "historical": false,
+    "naturalKey": "trial.ended:e5f60718-293a-4b4c-9d5e-6f708192a3b4",
+    "subject": {
+        "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+        "vertical": "accommodation"
+    },
+    "data": {
+        "trialId": "e5f60718-293a-4b4c-9d5e-6f708192a3b4",
+        "outcome": "expired",
+        "endedAt": "2027-01-16T09:00:00.000Z"
+    }
+}

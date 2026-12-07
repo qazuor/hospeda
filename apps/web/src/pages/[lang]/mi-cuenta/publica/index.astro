@@ -13,10 +13,12 @@
 import { ACCOUNT_DISCOVERY_DOORS } from '@/config/discovery-doors';
 import DiscoveryDoorHub from '@/components/account/DiscoveryDoorHub.astro';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import AccountPageHeader from '@/components/account/AccountPageHeader.astro';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { LinkButton, PageHeader } from '@/components/account/ui';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { getAdminUrl } from '@/lib/env';
 
 export const prerender = false;
@@ -26,7 +28,7 @@ const locale = Astro.locals.locale as SupportedLocale;
 // Auth guard: middleware protects /mi-cuenta/* automatically, safety net.
 const user = Astro.locals.user;
 if (!user) {
-    return Astro.redirect(buildUrl({ locale, path: 'auth/signin' }));
+    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
 }
 
 const door = ACCOUNT_DISCOVERY_DOORS.find((candidate) => candidate.id === 'listing');
@@ -37,9 +39,24 @@ if (!door) {
 const { t } = createTranslations(locale);
 const title = t(door.i18nKey);
 const description = t(door.subtitleI18nKey);
+// HOS-2764: the plans are a secondary option here, never a step before publishing.
+const plansHref = buildUrl({ locale, path: 'planes' });
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="publica">
-    <AccountPageHeader title={title} />
-    <DiscoveryDoorHub locale={locale} door={door} roles={user.roles} adminUrl={getAdminUrl()} />
+    <PageHeader title={title} locale={locale}>
+        <PageHelpLink slot="help" locale={locale} />
+    </PageHeader>
+    <DiscoveryDoorHub locale={locale} door={door} permissions={user.permissions} adminUrl={getAdminUrl()} />
+    <p class="publish-hub__plans">
+        <LinkButton variant="secondary" href={plansHref}>{t('account.doors.publish.seePlans')}</LinkButton>
+    </p>
 </AccountLayout>
+
+<style>
+    .publish-hub__plans {
+        display: flex;
+        justify-content: center;
+        margin-top: var(--space-6);
+    }
+</style>

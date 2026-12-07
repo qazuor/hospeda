@@ -21,6 +21,7 @@ import { purchaseAddon } from '../../../../src/services/billing/addon/purchase-a
 import { getServiceTestDb, getServiceTestPool } from '../helpers';
 import { payingPrincipal } from './addon-a2-fixtures';
 import { purchaseFixture } from './addon-purchase-fixtures';
+import { liftedMarkColumns } from './lifted-mark-columns';
 import { outboxBeforeCancelNotice } from './outbox-before-cancel-notice';
 
 /** Every page purchase bought in the running file, so its marks can be lifted afterwards. */
@@ -190,7 +191,7 @@ export async function pagePriceIs(productId: string, price: number) {
 export async function liftPageMarks(instanceId: string, liftedBy: string) {
     await getServiceTestDb()
         .update(reconciliationMarks)
-        .set({ liftedAt: new Date(), liftedBy })
+        .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy }))
         .where(
             and(
                 eq(reconciliationMarks.addonInstanceId, instanceId),

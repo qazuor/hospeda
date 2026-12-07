@@ -31,7 +31,82 @@ type TargetLocale = (typeof TARGET_LOCALES)[number];
  * Brand names and words that are spelled the same in English / Brazilian Portuguese.
  */
 const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = {
+    // HOS-2756 menu labels: identical spelling in Brazilian Portuguese.
+    Idioma: ['pt'],
+    Tema: ['pt'],
+    Chat: ['en', 'pt'], // HOS-2651: the same short dock label in all three locales.
+    IA: ['pt'], // HOS-2651: Spanish and Portuguese share the same AI abbreviation.
     Email: ['en', 'pt'],
+    // HOS-2623 breadcrumb labels: same spelling in Brazilian Portuguese / English.
+    'Google Calendar': ['en', 'pt'],
+    Sponsors: ['en'],
+    Autores: ['pt'],
+    Editores: ['pt'],
+    Comparar: ['pt'],
+    Destinos: ['pt'],
+    Eventos: ['pt'],
+    Funcionalidades: ['pt'],
+    Mapa: ['pt'],
+    Turistas: ['pt'],
+    // HOS-2772 signup summary category: «turista» is the same word in Brazilian Portuguese.
+    turista: ['pt'],
+    Publicar: ['pt'],
+    // HOS-2589 promotion labels: loanwords and same-spelling Portuguese.
+    VIP: ['en', 'pt'],
+    Promo: ['en', 'pt'],
+    'Para todos': ['pt'],
+    // HOS-2626 owner lists: identical spelling in Brazilian Portuguese.
+    Publicadas: ['pt'],
+    'Ver código QR': ['pt'],
+    'Código QR: {{name}}': ['pt'],
+    'Ver {{name}}': ['pt'],
+    // HOS-2674 AI quota upsell CTA spelled the same in Brazilian Portuguese.
+    'Ver {{plan}}': ['pt'],
+    'Página {{page}} de {{total}}': ['pt'],
+    // HOS-2688 per-listing QR page: identical spelling in Brazilian Portuguese.
+    'Código QR': ['pt'],
+    'Código QR de {{name}}': ['pt'],
+    // Spelled the same in English / Brazilian Portuguese (HOS-2485 subscription tabs
+    // and the add-on purchase steps).
+    Plan: ['en'],
+    Complementos: ['pt'],
+    // HOS-2713 receipts tab and billing-period selector: identical spelling in Brazilian Portuguese.
+    Recibos: ['pt'],
+    Anual: ['pt'],
+    Trimestral: ['pt'],
+    Semestral: ['pt'],
+    // HOS-2756 listing hub: «Publicada» (publication state) and «Para atender»
+    // (the hub's pending block) are correct Brazilian Portuguese as they stand.
+    Publicada: ['pt'],
+    'Para atender': ['pt'],
+    // HOS-2727 billing-period adverbs: identical spelling in Brazilian Portuguese.
+    anualmente: ['pt'],
+    trimestralmente: ['pt'],
+    semestralmente: ['pt'],
+    // HOS-2655 cookie inventory: identical spelling in Brazilian Portuguese.
+    '5 minutos': ['pt'],
+    // HOS-2649 card labels: identical spelling in Brazilian Portuguese.
+    'Favoritos: {{count}} de {{max}}': ['pt'],
+    'Favoritos ilimitados': ['pt'],
+    'Ver local': ['pt'],
+    'Promo {{plan}}': ['pt'],
+    // Same wording in Brazilian Portuguese (HOS-2627 add-ons section, checkout summary, tourist hero).
+    'Complementos de {{vertical}}': ['pt'],
+    'Total por período': ['pt'],
+    lugar: ['pt'],
+    Complemento: ['pt'],
+    Destino: ['pt'],
+    // Same word in Brazilian Portuguese (HOS-2628 favorites singular card type).
+    Evento: ['pt'],
+    Confirmar: ['pt'],
+    // HOS-2685 direct emails: identical spelling in Brazilian Portuguese.
+    Enviar: ['pt'],
+    Enviado: ['pt'],
+    'Enviado por': ['pt'],
+    'Enviando...': ['pt'],
+    Ver: ['pt'],
+    Editar: ['pt'],
+    'Página {{page}} de {{totalPages}} · Total: {{total}}': ['pt'],
     WhatsApp: ['en', 'pt'],
     // Correct in both Spanish and Brazilian Portuguese (HOS-2521 contact copy).
     '/hora': ['pt'],
@@ -39,10 +114,20 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     // Bed/beds share the same spelling in Spanish and Brazilian Portuguese.
     '{{count}} cama': ['pt'],
     '{{count}} camas': ['pt'],
+    // Same words in Brazilian Portuguese (HOS-2527 listing section tab labels).
+    Fotos: ['pt'],
+    Comodidades: ['pt'],
     Facebook: ['en', 'pt'],
     Instagram: ['en', 'pt'],
     YouTube: ['en', 'pt'],
+    // Brand names of the editor social links (HOS-2497).
+    TikTok: ['en', 'pt'],
+    LinkedIn: ['en', 'pt'],
+    'X (Twitter)': ['en', 'pt'],
     Hospeda: ['en', 'pt'],
+    // HOS-2647 Nosotros: the founder's first name, and a word spelled the same in Portuguese.
+    Leandro: ['en', 'pt'],
+    Termas: ['pt'],
     Hotel: ['en', 'pt'],
     Motel: ['en', 'pt'],
     Premium: ['en', 'pt'],
@@ -70,8 +155,51 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Motivo: ['pt'],
     Sistema: ['pt'],
     Anterior: ['pt'],
+    // Same words in Brazilian Portuguese (HOS-2436 rich-text toolbar and weekday abbreviations).
+    Lista: ['pt'],
+    'Lista numerada': ['pt'],
+    Sáb: ['pt'],
+    // Same adjectives in Brazilian Portuguese (HOS-2415 editor nav status).
+    Completa: ['pt'],
+    // Same words in Brazilian Portuguese (HOS-2496 editor location fields).
+    Coordenadas: ['pt'],
+    Número: ['pt'],
+    Incompleta: ['pt'],
+    Dom: ['pt'],
     // Placeholder-only wording that reads the same in Brazilian Portuguese (HOS-2192).
     '{{count}} de {{max}} caracteres': ['pt'],
+    // HOS-2565 email previewer audience filter: "Staff" is the owner's term in es and the English word; "Todos" is the same in Brazilian Portuguese.
+    Staff: ['en'],
+    Todos: ['pt'],
+    // HOS-2679 QR tag catalog and table: same spelling in Brazilian Portuguese
+    // ("Magenta" also in English); "URL" and "UTM" are loanwords in both.
+    Etiquetas: ['pt'],
+    Etiquetar: ['pt'],
+    'Etiquetas de códigos QR': ['pt'],
+    Certificado: ['pt'],
+    Azul: ['pt'],
+    Verde: ['pt'],
+    Rosa: ['pt'],
+    Magenta: ['en', 'pt'],
+    'URL copiada': ['pt'],
+    'Copiar URL de destino': ['pt'],
+    'Editar UTM': ['pt'],
+    // Same word in Brazilian Portuguese / English (HOS-2413 Mi Cuenta kit: status words, counter, error prefix).
+    'Error:': ['en'],
+    Abandonada: ['pt'],
+    Cancelada: ['pt'],
+    Confirmado: ['pt'],
+    Pausada: ['pt'],
+    Pausado: ['pt'],
+    Publicado: ['pt'],
+    Vencida: ['pt'],
+    Vencido: ['pt'],
+    Vigente: ['pt'],
+    '{{current}} de {{max}} caracteres': ['pt'],
+    'Página anterior': ['pt'],
+    'Página {{page}}': ['pt'],
+    Descartar: ['pt'],
+    'Kit de componentes': ['pt'],
     // Same spelling in Brazilian Portuguese / English (HOS-2119 owner traffic panel).
     Países: ['pt'],
     Dispositivos: ['pt'],
@@ -81,6 +209,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Período: ['pt'],
     '{{count}} visitante': ['pt'],
     '{{count}} visitantes': ['pt'],
+    // HOS-2790: `whoami` is an MCP tool name with no underscore, so the snake_case rule below
+    // does not cover it; tool names are never translated.
+    whoami: ['en', 'pt'],
     // Same word in Brazilian Portuguese (HOS-2349 assistant activity log).
     Tipo: ['pt'],
     Resultado: ['pt'],
@@ -91,7 +222,9 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     Partners: ['en'],
     Outbox: ['en', 'pt'],
     Alertas: ['pt'],
-    '{{shown}} de {{total}}': ['pt']
+    '{{shown}} de {{total}}': ['pt'],
+    // Same word in Brazilian Portuguese (HOS-2413 account kit field hint).
+    '(opcional)': ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */

@@ -16,17 +16,13 @@ vi.mock('@/lib/middleware-helpers', () => ({
         `/${locale}/auth/signin?redirectTo=${encodeURIComponent(currentUrl)}`
 }));
 
-vi.mock('@/lib/urls', () => ({
-    buildUrl: ({ locale, path }: { locale: string; path: string }) => `/${locale}/${path}`
-}));
-
 const { resolveEditorPage } = await import('@/lib/editor/resolve-editor-page');
 
 const COOKIE = 'better-auth.session_token=abc123';
 
 function okEditorData() {
     return {
-        accommodation: { name: 'Casa del Sol' },
+        accommodation: { name: 'Casa del Sol', ownerId: 'user-1' },
         destinations: [],
         amenities: [],
         features: [],
@@ -39,11 +35,11 @@ function okEditorData() {
 
 function createAstro({
     cookieHeader = COOKIE,
-    user = { id: 'user-1' },
+    user = { id: 'user-1', permissions: ['accommodation.update.own'] },
     accommodationId = 'acc-1'
 }: {
     readonly cookieHeader?: string | null;
-    readonly user?: Record<string, string> | null;
+    readonly user?: { readonly id: string; readonly permissions: readonly string[] } | null;
     readonly accommodationId?: string;
 } = {}) {
     const redirects: string[] = [];
@@ -97,6 +93,51 @@ describe('resolveEditorPage', () => {
         });
     });
 
+    it('hands the viewer to the page so it never reads Astro.locals.user (AC-31)', async () => {
+        const { astro } = createAstro();
+
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+
+        expect(result.viewer).toEqual({
+            id: 'user-1',
+            permissions: ['accommodation.update.own'],
+            ownsListing: true
+        });
+    });
+
+    it('reports ownsListing=false when the viewer is staff editing another owner listing', async () => {
+        const { astro } = createAstro({
+            user: { id: 'editor-9', permissions: ['accommodation.update.own'] }
+        });
+
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+
+        expect(result.viewer?.ownsListing).toBe(false);
+    });
+
+    it('reports ownsListing=false when the listing carries no owner id', async () => {
+        loadAccommodationEditorData.mockResolvedValue({
+            status: 'ok',
+            data: { ...okEditorData(), accommodation: { name: 'Casa del Sol', ownerId: '' } }
+        });
+        const { astro } = createAstro({
+            user: { id: '', permissions: ['accommodation.update.own'] }
+        });
+
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+
+        expect(result.viewer?.ownsListing).toBe(false);
+    });
+
+    it('denies create-only authority before any accommodation load', async () => {
+        const { astro } = createAstro({
+            user: { id: 'user-1', permissions: ['accommodation.create'] }
+        });
+        const result = await resolveEditorPage({ astro: astro as never, sectionSlug: null });
+        expect(result.redirect?.headers.get('Location')).toBe('/es/mi-cuenta/');
+        expect(loadAccommodationEditorData).not.toHaveBeenCalled();
+    });
+
     it('passes undefined when the request carries no cookie header', async () => {
         const { astro } = createAstro({ cookieHeader: null });
 
@@ -111,5 +152,23 @@ describe('resolveEditorPage', () => {
             cookieHeader: undefined,
             need: ['faqs']
         });
+    });
+
+    it('keeps path AND query string in the login return URL (HOS-2433)', async () => {
+        const { astro, redirects } = createAstro({ user: null });
+        astro.url = new URL(
+            'https://example.com/es/mi-cuenta/propiedades/acc-1/editar/preguntas/?tab=2'
+        );
+
+        const result = await resolveEditorPage({
+            astro: astro as never,
+            sectionSlug: 'preguntas',
+            need: ['faqs']
+        });
+
+        expect(result.redirect).toBeDefined();
+        expect(redirects[0]).toBe(
+            `/es/auth/signin?redirectTo=${encodeURIComponent('/es/mi-cuenta/propiedades/acc-1/editar/preguntas/?tab=2')}`
+        );
     });
 });

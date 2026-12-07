@@ -244,12 +244,25 @@ export function isOfferFullyActive(input: {
 /** Neutral plans entry (the five-audience index) used when no single audience applies. */
 export const NEUTRAL_PLANS_PATH = 'suscriptores/planes';
 
+/** Public plans hub used by the sales and pricing breadcrumb hierarchy. */
+export const PLANS_INDEX_PATH = 'planes';
+
 const PLANS_PATH_BY_VERTICAL: Readonly<Record<string, string>> = {
     accommodation: PRICING_PAGE_PATH_BY_AUDIENCE.owner,
     venue: PRICING_PAGE_PATH_BY_AUDIENCE.venue,
     experience: PRICING_PAGE_PATH_BY_AUDIENCE.experience,
     tourist: PRICING_PAGE_PATH_BY_AUDIENCE.tourist
 };
+
+/**
+ * HOS-2193: the plans page of one vertical, as a locale-agnostic path for `buildUrl`. A vertical
+ * with no pricing page of its own (partner, unknown) gets the neutral plans index.
+ */
+export function plansPathForVertical(input: { readonly vertical: string }): string {
+    return Object.hasOwn(PLANS_PATH_BY_VERTICAL, input.vertical)
+        ? (PLANS_PATH_BY_VERTICAL[input.vertical] ?? NEUTRAL_PLANS_PATH)
+        : NEUTRAL_PLANS_PATH;
+}
 
 /**
  * HOS-2426: where to send an owner with no eligible subscription. An addon compatible with

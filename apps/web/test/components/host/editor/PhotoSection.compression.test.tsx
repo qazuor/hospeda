@@ -55,6 +55,24 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 vi.mock('@/lib/api/endpoints-protected', () => ({
+    listingPhotoAllowanceApi: {
+        // HOS-2495: the cap is the listing's photo allowance.
+        getAllowance: vi.fn(() =>
+            Promise.resolve({
+                ok: true,
+                data: {
+                    limitKey: 'max_photos_per_accommodation',
+                    status: 'LIMITED',
+                    cap: 50,
+                    source: 'EFFECTIVE_SET',
+                    used: 0,
+                    hiddenCount: 0,
+                    coverAllowed: true,
+                    breakdown: null
+                }
+            })
+        )
+    },
     accommodationMediaApi: {
         listMedia: mockListMedia,
         addMedia: mockAddMedia,
@@ -82,15 +100,14 @@ vi.mock('@/store/toast-store', () => ({
     addToast: mockAddToast
 }));
 
-vi.mock('@repo/schemas', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@repo/schemas')>()),
-    ENTITY_GALLERY_CAPS: { accommodation: 50 }
-}));
-
 const ACC_ID = 'acc-uuid-332';
 const CAP_BYTES = mbToBytes(DEFAULT_ENTITY_MAX_FILE_SIZE_MB);
 
-const defaultProps: PhotoSectionProps = { locale: 'es', accommodationId: ACC_ID };
+const defaultProps: PhotoSectionProps = {
+    locale: 'es',
+    vertical: 'accommodation',
+    listingId: ACC_ID
+};
 
 const fileOfBytes = (bytes: number, name = 'photo.heic', type = 'image/heic'): File =>
     new File([new Uint8Array(new ArrayBuffer(bytes))], name, { type });
@@ -127,6 +144,15 @@ async function selectGalleryFile(file: File): Promise<void> {
 }
 
 describe('PhotoSection client-side compression wiring (HOS-332)', () => {
+    it('uses the shared help-linked photo Section without nesting', async () => {
+        render(<PhotoSection {...defaultProps} />);
+        await waitFor(() => expect(mockListMedia).toHaveBeenCalled());
+        expect(document.querySelectorAll('[data-kit-section]')).toHaveLength(1);
+        expect(
+            screen.getByRole('heading', { name: 'Portada y galería de fotos' }).closest('section')
+        ).toHaveAttribute('data-help', 'section:accommodation.fotos');
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         mockListMedia.mockReturnValue(makeListEmpty());

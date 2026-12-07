@@ -18,11 +18,17 @@
  *  - Arriving via the broken-feed notification email link (`#calendar-sync`
  *    hash) — the panel is the scroll/anchor target.
  *
+ * The trigger is a kit `Button` and the upsell CTA a kit `LinkButton`
+ * (HOS-2503); the calendar page renders this launcher inside its own
+ * «Sincronización de calendarios externos» `Section`.
+ *
  * @module components/host/editor/CalendarSyncLauncher
  */
 
 import { CalendarIcon } from '@repo/icons';
 import { useEffect, useMemo, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
+import { LinkButton } from '@/components/account/ui/LinkButton';
 import {
     Dialog,
     DialogBody,
@@ -34,6 +40,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
 import { buildUrl } from '@/lib/urls';
+import { CalendarExportSection } from './CalendarExportSection.client';
 import styles from './CalendarSyncLauncher.module.css';
 import { CalendarSyncPanel } from './CalendarSyncPanel.client';
 
@@ -65,6 +72,10 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
     // resolved "no entitlement" locks the button into the upsell path — the API
     // still enforces the gate server-side regardless.
     const isLocked = !isLoading && !has(SYNC_ENTITLEMENT);
+    // Issuing and regenerating an export URL need the entitlement CONFIRMED:
+    // unlike the button, this stays off while it loads and when it is denied
+    // (a deep link can open the regular dialog before the answer arrives).
+    const canIssueExport = !isLoading && has(SYNC_ENTITLEMENT);
 
     // Auto-open the connect panel when returning from Google OAuth
     // (?calendarSync=...) or via the broken-feed email link (#calendar-sync),
@@ -83,9 +94,8 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
 
     return (
         <div className={styles.launcher}>
-            <button
-                type="button"
-                className={styles.openButton}
+            <Button
+                variant="secondary"
                 onClick={() => setMode(isLocked ? 'upsell' : 'sync')}
             >
                 <CalendarIcon
@@ -97,7 +107,7 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
                     'host.properties.editor.calendarSync.openButton',
                     'Conectar calendarios externos'
                 )}
-            </button>
+            </Button>
 
             {/* Connect / sync panel — only reachable with the entitlement. */}
             <Dialog
@@ -120,6 +130,12 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
                     <CalendarSyncPanel
                         locale={locale}
                         accommodationId={accommodationId}
+                    />
+                    {/* HOS-2588: export the blocked dates as a secret iCal URL. */}
+                    <CalendarExportSection
+                        locale={locale}
+                        accommodationId={accommodationId}
+                        canIssue={canIssueExport}
                     />
                 </DialogBody>
             </Dialog>
@@ -145,14 +161,21 @@ export function CalendarSyncLauncher({ locale, accommodationId }: CalendarSyncLa
                             'Mejorá tu plan para sincronizar tus calendarios externos (Google, Airbnb, Booking.com) y bloquear automáticamente las fechas ocupadas.'
                         )}
                     </p>
+                    {/* HOS-2588: a downgraded owner can still see and revoke an
+                        existing export link; issuing and regenerating stay gated. */}
+                    <CalendarExportSection
+                        locale={locale}
+                        accommodationId={accommodationId}
+                        canIssue={false}
+                    />
                 </DialogBody>
                 <DialogFooter>
-                    <a
+                    <LinkButton
                         href={plansUrl}
-                        className={styles.upsellCta}
+                        variant="accent"
                     >
                         {t('host.properties.editor.calendarSync.upsellCta', 'Mejorar plan')}
-                    </a>
+                    </LinkButton>
                 </DialogFooter>
             </Dialog>
         </div>

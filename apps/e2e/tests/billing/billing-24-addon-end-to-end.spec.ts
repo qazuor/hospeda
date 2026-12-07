@@ -29,6 +29,8 @@ import { seedCookieConsent } from '../../fixtures/browser-helpers.ts';
 import { latestOutbox, signUpCardSubscriber } from '../../fixtures/cancellation-flow.ts';
 import { getDbPool } from '../../fixtures/db-helpers.ts';
 import { purgeOwnListing, renameListing } from '../../fixtures/listing-notices.ts';
+import { ALL_PROPERTY_LISTS } from '../../fixtures/owner-lists.ts';
+import { openPropertyCardConfirm } from '../../fixtures/property-card-actions.ts';
 import { describeSweepCandidates } from '../../fixtures/sweep-candidates.ts';
 import { cleanupTestUsers } from '../../support/test-cleanup.ts';
 
@@ -40,7 +42,9 @@ const MAIL_TIMEOUT_MS = 30_000;
 /** Assert the catalog's name, cycle and price in the pre-confirmation summary. */
 async function inspectSummary(summary: Locator): Promise<void> {
     await expect(summary).toBeVisible();
-    await expect(summary.getByRole('heading')).toHaveText(esBilling.addonPurchase.summary);
+    await expect(summary.getByRole('heading', { level: 2 })).toHaveText(
+        esBilling.addonPurchase.summary
+    );
     await expect(summary).toContainText(ADDON_NAME);
     await expect(summary).toContainText(esBilling.addonPurchase.cycle.monthly);
     await expect(summary).toContainText(PURCHASE_PRICE);
@@ -245,13 +249,13 @@ test.describe('TEST:B10:16 AC:B10:14 the addon end to end @p0 @billing @clock', 
 
         await page.goto(`${WEB_URL}/es/mi-cuenta/propiedades/`);
         const card = page
-            .getByRole('list', { name: 'Mis propiedades' })
+            .getByRole('list', { name: ALL_PROPERTY_LISTS })
             .getByRole('listitem')
             .filter({ hasText: listingName });
         await expect(card).toHaveCount(1);
-        await card.getByRole('button', { name: 'Eliminar', exact: true }).click();
-        await expect(card.getByTestId('purge-lost-addons')).toHaveAttribute('data-count', '1');
-        const lost = card.getByTestId('purge-lost-addon');
+        const confirm = await openPropertyCardConfirm({ page, card, action: 'Eliminar' });
+        await expect(confirm.getByTestId('purge-lost-addons')).toHaveAttribute('data-count', '1');
+        const lost = confirm.getByTestId('purge-lost-addon');
         await expect(lost).toHaveCount(1);
         await expect(lost).toContainText(ADDON_NAME);
         await expect(lost).toContainText(PURCHASE_PRICE);

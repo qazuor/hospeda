@@ -1,3 +1,4 @@
+import { PackageIcon } from '@repo/icons';
 import type { OwnerRecurringAddon } from '@repo/schemas';
 import {
     AddonWithdrawalResponseSchema,
@@ -5,20 +6,40 @@ import {
     OwnerRecurringAddonsResponseSchema
 } from '@repo/schemas';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
+import { DataList } from '@/components/account/ui/DataList';
+import { EmptyState } from '@/components/account/ui/EmptyState';
+import { LinkButton } from '@/components/account/ui/LinkButton';
+import { ListRow } from '@/components/account/ui/ListRow';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
-import { visibleApiMessage } from '@/lib/api-errors';
+import { translateApiError, visibleApiMessage } from '@/lib/api-errors';
 import { getAddonName } from '@/lib/billing/addon-purchase';
 import { formatPrice } from '@/lib/format-utils';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildUrl } from '@/lib/urls';
 import styles from './RecurringAddonWithdrawal.module.css';
 
 /** Owner controls for live recurring addons. All personal data loads in this island. */
 export function RecurringAddonWithdrawal({
     locale,
-    listingId
+    listingId,
+    purchaseBelow = false,
+    needsActiveSubscription = false
 }: {
     readonly locale: SupportedLocale;
     readonly listingId: string | null;
+    /**
+     * True when the page renders the add-on purchase sections right below this list
+     * (HOS-2698). The empty state then points there instead of sending the owner to
+     * «Suscripción». @default false
+     */
+    readonly purchaseBelow?: boolean;
+    /**
+     * True when the subscriptions were read but none can take an add-on (HOS-2698). The empty
+     * state then says the subscription must be active and points to «Plan» with a copy that
+     * matches, instead of the generic «Ver suscripciones y complementos» loop. @default false
+     */
+    readonly needsActiveSubscription?: boolean;
 }) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [items, setItems] = useState<readonly OwnerRecurringAddon[]>([]);
@@ -65,7 +86,8 @@ export function RecurringAddonWithdrawal({
                 if (!active) return;
                 if (result.ok) {
                     const parsed = OwnerRecurringAddonsResponseSchema.safeParse(result.data);
-                    if (parsed.success) setItems(parsed.data.items);
+                    if (parsed.success)
+                        setItems(parsed.data.items.filter((item) => item.status === 'ACTIVE'));
                     else setError(t('billing.addonPurchase.recurringAddons.loadError'));
                 } else
                     setError(
@@ -97,7 +119,11 @@ export function RecurringAddonWithdrawal({
             if (!result.ok) {
                 setError(
                     result.error.status === 404 || result.error.status === 409
-                        ? result.error.message
+                        ? translateApiError({
+                              error: result.error,
+                              locale,
+                              fallback: result.error.message
+                          })
                         : t('billing.addonPurchase.recurringAddons.withdrawError')
                 );
                 return;
@@ -132,73 +158,141 @@ export function RecurringAddonWithdrawal({
                 </p>
             )}
             {!loading && !error && items.length === 0 && (
-                <p>{t('billing.addonPurchase.recurringAddons.empty')}</p>
+                <EmptyState
+                    icon={
+                        <PackageIcon
+                            size={28}
+                            aria-hidden={true}
+                        />
+                    }
+                    title={t('billing.addonPurchase.recurringAddons.empty')}
+                    description={
+                        purchaseBelow
+                            ? t('billing.addonPurchase.recurringAddons.emptyPurchaseBelow')
+                            : needsActiveSubscription
+                              ? t(
+                                    'billing.addonPurchase.recurringAddons.emptyNeedsActiveSubscription'
+                                )
+                              : undefined
+                    }
+                    action={
+                        purchaseBelow ? undefined : (
+                            <LinkButton href={buildUrl({ locale, path: 'mi-cuenta/suscripcion' })}>
+                                {t(
+                                    needsActiveSubscription
+                                        ? 'billing.addonPurchase.recurringAddons.viewSubscription'
+                                        : 'billing.addonPurchase.recurringAddons.viewSubscriptions'
+                                )}
+                            </LinkButton>
+                        )
+                    }
+                />
             )}
-            {items.map((item) => (
-                <div
-                    className={styles.row}
-                    data-testid={`recurring-addon-${item.addonInstanceId}`}
-                    key={item.addonInstanceId}
-                >
-                    <strong>
-                        {getAddonName({
-                            offer: { slug: item.slug, name: item.name, description: null },
-                            t
-                        })}
-                    </strong>
-                    <span>
-                        {formatPrice({ amount: item.price / 100, currency: item.currency, locale })}{' '}
-                        · {t(`billing.addonPurchase.cycle.${item.cycle}`)}
-                    </span>
-                    <span>
-                        {item.targetName ?? t('billing.addonPurchase.recurringAddons.noListing')}
-                    </span>
-                    {confirmId === item.addonInstanceId ? (
-                        <div
-                            className={styles.confirm}
-                            data-testid="recurring-addon-withdraw-confirm"
-                        >
-                            <p>{t('billing.addonPurchase.recurringAddons.confirmText')}</p>
-                            <button
-                                ref={confirmButtonRef}
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                    void confirmWithdrawal({ instanceId: item.addonInstanceId })
-                                }
-                            >
-                                {t('billing.addonPurchase.recurringAddons.confirm')}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => {
-                                    restoreTriggerFocusRef.current = true;
-                                    setConfirmId(null);
-                                }}
-                            >
-                                {t('billing.addonPurchase.recurringAddons.cancel')}
-                            </button>
-                        </div>
-                    ) : (
-                        <button
-                            ref={
-                                item.addonInstanceId === focusReturnIdRef.current
-                                    ? triggerRef
-                                    : undefined
+            {items.length > 0 && (
+                <DataList label={t('billing.addonPurchase.recurringAddons.title')}>
+                    {items.map((item) => (
+                        <ListRow
+                            key={item.addonInstanceId}
+                            rowId={item.addonInstanceId}
+                            title={
+                                <span data-testid={`recurring-addon-${item.addonInstanceId}`}>
+                                    {getAddonName({
+                                        offer: {
+                                            slug: item.slug,
+                                            name: item.name,
+                                            description: null
+                                        },
+                                        t
+                                    })}
+                                </span>
                             }
-                            type="button"
-                            data-testid={`recurring-addon-withdraw-${item.addonInstanceId}`}
-                            onClick={() => {
-                                focusReturnIdRef.current = item.addonInstanceId;
-                                setConfirmId(item.addonInstanceId);
-                            }}
-                        >
-                            {t('billing.addonPurchase.recurringAddons.withdraw')}
-                        </button>
-                    )}
-                </div>
-            ))}
+                            meta={
+                                <span>
+                                    {formatPrice({
+                                        amount: item.price / 100,
+                                        currency: item.currency,
+                                        locale
+                                    })}{' '}
+                                    · {t(`billing.addonPurchase.cycle.${item.cycle}`)}
+                                </span>
+                            }
+                            description={
+                                <span>
+                                    {item.targetName ??
+                                        t('billing.addonPurchase.recurringAddons.noListing')}
+                                </span>
+                            }
+                            // The confirmation text lives in the title column: inside the
+                            // `auto`-width actions column it widened that column until the
+                            // title collapsed to one letter per line (HOS-2668).
+                            extra={
+                                confirmId === item.addonInstanceId ? (
+                                    <p
+                                        className={styles.confirmText}
+                                        data-testid="recurring-addon-withdraw-confirm-text"
+                                    >
+                                        {t('billing.addonPurchase.recurringAddons.confirmText')}
+                                    </p>
+                                ) : undefined
+                            }
+                            actions={[
+                                confirmId === item.addonInstanceId ? (
+                                    <div
+                                        key="confirm"
+                                        className={styles.confirm}
+                                        data-testid="recurring-addon-withdraw-confirm"
+                                    >
+                                        <Button
+                                            variant="secondary"
+                                            className={styles.withdrawButton}
+                                            ref={confirmButtonRef}
+                                            type="button"
+                                            disabled={busy}
+                                            onClick={() =>
+                                                void confirmWithdrawal({
+                                                    instanceId: item.addonInstanceId
+                                                })
+                                            }
+                                        >
+                                            {t('billing.addonPurchase.recurringAddons.confirm')}
+                                        </Button>
+                                        <Button
+                                            variant="secondary"
+                                            type="button"
+                                            disabled={busy}
+                                            onClick={() => {
+                                                restoreTriggerFocusRef.current = true;
+                                                setConfirmId(null);
+                                            }}
+                                        >
+                                            {t('billing.addonPurchase.recurringAddons.cancel')}
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <Button
+                                        key="withdraw"
+                                        variant="secondary"
+                                        className={styles.withdrawButton}
+                                        ref={
+                                            item.addonInstanceId === focusReturnIdRef.current
+                                                ? triggerRef
+                                                : undefined
+                                        }
+                                        type="button"
+                                        data-testid={`recurring-addon-withdraw-${item.addonInstanceId}`}
+                                        onClick={() => {
+                                            focusReturnIdRef.current = item.addonInstanceId;
+                                            setConfirmId(item.addonInstanceId);
+                                        }}
+                                    >
+                                        {t('billing.addonPurchase.recurringAddons.withdraw')}
+                                    </Button>
+                                )
+                            ]}
+                        />
+                    ))}
+                </DataList>
+            )}
         </div>
     );
 }

@@ -73,7 +73,7 @@ describe('getUsageByModel', () => {
     });
 
     describe('window resolution via year+month', () => {
-        it('should resolve year=2026, month=6 to the correct UTC month range', async () => {
+        it('should resolve year=2026, month=6 to the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByModel.mockResolvedValue([]);
 
@@ -86,8 +86,8 @@ describe('getUsageByModel', () => {
                 since: Date;
                 until: Date;
             };
-            expect(callArg.since.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.until.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.since.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
 
         it('should handle December year-rollover correctly', async () => {
@@ -99,7 +99,7 @@ describe('getUsageByModel', () => {
 
             // Assert
             const callArg = mockAggregateByModel.mock.calls[0][0] as { until: Date };
-            expect(callArg.until.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2027-01-01T03:00:00.000Z');
         });
     });
 
@@ -202,7 +202,7 @@ describe('getUsageByProvider', () => {
     });
 
     describe('window resolution via year+month', () => {
-        it('should resolve year=2026, month=6 to the correct UTC month range', async () => {
+        it('should resolve year=2026, month=6 to the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByProvider.mockResolvedValue([]);
 
@@ -214,8 +214,8 @@ describe('getUsageByProvider', () => {
                 since: Date;
                 until: Date;
             };
-            expect(callArg.since.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.until.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.since.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
     });
 
@@ -286,7 +286,7 @@ describe('getUsageByFeatureModel', () => {
     });
 
     describe('window resolution via year+month', () => {
-        it('should resolve year=2026, month=6 to the correct UTC month range', async () => {
+        it('should resolve year=2026, month=6 to the correct Argentina month range', async () => {
             // Arrange
             mockAggregateByFeatureModel.mockResolvedValue([]);
 
@@ -298,8 +298,8 @@ describe('getUsageByFeatureModel', () => {
                 since: Date;
                 until: Date;
             };
-            expect(callArg.since.toISOString()).toBe('2026-06-01T00:00:00.000Z');
-            expect(callArg.until.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+            expect(callArg.since.toISOString()).toBe('2026-06-01T03:00:00.000Z');
+            expect(callArg.until.toISOString()).toBe('2026-07-01T03:00:00.000Z');
         });
     });
 
@@ -500,7 +500,7 @@ describe('getDailyUsage', () => {
         });
     });
 
-    describe('UTC month boundary handling', () => {
+    describe('Argentina month boundary handling', () => {
         it('should emit the first and last day of June correctly', async () => {
             // Arrange — boundary rows at start and end of month
             const storageRows = [
@@ -519,8 +519,9 @@ describe('getDailyUsage', () => {
             expect(result[29]?.calls).toBe(2);
         });
 
-        it('should NOT emit July 1 when window is June (until is exclusive)', async () => {
-            // Arrange
+        it('should NOT emit July 1 when window is June (partial trailing bucket is dropped)', async () => {
+            // Arrange — the Argentina June window ends at 2026-07-01T03:00Z; the
+            // series keeps one row per calendar day of the month (HOS-2674 D-2b).
             mockAggregateDaily.mockResolvedValue([]);
 
             // Act
@@ -549,10 +550,10 @@ describe('getDailyUsage', () => {
     });
 
     describe('explicit since/until window (no zero-fill when bounds provided)', () => {
-        it('should zero-fill a 10-day explicit window', async () => {
-            // Arrange — storage returns only 1 of 10 days
-            const since = new Date('2026-06-10T00:00:00Z');
-            const until = new Date('2026-06-20T00:00:00Z'); // exclusive
+        it('should zero-fill an explicit window with Argentina day labels', async () => {
+            // Arrange: Argentina midnights, 2026-06-10 and 2026-06-20 (03:00Z)
+            const since = new Date('2026-06-10T03:00:00Z');
+            const until = new Date('2026-06-20T03:00:00Z'); // exclusive
             mockAggregateDaily.mockResolvedValue([
                 { day: '2026-06-15', calls: 7, tokensIn: 1400, tokensOut: 560, costMicroUsd: 350 }
             ]);
@@ -560,12 +561,26 @@ describe('getDailyUsage', () => {
             // Act
             const result = await getDailyUsage({ since, until });
 
-            // Assert — 10 days: June 10..19 (until is exclusive)
+            // Assert: 10 days, June 10..19 (until is exclusive)
             expect(result).toHaveLength(10);
-            const day15 = result.find((r) => r.day === '2026-06-15');
-            expect(day15?.calls).toBe(7);
-            const day10 = result.find((r) => r.day === '2026-06-10');
-            expect(day10?.calls).toBe(0);
+            expect(result[0]?.day).toBe('2026-06-10');
+            expect(result[9]?.day).toBe('2026-06-19');
+            expect(result.find((r) => r.day === '2026-06-15')?.calls).toBe(7);
+            expect(result.find((r) => r.day === '2026-06-10')?.calls).toBe(0);
+        });
+
+        it('labels a UTC-midnight bound with the Argentina day it falls on (21:00 the day before)', async () => {
+            // Arrange: 00:00Z is 21:00 of the previous Argentina day
+            mockAggregateDaily.mockResolvedValue([]);
+
+            // Act
+            const result = await getDailyUsage({
+                since: new Date('2026-06-10T00:00:00Z'),
+                until: new Date('2026-06-12T00:00:00Z')
+            });
+
+            // Assert: June 9, 10, 11 (Argentina)
+            expect(result.map((r) => r.day)).toEqual(['2026-06-09', '2026-06-10', '2026-06-11']);
         });
     });
 

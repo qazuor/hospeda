@@ -38,7 +38,10 @@ export function AdminPaymentFailure({
             : 'N/A';
 
     return (
-        <EmailLayout previewText="[Admin] Fallo de pago detectado">
+        <EmailLayout
+            variant="staff"
+            previewText="[Admin] Fallo de pago detectado"
+        >
             <Section style={styles.adminHeader}>
                 <Text style={styles.adminBadge}>NOTIFICACIÓN ADMINISTRATIVA</Text>
                 <SeverityBadge severity={severity} />
@@ -91,7 +94,7 @@ export function AdminPaymentFailure({
             )}
 
             <Text style={styles.footerNote}>
-                Esta es una notificación automática del sistema. Revisa el panel de administración
+                Esta es una notificación automática del sistema. Revisá el panel de administración
                 para más detalles.
             </Text>
         </EmailLayout>

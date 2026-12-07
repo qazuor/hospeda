@@ -22,7 +22,12 @@ const { USER_ID, CLIENT_ID, VALID_TOKEN, ACTOR, findOneMock, loadFacts, redisSto
             USER_ID: userId,
             CLIENT_ID: 'https://claude.ai/oauth/mcp-client-metadata',
             VALID_TOKEN: 'valid-access-token-0123456789',
-            ACTOR: { id: userId, roles: ['HOST'], permissions: [], emailVerified: true },
+            ACTOR: {
+                id: userId,
+                roles: ['HOST'],
+                permissions: ['accommodation.create'],
+                emailVerified: true
+            },
             findOneMock: vi.fn(),
             loadFacts: vi.fn(),
             redisStore: new Map<string, string>()
@@ -203,7 +208,7 @@ describe('/mcp listing tools (end to end)', () => {
         vi.restoreAllMocks();
     });
 
-    it('lists update_listing_basic as a non-destructive idempotent write', async () => {
+    it('lists update_listing_basic as a destructive idempotent write', async () => {
         // Act
         const message = await rpc('tools/list', {});
 
@@ -212,7 +217,7 @@ describe('/mcp listing tools (end to end)', () => {
         expect(entry).toMatchObject({
             annotations: {
                 readOnlyHint: false,
-                destructiveHint: false,
+                destructiveHint: true,
                 idempotentHint: true
             },
             inputSchema: { type: 'object', required: ['vertical', 'id'] }

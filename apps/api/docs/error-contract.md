@@ -46,6 +46,7 @@ check answers 403 to someone the server never identified.
 | Resource exists but belongs to somebody else | **404** | `NOT_FOUND` |
 | Well-formed but unprocessable | **422** | `VALIDATION_ERROR` |
 | Provisioning retry on a lead that is not a `service_provider` (`POST /admin/alliance/leads/:id/provision`, `details.reason = NOT_A_SERVICE_PROVIDER`) | **422** | `VALIDATION_ERROR` |
+| Price alert requested for an accommodation with no price («Precio a consultar», HOS-2671) | **422** | `PRICE_ALERT_NO_PRICE` |
 | State conflict | **409** | `ALREADY_EXISTS` |
 | Provisioning retry on a lead that is not `approved` (`details.reason = LEAD_NOT_APPROVED`) | **409** | `ALREADY_EXISTS` |
 | New self-service paid signups paused (S1 checkout; first publish that would start a trial: reason FIRST_PUBLISH_PAUSED) | **409** | `NEW_PAID_SIGNUPS_FROZEN` |
@@ -56,6 +57,8 @@ check answers 403 to someone the server never identified.
 | Provider watch (HOS-1512): the provider account is not the one the owner confirmed; accepting a shape from a run that is not completed or does not hold the measurement | **409** | `ALREADY_EXISTS` |
 | Provider watch (HOS-1512): accepting a shape from a run of another account, or an unknown run | **404** | `NOT_FOUND` |
 | Exclusive manual cron trigger is already running | **409** | `CONFLICT`; public `error.details.holderRunId` is the active run ID or `null` |
+| Integrations backfill (HOS-2780): a real run is already going on in this API process | **409** | `CONFLICT`; public `error.details.holderRunId` is the running backfill's ID |
+| Integrations backfill (HOS-2780): an admin dry run over more than 20,000 source rows (it runs inside the request) | **422** | `VALIDATION_ERROR`; `error.reason = INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE`, public `error.details` `{ sourceRows, maxSourceRows, command }` names the `pnpm integrations:backfill --client=<slug> --dry-run` to run instead |
 | Plan or limit gate | **403** | `ENTITLEMENT_REQUIRED` / `LIMIT_REACHED` |
 | Server fault | **5xx** | `INTERNAL_ERROR` |
 
@@ -100,6 +103,8 @@ The listing resolver then evaluates its own steps 3, 4, 4b, 5, 6 and 7 in order.
 | `NO_CAPABILITY` on `PUBLISH` without a live non-trial title | 403 | `FORBIDDEN` | Message: `subscription_required` (same response as PB1 when the trial cannot start) |
 | `NO_PLANS_AVAILABLE` | 403 | `FORBIDDEN` | Message: `no_plans_available` (la vertical no tiene ninguna versión de plan vigente y vendible; no es `subscription_required`: no hay nada que contratar) |
 | `LIMIT_REACHED` | 403 | `LIMIT_REACHED` | `{ limitKey, currentCount, maxAllowed }` |
+
+**Listing photos (HOS-2495).** Accommodation, venue and experience photos are capped by step 7 alone, against the owner's effective `max_photos_per_{vertical}` (plan + add-ons + courtesy + permanent grant, or the pre-trial draft allowance). A gallery `addMedia` and a gallery upload through `POST /api/v1/protected/media/upload-entity` ask for `visible non-featured + 1`; a featured upload asks for `requested: 1`, so an owner at the gallery cap can still change the cover. The refusal is 403 `LIMIT_REACHED` with `{ limitKey, currentCount, maxAllowed }`. Listing verticals no longer answer 422 `GALLERY_LIMIT_EXCEEDED` (only destination, event and post keep a literal cap) nor 429 `QUOTA_EXCEEDED` for photos. `GET .../{id}/photo-allowance` never answers 403: an owner without coverage reads `status: 'NONE'`. Clients render every one of these through `translateApiError`; the raw `message` ("Limit reached", "Entitlement required") is never shown.
 
 An administrative action with actor and subject on the same account receives
 403 `FORBIDDEN` at listing step 3. For action 15, the subject is the owner read
@@ -336,6 +341,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `ALREADY_EXISTS` with `reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT'` | `{ reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT', existingListingId }` | The admin form links to the owner's other published listing that would share the address once the exception is removed. Admin-only route; the id is the same owner's. |
 | `VALIDATION_ERROR` with `reason: 'BUSINESS_LINES_INVALID'` | `{ field: 'businessLines', reason }` | `apps/web/src/lib/forms/field-errors.ts` maps `details.reason` to the business-line selector's message; without it production falls back to the generic banner instead of naming the rejected rule. |
 | `VALIDATION_ERROR` with `reason: 'SECTION_ABSENT'` | `{ reason: 'SECTION_ABSENT', section }` | The admin create form needs the absent section identifier to explain which section the selected business lines do not offer. |
+| `VALIDATION_ERROR` with `reason: 'NO_SOURCE_TEXT'` | `{ reason: 'NO_SOURCE_TEXT' }` | "Traducir con IA" on a field whose Spanish source is empty (HOS-2658 AC-20). The translations section tells the owner to write the Spanish first instead of showing a generic error. Gated on the code AND the exact top-level reason; carries no listing data. |
 
 This list is deliberately short — a conservative choice over opening `details`
 on every 4xx, made explicitly by the issue owner (see HOS-700's decision
@@ -548,7 +554,7 @@ Two rules specific to this surface:
 
 ## S1 rejections (B3)
 
-`PLAN_NOT_FOR_SALE` and `PARTNER_MANUAL_ONLY` are 422 `VALIDATION_ERROR`; `PREVIOUS_ATTEMPT_CLOSING` and `COMMITMENT_TAKEN` are 409 `ALREADY_EXISTS`; `TOURIST_VIP_INHERITED` is 409 `ALREADY_EXISTS`. `PARTNER_MANUAL_ONLY` means Partner never starts a card checkout: the official path is the manual subscription created by administrative action 6 (HOS-1489) and paid by bank transfer (PM-617, HOS-1782). `TOURIST_VIP_INHERITED` means the person already has the benefit; it is not a missing entitlement (`403 ENTITLEMENT_REQUIRED`).
+`PLAN_NOT_FOR_SALE` and `PLAN_NOT_SELF_SERVICE` are 422 `VALIDATION_ERROR`; `PREVIOUS_ATTEMPT_CLOSING` and `COMMITMENT_TAKEN` are 409 `ALREADY_EXISTS`; `TOURIST_VIP_INHERITED` is 409 `ALREADY_EXISTS`; `PLAN_ALREADY_GRANTED` is 409 `ALREADY_EXISTS` (HOS-2665: the public checkout is for the plan the person already holds through a live permanent grant; a different plan of the same vertical stays allowed; it is checked after `PLAN_NOT_FOR_SALE` and `TOURIST_VIP_INHERITED`, and only on the public checkout, not on action 6). `PLAN_NOT_SELF_SERVICE` means the plan version also accepts manual payment (`plan_version.payment_methods`, HOS-2196), so the team sells it and the public `?opcion=` checkout refuses it (HOS-1739; today Partner). The team creates the subscription with administrative action 6 (HOS-1489), choosing among the methods the plan accepts: a manual one (paid by bank transfer, PM-617) or a card one, which returns the single-use Mercado Pago authorization link. Action 6 answers `PAYMENT_METHOD_NOT_ACCEPTED` (422 `VALIDATION_ERROR`) when the chosen method is not one the plan accepts, and `PROVIDER_REJECTED` (422) or `PROVIDER_BUSY`/`PROVIDER_UNAVAILABLE` (503) when the provider refuses the card authorization. `TOURIST_VIP_INHERITED` means the person already has the benefit; it is not a missing entitlement (`403 ENTITLEMENT_REQUIRED`).
 
 `NEW_PAID_SIGNUPS_FROZEN` answers 409 at HTTP step 6 (business rules), after
 resource 404s and S1's own 422 rejections. The first-publish PB1 refusal also
@@ -597,13 +603,17 @@ The two reasons differ because the retry differs: a 429 is refused before proces
 
 The `message` of `REQUESTED_AMOUNT_MISMATCH` carries the requested amount: it is what the action says before the person confirms (AC:B5:41). An empty or over-255 reference is normally a 400 from the request schema; `EXTERNAL_REFERENCE_INVALID` is the service's own check behind it.
 
-`REFUND_NOT_OPEN` answers an `EXECUTED` or `CONFIRMED` `refundId`. A `FAILED` `refundId` is not an error: the settlement is a new `EXECUTED` row (RF4 from no row), and the `FAILED` row stays `FAILED`.
+`REFUND_NOT_OPEN` answers an `EXECUTED` or `CONFIRMED` `refundId`. A `FAILED` `refundId` is not an error: the settlement is a new `EXECUTED` row (RF4 from no row), and the `FAILED` row stays `FAILED`. A `CONFIRMED` refund closes through the remainder settlement below (RF3's transition), including one stuck on a provider call unanswered for more than 24 hours (HOS-2538).
+
+`EXTERNAL_REFERENCE_ALREADY_SETTLED` answers a `PROVIDER_PANEL` reference that something of ours already cites: another row's panel reference, the provider id of a call, or the provider id a call kept after the provider rejected it post-acceptance (`REJECTED_AFTER_ACCEPTANCE`, HOS-2516). One rule for every citation, `readCitedProviderRefundIds` in `refund-call-tally.ts`, shared with the resend's binding (HOS-2517, HOS-2538).
 
 The permission is the route's scope (`billing.settleExternal`); the subject, the system actor and `actor = subject` are decided inside the settlement transaction, so a 403 can come from either.
 
 ## Action 14 remainder settlement (HOS-2406)
 
-`POST /api/v1/admin/billing-refunds/{refundId}/settle-remainder` records the remainder of a `CONFIRMED` refund the provider accepted only in part, once a person refunded the rest by hand from the provider panel. The body is `{ amount, reference, note? }`: `amount` is the remainder in cents and `reference` is the panel refund id. On success the refund closes `EXECUTED` for its full amount (`executed_via = 'EXTERNAL'`, `external_channel = 'PROVIDER_PANEL'`, `settled_by` the person) through RF3's close path: the payment's hung mark attachments resolve with this refund, and P3/P4/P5 applies it. The route maps `settleRefundRemainder` rejections exhaustively in `src/routes/billing-refund/admin/settle-remainder.ts`. Checks run in this order: 401 authentication → 403 `billing.settleExternal` → 400 request shape → 404 missing refund → 403 step 3 in the service → 409/422. The 404 and step 3 run in their own short transaction before the charge is read, so neither ever reaches the provider (HOS-2517); the main transaction checks both again under its locks.
+`POST /api/v1/admin/billing-refunds/{refundId}/settle-remainder` records the remainder of a `CONFIRMED` refund the provider accepted only in part, once a person refunded the rest by hand from the provider panel. Since HOS-2538 it also closes a `CONFIRMED` refund whose only unanswered provider calls are older than 24 hours (`REFUND_CALL_RETRY_LIMIT_MS`, the same instant past which «Retry with MP» answers `REFUND_CALL_TOO_OLD_TO_RETRY`): the remainder is then whatever the accepted calls did not credit, the whole refund when none was accepted. The body is `{ amount, reference, note? }`: `amount` is the remainder in cents and `reference` is the panel refund id. On success the refund closes `EXECUTED` for its full amount (`executed_via = 'EXTERNAL'`, `external_channel = 'PROVIDER_PANEL'`, `settled_by` the person) through RF3's close path: the payment's hung mark attachments resolve with this refund, and P3/P4/P5 applies it. The route maps `settleRefundRemainder` rejections exhaustively in `src/routes/billing-refund/admin/settle-remainder.ts`. Checks run in this order: 401 authentication → 403 `billing.settleExternal` → 400 request shape → 404 missing refund → 403 step 3 in the service → 409 `REFUND_RETRY_IN_PROGRESS` (the claim) → the charge read → 409/422. The 404 and step 3 run in their own short transaction before the charge is read, so neither ever reaches the provider (HOS-2517); the main transaction checks both again under its locks.
+
+**One claim with the retry (HOS-2538).** After 404 and 403, the settlement takes the SAME per-refund claim as «Retry with MP» (`withRefundCallClaim`, `refund-retry-claim.ts`: a session advisory lock on the refund id, no transaction held across provider I/O), and holds it across the charge read and the transaction. While a retry of the refund runs, its POST may be in flight: a retry that passed the 24-hour cutoff a moment earlier and a panel settlement a moment later would otherwise both refund. The one that comes second answers `REFUND_RETRY_IN_PROGRESS`; settle again once the retry has answered. Two settlements of one refund are single-flight too.
 
 | `reason` | Status | `error.code` |
 |---|---:|---|
@@ -611,6 +621,7 @@ The permission is the route's scope (`billing.settleExternal`); the subject, the
 | `EXTERNAL_REFERENCE_INVALID` | 422 | `VALIDATION_ERROR` |
 | `REMAINDER_AMOUNT_MISMATCH` | 422 | `VALIDATION_ERROR` |
 | `REMAINDER_NOT_FOUND_AT_PROVIDER` | 422 | `VALIDATION_ERROR` |
+| `UNCITED_PROVIDER_REFUND_ON_CHARGE` | 409 | `ALREADY_EXISTS` |
 | `REFUND_NOT_FOUND` | 404 | `NOT_FOUND` |
 | `REFUND_SOURCE_NOT_FOUND` | 404 | `NOT_FOUND` |
 | `ADMINISTRATIVE_ACTION_FORBIDDEN` | 403 | `FORBIDDEN` |
@@ -621,10 +632,13 @@ The permission is the route's scope (`billing.settleExternal`); the subject, the
 | `ACCEPTED_PART_NOT_ACCREDITED` | 409 | `ALREADY_EXISTS` |
 | `EXTERNAL_REFERENCE_ALREADY_SETTLED` | 409 | `ALREADY_EXISTS` |
 | `REFUND_STATE_CHANGED` | 409 | `ALREADY_EXISTS` |
+| `REFUND_RETRY_IN_PROGRESS` | 409 | `ALREADY_EXISTS` |
 
 Accepted is not credited. Before its transaction the settlement reads the charge by id, as RF3 does (the read must be fresh for the act). `ACCEPTED_PART_NOT_ACCREDITED` answers a refund with an accepted call whose provider refund id the charge does not report as credited in the payment's currency: the accepted part never landed, so there is no remainder to record. `REMAINDER_NOT_FOUND_AT_PROVIDER` answers a `reference` that is not a credited provider refund on the same charge, in the payment's currency, for exactly `amount`. A provider read that fails propagates as an error, never as one of these reasons.
 
-`REMAINDER_AMOUNT_MISMATCH` answers any `amount` other than the refund amount minus what the provider credited for the accepted calls (the amounts the charge read reports, not the amounts the calls asked for). Its `message` carries the amount owed, which is 0 for a refund the provider accepted in full (RF3 closes that one on its own). `REFUND_CALL_UNANSWERED` answers a refund with a call the provider has not answered; retry it first with the provider call retry (HOS-2516, «Action 13 provider call retry»), and the refunds runbook covers what the retry cannot close. `OTHER_REFUND_CALL_UNANSWERED` (HOS-2517) answers while ANOTHER refund of the same payment has a call the provider has not answered (not completed, or completed without a provider refund id and not as a rejection). That call's provider refund may already be credited on the charge with no id written on our side, so citing it as this remainder would count the same money twice once `completeCall` or a resend writes the id. Every status counts, `FAILED` included: a chargeback can fail a refund with its call unanswered, and since the resend requires `CONFIRMED`, that payment's remainder can no longer be settled through this route (accepted: the payment already had a chargeback). What makes the check sound is order, not a lock: the call is committed before its provider I/O, and the charge is read before the transaction that runs the check, so any refund in the read belongs to a call the check sees. Otherwise, settle again once that refund's call is answered. `REFUND_HAS_NO_ACCEPTED_CALL` answers a refund with no accepted call, including any manual payment refund: decline it, then use action 14 once it is `FAILED`.
+`REMAINDER_AMOUNT_MISMATCH` answers any `amount` other than the refund amount minus what the provider credited for the accepted calls (the amounts the charge read reports, not the amounts the calls asked for). Its `message` carries the amount owed, which is 0 for a refund the provider accepted in full (RF3 closes that one on its own). `REFUND_CALL_UNANSWERED` answers a refund with a call the provider has not answered that was sent 24 hours ago or less (`refund_call.created_at >= now - REFUND_CALL_RETRY_LIMIT_MS`, exactly 24 hours included), or that belongs to the retired order channel; retry it first with the provider call retry (HOS-2516, «Action 13 provider call retry»). One fresh call refuses the whole settlement. The boundary is the retry's, mirrored: the retry may post a call at exactly 24 hours and not after, this settlement takes it only after, so a call is never open to both a POST and a panel settlement. `OTHER_REFUND_CALL_UNANSWERED` (HOS-2517) answers while ANOTHER refund of the same payment has a call the provider has not answered (not completed, or completed without a provider refund id and not as a rejection). That call's provider refund may already be credited on the charge with no id written on our side, so citing it as this remainder would count the same money twice once `completeCall` or a resend writes the id. Every status counts, `FAILED` included: a chargeback can fail a refund with its call unanswered, and since the resend requires `CONFIRMED`, that payment's remainder can no longer be settled through this route (accepted: the payment already had a chargeback). What makes the check sound is order, not a lock: the call is committed before its provider I/O, and the charge is read before the transaction that runs the check, so any refund in the read belongs to a call the check sees. Otherwise, settle again once that refund's call is answered. `REFUND_HAS_NO_ACCEPTED_CALL` answers a refund with no accepted call and no stale unanswered call, including any manual payment refund: decline it, then use action 14 once it is `FAILED`.
+
+**Stale calls (HOS-2538).** Checks inside the main transaction run in this order, after the payment and then the refund are locked `FOR UPDATE` (RF3's order): `REFUND_NOT_CONFIRMED` → `OTHER_REFUND_CALL_UNANSWERED` → `REFUND_CALL_UNANSWERED` → `REFUND_HAS_NO_ACCEPTED_CALL` → `ACCEPTED_PART_NOT_ACCREDITED` → `REMAINDER_AMOUNT_MISMATCH` → `EXTERNAL_REFERENCE_ALREADY_SETTLED` → `REMAINDER_NOT_FOUND_AT_PROVIDER` → `UNCITED_PROVIDER_REFUND_ON_CHARGE`. `UNCITED_PROVIDER_REFUND_ON_CHARGE` answers when the charge read shows a provider refund, not rejected, in the payment's currency, for the amount of a stale call, other than the cited `reference`, that nothing of ours cites: it may be the lost call, landed with its answer lost, and settling would leave that money uncounted. «Retry with MP» binds it (binding runs past 24 hours). The read happens before the transaction, so the HOS-2517 causal order makes this sound. On success every stale call is answered in the same transaction: `idempotency_key.completed_at` is set and `result` becomes `{ outcome: 'SETTLED_EXTERNALLY', code: 'SETTLED_EXTERNALLY', panelReference }`, with `refund_call.provider_refund_id` left NULL. Completed, the call is never resent (the resend replays only calls without `completed_at`); `completeCall` refuses to overwrite that answer, so no late answer binds a provider refund to it (a late answer that names a provider refund is money returned that nothing counts: it is logged with `capture: true` as `UncountedRefundAnswerError`, reason `ANSWER_FOR_SETTLED_EXTERNALLY_CALL`, a Sentry alert; the refunds runbook §8.4 handles it); the call tally reads it as answered, not accepted, so it does not block `OTHER_REFUND_CALL_UNANSWERED` for the payment's other refunds. Each mark is conditional on what the tally read; a call answered meanwhile rolls everything back with `REFUND_STATE_CHANGED`. The audit record carries `settlement: 'STALE_PROVIDER_CALL'` and the `settledStaleCallKeys`.
 
 ## Action 13 rejections (B6.1)
 
@@ -663,7 +677,7 @@ An expired confirmation answers `REFUND_PAST_PROVIDER_WINDOW` before a provider 
 | `REFUND_HAS_NO_UNANSWERED_CALL` (nothing unanswered and not every call accepted, so RF3 has nothing to re-check; a call of the retired order channel never counts) | 409 | `ALREADY_EXISTS` |
 | `REFUND_PAST_PROVIDER_WINDOW` | 422 | `VALIDATION_ERROR` |
 | `REFUND_STATE_CHANGED` (the refund stopped being `CONFIRMED` between the check and the resend) | 409 | `ALREADY_EXISTS` |
-| `REFUND_CALL_TOO_OLD_TO_RETRY` (after the charge read: an unanswered call sent more than 24 hours ago would have to be posted again, because the read shows no refund to bind it to; nothing is posted or written; follow the refunds runbook §8.1/§8.2) | 409 | `ALREADY_EXISTS` |
+| `REFUND_CALL_TOO_OLD_TO_RETRY` (after the charge read: an unanswered call sent more than 24 hours ago would have to be posted again, because the read shows no refund to bind it to; nothing is posted or written; check the provider panel and settle the refund with the remainder settlement, «Action 14 remainder settlement») | 409 | `ALREADY_EXISTS` |
 | `REFUND_RETRY_IN_PROGRESS` (another retry of the same refund is running: a per-refund session advisory lock, taken before the checks and held without a transaction across the provider I/O) | 409 | `ALREADY_EXISTS` |
 
 Provider answers are not rejections: the route returns 200 with `{ refundId, status, calls, execution }`, one `calls` entry per unanswered key with `SENT` (posted again and accepted), `FOUND_AT_PROVIDER` (bound from the charge read, not posted), `AWAITING_PROVIDER_ANSWER` (still no answer; retry later), `PROVIDER_KEY_CONFLICT` (the provider refused the key as reused; follow the refunds runbook) or `PROVIDER_REJECTED_FAILED` (the provider rejected the call; the refund fails, RF5, `status: "FAILED"`).
@@ -672,7 +686,7 @@ When every call ends `SENT` or `FOUND_AT_PROVIDER`, or the retry only re-checks 
 
 `REFUND_PAST_PROVIDER_WINDOW` refuses a retry more than 180 days after the charge: there the provider refuses every refund call, so a refusal would not tell whether the lost call moved money, and failing the refund on it could hide a refund that did leave. The refunds runbook (§7, case b) covers that case by hand.
 
-`REFUND_CALL_TOO_OLD_TO_RETRY` (owner decision on #4643, narrowed by the review) guards only the POST. The charge is read for every unanswered call first, writing nothing; binding a refund found there (`FOUND_AT_PROVIDER`), the accepted-then-rejected check and RF3 run whatever the call's age. Only when some call would have to be posted again and its `refund_call.created_at` (written from the injected clock right before the POST) is more than 24 hours old is the whole retry refused, before any write, alert or POST. The limit exists because a provider read that lags behind a refund it made, together with a forgotten key, could post a second refund, and how long the key lives is not measured (`EX-73`); it (`REFUND_CALL_RETRY_LIMIT_MS`) can be relaxed once `EX-73` is measured. After it, the exit is the refunds runbook §8.1/§8.2 (check the provider panel, then record the call's answer); action 14 and the remainder settlement both refuse a refund with an unanswered call. The 180-day check stays, checked before the claim's work: a call sent on day 179 and retried on day 180 is inside 24 hours and still past the window, and the two refusals send the operator to different runbook cases.
+`REFUND_CALL_TOO_OLD_TO_RETRY` (owner decision on #4643, narrowed by the review) guards only the POST. The charge is read for every unanswered call first, writing nothing; binding a refund found there (`FOUND_AT_PROVIDER`), the accepted-then-rejected check and RF3 run whatever the call's age. Only when some call would have to be posted again and its `refund_call.created_at` (written from the injected clock right before the POST) is more than 24 hours old is the whole retry refused, before any write, alert or POST. The limit exists because a provider read that lags behind a refund it made, together with a forgotten key, could post a second refund, and how long the key lives is not measured (`EX-73`); it (`REFUND_CALL_RETRY_LIMIT_MS`) can be relaxed once `EX-73` is measured. After it, the exit is action 14's remainder settlement (HOS-2538, «Action 14 remainder settlement»): the person checks the provider panel, refunds by hand whatever is still owed and records that panel refund, which closes the refund and answers the stale call `SETTLED_EXTERNALLY`. No direct database write is needed any more for this case. The 180-day check stays, checked before the claim's work: a call sent on day 179 and retried on day 180 is inside 24 hours and still past the window, and the two refusals send the operator to different runbook cases.
 
 An accepted call whose provider refund the charge read now reports `rejected` or `cancelled` (owner decision on #4643; matrix row `EX-74`) is recorded as a provider rejection before RF3 runs: its `provider_refund_id` is cleared and its stored result becomes `REJECTED` with code `REJECTED_AFTER_ACCEPTANCE`, keeping the provider id in the result. With no accepted or unanswered call left the refund fails (RF5, `status: "FAILED"`, `execution: null`), the same path as an answered rejection; with another accepted call left it stays `CONFIRMED` and the remainder settlement applies. A refund merely not accredited yet is never read as rejected. No new refund state: from `FAILED` the existing paths apply (RF4, action 14).
 
@@ -695,6 +709,8 @@ An accepted call whose provider refund the charge read now reports `rejected` or
 Declining any `CONFIRMED` refund returns `warning: "VERIFY_NO_PROVIDER_REFUND"` beside `status: "FAILED"`: check the provider's panel that no refund left before refunding by hand. Our own calls are persisted before they are sent, so a call-less `CONFIRMED` never reached the provider through this API; the warning covers a refund made from the panel.
 
 `GET /api/v1/admin/billing-refunds/proposed` (HOS-2400) feeds the screen that confirms or declines these refunds. It lists `MARK_PROPOSAL` refunds that are `REQUESTED`, or `CONFIRMED` with no accepted or unanswered provider call (`refundHasLiveProviderCalls` is false, the predicate decline uses), oldest first, each with the marks that hang its payment and a `closesHeldCharge` flag that is true exactly when decline would answer `REFUND_CLOSES_HELD_CHARGE`. It is read-only and takes the same `billing.refund` permission as the actions it feeds. Checks run in this order: 401 authentication → 403 `billing.refund` permission → 400 pagination (`page` ≥ 1, `pageSize` 1 to 100). It has no 404 and no 409: an empty list is a 200.
+
+`GET /api/v1/admin/billing-refunds/stuck` (HOS-2560) lists the refunds that list leaves out: `CONFIRMED` refunds with a provider call the provider accepted or never answered (`hasLiveProviderCallSql`), oldest first, each with its unanswered call count, its oldest unanswered call, its accepted amount and an advisory `suggestedAction` (`RETRY`, `SETTLE_REMAINDER`, or null when neither action takes it now); both actions revalidate on their own. It is read-only and takes `billing.refund`, the permission of «Retry with MP». Checks run in this order: 401 authentication → 403 `billing.refund` permission → 400 pagination (`page` ≥ 1, `pageSize` 1 to 100). It has no 404 and no 409: an empty list is a 200.
 
 ## Action 14 charge settlement rejections (B5.9)
 
@@ -753,6 +769,27 @@ from the service for the beneficiary or a system actor, then 422
 `PERMANENT_GRANT_LISTING_SOFT_DELETED` when an addon titled by the grant targets
 a soft-deleted listing (legacy data; nothing is revoked). The mapping table above
 is exhaustive.
+
+## Cancelling an addon whose listing is soft-deleted (HOS-2128)
+
+Any act that cancels addons (A5: the owner withdrawal, the orphanhood run by a
+subscription cancellation or revocation, S12) answers 409 `ALREADY_EXISTS` with
+`reason: ADDON_LISTING_SOFT_DELETED` when a LISTING-scoped addon targets a listing
+that no longer resolves (legacy data). Nothing is cancelled: the act's transaction
+rolls back. It is never a 500.
+
+Check order on the owner withdrawal: 401, then 404 (not the owner's instance),
+then 409 `ADDON_NOT_WITHDRAWABLE`, then 409 `ADDON_LISTING_SOFT_DELETED`. The
+admin and self cancellation routes run their own 401, 403, 404 and state checks
+first; the listing check happens last, inside the transaction.
+
+In the S12 cron the row is counted as failed and the others go on. A
+`CANCEL_SCHEDULED` row blocked this way stays blocked on every run, and the service
+is never cut, until the legacy data is fixed (or the listing restored). It is
+detected from the run result (`rows[].error`, `failed` counters) and from the
+`logger.error` line `S12 failed on a principal; retried next run` (or `...on a
+complement...`). Any state of the addon blocks the row, because the candidate scan
+reads the listing before looking at the addon state.
 
 ## Actions 3 and 4 manual payment rejections
 
@@ -890,8 +927,10 @@ proposal (DEC-RF-002).
 | `MARK_HAS_UNRESOLVED_PAYMENTS` | 409 | `ALREADY_EXISTS` |
 | `MARK_CLOSES_ONLY_BY_REFUND` | 409 | `ALREADY_EXISTS` |
 | `MARK_PAYMENT_NOT_HUNG` | 422 | `VALIDATION_ERROR` |
+| `CHARGEBACK_OUTCOME_REQUIRED` | 422 | `VALIDATION_ERROR` |
+| `CHARGEBACK_OUTCOME_NOT_ALLOWED` | 422 | `VALIDATION_ERROR` |
 
-A non-uuid `markId`, a body without an integer `expectedVersion` ≥ 1, an extra key, a repeated payment pair, or an empty or over-2000-character note is a 400 from the schema. The mark is read before the subject, so an unknown mark is 404 for an actor with the permission, as in actions 8 and 14; 403 can come from the route factory (permission) or the service (system actor, actor = subject). `MARK_HAS_UNRESOLVED_PAYMENTS` is a hung payment attached to the mark, unresolved, and not named in the request; `MARK_PAYMENT_NOT_HUNG` is a named payment that is not an unresolved hung payment on that mark; `MARK_VERSION_CONFLICT` means the mark changed since the person read it (for example, a new hung payment arrived): reread and confirm again. `MARK_CLOSES_ONLY_BY_REFUND` is a request that names payments to resolve without refund on a page-charge mark of a one-time addon (`DIVERGENCIA_DE_MONTO`, `COBRO_DUPLICADO`, `ORDEN_PAGADA_SIN_INSTANCIA`): since HOS-2179 D1 that mark holds the charge's own payment, which closes only through a refund (owner decision, option 3). It can be lifted once the refund settles that payment (or a chargeback resolves it); the list marks it with `liftRequiresRefund: true` until then. No rejection writes anything.
+A non-uuid `markId`, a body without an integer `expectedVersion` ≥ 1, an extra key, a repeated payment pair, or an empty or over-2000-character note is a 400 from the schema. The mark is read before the subject, so an unknown mark is 404 for an actor with the permission, as in actions 8 and 14; 403 can come from the route factory (permission) or the service (system actor, actor = subject). `MARK_HAS_UNRESOLVED_PAYMENTS` is a hung payment attached to the mark, unresolved, and not named in the request; `MARK_PAYMENT_NOT_HUNG` is a named payment that is not an unresolved hung payment on that mark; `MARK_VERSION_CONFLICT` means the mark changed since the person read it (for example, a new hung payment arrived): reread and confirm again. `MARK_CLOSES_ONLY_BY_REFUND` is a request that names payments to resolve without refund on a page-charge mark of a one-time addon (`DIVERGENCIA_DE_MONTO`, `COBRO_DUPLICADO`, `ORDEN_PAGADA_SIN_INSTANCIA`): since HOS-2179 D1 that mark holds the charge's own payment, which closes only through a refund (owner decision, option 3). It can be lifted once the refund settles that payment (or a chargeback resolves it); the list marks it with `liftRequiresRefund: true` until then. `CHARGEBACK_OUTCOME_REQUIRED` is a `CONTRACARGO` mark lifted without `chargebackOutcome` (`UPHELD`: the chargeback stands; `REVERSED`: the bank reversed it in Hospeda's favour), and `CHARGEBACK_OUTCOME_NOT_ALLOWED` is an outcome sent for any other reason (HOS-2780 D-6). Both are 422 business rules, like `MARK_PAYMENT_NOT_HUNG`: the body shape is valid and whether an outcome is required depends on the stored mark's reason, so the service answers it right after reading the mark, before the lifted, payment and version checks. An outcome outside those two values is a 400 from the schema. No rejection writes anything.
 
 ## Action 24 (V8a.3, HOS-1494)
 
@@ -910,9 +949,11 @@ there never reveals whether the account exists.
 | Target holds an effective permission the actor lacks (an ADMIN closing a SUPER_ADMIN) | **403** | `FORBIDDEN` | `SUBJECT_OUTRANKS_ACTOR` |
 | `POST` reason missing, blank or over 2000 characters | **400** | `VALIDATION_ERROR` | — |
 | Account does not exist, or is already closed (`deleted_at` set) | **404** | `NOT_FOUND` | — |
-| `canCharge` (`puedeCobrarle`) answers yes | **409** | `ALREADY_EXISTS` | `ACCOUNT_CAN_STILL_BE_CHARGED` |
-| A listing with `deleted_at IS NULL` is outside `PURGED` | **409** | `ALREADY_EXISTS` | `ACCOUNT_HAS_LISTINGS` |
-| The live partner presence still holds content | **409** | `ALREADY_EXISTS` | `ACCOUNT_HAS_PARTNER_PRESENCE` |
+| `canCharge` (`puedeCobrarle`) answers yes | **422** | `VALIDATION_ERROR` | `ACCOUNT_CAN_STILL_BE_CHARGED` |
+| A listing with `deleted_at IS NULL` is outside `PURGED` | **422** | `VALIDATION_ERROR` | `ACCOUNT_HAS_LISTINGS` |
+| The live partner presence still holds content | **422** | `VALIDATION_ERROR` | `ACCOUNT_HAS_PARTNER_PRESENCE` |
+
+The three refusals are unmet business rules (a manual step is still missing), not duplicates, so they answer 422 `VALIDATION_ERROR` and keep `reason` (HOS-2246). The admin dialog reads `reason` to name the missing step and reads the preview again.
 
 `SUBJECT_OUTRANKS_ACTOR` (Coord-235) is decided inside the closure
 transaction, right after the account row is locked and before anything else is
@@ -926,8 +967,8 @@ support closes a peer or a less privileged account, never a more privileged
 one. It runs after the 404, so it never reveals more than existence, which the
 holder of the permission may already read.
 
-A 409 names the FIRST missing step of the manual closure, in its order (charge,
-then listings, then presence), and writes nothing, not even the audit event.
+A 422 refusal names the FIRST missing step of the manual closure, in its order
+(charge, then listings, then presence), and writes nothing, not even the audit event.
 As everywhere in `createAdminRoute`, the body is validated before the route
 permission, so a `POST` without a valid body answers 400 before 403
 (previous to this PR, Coord-184).
@@ -1027,7 +1068,7 @@ does not move `inactive_since`.
 
 ## Pricing situation (B13a.5, HOS-1621)
 
-`GET /api/v1/protected/billing-subscription/pricing-situation/{vertical}` requires a session and returns 401 without one. A `vertical` outside `accommodation | venue | experience | tourist` is a shape-validation 400. It has no business rejections: it reads the same tourist VIP inheritance and live commitment gates as S1, and the same publication destination as PB1, without making a purchase decision. Its `TOURIST_VIP_INHERITED` and live commitment results mirror the S1 rejections `TOURIST_VIP_INHERITED` and `COMMITMENT_TAKEN` (AC:B13a:12).
+`GET /api/v1/protected/billing-subscription/pricing-situation/{vertical}` requires a session and returns 401 without one. A `vertical` outside `accommodation | venue | experience | tourist` is a shape-validation 400. It has no business rejections: it reads the same tourist VIP inheritance and live commitment gates as S1, and the same publication destination as PB1, without making a purchase decision. Its `TOURIST_VIP_INHERITED` and live commitment results mirror the S1 rejections `TOURIST_VIP_INHERITED` and `COMMITMENT_TAKEN` (AC:B13a:12). A live permanent grant answers `GRANTED` (HOS-2665) with the anchored `planId`, `planVersionId`, catalog `planName` and `since`; only a live commitment that is paid and in force (`ACTIVE`, `GRACE_PERIOD`, `CANCEL_SCHEDULED`) wins over it, while any other live status (`PENDING_AUTHORIZATION`, `PAUSED`, `SUSPENDED`) yields to the grant; it is read and before the vertical's own question, so it replaces the grant's `COVERED`/`TRIAL` for hosts and `CHECKOUT` for tourists. Its plan mirrors the S1 rejection `PLAN_ALREADY_GRANTED`.
 
 ## Action 21 promo code rejections (B9b.4)
 

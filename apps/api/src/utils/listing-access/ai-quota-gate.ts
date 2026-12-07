@@ -7,9 +7,14 @@ import {
     resolveLimitStep
 } from '@repo/verticals';
 import { apiLogger } from '../logger';
+import { assertCalendarMonthCountingWindow } from './ai-quota-catalog';
 import { getListingAccessPorts } from './ports';
 
-export { AI_ENTITLEMENT_KEY_BY_FEATURE, AI_LIMIT_KEY_BY_FEATURE } from './ai-quota-catalog';
+export {
+    AI_ENTITLEMENT_KEY_BY_FEATURE,
+    AI_LIMIT_KEY_BY_FEATURE,
+    UnsupportedCountingWindowError
+} from './ai-quota-catalog';
 
 /** Non-throwing result of evaluating the effective AI entitlement and monthly quota. */
 export type AiQuotaDecision =
@@ -42,7 +47,16 @@ export async function evaluateAiQuota(args: {
      * listing chat's tourist-side gate passes `'consumer'`.
      */
     readonly countKeyedBy?: AiUsageQuotaKey;
+    /**
+     * Features summed into the monthly count (`feature IN (...)`). Defaults to
+     * `[feature]`. `feature` keeps meaning "the feature recorded on the
+     * `quota_exceeded` row"; `countFeatures` means "the features counted"
+     * (HOS-2674 D-1: the tourist's chat balance spans the three chat features).
+     */
+    readonly countFeatures?: readonly [AiFeature, ...AiFeature[]];
 }): Promise<AiQuotaDecision> {
+    // HOS-2783: this gate counts the calendar month; a trial_period key is a bug.
+    assertCalendarMonthCountingWindow({ key: args.limitKey });
     const snapshot = args.effectiveSetSnapshot;
     const effectiveSet = snapshot ? async () => snapshot : getListingAccessPorts().effectiveSet;
     if (args.entitlementKey) {
@@ -65,7 +79,7 @@ export async function evaluateAiQuota(args: {
 
     const count = await getMonthlyCallCount({
         userId: args.userId,
-        feature: args.feature,
+        features: args.countFeatures ?? [args.feature],
         now: new Date(),
         ...(args.countKeyedBy === undefined ? {} : { keyedBy: args.countKeyedBy })
     });
@@ -100,6 +114,8 @@ export async function enforceAiQuota(args: {
     readonly effectiveSetSnapshot?: RehydratedEffectiveSet;
     /** @see evaluateAiQuota */
     readonly countKeyedBy?: AiUsageQuotaKey;
+    /** @see evaluateAiQuota */
+    readonly countFeatures?: readonly [AiFeature, ...AiFeature[]];
     /**
      * Who the rejected attempt's `quota_exceeded` row is attributed to
      * (HOS-2100). Defaults to `{ userId }` with no consumer.

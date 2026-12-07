@@ -385,6 +385,7 @@ Adding a theme is just a new CSS block. No code changes needed:
 - Primary locale is `es`. Other locales (`en`, `pt`) will be translated later
 - Until translated, `en` and `pt` fall back to `es` strings
 - URL structure: `/{locale}/rest/of/path/` with trailing slash enforced
+- **Listing content translations (HOS-2658)**: the `en`/`pt` versions of a listing's name, summary, description, rich description and venue entry note are edited ONLY in the editor's translations section, through `GET`/`PUT /api/v1/protected/{vertical}/{id}/translations` and `POST .../translations/ai`. The owner PATCH of the save bar never carries `*I18n` keys: the schema strips them
 
 ```astro
 ---
@@ -447,6 +448,22 @@ media, amenities, price). **Owners create their own listings** since HOS-166 §7
 create/provision path still exists in parallel — it is no longer the only way in.
 Full reference:
 [docs/listing-owner-self-service.md](docs/listing-owner-self-service.md).
+
+**One photo editor for the three listing verticals (HOS-2495).** Accommodation
+(`propiedades/[id]/editar/fotos.astro`) and venue/experience
+(`comercio/[vertical]/[id]/editar/fotos.astro`) both render
+`components/host/editor/PhotoSection.client.tsx` with `{ vertical, listingId }`.
+The vertical picks the endpoints through `lib/api/listing-photo-api.ts`. The cap
+is NOT computed on the client: `use-photo-allowance.ts` reads
+`GET /api/v1/protected/{vertical}s/{id}/photo-allowance`, and
+`photo-cap-view.ts` turns it into five states (loading, limited with its
+breakdown, unlimited, no plan with a pricing link, failed read). A failed read
+never says "no plan". Approved gallery photos beyond the cap stay editable and
+carry «No se muestra: superás tu tope», computed with the same
+`partitionGalleryByCap` the public projector uses. Every API error goes through
+`translateApiError`. The venue/experience-only `MediaSection` was deleted;
+`test/static-guards/no-legacy-listing-media-section.test.ts` keeps it from
+coming back.
 
 ### Auth UI
 
@@ -926,8 +943,10 @@ re-derive wrongly:
   button (section → hub → forward again). The hub is a real page on both
   viewports; on mobile it IS the navigation, on desktop it doubles as a status
   summary.
-- **Only this editor uses route nav.** `EditorRouteNav.astro` (zero JS, active
-  item from the URL) is the accommodation editor's. `EditorSectionNav.client.tsx`
+- **Route nav is the shell's.** `EditorShellLayout` draws the kit
+  `EditorSectionNav` (a column from a 60rem content area, container query) or
+  the sticky `EditorSwitcher` below that, zero JS, active item from the URL
+  (HOS-2486; `EditorRouteNav.astro` is gone). The scrollspy `EditorSectionNav.client.tsx`
   — the `IntersectionObserver` scrollspy — is still live and still correct for
   `EventEditor` and `PostEditor`, which remain single-page. When those migrate,
   they adopt the route nav and the scrollspy goes.
@@ -1250,13 +1269,16 @@ over the [MCP server](../api/docs/mcp-server.md) and disconnect the ones they co
   (`src/lib/mcp-discovery.ts`). Any failure reads as "off". The answer is cached
   (60 s positive, 30 s negative, stale-while-revalidate), so no request waits on it
   after the first.
-- **Visibility.** Flag on: the entry shows for every signed-in user. Flag off: it
-  shows only for a user with at least one connection, so they can disconnect. The
-  count comes from one shared lookup (`src/lib/ai-connections-count.ts`, one request
-  per page load) and the rule lives in `useAiAssistantsEntry`. The account sidebar,
-  the avatar menu and the mobile menu all use it, so the three cannot disagree. A
-  failed lookup hides the entry. The sidebar item is server-rendered `hidden` and
-  revealed by `AiAssistantsNavReveal`, which keeps the page session-blind.
+- **Only real clients (HOS-2562).** A real client is a person with at least one
+  business vertical: `isRealClient` in `@repo/schemas`, read from the EFFECTIVE
+  permissions plus the `ownsHostTradeListing` / `ownsPartner` facts, never the roles.
+  The API applies the same function (OAuth authorize, consent, token issuance and
+  every `/mcp` request), so the web never decides alone. The sidebar and drawer list
+  the entry only for a real client while the flag is on (`buildAccountNavModel`);
+  nobody else gets a hidden copy (the HOS-2430 reveal island is gone). Both pages
+  under `/mi-cuenta/asistentes-ia/` rewrite to the in-layout 404 for a non-client
+  (`canUseAiAssistants`, `src/lib/ai-assistants-access.ts`), and the consent screen
+  and the post-reset prompt offer no link to it.
 - **Untrusted client text.** A client's `name`, `uri` and `logoUri` come from the
   client itself. They render as plain React text. Links go through `toSafeHttpsUrl`
   (https only) and the logo is never fetched.
@@ -1397,3 +1419,12 @@ Files in `src/lib/` come from the previous web app iteration with varying levels
 - [API Route Architecture](../api/docs/route-architecture.md) - API tier reference
 - [i18n Guide](../../packages/i18n/docs/guides/usage.md) - Translation system
 - [Dependency Policy](../../docs/guides/dependency-policy.md) - What to use for what
+
+### Breadcrumbs (HOS-2623)
+
+One component: `components/shared/navigation/Breadcrumbs.tsx` (React, no client directive), mounted from Astro through the thin adapter `Breadcrumbs.astro` and from the account kit through `PageHeader`'s `breadcrumbs` prop.
+
+- Pass the FULL trail excluding home, current page LAST (`{ label, path? }`). The visible trail is ancestors only; when Inicio would be the only ancestor nothing is rendered. The same items produce the `BreadcrumbList` JSON-LD (current page last, canonical URL). Never call a separate JSON-LD component; use `jsonLd={false}` for noindex pages.
+- Labels come from `nav.breadcrumbLabels.*` through `lib/navigation/breadcrumb-labels.ts` (<= 24 chars, tested). Never use a hero/marketing title as a crumb label. Levels without a page do not exist.
+- Below 640px only the parent shows, as `‹ Parent`.
+- Mi cuenta: top-level sections have no breadcrumb; nested pages pass `buildAccountBreadcrumbs` (`Mi cuenta > section > ...`) instead of a `back` link.

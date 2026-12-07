@@ -195,6 +195,7 @@ describe('creation sweep persistence (supports TEST:B11:23)', () => {
             const minted = await model.mintCreateKeyIfUnlinked({
                 subscriptionId: pending.subscription.id,
                 createdAt,
+                expectedNewestKey: 'creation-previous',
                 tx
             });
             expect(minted?.key).toMatch(/^[0-9a-f-]{36}$/i);
@@ -216,6 +217,7 @@ describe('creation sweep persistence (supports TEST:B11:23)', () => {
                 await model.mintCreateKeyIfUnlinked({
                     subscriptionId: linked.subscription.id,
                     createdAt,
+                    expectedNewestKey: null,
                     tx
                 })
             ).toBeNull();
@@ -223,6 +225,7 @@ describe('creation sweep persistence (supports TEST:B11:23)', () => {
                 await model.mintCreateKeyIfUnlinked({
                     subscriptionId: abandoned.subscription.id,
                     createdAt,
+                    expectedNewestKey: null,
                     tx
                 })
             ).toBeNull();
@@ -230,6 +233,7 @@ describe('creation sweep persistence (supports TEST:B11:23)', () => {
                 await model.mintCreateKeyIfUnlinked({
                     subscriptionId: crypto.randomUUID(),
                     createdAt,
+                    expectedNewestKey: null,
                     tx
                 })
             ).toBeNull();
@@ -245,6 +249,60 @@ describe('creation sweep persistence (supports TEST:B11:23)', () => {
                     .from(idempotencyKeys)
                     .where(eq(idempotencyKeys.subjectId, abandoned.subscription.id))
             ).toEqual([]);
+        });
+    });
+
+    it('HOS-2726: refuses to mint when the newest key is no longer the one the caller read', async () => {
+        await withTestTransaction(async (tx) => {
+            const anchors = await seedAnchors(tx);
+            const pending = await addRow({ tx, anchors });
+            await tx.insert(idempotencyKeys).values({
+                key: 'creation-snapshot',
+                operation: 'PREAPPROVAL_CREATE',
+                subjectId: pending.subscription.id,
+                createdAt: new Date('2026-10-01T00:00:00.000Z')
+            });
+            // An S1 retry minted (and the provider rejected) a newer key after the snapshot.
+            await tx.insert(idempotencyKeys).values({
+                key: 'creation-s1-retry',
+                operation: 'PREAPPROVAL_CREATE',
+                subjectId: pending.subscription.id,
+                createdAt: new Date('2026-10-01T00:10:00.000Z'),
+                result: { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' },
+                completedAt: new Date('2026-10-01T00:10:00.000Z')
+            });
+            const createdAt = new Date('2026-10-11T10:00:00.000Z');
+
+            const stale = await model.mintCreateKeyIfUnlinked({
+                subscriptionId: pending.subscription.id,
+                createdAt,
+                expectedNewestKey: 'creation-snapshot',
+                tx
+            });
+            const none = await model.mintCreateKeyIfUnlinked({
+                subscriptionId: pending.subscription.id,
+                createdAt,
+                expectedNewestKey: null,
+                tx
+            });
+
+            expect(stale).toBeNull();
+            expect(none).toBeNull();
+            const keys = await tx
+                .select()
+                .from(idempotencyKeys)
+                .where(eq(idempotencyKeys.subjectId, pending.subscription.id));
+            expect(keys.map(({ key }) => key).sort()).toEqual([
+                'creation-s1-retry',
+                'creation-snapshot'
+            ]);
+            const current = await model.mintCreateKeyIfUnlinked({
+                subscriptionId: pending.subscription.id,
+                createdAt,
+                expectedNewestKey: 'creation-s1-retry',
+                tx
+            });
+            expect(current?.key).toMatch(/^[0-9a-f-]{36}$/i);
         });
     });
 
@@ -277,6 +335,7 @@ describe('creation sweep persistence (supports TEST:B11:23)', () => {
                         await model.mintCreateKeyIfUnlinked({
                             subscriptionId: target.id,
                             createdAt: new Date('2026-10-11T10:00:00.000Z'),
+                            expectedNewestKey: null,
                             tx: contender as unknown as DrizzleClient
                         });
                     });

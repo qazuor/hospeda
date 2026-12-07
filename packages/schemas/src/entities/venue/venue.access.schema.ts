@@ -5,6 +5,10 @@ import { PromotionWindowSchema } from '../ownerPromotion/owner-promotion.venue.s
 export const VenuePromoBadgeSchema = z.object({
     hasPromo: z.literal(true),
     vipOnly: z.boolean(),
+    /** HOS-2589 D-6: at least one active «Para todos» promotion («Promo» badge). */
+    hasFreePromotion: z.boolean().optional(),
+    /** HOS-2589 D-6: at least one active «Solo VIP» promotion («VIP» badge). */
+    hasVipPromotion: z.boolean().optional(),
     hasUnscheduled: z.boolean(),
     windows: z.array(PromotionWindowSchema).max(10)
 });
@@ -67,12 +71,14 @@ export const VenuePublicContactInfoSchema = z.object({
  * {@link VenuePublicContactInfoSchema}: that schema stays a fail-closed
  * allow-list that never names the number (HOS-1076 / HOS-2042), so a new
  * `contact_info` key or a future refactor cannot publish it by accident. The
- * number can only appear here, and only in the `PUBLIC` variant the owner chose.
+ * number is never published here (HOS-2709).
  *
- * - `{ mode: 'PUBLIC', number }`: the number is in the HTML on purpose.
  * - `{ mode: 'LOGGED_IN_ONLY' }`: NO number. The web renders the button
- *   and an island asks the protected endpoint for the number.
- * - absent: no button (no number stored, or the owner has not decided).
+ *   and an island asks the protected endpoint for the number. The only variant
+ *   the API emits.
+ * - `{ mode: 'PUBLIC', number }`: HISTORIC. Kept readable so an old cached
+ *   payload still parses; the API never emits it and the web never renders it.
+ * - absent: no button (no usable number stored).
  */
 export const VenuePublicWhatsappSchema = z.discriminatedUnion('mode', [
     z.object({ mode: z.literal('PUBLIC'), number: z.string().min(1) }),
@@ -180,8 +186,7 @@ export const VenuePublicSchema = VenueSchema.pick({
     contactInfo: VenuePublicContactInfoSchema.nullish(),
     /**
      * WhatsApp button state (HOS-2256), derived by the public route from the
-     * owner's WhatsApp choice. Never carries the number unless the owner
-     * picked `PUBLIC`. See {@link VenuePublicWhatsappSchema}.
+     * stored number. Never carries the number (HOS-2709). See {@link VenuePublicWhatsappSchema}.
      */
     whatsapp: VenuePublicWhatsappSchema.optional(),
     /**

@@ -1,5 +1,5 @@
 import { LifecycleStatusEnum, LifecycleStatusEnumSchema } from '@repo/schemas';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     resolvePromotionLifecycleState,
@@ -23,13 +23,16 @@ vi.mock('../../../src/lib/api/endpoints-protected', () => ({
         remove: mocks.remove
     }
 }));
+const entitlements = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock('../../../src/lib/entitlements-cache', () => ({
+    getEntitlementsCached: () => entitlements.read()
+}));
 vi.mock('../../../src/lib/billing-limit-error', () => ({
     buildLimitReachedPayloadFromDetails: mocks.limitMessage
 }));
-vi.mock('../../../src/lib/forms/show-confirmation-dialog', () => ({
-    showConfirmationDialog: vi.fn().mockResolvedValue(true)
-}));
-vi.mock('../../../src/lib/i18n', () => ({
+vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
+    // The kit reads its copy through the real `createT`.
+    ...(await importOriginal<typeof import('../../../src/lib/i18n')>()),
     createTranslations: () => ({
         t: (key: string, fallback?: string, params?: Record<string, string | number>) => {
             const messages: Record<string, string> = {
@@ -48,7 +51,10 @@ vi.mock('../../../src/lib/i18n', () => ({
     })
 }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+    vi.clearAllMocks();
+    entitlements.read.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
+});
 
 const promotion = {
     id: 'promo-id',
@@ -58,7 +64,8 @@ const promotion = {
     discountValue: 20,
     lifecycleState: 'ACTIVE',
     validFrom: '2026-11-01T00:00:00.000Z',
-    validUntil: null
+    validUntil: null,
+    window: null
 };
 
 function listWithPromotion() {
@@ -68,7 +75,111 @@ function listWithPromotion() {
     });
 }
 
+/** The destructive confirm button of the kit dialog opened by «Borrar». */
+async function confirmDeletion(): Promise<HTMLElement> {
+    const dialog = await screen.findByRole('alertdialog');
+    return within(dialog).getByRole('button', { name: 'Borrar' });
+}
+
 describe('VenuePromotionsManager', () => {
+    it('shows each promotion audience and only shows a weekly window when scheduled', async () => {
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    { ...promotion, touristAudience: 'plus' },
+                    {
+                        ...promotion,
+                        id: 'vip-promo',
+                        title: 'Oferta especial',
+                        touristAudience: 'vip',
+                        window: { weekdays: [4], startTime: '00:00', endTime: '23:59' }
+                    }
+                ],
+                meta: { activeCount: 2, maxActive: 5 }
+            }
+        });
+        render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+
+        const [everyone, vip] = await screen.findAllByRole('listitem');
+        expect(within(everyone).getByText('Para quién')).toBeInTheDocument();
+        expect(within(everyone).queryByText('Cuándo')).not.toBeInTheDocument();
+        expect(within(everyone).getByText('Para todos')).toBeInTheDocument();
+        expect(within(everyone).queryByText(/23:59/)).not.toBeInTheDocument();
+        expect(within(vip).getByText('Solo VIP')).toBeInTheDocument();
+        expect(within(vip).getByText('Cuándo')).toBeInTheDocument();
+        expect(within(vip).getByText('Jue, 00 a 23:59')).toBeInTheDocument();
+    });
+
+    it('rejects an earlier day inline, then saves a one-day promotion', async () => {
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [{ ...promotion, description: 'Con la cena' }],
+                meta: { activeCount: 1, maxActive: 5 }
+            }
+        });
+        mocks.update.mockResolvedValue({ ok: true, data: promotion });
+        render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+        const until = screen.getByLabelText('venue.owner.editor.promotionsManager.validUntil');
+        fireEvent.change(until, { target: { value: '2026-10-31' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+        expect(until).toHaveAttribute('aria-invalid', 'true');
+        expect(until).toHaveAccessibleDescription(
+            /La fecha de fin debe ser posterior a la de inicio/
+        );
+        expect(mocks.update).not.toHaveBeenCalled();
+
+        fireEvent.change(until, { target: { value: '2026-11-01' } });
+        expect(until).not.toHaveAttribute('aria-invalid', 'true');
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    {
+                        ...promotion,
+                        validFrom: '2026-11-01T03:00:00.000Z',
+                        validUntil: '2026-11-02T02:59:59.999Z'
+                    }
+                ],
+                meta: { activeCount: 1, maxActive: 5 }
+            }
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+        expect(mocks.update).toHaveBeenCalledWith({
+            id: 'venue-id',
+            promotionId: 'promo-id',
+            body: expect.objectContaining({
+                validFrom: new Date('2026-11-01T03:00:00.000Z'),
+                validUntil: new Date('2026-11-02T02:59:59.999Z')
+            })
+        });
+        await waitFor(() => expect(until).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+        expect(
+            screen.getByLabelText('venue.owner.editor.promotionsManager.validUntil')
+        ).toHaveValue('2026-11-01');
+    });
+
     it('pauses a promotion with a lifecycle state accepted by the shared schema', async () => {
         listWithPromotion();
         mocks.patch.mockResolvedValue({ ok: true, data: promotion });
@@ -167,7 +278,7 @@ describe('VenuePromotionsManager', () => {
         expect(await screen.findByRole('status')).toHaveTextContent(
             'Las promociones todavía no están disponibles para tu plan.'
         );
-        expect(screen.queryByRole('button', { name: 'Nueva promoción' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Agregar promoción' })).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument();
     });
 
@@ -185,16 +296,17 @@ describe('VenuePromotionsManager', () => {
                 limitPlanOptions={[]}
             />
         );
-        expect(await screen.findByRole('status')).toHaveTextContent(
-            'Disponible desde el plan Plan Profesional.'
-        );
+        expect(
+            await screen.findByText('Disponible desde el plan Plan Profesional.')
+        ).toBeInTheDocument();
+        expect(screen.getByText('Plan Profesional', { selector: 'span' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute(
             'href',
             '/es/planes/comer-y-salir/precios/'
         );
     });
 
-    it('keeps locked promotions listed with pause and delete, but no create or edit actions', async () => {
+    it('keeps locked promotions listed with pause and delete, edit disabled, no create (owner decision 18)', async () => {
         listWithPromotion();
         render(
             <VenuePromotionsManager
@@ -209,9 +321,13 @@ describe('VenuePromotionsManager', () => {
         expect(await screen.findByText('Oferta')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Borrar' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Editar' })).toBeDisabled();
+        // The mocked `t` answers the key itself.
+        expect(
+            screen.getByText('venue.owner.editor.promotionsManager.lockedExisting')
+        ).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Reactivar' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Nueva promoción' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Agregar promoción' })).not.toBeInTheDocument();
     });
 
     it('locks creation at the active limit and names the plan from the catalog', async () => {
@@ -233,7 +349,7 @@ describe('VenuePromotionsManager', () => {
                 'Alcanzaste el tope. El plan Plan Premium permite más promociones.'
             )
         ).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Nueva promoción' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Agregar promoción' })).toBeDisabled();
     });
 
     it('shows the no-plan message at the cap when no catalog plan has a higher limit', async () => {
@@ -269,17 +385,17 @@ describe('VenuePromotionsManager', () => {
                 limitPlanOptions={[]}
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Nueva promoción' }));
-        const type = screen.getByLabelText('Beneficio');
+        fireEvent.click(await screen.findByRole('button', { name: 'Agregar promoción' }));
+        const type = screen.getByRole('combobox');
         fireEvent.change(type, { target: { value: 'special_offer' } });
         expect(screen.getAllByRole('textbox')[1]).toHaveAttribute('maxLength', '1000');
-        expect(screen.queryByLabelText('Valor')).not.toBeInTheDocument();
+        expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
 
         fireEvent.change(type, { target: { value: 'percentage' } });
-        expect(screen.getByLabelText('Valor')).toHaveAttribute('max', '100');
+        expect(screen.getByRole('spinbutton')).toHaveAttribute('max', '100');
     });
 
-    it('renders promotion window copy separately and uses the shared editor field classes', async () => {
+    it('renders promotion window copy separately and uses kit field controls', async () => {
         mocks.list.mockResolvedValue({
             ok: true,
             data: { items: [], meta: { activeCount: 0, maxActive: 5 } }
@@ -293,11 +409,18 @@ describe('VenuePromotionsManager', () => {
                 limitPlanOptions={[]}
             />
         );
-        fireEvent.click(await screen.findByRole('button', { name: 'Nueva promoción' }));
-        fireEvent.click(screen.getByLabelText('Activar franja semanal'));
-        fireEvent.click(screen.getByLabelText('Jue'));
-        fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '22:00' } });
-        fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '01:00' } });
+        fireEvent.click(await screen.findByRole('button', { name: 'Agregar promoción' }));
+        fireEvent.click(
+            screen.getByLabelText('venue.owner.editor.promotionsManager.window.enable')
+        );
+        fireEvent.click(screen.getByLabelText('venue.detail.promotions.window.days.3'));
+        fireEvent.change(
+            screen.getByLabelText('venue.owner.editor.promotionsManager.window.start'),
+            { target: { value: '22:00' } }
+        );
+        fireEvent.change(screen.getByLabelText('venue.owner.editor.promotionsManager.window.end'), {
+            target: { value: '01:00' }
+        });
 
         const overnightHint = screen.getByText(
             'Termina después de la medianoche, el día siguiente'
@@ -311,13 +434,15 @@ describe('VenuePromotionsManager', () => {
         expect(help.tagName).toBe('SMALL');
         expect(new Set([overnightHint, preview, help]).size).toBe(3);
 
-        expect(screen.getByLabelText('Título')).toHaveClass('input');
-        expect(screen.getByLabelText('Beneficio')).toHaveClass('input');
-        expect(screen.getByLabelText('Valor')).toHaveClass('input');
-        expect(screen.getByLabelText('Condición')).toHaveClass('textarea');
-        expect(screen.getByLabelText('Activar franja semanal').closest('label')).toHaveClass(
-            'checkbox'
-        );
+        expect(screen.getAllByRole('textbox')[0]).toHaveClass('control');
+        expect(screen.getByRole('combobox')).toHaveClass('select');
+        expect(screen.getByRole('spinbutton')).toHaveClass('control');
+        expect(screen.getAllByRole('textbox')[1]).toHaveClass('textarea');
+        expect(
+            screen
+                .getByLabelText('venue.owner.editor.promotionsManager.window.enable')
+                .closest('label')
+        ).toHaveClass('choice');
         expect(screen.getByRole('group', { name: 'Solo en ciertos días y horas' })).toHaveClass(
             'section'
         );
@@ -369,6 +494,7 @@ describe('VenuePromotionsManager', () => {
         );
 
         fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
+        fireEvent.click(await confirmDeletion());
         expect(await screen.findByText('Límite localizado')).toBeInTheDocument();
         expect(mocks.limitMessage).toHaveBeenCalledWith({
             details: { limitKey: 'max_active_promotions' },
@@ -399,5 +525,181 @@ describe('VenuePromotionsManager', () => {
             )
         ).toBeInTheDocument();
         expect(screen.queryByText('host.promotions.invalid')).not.toBeInTheDocument();
+    });
+
+    it('asks before deleting and deletes nothing when the owner cancels', async () => {
+        listWithPromotion();
+        render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
+        const dialog = await screen.findByRole('alertdialog');
+        expect(mocks.remove).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+        expect(mocks.remove).not.toHaveBeenCalled();
+    });
+
+    it('deletes once the owner confirms and reloads the list', async () => {
+        listWithPromotion();
+        mocks.remove.mockResolvedValue({ ok: true, data: {} });
+        render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
+        fireEvent.click(await confirmDeletion());
+
+        await waitFor(() =>
+            expect(mocks.remove).toHaveBeenCalledWith({
+                id: 'venue-id',
+                promotionId: 'promo-id'
+            })
+        );
+        await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
+    });
+
+    it('shows the kit locked state with the plan and its pricing link', async () => {
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: { items: [], meta: { activeCount: 0, maxActive: 0 } }
+        });
+        const { container } = render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="locked"
+                upsellPlanName="Plan Profesional"
+                limitPlanOptions={[]}
+            />
+        );
+
+        await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+        expect(container.querySelector('[data-reason="plan"]')).not.toBeNull();
+        expect(container.querySelector('[data-kit-section]')).not.toBeNull();
+    });
+
+    it('offers a retry when the list fails to load', async () => {
+        mocks.list.mockResolvedValueOnce({ ok: false, error: { status: 500, message: 'x' } });
+        render(
+            <VenuePromotionsManager
+                listingId="venue-id"
+                locale="es"
+                sectionState="available"
+                upsellPlanName={null}
+                limitPlanOptions={[]}
+            />
+        );
+        mocks.list.mockResolvedValue({
+            ok: true,
+            data: { items: [promotion], meta: { activeCount: 1, maxActive: 5 } }
+        });
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+        expect(await screen.findByText('Oferta')).toBeInTheDocument();
+    });
+
+    describe('audience (HOS-2589)', () => {
+        const vipPromotion = {
+            ...promotion,
+            description: 'Con la cena',
+            window: null,
+            touristAudience: 'vip',
+            vipPausedAt: null
+        };
+
+        function renderManager() {
+            render(
+                <VenuePromotionsManager
+                    listingId="venue-id"
+                    locale="es"
+                    sectionState="available"
+                    upsellPlanName={null}
+                    limitPlanOptions={[]}
+                    freeQuota={3}
+                    vipPlanName="Viajero VIP"
+                />
+            );
+        }
+
+        it('AC-1/AC-25: «Para todos» by default; «Solo VIP» locked without the key', async () => {
+            mocks.list.mockResolvedValue({
+                ok: true,
+                data: { items: [], meta: { activeCount: 0, maxActive: 5 } }
+            });
+            renderManager();
+            fireEvent.click(await screen.findByRole('button', { name: 'Agregar promoción' }));
+            expect(screen.getByRole('radio', { name: /plusLabel/ })).toBeChecked();
+            expect(screen.getByText(/plusDescription_other/)).toBeInTheDocument();
+            expect(screen.getByRole('radio', { name: /vipLabel/ })).toBeDisabled();
+            expect(screen.getByTestId('promotion-audience-vip-locked')).toBeInTheDocument();
+        });
+
+        it('AC-2: saving «Para todos» on a «Solo VIP» promotion stores plus', async () => {
+            entitlements.read.mockResolvedValue({
+                entitlements: { vip_only_promotions: 1 },
+                limits: {},
+                failed: false
+            });
+            mocks.list.mockResolvedValue({
+                ok: true,
+                data: { items: [vipPromotion], meta: { activeCount: 1, maxActive: 5 } }
+            });
+            mocks.update.mockResolvedValue({ ok: true, data: vipPromotion });
+            renderManager();
+            fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+            expect(screen.getByRole('radio', { name: /vipLabel/ })).toBeChecked();
+            fireEvent.click(screen.getByRole('radio', { name: /plusLabel/ }));
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+            await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+            expect(mocks.update.mock.calls[0]?.[0].body.touristAudience).toBe('plus');
+        });
+
+        it('D-8: an unchanged «Solo VIP» is not re-sent', async () => {
+            mocks.list.mockResolvedValue({
+                ok: true,
+                data: { items: [vipPromotion], meta: { activeCount: 1, maxActive: 5 } }
+            });
+            mocks.update.mockResolvedValue({ ok: true, data: vipPromotion });
+            renderManager();
+            fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+            await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+            expect(mocks.update.mock.calls[0]?.[0].body).not.toHaveProperty('touristAudience');
+        });
+
+        it('AC-36: shows the in-app notice for promotions the pause holds', async () => {
+            mocks.list.mockResolvedValue({
+                ok: true,
+                data: {
+                    items: [
+                        {
+                            ...vipPromotion,
+                            lifecycleState: 'INACTIVE',
+                            vipPausedAt: '2026-11-24T12:20:00.000Z'
+                        }
+                    ],
+                    meta: { activeCount: 0, maxActive: 5 }
+                }
+            });
+            renderManager();
+            expect(await screen.findByText('host.promotions.vipPaused.title')).toBeInTheDocument();
+            expect(screen.getByText(/host.promotions.vipPaused.body/)).toBeInTheDocument();
+        });
     });
 });

@@ -35,4 +35,20 @@ describe('default API payment provider (TEST:B3:43 soporte)', () => {
             await server.close();
         }
     });
+
+    it('wires our reference lookup, so a first charge without link is still linked (HOS-2748)', async () => {
+        // Arrange
+        const clock = createAdjustableClock({ start: new Date('2026-12-01T18:40:00.000Z') });
+        vi.stubEnv('HOSPEDA_MERCADO_PAGO_ACCESS_TOKEN', 'test-token');
+        validateApiEnv();
+
+        // Act
+        initApp({ clock });
+        const provider = getPaymentProvider() as unknown as {
+            readonly authorizationForReference?: unknown;
+        };
+
+        // Assert
+        expect(typeof provider.authorizationForReference).toBe('function');
+    });
 });

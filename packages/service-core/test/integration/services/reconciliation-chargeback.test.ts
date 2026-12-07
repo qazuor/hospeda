@@ -114,7 +114,8 @@ describe('TEST:B11:27 AC:B11:27 by the notice: a chargeback is detected and mark
                 markId: mark.id,
                 expectedVersion: current?.version as number,
                 liftedBy: fixture.user.id,
-                now: fixture.clock.now()
+                now: fixture.clock.now(),
+                chargebackOutcome: 'UPHELD'
             });
             expect(lifted.outcome).toBe('LIFTED');
             const beforeThird = await untouchedState(fixture);

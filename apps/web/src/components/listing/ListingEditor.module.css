@@ -26,9 +26,9 @@
 }
 
 /* The two-column shell (220px sticky nav + form) is NOT here any more. HOS-1080
-   moved the navigation out of this island and onto the route: `EditorRouteNav`
-   is a zero-JavaScript Astro component rendered by `EditorShellLayout`, which
-   owns the grid for every vertical's editor. What was `.layout`, `.navSlot` and
+   moved the navigation out of this island and onto the route: since HOS-2486
+   the kit `EditorSectionNav` / `EditorSwitcher` are rendered by
+   `EditorShellLayout`, which owns the grid for every vertical's editor. What was `.layout`, `.navSlot` and
    `.sectionsColumn` here would now be a second, unreferenced copy of that
    geometry — the kind that drifts silently because nothing renders it. */
 
@@ -40,18 +40,3 @@
    the way down — acceptable because the post and event editors have shipped it
    that way — and in exchange every button gains a `:focus-visible` outline the
    rules removed here never had. */
-
-/* Form-level error banner. Duplicated from `editor-fields.module.css` rather
-   than imported: this is the only rule the orchestrator shares with the
-   sections, and importing a second module here for one class would make the
-   form shell depend on the field layer it deliberately does not use. */
-.error {
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md, 0.625rem);
-    border: 1px solid transparent;
-    font-size: var(--text-body-sm, 0.9375rem);
-    background: var(--destructive-a15, rgba(185, 28, 28, 0.12));
-    border-color: var(--destructive-a35, rgba(185, 28, 28, 0.28));
-    color: var(--destructive, #b91c1c);
-}

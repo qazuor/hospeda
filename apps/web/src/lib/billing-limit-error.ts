@@ -10,8 +10,14 @@
  *
  * HOS-723 added a second way out — an add-on offer that led the toast when
  * one was on sale for the limit hit. That offer pointed at the old add-on
- * purchase page and was removed with it (HOS-1637, AC:B13a:20), so the toast
- * carries the plan action only.
+ * purchase page and was removed with it (HOS-1637, AC:B13a:20), so this
+ * synchronous builder carries the plan action only.
+ *
+ * HOS-2677 brought the add-on offer back against the new store: the builders
+ * here stay plan-only and synchronous, and `withLimitAddonOffer`
+ * (`@/lib/billing/limit-addon-offer`) reads the catalog and, when it sells an
+ * add-on for the limit hit, puts that add-on in `action` and the plan change in
+ * `secondaryAction`.
  */
 
 import type { SupportedLocale } from '@/lib/i18n';
@@ -45,13 +51,17 @@ export interface LimitReachedToastAction {
 }
 
 /**
- * Resolved toast payload. `action` maps 1:1 onto `addToast`'s `action`: the
- * plan upgrade, so a limit toast is never a dead end.
+ * Resolved toast payload. `action` and `secondaryAction` map 1:1 onto
+ * `addToast`'s fields of the same name. From the builders here `action` is the
+ * plan upgrade, so a limit toast is never a dead end; once an add-on is on
+ * offer (HOS-2677) it leads in `action` and the plan upgrade follows in
+ * `secondaryAction`.
  */
 export interface LimitReachedToastPayload {
     readonly title: string;
     readonly message: string;
     readonly action: LimitReachedToastAction;
+    readonly secondaryAction?: LimitReachedToastAction;
 }
 
 /**
@@ -66,6 +76,8 @@ export const KNOWN_LIMIT_KEYS = new Set([
     'max_favorites',
     'max_accommodations',
     'max_photos_per_accommodation',
+    'max_photos_per_venue',
+    'max_photos_per_experience',
     'max_active_promotions',
     'max_properties',
     'max_staff_accounts',
@@ -100,6 +112,10 @@ export const KNOWN_LIMIT_KEYS = new Set([
     'max_ai_translate_per_month',
     'max_ai_accommodation_import_per_month',
     'max_ai_faq_draft_per_month',
+    // HOS-2185 - the WhatsApp assistant's monthly interaction cap (title-only entry).
+    'max_whatsapp_interactions_per_month',
+    // HOS-2783 - the WhatsApp assistant's per-trial interaction cap (title-only entry).
+    'max_whatsapp_interactions_per_trial',
     'max_search_history_entries',
     'max_collections',
     // HOS-1060 — the private-gallery cap. Title-only entry, the same honest
@@ -109,7 +125,10 @@ export const KNOWN_LIMIT_KEYS = new Set([
     // owes this key a message and a CTA; what the entry buys today is that the
     // toast names the gallery cap instead of falling back to
     // `billing.limit.generic.*`, which never says which limit was hit.
-    'max_active_private_galleries'
+    'max_active_private_galleries',
+    // HOS-2589 — the free tourist's visible-promotions quota. It never blocks an
+    // action (no at-limit toast reaches it); title-only, for the exhaustiveness guard.
+    'max_free_visible_promotions'
 ]);
 
 /**

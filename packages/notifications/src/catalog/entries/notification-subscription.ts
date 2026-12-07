@@ -7,8 +7,6 @@
 
 import {
     NotificationType,
-    type SubscriptionAccessEndingSoonPayload,
-    type SubscriptionCancelConfirmedPayload,
     type SubscriptionLifecyclePayload
 } from '../../types/notification.types.js';
 import { defineNotificationEntry } from '../define-entry.js';
@@ -21,6 +19,7 @@ export const NOTIFICATION_SUBSCRIPTION_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.SUBSCRIPTION_CANCELLED,
         name: 'Suscripción cancelada',
         domain: 'subscription',
+        audience: 'user',
         scenarios: [
             {
                 id: 'with-period-end',
@@ -47,6 +46,7 @@ export const NOTIFICATION_SUBSCRIPTION_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.SUBSCRIPTION_PAUSED,
         name: 'Suscripción pausada',
         domain: 'subscription',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -63,6 +63,7 @@ export const NOTIFICATION_SUBSCRIPTION_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.SUBSCRIPTION_REACTIVATED,
         name: 'Suscripción reactivada',
         domain: 'subscription',
+        audience: 'user',
         scenarios: [
             {
                 id: 'with-next-billing',
@@ -81,41 +82,6 @@ export const NOTIFICATION_SUBSCRIPTION_ENTRIES: readonly EmailCatalogEntry[] = [
                     ...SAMPLE_RECIPIENT,
                     type: NotificationType.SUBSCRIPTION_REACTIVATED,
                     planName: 'Plan Profesional'
-                }
-            }
-        ]
-    }),
-    defineNotificationEntry<SubscriptionCancelConfirmedPayload>({
-        type: NotificationType.SUBSCRIPTION_CANCEL_CONFIRMED,
-        name: 'Cancelación confirmada',
-        domain: 'subscription',
-        scenarios: [
-            {
-                id: 'default',
-                label: 'Acceso hasta fin del período',
-                input: {
-                    ...SAMPLE_RECIPIENT,
-                    type: NotificationType.SUBSCRIPTION_CANCEL_CONFIRMED,
-                    planName: 'Plan Profesional',
-                    accessUntil: '2026-02-15'
-                }
-            }
-        ]
-    }),
-    defineNotificationEntry<SubscriptionAccessEndingSoonPayload>({
-        type: NotificationType.SUBSCRIPTION_ACCESS_ENDING_SOON,
-        name: 'El acceso termina pronto',
-        domain: 'subscription',
-        scenarios: [
-            {
-                id: 'three-days',
-                label: 'Faltan 3 días',
-                input: {
-                    ...SAMPLE_RECIPIENT,
-                    type: NotificationType.SUBSCRIPTION_ACCESS_ENDING_SOON,
-                    planName: 'Plan Profesional',
-                    accessUntil: '2026-02-15',
-                    daysRemaining: 3
                 }
             }
         ]

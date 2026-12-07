@@ -22,6 +22,7 @@ import { enqueueManualInstallmentOpenedNotice } from '../../../src/services/bill
 import { openDueManualInstallments } from '../../../src/services/billing/subscription/open-manual-installment.service';
 import { startManualSubscription } from '../../../src/services/billing/subscription/start-manual-subscription.service';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { seedScheduledChange } from './support/scheduled-change-fixtures';
 import { noTouristVip } from './support/tourist-vip';
 
@@ -56,11 +57,12 @@ async function seed(vertical: 'partner' | 'accommodation' = 'partner') {
         .values({
             planId: plan.id,
             vertical,
-            rank: Math.floor(Math.random() * 100000000) + 1000,
+            rank: nextPlanVersionRank(),
             sellable: true,
             current: true,
             trialDays: 0,
-            allowsPause: false
+            allowsPause: false,
+            paymentMethods: vertical === 'partner' ? ['CARD', 'MANUAL'] : ['CARD']
         })
         .returning();
     if (!version) throw new Error('Version seed failed');
@@ -286,11 +288,12 @@ describe('HOS-2130 manual installment opened integration', () => {
             .values({
                 planId: destinationPlan.id,
                 vertical: 'partner',
-                rank: Math.floor(Math.random() * 100000000) + 1000,
+                rank: nextPlanVersionRank(),
                 sellable: true,
                 current: true,
                 trialDays: 0,
-                allowsPause: false
+                allowsPause: false,
+                paymentMethods: ['CARD', 'MANUAL']
             })
             .returning();
         if (!destinationVersion) throw new Error('Destination version seed failed');
@@ -537,7 +540,7 @@ describe('HOS-2130 manual installment opened integration', () => {
         }
     });
 
-    it('does not mail the owner of a manual renewal outside partner', async () => {
+    it('mails the owner of a manual renewal whatever the vertical: the subscription method decides (HOS-2196)', async () => {
         // Arrange
         const { owner, version, option } = await seed('accommodation');
         const [subscription] = await getServiceTestDb()
@@ -569,6 +572,6 @@ describe('HOS-2130 manual installment opened integration', () => {
             { ...startPorts(), clock: { now: () => baseTime } }
         );
         // Assert
-        expect(await ownerMail(owner.id)).toEqual([]);
+        expect(await ownerMail(owner.id)).toHaveLength(1);
     });
 });

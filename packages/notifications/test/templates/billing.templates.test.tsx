@@ -129,7 +129,8 @@ describe('Billing Email Templates', () => {
 
             // Assert
             expect(html).toContain('Ver recibo');
-            expect(html).toContain('/es/mi-cuenta/suscripcion');
+            // HOS-2713: the button leads to the «Recibos» tab, where every receipt is listed.
+            expect(html).toContain('/es/mi-cuenta/recibos/');
         });
 
         it('renders the exact pesos amount without dividing by 100 (regression, HOS-839)', () => {
@@ -291,7 +292,8 @@ describe('Billing Email Templates', () => {
             // REMINDER category, but the web preferences page does not drive
             // REMINDER opt-outs today, so the footer carries no preferences link
             // and never the old unresolved {{unsubscribe_url}} placeholder.
-            expect(html).not.toContain('Administrar preferencias de notificaciones');
+            // HOS-2565 §8.3: the preferences link is a footer default, not an unsubscribe.
+            expect(html).toContain('data-layout-link="preferences"');
             expect(html).not.toContain('unsubscribe_url');
         });
 
@@ -443,7 +445,7 @@ describe('Billing Email Templates', () => {
             // Assert
             expect(html).toContain('Gracias por tu compra');
             expect(html).toContain('Hola');
-            expect(html).toContain('compra ha sido confirmada exitosamente');
+            expect(html).toContain('Tu compra quedó confirmada');
         });
 
         it('should handle missing optional billing period gracefully', () => {
@@ -484,5 +486,24 @@ describe('Billing Email Templates', () => {
             // Should contain Spanish month name or formatted date
             expect(html).toMatch(/\d{1,2}.*de.*(enero|febrero|marzo)/i);
         });
+    });
+});
+
+describe('HOS-2580 §G billing templates speak in voseo', () => {
+    const TUTEO = /\b(tienes|puedes|quieres|necesitas|deseas|haz|revisa|dudes)\b/i;
+
+    it('purchase confirmation has no tuteo', () => {
+        const html = renderToStaticMarkup(
+            PurchaseConfirmation({
+                recipientName: 'Ana',
+                planName: 'Plan Profesional',
+                amount: 15000,
+                currency: 'ARS',
+                baseUrl: 'https://hospeda.test'
+            })
+        );
+        expect(html).not.toMatch(TUTEO);
+        expect(html).toContain('Si tenés alguna pregunta, escribinos.');
+        expect(html).toContain('Podés gestionar tu suscripción');
     });
 });

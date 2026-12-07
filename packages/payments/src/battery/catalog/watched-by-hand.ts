@@ -56,6 +56,10 @@ export const WATCHED_BY_HAND: readonly WatchedByHand[] = [
         reason: 'a refund refused as not refundable: refunds answer 401 in sandbox and move money in production'
     },
     {
+        row: 'M15',
+        reason: 'a first charge naming no authorization needs a real first charge of a live authorization, which needs a card and a person on the checkout (HOS-2748)'
+    },
+    {
         row: 'RP1',
         reason: 'card tokens are not the subscription path (owner decision 2026-11-18): the battery never sends one'
     },

@@ -7,8 +7,14 @@ vi.mock('@react-email/render', () => ({
 }));
 
 import type { EmailClient } from '../src/client.js';
+import { configureEmailAssets, resetEmailAssets } from '../src/email-assets.js';
 import type { SendEmailInput } from '../src/send.js';
 import { sendEmail } from '../src/send.js';
+
+const TEST_ATTRIBUTION = {
+    medium: 'transactional',
+    templateKey: 'auth.reset-password'
+} as const;
 
 const TEST_CLIENT: EmailClient = {
     apiKey: 'xkeysib-test',
@@ -48,7 +54,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test Subject',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             };
 
             // Act
@@ -69,7 +76,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -90,7 +98,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: ['test1@example.com', 'test2@example.com'],
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -112,6 +121,7 @@ describe('sendEmail', () => {
                 to: 'test@example.com',
                 subject: 'Test',
                 react: mockReact,
+                attribution: TEST_ATTRIBUTION,
                 fromEmail: 'custom@example.com',
                 fromName: 'Custom Sender',
                 replyTo: 'reply@example.com'
@@ -133,7 +143,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -147,13 +158,72 @@ describe('sendEmail', () => {
             fetchMock.mockResolvedValueOnce(jsonResponse({ messageId: '<id>' }));
 
             // Act
-            await sendEmail({ client: TEST_CLIENT, to: 'a@b.com', subject: 's', react: mockReact });
+            await sendEmail({
+                client: TEST_CLIENT,
+                to: 'a@b.com',
+                subject: 's',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
+            });
 
             // Assert
             const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
             expect(JSON.stringify(body.headers ?? {}).toLowerCase()).not.toContain(
                 'list-unsubscribe'
             );
+        });
+
+        it('should forward the attribution into the Brevo body (HOS-2359)', async () => {
+            // Arrange
+            configureEmailAssets({
+                siteUrl: 'https://hospeda.com.ar'
+            });
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            // Act
+            await sendEmail({
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Hello',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
+            });
+            resetEmailAssets();
+
+            // Assert
+            const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+            expect(body.htmlContent).not.toContain('/p/email-');
+            expect(body.textContent).toBe('rendered plain text');
+        });
+
+        it('tags a transactional send with its template key in the Brevo body (HOS-2583)', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            await sendEmail({
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Hello',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
+            });
+
+            const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+            expect(body.tags).toEqual([`template:${TEST_ATTRIBUTION.templateKey}`]);
+        });
+
+        it('adds no template tag to a campaign send (HOS-2583)', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            await sendEmail({
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Hello',
+                react: mockReact,
+                attribution: { medium: 'campaign', campaignSlug: 'otono-1' }
+            });
+
+            const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+            expect(body.tags).toBeUndefined();
         });
 
         it('should pass the rendered HTML and subject to the provider', async () => {
@@ -165,7 +235,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Hello',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -184,7 +255,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Reset your password',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -212,7 +284,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -235,7 +308,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -252,7 +326,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -269,7 +344,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -290,7 +366,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert
@@ -307,7 +384,8 @@ describe('sendEmail', () => {
                 client: TEST_CLIENT,
                 to: 'test@example.com',
                 subject: 'Test',
-                react: mockReact
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
             });
 
             // Assert

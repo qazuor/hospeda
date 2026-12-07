@@ -23,7 +23,7 @@ describe('mi-cuenta/aliados/index.astro (HOS-131 "Sumate como aliado" hub)', () 
     it('redirects unauthenticated visitors to signin (safety-net guard)', () => {
         expect(source).toContain('Astro.locals.user');
         expect(source).toMatch(/if\s*\(\s*!user\s*\)/);
-        expect(source).toContain("path: 'auth/signin'");
+        expect(source).toContain('buildLoginRedirect');
     });
 
     it('resolves locale from Astro.locals', () => {
@@ -42,11 +42,8 @@ describe('mi-cuenta/aliados/index.astro (HOS-131 "Sumate como aliado" hub)', () 
         expect(source).toContain("path: 'mi-cuenta' }");
     });
 
-    it('resolves the title via resolveDoorLabelKey (HOS-134 stateful label), and the subtitle via i18n, never hardcoded strings', () => {
-        expect(source).toContain(
-            "import { isVisibleByRoles, resolveDoorLabelKey } from '@/lib/nav-gating';"
-        );
-        expect(source).toContain('resolveDoorLabelKey({');
+    it('resolves the fixed door title and subtitle via i18n', () => {
+        expect(source).toContain('const labelKey = door.i18nKey;');
         expect(source).toContain('const title = t(labelKey);');
         expect(source).toContain('t(door.subtitleI18nKey)');
     });
@@ -59,7 +56,7 @@ describe('mi-cuenta/aliados/index.astro (HOS-131 "Sumate como aliado" hub)', () 
         expect(source).toContain('<DiscoveryDoorHub');
         expect(source).toContain('locale={locale}');
         expect(source).toContain('door={door}');
-        expect(source).toContain('roles={user.roles}');
+        expect(source).toContain('permissions={user.permissions}');
         expect(source).toContain('adminUrl={getAdminUrl()}');
     });
 
@@ -78,6 +75,16 @@ describe('mi-cuenta/aliados/index.astro (HOS-131 "Sumate como aliado" hub)', () 
             expect(source).toContain("Astro.request.headers.get('cookie')");
         });
 
+        it('tells a failed read from an empty one inside each Section (HOS-2502)', () => {
+            expect(source).toContain('const leadsFailed = !myLeadsResult.ok;');
+            expect(source).toContain(
+                'const statsFailed = myPartner !== null && !myStats30Result.ok;'
+            );
+            expect(source).toContain(
+                'const mentionsFailed = myPartner !== null && !myMentionsResult.ok;'
+            );
+        });
+
         it('degrades to an empty list rather than erroring the hub', () => {
             // The applications panel is an addition to a hub that stood on its
             // own for two specs; an API failure must not take the page down.
@@ -88,8 +95,8 @@ describe('mi-cuenta/aliados/index.astro (HOS-131 "Sumate como aliado" hub)', () 
             expect(source).toContain(
                 "import AllianceApplicationsSection from '@/components/account/AllianceApplicationsSection.astro';"
             );
-            expect(source).toContain(
-                '<AllianceApplicationsSection locale={locale} leads={myLeads} />'
+            expect(source).toMatch(
+                /<AllianceApplicationsSection\s+locale=\{locale\}\s+leads=\{myLeads\}\s+loadFailed=\{leadsFailed\}/
             );
             expect(source.indexOf('<AllianceApplicationsSection')).toBeLessThan(
                 source.indexOf('<DiscoveryDoorHub')

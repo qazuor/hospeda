@@ -5,13 +5,13 @@
 .oauthBlock {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: var(--space-5);
 }
 
 .divider {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--space-3);
     color: var(--core-muted-foreground);
     font-size: var(--text-body-sm);
     font-family: var(--font-sans);
@@ -30,7 +30,7 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 0.625rem 1.25rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--core-muted-foreground);
     border-radius: var(--radius-button);
     background-color: var(--core-card);
     color: var(--core-foreground);
@@ -43,6 +43,11 @@
 
 .oauthButton:hover:not(:disabled) {
     background-color: var(--muted, var(--core-card-l97));
+}
+
+.oauthButton:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
 }
 
 .oauthButton:disabled {

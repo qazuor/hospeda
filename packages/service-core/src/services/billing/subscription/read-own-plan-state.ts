@@ -14,6 +14,7 @@
  * service-core does not own one.
  */
 
+import type { LiveCommitment } from '@repo/db';
 import {
     and,
     asc,
@@ -26,6 +27,8 @@ import {
     inArray,
     isNotNull,
     isNull,
+    ne,
+    or,
     plans,
     planVersions,
     SUBSCRIPTION_STATUSES,
@@ -41,8 +44,12 @@ import { ServiceError } from '../../../types';
 import { readLivePromos } from '../promo/live-promos';
 import { createCutExpectedAmountPolicy } from '../reconciliation/sweep/comparisons/expected-amount';
 import { computeCourtesyBalanceMonths } from './courtesy-balance';
+import { readOwnDeclinedSignupNotices } from './declined-signup-notices';
 import { PAID_AFTER_CANCELLATION_TEMPLATE } from './paid-after-cancellation-notice';
-import { readResumableCheckoutUrl } from './resolve-live-commitment';
+import {
+    readResumableCheckoutUrl,
+    resolvePendingAttemptCancellability
+} from './resolve-live-commitment';
 
 const logger = createLogger('read-own-subscriptions');
 const arsCurrencySchema = z.literal('ARS');
@@ -53,20 +60,101 @@ const paidAfterCancellationPayloadSchema = z
     })
     .passthrough();
 
+/** Principal statuses that have a self-service surface (cancel, pause, change plan). */
+const SETTLED_STATUSES: readonly string[] = [
+    'ACTIVE',
+    'GRACE_PERIOD',
+    'SUSPENDED',
+    'CANCEL_SCHEDULED',
+    'PAUSED'
+];
+
+/**
+ * Principal statuses an owner must still be TOLD about (HOS-2553): the checkout is
+ * waiting for authorization, or the provider declined the charge. They have no
+ * self-service surface, so only callers that opt in with `includeUnsettled` see them.
+ * `CHARGE_DECLINED` is terminal and kept forever, so a declined row is kept only when
+ * the declined-signup rule (`declined-signup-notices.ts`) still shows it.
+ */
+const UNSETTLED_STATUSES: readonly string[] = ['PENDING_AUTHORIZATION', 'CHARGE_DECLINED'];
+
+/** What the own-subscriptions read exposes for a `PENDING_AUTHORIZATION` row (HOS-2714). */
+export interface PendingAuthorizationBlock {
+    readonly state: 'open' | 'expired' | 'preparing' | 'unavailable';
+    readonly cancellable: boolean;
+    readonly checkoutUrl: string | null;
+    readonly windowEndsAt: string | null;
+}
+
+/**
+ * Resolves, with the caller's injected clock, what a `PENDING_AUTHORIZATION` row offers.
+ *
+ * `state` is decided in this order: a creation that has not completed is `preparing`; a closed
+ * window is `expired`; a stored, still-open link is `open`; anything else (rejected or unapplied
+ * creation, manual row, no stored window) is `unavailable`. The link is exposed only in `open`.
+ * `cancellable` is the predicate S40 itself runs on the row, so the page cannot offer a
+ * cancellation S40 refuses on those grounds. Nothing here calls the provider or writes.
+ *
+ * @param input.commitment - The row with its newest creation key and provider link, or null.
+ * @param input.windowEndsAt - When the authorization window closes, when stored.
+ * @param input.now - The caller's clock instant.
+ * @returns The block the own-subscriptions read exposes.
+ */
+export function buildPendingAuthorization(input: {
+    readonly commitment: LiveCommitment | null;
+    readonly windowEndsAt: Date | null;
+    readonly now: Date;
+}): PendingAuthorizationBlock {
+    const { commitment, windowEndsAt, now } = input;
+    const cancellable = commitment
+        ? resolvePendingAttemptCancellability({ commitment }).cancellable
+        : false;
+    const windowIso = windowEndsAt?.toISOString() ?? null;
+    const key = commitment?.idempotencyKey;
+    if (!commitment || !key || key.completedAt === null)
+        return { state: 'preparing', cancellable, checkoutUrl: null, windowEndsAt: windowIso };
+    if (windowEndsAt !== null && windowEndsAt <= now)
+        return { state: 'expired', cancellable, checkoutUrl: null, windowEndsAt: windowIso };
+    const checkoutUrl =
+        windowEndsAt !== null && commitment.subscription.paymentMethod !== 'MANUAL'
+            ? readResumableCheckoutUrl({ commitment })
+            : null;
+    return {
+        state: checkoutUrl ? 'open' : 'unavailable',
+        cancellable,
+        checkoutUrl,
+        windowEndsAt: windowIso
+    };
+}
+
 /**
  * Reads the owner's principal subscriptions that have a self-service cancellation surface.
  *
  * @param input.userId - The owner; only their own rows are read.
  * @param input.now - The caller's clock instant (live courtesy, promos, next charge).
+ * @param input.includeUnsettled - Also read `PENDING_AUTHORIZATION` and `CHARGE_DECLINED`
+ * subscriptions (HOS-2553). Default `false`: Mi suscripcion and the assistant keep reading
+ * only the settled ones. A `PENDING_AUTHORIZATION` row with a predecessor is a succession
+ * checkout, already reported on the predecessor's `succession`, so it is never listed twice.
+ * A `CHARGE_DECLINED` row is listed only under the declined-signup rule (the vertical's last
+ * attempt, declined less than seven days ago, no live subscription in that vertical), so an
+ * old decline never sits next to, or shadows, a live subscription.
  * @returns One row per live principal subscription, oldest first.
  * @throws ServiceError `INTERNAL_ERROR` on a billing option cycle or currency outside the contract.
  */
-export async function readOwnSubscriptions(input: { readonly userId: string; readonly now: Date }) {
-    const { userId, now } = input;
+export async function readOwnSubscriptions(input: {
+    readonly userId: string;
+    readonly now: Date;
+    readonly includeUnsettled?: boolean;
+}) {
+    const { userId, now, includeUnsettled = false } = input;
     const statuses = SUBSCRIPTION_STATUSES.filter((status) =>
-        ['ACTIVE', 'GRACE_PERIOD', 'SUSPENDED', 'CANCEL_SCHEDULED', 'PAUSED'].includes(status)
+        (includeUnsettled
+            ? [...SETTLED_STATUSES, ...UNSETTLED_STATUSES]
+            : SETTLED_STATUSES
+        ).includes(status)
     );
-    const rows = await getDb()
+    const candidateRows = await getDb()
         .select({
             subscription: subscriptions,
             id: subscriptions.id,
@@ -97,10 +185,24 @@ export async function readOwnSubscriptions(input: { readonly userId: string; rea
             and(
                 eq(subscriptions.userId, userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
-                inArray(subscriptions.status, statuses)
+                inArray(subscriptions.status, statuses),
+                or(
+                    isNull(subscriptions.succeedsId),
+                    ne(subscriptions.status, 'PENDING_AUTHORIZATION')
+                )
             )
         )
         .orderBy(asc(subscriptions.createdAt), asc(subscriptions.id));
+    const shownDeclinedIds = candidateRows.some((row) => row.status === 'CHARGE_DECLINED')
+        ? new Set(
+              (await readOwnDeclinedSignupNotices({ userId, now })).map(
+                  (notice) => notice.subscriptionId
+              )
+          )
+        : new Set<string>();
+    const rows = candidateRows.filter(
+        (row) => row.status !== 'CHARGE_DECLINED' || shownDeclinedIds.has(row.id)
+    );
     const ids = rows.map(({ id }) => id);
     const openPauses =
         ids.length === 0
@@ -170,6 +272,25 @@ export async function readOwnSubscriptions(input: { readonly userId: string; rea
                     commitment ? readResumableCheckoutUrl({ commitment }) : null
                 ] as const;
             })
+        )
+    );
+    // HOS-2714: what a checkout waiting for authorization offers on Mi suscripción, resolved
+    // here with the injected clock (`now`) so the page never re-derives it.
+    const pendingAuthorizationById = new Map(
+        await Promise.all(
+            rows
+                .filter((row) => row.status === 'PENDING_AUTHORIZATION')
+                .map(async (row) => {
+                    const commitment = await findPendingAttemptById({ subscriptionId: row.id });
+                    return [
+                        row.id,
+                        buildPendingAuthorization({
+                            commitment,
+                            windowEndsAt: row.subscription.authorizationWindowEndsAt,
+                            now
+                        })
+                    ] as const;
+                })
         )
     );
     const marks =
@@ -318,6 +439,7 @@ export async function readOwnSubscriptions(input: { readonly userId: string; rea
                 scheduledChange: queuedEffectiveAt
                     ? { effectiveAt: queuedEffectiveAt.toISOString() }
                     : null,
+                pendingAuthorization: pendingAuthorizationById.get(row.id) ?? null,
                 succession: successor
                     ? {
                           checkoutOpen: true as const,
@@ -397,11 +519,13 @@ export interface OwnPlanState {
  *
  * @param input.userId - The owner.
  * @param input.now - The caller's clock instant.
+ * @param input.includeUnsettled - Also read the unsettled statuses (HOS-2553); see {@link readOwnSubscriptions}.
  * @returns Both reads, run in parallel.
  */
 export async function readOwnPlanState(input: {
     readonly userId: string;
     readonly now: Date;
+    readonly includeUnsettled?: boolean;
 }): Promise<OwnPlanState> {
     const [ownSubscriptions, deferredCourtesies] = await Promise.all([
         readOwnSubscriptions(input),

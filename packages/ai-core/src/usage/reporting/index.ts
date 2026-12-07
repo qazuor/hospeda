@@ -8,10 +8,18 @@
  * @module ai-core/usage/reporting
  */
 
+// Range call-count helper (HOS-2783): the generic counter over any half-open range.
 export {
-    type GetUtcMonthRangeInput,
-    getUtcMonthRange,
-    type UtcMonthRange
+    type GetCallCountInRangeInput,
+    getCallCountInRange,
+    InvalidCountRangeError
+} from './call-count-in-range.js';
+export {
+    type GetQuotaMonthRangeForYearMonthInput,
+    type GetQuotaMonthRangeInput,
+    getQuotaMonthRange,
+    getQuotaMonthRangeForYearMonth,
+    type QuotaMonthRange
 } from './month-range.js';
 // Monthly call-count helper for quota enforcement (SPEC-173 T-031)
 export {

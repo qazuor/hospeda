@@ -1,4 +1,16 @@
 {
+    "vipGate": {
+        "title": "Viaje com o Hospeda VIP",
+        "body": "VIP é o plano para turistas que querem aproveitar mais cada viagem.",
+        "priceAlert": "Ative alertas para suas acomodações favoritas e receba um aviso quando o preço baixar.",
+        "benefit": "Você também tem acesso a promoções exclusivas para turistas VIP.",
+        "monthlyPrice": "{{price}} por mês",
+        "upgrade": "Quero ser VIP",
+        "notNow": "Agora não",
+        "loading": "Carregando o plano VIP…",
+        "unavailable": "Não foi possível carregar o preço do plano VIP. Tente novamente.",
+        "retry": "Tentar novamente"
+    },
     "accommodations": "Acomodações",
     "redactedContact": {
         "email": "[e-mail oculto]",
@@ -7,6 +19,7 @@
     },
     "apply": "Aplicar",
     "window": {
+        "1d": "Hoje",
         "7d": "7 dias",
         "30d": "30 dias",
         "90d": "90 dias",
@@ -18,7 +31,8 @@
     "destinations": "Destinos",
     "legal": {
         "lastUpdated": "Última atualização",
-        "toc": "Conteúdo"
+        "toc": "Conteúdo",
+        "backToContents": "Voltar ao índice"
     },
     "enums": {
         "accommodationType": {
@@ -64,6 +78,7 @@
         "general": "Desculpe, algo deu errado."
     },
     "apiError": {
+        "ADDON_LISTING_SOFT_DELETED": "Não podemos cancelar este destaque porque o anúncio associado foi excluído. Fale conosco e resolvemos.",
         "GENERIC": "Algo deu errado. Tente novamente em instantes.",
         "RATE_LIMIT_EXCEEDED": "Muitas solicitações. Aguarde alguns segundos e tente novamente.",
         "VALIDATION_ERROR": "Os dados enviados não são válidos.",
@@ -80,6 +95,7 @@
         "SELF_USAGE_FORBIDDEN": "Voce não pode registrar um uso do benefício da sua própria ficha.",
         "REVIEW_ALREADY_EXISTS": "Voce já avaliou este fornecedor. Voce pode editar a sua avaliação.",
         "PROVIDER_REVOKED": "Este fornecedor não faz mais parte do diretório.",
+        "PRICE_ALERT_NO_PRICE": "Esta ficha não tem preço publicado, então você não pode criar um alerta.",
         "ALREADY_EXISTS": "Esse recurso já existe.",
         "ALREADY_SUBSCRIBED": "Você já tem uma assinatura ativa. Em Minha conta → Assinatura você pode mudar de plano dentro dela, ou cancelá-la para contratar uma diferente.",
         "TRIAL_REQUIRES_CHECKOUT": "Você está no seu período de teste gratuito, então ainda não há uma assinatura para mudar. Escolha o plano que quiser e ative a sua assinatura: o teste se encerra sozinho quando o pagamento for confirmado.",
@@ -91,6 +107,7 @@
         "CONFLICT": "O recurso entra em conflito com o estado atual.",
         "CATEGORY_IN_USE": "Esta categoria é usada por prestadores. Desative-a em vez de excluí-la.",
         "PARTNER_TYPE_IN_USE": "Este tipo é usado por parceiros. Atribua outro tipo a eles antes de desativá-lo ou excluí-lo.",
+        "SANDBOX_ACCOUNT_READ_ONLY": "Esta é uma conta de demonstração: esta ação está desativada.",
         "SERVICE_UNAVAILABLE": "Este serviço está temporariamente indisponível. Tente novamente em alguns minutos.",
         "NEWSLETTER_NOT_CONFIGURED": "A newsletter não está disponível no momento. Estamos trabalhando para restabelecê-la.",
         "ACCOUNT_DELETED": "Esta conta foi excluída e não está mais disponível.",
@@ -186,9 +203,6 @@
     "cancel": "Cancelar",
     "next": "Próximo",
     "prev": "Anterior",
-    "nextPage": "Próxima página",
-    "prevPage": "Página anterior",
-    "pagination": "Paginação",
     "noImage": "Sem imagem",
     "removing": "Removendo...",
     "richText": {
@@ -198,6 +212,18 @@
             "hint": "Deixe o campo vazio para remover o link.",
             "placeholder": "https://exemplo.com",
             "submit": "Aplicar"
+        },
+        "toolbar": {
+            "label": "Formatação",
+            "bold": "Negrito",
+            "italic": "Itálico",
+            "underline": "Sublinhado",
+            "heading2": "Título 2",
+            "heading3": "Título 3",
+            "bulletList": "Lista",
+            "orderedList": "Lista numerada",
+            "quote": "Citação",
+            "link": "Link"
         }
     },
     "retry": "Tentar novamente",
@@ -267,6 +293,11 @@
             "message_other": "Você tem alterações não salvas nesta página: se sair agora, elas se perdem. Além disso, {{count}} fotos continuam sem texto alternativo, o que os leitores de tela leem em voz alta e os buscadores usam para entender suas imagens. Quer sair mesmo assim?",
             "confirm": "Sair e descartar as alterações",
             "cancel": "Continuar editando"
+        },
+        "removePhoto": {
+            "title": "Excluir foto",
+            "message": "Excluir esta foto? Esta ação não pode ser desfeita.",
+            "confirm": "Excluir"
         }
     },
     "modal": {
@@ -277,10 +308,8 @@
     "deleting": "Excluindo...",
     "anonymous": "Usuário",
     "qrSheet": {
-        "headline": "Escaneie o código",
-        "invite": "Aponte a câmera do seu telefone para o código e veja a página completa: fotos, contato e como chegar.",
-        "brandTagline": "Hospedagens, gastronomia e experiências do Litoral",
-        "help": "Uma folha A4 com o código da sua página, pronta para imprimir e colar na porta ou deixar no balcão.",
+        "pillHeadline": "Escaneie para conhecer",
+        "help": "Uma folha A4 com o adesivo da sua página (19 cm, com marcas de corte) para imprimir, recortar e colar na porta ou no balcão.",
         "download": "Baixar a folha QR (PDF)",
         "working": "Gerando a folha…",
         "ready": "Pronto, baixamos a sua folha QR.",
@@ -293,5 +322,72 @@
         "codeLoading": "Carregando o código…",
         "codeError": "Não conseguimos mostrar o código aqui, mas você pode baixar a folha assim mesmo.",
         "encodes": "O código leva a: {{url}}"
+    },
+    "card": {
+        "priceRange": "Preço: {{range}}",
+        "viewVenue": "Ver local",
+        "viewExperience": "Ver experiência",
+        "eventCoverRequired": "Adicione uma foto de capa antes de publicar o evento.",
+        "currentPlan": "Plano {{plan}}",
+        "compareUsage": "Comparando {{count}} de {{max}}",
+        "favoriteUsage": "Favoritos: {{count}} de {{max}}",
+        "favoritesUnlimited": "Favoritos ilimitados",
+        "planUntil": "{{plan}} até {{date}}",
+        "upgradePlan": "Mudar para {{plan}}"
+    },
+    "promotions": {
+        "sectionTitle": "Promoções",
+        "badges": {
+            "promo": "Promo",
+            "plan": "Promo {{plan}}",
+            "publicHint": "Promoção disponível para todos",
+            "planHint": "Promoção disponível com o plano {{plan}}"
+        },
+        "lockedPlanName": "Promoção exclusiva do plano {{plan}}",
+        "lockedHiddenName": "Promoção oculta",
+        "quotaReached": "Limite do plano gratuito atingido",
+        "explorePlan": "Conheça o plano {{plan}}",
+        "viewPlans": "Ver opções de planos",
+        "viewVenue": "Ver estabelecimento",
+        "viewAccommodation": "Ver hospedagem",
+        "guestPrompt": "Crie uma conta grátis ou faça login para ver as promoções",
+        "visibleStatus_one": "Você vê {{visible}} de {{total}} promoção",
+        "visibleStatus_other": "Você vê {{visible}} de {{total}} promoções",
+        "allAccess_one": "Você tem acesso a {{total}} promoção",
+        "allAccess_other": "Você tem acesso a todas as {{total}} promoções",
+        "onlyExclusive": "Apenas ofertas exclusivas do plano {{plan}}",
+        "discountTypes": {
+            "percentage": "Desconto",
+            "fixed": "Desconto fixo",
+            "free_night": "Noite grátis",
+            "special_offer": "Benefício especial"
+        },
+        "percentOff": "{{value}}% de desconto",
+        "amountOff": "{{value}} de desconto",
+        "validUntil": "Até {{date}}",
+        "minNights_one": "Mínimo {{count}} noite",
+        "minNights_other": "Mínimo {{count}} noites",
+        "viewPlace": "Ver {{name}}",
+        "dialog": {
+            "title": "Promoções para turistas VIP",
+            "body_one": "Estas promoções são para turistas VIP. Com o plano grátis você vê até {{count}} promoção que não é VIP por página.",
+            "body_other": "Estas promoções são para turistas VIP. Com o plano grátis você vê até {{count}} promoções que não são VIP por página.",
+            "bodyNoQuota": "Estas promoções são para turistas VIP. Com o plano grátis você vê só algumas promoções que não são VIP por página.",
+            "plan": "Com o plano {{plan}} você vê todas as promoções e avisamos por e-mail das novas.",
+            "cta": "Seja VIP",
+            "close": "Fechar"
+        },
+        "loadError": "Não conseguimos carregar as promoções.",
+        "page": {
+            "title": "Promoções",
+            "heading": "Promoções no Litoral",
+            "description": "Descontos e benefícios de hospedagens e lugares para comer e sair no Litoral entrerriano.",
+            "empty": "Não há promoções ativas no momento. Volte em breve.",
+            "pageStatus": "Página {{page}} de {{total}}",
+            "previous": "Anterior",
+            "next": "Próxima",
+            "paginationLabel": "Páginas de promoções",
+            "tagline": "Para aproveitar"
+        }
     }
 }

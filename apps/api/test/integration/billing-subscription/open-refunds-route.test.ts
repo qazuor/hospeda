@@ -238,6 +238,40 @@ describe('TEST:1711:10 AC:1711:10 subscription open-refunds contents', () => {
         }
     });
 
+    it('lists a FAILED refund whose legacy rejection key recorded no message (HOS-2893)', async () => {
+        const seeded = await seedRevocable();
+        const refundId = await seedRefund({ paymentId: seeded.paymentId, status: 'FAILED' });
+        const rejectedAt = new Date('2026-10-05T11:30:00.000Z');
+        await getDb()
+            .insert(idempotencyKeys)
+            .values({
+                key: `refund:${refundId}:1`,
+                operation: 'REFUND_CREATE',
+                subjectId: refundId,
+                result: { code: 'REJECTED', outcome: 'REJECTED' },
+                completedAt: rejectedAt
+            });
+
+        try {
+            const response = await read(seeded.subscriptionId);
+            expect(response.status).toBe(200);
+            expect((await response.json()).data.items).toContainEqual(
+                expect.objectContaining({
+                    refundId,
+                    status: 'FAILED',
+                    providerRejection: {
+                        code: 'REJECTED',
+                        message: null,
+                        detail: null,
+                        rejectedAt: rejectedAt.toISOString()
+                    }
+                })
+            );
+        } finally {
+            await getDb().delete(idempotencyKeys).where(eq(idempotencyKeys.subjectId, refundId));
+        }
+    });
+
     it('TEST:1711:10 AC:1711:10 lists a requested manual-payment refund', async () => {
         const ownerId = await seedUser('manual-owner');
         const registrarId = await seedUser('manual-registrar');

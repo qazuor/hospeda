@@ -1,6 +1,7 @@
-import { WhatsappLogo } from '@repo/icons';
+import { WhatsappIcon } from '@repo/icons';
 import type { MouseEvent } from 'react';
 import { useSyncExternalStore } from 'react';
+import { useListingConversationAction } from '@/hooks/use-listing-conversation-action';
 import { WebEvents } from '@/lib/analytics/events';
 import { trackEvent } from '@/lib/analytics/umami-client';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -20,7 +21,14 @@ export interface ListingContactActionsProps {
     readonly hasWhatsapp: boolean;
     readonly panelId: string;
     readonly primaryLabelKey: string;
-    readonly origin: 'bar' | 'summary';
+    readonly origin: 'bar' | 'summary' | 'tabs';
+    /** In-page anchor the primary control falls back to before the panel is ready. */
+    readonly fallbackHref?: string;
+    /**
+     * Turns the primary control into a plain outbound link (the venue menu). Its
+     * click is reported by the page's delegated `[data-contact-channel]` listener.
+     */
+    readonly primaryLink?: { readonly href: string; readonly channel: 'menu' };
 }
 
 /** Shared triggers; the contact anchor remains usable before panel hydration or without JS. */
@@ -31,9 +39,16 @@ export function ListingContactActions({
     hasWhatsapp,
     panelId,
     primaryLabelKey,
-    origin
+    origin,
+    fallbackHref = '#contact',
+    primaryLink
 }: ListingContactActionsProps) {
     const { t } = createTranslations(locale);
+    const action = useListingConversationAction({
+        accommodationId: vertical === 'accommodation' ? listingId : undefined,
+        locale,
+        fallbackHref
+    });
     const panelReady = useSyncExternalStore(
         subscribeToListingContactReadiness,
         () => isListingContactPanelReady({ panelId }),
@@ -48,20 +63,24 @@ export function ListingContactActions({
         readonly focus: 'form' | 'whatsapp';
     }): void {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        trackEvent(WebEvents.ListingContactClicked, {
-            listing_id: listingId,
-            vertical,
-            locale,
-            origin,
-            channel: focus === 'form' ? 'form_open' : 'whatsapp'
-        });
+        // Channel-only verticals have no form to open: opening their panel is not a
+        // channel, so only the links inside it are reported.
+        if (vertical === 'accommodation') {
+            trackEvent(WebEvents.ListingContactClicked, {
+                listing_id: listingId,
+                vertical,
+                locale,
+                origin,
+                channel: focus === 'form' ? 'form_open' : 'whatsapp'
+            });
+        }
         if (!isListingContactPanelReady({ panelId })) return;
         event.preventDefault();
         // Safari does not focus clicked links. Give Dialog a trigger to restore.
         event.currentTarget.focus({ preventScroll: true });
         openListingContactPanel({
             origin,
-            focus: origin === 'bar' && focus === 'form' ? undefined : focus
+            focus: (origin === 'bar' || origin === 'tabs') && focus === 'form' ? undefined : focus
         });
     }
 
@@ -76,22 +95,39 @@ export function ListingContactActions({
                     aria-haspopup={panelReady ? 'dialog' : undefined}
                     onClick={(event) => activate({ event, focus: 'whatsapp' })}
                 >
-                    <WhatsappLogo
+                    <WhatsappIcon
                         size={22}
-                        weight="fill"
                         aria-hidden="true"
                     />
                 </a>
             )}
-            {/* biome-ignore lint/a11y/useValidAnchor: the real contact anchor progressively enhances to a dialog. */}
-            <a
-                href="#contact"
-                className={`${styles.primary} btn-gradient--accent`}
-                aria-haspopup={panelReady ? 'dialog' : undefined}
-                onClick={(event) => activate({ event, focus: 'form' })}
-            >
-                {t(primaryLabelKey)}
-            </a>
+            {primaryLink ? (
+                <a
+                    href={primaryLink.href}
+                    className={`${styles.primary} btn-gradient--accent btn-gradient--flat`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-contact-channel={primaryLink.channel}
+                    data-listing-id={listingId}
+                    data-vertical={vertical}
+                    data-contact-origin={origin}
+                >
+                    {t(primaryLabelKey)}
+                </a>
+            ) : (
+                <a
+                    href={action.href}
+                    className={`${styles.primary} btn-gradient--accent btn-gradient--flat`}
+                    aria-haspopup={!action.hasConversation && panelReady ? 'dialog' : undefined}
+                    onClick={
+                        action.hasConversation
+                            ? undefined
+                            : (event) => activate({ event, focus: 'form' })
+                    }
+                >
+                    {action.hasConversation ? action.label : t(primaryLabelKey)}
+                </a>
+            )}
         </div>
     );
 }

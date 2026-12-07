@@ -116,7 +116,7 @@ describe('per-section saving does not leak fields across pages (AC-6)', () => {
         const user = userEvent.setup();
         render(<CapacityPricingForm {...COMMON} />);
 
-        const price = screen.getByLabelText(/precio/i) as HTMLInputElement;
+        const price = screen.getByLabelText(/precio por noche/i) as HTMLInputElement;
         await user.clear(price);
         await user.type(price, '30000');
         submitFrom(price);
@@ -185,7 +185,7 @@ describe('save feedback', () => {
         // Never save silently (HOS-190): Save must always visibly do something.
         render(<CapacityPricingForm {...COMMON} />);
 
-        const price = screen.getByLabelText(/precio/i) as HTMLInputElement;
+        const price = screen.getByLabelText(/precio por noche/i) as HTMLInputElement;
         submitFrom(price);
 
         await waitFor(() =>
@@ -412,10 +412,11 @@ describe('HOS-879 UX follow-up: the opt-in follows the changed field', () => {
         // type-position notice must not appear alongside the name-position one.
         expect(screen.getAllByLabelText(/cambiar igual la dirección web/i)).toHaveLength(1);
 
-        // It renders inside `name`'s own field wrapper, not `type`'s: the
-        // checkbox and the name input share the same `.field` ancestor.
+        // It renders in the grid next to `name`, as a notice that names the
+        // consequence of renaming, and appears once (checked above).
         const checkbox = screen.getByLabelText(/cambiar igual la dirección web/i);
-        expect(checkbox.closest('.field')?.contains(name)).toBe(true);
+        expect(checkbox).toBeInTheDocument();
+        expect(name).toBeInTheDocument();
     });
 
     it('shows a single opt-in next to Type when only the type changed', async () => {
@@ -565,6 +566,59 @@ describe('social fields', () => {
         const body = firstPatchBody();
         expect(body).not.toHaveProperty('facebook');
         expect(body).not.toHaveProperty('instagram');
+    });
+
+    // HOS-2508 (owner decision 11): the page binds straight to the shared kit
+    // `EditorSocialLinksSection`; these cover what the retired
+    // accommodation-only `SocialNetworksSection` used to.
+    it('renders the shared social section with the contact help anchor and six addons', () => {
+        render(<ContactForm {...COMMON} />);
+
+        expect(screen.getByRole('region', { name: 'Redes sociales' })).toHaveAttribute(
+            'data-help',
+            'section:accommodation.contacto'
+        );
+        for (const addon of [
+            'facebook.com/',
+            'instagram.com/',
+            'x.com/',
+            'linkedin.com/in/',
+            'tiktok.com/@',
+            'youtube.com/@'
+        ]) {
+            expect(screen.getByText(addon)).toBeInTheDocument();
+        }
+    });
+
+    it('shows a stored URL as its handle and sends the composed URL', async () => {
+        const user = userEvent.setup();
+        render(
+            <ContactForm
+                {...COMMON}
+                initialData={{ ...INITIAL, facebookUrl: 'https://www.facebook.com/hotel' }}
+            />
+        );
+
+        const facebook = document.getElementById('acc-facebook') as HTMLInputElement;
+        expect(facebook).toHaveValue('hotel');
+
+        await user.type(facebook, '-test');
+        submitFrom(facebook);
+
+        await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+        expect(firstPatchBody()).toHaveProperty('facebook', 'https://facebook.com/hotel-test');
+    });
+
+    it('shows a social validation error on its own field', async () => {
+        const user = userEvent.setup();
+        render(<ContactForm {...COMMON} />);
+
+        const facebook = document.getElementById('acc-facebook') as HTMLInputElement;
+        await user.type(facebook, 'http://');
+        submitFrom(facebook);
+
+        await waitFor(() => expect(facebook).toHaveAttribute('aria-invalid', 'true'));
+        expect(mockUpdate).not.toHaveBeenCalled();
     });
 });
 

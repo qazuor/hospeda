@@ -47,6 +47,8 @@ export async function executeAccreditedRefund(input: {
             .set({
                 status: 'EXECUTED',
                 executedVia: 'PROVIDER',
+                // HOS-2780 D-14: the execution instant, from the injected clock.
+                executedAt: clock.now(),
                 settledBy: null,
                 version: refund.version + 1
             })

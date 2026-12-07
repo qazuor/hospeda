@@ -14,8 +14,10 @@ export {
     defineOutboxEntry,
     EmailCatalogScenarioNotFoundError,
     type EmailScenarioList,
-    type OutboxScenarioInput
+    type OutboxScenarioInput,
+    readInputLocale
 } from './define-entry.js';
+export { buildEmailCatalogLayout } from './layout-declarations.js';
 export { type BuildPreviewOutboxRowInput, buildPreviewOutboxRow } from './preview-outbox-row.js';
 export {
     EmailCatalogEntryNotFoundError,

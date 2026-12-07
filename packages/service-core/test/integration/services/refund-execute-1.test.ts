@@ -46,6 +46,9 @@ describe('TEST:B6:4 AC:B6:5 provider refund execution', () => {
                 settledBy: null,
                 version: before.refund!.version + 1
             });
+            // HOS-2780 D-14: RF3 records the execution instant from the injected clock.
+            expect(before.refund?.executedAt).toBeNull();
+            expect(after.refund?.executedAt).toEqual(seeded.fixture.clock.now());
             expect(after.payment).toMatchObject({
                 status: 'PARTIALLY_REFUNDED',
                 refundedAmount: 5000,

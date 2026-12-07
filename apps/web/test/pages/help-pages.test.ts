@@ -26,21 +26,49 @@ const read = (path: string): string => readFileSync(resolve(SRC, path), 'utf8');
 
 const LANDING = read('pages/[lang]/mi-cuenta/ayuda/index.astro');
 const ARTICLE = read('pages/[lang]/mi-cuenta/ayuda/[id].astro');
-const HEADER = read('components/account/AccountPageHeader.astro');
 const SHELL = read('layouts/EditorShellLayout.astro');
 const HELP_LINK = read('components/account/help/HelpLink.astro');
 const LAYOUT = read('layouts/AccountLayout.astro');
-const HELP_ROW = read('components/account/help/PageHelpRow.astro');
+const ACCOUNT_HEADER = read('layouts/AccountHeader.astro');
+const PAGE_HELP_LINK = read('components/account/help/PageHelpLink.astro');
+const OWNER_DASHBOARD = read('components/account/dashboard/OwnerDashboardPage.astro');
 
-/** What gives a page its «?»: the header, an editor layout, the account layout's row, or the row itself. */
-const HELP_PATH =
-    /<AccountPageHeader\b|<EditorSectionLayout\b|<ListingEditorSectionLayout\b|<AccountLayout\b|<PageHelpRow\b/;
+/**
+ * What gives a page the «?» of ITS OWN article (HOS-2546): the kit
+ * `PageHeader` with `<PageHelpLink slot="help">`, directly or through an
+ * editor layout (or the owner dashboard template, which carries one). Since `PageHelpRow` is gone, the account layout
+ * alone is not enough.
+ */
+const PAGE_HELP_PATH =
+    /<PageHelpLink\b[^>]*slot="help"|<OwnerDashboardPage\b|<EditorSectionLayout\b|<ListingEditorSectionLayout\b/;
+
+/** What gives a page at least the general «?»: a page «?», or the account header's. */
+const HELP_PATH = new RegExp(`${PAGE_HELP_PATH.source}|<AccountLayout\\b|<OwnerDashboardPage\\b`);
+
+/**
+ * Onboarding gates the middleware sends a user to before the account itself:
+ * they render the site chrome (`BaseLayout`), so they have neither «?». No
+ * article claims their anchors; a test below fails if one ever does, because
+ * such a page would then need a «?» wired next to its title.
+ */
+const ONBOARDING_GATE_PAGES = [
+    'agregar-contrasena/index.astro',
+    'cambiar-contrasena/index.astro',
+    'completar-perfil/index.astro'
+];
 
 /**
  * Account pages with no user surface: they redirect before rendering, so they
- * need no «?» (web-ui §6, `comercio/nuevo` is a 301 to /publicar).
+ * need no «?» (web-ui §6, `comercio/nuevo` is a 301 to the publish hub or a publish page).
  */
-const REDIRECT_ONLY_PAGES = ['comercio/nuevo/[vertical].astro', 'comercio/nuevo/index.astro'];
+const REDIRECT_ONLY_PAGES = [
+    'comercio/nuevo/[vertical].astro',
+    'comercio/nuevo/index.astro',
+    // HOS-2770: «Mis promociones» of «Comer y salir» redirects to the venue editor.
+    'comercio/promociones.astro',
+    // HOS-2589: «Ofertas exclusivas» is a 301 to the public /promociones/ page.
+    'ofertas-exclusivas/index.astro'
+];
 
 /** Every `.astro` page under `/mi-cuenta`, relative to that folder. */
 function accountPages(): string[] {
@@ -75,7 +103,7 @@ function pageSource(anchor: string): string | undefined {
 describe('help landing (web-ui §2)', () => {
     it('redirects a guest to sign-in and reads no other per-user value (D-H4)', () => {
         expect(LANDING).toMatch(
-            /if \(!user\) \{\s*return Astro\.redirect\(buildUrl\(\{ locale, path: 'auth\/signin' \}\)\);/
+            /if \(!user\) \{\s*return Astro\.redirect\(\s*buildLoginRedirect\(\{ locale, currentUrl: Astro\.url\.pathname \+ Astro\.url\.search \}\),?\s*\);/
         );
         expect(LANDING).not.toMatch(/user\.[a-zA-Z]/);
     });
@@ -90,6 +118,12 @@ describe('help landing (web-ui §2)', () => {
         expect(LANDING).toMatch(/role="tablist"[^>]*hidden/);
         expect(LANDING).toMatch(/<h2 class="help-tabs__heading"/);
         expect(LANDING).toContain('initHelpTabs');
+    });
+
+    it('keeps the tabs on one scrollable row instead of wrapping (HOS-2552)', () => {
+        expect(LANDING).toMatch(
+            /\.help-tabs__list \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/
+        );
     });
 
     it('selects the tab from ?para= only, never from the session (AC-3)', () => {
@@ -114,6 +148,53 @@ describe('help article (web-ui §4)', () => {
         expect(ARTICLE).toContain('{limitVerticals.length > 0 && <HelpLimitValues client:idle');
     });
 
+    it("breadcrumbs the reader's tab from ?para= only, never the first audience (HOS-2552)", () => {
+        expect(ARTICLE).toContain('<Breadcrumbs');
+        expect(ARTICLE).toContain('includeHome={false}');
+        expect(ARTICLE).toContain("ariaLabel={t('account.help.article.breadcrumbLabel')}");
+        expect(ARTICLE).toMatch(/path: `mi-cuenta\/ayuda\?para=\$\{crumbAudience\}`/);
+        expect(ARTICLE).not.toContain('help-crumbs');
+        expect(ARTICLE).toContain(
+            'const crumbAudience = helpCrumbAudience({ para, audiences: article.audiences });'
+        );
+        expect(ARTICLE).not.toContain('article.audiences[0]');
+        expect(ARTICLE).not.toMatch(/user\.[a-zA-Z]/);
+    });
+
+    it('searches with the same placeholder and button as the landing (HOS-2552)', () => {
+        expect(ARTICLE).toContain("placeholder={t('account.help.search.placeholder')}");
+        expect(ARTICLE).toContain("{t('account.help.search.submit')}");
+    });
+
+    it('adds no literal scroll-margin on top of the global scroll-padding (HOS-2552)', () => {
+        // Only the mobile account-bar offset and its 64rem reset are allowed.
+        expect(ARTICLE).not.toMatch(/scroll-margin-top:\s*[1-9]/);
+        expect(ARTICLE).toMatch(/@media \(min-width: 64rem\) \{[^@]*scroll-margin-top: 0;/);
+    });
+
+    it('on mobile, headings clear the sticky account nav bar too (HOS-2552)', () => {
+        // Mobile-first (closed breakpoint list, HOS-2469): the offset is the
+        // base rule, before any @media block resets it.
+        const base = ARTICLE.slice(
+            0,
+            ARTICLE.indexOf('@media (min-width: 64rem) {\n\t\t.help-article__h2')
+        );
+        expect(base).toMatch(
+            /\.help-article__h2,\s*\.help-article__prose :global\(h3\) \{\s*scroll-margin-top: var\(--help-account-bar-height\);/
+        );
+        // The sticky bar is the kit `AccountBar` (HOS-2508 removed the legacy nav).
+        expect(read('components/account/ui/AccountBar.module.css')).toMatch(
+            /\.bar\s*\{[^}]*position: sticky;/
+        );
+    });
+
+    it('reserves exactly the rendered height of the account bar (HOS-2563)', () => {
+        const barCss = read('components/account/ui/AccountBar.module.css');
+        const barHeight = barCss.match(/\.bar\s*{[^}]*block-size: ([\d.]+rem);/)?.[1];
+        expect(barHeight).toBeDefined();
+        expect(ARTICLE).toContain(`--help-account-bar-height: ${barHeight};`);
+    });
+
     it('renders a side index and a mobile details index', () => {
         expect(ARTICLE).toContain('<details class="help-article__toc-mobile">');
         expect(ARTICLE.match(/data-help-toc/g)?.length).toBeGreaterThanOrEqual(2);
@@ -121,22 +202,27 @@ describe('help article (web-ui §4)', () => {
 });
 
 describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
-    it('the header derives the page anchor from the route and renders HelpLink', () => {
-        expect(HEADER).toContain('pageHelpAnchor({ routePattern: Astro.routePattern })');
-        expect(HEADER).toContain('<HelpLink anchor={anchor} locale={locale} />');
-    });
-
     it('the editor shell passes the section anchor of its vertical', () => {
         expect(SHELL).toContain(
             'sectionHelpAnchor({ vertical: registry.id, slug: currentSectionSlug })'
         );
-        expect(SHELL).toContain('helpAnchor={helpAnchor}');
+        expect(SHELL).toContain('<PageHelpLink slot="help" anchor={helpAnchor} locale={locale} />');
     });
 
-    it('HelpLink renders nothing without an entry and opens in a new tab', () => {
-        expect(HELP_LINK).toContain('{entry !== undefined && (');
-        expect(HELP_LINK).toContain('target="_blank"');
-        expect(HELP_LINK).toContain('rel="noopener"');
+    it('HelpLink renders nothing without an entry and puts helpLinkAttributes on its <a>', () => {
+        // The new-tab rule itself is tested as behaviour in help-entry.test.ts
+        // (helpLinkAttributes); here only that the component uses all of it.
+        expect(HELP_LINK).toContain('{entry !== undefined && link !== undefined && (');
+        expect(HELP_LINK).toContain('helpLinkAttributes({ anchor:');
+        for (const attribute of [
+            'href={link.href}',
+            'target={link.target}',
+            'rel={link.rel}',
+            'aria-label={link.ariaLabel}'
+        ]) {
+            expect(HELP_LINK).toContain(attribute);
+        }
+        expect(HELP_LINK).not.toMatch(/target="|rel="|helpLinkOpensNewTab\(/);
     });
 
     it.each(
@@ -154,7 +240,7 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
 
         // Assert: the page exists, has a «?» path, derives this anchor, and it finds the article
         expect(source, `${anchor} names no page`).toBeDefined();
-        expect(source).toMatch(HELP_PATH);
+        expect(source).toMatch(PAGE_HELP_PATH);
         expect(source).not.toMatch(/helpAnchor=\{null\}/);
         expect(file, `no page derives ${anchor}`).toBeDefined();
         expect(findHelpEntry({ anchor, locale: 'es' })?.id).toBe(id);
@@ -199,6 +285,7 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
         const missing = accountPages().filter(
             (page) =>
                 !REDIRECT_ONLY_PAGES.includes(page) &&
+                !ONBOARDING_GATE_PAGES.includes(page) &&
                 !HELP_PATH.test(readFileSync(resolve(PAGES, 'mi-cuenta', page), 'utf8'))
         );
 
@@ -209,13 +296,41 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
         }
     });
 
-    it('the account layout renders the page row, hidden next to a header', () => {
-        expect(LAYOUT).toContain('<PageHelpRow locale={locale} fallback />');
-        expect(LAYOUT).toContain(
-            '.account-page__content:has([data-account-page-header]) > [data-help-fallback]'
+    it('PageHelpRow and its fallback CSS no longer exist (HOS-2546)', () => {
+        expect(existsSync(resolve(SRC, 'components/account/help/PageHelpRow.astro'))).toBe(false);
+        expect(LAYOUT).not.toContain('PageHelpRow');
+        expect(LAYOUT).not.toContain('data-help-fallback');
+        for (const page of accountPages()) {
+            const source = readFileSync(resolve(PAGES, 'mi-cuenta', page), 'utf8');
+            expect(source, page).not.toContain('PageHelpRow');
+        }
+    });
+
+    it('the onboarding gates have no article, so they need no «?»', () => {
+        for (const page of ONBOARDING_GATE_PAGES) {
+            const anchor = pageHelpAnchor({ routePattern: routePatternOf(page) });
+            expect(anchor).toBeDefined();
+            expect(findHelpEntry({ anchor, locale: 'es' }), anchor).toBeUndefined();
+        }
+    });
+
+    it('the account header gives every account page the general «?» (HOS-2550)', () => {
+        expect(ACCOUNT_HEADER).toContain('href={actions.help.href}');
+        expect(ACCOUNT_HEADER).toContain("ariaLabel={t('account.ui.chrome.helpCenter')}");
+    });
+
+    it('a page with an article gets its «?»; a page without one renders none', () => {
+        // The article «?» resolves for a registered page…
+        const claimed = HELP_INDEX.locales.es.find((article) =>
+            article.entryFor.includes('page:mi-cuenta/complementos')
         );
-        expect(HEADER).toContain('data-account-page-header');
-        expect(HELP_ROW).toContain('pageHelpAnchor({ routePattern: Astro.routePattern })');
+        expect(claimed).toBeDefined();
+        expect(findHelpEntry({ anchor: 'page:mi-cuenta/complementos', locale: 'es' })?.id).toBe(
+            claimed?.id
+        );
+        // …and HelpLink renders nothing when no article claims the anchor.
+        expect(findHelpEntry({ anchor: 'page:mi-cuenta/favoritos', locale: 'es' })).toBeUndefined();
+        expect(HELP_LINK).toContain('{entry !== undefined && link !== undefined && (');
     });
 
     it('claims outside /mi-cuenta get no «?» from the account header (AC-21)', () => {
@@ -226,5 +341,16 @@ describe('«?» wiring (web-ui §6, AC-21, AC-22)', () => {
             const route = `/[lang]/${anchor.replace(/^page:/, '')}`;
             expect(pageHelpAnchor({ routePattern: route })).toBeUndefined();
         }
+    });
+});
+
+describe('kit PageHeader «?» (HOS-2546 after the kit migration)', () => {
+    it('PageHelpLink derives the page anchor from the route and renders HelpLink', () => {
+        expect(PAGE_HELP_LINK).toContain('pageHelpAnchor({ routePattern: Astro.routePattern })');
+        expect(PAGE_HELP_LINK).toContain('<HelpLink anchor={resolved} locale={locale} />');
+    });
+
+    it('the owner dashboard template puts a PageHelpLink in its header', () => {
+        expect(OWNER_DASHBOARD).toMatch(/<PageHelpLink slot="help"/);
     });
 });

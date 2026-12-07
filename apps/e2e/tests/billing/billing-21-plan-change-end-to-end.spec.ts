@@ -23,7 +23,7 @@ import { describeSweepCandidates } from '../../fixtures/sweep-candidates.ts';
 
 const MAIL_TIMEOUT_MS = 30_000;
 const articleFor = (page: Page, id: string) =>
-    page.locator(`article[data-testid="my-subscription"][data-subscription-id="${id}"]`);
+    page.locator(`[data-testid="my-subscription"][data-subscription-id="${id}"]`);
 
 type SubscriptionRow = {
     readonly id: string;
@@ -118,9 +118,9 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
     }) {
         const article = articleFor(args.page, args.subscriptionId);
         await article.getByRole('button', { name: 'Cambiar de plan' }).click();
-        const option = article.locator(
-            `li[data-billing-option-id="${args.billingOptionId}"] button`
-        );
+        // HOS-2713: the offer shows one period at a time; it starts on the subscription's own.
+        if (args.cycleName === 'por año') await article.getByRole('tab', { name: 'Anual' }).click();
+        const option = article.locator(`button[data-billing-option-id="${args.billingOptionId}"]`);
         await expect(
             option,
             `TEST:B8b:26 ${args.worldName}: target option is visible.`
@@ -140,10 +140,19 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
                 maximumFractionDigits: amount % 100 === 0 ? 0 : 2
             }
         ).format(amount / 100)}`;
+        // HOS-2713: the choose button sits on the plan's card, which carries the price of the
+        // selected period. The card is found from the button itself, so the assertion does not
+        // depend on how the catalog name is rendered (i18n overrides the catalog name).
+        const priceText = selectedLabel.split(' · ')[2] ?? '';
+        const card = option.locator('xpath=ancestor::article[@data-testid="plan-change-card"]');
         await expect(
-            option,
-            `TEST:B8b:26 ${args.worldName}: complete plan option label.`
-        ).toHaveText(selectedLabel);
+            card,
+            `TEST:B8b:26 ${args.worldName}: the target plan has a card in the selected period.`
+        ).toHaveCount(1);
+        await expect(
+            card.getByTestId('plan-change-price'),
+            `TEST:B8b:26 ${args.worldName}: plan card shows its price.`
+        ).toHaveText(priceText);
         await option.click();
         const confirmation = article.getByTestId('plan-change-offer');
         await expect(
@@ -158,7 +167,7 @@ test.describe('TEST:B8b:26 AC:B8b:26 plan changes end to end @p0 @billing @clock
             confirmation.locator('p').nth(1),
             `TEST:B8b:26 ${args.worldName}: checkout consequence.`
         ).toHaveText(
-            'Si el cambio requiere autorización, vas a ir al checkout de Mercado Pago; tu plan actual sigue hasta que autorices.'
+            'Si el cambio requiere autorización, vas a ir a hacer el pago en Mercado Pago; tu plan actual sigue hasta que autorices.'
         );
         await expect(
             confirmation.locator('p').nth(2),

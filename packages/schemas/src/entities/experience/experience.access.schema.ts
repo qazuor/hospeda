@@ -73,10 +73,10 @@ const EXPERIENCE_BUSINESS_LINE_VALUES = BUSINESS_LINES.experience.map(
  * Deliberately EXCLUDED:
  *   - `personalEmail` / `homePhone` — collected as personal/administrative
  *     contact, not as the listing's published channel.
- *   - `whatsapp` — the WhatsApp NUMBER is gated by the VIEWER's plan on a
- *     separate per-user protected endpoint (HOS-19). This payload is
+ *   - `whatsapp` — the WhatsApp NUMBER is read by signed-in visitors from a
+ *     separate per-user protected endpoint (HOS-2709). This payload is
  *     shared-cached with no auth in the cache key, so emitting it here would
- *     serve a gated value to everyone. `AccommodationContactBlock` excludes it
+ *     serve the number to everyone. the accommodation `ListingContactBlock` excludes it
  *     for exactly the same reason.
  *   - `preferredEmail` / `preferredPhone` — internal routing preferences, not
  *     contact values.
@@ -91,6 +91,21 @@ export const ExperiencePublicContactInfoSchema = z.object({
     mobilePhone: z.string().nullish(),
     website: z.string().nullish()
 });
+
+/**
+ * Number-free WhatsApp marker of the PUBLIC experience payload (HOS-2709).
+ *
+ * Any signed-in visitor may read an experience's WhatsApp number, but only from
+ * a per-user protected endpoint: this payload is shared-cached with no auth in
+ * the key, so it says "there is a WhatsApp button" and NEVER carries the number.
+ * Absent when the owner configured no usable number.
+ */
+export const ExperiencePublicWhatsappSchema = z.object({
+    mode: z.literal('LOGGED_IN_ONLY')
+});
+
+/** TypeScript type for {@link ExperiencePublicWhatsappSchema}. */
+export type ExperiencePublicWhatsapp = z.infer<typeof ExperiencePublicWhatsappSchema>;
 
 /** TypeScript type for {@link ExperiencePublicContactInfoSchema}. */
 export type ExperiencePublicContactInfo = z.infer<typeof ExperiencePublicContactInfoSchema>;
@@ -198,6 +213,8 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
      * are published and why the rest are not.
      */
     contactInfo: ExperiencePublicContactInfoSchema.nullish(),
+    /** HOS-2709: number-free WhatsApp marker; see {@link ExperiencePublicWhatsappSchema}. */
+    whatsapp: ExperiencePublicWhatsappSchema.optional(),
     /**
      * Override picked `media` to use `BaseMediaObjectSchema` (without any
      * server-managed internal fields). Mirrors the venue pattern.

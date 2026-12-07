@@ -12,6 +12,7 @@ export * from './health/health.schema.js';
 export * from './health.schema.js'; // Health check schemas (health, database, liveness, readiness)
 export * from './http/base-http.schema.js';
 export * from './info.schema.js'; // API information schemas (metadata, version info)
+export * from './listing/listing-photo-allowance.schema.js';
 export * from './params.schema.js'; // Path parameters (IDs, slugs, entity-specific parameters)
 export {
     createOperationResultSchema,
@@ -26,3 +27,4 @@ export {
 } from './response/base-response.schema.js';
 export * from './result.schema.js'; // Result schemas (success, delete, restore, assignment, removal)
 export * from './system/system.schema.js';
+export * from './user/pending-items.schema.js'; // Pending items for the mobile Menú (HOS-2756)

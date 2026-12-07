@@ -207,7 +207,7 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         category: 'billing',
         schedule: '0 9 * * *',
         description:
-            'Enqueue the renewal notice at 5 and 1 days before the next charge (HOS-1622, AC:B13a:13).'
+            'Enqueue the renewal notice at the PLAZO:13 offsets before the next charge (HOS-1622, AC:B13a:13), and the access-ending reminder at the largest PLAZO:13 offset before a scheduled cancellation ends (HOS-2580).'
     },
     {
         name: 'plan-migration-notice',
@@ -284,6 +284,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description: 'Purge expired guest conversation access tokens.'
     },
     {
+        name: 'unverified-inquiry-cleanup',
+        displayName: 'Limpieza de consultas anónimas sin verificar',
+        category: 'system',
+        schedule: '15 3 * * *',
+        description:
+            'Hard-delete anonymous inquiries still in PENDING_VERIFICATION after 7 days (HOS-2571).'
+    },
+    {
         name: 'conversation-token-reminder',
         displayName: 'Recordatorio de tokens de chat',
         category: 'notifications',
@@ -338,6 +346,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Delete Umami session replays and heatmap events older than the configured retention (14, 30 or 60 days), even while recording is switched off (HOS-2347 owner retention decision).'
     },
     {
+        name: 'whatsapp-message-retention',
+        displayName: 'Purga de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '35 4 * * *',
+        description:
+            'Hard-delete WhatsApp assistant messages older than 30 days and used or expired link codes and resolved or expired pending actions older than 1 day; links are never touched (HOS-2185).'
+    },
+    {
+        name: 'whatsapp-inbound-recovery',
+        displayName: 'Recuperación de mensajes del asistente de WhatsApp',
+        category: 'system',
+        schedule: '* * * * *',
+        description:
+            'Retry WhatsApp assistant inbound messages left pending or stuck under an expired lease, up to 5 attempts; past the cap mark them failed and send one apology if the 24 h window is open (HOS-2185).'
+    },
+    {
         name: 'venue-events-past-cleanup',
         displayName: 'Limpieza de eventos pasados de locales',
         category: 'system',
@@ -352,6 +376,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '0 9 * * 1',
         description:
             "Email each listing owner the week's AI chat questions their listings could not answer, with a link to the listing's AI questions tab; skips empty weeks and opted-out owners (HOS-2101)."
+    },
+    {
+        name: 'vip-promotions-weekly-digest',
+        displayName: 'Resumen semanal de promociones para VIP',
+        category: 'notifications',
+        schedule: '0 10 * * 1',
+        description:
+            "Email each VIP tourist the previous week's newly activated promotions (both audiences), with a link to /{lang}/promociones/; skips empty weeks and opted-out tourists (HOS-2589)."
+    },
+    {
+        name: 'vip-only-promotions-pause',
+        displayName: 'Pausa de promociones Solo VIP sin plan',
+        category: 'notifications',
+        schedule: '20 * * * *',
+        description:
+            'Pause the «Solo VIP» promotions of owners whose plan no longer grants vip_only_promotions (never deleted nor converted) and email the owner once per pause (HOS-2589 D-8).'
     },
     {
         name: 'entity-views-purge',
@@ -421,6 +461,22 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         schedule: '* * * * *',
         description:
             'Send queued email_outbox rows: release expired 5-minute leases, apply the suppression hierarchy, send, and record each attempt in notification_log; escalate undeliverable transactional mail (HOS-1423).'
+    },
+    {
+        name: 'integration-event-retention',
+        displayName: 'Retención de eventos de integraciones',
+        category: 'system',
+        schedule: '50 3 * * *',
+        description:
+            'Delete integration_event rows older than 400 days whose deliveries are all delivered or dead (deliveries cascade), under the app.integration_retention flag (HOS-2780).'
+    },
+    {
+        name: 'integration-relay',
+        displayName: 'Relay de integraciones salientes',
+        category: 'system',
+        schedule: '* * * * *',
+        description:
+            'Translate committed integration_fact rows into integration_event rows in commit-safe order under the relay advisory lock, then delete the facts; warn when the oldest untranslated fact is older than 10 minutes; then fan new events out to active subscribed clients and push signed webhook deliveries (claim with SKIP LOCKED and a lease, backoff 1m/5m/30m/2h/6h then 12h, dead after 7 days). HOSPEDA_INTEGRATIONS_RELAY_ENABLED=false stops fan-out and delivery only (HOS-2780).'
     },
     {
         name: 'notification-schedule',

@@ -26,7 +26,9 @@ import { reactivateSuspendedOnCreditedPayment } from '../../../src/services/bill
 import { suspendForArrears } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
 import { closeServiceTestPool, getServiceTestDb, isServiceTestDbAvailable } from './helpers.js';
 import { graceWithFailedCycle } from './support/grace-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 import { touristVipInheritanceFromDb } from './support/tourist-vip.js';
 
 afterAll(closeServiceTestPool);
@@ -50,7 +52,7 @@ afterEach(async () => {
     for (const { subscriptionIds, userId } of seeded.splice(0)) {
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: userId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: userId }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, subscriptionIds),
@@ -111,7 +113,7 @@ async function seedPaidVip(fixture: Fixture) {
         .values({
             planId: plan.id,
             vertical: 'tourist',
-            rank: Math.floor(Math.random() * 100_000_000) + 1000,
+            rank: nextPlanVersionRank(),
             sellable: true,
             current: true,
             trialDays: 0,

@@ -50,6 +50,7 @@ vi.mock('drizzle-orm', () => ({
     and: vi.fn((...args: unknown[]) => ({ and: args })),
     eq: vi.fn((col: unknown, val: unknown) => ({ eq: { col, val } })),
     isNull: vi.fn((col: unknown) => ({ isNull: col })),
+    ne: vi.fn((col: unknown, val: unknown) => ({ ne: { col, val } })),
     desc: vi.fn((col: unknown) => ({ desc: col }))
 }));
 
@@ -79,9 +80,22 @@ import { resolveNotification } from '../../src/cron/jobs/conversation-notificati
  */
 function createFakeDb(params: {
     conversationRow?: Record<string, unknown> | null;
-    messageRows?: Array<{ body: string; createdAt: Date }>;
+    messageRows?: Array<{
+        body: string;
+        createdAt: Date;
+        senderType?: string;
+        userId?: string | null;
+    }>;
+    /** Rows of the independent "latest human author" query; defaults to the newest non-system row. */
+    authorRows?: Array<{ senderType: string; userId?: string | null }>;
 }) {
     const { conversationRow = null, messageRows = [] } = params;
+    const authorRows =
+        params.authorRows ??
+        messageRows
+            .filter((m) => m.senderType !== undefined && m.senderType !== 'SYSTEM')
+            .slice(0, 1)
+            .map((m) => ({ senderType: m.senderType as string, userId: m.userId ?? null }));
 
     return {
         select: vi.fn(() => ({
@@ -90,7 +104,9 @@ function createFakeDb(params: {
                     return {
                         where: vi.fn(() => ({
                             orderBy: vi.fn(() => ({
-                                limit: vi.fn().mockResolvedValue(messageRows)
+                                limit: vi.fn((n: number) =>
+                                    Promise.resolve(n === 1 ? authorRows : messageRows)
+                                )
                             }))
                         }))
                     };
@@ -371,8 +387,9 @@ describe('resolveNotification', () => {
             expect(result?.recipientEmail).toBe('anon@example.com');
             expect(ConversationNewMessageAnon).toHaveBeenCalled();
             expect(ConversationNewMessage).not.toHaveBeenCalled();
-            // Anonymous guests never trigger a user lookup.
-            expect(userModel.findById).not.toHaveBeenCalled();
+            // An anonymous guest is never looked up as a user (only the host is, to name them).
+            expect(userModel.findById).not.toHaveBeenCalledWith(undefined);
+            expect(userModel.findById).not.toHaveBeenCalledWith(null);
         });
 
         it('resolves an owner recipient (renders ConversationNewMessage)', async () => {
@@ -411,6 +428,55 @@ describe('resolveNotification', () => {
             expect(result?.recipientEmail).toBe('owner@example.com');
             expect(userModel.findById).toHaveBeenCalledWith('owner-1');
             expect(ConversationNewMessage).toHaveBeenCalled();
+        });
+    });
+
+    describe('inquiry booking fields (HOS-2534)', () => {
+        const inquiryRow = {
+            id: CONVERSATION_ID,
+            accommodationId: ACCOMMODATION_ID,
+            userId: 'user-1',
+            anonymousEmail: null,
+            anonymousName: null,
+            locale: 'es',
+            checkIn: '2026-12-12',
+            checkOut: '2026-12-15',
+            guests: 2
+        };
+
+        async function resolveFor(recipientSide: string) {
+            const db = createFakeDb({ conversationRow: inquiryRow });
+            accommodationModel.findById.mockResolvedValue({
+                id: ACCOMMODATION_ID,
+                name: 'Test Accommodation',
+                slug: 'test-accommodation',
+                ownerId: 'owner-1'
+            });
+            userModel.findById.mockResolvedValue({ id: 'u', email: 'u@example.com' });
+            await resolveNotification({
+                schedule: makeSchedule({ recipientSide }),
+                db: db as never,
+                accommodationModel: accommodationModel as never,
+                userModel: userModel as never,
+                logger: logger as never
+            });
+        }
+
+        it('hands the dates and guests to the owner email', async () => {
+            await resolveFor(NotificationRecipientSideEnum.OWNER);
+
+            expect(ConversationNewMessage).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    inquiry: { checkIn: '2026-12-12', checkOut: '2026-12-15', guests: 2 }
+                })
+            );
+        });
+
+        it('does not repeat them to the guest, who already knows them', async () => {
+            await resolveFor(NotificationRecipientSideEnum.GUEST);
+
+            const props = vi.mocked(ConversationNewMessage).mock.calls[0]?.[0];
+            expect(props).not.toHaveProperty('inquiry');
         });
     });
 });

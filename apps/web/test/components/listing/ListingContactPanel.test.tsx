@@ -13,7 +13,8 @@ import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-e
 import { __setNavigateImpl } from '../../stubs/astro-transitions-client';
 import { props } from './listing-contact-panel-fixture';
 
-const { getWhatsApp, trackEvent } = vi.hoisted(() => ({
+const { getWhatsApp, trackEvent, conversation } = vi.hoisted(() => ({
+    conversation: { conversationId: null as string | null },
     getWhatsApp: vi.fn(),
     trackEvent: vi.fn()
 }));
@@ -23,7 +24,7 @@ vi.mock('@/hooks/use-account-permissions', () => ({
     useAccountPermissions: () => ({ user: null })
 }));
 vi.mock('@/store/accommodation-conversation-store', () => ({
-    useAccommodationConversation: () => ({ conversationId: null })
+    useAccommodationConversation: () => conversation
 }));
 vi.mock('@/lib/api/endpoints-protected', () => ({ protectedAccommodationsApi: { getWhatsApp } }));
 
@@ -31,7 +32,7 @@ const { t } = createTranslations('es');
 
 function openPanel() {
     act(() => openListingContactPanel({ origin: 'bar' }));
-    return screen.getByRole('dialog', { name: 'Consultá a Ana' });
+    return screen.getByRole('dialog');
 }
 
 function fillGuestIdentity({ dialog }: { readonly dialog: ReturnType<typeof within> }) {
@@ -56,9 +57,49 @@ function fillEditedInquiry() {
 }
 
 describe('ListingContactPanel', () => {
+    it('names the host and puts the public icon shortcuts before the form, then the sign-in link', () => {
+        render(
+            <ListingContactPanel
+                {...props}
+                hasWhatsapp
+                phone="+543442123456"
+                email="ana@example.test"
+            />
+        );
+        const sheet = openPanel();
+        const dialog = within(sheet);
+        const phone = dialog.getByRole('link', { name: 'Llamar' });
+        const email = dialog.getByRole('link', { name: 'Email' });
+        const field = dialog.getByLabelText('Llegada');
+        const plans = dialog.getByRole('link', { name: 'Iniciá sesión' });
+
+        expect.soft(sheet).toHaveAccessibleName('Consultá al anfitrión: Ana');
+        expect.soft(phone.querySelector('svg')).not.toBeNull();
+        expect.soft(email.querySelector('svg')).not.toBeNull();
+        expect.soft(phone.className).toBe(email.className);
+        expect
+            .soft(phone.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)
+            .toBeTruthy();
+        expect(
+            field.compareDocumentPosition(plans) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+    });
     afterEach(() => {
+        conversation.conversationId = null;
         vi.clearAllMocks();
         vi.unstubAllGlobals();
+    });
+
+    it('shows the thread action without orphaned booking fields for an existing conversation', () => {
+        conversation.conversationId = 'thread-1';
+        render(<ListingContactPanel {...props} />);
+        const dialog = within(openPanel());
+        expect(dialog.queryByLabelText('Llegada')).not.toBeInTheDocument();
+        expect(dialog.queryByLabelText('Huéspedes')).not.toBeInTheDocument();
+        expect(dialog.getByRole('link', { name: 'Ver conversación' })).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/consultas/thread-1/'
+        );
     });
 
     it.each([
@@ -277,7 +318,7 @@ describe('ListingContactPanel', () => {
         for (const link of links) expect(link).not.toHaveAttribute('aria-haspopup');
     });
 
-    it('opens from the dock WhatsApp action and focuses its anonymous upsell without a lookup', async () => {
+    it('AC-30 (HOS-2579): opens from the bar WhatsApp action and focuses its anonymous sign-in prompt without a lookup', async () => {
         render(
             <>
                 <div data-mobile-dock>
@@ -285,12 +326,15 @@ describe('ListingContactPanel', () => {
                 </div>
                 <ListingContactBar
                     listingId={props.accommodation.id}
+                    listingName="Casa del Río"
                     price={props.price}
                     locale="es"
                     vertical="accommodation"
+                    primary={{ kind: 'inquire' }}
                     hasWhatsapp
+                    phoneHref={null}
+                    shareUrl="https://hospeda.test/es/alojamientos/casa-del-rio/"
                     panelId={props.panelId}
-                    primaryLabelKey="accommodations.detail.listingContact.bar.inquire"
                 />
                 <ListingContactPanel
                     {...props}
@@ -299,13 +343,13 @@ describe('ListingContactPanel', () => {
             </>
         );
 
-        const trigger = screen.getByRole('link', { name: 'WhatsApp' });
+        const trigger = screen.getByRole('link', { name: 'Escribir por WhatsApp' });
         expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
         trigger.focus();
         await userEvent.setup().keyboard('{Enter}');
 
         const dialog = within(screen.getByRole('dialog'));
-        const upsell = dialog.getByRole('link', { name: 'Ver planes' });
+        const upsell = dialog.getByRole('link', { name: 'Iniciá sesión' });
         await waitFor(() => {
             const region = dialog.getByRole('region', { name: 'WhatsApp' });
             expect(region).toHaveFocus();
@@ -340,7 +384,7 @@ describe('ListingContactPanel', () => {
 
         expect(phone).toHaveAttribute('href', 'tel:+543442123456');
         expect(email).toHaveAttribute('href', 'mailto:ana@example.test');
-        expect(dialog.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument();
+        expect(dialog.queryByRole('link', { name: 'Iniciá sesión' })).not.toBeInTheDocument();
     });
 
     it('keeps validating booking fields without rebuilding the draft after a visitor edit', () => {
@@ -452,13 +496,17 @@ describe('ListingContactPanel', () => {
 
         badInput = false;
         fireEvent.input(field);
-        expect(field).not.toHaveAccessibleDescription();
+        if (label === 'Huéspedes') expect(field).not.toHaveAccessibleDescription();
+        else
+            expect(field).toHaveAccessibleDescription(
+                label === 'Llegada' ? 'Elegí la llegada' : 'Elegí la salida'
+            );
         expect(submit).toBeEnabled();
         await act(async () => fireEvent.click(submit));
         expect(fetchMock).toHaveBeenCalledOnce();
     });
 
-    it('submits a valid anonymous inquiry with dates and guests in the message only', async () => {
+    it('submits a valid anonymous inquiry with dates and guests as fields and in the message', async () => {
         const fetchMock = vi
             .fn()
             .mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
@@ -483,7 +531,50 @@ describe('ListingContactPanel', () => {
             accommodationId: props.accommodation.id,
             guestName: 'Ana',
             guestEmail: 'ana@example.test',
-            message: 'Hola, ¿está disponible del 9/1 al 11/1 para 4 personas?'
+            message: 'Hola, ¿está disponible del 9/1 al 11/1 para 4 personas?',
+            checkIn: '2027-01-09',
+            checkOut: '2027-01-11',
+            guests: 4
         });
+    });
+
+    it('sends only the booking fields the visitor filled (HOS-2534)', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+        vi.stubGlobal('fetch', fetchMock);
+        render(<ListingContactPanel {...props} />);
+        const dialog = within(openPanel());
+
+        fireEvent.input(dialog.getByLabelText('Huéspedes'), { target: { value: '2' } });
+        fillGuestIdentity({ dialog });
+        await act(async () =>
+            fireEvent.click(dialog.getByRole('button', { name: t('conversations.form.submit') }))
+        );
+
+        const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+        expect(body.guests).toBe(2);
+        expect(body).not.toHaveProperty('checkIn');
+        expect(body).not.toHaveProperty('checkOut');
+        expect(CreateConversationAnonSchema.safeParse(body).success).toBe(true);
+    });
+
+    it('sends no booking fields when the visitor filled none (HOS-2534)', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+        vi.stubGlobal('fetch', fetchMock);
+        render(<ListingContactPanel {...props} />);
+        const dialog = within(openPanel());
+
+        fillGuestIdentity({ dialog });
+        await act(async () =>
+            fireEvent.click(dialog.getByRole('button', { name: t('conversations.form.submit') }))
+        );
+
+        const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+        expect(body).not.toHaveProperty('checkIn');
+        expect(body).not.toHaveProperty('checkOut');
+        expect(body).not.toHaveProperty('guests');
     });
 });

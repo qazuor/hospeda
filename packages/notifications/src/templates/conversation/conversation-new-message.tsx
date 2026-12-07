@@ -1,6 +1,6 @@
-import { Section, Text } from '@react-email/components';
-import { EmailLayout } from '@repo/email';
-import { Button } from '../components/button.js';
+import { Text } from '@react-email/components';
+import { Button, Callout, EmailLayout } from '@repo/email';
+import { formatCalendarDate, formatCalendarDateRange } from '@repo/utils';
 import { Heading } from '../components/heading.js';
 
 /** Maximum number of message excerpts shown in the email */
@@ -19,6 +19,47 @@ export interface MessageExcerpt {
 }
 
 /**
+ * Booking context the guest attached to the inquiry (HOS-2534). Every field is
+ * optional; the template renders the block only when at least one is present.
+ */
+export interface ConversationInquiryDetails {
+    /** Check-in calendar date (`YYYY-MM-DD`) */
+    checkIn?: string | null;
+    /** Check-out calendar date (`YYYY-MM-DD`) */
+    checkOut?: string | null;
+    /** Number of guests */
+    guests?: number | null;
+}
+
+/**
+ * Builds the one-line inquiry summary (`12–15 dic · 2 huéspedes`). The email
+ * copy is Spanish-only, like the rest of this template.
+ *
+ * @param inquiry - The optional booking fields
+ * @returns The summary, or `null` when there is nothing to show
+ */
+export function formatInquiryDetails(inquiry: ConversationInquiryDetails | undefined) {
+    if (!inquiry) return null;
+    const { checkIn, checkOut, guests } = inquiry;
+    const parts: string[] = [];
+    if (checkIn && checkOut) {
+        const range = formatCalendarDateRange({ from: checkIn, to: checkOut, locale: 'es' });
+        if (range) parts.push(range);
+    } else if (checkIn || checkOut) {
+        const date = formatCalendarDate({
+            value: (checkIn ?? checkOut) as string,
+            locale: 'es',
+            options: { day: 'numeric', month: 'short' }
+        });
+        if (date) parts.push(`${checkIn ? 'Desde el' : 'Hasta el'} ${date}`);
+    }
+    if (typeof guests === 'number' && guests > 0) {
+        parts.push(guests === 1 ? '1 huésped' : `${guests} huéspedes`);
+    }
+    return parts.length > 0 ? parts.join(' \u00b7 ') : null;
+}
+
+/**
  * Props for ConversationNewMessage email template.
  * Subject key: conversations.email.newMessage.subject
  */
@@ -34,6 +75,8 @@ export interface ConversationNewMessageProps {
     messages: MessageExcerpt[];
     /** URL for the primary CTA button (conversation thread) */
     ctaUrl: string;
+    /** Dates and guests the guest asked about; omitted when the inquiry carried none */
+    inquiry?: ConversationInquiryDetails;
     /** Email locale — does not alter copy but included for caller parity */
     locale: 'es' | 'en' | 'pt';
 }
@@ -50,8 +93,10 @@ export function ConversationNewMessage({
     accommodationName,
     guestIdentity,
     messages,
-    ctaUrl
+    ctaUrl,
+    inquiry
 }: ConversationNewMessageProps) {
+    const inquirySummary = formatInquiryDetails(inquiry);
     const visibleMessages = messages.slice(0, MAX_EXCERPTS).map((m) => ({
         ...m,
         excerpt:
@@ -69,19 +114,23 @@ export function ConversationNewMessage({
                 <strong>{accommodationName}</strong>.
             </Text>
 
+            {inquirySummary && (
+                <Text style={styles.inquiry}>
+                    <strong>Consulta:</strong> {inquirySummary}
+                </Text>
+            )}
+
             {visibleMessages.map((msg) => (
-                <Section
+                <Callout
                     key={msg.timestamp}
-                    style={styles.excerptBox}
+                    tone="info"
                 >
                     <Text style={styles.timestamp}>{msg.timestamp}</Text>
                     <Text style={styles.excerptText}>{msg.excerpt}</Text>
-                </Section>
+                </Callout>
             ))}
 
-            <Section style={styles.buttonContainer}>
-                <Button href={ctaUrl}>Ver conversación</Button>
-            </Section>
+            <Button href={ctaUrl}>Ver conversación</Button>
 
             <Text style={styles.footerNote}>
                 Respondé directamente desde la plataforma para mantener el historial completo.
@@ -97,28 +146,21 @@ const styles = {
         lineHeight: '24px',
         margin: '0 0 16px'
     },
-    excerptBox: {
-        backgroundColor: '#f8fafc',
-        borderRadius: '8px',
-        borderLeft: '4px solid #3b82f6',
-        padding: '16px 20px',
-        margin: '0 0 12px'
+    inquiry: {
+        color: '#334155',
+        fontSize: '15px',
+        lineHeight: '22px',
+        margin: '0 0 16px'
     },
     timestamp: {
-        color: '#94a3b8',
         fontSize: '12px',
         lineHeight: '16px',
         margin: '0 0 6px'
     },
     excerptText: {
-        color: '#334155',
         fontSize: '15px',
         lineHeight: '22px',
         margin: '0'
-    },
-    buttonContainer: {
-        margin: '32px 0',
-        textAlign: 'center' as const
     },
     footerNote: {
         color: '#64748b',

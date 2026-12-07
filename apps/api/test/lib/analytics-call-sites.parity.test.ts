@@ -758,7 +758,10 @@ describe('analytics call sites with Umami unreachable (AC-3)', () => {
         }
     }
 
-    it('should return immediately and log ONE error per flush when fetch rejects', async () => {
+    it('should return immediately, retry transient failures and log ONE error per flush when fetch rejects', async () => {
+        // HOS-2746: a transient failure is retried (3 attempts, 250ms then 500ms backoff)
+        // inside the background flush; only the final give-up is logged.
+        vi.useFakeTimers();
         const fetchMock = installFetch(async () => {
             throw new Error('ECONNREFUSED');
         });
@@ -767,25 +770,26 @@ describe('analytics call sites with Umami unreachable (AC-3)', () => {
         const callMs = performance.now() - startedAt;
         expect(fetchMock).not.toHaveBeenCalled();
 
-        const flushStart = performance.now();
-        await getAnalyticsClient()?.flush();
-        const flushMs = performance.now() - flushStart;
+        const firstFlush = getAnalyticsClient()?.flush();
+        await vi.advanceTimersByTimeAsync(750);
+        await firstFlush;
 
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
         expect(loggerMock.error).toHaveBeenCalledTimes(1);
         expect(loggerMock.error.mock.calls[0]?.[1]).toBe('Umami delivery problem');
         // second flush with new events: one more error, i.e. once per flush and not per event
         captureMany(EVENT_COUNT);
-        await getAnalyticsClient()?.flush();
+        const secondFlush = getAnalyticsClient()?.flush();
+        await vi.advanceTimersByTimeAsync(750);
+        await secondFlush;
+        expect(fetchMock).toHaveBeenCalledTimes(6);
         expect(loggerMock.error).toHaveBeenCalledTimes(2);
         expect(callMs).toBeLessThan(100);
-        expect(flushMs).toBeLessThan(500);
-        console.info(`AC-3 reject: capture ${callMs.toFixed(1)}ms, flush ${flushMs.toFixed(1)}ms`);
     });
 
-    it('should abort a hanging request at the adapter timeout (2500ms) and log once', async () => {
+    it('should abort a hanging request at the adapter timeout (2500ms), retry it and log once', async () => {
         vi.useFakeTimers();
-        installFetch(
+        const fetchMock = installFetch(
             (_url, init) =>
                 new Promise<Response>((_resolve, reject) => {
                     init?.signal?.addEventListener('abort', () =>
@@ -802,9 +806,12 @@ describe('analytics call sites with Umami unreachable (AC-3)', () => {
             });
         await vi.advanceTimersByTimeAsync(2_499);
         expect(done).toBe(false);
-        await vi.advanceTimersByTimeAsync(2);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        // 2500 (abort) + 250 backoff + 2500 (abort) + 500 backoff + 2500 (abort) = 8250ms
+        await vi.advanceTimersByTimeAsync(6_000);
         await flushing;
         expect(done).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
         expect(loggerMock.error).toHaveBeenCalledTimes(1);
     });
 

@@ -1,4 +1,116 @@
 {
+    "listingPhotos": {
+        "description": {
+            "accommodation_one": "Upload up to {{cap}} photo of your accommodation.",
+            "accommodation_other": "Upload up to {{cap}} photos of your accommodation.",
+            "venue_one": "Upload up to {{cap}} photo of your venue.",
+            "venue_other": "Upload up to {{cap}} photos of your venue.",
+            "experience_one": "Upload up to {{cap}} photo of your experience.",
+            "experience_other": "Upload up to {{cap}} photos of your experience."
+        },
+        "noPlan": {
+            "accommodation": "To upload accommodation photos, you need a plan that includes them.",
+            "venue": "To upload venue photos, you need a plan that includes them.",
+            "experience": "To upload experience photos, you need a plan that includes them."
+        },
+        "plansCta": "View plans",
+        "unlimited": "No photo limit",
+        "breakdown": {
+            "plan": "{{value}} from your plan",
+            "trial": "{{value}} from your trial",
+            "addons": "{{value}} from photo packs",
+            "courtesy": "{{value}} from your courtesy access",
+            "permanentGrant": "{{value}} from your permanent grant",
+            "base": "{{value}} from your base allowance",
+            "preTrialDraft": "{{value}} for your draft before the trial",
+            "total": "{{parts}} = {{cap}}",
+            "unlimitedValue": "unlimited"
+        },
+        "overCapBadge": "Not shown: over your limit",
+        "overCapSummary_one": "{{count}} photo is hidden because you're over your limit. Add a photo pack or reorder your photos to choose which ones are shown.",
+        "overCapSummary_other": "{{count}} photos are hidden because you're over your limit. Add a photo pack or reorder your photos to choose which ones are shown.",
+        "loading": "Loading your photo limit…",
+        "readFailed": "We couldn't load your photo limit. Try reloading the page."
+    },
+    "hub": {
+        "toAttend": "Needs attention",
+        "nothingPending": "Nothing pending on this listing",
+        "messages": "Guest messages",
+        "reviewsToAnswer": "Reviews to answer",
+        "noInboxNote": "For now, messages and reviews exist only for accommodations.",
+        "editListing": "Edit the listing",
+        "allSections_one": "See all sections ({{count}})",
+        "allSections_other": "See all sections ({{count}})",
+        "tools": "Tools",
+        "viewAsTourist": "See the listing as tourists see it",
+        "opensInNewTab": "opens in a new tab",
+        "notPublishedYet": "You will be able to see your listing once you publish it.",
+        "tool": {
+            "qr": "QR code",
+            "promotions": "Promotions",
+            "hostPanel": "Host panel",
+            "venueBoard": "Venues board",
+            "experienceBoard": "Experiences board"
+        }
+    },
+    "editorHub": {
+        "publicationStatus": "Publication status",
+        "publicationUnavailable": "Publication status unavailable",
+        "complete": "Requirements complete",
+        "incomplete": "Requirements pending",
+        "recommended": "Recommended",
+        "requiredOnly": "The meter counts only sections required to publish. Recommendations do not block publication; other publication checks are evaluated separately.",
+        "readyWithRecommendations": "Content requirements are complete. You can improve the listing with the recommendations shown; they do not block publication. Other publication checks are evaluated separately."
+    },
+    "editorPresentation": {
+        "faqTitle": "Questions and answers",
+        "translationTitle": "Content by language",
+        "missingHint": "Missing translations: {{locales}}. Open each language tab to review the pending fields."
+    },
+    "editorTranslations": {
+        "title": "Translations",
+        "description": "When you save a text in Spanish, we translate it into English and Portuguese. You can correct any translation: yours is never overwritten.",
+        "sourceHint": "This text is edited in the «{{section}}» section.",
+        "field": {
+            "name": "Name",
+            "summary": "Summary",
+            "description": "Description",
+            "richDescription": "Extended description",
+            "entryNote": "Entry note"
+        },
+        "state": {
+            "auto": "Automatic translation",
+            "manual": "Corrected by you",
+            "manualEmpty": "No translation: the Spanish text is shown",
+            "stale": "The Spanish text changed, this translation may be out of date",
+            "pending": "Translation pending",
+            "noQuota": "No automatic translation: you reached this month’s quota",
+            "noEntitlement": "No automatic translation: your plan does not include it",
+            "noSource": "There is no Spanish text yet"
+        },
+        "action": {
+            "save": "Save",
+            "translateAi": "Translate with AI",
+            "translateAiDisabled": {
+                "noQuota": "You reached this month’s translation quota",
+                "noEntitlement": "Your plan does not include AI translation",
+                "noSource": "Write the Spanish text first"
+            },
+            "refresh": "Refresh",
+            "retry": "Retry"
+        },
+        "toast": {
+            "saved": "Translation saved",
+            "aiDone": "Translation generated",
+            "aiFailed": "We could not translate right now. Please try again in a while.",
+            "loadFailed": "We could not load the translations"
+        },
+        "aiUnavailable": "AI translation is currently unavailable. You can still translate manually.",
+        "manualHint": "If you edit it, it becomes yours and AI will not change it again.",
+        "pendingHint": "Some translations are in progress. Press «Refresh» to see whether they are ready.",
+        "reviewCount": "{{count}} to review",
+        "loading": "Loading translations…"
+    },
     "whatsNewModal": {
         "title": "What's New",
         "close": "Close",
@@ -18,7 +130,9 @@
         "empty": "No updates yet",
         "emptyDesc": "When we ship platform improvements or new features, you'll see them here.",
         "markAllRead": "Mark all as read",
-        "seeEntry": "View"
+        "seeEntry": "View",
+        "showMore": "Show more updates",
+        "showingCount": "Showing {{shown}} of {{total}}"
     },
     "status": {
         "new": "New"
@@ -49,7 +163,8 @@
         },
         "inbox": {
             "title": "Your inquiries",
-            "body": "Follow up on your conversations with hosts."
+            "body": "Follow up on your conversations with hosts.",
+            "ownerBody": "Receive and reply to travelers' inquiries about your venues and experiences."
         },
         "greetingHost": {
             "title": "Welcome to your hosting dashboard",
@@ -106,7 +221,16 @@
             "body": "From here you can manage your account and the public content of your experience."
         },
         "listingExperience": {
+            "title": "Your experience",
             "body": "Edit the description, schedule and visible details of your experience."
+        },
+        "myExperiences": {
+            "title": "Your experiences",
+            "body": "Check the status of each of your experiences and open it to make changes."
+        },
+        "experienceViews": {
+            "title": "Views of your experience",
+            "body": "Track how many people viewed your experience’s public page."
         },
         "greetingEditor": {
             "title": "Welcome to your editor dashboard",
@@ -125,27 +249,40 @@
             "body": "You're a sponsor partner of Hospeda. Your Hospeda contact team manages your sponsorships; reach out if you need to change anything."
         }
     },
-    "navigation": "Account navigation",
     "sections": "Account sections",
     "nav": {
+        "businessesTitle": "My businesses",
         "groupAccount": "My account",
         "groupTourist": "Traveler area",
         "groupHost": "Host area",
         "groupListings": "Business area",
+        "groupVenues": "Food & nightlife",
+        "groupExperiences": "Experiences",
         "groupEditorial": "Editorial area",
         "groupProvider": "Provider area",
-        "dashboard": "My account",
+        "groupProfile": "My profile",
+        "groupTrips": "My trips",
+        "groupPartner": "Partner area",
+        "home": "Home",
+        "partner": "My partner listing",
+        "administration": "Management",
+        "manageAccommodations": "Manage accommodations",
+        "manageVenues": "Manage Food & nightlife",
+        "manageExperiences": "Manage experiences",
+        "manageEditorial": "Manage editorial content",
+        "managePartner": "Manage partner listing",
+        "manageProvider": "Manage provider listing",
+        "dashboard": "Home",
         "editProfile": "Edit profile",
-        "subscription": "Subscription",
+        "subscription": "My subscription",
         "preferences": "Preferences",
-        "newsletter": "Newsletter",
-        "whatsNew": "What's new",
-        "help": "Help",
+        "newsletter": "Email newsletter",
+        "whatsNew": "Hospeda updates",
         "aiAssistants": "AI assistants",
         "favorites": "Favorites",
         "searchHistory": "Search history",
         "alerts": "Price alerts",
-        "exclusiveDeals": "Exclusive deals",
+        "exclusiveDeals": "Promotions",
         "reviews": "My reviews",
         "hostDashboard": "Host dashboard",
         "properties": "My accommodations",
@@ -154,15 +291,23 @@
         "benefitUsages": "Benefit usages",
         "myPosts": "My posts",
         "myEvents": "My events",
+        "myVenues": "My venues",
+        "myExperiences": "My experiences",
         "provider": "My provider listing",
         "repeatTour": "Repetir tour",
-        "repeatTourDesc": "Volvé a ver el tour guiado por el panel de cuenta"
+        "repeatTourDesc": "Volvé a ver el tour guiado por el panel de cuenta",
+        "help": "Help",
+        "venueDashboard": "Venues dashboard",
+        "experienceDashboard": "Experiences dashboard",
+        "addons": "Add-ons",
+        "receivedReviews": "Received reviews"
     },
     "doors": {
         "sectionLabel": "Discover more",
         "publish": {
             "title": "List on Hospeda",
             "subtitle": "Choose which vertical you want to add to Hospeda and follow the steps to publish.",
+            "seePlans": "Want to compare first? See the plans",
             "options": {
                 "accommodation": {
                     "title": "Accommodation",
@@ -171,19 +316,18 @@
                 },
                 "experience": {
                     "title": "Experiences",
-                    "description": "Do you offer tours, activities, or experiences for travelers? Create your account, add your experience's details and publish it from your dashboard.",
+                    "description": "Manage your tours, activities and experiences for travelers from your dashboard.",
                     "cta": "List your experience"
                 },
                 "venue": {
                     "title": "Food & nightlife",
-                    "description": "Add your venue to Hospeda, for food or nightlife. Create your account, add your venue's details and publish it from your dashboard.",
+                    "description": "Manage your food or nightlife venue's details and publication from your dashboard.",
                     "cta": "List your venue"
                 }
             }
         },
         "partner": {
             "title": "Become a partner",
-            "titleStateful": "Add another partnership",
             "subtitle": "Become a Hospeda partner: showcase your brand or services to thousands of travelers and hosts.",
             "options": {
                 "sponsor": {
@@ -260,7 +404,7 @@
             "province": "Provincia / Región",
             "birthDate": "Fecha de nacimiento",
             "birthDateHint": "Formato: dd/mm/yyyy.",
-            "phoneHint": "Formato E.164: +541134567890",
+            "phoneHint": "Choose the country and enter your phone number.",
             "facebook": "Facebook",
             "instagram": "Instagram",
             "linkedin": "LinkedIn",
@@ -320,7 +464,8 @@
             "appearance": "Appearance",
             "notifications": "Notifications",
             "onboarding": "Onboarding",
-            "newsletter": "Newsletter"
+            "newsletter": "Email newsletter",
+            "searchHistory": "Search history"
         },
         "onboarding": {
             "restartTour": "Repeat welcome tour",
@@ -353,7 +498,7 @@
             "description": "Idioma de la plataforma web"
         },
         "newsletter": {
-            "label": "Receive newsletter",
+            "label": "Receive the email newsletter",
             "description": "Recibir novedades, ofertas y destinos destacados"
         },
         "errors": {
@@ -368,6 +513,14 @@
             "title": "Weekly AI questions digest",
             "label": "Receive the weekly digest",
             "description": "An email on Mondays with the questions your listings' assistant could not answer. If there were none, we do not write."
+        },
+        "changeInPreferences": "Change in Preferences",
+        "searchHistory": {
+            "planFallback": "Higher plan"
+        },
+        "vipPromotionsDigest": {
+            "label": "Get the weekly promotions summary",
+            "description": "An email on Mondays with the week's new promotions. If there were none, we don't write."
         }
     },
     "aiAssistants": {
@@ -493,7 +646,8 @@
                 "list_benefit_usages": "View your benefit uses",
                 "confirm_benefit_usage": "Confirm a benefit use",
                 "reject_benefit_usage": "Reject a benefit use",
-                "undo_benefit_rejection": "Undo a benefit use rejection"
+                "undo_benefit_rejection": "Undo a benefit use rejection",
+                "whoami": "See your account and environment"
             },
             "errorCodes": {
                 "VALIDATION_ERROR": "The assistant sent data that wasn’t valid.",
@@ -525,17 +679,92 @@
                 "SELF_USAGE_FORBIDDEN": "You can’t record a use with yourself.",
                 "REVIEW_ALREADY_EXISTS": "That review already existed.",
                 "PROVIDER_REVOKED": "That provider is no longer in the directory.",
+                "PRICE_ALERT_NO_PRICE": "That listing has no published price.",
                 "NEW_PAID_SIGNUPS_FROZEN": "New paid plan signups are paused for now.",
                 "ADDON_PURCHASES_FROZEN": "Add-on purchases are paused for now.",
                 "FAQ_DRAFT_NOT_ELIGIBLE": "That question doesn’t allow a draft answer.",
                 "CATEGORY_IN_USE": "That category is still in use.",
                 "PARTNER_TYPE_IN_USE": "That partner type is still in use.",
+                "SANDBOX_ACCOUNT_READ_ONLY": "It is a demo account: the action is disabled.",
                 "RATE_LIMIT_EXCEEDED": "The assistant made too many requests in a row.",
                 "LISTING_INCOMPLETE": "The listing is missing required information.",
                 "UNEXPECTED": "An unexpected error happened.",
                 "USER_DECLINED": "You didn’t confirm it.",
                 "USER_CANCELLED": "You cancelled the confirmation."
-            }
+            },
+            "sectionTitle": "Recorded actions"
+        },
+        "tabs": {
+            "label": "AI assistants sections",
+            "assistants": "Assistants",
+            "history": "History"
+        },
+        "noAccess": {
+            "body": "The AI assistant is not included in your current plan. It comes included at no extra cost in every paid plan.",
+            "cta": "See plans"
+        },
+        "whatsapp": {
+            "title": "WhatsApp assistant",
+            "description": "Check and manage your listings from WhatsApp, with the same Hospeda assistant.",
+            "loading": "Loading your WhatsApp status...",
+            "status": {
+                "linked": "Linked to {{phone}}",
+                "linkedSince": "Linked since {{date}}",
+                "notLinked": "You haven't linked a WhatsApp number yet."
+            },
+            "link": {
+                "action": "Link WhatsApp",
+                "instructions": "Send this code on WhatsApp from the number you want to link. It works only once.",
+                "codeLabel": "Your link code",
+                "openWhatsApp": "Open WhatsApp with the code",
+                "countdown": "Expires in {{minutes}}:{{seconds}}",
+                "expired": "The code expired. Generate a new one.",
+                "newCode": "Generate another code",
+                "waiting": "Waiting for your message...",
+                "success": "Done! Your WhatsApp is linked.",
+                "relinkNote": "If you change your number, unlink the current one and link the new one with a new code."
+            },
+            "unlink": {
+                "action": "Unlink",
+                "confirmTitle": "Unlink your WhatsApp?",
+                "confirmBody": "The assistant stops answering that number right away. You can link it again whenever you want.",
+                "confirm": "Yes, unlink",
+                "cancel": "Cancel",
+                "success": "Your WhatsApp was unlinked."
+            },
+            "usage": {
+                "title": "This month's usage",
+                "count": "{{count}} of {{limit}} interactions this month",
+                "unlimited": "Unlimited interactions",
+                "nearLimit": "You've used 80% of this month's interactions.",
+                "limitReached": "You've reached this month's interaction limit.",
+                "titleTrial": "Your trial usage",
+                "titleMixed": "Your WhatsApp usage",
+                "countUntil": "{{count}} of {{limit}} interactions until {{date}}",
+                "remainingBreakdown": "You have {{remaining}} left: {{parts}}",
+                "partTrial": "{{n}} from the {{vertical}} trial",
+                "partSingleSource": "{{n}} from {{name}}",
+                "partManySources": "{{n}} from your plans ({{names}})",
+                "partUnnamed": "{{n}} from a benefit",
+                "nearLimitTrial": "You have used 80% of your trial interactions.",
+                "limitReachedTrial": "You have reached your trial interactions limit.",
+                "nearLimitMixed": "You have used 80% of your interactions.",
+                "limitReachedMixed": "You have reached your interactions limit.",
+                "seePlans": "See plans"
+            },
+            "notInPlan": {
+                "title": "Your plan doesn't include the WhatsApp assistant",
+                "body": "You can add it to your plan as an add-on.",
+                "bodyNoAddon": "Switch to a plan that includes it to use it.",
+                "cta": "See the add-on"
+            },
+            "errors": {
+                "loadFailed": "We couldn't load your WhatsApp status. Please try again.",
+                "linkFailed": "We couldn't generate the code. Please try again.",
+                "unlinkFailed": "We couldn't unlink your WhatsApp. Please try again.",
+                "retry": "Retry"
+            },
+            "unavailable": "The WhatsApp assistant isn't available yet."
         }
     },
     "subscription": {
@@ -633,10 +862,10 @@
         "trialSummary": {
             "title": "Your free {{vertical}} trial",
             "endedTitle": "Your free {{vertical}} trial has ended",
-            "endedConverted": "Your trial ended and you now have your plan.",
-            "endedExpired": "Your trial ended on {{end}}.",
+            "endedExpired": "End date: {{end}}.",
             "activePlanMessage": "When your trial ends, your listing will no longer be visible. Choose a plan to keep it published.",
-            "endedPlanMessage": "Your trial has ended. Choose a plan to publish again.",
+            "endedPlanMessage": "Choose a plan to publish again.",
+            "endedPlanMessageTourist": "Choose a plan to keep enjoying your benefits.",
             "choosePlan": "Choose your plan",
             "vertical": {
                 "accommodation": "accommodation",
@@ -656,9 +885,15 @@
             "dates": "From {{start}} to {{end}}"
         },
         "mine": {
+            "addAddons": "Add add-ons",
             "title": "Your subscriptions",
             "replacedBy": "Replaced by {{plan}}; it will be canceled within the next hour.",
             "empty": "You have no current subscriptions.",
+            "expiredDeclined": {
+                "title": "We couldn't charge your subscription",
+                "body": "Your subscription to the {{plan}} plan ({{vertical}}) could not be charged and the time to retry has ended. You were not charged. You can start again whenever you like.",
+                "cta": "Start again"
+            },
             "pause": {
                 "open": "Pause subscription",
                 "pending": "Processing pause...",
@@ -668,16 +903,17 @@
                 "monthCount_other": "{{count}} months",
                 "expectedEnd": "Pause expected to end on {{date}}.",
                 "confirmation": "If you confirm, your subscription will be paused until {{date}}.",
-                "courtesyForfeit": "You have a courtesy period until {{date}}. If you pause, you lose the remaining time and it will not return.",
-                "courtesyConfirmation": "When you confirm the pause, your courtesy period ends today and you lose the remaining time.",
-                "listing": "Your listing leaves the public site today. It returns automatically when you resume if your plan has capacity. During the pause it is not archived, deleted or sent retention notices; the clock stops and starts from zero when you return.",
+                "courtesyForfeit": "You have gift months until {{date}}. If you pause, you lose the remaining time and it will not return.",
+                "courtesyConfirmation": "When you confirm the pause, your gift months end today and you lose the remaining time.",
+                "listing": "Your listing leaves the public site today and comes back on its own when you resume, if your plan has room. While paused, it is not archived or deleted, and you get no retention notices. When you return, those time limits start from zero.",
+                "tourist": "Pausing suspends VIP support and access to VIP promotions. These benefits return when you resume your subscription.",
                 "addonsVertical": "Recurring add-ons for this vertical pause for the same months and return with the plan:",
                 "addonPauses": "{{name}} pauses because no other compatible vertical remains active.",
                 "addonContinues": "{{name}} stays active because another compatible vertical remains.",
                 "confirm": "Confirm pause",
                 "done": "Your subscription is paused until {{date}}.",
                 "reason": {
-                    "COURTESY_IN_FORCE": "You have a courtesy period until {{date}}; you cannot pause while it lasts.",
+                    "COURTESY_IN_FORCE": "You have gift months until {{date}}; you cannot pause while they last.",
                     "NOT_PRINCIPAL": "This subscription cannot be paused.",
                     "NOT_ACTIVE": "Your subscription must be active to pause it.",
                     "MANUAL_PAYER": "Pausing is unavailable for manual payments.",
@@ -686,7 +922,7 @@
                     "MONTHS_OUT_OF_RANGE": "Choose a valid pause length.",
                     "PAUSE_COUNT_EXHAUSTED": "You have used all available pauses.",
                     "MONTHS_EXHAUSTED": "You have used all available pause months.",
-                    "COURTESY_FORFEIT_NOT_CONFIRMED": "Confirm that you will lose the remaining courtesy time before pausing.",
+                    "COURTESY_FORFEIT_NOT_CONFIRMED": "Confirm that you will lose the remaining gift months before pausing.",
                     "LOST_RACE": "Your subscription changed. Review it before pausing again.",
                     "other": "Pausing is unavailable now."
                 }
@@ -702,32 +938,52 @@
             "pausedCancel": {
                 "today": "If you confirm, service ends today, not at the end of a period.",
                 "creditEnd": "If you confirm, service continues until the credit ends on {{date}}.",
-                "courtesyLost_one": "You lose 1 remaining courtesy month.",
-                "courtesyLost_other": "You lose {{count}} remaining courtesy months.",
+                "courtesyLost_one": "You lose 1 remaining gift month.",
+                "courtesyLost_other": "You lose {{count}} remaining gift months.",
                 "confirm": "Confirm cancellation",
                 "error": "We could not complete the cancellation. Reload and try again.",
                 "doneToday": "Service ended today.",
                 "doneCredit": "Your service ends on {{date}}."
             },
             "planChange": {
-                "checkoutDeadline": "You can complete or cancel checkout until {{date}}.",
-                "resumeCheckout": "Resume checkout in Mercado Pago",
+                "checkoutDeadline": "You can finish or cancel the payment on Mercado Pago until {{date}}.",
+                "resumeCheckout": "Finish the payment on Mercado Pago",
                 "cancelCheckout": "Cancel the plan change",
                 "cancellingCheckout": "Cancelling the plan change...",
                 "checkoutCancelled": "We cancelled the plan change. Your current plan stays the same.",
                 "cancelCheckoutError": "We could not cancel the plan change. Reload the page and try again.",
-                "courtesyLost_one": "You lose 1 courtesy month; you can stay monthly and keep it.",
-                "courtesyLost_other": "You lose {{count}} courtesy months; you can stay monthly and keep them.",
+                "courtesyLost_one": "You lose 1 gift month; you can stay monthly and keep it.",
+                "courtesyLost_other": "You lose {{count}} gift months; you can stay monthly and keep them.",
                 "open": "Change plan",
                 "heading": "Choose another plan",
+                "periodAriaLabel": "Billing period",
+                "period": {
+                    "monthly": "Monthly",
+                    "quarterly": "Quarterly",
+                    "semiannual": "Semiannual",
+                    "annual": "Annual"
+                },
+                "currentPlan": "Current plan",
+                "choose": "Change to this plan",
+                "chooseLabel": "Change to the {{plan}} plan, {{cycle}}",
+                "changePeriod": "Change billing period",
+                "changePeriodLabel": "Pay the {{plan}} plan {{period}}",
+                "currentPlanBilled": "Your current plan, billed {{period}}",
+                "confirmPeriodChange": "You will pay your {{plan}} plan {{period}}. The plan stays the same; only how often you are charged changes.",
+                "periodAdverb": {
+                    "monthly": "monthly",
+                    "quarterly": "quarterly",
+                    "semiannual": "every six months",
+                    "annual": "annually"
+                },
                 "choice": "{{plan}} · {{cycle}} · {{price}}",
                 "loading": "Loading plans...",
                 "confirmHeading": "How the change works",
-                "confirmCheckout": "If authorization is needed, you'll go to Mercado Pago checkout; your current plan continues until you authorize.",
+                "confirmCheckout": "If authorization is needed, you'll go to Mercado Pago to make the payment; your current plan continues until you authorize.",
                 "confirmScheduled": "If the change is scheduled, you'll see the exact date when the new plan starts.",
-                "payerEmailLabel": "Payer email on Mercado Pago",
-                "payerEmailHint": "It is the email you will pay with on Mercado Pago. You declare it; the provider does not confirm it.",
-                "payerEmailInvalid": "Enter a valid payer email.",
+                "payerEmailLabel": "Which email do you use to log in to Mercado Pago?",
+                "payerEmailHint": "This is the email of your Mercado Pago account. If you pay with a different account, change it here: if it does not match, the payment is rejected.",
+                "payerEmailInvalid": "Enter a valid email.",
                 "confirm": "Confirm change",
                 "back": "Back",
                 "pending": "Processing the change...",
@@ -737,8 +993,8 @@
                 "error": "We couldn't change your plan. Please try again.",
                 "promoLost": "If you change plans, you lose your promotion: the new amount has no discount and the code cannot be redeemed again.",
                 "reason": {
-                    "succession": "Finish or cancel your open checkout before changing plans.",
-                    "successionCoverage": "Finish or cancel your open checkout. Your previous subscription no longer provides coverage; your listings return when you authorize the change.",
+                    "succession": "Finish or cancel your open payment on Mercado Pago before changing plans.",
+                    "successionCoverage": "Finish or cancel your open payment on Mercado Pago. Your previous subscription no longer provides coverage; your listings return when you authorize the change.",
                     "lastCharge": "Your last charge did not go through. Update your card in Mercado Pago to change plans.",
                     "paused": "Resume your subscription to change plans.",
                     "grace": "You have an outstanding payment. Settle it before changing plans.",
@@ -748,7 +1004,7 @@
                     "same": "You already have that billing option.",
                     "scheduled": "You already have a scheduled plan change.",
                     "providerNotApplied": "Mercado Pago couldn't apply the change. Your current plan remains active. Please try again later.",
-                    "payerEmail": "The payer email is missing. Enter it and try again.",
+                    "payerEmail": "The email you use to log in to Mercado Pago is missing. Enter it and try again.",
                     "other": "This change isn't available now. Check your subscription and try again."
                 }
             },
@@ -757,21 +1013,50 @@
                 "MANUAL": "You can't change plans while you have a payment pending. Get your subscription up to date by paying your installment; once your subscription is up to date, you'll be able to make changes to your plan."
             },
             "paidAfterCancellation": "Your payment went through and you have service until {{date}}; your subscription was already cancelled, so it does not renew: if you want to continue, subscribe again.",
-            "paidAfterCancellationAddons": "The charge for this subscription's recurring add-ons was stopped too: you keep seeing them until {{date}}.",
+            "paidAfterCancellationAddons": "The automatically billed extras on this subscription also stopped being charged: you keep seeing them until {{date}}.",
             "deferredCourtesy_one": "You have 1 month left, which starts running when you complete the payment.",
             "deferredCourtesy_other": "You have {{count}} months left, which start running when you complete the payment.",
+            "pendingAuthorizationTodo": "You still need to authorize the payment in Mercado Pago to activate your plan. Until you do, this subscription gives no service.",
+            "chargeDeclinedTodo": "Mercado Pago declined the charge. Check or change your payment method in Mercado Pago so the charge is retried; meanwhile we cannot guarantee your plan stays active.",
+            "pendingAuthorization": {
+                "resume": "Finish the payment on Mercado Pago",
+                "deadline": "You can finish the payment on Mercado Pago until {{date}}.",
+                "stuckHint": "Does Mercado Pago not let you continue? Cancel this attempt and start a new one.",
+                "preparing": "We are still preparing the payment. Try again in a minute.",
+                "reload": "Check again",
+                "processing": "Your payment is already being processed. Reload in a few minutes to see how it ended up.",
+                "unavailableCancellable": "We could not recover the payment link for this attempt. Cancel it and then start again.",
+                "unavailableSupport": "We cannot resume this attempt from here. Message us and we will sort it out.",
+                "support": "Message us on WhatsApp",
+                "cancel": "Cancel this attempt",
+                "cancelled": "We cancelled this attempt. You were not charged.",
+                "confirm": {
+                    "title": "Cancel this attempt?",
+                    "body": "We will close the payment you started on Mercado Pago for the {{plan}} plan. You are not charged, and you can start again whenever you like.",
+                    "action": "Cancel this attempt",
+                    "keep": "Go back"
+                },
+                "expired": {
+                    "title": "This payment attempt has expired",
+                    "cta": "Start again",
+                    "bodyCancellable": "Mercado Pago no longer accepts the payment for the {{plan}} plan. You were not charged. Cancel this attempt and then you can start again.",
+                    "bodySupport": "Mercado Pago no longer accepts the payment for the {{plan}} plan. You were not charged. We cannot close this attempt from here: message us and we will sort it out."
+                }
+            },
             "status": {
                 "ACTIVE": "Active",
+                "PENDING_AUTHORIZATION": "Waiting for authorization",
+                "CHARGE_DECLINED": "Charge declined",
                 "GRACE_PERIOD": "Payment pending",
                 "PAUSED": "Paused",
                 "SUSPENDED": "Suspended",
-                "CANCEL_SCHEDULED": "Cancellation requested",
+                "CANCEL_SCHEDULED": "Cancelled",
                 "NOT_RENEWING": "Not renewing",
-                "COURTESY": "Courtesy",
+                "COURTESY": "Free months",
                 "PERMANENT_GRANT": "Permanent access"
             },
             "loadError": "We could not read your subscriptions. Reload the page.",
-            "scheduledUntil": "You cancelled this subscription: you keep it until {{date}}.",
+            "scheduledUntil": "Your plan ends on {{date}} and does not renew.",
             "grace": "We could not charge your installment. If you change the card you pay with on Mercado Pago, the charge is retried right away; we cannot promise it will go through. If it does not go through before {{date}}, your subscription is suspended and you will have to subscribe again.",
             "vertical": {
                 "accommodation": "Accommodation",
@@ -782,7 +1067,25 @@
                 "venue": "Food & nightlife"
             },
             "price": "{{amount}} {{cycle}}",
-            "nextCharge": "Next charge: {{date}}, for {{amount}}."
+            "nextCharge": "Next charge: {{date}}, for {{amount}}.",
+            "nextChargeDiscounted": "Next payment: {{amount}} on {{date}}, with your discount.",
+            "nextChargeReloadHint": "Your discount was applied. Reload the page to see the updated amount.",
+            "listPrice": "Regular price: {{amount}} {{cycle}}",
+            "facts": {
+                "price": "Price",
+                "listPrice": "Regular price",
+                "nextCharge": "Next charge",
+                "nextChargeDiscounted": "Next payment, with your discount",
+                "nextChargeValue": "{{date}}, for {{amount}}",
+                "serviceEnds": "Service until"
+            },
+            "help": {
+                "title": "Need help?",
+                "body": "If anything on this page is unclear, message us on WhatsApp and we will help you.",
+                "whatsapp": "Message us on WhatsApp"
+            },
+            "emptyDescription": "Pick a plan to publish and manage your listings.",
+            "granted": "Granted by Hospeda"
         },
         "cancel": {
             "open": "Cancel subscription",
@@ -791,7 +1094,7 @@
             "suspendedEnds": "If you confirm, the subscription ends today: it was suspended, so there is no paid period left to keep.",
             "graceEnds": "If you confirm, the service ends today: you lose the service the grace period was giving you until {{date}}. In exchange, we will not claim the installment we could not charge.",
             "noMoreCharges": "You will not be charged again. Our email arrives first; then Mercado Pago may send one about the cancellation.",
-            "addonsTitle": "These recurring add-ons are cancelled with your subscription:",
+            "addonsTitle": "These automatically billed extras are cancelled with your subscription:",
             "addon": {
                 "CHARGE_CUT_TODAY": "{{name}}: {{price}} {{cycle}}. Its charge stops today and you keep seeing it until {{date}}.",
                 "AT_SERVICE_END": "{{name}}: {{price}} {{cycle}}. It is awaiting authorization or has a pending charge: it turns off on {{date}}, when the service ends.",
@@ -825,6 +1128,8 @@
             "subscriptionTitle": "Have a promo code?",
             "trialSectionTitle": "Have an active trial?",
             "label": "Promo code",
+            "empty": "Enter a promo code to redeem it.",
+            "invalid": "Check that the code is complete and matches the one you received.",
             "submit": "Redeem code",
             "pending": "Redeeming…",
             "error": "We could not redeem the code. Try again.",
@@ -837,9 +1142,48 @@
             "forever": "Your subscription price changes to {{amount}}, with no end date.",
             "trialExtension_one": "You added {{count}} trial day.",
             "trialExtension_other": "You added {{count}} trial days."
+        },
+        "tabs": {
+            "ariaLabel": "Subscription sections",
+            "plan": "Plan",
+            "addons": "Add-ons",
+            "receipts": "Receipts"
+        },
+        "receipts": {
+            "title": "Your receipts",
+            "loadError": "We could not load your receipts.",
+            "number": "Receipt no. {{number}}",
+            "view": "View",
+            "download": "Download",
+            "downloadLabel": "Download receipt no. {{number}}",
+            "downloadError": "We could not download the receipt. Try again in a moment.",
+            "emptyTitle": "You have no receipts yet",
+            "emptyDescription": "When you make a payment, its receipt appears here.",
+            "viewLabel": "View receipt no. {{number}}",
+            "kindPlan": "Subscription",
+            "kindAddon": "Add-on",
+            "page": {
+                "title": "Receipt",
+                "loading": "Preparing your receipt…",
+                "open": "Open receipt",
+                "download": "Download receipt",
+                "notFound": "We could not find that receipt.",
+                "notFoundHint": "Check that you are signed in with the account that made the payment.",
+                "error": "We could not open the receipt. Please try again in a moment.",
+                "retry": "Try again",
+                "back": "Back to Receipts"
+            }
         }
     },
     "favorites": {
+        "cardTypes": {
+            "destination": "Destination",
+            "venue": "Venue",
+            "experience": "Experience",
+            "event": "Event",
+            "post": "Post",
+            "attraction": "Attraction"
+        },
         "tabs": {
             "all": "All",
             "accommodation": "Accommodations",
@@ -852,6 +1196,7 @@
         },
         "collections": {
             "create": "Create collection",
+            "add": "Add collection",
             "delete": "Delete collection",
             "delete_confirm": "Are you sure you want to delete this collection? Bookmarks inside will become uncollected, not deleted.",
             "edit": "Edit collection",
@@ -870,7 +1215,6 @@
             "removeConfirmButton": "Remove",
             "fetchError": "We had a temporary problem loading this collection. Please try again in a few minutes.",
             "errorTitle": "We couldn't load the collection",
-            "backToList": "Back to my favorites",
             "bookmarksLabel": "favorites",
             "prevPage": "Previous page",
             "nextPage": "Next page",
@@ -905,9 +1249,18 @@
             "assignSuccess": "Movido a {{name}}",
             "upgrade": {
                 "title": "Collections",
-                "message": "Collections are available on Plus and VIP plans. Upgrade your plan to access this feature.",
+                "message_one": "Collections are available on the {{plans}} plan. Upgrade your plan to access this feature.",
+                "message_other": "Collections are available on the {{plans}} plans. Upgrade your plan to access this feature.",
+                "messageNoPlans": "Collections are not included in your current plan. Upgrade your plan to access this feature.",
                 "cta": "View plans"
-            }
+            },
+            "lock": {
+                "plan": "Your plan does not include collections.",
+                "description": "Group your favorites by trip or theme and come back to them whenever you want."
+            },
+            "loadError": "We could not load your collections",
+            "emptyDescription": "Create a collection to group your favorites by trip or theme.",
+            "detailSectionTitle": "Favorites in this collection"
         },
         "filter": {
             "all": "All",
@@ -930,8 +1283,11 @@
         "notes": {
             "cancel": "Cancel",
             "placeholder": "Add a personal note...",
+            "emptyPlaceholder": "Write a personal note...",
             "save": "Save note",
-            "saved": "Note saved"
+            "saved": "Note saved",
+            "label": "Personal note",
+            "edit": "Edit note"
         },
         "removeBtn": "Remove",
         "removeLabel": "Remove from favorites",
@@ -944,6 +1300,12 @@
             "fetchFailed": "Error loading favorites",
             "removeFailed": "Error removing favorite",
             "saveFailed": "No se pudo guardar la nota"
+        },
+        "removeFavoriteConfirm": {
+            "title": "Remove from favorites",
+            "message": "Remove this favorite?",
+            "confirm": "Remove",
+            "messageWithNote": "Remove this favorite? The note you wrote for it is deleted too."
         }
     },
     "reviews": {
@@ -988,7 +1350,14 @@
         },
         "errors": {
             "fetchFailed": "Error loading reviews"
-        }
+        },
+        "sectionTitle": "Reviews you wrote",
+        "ratingAria": "Rating: {{value}} out of {{max}}",
+        "loadError": {
+            "title": "We could not load your reviews",
+            "body": "Try again in a few seconds."
+        },
+        "listLabel": "Your reviews"
     },
     "pages": {
         "accountLabel": "My Account",
@@ -1010,11 +1379,11 @@
                 "mySubscriptionDesc": "Current plan and billing",
                 "myMessages": "My inquiries",
                 "myMessagesDesc": "Conversations with hosts",
-                "newsletter": "Newsletter",
+                "newsletter": "Email newsletter",
                 "newsletterDesc": "Manage your newsletter subscription",
-                "whatsNew": "What's New",
+                "whatsNew": "Hospeda updates",
                 "whatsNewDesc": "Platform updates and announcements",
-                "myProperties": "My properties",
+                "myProperties": "My accommodations",
                 "myPropertiesDesc": "Manage your published accommodations",
                 "hostDashboard": "Host dashboard",
                 "hostDashboardDesc": "Summary of your activity as a host",
@@ -1022,7 +1391,9 @@
                 "recommendations": "Suggestions",
                 "recommendationsDesc": "Accommodations picked for you",
                 "myListingDesc": "Manage your listing, photos and subscription",
-                "myMessagesListingDesc": "Enquiries you receive about your business"
+                "myMessagesListingDesc": "Enquiries you receive about your business",
+                "venueDashboardDesc": "Your venues and their visits",
+                "experienceDashboardDesc": "Your experiences and their visits"
             },
             "stats": {
                 "favorites": "My Favorites",
@@ -1032,6 +1403,16 @@
                 "unavailable": "Not available",
                 "reviewsDesc": "Published reviews",
                 "subscriptionDesc": "Current plan",
+                "favoritesEmpty": "Your favorite places will appear here.",
+                "favoritesNext_one": "Visit your saved place again.",
+                "favoritesNext_other": "Explore your {{count}} saved places.",
+                "reviewsEmpty": "Share the experience of your next trip.",
+                "reviewsNext_one": "Revisit the review you shared.",
+                "reviewsNext_other": "Revisit your {{count}} shared reviews.",
+                "planContext": "Explore the benefits of your plan.",
+                "trialEndsToday": "Your trial ends today. Choose how to continue.",
+                "trialNext_one": "Your trial ends in {{count}} day.",
+                "trialNext_other": "Your trial ends in {{count}} days.",
                 "subscriptionStatus": "Subscription status",
                 "activeStatus": "Active",
                 "trialStatus": "On trial",
@@ -1041,9 +1422,22 @@
                 "gracePeriodStatus": "Payment pending",
                 "suspendedStatus": "Suspended",
                 "cancelScheduledStatus": "Cancellation scheduled",
+                "pausedStatus": "Paused",
+                "chargeDeclinedStatus": "Charge declined",
+                "pendingAuthorizationStatus": "Waiting for authorization",
+                "chargeDeclinedAction": "Mercado Pago did not approve the payment and you were not charged. You can try again with another payment method from My Subscription.",
+                "pendingAuthorizationAction": "You still need to authorize the payment in Mercado Pago to activate your plan.",
+                "viewAllSubscriptions": "View all",
                 "multipleSubscriptions_one": "{{count}} active subscription",
                 "multipleSubscriptions_other": "{{count}} active subscriptions",
-                "properties": "My properties",
+                "subscriptionsCount_one": "{{count}} subscription",
+                "subscriptionsCount_other": "{{count}} subscriptions",
+                "activeSubscriptionsPart_one": "{{count}} active",
+                "activeSubscriptionsPart_other": "{{count}} active",
+                "pendingSubscriptionsPart_one": "{{count}} pending",
+                "pendingSubscriptionsPart_other": "{{count}} pending",
+                "subscriptionsSummary": "{{active}} · {{pending}}",
+                "properties": "My accommodations",
                 "propertiesDesc": "Published accommodations",
                 "messages": "Unread messages",
                 "messagesDesc": "Guest inquiries",
@@ -1058,11 +1452,15 @@
                 "viewReviews": "View my reviews",
                 "viewSubscription": "View my subscription"
             },
-            "sectionsLabel": "Sections"
+            "sectionsLabel": "Sections",
+            "linksTitle": "Shortcuts"
         },
         "editProfile": {
             "title": "Edit Profile",
             "description": "Update your personal information and account preferences.",
+            "identitySection": "Your identity",
+            "contactSection": "Contact and location",
+            "aboutSection": "About you",
             "avatarSection": "Profile picture",
             "personalSection": "Personal information",
             "extrasSection": "Más sobre vos",
@@ -1076,7 +1474,14 @@
         },
         "reviews": {
             "title": "My Reviews",
-            "description": "Manage your accommodation and destination reviews on Hospeda"
+            "description": "Manage your accommodation and destination reviews on Hospeda",
+            "headingDesc": "View and manage the reviews you have shared about your experiences."
+        },
+        "guestInbox": {
+            "headingDesc": "View your conversations with hosts and follow the replies to your inquiries."
+        },
+        "ownerInbox": {
+            "headingDesc": "Reply to travelers' inquiries and manage conversations about your listings."
         },
         "preferences": {
             "title": "Preferences",
@@ -1112,7 +1517,7 @@
             }
         },
         "whatsNew": {
-            "title": "What's New",
+            "title": "Hospeda updates",
             "desc": "News and platform updates"
         },
         "searchHistory": {
@@ -1123,17 +1528,58 @@
             "title": "Price alerts",
             "description": "Manage your price-drop alerts on Hospeda"
         },
-        "exclusiveDeals": {
-            "title": "Exclusive deals",
-            "description": "Discover exclusive offers and discounts for your plan on Hospeda"
-        },
         "recommendations": {
             "title": "Suggestions for you",
             "description": "Accommodations picked especially for you, based on your favorites, searches, and recent activity on Hospeda"
+        },
+        "receivedReviews": {
+            "title": "Received reviews",
+            "description": "See and answer the reviews your accommodations received on Hospeda",
+            "headingDesc": "Answer the guests who reviewed your accommodations."
+        },
+        "trips": {
+            "title": "My trips",
+            "description": "Your favorites, searches, alerts, reviews and inquiries."
+        },
+        "profile": {
+            "title": "My profile",
+            "description": "Your details, your subscription and Hospeda help.",
+            "dataTitle": "My details",
+            "helpTitle": "Help",
+            "discoverTitle": "Discover more",
+            "preferencesDescription": "Language, theme and notices",
+            "adminPanel": "Admin panel",
+            "signOut": "Sign out"
+        },
+        "business": {
+            "description": "Your listings, your panels and what you publish on Hospeda.",
+            "contentDescription": "Your posts and your events.",
+            "adminTitle": "Administration",
+            "adminPanel": "Admin panel",
+            "listingsTitle": "My listings",
+            "areasTitle": "Panels and lists",
+            "hostsTitle": "For hosts",
+            "contentTitle": "Content",
+            "ownerAccessTitle": "Owner shortcuts",
+            "empty": "You have no listings yet. When you create the first one, you will see it here.",
+            "publish": "Publish a listing",
+            "loadFailedTitle": "We could not load your listings",
+            "loadFailedDescription": "Your listings are still saved. Try again in a little while.",
+            "verticals": {
+                "accommodation": "Accommodation",
+                "venue": "Eat and go out",
+                "experience": "Experience",
+                "partner": "Partner"
+            },
+            "partnerStatus": {
+                "PUBLISHED": "Published",
+                "DRAFT": "Not published",
+                "REVOKED": "Taken down"
+            }
         }
     },
     "newsletter": {
-        "title": "Newsletter",
+        "title": "Email newsletter",
         "loading": "Loading preferences…",
         "statusLabel": "Status",
         "statusActive": "Active",
@@ -1168,7 +1614,8 @@
             "guidesDesc": "Editorial guides and curated itineraries.",
             "productNews": "Product news",
             "productNewsDesc": "New features and platform updates."
-        }
+        },
+        "sectionStatus": "Your subscription"
     },
     "profileCompletion": {
         "pageTitle": "Complete your profile",
@@ -1253,6 +1700,12 @@
             "occupationMin": "Occupation must be at least 2 characters.",
             "occupationMax": "Occupation cannot exceed 100 characters.",
             "submitFailed": "Could not complete profile. Please try again."
+        },
+        "sections": {
+            "basics": "Your details",
+            "preferences": "Contact and preferences",
+            "more": "About you",
+            "consent": "To finish"
         }
     },
     "setPassword": {
@@ -1264,7 +1717,6 @@
         "contextOAuth": "Add a password to your account so you can also sign in with email and password.",
         "fields": {
             "password": "Password",
-            "passwordPlaceholder": "Minimum 8 characters",
             "passwordHint": "Minimum 8 characters.",
             "confirmPassword": "Confirm password",
             "confirmPasswordPlaceholder": "Repeat your password"
@@ -1304,7 +1756,8 @@
             "special": "At least 1 special character (for example ! @ # $ - _)",
             "upper": "Al menos 1 mayúscula"
         },
-        "showPassword": "Mostrar contraseña"
+        "showPassword": "Mostrar contraseña",
+        "sectionTitle": "Your password"
     },
     "searchHistory": {
         "loading": "Loading history...",
@@ -1312,7 +1765,9 @@
         "empty": {
             "title": "No saved searches",
             "body": "You don't have any saved searches yet.",
-            "upsellBody": "Your searches will appear here when you have an active Plus or VIP plan."
+            "upsellBody_one": "Your searches will appear here when you have the {{plans}} plan active.",
+            "upsellBody_other": "Your searches will appear here when you have any of the {{plans}} plans active.",
+            "upsellBodyNoPlans": "Your searches will appear here when your plan includes search history."
         },
         "clearAll": "Clear all",
         "clearAllInline": "Yes, clear all",
@@ -1347,7 +1802,12 @@
             "filterCount_one": "{{count}} filter",
             "filterCount_other": "{{count}} filters"
         },
-        "entitlementRequired": "This feature is available to Plus and VIP subscribers."
+        "recordingTitle": "Saving searches",
+        "listTitle": "Your recent searches",
+        "deleteConfirmTitle": "Delete this search?",
+        "deleteConfirmBody": "“{{query}}” is removed from your history. This cannot be undone.",
+        "clearConfirmTitle": "Clear your whole history?",
+        "clearConfirmBody": "All your saved searches are removed. This cannot be undone."
     },
     "alerts": {
         "loading": "Loading alerts...",
@@ -1380,24 +1840,13 @@
         "closedNotice": "This alert was closed because that listing no longer exists.",
         "activeHeading": "Active alerts",
         "closedHeading": "Closed alerts",
-        "closedListLabel": "Your closed price alerts"
-    },
-    "exclusiveDeals": {
-        "loading": "Loading exclusive deals...",
-        "errorFetch": "Could not load your exclusive deals",
-        "empty": {
-            "title": "No active deals right now",
-            "body": "Check back later for new exclusive deals for your plan."
+        "closedListLabel": "Your closed price alerts",
+        "lock": {
+            "description": "Turn on alerts to find out when the price of a place you like drops."
         },
-        "upgrade": {
-            "title": "Exclusive deals",
-            "message": "Exclusive deals are available on Plus and VIP plans. Upgrade your plan to access this feature.",
-            "cta": "View plans"
-        },
-        "listLabel": "Your exclusive deals",
-        "item": {
-            "vipBadge": "VIP only"
-        }
+        "deleteConfirmTitle": "Delete this alert?",
+        "deleteConfirmBody": "You will stop getting price-drop notices for {{name}}.",
+        "closedStatus": "Closed"
     },
     "recommendations": {
         "loading": "Loading recommendations...",
@@ -1415,11 +1864,14 @@
         },
         "empty": {
             "title": "No recommendations right now",
-            "body": "Check back later or browse our full accommodation catalog."
+            "body": "Check back later or browse our full accommodation catalog.",
+            "cta": "Browse accommodations"
         },
         "upgrade": {
             "title": "Suggestions for you",
-            "message": "Personalized suggestions are available on the Plus and VIP plans. Upgrade your plan to access them.",
+            "message_one": "Personalized suggestions are available on the {{plans}} plan. Upgrade your plan to access them.",
+            "message_other": "Personalized suggestions are available on the {{plans}} plans. Upgrade your plan to access them.",
+            "messageNoPlans": "Personalized suggestions are not included in your current plan. Upgrade your plan to access them.",
             "cta": "View plans"
         }
     },
@@ -1463,10 +1915,14 @@
                 "empty": "You haven't written any post yet",
                 "fetchError": "Couldn't load the list. Try reloading the page.",
                 "createCta": "+ New post",
-                "emptyCta": "Write my first post"
+                "emptyCta": "Add post"
             },
             "create": {
                 "pageTitle": "New post",
+                "sectionTitle": "Post details",
+                "placeholder": {
+                    "category": "Choose a category"
+                },
                 "subtitle": "Fill in the basics now — you'll be able to add photos and more details afterward in the editor.",
                 "field": {
                     "title": "Title",
@@ -1476,6 +1932,8 @@
                 },
                 "hint": {
                     "summary": "Between 10 and 500 characters. Shown in the blog listing.",
+                    "title": "Choose a clear title for your post.",
+                    "category": "Choose the post’s main topic.",
                     "content": "At least 100 characters. You'll be able to keep editing it in the full editor."
                 },
                 "submit": "Create post",
@@ -1485,7 +1943,6 @@
             "editor": {
                 "pageTitle": "Edit post",
                 "slugImmutableNotice": "The public URL is generated when the post is created and cannot be changed.",
-                "backToList": "Back to my posts",
                 "lockNotice": "This post has already been approved and published, so you can't edit it. Contact the team if you need a change.",
                 "unsavedChanges": "You have unsaved changes. If you leave now they will be lost. Leave anyway?",
                 "publicationExplainer": "Your post is visible on the public site only when it is approved, public and active at the same time.",
@@ -1508,7 +1965,8 @@
                 "hint": {
                     "summary": "Between 10 and 300 characters. Shown in the blog listing.",
                     "content": "At least 100 characters.",
-                    "readingTime": "Leave it empty to keep the current value."
+                    "readingTime": "Edit the minutes, or clear this field to reset the saved reading time.",
+                    "readingTimeEmpty": "No reading time is set. Enter the number of minutes to set one."
                 },
                 "placeholder": {
                     "content": "Write your post..."
@@ -1537,6 +1995,8 @@
         "editor": {
             "media": {
                 "sectionTitle": "Photos",
+                "photoSectionTitle": "Cover and photo gallery",
+                "photoActions": "Photo actions {{index}}",
                 "featured": "Cover image",
                 "gallery": "Photo gallery",
                 "add": "Add photo",
@@ -1562,10 +2022,15 @@
                 "empty": "You haven't created any event yet",
                 "fetchError": "Couldn't load the list. Try reloading the page.",
                 "createCta": "+ New event",
-                "emptyCta": "Create my first event"
+                "emptyCta": "Add event"
             },
             "create": {
                 "pageTitle": "New event",
+                "sectionTitle": "Event details",
+                "placeholder": {
+                    "category": "Choose a category",
+                    "organizer": "Choose an organizer"
+                },
                 "subtitle": "Fill in the basics now — you'll be able to add photos and more details later in the editor.",
                 "noAccess": {
                     "title": "Creating events is an editor feature",
@@ -1581,7 +2046,12 @@
                     "organizerId": "Organized by"
                 },
                 "hint": {
-                    "description": "Between 50 and 2000 characters. The listing summary comes from here."
+                    "description": "Between 50 and 2000 characters. The listing summary comes from here.",
+                    "name": "Enter the name used to announce the event.",
+                    "category": "Choose the category that best describes the event.",
+                    "startDate": "Enter the local start date and time.",
+                    "endDate": "Enter the local end date and time.",
+                    "organizerId": "Choose who is organizing the event or create an organizer."
                 },
                 "organizer": {
                     "createNew": "+ Create new organizer",
@@ -1606,7 +2076,6 @@
             },
             "editor": {
                 "pageTitle": "Edit event",
-                "backToList": "Back to my events",
                 "readOnlyNotice": "The URL, the organizer and the venue are set when the event is created and cannot be edited here.",
                 "lockNotice": "This event has already been approved and published, so you can't edit it. Contact the team if you need a change.",
                 "unsavedChanges": "You have unsaved changes. If you leave now they will be lost. Leave anyway?",
@@ -1654,6 +2123,25 @@
                 "error": {
                     "saveFailed": "Couldn't save the changes.",
                     "startDateRequired": "The event needs a start date."
+                }
+            }
+        },
+        "contentList": {
+            "editNamed": "Edit “{{title}}”",
+            "events": {
+                "create": "Add event",
+                "sectionTitle": "Your events",
+                "locked": {
+                    "feature": "Managing events is an editor feature",
+                    "description": "Your account can't manage events yet. If you'd like to publish events on Hospeda, fill in the application to join as an editor."
+                }
+            },
+            "posts": {
+                "create": "Add post",
+                "sectionTitle": "Your posts",
+                "locked": {
+                    "feature": "Writing posts is an editor feature",
+                    "description": "Your account can't manage posts yet. If you'd like to write on Hospeda, fill in the application to join as an editor."
                 }
             }
         }
@@ -1715,7 +2203,7 @@
             "benefitSection": "Benefit for hosts",
             "benefitNote": "A benefit change goes to the Hospeda team for review before it's published. In the meantime, the current benefit stays visible in the directory.",
             "liveBenefitLabel": "Currently published benefit",
-            "noBenefit": "No structured benefit set",
+            "noBenefit": "No benefit has been published yet",
             "pendingLabel": "Awaiting review",
             "noChanges": "There are no changes to save",
             "success": "Changes saved",
@@ -1730,18 +2218,31 @@
             "ficha": "My listing",
             "usos": "Usages",
             "valoraciones": "Reviews",
-            "qr": "My QR"
+            "qr": "My QR",
+            "estadisticas": "Statistics"
         },
         "suspended": {
             "noReason": "We have temporarily suspended usage recording from your listing."
+        },
+        "kit": {
+            "pendingCount": "Usages waiting for your answer: {{count}}",
+            "reviewsCount": "Reviews received: {{count}}"
+        },
+        "stats": {
+            "total": "contact attempts",
+            "note": "Counts the times a host tapped your phone, WhatsApp, website or email from the directory. It does not prove they got in touch, and opening the contact window does not count. If the same host taps several times within half an hour, it counts once.",
+            "measuredSince": "Counting since {{date}}.",
+            "empty": "Nobody has tapped your contact from the directory yet.",
+            "error": "We could not load the statistics. Please try again later."
         }
     },
     "partner": {
         "pageTitle": "My partner listing",
         "pageSubtitle": "Manage your presence as a Hospeda partner",
         "empty": {
-            "text": "You don't have a partner listing yet. Apply from \"Become a partner\" and, once your application is approved, your listing will show up here.",
-            "cta": "Go to Become a partner"
+            "text": "You don't have a partner listing yet. Apply from “Become a partner” and, once your application is approved, your listing will show up here.",
+            "cta": "Go to Become a partner",
+            "title": "Your partner listing"
         },
         "status": {
             "empty": "Your application was approved. Add your logo and copy so an admin can review them. You are not published yet.",
@@ -1789,13 +2290,21 @@
                 "linkedIn": "LinkedIn",
                 "tiktok": "TikTok",
                 "youtube": "YouTube"
+            },
+            "sectionTitle": "Your listing details",
+            "logo": {
+                "label": "Your brand logo",
+                "previewAlt": "Logo preview",
+                "pasteUrl": "Paste URL",
+                "urlHint": "If your logo is already online, paste its address instead of uploading it."
             }
         },
         "presence": {
             "hidden": "Meanwhile, your page appears not to exist to the public.",
             "notDeleted": "Nothing was deleted: your listing and data are still saved.",
             "returnsAlone": "Your presence returns on its own when you regain the plan that grants it.",
-            "moderated": "An administrator moderated your presence. Even with the plan, it will not appear until moderation is lifted."
+            "moderated": "An administrator moderated your presence. Even with the plan, it will not appear until moderation is lifted.",
+            "title": "Your presence is hidden"
         },
         "installment": {
             "title": "Your installment to pay",
@@ -1804,6 +2313,17 @@
             "amountPending": "The team will confirm the amount along with the transfer details.",
             "dueOn": "Due on {{date}}",
             "howToPay": "You pay by bank transfer. The Hospeda team will email you the transfer details. Once we record the payment, your subscription is up to date."
+        },
+        "nextAction": {
+            "title": "Next step"
+        },
+        "statusPill": {
+            "revoked": "Taken down",
+            "active": "Active",
+            "approved": "Approved",
+            "underReview": "Under review",
+            "rejected": "Changes requested",
+            "draft": "Draft"
         }
     },
     "partnerStats": {
@@ -1844,7 +2364,13 @@
     },
     "description": "Gestioná tu cuenta en Hospeda",
     "menu": "Account menu",
-    "title": "Mi cuenta",
+    "sheet": {
+        "title": "Account menu",
+        "signOut": "Sign out",
+        "signingOut": "Signing out…",
+        "signOutError": "We could not sign you out. Please try again."
+    },
+    "title": "My account",
     "changePassword": {
         "title": "Change password",
         "subtitle": "For security reasons, you need to update your password before continuing.",
@@ -1869,7 +2395,25 @@
         },
         "strengthLabel": "Seguridad de la contraseña",
         "subtitleVoluntary": "Choose a new password for your account. You will need your current one.",
-        "accountNotice": "You are about to change the password for this account:"
+        "accountNotice": "You are about to change the password for this account:",
+        "successTitle": "Password updated",
+        "successSection": "All set",
+        "continue": "Continue",
+        "back": "Back",
+        "sectionTitle": "Your new password"
+    },
+    "notFound": {
+        "title": "We could not find what you were looking for",
+        "description": "The link may be out of date or the content may no longer exist.",
+        "back": {
+            "account": "Back to my account",
+            "messages": "Back to my inquiries",
+            "ownerMessages": "Back to my property inquiries",
+            "listings": "Back to my listings",
+            "properties": "Back to my properties",
+            "events": "Back to my events",
+            "posts": "Back to my posts"
+        }
     },
     "help": {
         "landing": {
@@ -1911,10 +2455,446 @@
             "onlySpanish": "This article is only available in Spanish for now.",
             "limitNeutral": "your plan limit",
             "unlimited": "no limit",
-            "title": "Help: {{title}}"
+            "title": "Help: {{title}}",
+            "editorSectionLabel": {
+                "accommodation": "{{label}} of your accommodation",
+                "venue": "{{label}} of your venue",
+                "experience": "{{label}} of your experience"
+            }
         },
         "link": {
-            "ariaLabel": "Help: {{title}} (opens in a new tab)"
+            "ariaLabel": "Help: {{title}} (opens in a new tab)",
+            "ariaLabelSameTab": "Help: {{title}}"
+        }
+    },
+    "ui": {
+        "phoneCountries": {
+            "AR": "Argentina",
+            "UY": "Uruguay",
+            "BR": "Brazil",
+            "CL": "Chile",
+            "PY": "Paraguay",
+            "BO": "Bolivia",
+            "PE": "Peru",
+            "CO": "Colombia",
+            "EC": "Ecuador",
+            "VE": "Venezuela",
+            "MX": "Mexico",
+            "US": "United States",
+            "CA": "Canada",
+            "ES": "Spain",
+            "IT": "Italy",
+            "FR": "France",
+            "DE": "Germany",
+            "GB": "United Kingdom",
+            "PT": "Portugal",
+            "NL": "Netherlands",
+            "CH": "Switzerland",
+            "CN": "China",
+            "JP": "Japan",
+            "IL": "Israel",
+            "AU": "Australia"
+        },
+        "loading": "Loading…",
+        "retry": "Try again",
+        "close": "Close",
+        "required": "required",
+        "optional": "(optional)",
+        "opensInNewTab": "(opens in a new tab)",
+        "errorPrefix": "Error:",
+        "charCount": "{{current}} of {{max}} characters",
+        "charNearLimit": "{{remaining}} characters left",
+        "charAtLimit": "You reached the limit of {{max}} characters",
+        "charOverLimit": "You are over the limit of {{max}} characters by {{over}}",
+        "dialogClose": "Close dialog",
+        "status": {
+            "publication": {
+                "DRAFT": "Draft",
+                "ACTIVE": "Published",
+                "INACTIVE": "Paused",
+                "ARCHIVED": "Archived"
+            },
+            "moderation": {
+                "PENDING": "In review",
+                "APPROVED": "Approved",
+                "REJECTED": "Rejected"
+            },
+            "subscription": {
+                "PENDING_AUTHORIZATION": "Awaiting authorization",
+                "ABANDONED": "Abandoned",
+                "ACTIVE": "Active",
+                "GRACE_PERIOD": "Grace period",
+                "PAUSED": "Paused",
+                "SUSPENDED": "Suspended",
+                "CANCEL_SCHEDULED": "Cancellation scheduled",
+                "CANCELLED": "Cancelled",
+                "CHARGE_DECLINED": "Charge declined"
+            },
+            "promotion": {
+                "DRAFT": "Draft",
+                "SCHEDULED": "Scheduled",
+                "ACTIVE": "Live",
+                "PAUSED": "Paused",
+                "EXPIRED": "Expired"
+            },
+            "benefitUsage": {
+                "PENDING": "Pending",
+                "CONFIRMED": "Confirmed",
+                "REJECTED": "Rejected",
+                "EXPIRED": "Expired"
+            }
+        },
+        "cancel": "Cancel",
+        "confirmError": "We could not complete the action. Please try again.",
+        "drawerClose": "Close panel",
+        "pagination": {
+            "label": "Pagination",
+            "previous": "Previous page",
+            "next": "Next page",
+            "page": "Page {{page}}",
+            "loadMore": "Show more",
+            "loadedMore": "{{count}} more loaded",
+            "loadError": "We could not load more. Please try again."
+        },
+        "switchSaveError": "The change could not be saved. Please try again.",
+        "switchLockedLink": "See how to turn it on",
+        "alertTone": {
+            "info": "Information:",
+            "success": "Done:",
+            "warning": "Warning:",
+            "danger": "Error:"
+        },
+        "error": {
+            "title": "We could not load this",
+            "description": "Check your connection and try again.",
+            "retry": "Try again"
+        },
+        "saveBar": {
+            "region": "Save changes",
+            "dirty": "You have unsaved changes",
+            "saving": "Saving…",
+            "saved": "Changes saved",
+            "error": "The changes could not be saved",
+            "save": "Save changes",
+            "discard": "Discard",
+            "goToError": "Go to first error",
+            "leaveMessage": "You have unsaved changes. If you leave now, they are lost."
+        },
+        "autoSave": {
+            "clean": "All changes saved",
+            "dirty": "Unsaved changes",
+            "saving": "Saving…",
+            "saved": "Saved {{time}}",
+            "error": "Not saved",
+            "retry": "Try again"
+        },
+        "locked": {
+            "planWhy": "Included in:",
+            "roleWhy": "To use it, add this type of account to your profile.",
+            "permissionWhy": "Your account is not allowed to use this.",
+            "seePlans": "See plans",
+            "startTrial": "Start trial",
+            "join": "Join",
+            "permissionLink": "Learn more"
+        },
+        "sidebar": {
+            "lockedLabel": "Requires a higher plan",
+            "label": "My account navigation",
+            "backToAccount": "Back to my account"
+        },
+        "breadcrumbs": "Breadcrumb",
+        "gallery": {
+            "title": "Component kit"
+        },
+        "chrome": {
+            "siteNav": "Site navigation",
+            "helpCenter": "Help center",
+            "helpGroup": "Help",
+            "whatsNew": "What's new",
+            "whatsNewUnread_one": "What's new, {{count}} unread update",
+            "whatsNewUnread_other": "What's new, {{count}} unread updates",
+            "publish": "List with us",
+            "footerNav": "Site links",
+            "legalNav": "Legal links"
+        },
+        "stat": {
+            "unavailable": "Data unavailable"
+        },
+        "thread": {
+            "label": "Conversation messages",
+            "you": "You",
+            "sender": {
+                "guest": "Guest",
+                "owner": "Host",
+                "system": "System message"
+            },
+            "sending": "Sending…",
+            "failed": "Couldn't send",
+            "retry": "Try again"
+        },
+        "composer": {
+            "label": "Your message",
+            "placeholder": "Write your message…",
+            "send": "Send"
+        },
+        "entityCard": {
+            "noImage": "No image"
+        },
+        "editorNav": {
+            "label": "Listing sections",
+            "switcherLabel": "Switch section",
+            "previous": "Previous section: {{section}}",
+            "next": "Next section: {{section}}",
+            "position": "Section {{position}} of {{total}}",
+            "allSections": "All sections",
+            "status": {
+                "complete": "Complete",
+                "incomplete": "Incomplete",
+                "locked": "Locked by your plan"
+            }
+        },
+        "completeness": {
+            "title": "Listing completeness",
+            "summary": "{{done}} of {{total}} sections complete",
+            "complete": "Your listing has everything it needs to be published.",
+            "missingTitle": "Still to complete:"
+        },
+        "repeater": {
+            "add": "Add",
+            "moveUp": "Move {{item}} up",
+            "moveDown": "Move {{item}} down",
+            "remove": "Remove {{item}}",
+            "removeShort": "Remove",
+            "confirmTitle": "Remove “{{item}}”?",
+            "confirmDescription": "The row leaves the list.",
+            "confirmLabel": "Remove"
+        },
+        "hoursEditor": {
+            "title": "Opening hours",
+            "hint": "Turn on the days you open and add their time slots.",
+            "open": "Open",
+            "closed": "Closed",
+            "openAria": "{{day}} open",
+            "openTimeAria": "{{day}}, slot {{index}} opening time",
+            "closeTimeAria": "{{day}}, slot {{index}} closing time",
+            "removeSlotAria": "Remove slot {{index}} from {{day}}",
+            "addSlot": "Add slot",
+            "addSlotAria": "Add slot to {{day}}",
+            "copyToAll": "Copy to every day",
+            "copyToAllAria": "Copy to every day the hours of {{day}}"
+        },
+        "stepper": {
+            "progress": "Step {{current}} of {{total}}",
+            "done": "completed"
+        },
+        "copyField": {
+            "copy": "Copy",
+            "copied": "Copied to the clipboard.",
+            "failed": "We could not copy. Select the text and copy it by hand."
+        },
+        "imageUploader": {
+            "choose": "Choose image",
+            "replace": "Change image",
+            "compressing": "Optimizing…",
+            "uploading": "Uploading…",
+            "dropHint": "or drag and drop the image here",
+            "hint": "Formats: {{types}}. Maximum {{maxSize}} MB.",
+            "errors": {
+                "invalidType": "That format is not allowed. Use a {{types}} image.",
+                "tooLarge": "The image is larger than {{maxSize}} MB even after optimizing it. Choose a lighter one.",
+                "tooLargeNoCompression": "We could not optimize this image in your browser and it is larger than {{maxSize}} MB. Try another format or a lighter image.",
+                "uploadFailed": "We could not upload the image. Please try again."
+            }
+        },
+        "contentCard": {
+            "statuses": "Statuses"
+        }
+    },
+    "ownerDashboard": {
+        "venue": {
+            "title": "Venues dashboard",
+            "description": "How your venues are doing on Hospeda.",
+            "listingsLabel": "Your venues",
+            "listingsLink": "See my venues",
+            "listingsLinkDesc": "Edit, publish or archive your listings",
+            "newListing": "Publish a venue",
+            "onboardingSection": "Getting started",
+            "onboardingTitle": "You haven't published a venue yet",
+            "onboardingDescription": "Add your first venue so travellers can find it.",
+            "trafficLockedFeature": "Visits to your venues"
+        },
+        "experience": {
+            "title": "Experiences dashboard",
+            "description": "How your experiences are doing on Hospeda.",
+            "listingsLabel": "Your experiences",
+            "listingsLink": "See my experiences",
+            "listingsLinkDesc": "Edit, publish or archive your listings",
+            "newListing": "Publish an experience",
+            "onboardingSection": "Getting started",
+            "onboardingTitle": "You haven't published an experience yet",
+            "onboardingDescription": "Add your first experience so travellers can find it.",
+            "trafficLockedFeature": "Visits to your experiences"
+        },
+        "listingsPublished_one": "{{count}} published",
+        "listingsPublished_other": "{{count}} published",
+        "listingsDraft_one": "{{count}} draft",
+        "listingsDraft_other": "{{count}} drafts",
+        "manage": "Manage",
+        "quickActions": "Quick actions",
+        "trafficLabel": "Visits",
+        "trafficHint_one": "in the last {{days}} days · {{unique}} person",
+        "trafficHint_other": "in the last {{days}} days · {{unique}} people",
+        "trafficLockedDescription": "Visits to your listings come with these plans.",
+        "aiChatUsage": {
+            "title": "AI questions on your listings",
+            "used_one": "Tourists asked {{used}} of {{limit}} AI question on your listings this month",
+            "used_other": "Tourists asked {{used}} of {{limit}} AI questions on your listings this month",
+            "unlimited": "Unlimited AI questions on your listings",
+            "resets": "Renews on {{date}} (calendar month)",
+            "nearLimit": "You are running low. Upgrade your plan so tourists keep getting answers.",
+            "atLimit": "Your listings reached this month's AI question limit: tourists see the Inquire button instead of the chat until {{date}}.",
+            "cta": "See plans"
+        }
+    },
+    "editorFields": {
+        "contact": {
+            "title": "Contact details",
+            "publicHint": "These contact details are shown publicly on your listing.",
+            "phone": "Phone",
+            "landline": "Landline",
+            "whatsapp": "WhatsApp",
+            "email": "Email",
+            "website": "Website",
+            "whatsappHint": "Any signed-in visitor can see this number and message you. Anonymous visitors never see it. Remove the number to stop showing it."
+        },
+        "social": {
+            "title": "Social networks",
+            "hint": "Paste the link of each profile you want to show on your listing.",
+            "facebook": "Facebook",
+            "instagram": "Instagram",
+            "twitter": "X (Twitter)",
+            "tiktok": "TikTok",
+            "youtube": "YouTube",
+            "linkedIn": "LinkedIn"
+        },
+        "location": {
+            "title": "Address",
+            "addressHint": "The city comes from the destination you chose in Basic information. This address is shown on your public listing.",
+            "street": "Street",
+            "number": "Number",
+            "floor": "Floor",
+            "apartment": "Unit or shop",
+            "venueMapLabel": "Map with your business location",
+            "meetingPointTitle": "Meeting point",
+            "meetingPoint": "Where the experience starts",
+            "meetingPointHint": "It can be an address or a landmark.",
+            "meetingPointMapLabel": "Map with the meeting point",
+            "directions": "How to get there",
+            "directionsHint": "One instruction per line. Where to park, which bus, how far to walk from the road, what landmark to look for.",
+            "directionsLocked": "The map and the directions are not included in your plan. The meeting point is, and it stays published.",
+            "mapLoading": "Loading the map…",
+            "touchToActivate": "Tap to move the pin",
+            "pinHint": "Drag the pin or tap the map to set the exact spot.",
+            "noPinNotice": {
+                "title": "You have not marked the place on the map yet",
+                "body": "Without a pin, your listing does not show where it is on the map. Tap the map or drag the pin to the exact spot.",
+                "action": "Go to the map"
+            },
+            "coordinates": "Coordinates",
+            "enterCoordinates": "Enter coordinates",
+            "latitude": "Latitude",
+            "longitude": "Longitude"
+        }
+    },
+    "receivedReviews": {
+        "sectionTitle": "Reviews of your accommodations",
+        "listLabel": "Received reviews",
+        "filterLabel": "Filter reviews",
+        "filterAll": "All",
+        "filterUnanswered": "Unanswered",
+        "total_one": "{{count}} review",
+        "total_other": "{{count}} reviews",
+        "emptyTitle": "You have not received any reviews yet",
+        "empty": "When a guest reviews your accommodation, you will see it here so you can answer.",
+        "emptyUnansweredTitle": "No unanswered reviews",
+        "emptyUnanswered": "You have already answered every review you received.",
+        "loadError": {
+            "title": "We could not load your reviews",
+            "body": "Try again in a few seconds."
+        },
+        "ratingAria": "Rating: {{value}} out of {{max}}",
+        "anonymous": "Guest",
+        "viewListing": "View accommodation",
+        "respond": "Reply",
+        "edit": "Edit reply",
+        "delete": "Delete reply",
+        "publish": "Post reply",
+        "save": "Save changes",
+        "cancel": "Cancel",
+        "replyLabel": "Your reply",
+        "replyPlaceholder": "Write your reply…",
+        "charCount": "{{count}} of {{max}}",
+        "edited": "edited",
+        "pendingNotice": "Your reply is under review and is not shown on the public listing yet.",
+        "hiddenNotice": "An administrator hid this reply. You can delete it and write a new one.",
+        "deleteConfirm": "Delete your reply? You will be able to reply again afterwards.",
+        "saving": "Saving…",
+        "deleting": "Deleting…",
+        "publishedNotice": "Reply published",
+        "upsell": {
+            "title": "Replying to reviews is not in your plan",
+            "body": "Upgrade your plan to reply to your guests' reviews.",
+            "cta": "See plans"
+        },
+        "errors": {
+            "generic": "We could not save your reply. Please try again.",
+            "required": "Write a reply.",
+            "tooLong": "The reply cannot exceed {{max}} characters.",
+            "alreadyReplied": "This review already has a reply.",
+            "notFound": "We could not find this review.",
+            "noEntitlement": "Your current plan does not include replying to reviews."
+        }
+    },
+    "tabs": {
+        "navLabel": "Your account navigation",
+        "home": "Home",
+        "business": "My businesses",
+        "content": "My content",
+        "trips": "My trips",
+        "profile": "My profile"
+    },
+    "pending": {
+        "title": "To take care of",
+        "allClear": "All caught up",
+        "partialMessage": "We could not check everything that is pending. Please try again in a moment.",
+        "retry": "Try again",
+        "badgeLabel_one": "{{count}} thing to take care of",
+        "badgeLabel_other": "{{count}} things to take care of",
+        "countLabel_one": "{{count}} pending",
+        "countLabel_other": "{{count}} pending",
+        "guest_unread_messages": {
+            "label": "Replies to your inquiries",
+            "description": "Unread messages from hosts"
+        },
+        "owner_unread_messages": {
+            "label": "Guest messages",
+            "description": "Unread inquiries about your accommodations"
+        },
+        "benefit_usages_to_confirm": {
+            "label": "Benefit uses",
+            "description": "Uses waiting for your confirmation"
+        },
+        "reviews_to_answer": {
+            "label": "Reviews without a reply",
+            "description": "Reviews waiting for your answer"
+        },
+        "plan_payment_overdue": {
+            "label": "Plan payment pending",
+            "description": "Settle your subscription so you do not lose your benefits"
+        },
+        "draft_missing_publish_data": {
+            "label": "Unfinished listing",
+            "description": "Fill in the missing details to publish it"
         }
     }
 }

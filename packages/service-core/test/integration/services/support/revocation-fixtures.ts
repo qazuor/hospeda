@@ -182,7 +182,8 @@ export async function seedSiblingPrincipal(input: {
             status: input.status,
             class: 'PRINCIPAL',
             succeedsId: input.succeedsId ?? null,
-            succeededById: input.succeededById ?? null
+            succeededById: input.succeededById ?? null,
+            succeededAt: input.succeededById ? new Date() : null
         })
         .returning();
     if (!row) throw new Error('sibling principal missing');

@@ -7,6 +7,7 @@ import { getConnInfo } from '@hono/node-server/conninfo';
 import type { Context, Next } from 'hono';
 import { env, getRateLimitConfig as getBaseRateLimitConfig } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 import { getRedisClient } from '../utils/redis';
 
 /** Rate limit entry stored in-memory or serialized to Redis */
@@ -499,7 +500,9 @@ export const createPerRouteRateLimitMiddleware = ({
 
         const baseRateLimitConfig = getBaseRateLimitConfig();
         const clientIp = getClientIp({ c });
-        const path = c.req.path;
+        // HOS-2754: the path is part of the store key (a Redis key name); a webhook
+        // secret in it must not be stored. Every token shares one bucket per IP.
+        const path = redactSecretPaths({ value: c.req.path });
         const method = c.req.method.toUpperCase();
         const store = getStore();
         const now = Date.now();
@@ -933,6 +936,10 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
     }
 
     const path = c.req.path;
+    // HOS-2754: the warn logs below get a redacted copy. Classification and the
+    // healthcheck bypass keep the raw path, so redaction can never move a request
+    // to another tier.
+    const logPath = redactSecretPaths({ value: path });
     const method = c.req.method.toUpperCase();
     const endpointType = getEndpointType(path, method);
     const config = getRateLimitConfig(endpointType);
@@ -962,7 +969,7 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
         apiLogger.warn(
             {
                 event: 'rate_limit.unknown_source',
-                path,
+                path: logPath,
                 method,
                 hasCfConnectingIp: c.req.header('cf-connecting-ip') !== undefined,
                 hasForwardedFor: c.req.header('x-forwarded-for') !== undefined,
@@ -1060,7 +1067,7 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
         apiLogger.warn({
             message: `Rate limit approaching for ${endpointType} endpoint`,
             clientIp,
-            path,
+            path: logPath,
             endpointType,
             count: count + 1,
             limit: config.maxRequests,
@@ -1704,7 +1711,7 @@ export function createSlidingWindowPerUserRateLimit(
                 {
                     event: 'rate_limit.exceeded',
                     identity,
-                    path: c.req.path,
+                    path: redactSecretPaths({ value: c.req.path }),
                     keyPrefix,
                     count: currentCount,
                     max

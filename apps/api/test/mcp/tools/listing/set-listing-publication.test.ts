@@ -1,6 +1,6 @@
 /**
  * HOS-2184 T-018 — `set_listing_publication`: per vertical, `pause` runs the
- * unpublish route's step (PB6, listing access `EDIT`) on a published listing
+ * unpublish route's step (PB6, listing access `UNPUBLISH`) on a published listing
  * and `resume` runs publish (PB1, `PUBLISH`) from draft or billing pause and
  * reactivate (PB8, `REACTIVATE`) from archive; every other state is a no-op
  * or a refusal. Ownership is owner-only (AC-6), the audit carries the target

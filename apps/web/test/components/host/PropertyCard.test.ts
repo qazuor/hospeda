@@ -21,7 +21,7 @@ import { getMediaUrl } from '@repo/media';
 import { describe, expect, it } from 'vitest';
 
 const propertyCardSource = readFileSync(
-    resolve(__dirname, '../../../src/components/host/PropertyCard.astro'),
+    resolve(__dirname, '../../../src/components/account/OwnerListingCard.astro'),
     'utf8'
 );
 
@@ -61,7 +61,9 @@ describe('PropertyCard.astro — SPEC-205 Phase 4 + SPEC-208 PR2', () => {
         // SPEC-208 PR2: unpublish uses a React island (UnpublishButton) rather than a plain anchor.
         // The component conditionally renders UnpublishButton only for ACTIVE properties and
         // passes the unpublish i18n label + the accommodationId prop.
-        expect(propertyCardSource).toContain('UnpublishButton');
+        // HOS-2483: Despublicar lives in the card menu, which mounts the
+        // UnpublishButton island on its confirmation step.
+        expect(propertyCardSource).toContain('<PropertyCardMenu');
         expect(propertyCardSource).toContain('host.properties.card.actions.unpublish');
     });
 });
@@ -74,9 +76,9 @@ describe('PropertyCard.astro — HOS-637 thumbnail transform', () => {
         // (dropping the getMediaUrl call, or re-inlining the raw chain into
         // thumbnailUrl) would break.
         expect(propertyCardSource).toContain(
-            "const thumbnailUrl = getMediaUrl(rawThumbnailUrl, { preset: 'card', height: 220 });"
+            "? getMediaUrl(rawThumbnailUrl, { preset: 'card', height: 220 })"
         );
-        expect(propertyCardSource).toContain('src={thumbnailUrl}');
+        expect(propertyCardSource).toContain('{ src: thumbnailUrl, alt: thumbnailAlt }');
         // Guard against the exact regression this issue reported: the <img>
         // binding directly to the untransformed chain.
         expect(propertyCardSource).not.toContain('src={rawThumbnailUrl}');
@@ -99,48 +101,59 @@ describe('PropertyCard.astro — HOS-637 thumbnail transform', () => {
 });
 
 /**
- * HOS-982 — the printable QR sheet on the accommodation card.
+ * HOS-2688 — the QR left the card. The «⋯» menu carries a «Código QR» entry that
+ * leads to the listing's own QR page, for every vertical.
  *
  * `.astro` files cannot be rendered by vitest in this repo, so these read the
- * SOURCE, the same documented pattern the HOS-637 block above uses. A source
- * check goes vacuous the moment it only asks whether a NAME appears, so each
- * assertion below isolates the ONE expression it is about and asserts its
- * operands — the island's own behaviour (request, states, a11y) is covered for
- * real in `test/components/shared/ListingQrSheet.test.tsx`.
+ * SOURCE, the same documented pattern the HOS-637 block above uses. Each
+ * assertion isolates the ONE expression it is about. The menu item itself is
+ * rendered for real in `test/components/host/PropertyCardMenu.test.tsx`, the
+ * page in `test/pages/listing-qr-page.test.ts`.
  */
-describe('PropertyCard.astro — HOS-982 printable QR sheet', () => {
-    /** The `<ListingQrSheet …/>` element only, so a match cannot come from elsewhere. */
-    const qrElement = /<ListingQrSheet\b[\s\S]*?\/>/.exec(propertyCardSource)?.[0] ?? '';
+describe('OwnerListingCard.astro — HOS-2688 QR entry instead of the QR block', () => {
+    const qrEntry = /const qrCodeEntry = [\s\S]*?: undefined;/.exec(propertyCardSource)?.[0] ?? '';
 
-    it('renders the shared QR-sheet island for the accommodation vertical', () => {
+    it('no longer renders the QR-sheet island or any footer block', () => {
+        expect(propertyCardSource).not.toContain('<ListingQrSheet');
+        expect(propertyCardSource).not.toContain('ListingQrSheet.client');
+        expect(propertyCardSource).not.toContain('slot="footer"');
+    });
+
+    it("builds the entry from the QR-page path of the card's own vertical", () => {
         expect(propertyCardSource).toContain(
-            "import { ListingQrSheet } from '@/components/shared/qr/ListingQrSheet.client'"
+            'const qrPageUrl = buildUrl({ locale, path: buildListingQrPagePath({ vertical, listingId: entity.id }) });'
         );
-        expect(qrElement).not.toBe('');
-        expect(qrElement).toContain('vertical="accommodation"');
-        expect(qrElement).toContain('listingId={property.id}');
-        expect(qrElement).toContain('slug={property.slug}');
+        expect(qrEntry).toContain('actions.qrCodeEntry');
+        expect(qrEntry).toContain('href: qrPageUrl');
     });
 
-    it('hydrates it lazily — one card in a grid, and the panel idles until clicked', () => {
-        expect(qrElement).toContain('client:visible');
-        expect(qrElement).not.toContain('client:load');
-    });
-
-    it('feeds it "published" from the publication state alone (HOS-1641)', () => {
-        // Only a PUBLISHED listing has a public page; anything else would offer
-        // a download that can only answer 404 — the same 404 the route answers
-        // for "not yours". The per-state answer is unit-tested in
-        // `test/lib/host/property-card-actions.test.ts`.
-        expect(qrElement).toContain('isPublished={actions.canPrintQrSheet}');
+    it('disables it with the reason until the listing is PUBLISHED (HOS-1641 rule)', () => {
+        expect(qrEntry).toContain('disabled: !actions.canPrintQrSheet');
+        expect(qrEntry).toMatch(
+            /actions\.canPrintQrSheet\s*\?\s*t\('listing\.owner\.qrPage\.menuItem'\)\s*:\s*t\('listing\.owner\.qrPage\.menuItemUnpublished'\)/
+        );
         expect(propertyCardSource).not.toContain('property.visibility');
         expect(propertyCardSource).not.toContain('VisibilityEnum');
     });
 
-    it('renders the QR block only when the state allows it (never for PURGED)', () => {
-        expect(propertyCardSource).toMatch(
-            /\{actions\.qrBlock && \(\s*<div class="prop-card__qr">\s*<ListingQrSheet\b/
+    it('hands it to the accommodation menu', () => {
+        const menuElement =
+            /<PropertyCardMenu\b[\s\S]*?\/>\s*\)\}/.exec(propertyCardSource)?.[0] ?? '';
+        expect(menuElement).toContain('qrCode={qrCodeEntry}');
+    });
+
+    it('gives venue/experience a menu for it even without the edit entry', () => {
+        expect(propertyCardSource).toContain(
+            "...(qrCodeEntry ? [{ id: 'qr-code', ...qrCodeEntry }] : [])"
         );
+        expect(propertyCardSource).toMatch(
+            /\{listing && listingMenuItems\.length > 0 && \(\s*<Menu[\s\S]*?items=\{listingMenuItems\}/
+        );
+    });
+
+    it('passes the one-time notice to a first publish only, never to a republish', () => {
+        expect(propertyCardSource).toMatch(/const qrNotice = actions\.republish\s*\?\s*undefined/);
+        expect(propertyCardSource).toContain('qrNotice={qrNotice}');
     });
 });
 
@@ -151,15 +164,10 @@ describe('PropertyCard.astro — HOS-982 printable QR sheet', () => {
  * gates EVERY action on it, so no element can render outside its flag.
  */
 describe('PropertyCard.astro — actions per publication state (HOS-1641)', () => {
-    const actionsBlock =
-        /\{hasAnyAction && \(\s*<div class="prop-card__actions"[\s\S]*?<\/div>\s*\)\}/.exec(
-            propertyCardSource
-        )?.[0] ?? '';
+    const menuElement = /<PropertyCardMenu\b[\s\S]*?\/>\s*\)\}/.exec(propertyCardSource)?.[0] ?? '';
 
     it('reads publicationStatus, never the old columns', () => {
-        expect(propertyCardSource).toContain(
-            'const publicationStatus = property.publicationStatus;'
-        );
+        expect(propertyCardSource).toContain('const publicationStatus = entity.publicationStatus;');
         expect(propertyCardSource).toContain(
             'const actions = resolvePropertyCardActions({ publicationStatus });'
         );
@@ -169,38 +177,34 @@ describe('PropertyCard.astro — actions per publication state (HOS-1641)', () =
         expect(propertyCardSource).not.toContain('LifecycleStatusEnum');
     });
 
-    it('omits the whole action row when no action applies (PURGED)', () => {
-        expect(actionsBlock).not.toBe('');
+    it('omits the menu when no action applies (PURGED)', () => {
         expect(propertyCardSource).toContain(
             'const hasAnyAction = hasAnyPropertyCardAction({ actions });'
         );
+        expect(propertyCardSource).toMatch(/\{property && hasAnyAction && \(\s*<PropertyCardMenu/);
+    });
+
+    it('HOS-2483: ONE primary action — Publish when offered, else Edit, else nothing', () => {
+        expect(propertyCardSource).toMatch(
+            /\{showPublish \? \(\s*<PublishButton\s+slot="primaryAction"[\s\S]*?\) : actions\.edit \? \(\s*<LinkButton slot="primaryAction" href=\{editUrl\}/
+        );
+        expect(propertyCardSource.match(/slot="primaryAction"/g)).toHaveLength(2);
     });
 
     it.each([
-        ['edit', '<a href={editUrl}'],
-        ['viewOnSite', '<a\n                    href={viewOnSiteUrl}'],
-        ['unpublish', '<UnpublishButton'],
-        ['publish', '<PublishButton'],
-        ['delete', '<DeleteButton']
-    ])('gates the %s action on its own flag, inside the action row', (flag, element) => {
-        // HOS-1977: Publish and Republish share one island, gated by `showPublish`.
-        const gate = flag === 'publish' ? '{showPublish && (' : `{actions.${flag} && (`;
-        const gateAt = actionsBlock.indexOf(gate);
-        const elementAt = actionsBlock.indexOf(element);
-
-        expect(gateAt, `${flag}: gate not found`).toBeGreaterThan(-1);
-        expect(elementAt, `${flag}: element not found inside the action row`).toBeGreaterThan(-1);
-        // The element sits right after its own gate, with nothing but whitespace between.
-        expect(actionsBlock.slice(gateAt + gate.length, elementAt).trim()).toBe('');
+        ['edit', 'edit={showPublish && actions.edit ?'],
+        ['viewOnSite', 'viewOnSite={actions.viewOnSite ?'],
+        ['unpublish', 'unpublish={actions.unpublish ?'],
+        ['delete', 'remove={actions.delete ?']
+    ])('gates the %s menu entry on its own flag', (_flag, gate) => {
+        expect(menuElement).toContain(gate);
     });
 
     it('HOS-1977: the single PublishButton is gated by showPublish, which is draft publish OR the republish offer', () => {
         expect(propertyCardSource).toContain(
             'const showRepublish = resolveRepublishOffer({ actions, affordance: publishAffordance });'
         );
-        expect(propertyCardSource).toContain(
-            'const showPublish = actions.publish || showRepublish;'
-        );
+        expect(propertyCardSource).toContain(': actions.publish || showRepublish;');
         // The copy switches on the republish flag and uses its own keys.
         expect(propertyCardSource).toContain('const publishCopy = actions.republish');
         expect(propertyCardSource).toContain('host.properties.card.actions.republish');
@@ -209,12 +213,7 @@ describe('PropertyCard.astro — actions per publication state (HOS-1641)', () =
     });
 
     it('renders each action element exactly once in the whole card', () => {
-        for (const element of [
-            '<UnpublishButton',
-            '<PublishButton',
-            '<DeleteButton',
-            '<ListingQrSheet'
-        ]) {
+        for (const element of ['<PropertyCardMenu', '<PublishButton']) {
             expect(propertyCardSource.split(element).length - 1, element).toBe(1);
         }
     });
@@ -252,7 +251,7 @@ describe('PropertyCard.astro — the publish affordance fails closed (HOS-1668)'
     // translated check-failed text.
     it('forwards the affordance and the check-failed text to PublishButton', () => {
         expect(propertyCardSource).toContain(
-            'listingId={property.id}\n                    vertical="accommodation"'
+            'listingId={entity.id}\n            vertical={vertical}'
         );
         expect(propertyCardSource).toContain('affordance={publishAffordance}');
         expect(propertyCardSource).toContain(
@@ -261,9 +260,7 @@ describe('PropertyCard.astro — the publish affordance fails closed (HOS-1668)'
     });
 
     it('keeps the accommodation-specific unpublish prop unchanged', () => {
-        expect(propertyCardSource).toContain(
-            '<UnpublishButton\n                    client:load\n                    accommodationId={property.id}'
-        );
+        expect(propertyCardSource).toContain('accommodationId: property.id,');
     });
 });
 
@@ -273,7 +270,7 @@ describe('PropertyCard.astro — the listing notices and the unpublish lines (HO
             "import ListingNotices from '@/components/listing/ListingNotices.astro';"
         );
         expect(propertyCardSource).toContain(
-            '<ListingNotices locale={locale} vertical="accommodation" listingId={property.id} item={notices} />'
+            '<ListingNotices locale={locale} vertical={vertical} listingId={entity.id} item={notices} />'
         );
     });
 
@@ -281,12 +278,12 @@ describe('PropertyCard.astro — the listing notices and the unpublish lines (HO
         expect(propertyCardSource).toContain(
             'const unpublishNotes = buildUnpublishConfirmNotes({ locale, t, tPlural, trialRunning, item: notices });'
         );
-        expect(propertyCardSource).toContain('trialNote={unpublishNotes.trialNote}');
-        expect(propertyCardSource).toContain('recurringNote={unpublishNotes.recurringNote}');
+        expect(propertyCardSource).toContain('trialNote: unpublishNotes.trialNote,');
+        expect(propertyCardSource).toContain('recurringNote: unpublishNotes.recurringNote,');
         expect(propertyCardSource).toContain(
-            'recurringAddonNames={unpublishNotes.recurringAddonNames}'
+            'recurringAddonNames: unpublishNotes.recurringAddonNames,'
         );
-        expect(propertyCardSource).toContain('withdrawHref={unpublishNotes.withdrawHref}');
+        expect(propertyCardSource).toContain('withdrawHref: unpublishNotes.withdrawHref,');
     });
 
     it('an unknown trial defaults to null (no trial line), not to a running trial', () => {

@@ -536,13 +536,13 @@ describe('update_listing_basic (venue, experience)', () => {
             });
         });
 
-        it('is a non-destructive, idempotent write', () => {
+        it('is a destructive, idempotent write', () => {
             // Assert
             expect(entry.annotations).toEqual({
                 title: 'Editar datos básicos de una publicación',
                 readOnlyHint: false,
                 openWorldHint: false,
-                destructiveHint: false,
+                destructiveHint: true,
                 idempotentHint: true
             });
         });

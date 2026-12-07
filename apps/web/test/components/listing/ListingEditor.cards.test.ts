@@ -22,7 +22,12 @@ const read = (path: string) => readFileSync(path, 'utf8');
 
 const fieldsCss = read(resolve(EDITOR_DIR, 'editor-fields.module.css'));
 const editorCss = read(resolve(LISTING_DIR, 'ListingEditor.module.css'));
-const translationPanelCss = read(resolve(LISTING_DIR, 'ListingTranslationPanel.module.css'));
+const translationPanel = read(
+    resolve(LISTING_DIR, '../account/editor/ListingTranslationsSection.client.tsx')
+);
+const sharedTranslationEditor = read(
+    resolve(LISTING_DIR, '../account/editor/TranslationEditor.tsx')
+);
 /**
  * Every route of the listing editor (HOS-1080).
  *
@@ -116,11 +121,15 @@ describe('ListingEditor — per-section cards (HOS-371)', () => {
                 );
                 carded += 1;
             }
+            // The kit `Section` (HOS-2415) IS the card: it owns its own box.
+            carded += (code.match(/<Section\b/g) ?? []).length;
         }
 
         // Non-vacuity: the guard must actually have inspected the real form.
         expect(EDITOR_COMPONENTS.length).toBeGreaterThanOrEqual(8);
-        expect(carded).toBeGreaterThan(10);
+        // Contact moved to `account/editor-fields` (HOS-2497), so fewer cards
+        // live here than before; the floor still proves the sweep saw the form.
+        expect(carded).toBeGreaterThanOrEqual(8);
     });
 
     it('makes every section component own at least one card', () => {
@@ -136,12 +145,41 @@ describe('ListingEditor — per-section cards (HOS-371)', () => {
         for (const file of SECTION_FILES) {
             const code = stripComments(read(resolve(EDITOR_DIR, file)));
 
+            // The concurrent photo extraction owns its kit Section in the shared editor.
+            if (code.includes('<PhotoEditor')) {
+                expect(read(resolve(LISTING_DIR, '../account/editor/PhotoEditor.tsx'))).toContain(
+                    '<Section'
+                );
+                continue;
+            }
+
+            // A kit `<Section>` (HOS-2415) counts: it renders the card itself.
             expect(code, `${file}: renders no card at all`).toMatch(
-                /<(section|fieldset)\b[^>]*(styles|fieldStyles)\.section/
+                /<(section|fieldset)\b[^>]*(styles|fieldStyles)\.section|<Section\b/
             );
         }
 
-        expect(SECTION_FILES.length).toBeGreaterThanOrEqual(7);
+        // HOS-2495 deleted `MediaSection` (7 -> 6): venue and experience photos
+        // are the shared `PhotoSection`, which lives outside `editor/` and is
+        // guarded by the next test.
+        expect(SECTION_FILES.length).toBeGreaterThanOrEqual(6);
+        expect(SECTION_FILES).not.toContain('MediaSection.client.tsx');
+    });
+
+    it('makes the shared photo section of every vertical own its card (HOS-2495)', () => {
+        // The comercio fotos route mounts `host/editor/PhotoSection`, outside the
+        // `editor/` sweep above; its card is the kit `<Section>` of `PhotoEditor`.
+        const photoSection = stripComments(
+            read(resolve(LISTING_DIR, '../host/editor/PhotoSection.client.tsx'))
+        );
+        const photoEditor = stripComments(
+            read(resolve(LISTING_DIR, '../account/editor/PhotoEditor.tsx'))
+        );
+        const comercioFotosRoute = read(resolve(ROUTES_DIR, 'fotos.astro'));
+
+        expect(comercioFotosRoute).toContain('<PhotoSection');
+        expect(photoSection).toContain('<PhotoEditor');
+        expect(photoEditor).toMatch(/<Section\b/);
     });
 
     it('keeps the orchestrator free of raw sections that would bypass the sweep', () => {
@@ -155,29 +193,16 @@ describe('ListingEditor — per-section cards (HOS-371)', () => {
     });
 
     it('makes the translation panel its own card instead of a bare fieldset', () => {
-        // It sits among the section cards in the same form, so it has to read as
-        // one of them. Composing the recipe on its own root beats wrapping it in
-        // an extra <section>, which would nest two boxes for one section.
-        expect(sectionRule(translationPanelCss)).toMatch(
-            /composes:\s*card from ["']\.\.\/account\/AccountSection\.module\.css["']/
-        );
-        // BOTH rules, symmetrically with `editor-fields.module.css` above:
-        // dropping the sibling `clear` alone lets the panel's description
-        // paragraph wrap alongside the floated legend.
-        expect(translationPanelCss).toMatch(/\.section\s*>\s*legend\s*\{[^}]*float:\s*left/);
-        expect(translationPanelCss).toMatch(
-            /\.section\s*>\s*legend\s*\+\s*\*\s*\{[^}]*clear:\s*both/
-        );
+        expect(translationPanel).toContain('<TranslationEditor');
+        expect(sharedTranslationEditor).toContain('<Section');
+        expect(sharedTranslationEditor).toContain("slug: 'traducciones'");
     });
 
     it('drops the translation panel resets and margin that would cancel or hollow the card', () => {
-        const rule = sectionRule(translationPanelCss);
-        expect(rule).not.toMatch(/padding:\s*0/);
-        expect(rule).not.toMatch(/border:\s*none/);
-        // The form owns the gap between sections; this margin would render as
-        // dead space INSIDE the card.
-        expect(rule).not.toMatch(/margin:\s*0\s+0\s+var\(--space-5/);
-        expect(rule).toContain('margin: 0;');
+        expect(translationPanel).not.toContain('<fieldset');
+        expect(translationPanel).not.toContain('ListingTranslationPanel.module.css');
+        expect(translationPanel).not.toMatch(/<Section\b/);
+        expect(sharedTranslationEditor).not.toMatch(/<Section[^>]*className=/);
     });
 
     it('no route wraps a section in an outer AccountSectionCard', () => {

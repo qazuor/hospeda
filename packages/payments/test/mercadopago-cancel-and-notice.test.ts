@@ -86,7 +86,7 @@ describe('Mercado Pago cancel and notice decoder', () => {
         });
         expect(notice).toEqual({ resourceKind: 'charge', resourceId: '123', version: '0' });
         for (const body of [
-            '{"type":"subscription_authorized_payment","data":{"id":"x"}}',
+            '{"type":"merchant_order","data":{"id":"x"}}',
             '{"resource":"1","topic":"payment"}',
             'not json',
             '{"type":"payment","data":{}}'

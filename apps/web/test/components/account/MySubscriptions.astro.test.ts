@@ -39,6 +39,56 @@ describe('MySubscriptions SSR block', () => {
         }
     });
 
+    it('HOS-2714: a pending-authorization card mounts the resume/cancel island and drops the dead-end line only when expired', () => {
+        expect(source).toMatch(
+            /row\.status === 'PENDING_AUTHORIZATION' && <PendingAuthorizationActions\s+client:visible\s+subscriptionId=\{row\.id\}/u
+        );
+        expect(source).toContain("pendingProps(row).view !== 'expired'");
+        expect(source).toContain('plansPathForVertical({ vertical: row.vertical })');
+        // The server resolved the state with its clock: the page never compares dates itself.
+        expect(source).not.toContain('new Date()');
+        expect(source).toContain('formatSignupWindowEnd({ iso: windowEndsAt, locale })');
+        expect(source).toContain('getBrandPhoneWhatsAppUrl()');
+    });
+
+    it('HOS-2714: ships the pending-authorization copy in every supported locale', () => {
+        for (const locale of locales) {
+            const translations = JSON.parse(
+                readFileSync(
+                    resolve(
+                        __dirname,
+                        '../../../../../packages/i18n/src/locales',
+                        locale,
+                        'account.json'
+                    ),
+                    'utf8'
+                )
+            ) as {
+                subscription: {
+                    mine: { pendingAuthorization: Record<string, unknown> };
+                };
+            };
+            const copy = translations.subscription.mine.pendingAuthorization;
+            expect(Object.keys(copy).sort()).toEqual(
+                [
+                    'cancel',
+                    'cancelled',
+                    'confirm',
+                    'deadline',
+                    'expired',
+                    'preparing',
+                    'processing',
+                    'reload',
+                    'resume',
+                    'stuckHint',
+                    'support',
+                    'unavailableCancellable',
+                    'unavailableSupport'
+                ].sort()
+            );
+        }
+    });
+
     it('renders the individual grace notice only for card payments with their grace date', () => {
         expect(source).toContain(
             "row.status === 'GRACE_PERIOD' && GRACE_NOTICE[row.paymentMethod] && row.graceEndsAt"
@@ -51,6 +101,19 @@ describe('MySubscriptions SSR block', () => {
         );
         expect(source).toContain('GRACE_PLAN_CHANGE_KEY[row.paymentMethod]');
     });
+    it('points the empty state «Ver planes» at the role-resolved plans page (owner decision 2)', () => {
+        expect(source).toContain('readonly plansPath: string;');
+        expect(source).toContain(
+            'href={buildUrl({ locale, path: plansPath })} data-testid="my-subscription-empty-plans"'
+        );
+        const page = readFileSync(
+            resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/suscripcion/index.astro'),
+            'utf8'
+        );
+        expect(page).toContain(
+            'plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })}'
+        );
+    });
     it('offers cancellation only for allowed states and handles empty and failed reads', () => {
         expect(source).toContain('CANCELLATION_OFFERED[row.status]');
         expect(source).toContain('account.subscription.mine.loadError');
@@ -59,15 +122,21 @@ describe('MySubscriptions SSR block', () => {
     });
     it('offers promo redemption only through the status and payment-method eligibility record (AC:B9b:12 HOS-1591 TEST:B9b:12 (support))', () => {
         expect(source).toContain('PROMO_REDEEM_OFFERED[row.status][row.paymentMethod]');
-        const article = source.slice(source.indexOf('<article'), source.indexOf('</article>'));
+        const article = source.slice(
+            source.indexOf('<PlanSummary name={summary.title}'),
+            source.indexOf('</PlanSummary>')
+        );
         expect(article).toContain('PROMO_REDEEM_OFFERED[row.status][row.paymentMethod]');
         expect(article).toContain(
-            '<PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" />'
+            '<PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" subscriptionId={row.id} />'
         );
     });
 
     it('TEST:B8b:14 mounts the plan-change offer only for ACTIVE rows', () => {
-        const article = source.slice(source.indexOf('<article'), source.indexOf('</article>'));
+        const article = source.slice(
+            source.indexOf('<PlanSummary name={summary.title}'),
+            source.indexOf('</PlanSummary>')
+        );
         expect(article).toContain("row.status === 'ACTIVE' && <PlanChangeOffer client:visible");
         expect(article).toContain('subscriptionId={row.id}');
         expect(article).toContain('vertical={row.vertical as PricingSituationVertical}');
@@ -92,7 +161,10 @@ describe('MySubscriptions SSR block', () => {
         expect(source).toContain('date: date(row.succession.checkoutDeadline)');
     });
     it('HOS-2381 shows the queued plan change date from the read, so it survives a reload', () => {
-        const article = source.slice(source.indexOf('<article'), source.indexOf('</article>'));
+        const article = source.slice(
+            source.indexOf('<PlanSummary name={summary.title}'),
+            source.indexOf('</PlanSummary>')
+        );
         const notice = article.match(
             /\{([^{}]+) && <p class=\{styles\.line\} data-testid="my-subscription-scheduled-change">\{t\('account\.subscription\.mine\.planChange\.downgrade', undefined, \{ date: date\(row\.scheduledChange\.effectiveAt\) \}\)\}<\/p>\}/u
         );
@@ -114,7 +186,10 @@ describe('MySubscriptions SSR block', () => {
         );
     });
     it('TEST:B9b:8 mounts pause for ACTIVE and PAUSED courtesy, but not other PAUSED reasons', () => {
-        const article = source.slice(source.indexOf('<article'), source.indexOf('</article>'));
+        const article = source.slice(
+            source.indexOf('<PlanSummary name={summary.title}'),
+            source.indexOf('</PlanSummary>')
+        );
         const pauseOffer = article.match(/\{\(([^{}]+)\) && <PauseOffer client:visible/u);
         expect(pauseOffer).not.toBeNull();
         expect([...article.matchAll(/<PauseOffer client:visible/gu)]).toHaveLength(1);
@@ -139,7 +214,10 @@ describe('MySubscriptions SSR block', () => {
         expect(source).toContain('data-testid="my-subscription-deferred-courtesy"');
     });
     it('TEST:B8b:25 mounts resume only for customer pauses and keeps the paused change-plan refusal', () => {
-        const article = source.slice(source.indexOf('<article'), source.indexOf('</article>'));
+        const article = source.slice(
+            source.indexOf('<PlanSummary name={summary.title}'),
+            source.indexOf('</PlanSummary>')
+        );
         expect(article).toContain(
             "row.status === 'PAUSED' && row.pause?.reason === 'CUSTOMER_REQUEST' && <ResumeOffer client:visible"
         );
@@ -169,27 +247,48 @@ describe('MySubscriptions SSR block', () => {
 
 describe('MySubscriptions plan summary — TEST:1755:9', () => {
     it('wires the summary helper, conditional price and next charge lines inside each subscription card', () => {
-        const article = source.slice(source.indexOf('<article'), source.indexOf('</article>'));
+        const article = source.slice(
+            source.indexOf('<PlanSummary name={summary.title}'),
+            source.indexOf('</PlanSummary>')
+        );
         expect(source).toContain('resolveMySubscriptionSummary({ row, locale, t })');
-        expect(article).toContain('<h3 class={styles.title}>{summary.title}</h3>');
-        expect(article).toContain('data-testid="my-subscription-price"');
-        expect(article).toContain('{summary.priceLine &&');
-        expect(article).toContain('data-testid="my-subscription-next-charge"');
-        expect(article).toContain('{summary.nextChargeLine &&');
+        // HOS-2485: each subscription is a kit PlanSummary, the plan name its heading.
+        expect(article).not.toBe('');
+        expect(source).toContain('<PlanSummary name={summary.title}');
+        // HOS-2697: the price and the next charge are ONE island fed by the same row, so a
+        // redeem refreshes the quote, the line order and the price label together.
+        expect(article).not.toContain('slot="price"');
+        expect(article).not.toContain('slot="renewal"');
+        expect(article).toContain(
+            '<SubscriptionNextCharge client:load slot="money" initialRow={row}'
+        );
+        expect(
+            readFileSync(
+                resolve(
+                    __dirname,
+                    '../../../src/components/account/SubscriptionNextCharge.client.tsx'
+                ),
+                'utf8'
+            )
+        ).toContain('data-testid="my-subscription-price"');
+        expect(article).toContain('offer="SUBSCRIPTION" subscriptionId={row.id}');
         expect(article).toContain('data-testid="my-subscription-vertical"');
     });
 
     it('uses the account vertical label for deferred courtesy cards (AC:1755:6)', () => {
         expect(source).toContain('resolveMySubscriptionVerticalLabelKey({ vertical: c.vertical })');
         expect(source).toContain(
-            '<h3 class={styles.title}>{t(resolveMySubscriptionVerticalLabelKey({ vertical: c.vertical }))}</h3>'
+            '<PlanSummary name={t(resolveMySubscriptionVerticalLabelKey({ vertical: c.vertical }))}>'
         );
     });
 });
 
 describe('MySubscriptions cancellation confirmation — TEST:1762:5', () => {
     it('names the plan and the vertical of each subscription on its cancel island', () => {
-        const article = source.slice(source.indexOf('<article'), source.indexOf('</article>'));
+        const article = source.slice(
+            source.indexOf('<PlanSummary name={summary.title}'),
+            source.indexOf('</PlanSummary>')
+        );
         const open = article.indexOf('<SubscriptionCancel');
         const cancel = article.slice(open, article.indexOf('/>', open));
 
@@ -197,5 +296,81 @@ describe('MySubscriptions cancellation confirmation — TEST:1762:5', () => {
         expect(article).toContain('verticalLabel={t(summary.verticalLabelKey)}');
         expect(cancel).toContain('planName={summary.title}');
         expect(cancel).toContain('verticalLabel={t(summary.verticalLabelKey)}');
+    });
+
+    it('HOS-2553: shows the exact state and a what-to-do line for the two unsettled states', () => {
+        expect(source).toContain(
+            "PENDING_AUTHORIZATION: 'account.subscription.mine.status.PENDING_AUTHORIZATION'"
+        );
+        expect(source).toContain(
+            "CHARGE_DECLINED: 'account.subscription.mine.status.CHARGE_DECLINED'"
+        );
+        expect(source).toMatch(
+            /row\.status === 'CHARGE_DECLINED' \|\| \(row\.status === 'PENDING_AUTHORIZATION' && pendingProps\(row\)\.view !== 'expired'\)\) && <p[^>]*data-testid="my-subscription-todo"/u
+        );
+    });
+
+    it('HOS-2553: has the status and what-to-do copy in every supported locale', () => {
+        for (const locale of locales) {
+            const { subscription } = JSON.parse(
+                readFileSync(
+                    resolve(
+                        __dirname,
+                        '../../../../../packages/i18n/src/locales',
+                        locale,
+                        'account.json'
+                    ),
+                    'utf8'
+                )
+            ) as {
+                subscription: {
+                    mine: Record<string, unknown> & { status: Record<string, string> };
+                };
+            };
+            expect(subscription.mine.status.PENDING_AUTHORIZATION).toBeTruthy();
+            expect(subscription.mine.status.CHARGE_DECLINED).toBeTruthy();
+            expect(subscription.mine.pendingAuthorizationTodo).toBeTruthy();
+            expect(subscription.mine.chargeDeclinedTodo).toBeTruthy();
+        }
+    });
+});
+
+describe('MySubscriptions action row — HOS-2599', () => {
+    const article = source.slice(
+        source.indexOf('<PlanSummary name={summary.title}'),
+        source.indexOf('</PlanSummary>')
+    );
+    const actions = article.slice(
+        article.indexOf('<div class={styles.actions} data-testid="my-subscription-actions">'),
+        article.indexOf('</div>', article.indexOf('<SubscriptionCancel'))
+    );
+
+    it('wraps the pause, plan-change and cancel islands in one actions container', () => {
+        expect(actions).not.toBe('');
+        expect(actions).toContain('<PauseOffer client:visible');
+        expect(actions).toContain('<PlanChangeOffer client:visible');
+        expect(actions).toContain('<SubscriptionCancel client:visible');
+        expect(actions).not.toContain('<PromoCodeRedeem');
+    });
+
+    it('keeps the informational lines outside the actions container', () => {
+        expect(actions).not.toContain('<p ');
+    });
+
+    it('sets the promo redemption apart in its own block after the actions', () => {
+        expect(article.indexOf('class={styles.promo}')).toBeGreaterThan(
+            article.indexOf('<SubscriptionCancel')
+        );
+    });
+
+    it('lets an expanded island take the full row below the triggers', () => {
+        const css = readFileSync(
+            resolve(__dirname, '../../../src/components/account/MySubscriptions.module.css'),
+            'utf8'
+        );
+        expect(css).toMatch(
+            /\.actions \[data-expanded=["']true["']\] \{[^}]*flex: 1 1 100%;[^}]*order: 1;/u
+        );
+        expect(css).toMatch(/\.actions \{[^}]*flex-wrap: wrap;/u);
     });
 });

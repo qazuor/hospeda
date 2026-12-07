@@ -166,7 +166,15 @@ describe('buildVenueUpdateInput', () => {
         });
     });
 
-    it('rejects an end date that is not after the start of the resulting promotion', () => {
+    it('accepts an end on the stored start day in an end-only patch', () => {
+        const validUntil = new Date(FROM);
+
+        expect(buildVenueUpdateInput({ existing: stored(), request: { validUntil } })).toEqual({
+            validUntil
+        });
+    });
+
+    it('rejects an end date before the start day of the resulting promotion', () => {
         expect(() =>
             buildVenueUpdateInput({
                 existing: stored(),
@@ -331,8 +339,28 @@ describe('VenuePromotionService', () => {
             request: { lifecycleState: LifecycleStatusEnum.ARCHIVED }
         });
 
-        expect(promotions.update).toHaveBeenCalledWith(actor, PROMOTION, {
-            lifecycleState: LifecycleStatusEnum.ARCHIVED
+        expect(promotions.update).toHaveBeenCalledWith(
+            actor,
+            PROMOTION,
+            { lifecycleState: LifecycleStatusEnum.ARCHIVED },
+            { hookState: { vipOnlyVerified: false } }
+        );
+    });
+
+    it('HOS-2589: forwards the route-verified vip_only_promotions check to the update', async () => {
+        await service.update({
+            actor,
+            venueId: VENUE,
+            promotionId: PROMOTION,
+            request: { lifecycleState: LifecycleStatusEnum.ACTIVE },
+            vipOnlyVerified: true
         });
+
+        expect(promotions.update).toHaveBeenCalledWith(
+            actor,
+            PROMOTION,
+            { lifecycleState: LifecycleStatusEnum.ACTIVE },
+            { hookState: { vipOnlyVerified: true } }
+        );
     });
 });

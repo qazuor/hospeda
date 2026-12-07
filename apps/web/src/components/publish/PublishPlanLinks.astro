@@ -1,8 +1,7 @@
 ---
 /**
  * @file PublishPlanLinks.astro
- * @description The last band of every publish page: the two links a visitor who
- * has not decided yet needs (HOS-1156 §6 point 4, AC-4).
+ * @description One pricing link for visitors comparing plans before creating.
  *
  * ## Why links and not a price
  *
@@ -20,20 +19,21 @@
 import { ArrowRightIcon } from '@repo/icons';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import type { PublishPageVariant } from '@/lib/publish/publish-page-variant';
 
 interface Props {
+    /** Only guests need links back to the plans introduction. */
+    readonly variant?: PublishPageVariant;
     readonly locale: SupportedLocale;
-    /** This vertical's sales page. */
-    readonly plansUrl: string;
     /** This vertical's price grid. */
     readonly pricingUrl: string;
 }
 
-const { locale, plansUrl, pricingUrl } = Astro.props;
+const { locale, pricingUrl, variant = 'guest' } = Astro.props;
 const { t } = createTranslations(locale);
 ---
 
-<section class="publish-plan-links section section--warm">
+{variant === 'guest' && <section class="publish-plan-links section section--warm">
     <div class="publish-plan-links__container" data-reveal="up">
         <p class="publish-plan-links__tagline">
             {t('publish.plans.tagline', 'Antes de decidir')}
@@ -49,21 +49,15 @@ const { t } = createTranslations(locale);
         </p>
 
         <div class="publish-plan-links__actions">
-            <a href={plansUrl} class="publish-plan-links__link">
-                {t('publish.plans.plansCta', 'Ver planes')}
-                <span aria-hidden="true">
-                    <ArrowRightIcon size={16} weight="bold" />
-                </span>
-            </a>
             <a href={pricingUrl} class="publish-plan-links__link">
-                {t('publish.plans.pricingCta', 'Ver precios')}
+                {t('publish.plans.plansCta', 'Ver planes')}
                 <span aria-hidden="true">
                     <ArrowRightIcon size={16} weight="bold" />
                 </span>
             </a>
         </div>
     </div>
-</section>
+</section>}
 
 <style>
     .publish-plan-links__container {

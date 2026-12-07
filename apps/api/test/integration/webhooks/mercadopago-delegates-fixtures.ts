@@ -22,6 +22,7 @@ import {
     providerNotifications,
     reconciliationMarkPayments,
     reconciliationMarks,
+    sql,
     subscriptions,
     users
 } from '@repo/db';
@@ -308,7 +309,12 @@ export async function retireSubjects(subjects: Subjects, lifterId: string) {
                 );
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: lifterId })
+            .set({
+                liftedAt: new Date(),
+                liftedBy: lifterId,
+                // HOS-2780 D-6: a lifted CONTRACARGO mark always records its outcome.
+                chargebackOutcome: sql`CASE WHEN ${reconciliationMarks.reason} = 'CONTRACARGO' THEN 'UPHELD' END`
+            })
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, all),

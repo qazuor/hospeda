@@ -27,6 +27,7 @@ import {
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { reconciliationClock, seedSubscription } from './reconciliation-sweep-fixtures.js';
 import { createChargingFake, tombstoneRows } from './reconciliation-tombstone-fixtures.js';
+import { liftedMarkColumns } from './support/lifted-mark-columns';
 
 const runs = new Set<string>();
 const subjects = new Set<string>();
@@ -55,7 +56,7 @@ afterEach(async () => {
     if (ids.length > 0)
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: lifterId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: lifterId }))
             .where(
                 and(
                     inArray(reconciliationMarks.subscriptionId, ids),

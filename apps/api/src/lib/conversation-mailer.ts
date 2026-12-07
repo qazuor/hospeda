@@ -14,6 +14,7 @@
  *   {
  *     authSecret: env.HOSPEDA_BETTER_AUTH_SECRET,
  *     siteUrl:    env.HOSPEDA_SITE_URL,
+ *     apiUrl:     env.HOSPEDA_API_URL,
  *     mailer:     createConversationMailer(),
  *   }
  * );
@@ -28,8 +29,9 @@
 
 import { createEmailClient } from '@repo/email';
 import {
-    CONVERSATION_ACCESS_LINK_SUBJECT,
+    buildConversationAccessLinkSubject,
     CONVERSATION_VERIFY_SUBJECT,
+    ConversationAccessLink,
     ConversationVerify
 } from '@repo/notifications';
 import type {
@@ -37,6 +39,10 @@ import type {
     ConversationMailer,
     VerificationEmailPayload
 } from '@repo/service-core';
+import {
+    buildTransactionalAttribution,
+    CONVERSATION_EMAIL_KEYS
+} from '../utils/email-attribution.js';
 import { sendAppEmail } from '../utils/email-sender.js';
 import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
@@ -87,7 +93,15 @@ export function createConversationMailer(): ConversationMailer | undefined {
                     accommodationName: payload.accommodationName,
                     verificationUrl: payload.verificationUrl,
                     guestName: payload.guestName,
-                    locale: payload.locale
+                    locale: payload.locale,
+                    message: payload.message,
+                    guestPhone: payload.guestPhone,
+                    checkIn: payload.checkIn,
+                    checkOut: payload.checkOut,
+                    guests: payload.guests
+                }),
+                attribution: buildTransactionalAttribution({
+                    templateKey: CONVERSATION_EMAIL_KEYS.verify
                 })
             });
 
@@ -107,20 +121,23 @@ export function createConversationMailer(): ConversationMailer | undefined {
          * Sends a magic-link access email to an anonymous guest who requests
          * re-access to an existing verified conversation (AC-004-04).
          *
-         * Reuses ConversationVerify template with the `accessUrl` mapped to
-         * `verificationUrl`. A dedicated template can be introduced as a future
-         * improvement; the service interface already models it as distinct.
+         * Uses its own template (HOS-2779): the conversation is already
+         * verified, so the verification copy would tell the guest the host has
+         * not received their message.
          */
         async sendAccessLinkEmail(payload: AccessLinkEmailPayload): Promise<void> {
             const result = await sendAppEmail({
                 client,
                 to: payload.recipientEmail,
-                subject: CONVERSATION_ACCESS_LINK_SUBJECT,
-                react: ConversationVerify({
+                subject: buildConversationAccessLinkSubject({ locale: payload.locale }),
+                react: ConversationAccessLink({
                     accommodationName: payload.accommodationName,
-                    verificationUrl: payload.accessUrl,
+                    accessUrl: payload.accessUrl,
                     guestName: payload.guestName,
                     locale: payload.locale
+                }),
+                attribution: buildTransactionalAttribution({
+                    templateKey: CONVERSATION_EMAIL_KEYS.accessLink
                 })
             });
 

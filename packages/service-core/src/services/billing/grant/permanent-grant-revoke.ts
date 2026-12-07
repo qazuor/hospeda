@@ -25,6 +25,7 @@ import {
     cancelAddonComplementsAtProvider,
     emitAddonCoverageRemoved
 } from '../addon/addon-instance-a5.js';
+import { isAddonListingSoftDeleted } from '../addon/addon-listing-soft-deleted.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import {
     assertPermanentGrantPermitted,
@@ -189,7 +190,10 @@ export async function revokePermanentGrant(
                     // the new model has no soft-delete door, AC:V6:25) makes `ficha` refuse.
                     // Fail closed (owner, HOS-2069): throwing here rolls back the grant, its
                     // anchors and every addon already cancelled in this loop.
-                    if (error instanceof Error && error.name === 'ListingNotFoundError')
+                    if (
+                        (error instanceof Error && error.name === 'ListingNotFoundError') ||
+                        isAddonListingSoftDeleted({ error })
+                    )
                         throw permanentGrantRejection({
                             reason: 'PERMANENT_GRANT_LISTING_SOFT_DELETED',
                             message: 'A titled addon targets a deleted listing; nothing was revoked'
@@ -207,15 +211,25 @@ export async function revokePermanentGrant(
         verticals: revokedVerticals,
         coverageNotices: ports.coverageNotices
     });
+    let provider: Awaited<ReturnType<typeof cancelAddonComplementsAtProvider>> = { results: [] };
+    // HOS-1883: notices, then the provider half, then analytics.
     if (committed.cancelled.length > 0)
         await emitAddonCoverageRemoved({
             cancelled: committed.cancelled,
-            coverageNotices: ports.coverageNotices
+            coverageNotices: ports.coverageNotices,
+            end: {
+                path: 'GRANT_REVOKED',
+                actorKind: 'ADMIN',
+                billingFacts: ports.billingFacts,
+                listing: ports.orphanhood.listing
+            },
+            beforeFacts: async () => {
+                provider = await cancelAddonComplementsAtProvider(
+                    { cancelled: committed.cancelled },
+                    ports
+                );
+            }
         });
-    const provider =
-        committed.cancelled.length > 0
-            ? await cancelAddonComplementsAtProvider({ cancelled: committed.cancelled }, ports)
-            : { results: [] };
     return {
         permanentGrantId: parsed.data.permanentGrantId,
         revokedAt: now,

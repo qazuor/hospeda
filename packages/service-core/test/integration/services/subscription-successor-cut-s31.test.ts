@@ -460,7 +460,11 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:13 S31 successor cut', ()
                 });
                 await tx
                     .update(subscriptions)
-                    .set({ succeededById: successorId, status: 'SUSPENDED' })
+                    .set({
+                        succeededById: successorId,
+                        succeededAt: new Date(),
+                        status: 'SUSPENDED'
+                    })
                     .where(eq(subscriptions.id, predecessorId));
             }
         });

@@ -2,7 +2,7 @@
  * @file EditorHub.test.ts
  * @description Source-level guards for the editor hub (HOS-318 T-007/T-008, AC-4).
  *
- * As with `EditorRouteNav`, Vitest cannot render `.astro`, so these assertions
+ * Vitest cannot render `.astro`, so these assertions
  * cover only genuinely textual properties. The status logic itself is unit-tested
  * for real in `editor-hub-status-model.test.ts`.
  */
@@ -24,7 +24,7 @@ describe('EditorHub.astro — structure (AC-4)', () => {
         // HOS-1080: the registry is a PROP now, not an import. That is what lets
         // venue and experience render the same hub — and it is why an
         // import of the accommodation registry here would be a regression.
-        expect(CODE).toContain('getVisibleEditorSections({ registry, visibility })');
+        expect(CODE).toContain('getVisibleEditorSections({ registry, visibility: {} })');
         expect(CODE).not.toContain('ACCOMMODATION_EDITOR_SECTIONS');
     });
 
@@ -44,16 +44,46 @@ describe('EditorHub.astro — structure (AC-4)', () => {
         expect(CODE).toContain('visibility');
     });
 
-    it('should render each group as the canonical account card', () => {
-        // Not a bespoke <section>: AccountSectionCard is the surface every other
-        // /mi-cuenta page uses, and it owns the group's <h2>. Rolling our own
-        // here is what made the hub read as a foreign screen.
-        expect(CODE).toContain('AccountSectionCard');
-        expect(CODE).toContain('title={t(entry.headingKey)}');
+    it('should render each group flat: a heading and a list, no card (HOS-2493)', () => {
+        // Spec HOS-2415 §6.1: the hub's groups are flat sections, the same as
+        // the rest of the kit pages, not stacked cards.
+        expect(CODE).toContain('<h2 class="editor-hub__heading"');
+        expect(CODE).toContain('{t(entry.headingKey)}');
+        expect(CODE).not.toContain('AccountSectionCard');
+    });
+
+    it('should give the hub hook to the section list only, never to the meter part (e2e strict mode)', () => {
+        expect(CODE).toContain("showList ? 'editor-hub' : 'editor-hub-meter'");
+        expect(CODE).toContain("data-editor-hub={showList ? '' : undefined}");
+    });
+
+    it('should show the completeness meter fed by the page (HOS-2499)', () => {
+        expect(CODE).toContain('<CompletenessMeter');
+        expect(CODE).toContain('buildEditorSectionUrl({ locale, registry, entityId, section })');
     });
 });
 
 describe('EditorHub.astro — status lines', () => {
+    it('makes no API reads and leaves the publication state to the hub header card', () => {
+        // HOS-2756 P4: the pill and the public link moved to `ListingHub`.
+        expect(CODE).not.toContain('EditorPublicationStatus');
+        expect(CODE).not.toContain('endpoints-protected');
+    });
+    it('draws the meter and the section list as separate parts the listing hub asks for', () => {
+        expect(CODE).toContain("readonly part: 'meter' | 'list'");
+        expect(CODE).toContain("part === 'meter'");
+        expect(CODE).toContain("part === 'list'");
+        // The unused `all` mode and the `visibility` prop are gone (nobody passed them).
+        expect(CODE).not.toContain("'all'");
+        expect(CODE).not.toContain('readonly visibility');
+    });
+    it('derives meter and row states together and distinguishes recommendations with repo icons', () => {
+        expect(CODE).toContain('resolveEditorHubPresentation');
+        expect(CODE).toContain('account.editorHub.recommended');
+        expect(CODE).toContain('account.editorHub.readyWithRecommendations');
+        expect(CODE).toContain('InfoIcon');
+        expect(CODE).toContain('status.completion');
+    });
     it('should render the second line only when a status exists', () => {
         // `{status && (...)}` is what keeps a section with nothing to report from
         // rendering an empty or zero line.
@@ -73,7 +103,7 @@ describe('EditorHub.astro — status lines', () => {
 
 describe('EditorHub.astro — built for the target user', () => {
     it('should give rows a tap target above the 44px floor', () => {
-        const match = CODE.match(/min-height:\s*(\d+)px/);
+        const match = CODE.match(/min-block-size:\s*(\d+)px/);
 
         expect(match).not.toBeNull();
         expect(Number(match?.[1])).toBeGreaterThanOrEqual(44);
@@ -90,10 +120,10 @@ describe('EditorHub.astro — built for the target user', () => {
     });
 
     it('should never rely on colour alone for a warning', () => {
-        // The warning modifier only recolours; the words come from the i18n
-        // string, which already carries its own marker.
-        expect(CODE).toContain('editor-hub__status--warning');
-        expect(CODE).toContain('status.tone');
+        // The kit pill always carries the words (HOS-2493); the tone only
+        // recolours them.
+        expect(CODE).toContain('<StatusPill tone={PILL_TONE[status.tone]}');
+        expect(CODE).toContain('{statusText(status)}');
     });
 });
 

@@ -85,7 +85,7 @@
         "categories": {
             "MUSIC": {
                 "name": "Música",
-                "description": "Descubrí los mejores recitales, peñas y shows en vivo en Concepción del Uruguay y el Litoral entrerriano. Música para todos los gustos, del folklore al rock.",
+                "description": "Descubrí los mejores recitales, peñas y shows en vivo en el Litoral entrerriano. Música para todos los gustos, del folklore al rock.",
                 "pageTitle": "Eventos de Música"
             },
             "CULTURE": {
@@ -95,17 +95,17 @@
             },
             "SPORTS": {
                 "name": "Deportes",
-                "description": "Competencias, torneos y actividades deportivas en Concepción del Uruguay. Eventos para todas las edades, del amateur al profesional.",
+                "description": "Competencias, torneos y actividades deportivas en el Litoral entrerriano. Eventos para todas las edades, del amateur al profesional.",
                 "pageTitle": "Eventos Deportivos"
             },
             "GASTRONOMY": {
                 "name": "Gastronomía",
-                "description": "Festivales y eventos gastronómicos en Concepción del Uruguay. Sabores únicos de la cocina regional del Litoral entrerriano.",
+                "description": "Festivales y eventos gastronómicos en Entre Ríos. Sabores únicos de la cocina regional del Litoral.",
                 "pageTitle": "Eventos de Gastronomía"
             },
             "FESTIVAL": {
                 "name": "Festivales",
-                "description": "Descubrí los mejores festivales en Concepción del Uruguay y la región del Litoral argentino. Música, arte y cultura para todos.",
+                "description": "Descubrí los mejores festivales en el Litoral entrerriano. Música, arte y cultura para todos.",
                 "pageTitle": "Festivales"
             },
             "NATURE": {
@@ -115,7 +115,7 @@
             },
             "THEATER": {
                 "name": "Teatro",
-                "description": "Obras de teatro, puestas en escena y espectáculos en vivo en Concepción del Uruguay y la región.",
+                "description": "Obras de teatro, puestas en escena y espectáculos en vivo en el Litoral entrerriano.",
                 "pageTitle": "Eventos de Teatro"
             },
             "WORKSHOP": {
@@ -130,8 +130,6 @@
             }
         },
         "labels": {
-            "breadcrumbHome": "Inicio",
-            "breadcrumbEvents": "Eventos",
             "emptyTitle": "No hay eventos de categoría {category} disponibles"
         }
     },

@@ -2085,8 +2085,14 @@
             "empty": "Esta suscripción no tiene pedidos de devolución abiertos.",
             "loadError": "No pudimos leer los pedidos de devolución abiertos. Recargá la página para volver a intentar.",
             "noPermission": "Ver y asentar los pedidos de devolución abiertos lo hace otra persona del equipo con los permisos para inspeccionar suscripciones y asentar lo que pasó por fuera.",
+            "confirm": {
+                "hint": "Si el sistema debe enviarla a Mercado Pago, confirmala acá. Si ya la hiciste por fuera, asentala.",
+                "manualPayment": "Esta devolución cuelga de un pago manual: el proveedor no la envía, así que no se confirma. Asentala con el formulario de abajo (acción 14).",
+                "noPermission": "Confirmar la devolución lo hace otra persona del equipo con el permiso para confirmar devoluciones."
+            },
             "failed": {
                 "notice": "MP rechazó la devolución {{refundId}} el {{at}}: {{message}}. Detalle: {{detail}}. No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
+                "noMessage": "Mercado Pago rechazó la devolución (sin detalle registrado).",
                 "noDetail": "sin detalle adicional"
             }
         }
@@ -2252,6 +2258,12 @@
             "cancel": "Cancelar",
             "success": "Marca levantada",
             "error": "No se pudo levantar la marca.",
+            "chargebackOutcome": {
+                "label": "¿Cómo terminó el contracargo?",
+                "upheld": "Contracargo firme",
+                "reversed": "Revertido a favor de Hospeda",
+                "required": "Elegí cómo terminó el contracargo para poder levantar la marca."
+            },
             "reasons": {
                 "MARK_NOT_FOUND": "La marca no existe.",
                 "ADMINISTRATIVE_ACTION_FORBIDDEN": "No tenés permiso para levantar esta marca, o la marca es de tu propia cuenta.",
@@ -2259,7 +2271,9 @@
                 "MARK_VERSION_CONFLICT": "La marca cambió desde que la abriste. Revisala y confirmá otra vez.",
                 "MARK_HAS_UNRESOLVED_PAYMENTS": "Quedan pagos colgados sin resolver.",
                 "MARK_PAYMENT_NOT_HUNG": "Un pago marcado ya no está colgado sin resolver de esta marca.",
-                "MARK_CLOSES_ONLY_BY_REFUND": "Esta marca retiene un cobro que solo se cierra devolviéndolo. No se puede resolver sin devolución."
+                "MARK_CLOSES_ONLY_BY_REFUND": "Esta marca retiene un cobro que solo se cierra devolviéndolo. No se puede resolver sin devolución.",
+                "CHARGEBACK_OUTCOME_REQUIRED": "Para levantar una marca de contracargo hay que indicar cómo terminó.",
+                "CHARGEBACK_OUTCOME_NOT_ALLOWED": "Sólo una marca de contracargo registra cómo terminó."
             }
         }
     },
@@ -2332,8 +2346,8 @@
         "genericError": "No se pudo completar la acción. Intentá de nuevo.",
         "serverError": "El servidor no pudo completar la acción. Intentá de nuevo más tarde.",
         "remainder": {
-            "title": "Asentar el resto de una devolución aceptada en parte",
-            "description": "Para una devolución confirmada que Mercado Pago aceptó solo en parte. Devolvé el resto desde el panel de MP y registralo acá: la devolución se cierra y el saldo del pago cuadra.",
+            "title": "Asentar el resto de una devolución desde el panel de MP",
+            "description": "Para una devolución confirmada que Mercado Pago aceptó solo en parte, o que quedó trabada en un llamado sin respuesta de hace más de 24 horas («Reintentar con Mercado Pago» ya no lo reenvía). Devolvé desde el panel de MP lo que falta (todo, si MP no aceptó nada) y registralo acá: la devolución se cierra, el saldo del pago cuadra y el llamado viejo queda respondido.",
             "refundId": "ID de la devolución",
             "amount": "Resto devuelto a mano (en pesos)",
             "reference": "ID de la devolución en el panel de MP",
@@ -2345,12 +2359,14 @@
             "success": "Devolución cerrada. MP había aceptado {{accepted}} y se registró el resto de {{remainder}}.",
             "rejections": {
                 "REFUND_NOT_CONFIRMED": "La devolución no está confirmada. Solo se puede asentar el resto de una devolución confirmada.",
-                "REFUND_CALL_UNANSWERED": "Hay un pedido al proveedor sin respuesta. Primero usá «Reintentar con Mercado Pago» en esta misma pantalla; si no lo cierra, seguí la nota de devoluciones trabadas.",
-                "REFUND_HAS_NO_ACCEPTED_CALL": "El proveedor no aceptó ninguna parte de esta devolución. Rechazala y después asentala con la acción 14.",
+                "REFUND_CALL_UNANSWERED": "Hay un pedido al proveedor sin respuesta de hace menos de 24 horas. Primero usá «Reintentar con Mercado Pago» en esta misma pantalla; pasadas las 24 horas, si sigue sin cerrarse, podés asentarla acá.",
+                "REFUND_HAS_NO_ACCEPTED_CALL": "El proveedor no aceptó ninguna parte de esta devolución y no tiene llamados sin respuesta. Rechazala y después asentala con la acción 14.",
                 "REMAINDER_AMOUNT_MISMATCH": "El resto no coincide con lo que falta devolver: monto de la devolución menos lo que el proveedor acreditó.",
                 "ACCEPTED_PART_NOT_ACCREDITED": "El proveedor no muestra acreditada la parte que había aceptado. Revisá el cobro en el panel del proveedor antes de registrar el resto.",
                 "REMAINDER_NOT_FOUND_AT_PROVIDER": "El proveedor no muestra en este cobro una devolución acreditada con esa referencia y ese monto.",
-                "OTHER_REFUND_CALL_UNANSWERED": "Otra devolución de este pago tiene una llamada a MP sin respuesta. Esperá a que se resuelva antes de registrar el resto: el reembolso que ves en el panel puede ser de esa llamada."
+                "OTHER_REFUND_CALL_UNANSWERED": "Otra devolución de este pago tiene una llamada a MP sin respuesta. Esperá a que se resuelva antes de registrar el resto: el reembolso que ves en el panel puede ser de esa llamada.",
+                "UNCITED_PROVIDER_REFUND_ON_CHARGE": "El cobro muestra en Mercado Pago una devolución por el monto del llamado sin respuesta que no está registrada en ningún lado: puede ser ese llamado, que llegó. Usá «Reintentar con Mercado Pago», que la toma, en vez de asentarla acá.",
+                "REFUND_RETRY_IN_PROGRESS": "Hay un «Reintentar con Mercado Pago» de esta devolución en curso, y su envío puede estar viajando. Esperá su resultado y asentá el resto solo si no cerró la devolución."
             }
         },
         "providerRetry": {
@@ -2379,8 +2395,39 @@
                 "REFUND_HAS_NO_UNANSWERED_CALL": "La devolución no tiene llamadas sin respuesta ni aceptadas pendientes de acreditar: no hay nada que reintentar.",
                 "REFUND_PAST_PROVIDER_WINDOW": "Pasaron más de 180 días del cobro: MP rechazaría cualquier llamada sin decir si la primera salió. Revisá el panel de MP a mano (runbook de devoluciones, §8).",
                 "REFUND_RETRY_IN_PROGRESS": "Ya hay un reintento de esta devolución en curso. Esperá a que termine y mirá el resultado.",
-                "REFUND_CALL_TOO_OLD_TO_RETRY": "El llamado sin respuesta se envió hace más de 24 horas y el cobro no muestra ninguna devolución para atarlo, así que no se reenvía (no se envió ni se registró nada). Seguí el runbook de devoluciones, §8 pasos 1-2: revisá el cobro en el panel de Mercado Pago y registrá la respuesta del llamado a mano (§8.1 o §8.2)."
+                "REFUND_CALL_TOO_OLD_TO_RETRY": "El llamado sin respuesta se envió hace más de 24 horas y el cobro no muestra ninguna devolución para atarlo, así que no se reenvía (no se envió ni se registró nada). Revisá el cobro en el panel de Mercado Pago, devolvé desde ahí lo que siga faltando y registralo con la acción 14 en «Asentar el resto» de esta misma pantalla: la devolución se cierra y el llamado queda respondido (runbook de devoluciones, §8 paso 0)."
             }
+        },
+        "stuck": {
+            "title": "Devoluciones trabadas",
+            "description": "Devoluciones confirmadas que quedaron esperando a Mercado Pago: alguna llamada no tuvo respuesta, o MP la aceptó pero todavía no figura acreditada. Cada una trae la acción sugerida; la acción vuelve a validar todo antes de hacer nada.",
+            "loading": "Cargando devoluciones trabadas...",
+            "error": "No se pudieron cargar las devoluciones trabadas.",
+            "empty": "No hay devoluciones trabadas.",
+            "pagination": "Paginación de devoluciones trabadas",
+            "createdAt": "Creada el",
+            "calls": "Llamadas sin respuesta: {{count}} de {{total}}",
+            "oldestUnanswered": "la más vieja, {{age}}",
+            "accepted": "MP aceptó {{amount}}",
+            "noAction": "Ninguna acción del panel la puede tomar ahora: si la llamada es reciente, esperá a que pasen 24 horas; si no, seguí el runbook de devoluciones (§8).",
+            "actions": {
+                "RETRY": "Reintentar con MP",
+                "SETTLE_REMAINDER": "Asentar el resto"
+            },
+            "age": {
+                "minutes": "hace {{count}} min",
+                "hours": "hace {{count}} h",
+                "days": "hace {{count}} d"
+            }
+        },
+        "picker": {
+            "label": "Devolución trabada",
+            "placeholder": "Elegí una devolución",
+            "empty": "No hay devoluciones trabadas para elegir. Si la tuya no aparece, usá «Operar por ID» al final."
+        },
+        "operateById": {
+            "title": "Operar por ID",
+            "description": "Para una devolución que la lista no muestra: pegá su ID a mano."
         }
     },
     "subscriptionCancellation": {
@@ -2831,6 +2878,79 @@
             "planChange": "Cambiar plan",
             "courtesy": "Cortesía temporal",
             "noPermissions": "No tenés permisos para operar esta suscripción."
+        },
+        "lateManualPayment": {
+            "title": "Cuotas declaradas impagas",
+            "description": "Registrá acá una transferencia que llegó después de declarar el impago (MP4). Antes de confirmar vas a ver qué paga, qué devuelve la reapertura y qué no.",
+            "loading": "Leyendo las cuotas…",
+            "error": "No se pudieron leer las cuotas.",
+            "empty": "No hay cuotas declaradas impagas.",
+            "installment": "Cuota del período que arranca el {date}",
+            "review": "Revisar",
+            "previewLoading": "Calculando qué pasa al registrar…",
+            "proofRef": "Referencia del comprobante (opcional)",
+            "confirm": "Registrar el pago",
+            "back": "Volver",
+            "resultS7": "Pago registrado: la suscripción volvió a estar activa. Próxima cuota: {nextChargeAt}.",
+            "resultS19": "Pago registrado y retenido por la sucesión en curso: no reactiva la suscripción. Próxima cuota: {nextChargeAt}.",
+            "periodTitle": "Qué paga esta transferencia",
+            "periodCases": {
+                "WITHIN_PERIOD": "Paga el período propio de la cuota, que arrancó el {periodStart} y todavía no terminó. La próxima cuota es la del {nextChargeAt}, el día en que termina.",
+                "REIMPUTED": "El período propio de la cuota (desde el {periodStart}) ya había terminado: el pago se reimputa al período que arranca hoy ({reimputedStart}) y la próxima cuota se abre dentro de un ciclo, el {nextChargeAt}.",
+                "C5_FALLBACK": "El período propio de la cuota ya había terminado, pero el que arranca hoy ya está cubierto: el pago vuelve al período original (desde el {periodStart}). La próxima cuota es la del {nextChargeAt}.",
+                "ORIGINAL_PERIOD": "Cubre el período original de la cuota, del {periodStart} al {nextChargeAt}: con la sucesión en curso no hay instante de reactivación, así que no se reimputa. La próxima cuota queda escrita para el {nextChargeAt}."
+            },
+            "nextChargeOverdue": "Ojo: esa próxima cuota ya está vencida.",
+            "s19Title": "Esta suscripción es la predecesora de una sucesión en curso",
+            "s19Body": "El pago NO la reactiva: queda pendiente y lo resuelve el cierre de la sucesión. Paga el período original de la cuota y deja escrita la próxima cuota; lo demás lo decide el cierre.",
+            "returnsTitle": "Qué vuelve y qué no",
+            "serviceReturns": "Vuelve el servicio: la suscripción pasa a activa.",
+            "noPresence": "Esta vertical no tiene presencia pública: vuelve sólo el servicio.",
+            "limit": "Cupo de publicación del plan con el que vuelve: {limit}. Si la cuenta tiene cupo extra por otra vía, pueden volver más.",
+            "noLimit": "El plan no declara cupo de publicación, así que esta vista no puede prometer que alguna ficha vuelva. Si la cuenta tiene cupo por otra vía (una cortesía o un addon), puede volver alguna igual.",
+            "noListings": "La cuenta no tiene fichas en esta vertical.",
+            "listingOutcomes": {
+                "RETURNS": "vuelve publicada",
+                "NO_SLOT": "no vuelve: el cupo del plan no le alcanza",
+                "LOCATION_CONFLICT": "no vuelve: otra ficha tuya está publicada (o vuelve antes) en la misma dirección, y no puede haber dos; el cupo pasa a la siguiente",
+                "INCOMPLETE": "no vuelve: le faltan datos para publicarse",
+                "ARCHIVED_DRAFT": "no vuelve sola: se archivó siendo borrador",
+                "PURGED": "no vuelve: su contenido ya se borró y es final",
+                "MODERATED": "no vuelve: la bajó un admin y sólo un admin la levanta",
+                "ALREADY_PUBLISHED": "ya está publicada",
+                "LOWERED_BY_SURPLUS": "se despublica: con el cupo del plan que vuelve, sobra",
+                "DRAFT": "sigue como borrador"
+            },
+            "partnerOutcomes": {
+                "GOLD_PAGE_RETURNS": "Vuelve la página gold de {name}.",
+                "CAROUSEL_RETURNS": "Vuelve la presencia de {name} en el carrusel; el plan no incluye página propia.",
+                "REVOKED": "{name} está revocado: su página sigue respondiendo 410 y el pago no lo cambia.",
+                "NO_PARTNER": "La cuenta no tiene un partner asociado: no vuelve ninguna página.",
+                "NO_PRESENCE": "El plan no incluye presencia de partner."
+            },
+            "effectsTitle": "Además, al reactivar",
+            "effects": {
+                "complementsResumed": "Se reanudan los complementos recurrentes pausados ({count}).",
+                "complementsSkipped": "Complementos pausados sin tarjeta vinculada que no se reanudan solos: {count}.",
+                "noComplements": "No hay complementos recurrentes pausados para reanudar.",
+                "touristVipCancels": "Se cancela el Turista VIP pago, sin reintegro, porque la cuenta lo va a tener incluido. Puede hacerse después de confirmar, cuando salga el aviso.",
+                "noTouristVip": "No hay Turista VIP heredado para cancelar.",
+                "scheduledChange": "Se aplica el cambio de plan programado que venció el {date}. Lo que vuelve arriba ya está calculado con el plan nuevo.",
+                "noScheduledChange": "No hay cambio de plan programado vencido."
+            },
+            "rejections": {
+                "SUBSCRIPTION_NOT_FOUND": "No encontramos la suscripción.",
+                "MANUAL_PAYMENT_NOT_FOUND": "No encontramos esa cuota en esta suscripción.",
+                "ADMINISTRATIVE_ACTION_FORBIDDEN": "No podés registrar este pago.",
+                "MANUAL_PAYMENT_NOT_MANUAL": "Esta suscripción no se cobra a mano.",
+                "MANUAL_PAYMENT_NOT_DECLARED_UNPAID": "La cuota ya no está declarada impaga.",
+                "MANUAL_PAYMENT_NOT_SUSPENDED": "La suscripción ya no está suspendida.",
+                "MANUAL_PAYMENT_CONDITION_FAILED": "El pago no cumple las condiciones para reabrir la suscripción.",
+                "MANUAL_PAYMENT_COVERAGE_CONFLICT": "El período que pagaría ya está cubierto.",
+                "RETAINED_PAYMENT": "Ya hay un pago retenido para esta suscripción.",
+                "LOST_RACE": "La suscripción cambió mientras confirmabas. Volvé a revisar.",
+                "generic": "No se pudo completar la acción."
+            }
         }
     }
 }

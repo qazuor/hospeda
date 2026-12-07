@@ -1,0 +1,147 @@
+/**
+ * Redaction of credentials that travel inside a request path (HOS-2754).
+ *
+ * Some third-party webhooks cannot send an auth header, so their shared secret
+ * lives in the URL itself (Brevo's free plan: `POST /api/v1/public/webhooks/brevo/<secret>`).
+ * Every sink that writes the request path or URL (the access log, error logs,
+ * the request-context store that feeds `app_log_entries`, the metrics store and
+ * Sentry) must pass it through {@link redactSecretPaths} first, or the secret
+ * lands in plain text wherever those sinks end up.
+ *
+ * Matching is anchored on the route TEMPLATE, segment by segment: a value is
+ * only rewritten where the literal segments of a registered route appear in
+ * order, and only the parameter segments of that route are replaced. A generic
+ * "long hex segment" regex would also swallow ids and slugs of unrelated paths.
+ *
+ * What this cannot reach: the Coolify/Traefik proxy and Cloudflare log the URL
+ * before the request gets here.
+ *
+ * @module utils/redact-secret-path
+ */
+
+/** The text that replaces a secret path segment. */
+export const REDACTED_SEGMENT = '[redacted]' as const;
+
+/**
+ * Full route templates whose `:param` segments carry a credential. EVERY
+ * parameter of a template listed here is treated as secret and redacted.
+ *
+ * Add a route here when it authenticates with a secret in its path.
+ */
+export const SECRET_PATH_ROUTE_TEMPLATES: readonly string[] = [
+    /** Brevo newsletter/transactional event webhook (`routes/webhooks/brevo.ts`). */
+    '/api/v1/public/webhooks/brevo/:token',
+    /**
+     * Emailed receipt link (HOS-2765). The id is not a credential, but redacting it
+     * makes every sink and the rate-limit store key see ONE route, so a caller cannot
+     * get a fresh bucket per receipt id.
+     */
+    '/api/v1/public/billing-subscription/receipts/:receiptId/pdf',
+    /** Owner iCal feed (HOS-2588). The token (with its `.ics` suffix) IS the credential. */
+    '/api/v1/public/calendar-exports/:tokenFile'
+] as const;
+
+/**
+ * A parameter segment ends at the next path separator, query, fragment, or any
+ * character that cannot appear unencoded in a URL path (whitespace, quotes,
+ * angle brackets). That keeps a match inside one path segment even when the
+ * path is embedded in a longer log message. `:` is legal inside a segment, so a
+ * colon glued to the secret is redacted with it: over-redacting beats leaking.
+ */
+const PARAM_SEGMENT_PATTERN = '[^/?#\\s"\'`<>]+';
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+interface CompiledSecretRoute {
+    readonly pattern: RegExp;
+    /** Index (in the template's `/`-split segments) of every segment to redact. */
+    readonly secretSegmentIndexes: readonly number[];
+}
+
+/**
+ * Compiles a template into a case-insensitive pattern that tolerates repeated
+ * slashes between segments. Neither form routes to the handler, but a request
+ * sent with them (a typo in the provider's dashboard, say) still carries the
+ * secret into the access log, so it is redacted too.
+ */
+const compileTemplate = (template: string): CompiledSecretRoute => {
+    const segments = template.split('/');
+    const secretSegmentIndexes: number[] = [];
+    const source = segments
+        .map((segment, index) => {
+            if (segment.startsWith(':')) {
+                secretSegmentIndexes.push(index);
+                return PARAM_SEGMENT_PATTERN;
+            }
+            return escapeRegExp(segment);
+        })
+        .join('/+');
+    return { pattern: new RegExp(source, 'gi'), secretSegmentIndexes };
+};
+
+const COMPILED_ROUTES: readonly CompiledSecretRoute[] =
+    SECRET_PATH_ROUTE_TEMPLATES.map(compileTemplate);
+
+/**
+ * Control characters (C0, DEL, C1) and the Unicode line/paragraph separators.
+ * A decoded value can carry them from `%0A`-style escapes; written raw they
+ * would forge log lines.
+ */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching them is the point.
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+
+/** Re-encodes control characters so a decoded value cannot inject log lines. */
+const encodeControlCharacters = (value: string): string =>
+    value.replace(CONTROL_CHARACTERS, (char) => encodeURIComponent(char));
+
+const redactRaw = (value: string): string => {
+    let result = value;
+    for (const { pattern, secretSegmentIndexes } of COMPILED_ROUTES) {
+        result = result.replace(pattern, (match) => {
+            // Splitting on the separators (kept) puts template segment `i` at `2 * i`.
+            const tokens = match.split(/(\/+)/);
+            for (const index of secretSegmentIndexes) {
+                tokens[2 * index] = REDACTED_SEGMENT;
+            }
+            return tokens.join('');
+        });
+    }
+    return result;
+};
+
+/**
+ * Replaces the secret segments of every registered secret-bearing route found
+ * in `value` with {@link REDACTED_SEGMENT}. Accepts a bare path, a full URL, or
+ * any text that embeds one (a log line, a Sentry transaction name). Text that
+ * contains no registered route is returned unchanged.
+ *
+ * Hono routes on the percent-DECODED path, so `/webhooks/%62revo/<secret>`
+ * reaches the handler while its raw URL does not match the template. When the
+ * raw text has no match but its decoded form does, the decoded form is
+ * returned, redacted, with its control characters re-encoded so a `%0A` in the
+ * URL cannot forge a log line.
+ *
+ * @param params - Options object (RO-RO).
+ * @param params.value - The path, URL or text to scrub.
+ * @returns The same text with every secret path segment replaced.
+ *
+ * @example
+ * ```ts
+ * redactSecretPaths({ value: 'POST https://api.example/api/v1/public/webhooks/brevo/abc123?x=1' });
+ * // => 'POST https://api.example/api/v1/public/webhooks/brevo/[redacted]?x=1'
+ * ```
+ */
+export const redactSecretPaths = (params: { readonly value: string }): string => {
+    const redacted = redactRaw(params.value);
+    if (!params.value.includes('%')) {
+        return redacted;
+    }
+    let decoded: string;
+    try {
+        decoded = decodeURIComponent(redacted);
+    } catch {
+        return redacted;
+    }
+    const redactedDecoded = redactRaw(decoded);
+    return redactedDecoded === decoded ? redacted : encodeControlCharacters(redactedDecoded);
+};

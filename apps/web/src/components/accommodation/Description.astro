@@ -12,9 +12,10 @@
  * a paid capability ("descripciones enriquecidas") that was never delivered.
  *
  * ENTITLEMENT: this component does NOT check entitlements, and must not.
- * `gateRichDescription` (`apps/api/src/middlewares/accommodation-entitlements.ts`, REMOVED by HOS-1416: write-time successor planned in V5.11)
- * neutralized markdown in `description` at WRITE time for any owner lacking
- * `CAN_USE_RICH_DESCRIPTION`. Markdown present in `description` therefore
+ * The API public projection (`apps/api/src/utils/public-accommodation-projection.ts`,
+ * HOS-2209) strips markdown from `description` and `descriptionI18n` at READ time
+ * for any owner lacking `CAN_USE_RICH_DESCRIPTION` (the old write-time
+ * `gateRichDescription` was removed by HOS-1416). Markdown present in `description` therefore
  * implies an entitled owner; rendering it leaks nothing.
  *
  * SECURITY (SPEC-187 FR-2 / PD-2 / PD-6 successor contract):
@@ -31,7 +32,12 @@
  * Basic-plan owners. See the HOS-817 PR body.
  */
 
+import ClampedText from '@/components/listing/ClampedText.astro';
+import type { SupportedLocale } from '@/lib/i18n';
+
 interface Props {
+    /** Page locale (toggle labels of the clamped body). */
+    readonly lang: SupportedLocale;
     readonly summary: string;
     /**
      * Sanitized HTML for the description body, produced by `renderContent` in
@@ -40,7 +46,7 @@ interface Props {
     readonly descriptionHtml: string;
 }
 
-const { summary, descriptionHtml } = Astro.props;
+const { lang, summary, descriptionHtml } = Astro.props;
 ---
 
 {summary && (
@@ -50,7 +56,9 @@ const { summary, descriptionHtml } = Astro.props;
 )}
 
 {descriptionHtml && (
-  <div class="description__body description__body--rich" set:html={descriptionHtml} />
+  <ClampedText lang={lang}>
+    <div class="description__body description__body--rich" set:html={descriptionHtml} />
+  </ClampedText>
 )}
 
 <style>
@@ -84,7 +92,7 @@ const { summary, descriptionHtml } = Astro.props;
   /* Rich-text styles for the sanitized markdown emitted via `set:html`.
      `:global()` is required: Astro's scoped-style hashing only rewrites
      elements present in the template, and these nodes are injected at
-     runtime. Mirrors `ExperienceInfo.astro`'s `--rich` block. */
+     runtime. Mirrors `ExperienceDescription.astro`'s `--rich` block. */
   .description__body--rich :global(h2),
   .description__body--rich :global(h3),
   .description__body--rich :global(h4) {

@@ -9,6 +9,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthOAuthButtons } from '../../../src/components/auth/AuthOAuthButtons.client';
 import { AuthTabs } from '../../../src/components/auth/AuthTabs.client';
 
 // ─── Module mocks ─────────────────────────────────────────────────────────────
@@ -25,11 +26,6 @@ vi.mock('../../../src/components/auth/SignIn.module.css', () => ({
 vi.mock('../../../src/components/auth/SignUp.module.css', () => ({
     default: new Proxy({} as Record<string, string>, { get: (_t, prop) => String(prop) })
 }));
-
-vi.mock('../../../src/lib/i18n', () => {
-    const t = (key: string, fallback?: string): string => fallback ?? key;
-    return { createTranslations: () => ({ t }) };
-});
 
 const signInSocialMock = vi.fn();
 const signInEmailMock = vi.fn();
@@ -72,6 +68,37 @@ function renderAuthTabs(overrides: Partial<Parameters<typeof AuthTabs>[0]> = {})
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('AuthTabs — tab structure and ARIA', () => {
+    it.each([
+        'signin',
+        'signup'
+    ] as const)('separates the %s email form from social buttons in DOM order', (initialTab) => {
+        renderAuthTabs({ initialTab });
+
+        const panel = screen.getByRole('tabpanel');
+        const divider = screen.getByText('o');
+        const google = screen.getByRole('button', { name: 'Continuar con Google' });
+        expect(
+            panel.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(
+            divider.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(screen.getAllByText('o')).toHaveLength(1);
+    });
+
+    it('does not render an orphaned divider for standalone social buttons', () => {
+        render(
+            <AuthOAuthButtons
+                locale="es"
+                loadingProvider={null}
+                onSelectProvider={vi.fn()}
+            />
+        );
+
+        expect(screen.queryByText('o')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Continuar con Google' })).toBeInTheDocument();
+    });
+
     beforeEach(() => {
         signInSocialMock.mockReset();
         signInEmailMock.mockReset();
@@ -98,7 +125,11 @@ describe('AuthTabs — tab structure and ARIA', () => {
             'aria-selected',
             'false'
         );
-        expect(screen.getByLabelText(/Correo electrónico/)).toBeInTheDocument();
+        expect(
+            within(screen.getByRole('tabpanel')).getByRole('textbox', {
+                name: 'Correo electrónico'
+            })
+        ).toHaveAttribute('type', 'email');
         // Sign-up-only field must NOT be mounted.
         expect(screen.queryByLabelText(/Confirmar contraseña/)).not.toBeInTheDocument();
     });

@@ -226,7 +226,10 @@ test.describe('HOS-1859 business-line lifecycle @p0 @listing-owner', () => {
             { waitUntil: 'load' }
         );
         await expect(page).toHaveURL(new RegExp(`/venue/${venue.id}/editar/?$`));
-        await expect(page.locator('.editor-hub')).toBeVisible();
+        // The hub renders: its wrapper is visible, and the section list (inside the
+        // collapsed «Ver todas las secciones» block, HOS-2756) is present exactly once.
+        await expect(page.locator('[data-listing-hub]')).toBeVisible();
+        await expect(page.locator('.editor-hub')).toHaveCount(1);
 
         // ── Re-add nightlife: the stored values come back ─────────────────
         await page.goto(

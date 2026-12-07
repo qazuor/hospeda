@@ -28,13 +28,38 @@ import { ToastViewport } from '@/components/ui/ToastViewport.client';
 import { createTranslations } from '@/lib/i18n';
 import { clearToasts } from '@/store/toast-store';
 
-const { mockListMedia, mockAddMedia, mockUploadEntityImage } = vi.hoisted(() => ({
+const { mockListMedia, mockAddMedia, mockUploadEntityImage, mockOffers } = vi.hoisted(() => ({
     mockListMedia: vi.fn(),
     mockAddMedia: vi.fn(),
-    mockUploadEntityImage: vi.fn()
+    mockUploadEntityImage: vi.fn(),
+    mockOffers: vi.fn()
+}));
+
+// HOS-2677: the add-on catalog read. Default: nothing on sale (a failed read), so the
+// pre-existing assertions keep describing the plan-only toast.
+vi.mock('@/lib/api/endpoints-protected-addons', () => ({
+    billingAddonApi: { offers: mockOffers }
 }));
 
 vi.mock('@/lib/api/endpoints-protected', () => ({
+    listingPhotoAllowanceApi: {
+        // HOS-2495: the cap is the listing's photo allowance.
+        getAllowance: vi.fn(() =>
+            Promise.resolve({
+                ok: true,
+                data: {
+                    limitKey: 'max_photos_per_accommodation',
+                    status: 'LIMITED',
+                    cap: 15,
+                    source: 'EFFECTIVE_SET',
+                    used: 0,
+                    hiddenCount: 0,
+                    coverAllowed: true,
+                    breakdown: null
+                }
+            })
+        )
+    },
     accommodationMediaApi: {
         listMedia: mockListMedia,
         addMedia: mockAddMedia,
@@ -50,26 +75,16 @@ vi.mock('@/lib/media/upload-entity', () => ({
     uploadEntityImage: mockUploadEntityImage
 }));
 
-// HOS-1024: the client-side gallery cap now comes from the plan (via
-// `useMyEntitlements`), not the flat entity ceiling. Fixed at 15 to match
-// `makeLimitReached()`'s `maxAllowed: 15` below — this suite is about the
-// SERVER's LIMIT_REACHED response, not the client-side cap resolution
-// itself (covered by `PhotoSection.plan-cap.test.tsx`).
-vi.mock('@/hooks/useMyEntitlements', () => ({
-    useMyEntitlements: () => ({
-        has: () => false,
-        limit: () => 15,
-        plan: null,
-        isLoading: false,
-        error: null
-    })
-}));
-
 const ACC_ID = 'acc-uuid-123';
 
-const defaultProps: PhotoSectionProps = { locale: 'es', accommodationId: ACC_ID };
+const defaultProps: PhotoSectionProps = {
+    locale: 'es',
+    vertical: 'accommodation',
+    listingId: ACC_ID
+};
 
 const PLAN_HREF = '/es/mi-cuenta/suscripcion/';
+const ADDONS_HREF = '/es/mi-cuenta/complementos/#addons-accommodation';
 
 /** The exact 403 body the API sends when the plan photo cap is full. */
 function makeLimitReached() {
@@ -118,6 +133,10 @@ describe('HOS-724 — photo upload refused by the plan cap', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         clearToasts();
+        mockOffers.mockResolvedValue({
+            ok: false,
+            error: { status: 500, code: 'X', message: 'x' }
+        });
         mockListMedia.mockReturnValue(Promise.resolve({ ok: true, data: { media: [] } }));
         mockUploadEntityImage.mockReturnValue(
             Promise.resolve({
@@ -167,11 +186,11 @@ describe('HOS-724 — photo upload refused by the plan cap', () => {
     it("pins the hook's 'LIMIT_REACHED' literal against the enum it stands for", () => {
         // The island cannot import `@repo/billing` (its barrel pulls
         // `@repo/logger`, which reads the process environment at module scope
-        // and kills hydration), so `use-photo-section.ts` matches the code as a
-        // string. A test runs in node and CAN import the enum — so the literal
+        // and kills hydration), so `photo-section-model.ts` (split out of
+        // `use-photo-section.ts` by HOS-2489) matches the code as a string. A test runs in node and CAN import the enum — so the literal
         // is checked against its source here rather than left to drift.
         const source = readFileSync(
-            resolve(__dirname, '../../../../src/components/host/editor/use-photo-section.ts'),
+            resolve(__dirname, '../../../../src/components/host/editor/photo-section-model.ts'),
             'utf8'
         );
 
@@ -181,10 +200,12 @@ describe('HOS-724 — photo upload refused by the plan cap', () => {
         expect(source).toContain('error.status === 403');
     });
 
-    it('offers the plan upgrade as the only action, and no link to the removed add-on page (HOS-1637)', async () => {
+    it('offers the plan upgrade as the only action when no add-on is on sale, and no link to the removed add-on page (HOS-1637)', async () => {
         // HOS-724 put an add-on offer (`/mi-cuenta/addons/?focus=…`) in the
         // primary slot. That page was removed with the old billing (HOS-1637,
-        // AC:B13a:20), so the plan upgrade is the toast's single action.
+        // AC:B13a:20). HOS-2677 brings the offer back against the new store,
+        // but only when the catalog sells one: with none, the plan upgrade is
+        // the toast's single action, as here.
         mockAddMedia.mockReturnValue(makeLimitReached());
         await uploadOneGalleryPhoto();
 
@@ -195,6 +216,50 @@ describe('HOS-724 — photo upload refused by the plan cap', () => {
         expect(planLink).toHaveAttribute('href', PLAN_HREF);
         expect(planLink.className).toContain('actionPrimary');
         expect(document.body.innerHTML).not.toContain('mi-cuenta/addons');
+    });
+
+    it('leads with the catalog add-on and puts the plan change second (HOS-2677)', async () => {
+        mockOffers.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    {
+                        productId: '11111111-1111-4111-8111-111111111111',
+                        addonVersionId: '22222222-2222-4222-8222-222222222222',
+                        slug: 'photo-pack',
+                        name: 'Pack de fotos',
+                        description: null,
+                        chargeKind: 'PERIODICO',
+                        cycle: 'monthly',
+                        price: 150000,
+                        currency: 'ARS',
+                        compatibleVerticals: ['accommodation'],
+                        grantedKeys: ['max_photos_per_accommodation'],
+                        scopeType: 'LISTING',
+                        validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                        validityDays: null,
+                        freeUnderGrantVerticals: []
+                    }
+                ]
+            }
+        });
+        mockAddMedia.mockReturnValue(makeLimitReached());
+        await uploadOneGalleryPhoto();
+
+        const planLabel = createTranslations('es').t(
+            'billing.limit.max_photos_per_accommodation.cta'
+        );
+        const planLink = await screen.findByRole('link', { name: planLabel });
+        expect(planLink).toHaveAttribute('href', PLAN_HREF);
+        expect(planLink.className).toContain('actionSecondary');
+
+        const addonLink = await screen.findByRole('link', { name: /Ampliar con .*\(/ });
+        expect(addonLink).toHaveAttribute('href', ADDONS_HREF);
+        expect(addonLink.className).toContain('actionPrimary');
+        // Add-on before plan, in DOM order.
+        expect(
+            addonLink.compareDocumentPosition(planLink) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
     });
 
     it('does not add the photo to the gallery', async () => {

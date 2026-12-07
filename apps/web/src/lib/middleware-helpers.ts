@@ -166,6 +166,54 @@ export function isProtectedRoute({ path }: { path: string }): boolean {
     );
 }
 
+/** A parsed emailed «Ver recibo» capability request. */
+export interface ReceiptCapabilityRequest {
+    /** The raw id segment, not yet validated (the handler answers a malformed one with a 404). */
+    readonly receiptId: string;
+    /** The path locale when it is a supported one; `null` when the segment is not a language. */
+    readonly locale: SupportedLocale | null;
+    /** Whether the path locale is a language this site does not serve. */
+    readonly unsupportedLocale: boolean;
+}
+
+/**
+ * Parses an emailed «Ver recibo» capability request (HOS-2765): the receipt page
+ * carrying a `t` query param, whatever its value (empty and malformed included).
+ *
+ * The match is deliberately tolerant on the spelling so it can run BEFORE the
+ * trailing-slash and locale redirects, which would otherwise copy `t` into a
+ * `Location` header: the slash is optional and the locale segment may be missing or
+ * unsupported. The caller normalizes the supported variants internally and answers an
+ * unsupported locale with the same private 404. Exactly one segment follows
+ * `recibos`; the list, other account pages and extra segments never match.
+ *
+ * @param params.path - The URL pathname.
+ * @param params.search - The raw query string, with or without the leading `?`.
+ * @returns The parsed request, or `null` when this is not a capability request.
+ */
+export function parseReceiptCapabilityRequest({
+    path,
+    search
+}: {
+    readonly path: string;
+    readonly search: string;
+}): ReceiptCapabilityRequest | null {
+    if (!new URLSearchParams(search).has('t')) return null;
+    // The SAME locale rule as the redirect step (`extractLocaleFromPath`): regional
+    // tags (`en-US`) and uppercase (`EN`) count as unsupported languages here too, so
+    // no spelling the locale redirect would rewrite can slip past this branch.
+    const { locale, restOfPath } = extractLocaleFromPath({ path });
+    const match = /^\/mi-cuenta\/recibos\/([^/]+)\/?$/.exec(restOfPath);
+    if (!match) return null;
+    return {
+        receiptId: match[1] ?? '',
+        locale,
+        // A locale-shaped first segment that is not served is dropped by the extractor
+        // (the rest differs from the path); a locale-less path is kept whole.
+        unsupportedLocale: locale === null && restOfPath !== path
+    };
+}
+
 /**
  * Checks if the given path is an authentication route.
  * Auth routes match: `/{locale}/{authSegment}/...`
@@ -407,6 +455,52 @@ export function buildLocaleRedirect({
     return `/${DEFAULT_LOCALE}${normalizedPath}${search}`;
 }
 
+/** Redirect statuses Astro's `context.redirect` accepts. */
+export type RedirectStatus = 300 | 301 | 302 | 303 | 304 | 307 | 308;
+
+/** Input of {@link buildRedirectResponse}. */
+export interface BuildRedirectResponseInput {
+    /**
+     * The Astro context (only `redirect` is used). Passed whole, not as a bare
+     * `context.redirect`, so the method keeps its receiver.
+     */
+    readonly context: {
+        readonly redirect: (location: string, status?: RedirectStatus) => Response;
+    };
+    /** Redirect target, query string included when the caller copied one. */
+    readonly location: string;
+    /** HTTP status of the redirect (301, 302, 308 ...). */
+    readonly status: RedirectStatus;
+}
+
+/**
+ * Builds a redirect and, when its `Location` carries a query string, marks it
+ * `Cache-Control: no-store` (HOS-2359, owner decision OD-6).
+ *
+ * Why: three middleware redirects copy the visitor's query into `Location`
+ * (trailing slash, legacy aliases, locale). A cached redirect would replay one
+ * visitor's `?utm_*` (or any other parameter) to every later visitor of the same
+ * URL, misattributing their visit. A query-less redirect is identical for
+ * everyone and keeps its default caching.
+ *
+ * The response still comes from Astro's own `context.redirect`, so its status and
+ * `Location` semantics are unchanged; only the header is added.
+ *
+ * @param input - See {@link BuildRedirectResponseInput}
+ * @returns The redirect response
+ */
+export function buildRedirectResponse({
+    context,
+    location,
+    status
+}: BuildRedirectResponseInput): Response {
+    const response = context.redirect(location, status);
+    if (location.includes('?')) {
+        response.headers.set('Cache-Control', 'no-store');
+    }
+    return response;
+}
+
 /**
  * User information parsed from session cookie.
  */
@@ -486,6 +580,12 @@ export interface SessionUser {
      * regardless of what this flag says.
      */
     readonly ownsHostTradeListing: boolean;
+    /**
+     * Whether the account owns a LIVE (not revoked, not deleted) partner
+     * listing (HOS-2551), from the top-level `ownsPartner` of `/auth/me`. Same
+     * reasoning and same fail-closed default as `ownsHostTradeListing`.
+     */
+    readonly ownsPartner: boolean;
 }
 
 /**
@@ -631,6 +731,8 @@ export async function parseSessionUser({
                         // the actor keeps the lookup out of every other
                         // authenticated API request.
                         ownsHostTradeListing?: boolean;
+                        // HOS-2551: same placement as the flag above.
+                        ownsPartner?: boolean;
                     };
                 };
 
@@ -667,7 +769,8 @@ export async function parseSessionUser({
                     // absent or malformed value reads as "no listing", which
                     // hides a nav entry rather than advertising a panel the
                     // account may not own.
-                    ownsHostTradeListing: data?.data?.ownsHostTradeListing === true
+                    ownsHostTradeListing: data?.data?.ownsHostTradeListing === true,
+                    ownsPartner: data?.data?.ownsPartner === true
                 };
             } catch {
                 span?.setStatus({ code: 2, message: 'internal_error' });
@@ -763,14 +866,38 @@ export function resolveUmamiOrigin({
 }
 
 /**
- * Builds a Content-Security-Policy header value using content-hash-based
- * script/style policy.
+ * Builds the `frame-ancestors` directive (HOS-2347).
  *
- * SPEC-047: `script-src` and `style-src` deliberately omit `'unsafe-inline'`.
- * Every inline `<script>` / `<style>` the app emits is allowed by the `sha256`
- * of its own content, computed per response by `collectCspHashes()` and passed
- * in here. `scripts/check-no-inline-nonce.sh` guards the other half of the
- * contract: no `.astro` source may reintroduce a `nonce` attribute.
+ * Prod lets nobody frame the page except the Umami origin, whose heatmap view
+ * embeds it; dev also allows `'self'` for Astro's ClientRouter iframe. With no
+ * source at all it is `'none'`, since `'none'` cannot be combined with one.
+ *
+ * @param params - Object with the dev flag and the Umami origin (or `null`)
+ * @returns The full `frame-ancestors ...` directive
+ */
+export function buildFrameAncestors({
+    isDev,
+    umamiOrigin
+}: {
+    readonly isDev: boolean;
+    readonly umamiOrigin: string | null;
+}): string {
+    const sources = [isDev ? "'self'" : null, umamiOrigin].filter(
+        (source): source is string => source !== null
+    );
+    return sources.length > 0 ? `frame-ancestors ${sources.join(' ')}` : "frame-ancestors 'none'";
+}
+
+/**
+ * Builds a Content-Security-Policy header value using a content-hash-based
+ * script policy and a plain `'unsafe-inline'` style policy.
+ *
+ * SPEC-047: `script-src` deliberately omits `'unsafe-inline'`. Every inline
+ * `<script>` the app emits is allowed by the `sha256` of its own content,
+ * computed per response by `collectCspHashes()` and passed in here.
+ * `scripts/check-no-inline-nonce.sh` guards the other half of the contract: no
+ * `.astro` source may reintroduce a `nonce` attribute. (`style-src` no longer
+ * follows this rule, see HOS-2576 below.)
  *
  * HOS-369 WB0-1 (spec §5.13 / D-9) replaced the previous per-request nonce.
  * Cloudflare caches headers with the body, so a nonce survives into the cache
@@ -792,11 +919,21 @@ export function resolveUmamiOrigin({
  *
  * HOS-91: in `astro dev`, Vite injects component CSS as unhashed `<style>`
  * tags client-side, and Astro 7's ClientRouter re-injects them on every
- * soft-navigation. The enforcing `style-src` blocks all of them (confirmed:
- * 20/20 soft-nav `<style>` tags had `.sheet === null`), so pages render
- * unstyled after any client-side nav until a full reload. `isDev` relaxes
- * `style-src` to a plain `'unsafe-inline'` policy in dev ONLY; build/prod
- * keeps the strict hash policy unchanged.
+ * soft-navigation. A hash-enforcing `style-src` blocks all of them (confirmed:
+ * 20/20 soft-nav `<style>` tags had `.sheet === null`), so pages rendered
+ * unstyled after any client-side nav until a full reload. That was first
+ * fixed for dev only; since HOS-2576 dev and prod share the same plain
+ * `'unsafe-inline'` `style-src`.
+ *
+ * HOS-2576: `style-src` is `'self' https://fonts.googleapis.com 'unsafe-inline'`
+ * in EVERY environment, so Astro can inline small stylesheets
+ * (`build.inlineStylesheets: 'auto'`) and cut render-blocking requests. A soft
+ * navigation keeps the ORIGIN page's policy while injecting the DESTINATION
+ * page's inline `<style>` blocks, and a build-time union of style hashes (like
+ * HOS-807 does for scripts) measured about 220 distinct blocks, roughly +12 KB
+ * on every CSP header. Per the CSP3 rule (HOS-91), `style-src` must therefore
+ * carry NO hash and NO nonce, otherwise browsers ignore `'unsafe-inline'`.
+ * Scripts are unaffected and stay hash-based.
  *
  * HOS-807: `script-src` also carries the build-time union of EVERY page's
  * inline-script hashes (`softNavScriptHashes`, from
@@ -805,14 +942,13 @@ export function resolveUmamiOrigin({
  * script the destination page brings. The response's own hashes stay too: a
  * render-time script that cannot be in the union still runs on a direct load.
  *
- * @param params - Object with the response's inline script/style hash sources,
+ * @param params - Object with the response's inline script hash sources,
  *   the soft-nav union (defaults to the build's), optional API URL, optional
  *   Sentry report URI, and dev-mode flag
  * @returns Formatted CSP directive string
  */
 export function buildCspHeader({
     scriptHashes,
-    styleHashes,
     softNavScriptHashes = SOFT_NAV_SCRIPT_HASHES,
     apiUrl,
     sentryReportUri,
@@ -827,8 +963,6 @@ export function buildCspHeader({
      * build can emit (HOS-807). Defaults to the build-time union.
      */
     readonly softNavScriptHashes?: readonly string[];
-    /** `sha256-…` tokens (unquoted) for every inline `<style>` in the response. */
-    readonly styleHashes: readonly string[];
     readonly apiUrl?: string;
     readonly sentryReportUri?: string | null;
     readonly sentryTunnelEnabled?: boolean;
@@ -863,7 +997,6 @@ export function buildCspHeader({
     const scriptHashSources = toSourceList([
         ...new Set([...scriptHashes, ...ASTRO_RUNTIME_SCRIPT_HASHES, ...softNavScriptHashes])
     ]);
-    const styleHashSources = toSourceList(styleHashes);
 
     // Remote image hosts mirror `ALLOWED_REMOTE_HOSTS` (single source of truth
     // shared with `astro.config.mjs` `image.remotePatterns` and the SSRF guard
@@ -895,6 +1028,16 @@ export function buildCspHeader({
     // round-trip would give one), so only YouTube's poster host is added here.
     const videoPosterImgHosts = 'https://img.youtube.com';
 
+    // HOS-2184: logo hosts of the AI assistants that connect over OAuth. The
+    // consent page (`OAuthConsent.client.tsx`) renders the client's own
+    // `logo_uri` as a plain `<img>`, never fetched server-side, so like the
+    // hosts above it stays out of `ALLOWED_REMOTE_HOSTS`. Only hosts confirmed
+    // from a client's published metadata are listed:
+    //   - persistent.oaistatic.com → ChatGPT (`https://chatgpt.com/oauth/client.json`)
+    // Any other client's logo is blocked here, and the consent page hides an
+    // image that fails to load, so it never renders broken.
+    const assistantClientLogoHosts = 'https://persistent.oaistatic.com';
+
     // HOS-2119: Umami is served from its own first-party subdomain (not a relay
     // path), so `'self'` does not cover it. The browser loads `<origin>/app.js`
     // (script-src) and the tracker POSTs to `<origin>/api/v` (connect-src). The
@@ -915,17 +1058,15 @@ export function buildCspHeader({
     // tunneled; that directive is independent of `connect-src`.
     const sentryConnectSrc = sentryTunnelEnabled ? '' : ' https://*.sentry.io';
 
-    // HOS-91: CSP3 rule — a `style-src` directive that carries a nonce or a
-    // hash source causes browsers to IGNORE `'unsafe-inline'` in that SAME
-    // directive (nonces/hashes and 'unsafe-inline' are mutually exclusive per
-    // spec, precisely so an attacker who can't forge a hash can't fall back to
-    // unsafe-inline). So the dev variant below must DROP every hash entirely
-    // rather than append 'unsafe-inline' next to them — appending it alongside
-    // a hash would be inert and the dev bug would persist. Dev-only:
-    // build/prod keeps the strict hash policy.
-    const styleSrc = isDev
-        ? "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'"
-        : `style-src 'self' https://fonts.googleapis.com${styleHashSources} 'sha256-vv9IoKo7BSLbWcUHr3tNmfNVmm5L/9Cfn2H6LMk7/ow='`;
+    // HOS-2576 / HOS-91: CSP3 rule. A `style-src` directive that carries a
+    // nonce or a hash source causes browsers to IGNORE `'unsafe-inline'` in that
+    // SAME directive (nonces/hashes and 'unsafe-inline' are mutually exclusive
+    // per spec, precisely so an attacker who can't forge a hash can't fall back
+    // to unsafe-inline). So this directive must never gain a hash or a nonce,
+    // including the Astro client runtime's fixed `astro-island` style that used
+    // to be hash-allowed here: `'unsafe-inline'` already covers it. Dev and prod
+    // share the same value.
+    const styleSrc = "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'";
 
     const directives = [
         "default-src 'self'",
@@ -947,28 +1088,20 @@ export function buildCspHeader({
         //     where the beacon POSTs — the two hosts are different.)
         //   - the Umami origin (HOS-2119), when configured — the tracker script.
         `script-src 'self'${scriptHashSources} https://challenges.cloudflare.com https://static.cloudflareinsights.com${umamiSource}`,
-        // The Astro client runtime injects an inline <style> at hydration time
-        // with the fixed content `astro-island,astro-slot,astro-static-slot{display:contents}`.
-        // Because the injection happens via JS AFTER the response was sent,
-        // `collectCspHashes` (which only walks the initial SSR HTML) never sees
-        // it, and the browser blocks/reports it. The CSS content is hardcoded
-        // in Astro's runtime so its SHA-256 is stable — hash-allow it
-        // explicitly to keep `style-src` strict otherwise.
-        // See `styleSrc` above for the HOS-91 dev-only relaxation.
+        // `'unsafe-inline'` for every `<style>` element (HOS-2576): Astro's
+        // inlined stylesheets, the swapped-in page's blocks on a ClientRouter
+        // soft navigation, and the `astro-island{display:contents}` block the
+        // client runtime injects at hydration. See `styleSrc` above for why it
+        // must never also carry a hash or a nonce.
         styleSrc,
-        // `style-src` (above) defaults to gating BOTH `<style>` elements and
-        // inline `style="..."` attributes. Hashes cannot be applied to style
-        // attributes by spec, so a strict hash-based `style-src` blocks every
-        // inline color/transition style we set on cards, badges, and the
-        // `data-reveal` stagger pattern (see apps/web/src/lib/colors.ts and
-        // STYLE_GUIDE.md). Override only the `-attr` variant with
-        // `'unsafe-inline'` so:
-        //   - `<style>` blocks still require a hash (the high-XSS-impact path)
-        //   - `style="..."` attributes are allowed (low-XSS-impact patterns
-        //     used for tokenized inline colors and per-card transition delays)
+        // Inline `style="..."` attributes: the cards, badges and `data-reveal`
+        // stagger set tokenized colors and transition delays this way (see
+        // apps/web/src/lib/colors.ts and STYLE_GUIDE.md). It predates HOS-2576
+        // and is stated explicitly because `style-src-attr` is the narrower
+        // directive and must not depend on what `style-src` allows.
         "style-src-attr 'unsafe-inline'",
         "font-src 'self' https://fonts.gstatic.com",
-        `img-src 'self' data: blob: ${remoteImgHosts} ${oauthAvatarHosts} ${videoPosterImgHosts} https://cdn.simpleicons.org https://*.tile.openstreetmap.org https://*.openstreetmap.org${validApiUrl ? ` ${new URL(validApiUrl).origin}` : ''}`,
+        `img-src 'self' data: blob: ${remoteImgHosts} ${oauthAvatarHosts} ${videoPosterImgHosts} ${assistantClientLogoHosts} https://cdn.simpleicons.org https://*.tile.openstreetmap.org https://*.openstreetmap.org${validApiUrl ? ` ${new URL(validApiUrl).origin}` : ''}`,
         `connect-src 'self'${validApiUrl ? ` ${validApiUrl}` : ''}${sentryConnectSrc} https://*.tile.openstreetmap.org https://cloudflareinsights.com${umamiSource}`,
         "worker-src 'self' blob:",
         'child-src blob:',
@@ -1007,9 +1140,9 @@ export function buildCspHeader({
         // on every soft-nav to a page holding a `client:only` island, which here
         // means every page with a map (accommodation/destination/event detail,
         // contacto, comparar, */mapa). The production build never emits that
-        // iframe, so prod keeps the stricter policy. Sibling of the HOS-91
-        // dev-only `style-src` relaxation above, same root cause: dev-only
-        // ClientRouter behaviour meeting an enforcing CSP.
+        // iframe, so prod keeps the stricter policy. Same root cause as HOS-91
+        // (whose dev-only `style-src` relaxation HOS-2576 made universal):
+        // dev-only ClientRouter behaviour meeting an enforcing CSP.
         isDev
             ? "frame-src 'self' https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://geo.dailymotion.com"
             : 'frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://geo.dailymotion.com',
@@ -1021,7 +1154,15 @@ export function buildCspHeader({
         // (verified in the browser — the CSP violation simply changes name).
         // Dev widens it to 'self', so only our own origin may frame us; prod
         // keeps 'none' and stays unembeddable by anyone, ourselves included.
-        isDev ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
+        //
+        // HOS-2347: the Umami origin, and only it, may also frame us. The Umami
+        // heatmap view renders the real page inside an iframe and draws the
+        // clicks over it; without this the browser refuses to render the page
+        // ("will not allow ... if another site has embedded it"). The origin is
+        // the one derived from `PUBLIC_UMAMI_SCRIPT_URL` (our own first-party
+        // subdomain); when unset the directive is unchanged. See
+        // `buildFrameAncestors`.
+        buildFrameAncestors({ isDev, umamiOrigin }),
         "media-src 'self'",
         'upgrade-insecure-requests',
         sentryReportUri ? `report-uri ${sentryReportUri}` : null

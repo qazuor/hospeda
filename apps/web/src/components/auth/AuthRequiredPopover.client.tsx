@@ -51,11 +51,13 @@ export interface AuthRequiredPopoverProps {
     readonly dialogLabel?: string;
     /** Accessible label for the close button. Defaults to 'Cerrar'. */
     readonly closeLabel?: string;
+    /** Optional feature-specific benefit shown beneath the main message. */
+    readonly benefit?: string;
     /** Sign-in button text. Defaults to 'Iniciar sesión'. */
     readonly signInLabel?: string;
     /** Register button text. Defaults to 'Crear cuenta'. */
     readonly registerLabel?: string;
-    /** Opt-in dialog ID for the trigger's aria-controls; enables focus entry and return. */
+    /** Dialog ID for the trigger's aria-controls; when set, focus enters the dialog on open and returns to the anchor on dismissal. */
     readonly keyboardEntryId?: string;
     /** Opt into resize dismissal and provide a focus target if the anchor becomes hidden. */
     readonly hiddenAnchorFallbackRef?: RefObject<HTMLElement | null>;
@@ -145,6 +147,7 @@ function computePosition(
  * ```
  */
 export function AuthRequiredPopover({
+    benefit,
     anchorRef,
     message,
     onClose,
@@ -182,6 +185,7 @@ export function AuthRequiredPopover({
     // Repositions on resize. Scroll dismisses the popover (capture: true catches
     // ancestor scrolls too) so it does not visually detach from the trigger as
     // the page scrolls underneath.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the benefit can change the measured popover height after the catalog loads
     useLayoutEffect(() => {
         if (!mounted) return;
         const anchor = anchorRef.current;
@@ -225,7 +229,7 @@ export function AuthRequiredPopover({
             window.removeEventListener('scroll', handleScroll, { capture: true });
             window.removeEventListener('resize', handleResize);
         };
-    }, [mounted, anchorRef, onClose, hiddenAnchorFallbackRef]);
+    }, [mounted, anchorRef, onClose, hiddenAnchorFallbackRef, benefit]);
 
     useLayoutEffect(() => {
         if (mounted && keyboardEntryId) closeRef.current?.focus({ preventScroll: true });
@@ -294,8 +298,8 @@ export function AuthRequiredPopover({
                 className={styles.closeButton}
             >
                 <svg
-                    width="12"
-                    height="12"
+                    width="16"
+                    height="16"
                     viewBox="0 0 12 12"
                     fill="none"
                     aria-hidden="true"
@@ -319,6 +323,7 @@ export function AuthRequiredPopover({
                     />
                 </div>
                 <p className={styles.message}>{message}</p>
+                {benefit && <p className={styles.benefit}>{benefit}</p>}
             </div>
 
             {/* Action buttons */}

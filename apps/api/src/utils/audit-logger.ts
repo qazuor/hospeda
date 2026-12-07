@@ -140,6 +140,11 @@ interface RouteMutationEntry extends BaseAuditEntry {
     readonly statusCode: number;
     /** Scrubbed request body, or undefined if the body was empty or not JSON. */
     readonly requestBody?: unknown;
+    /**
+     * The outcome of the mutation, when the route records one (for example the counts
+     * of an integrations backfill, written when its background run ends).
+     */
+    readonly result?: unknown;
 }
 
 /**

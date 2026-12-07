@@ -35,10 +35,9 @@ function openingTags({ src, className }: { src: string; className: string }): st
 
 const CARD_LINKS: ReadonlyArray<{ file: string; className: string }> = [
     { file: 'shared/cards/DestinationCard.astro', className: 'dest-card__link' },
-    { file: 'shared/cards/AccommodationCard.astro', className: 'acc-card__link' },
+    { file: 'shared/cards/CardPriceFooter.astro', className: 'card-price-footer__link' },
     { file: 'shared/cards/EventCardHorizontal.astro', className: 'event-card-h__link' },
     { file: 'shared/cards/ArticleCard.astro', className: 'article-card__link' },
-    { file: 'venue/VenueCard.astro', className: 'venue-card__link' },
     { file: 'experience/ExperienceCard.astro', className: 'exp-card__link' },
     { file: 'post/PostRelatedEntityCard.astro', className: 'post-related-entity' },
     { file: 'shared/auth/SignInCtaCard.astro', className: 'signin-cta__link' },
@@ -62,13 +61,43 @@ describe('label in name (WCAG 2.5.3): links whose visible text is their content'
 });
 
 const CONTACT_LINKS: ReadonlyArray<{ file: string; className: string }> = [
-    { file: 'accommodation/AccommodationContactBlock.astro', className: 'acc-contact__link' },
-    { file: 'venue/VenueContactBlock.astro', className: 'venue-contact__link' },
     {
         file: 'event/EventDetailOrganizerCard.astro',
         className: 'event-organizer-card__contact-link'
     }
 ];
+
+/**
+ * HOS-2579: the three verticals build their channels in one module and render
+ * them through one shared component (`ListingContactBlock`).
+ */
+const CONTACT_BUILDERS = 'lib/listing-contact/listing-contact-block.ts';
+
+describe('label in name (WCAG 2.5.3): GradientButton contact channels', () => {
+    it('listing/contact/ListingContactBlock.astro: visible value is the label and the context rides in srHint', () => {
+        // Arrange
+        const src = read('listing/contact/ListingContactBlock.astro');
+
+        // Assert: no aria-label replaces the visible text, context is appended
+        expect(src).toContain('<GradientButton');
+        expect(src).toContain('srHint={srHint}');
+        const gradientTags = src.match(/<GradientButton[\s\S]*?>/g) ?? [];
+        expect(gradientTags.length).toBeGreaterThan(0);
+        for (const tag of gradientTags) {
+            expect(tag).not.toMatch(/aria-label(ledby)?=/);
+        }
+    });
+
+    it(`${CONTACT_BUILDERS}: every channel supplies its context as a srHint starting with a comma`, () => {
+        const src = readFileSync(resolve(__dirname, '../../src', CONTACT_BUILDERS), 'utf8');
+        const hints = src.match(/srHint: `[^`]*`/g) ?? [];
+        expect(hints.length).toBeGreaterThanOrEqual(10);
+        for (const hint of hints) {
+            expect(hint.startsWith('srHint: `, ')).toBe(true);
+        }
+        expect(src).not.toMatch(/aria-label(ledby)?=/);
+    });
+});
 
 describe('label in name (WCAG 2.5.3): contact links', () => {
     for (const { file, className } of CONTACT_LINKS) {

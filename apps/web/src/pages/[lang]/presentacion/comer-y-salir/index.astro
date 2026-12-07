@@ -29,8 +29,8 @@
  *     «Para ser justos» bullet. `/ai/protected/translate` does not accept venue. HOS-1192.
  * Built and therefore NOT on this list: the 30-day trial (venue trial plan `trialDays: 30`, activation
  * `listing_published`) and the annual price (10 × monthly).
- * Views by day (HOS-1193) and answering reviews are in «Lo que se viene». Tier change from the account, the photo ladder
- * 15/30/50 (HOS-1108; today a flat 30 per venue, `ENTITY_GALLERY_CAPS`) and featuring were taken out of that list and out
+ * Views: 7- and 30-day totals until HOS-1193 ships, then restore the daily views copy. Answering reviews is in «Lo que se viene». Tier change from the account, the photo ladder
+ * 15/30/50 (HOS-1108; per-plan `max_photos_per_venue` since HOS-2495) and featuring were taken out of that list and out
  * of «Para ser justos» by the owner (2026-10-31); the old add-on section was removed too. Featuring
  * is the owner's own (the «Quién manda sobre qué» row).
  *
@@ -74,12 +74,13 @@ import HospedinFigure from '@/components/presentacion/HospedinFigure.astro';
 import PresentationBrandBar from '@/components/presentacion/PresentationBrandBar.astro';
 import PresentationFooter from '@/components/presentacion/PresentationFooter.astro';
 import PlanTabs from '@/components/presentacion/PlanTabs.astro';
+import InheritedTravelerOffer from '@/components/presentacion/InheritedTravelerOffer.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
 import { buildUrl } from '@/lib/urls';
 
-import { CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
+import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
 const locale = Astro.locals.locale as SupportedLocale;
@@ -94,15 +95,13 @@ const ctaUrlText = ctaHref;
 // re-editing prose.
 const brandPhone = getBrandPhoneLocalDisplay();
 
-// --- Edge cacheability (HOS-369 W2-2) ---
-// No session and no API call: the content is hardcoded copy, so it only
-// changes on deploy. Same class and tag as the `/funcionalidades/` brochure.
+// The inherited offer reads the public tourist catalog without a session.
 applyCacheHeaders({
 	locals: Astro.locals,
 	headers: Astro.response.headers,
 	cacheable: true,
-	cacheClass: 'static',
-	tags: [CACHE_TAG_SITE_CONFIG]
+	cacheClass: 'pricing',
+	tags: [CACHE_TAG_PRICING]
 });
 
 const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/comer-y-salir/`;
@@ -278,11 +277,7 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
       </div>
     </PlanTabs>
     <p class="subhead"><strong>Los 3 planes incluyen:</strong> editar toda tu ficha cuando quieras, publicarla vos mismo, elegir tus rubros, la sección de noche y las estadísticas de visitas. Las filas de la carta valen para los locales con cocina.</p>
-    <div class="notice">
-      <h3>Además, sos turista VIP en Hospeda 100% bonificado.</h3>
-      <p>Hospeda tiene una <strong>cuenta paga para viajeros</strong>: favoritos y alertas de precio sin límite, comparador, historial de búsquedas, recomendaciones, ofertas exclusivas y &mdash;lo más útil&mdash; <strong>ver el WhatsApp de los anfitriones</strong>.</p>
-      <p><strong>Con cualquiera de los tres planes eso viene incluido.</strong> No es un descuento ni una promoción: el plan trae adentro el paquete completo de turista VIP. Cuando salís vos a recorrer la zona, o a comer y a salir a otro lado, usás el sitio con todo desbloqueado.</p>
-    </div>
+    <InheritedTravelerOffer locale={locale} />
   </section>
 
   <section>
@@ -311,7 +306,7 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
       <li><span class="tick">&rarr;</span><span><strong>Aparición en el newsletter o en las redes de Hospeda.</strong> Tu local en un envío nuestro o en una publicación de nuestras redes.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Sesión de fotos profesional.</strong> Un fotógrafo te visita y las fotos quedan cargadas en tu ficha. <em>Por única vez.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Kit de QR impresos.</strong> Stickers o afiches con el QR de tu ficha. <em>Por única vez.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes.</em></span></li>
+      <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes calendario.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Página propia.</strong> Una página completa tuya, independiente del portal.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Estadísticas avanzadas.</strong> Más detalle de quién mira tu ficha y de dónde llega.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA.</strong> Contesta las consultas que te llegan por WhatsApp.</span></li>
@@ -445,10 +440,10 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
     </div>
     <p>Las estadísticas de visitas están en <strong>los tres planes</strong>, desde el Básico. No es un extra que se compra.</p>
     <ul class="plain">
-      <li><span class="tick">&check;</span><span>Cuántas veces vieron tu página, y cuánta gente distinta llegó, en la semana y en el mes.</span></li>
+      <li><span class="tick">&check;</span><span>Consultá los totales de visitas y visitantes únicos de tu ficha en los últimos 7 y 30 días.</span></li>
       <li><span class="tick">&check;</span><span>Cada local por separado, si tenés más de uno.</span></li>
       <li><span class="tick">&check;</span><span><strong>Cuántos escanearon el QR de tu mesa</strong>, qué día y a qué hora, con qué aparato y en qué idioma. Es la única estadística que no sale de tu página sino del salón.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>En el futuro cercano tendrás</strong>: el detalle día por día, qué plato mira más la gente, de qué destino venía el que entró.</span></li>
+      <li><span class="tick tick--no">!</span><span>Todavía no podés ver qué sección de la carta se mira más ni de qué destino venían quienes entraron.</span></li>
     </ul>
   </section>
 
@@ -460,7 +455,7 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
     <p>Sin fechas, porque no las prometemos. Es en lo que estamos trabajando.</p>
     <ul class="plain">
       <li><span class="tick">&rarr;</span><span><strong>Responder las reseñas.</strong> Que tu respuesta se vea abajo de la reseña, en tu página, con tu nombre.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Estadísticas más detalladas.</strong> Las visitas día por día, qué sección de la carta se mira más, y de qué parte del sitio venía el que llegó.</span></li>
+      <li><span class="tick">&rarr;</span><span><strong>Estadísticas más detalladas.</strong> Qué sección de la carta se mira más y de qué parte del sitio venía el que llegó.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Cuántos te contactaron.</strong> Saber cuántas personas te llamaron o te escribieron desde tu ficha.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Recomendado en el camino.</strong> Que tu local aparezca recomendado junto a salidas y alojamientos cercanos.</span></li>
     </ul>
@@ -500,10 +495,6 @@ const preciosUrl = buildUrl({ locale, path: 'planes/comer-y-salir/precios' });
       publicados en el sitio.
     </div>
   </footer>
-
-
   <PresentationFooter />
-
 </div>
-
 </StandaloneLayout>

@@ -28,12 +28,8 @@ import {
     PermanentGrantCancel,
     REVOCATION_CANCEL_SUBJECT,
     RevocationCancel,
-    SCHEDULED_CANCELLATION_SUBJECT,
-    ScheduledCancellation,
-    SIGNUP_DECLINED_SUBJECT,
     SignupBeforeCancel,
     SignupConfirmed,
-    SignupDeclined,
     SignupIncomplete,
     SUCCESSION_PREDECESSOR_CANCEL_SUBJECT,
     SUCCESSOR_CUT_CANCEL_SUBJECT,
@@ -43,13 +39,14 @@ import {
     TouristVipInheritedCancel
 } from '../../templates/billing/index.js';
 import { formatCurrency, formatDate } from '../../templates/utils/index.js';
+import { buildReceiptUrl, SUBSCRIPTION_PATH } from './account-listing-paths.js';
 import { createBillingAddonRenderers } from './billing-addon-renderers.js';
+import { createBillingCancellationNoticeRenderers } from './billing-cancellation-notice-renderers.js';
 import { createBillingChargebackRenderers } from './billing-chargeback-renderers.js';
+import { signupDeclined } from './billing-signup-declined-renderer.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 import { parseGraceScheduledChange } from './grace-scheduled-change.js';
-import { resolveSignupDeclinedMessage } from './signup-declined-reason.js';
 
-const SUBSCRIPTION_PATH = '/es/mi-cuenta/suscripcion/';
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
 function objectPayload(row: EmailOutboxRow): Record<string, unknown> {
@@ -220,33 +217,7 @@ function closedSubscriptionAuthorizationCancel(row: EmailOutboxRow) {
     };
 }
 
-function scheduledCancellation(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError(
-            'Faltan datos requeridos del aviso de cancelación del cobro automático'
-        );
-    const serviceEndsAt = data.serviceEndsAt;
-    let serviceEndDate: string | null = null;
-    if (serviceEndsAt !== undefined && serviceEndsAt !== null) {
-        if (typeof serviceEndsAt !== 'string' || !ISO_INSTANT.test(serviceEndsAt))
-            throw new TypeError(
-                'La fecha de fin del servicio del aviso de cancelación no es válida'
-            );
-        const instant = new Date(serviceEndsAt);
-        if (Number.isNaN(instant.getTime()))
-            throw new TypeError(
-                'La fecha de fin del servicio del aviso de cancelación no es válida'
-            );
-        serviceEndDate = formatDate({ dateString: getLocalDateString({ instant }) });
-    }
-    return {
-        subject: SCHEDULED_CANCELLATION_SUBJECT,
-        react: <ScheduledCancellation serviceEndDate={serviceEndDate} />
-    };
-}
-
-function incomplete(row: EmailOutboxRow) {
+function incomplete(row: EmailOutboxRow, subscriptionUrl: string) {
     const data = objectPayload(row);
     if (
         typeof data.subscriptionId !== 'string' ||
@@ -262,6 +233,7 @@ function incomplete(row: EmailOutboxRow) {
             <SignupIncomplete
                 vertical={data.vertical}
                 closedCourtesyMonths={data.closedCourtesyMonths}
+                actionUrl={subscriptionUrl}
             />
         )
     };
@@ -289,7 +261,7 @@ function oneTimeAddonsOf(value: unknown): readonly ArrearsSuspensionOneTimeAddon
     return addons;
 }
 
-function arrearsSuspension(row: EmailOutboxRow) {
+function arrearsSuspension(row: EmailOutboxRow, subscriptionUrl: string) {
     const data = objectPayload(row);
     const oneTimeAddons = oneTimeAddonsOf(data.oneTimeAddons);
     if (
@@ -310,34 +282,7 @@ function arrearsSuspension(row: EmailOutboxRow) {
                 touristVipLost={data.touristVipLost}
                 oneTimeAddons={oneTimeAddons}
                 promoLost={data.promoLost}
-            />
-        )
-    };
-}
-
-function signupDeclined(row: EmailOutboxRow, subscriptionUrl: string) {
-    const data = objectPayload(row);
-    if (
-        typeof data.subscriptionId !== 'string' ||
-        data.subscriptionId.trim() === '' ||
-        typeof data.vertical !== 'string' ||
-        data.vertical.trim() === '' ||
-        (data.declineReason !== null && typeof data.declineReason !== 'string') ||
-        typeof data.successionPredecessor !== 'boolean'
-    )
-        throw new TypeError('Faltan datos requeridos del aviso de alta rechazada');
-    const { cause, retry } = resolveSignupDeclinedMessage({
-        declineReason: data.declineReason as string | null,
-        successionPredecessor: data.successionPredecessor
-    });
-    return {
-        subject: SIGNUP_DECLINED_SUBJECT,
-        react: (
-            <SignupDeclined
-                vertical={data.vertical}
-                subscriptionUrl={subscriptionUrl}
-                cause={cause}
-                retry={retry}
+                actionUrl={subscriptionUrl}
             />
         )
     };
@@ -408,7 +353,27 @@ function paidAfterCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
     };
 }
 
-function paymentCredited(row: EmailOutboxRow) {
+/**
+ * Mints one receipt access token at DISPATCH time (HOS-2765): `render` runs per send
+ * attempt, after the recipient and suppression checks and before the transport, so
+ * the raw token lives in memory and in the rendered mail only. It is never part of
+ * the stored outbox payload, which the queue keeps after delivery.
+ *
+ * Retries: every attempt mints its own token and never revokes the earlier ones. A
+ * retry after an ambiguous provider answer (the mail may have arrived) therefore
+ * cannot invalidate a link the recipient already holds. Tokens of attempts that never
+ * reached anyone just expire with the rest.
+ */
+export type ReceiptAccessTokenIssuer = (input: {
+    readonly receiptId: string;
+    readonly userId: string;
+}) => Promise<{ readonly token: string }>;
+
+async function paymentCredited(
+    row: EmailOutboxRow,
+    siteUrl: string,
+    issueReceiptAccessToken: ReceiptAccessTokenIssuer | undefined
+) {
     const data = objectPayload(row);
     const hasSubscription =
         Object.hasOwn(data, 'subscriptionId') &&
@@ -437,6 +402,15 @@ function paymentCredited(row: EmailOutboxRow) {
     )
         throw new TypeError('Faltan datos requeridos del aviso de pago acreditado');
     const creditedDate = formatDate({ dateString: getLocalDateString({ instant: row.createdAt }) });
+    // Without an issuer or a recipient account the link is the plain one, which asks for
+    // the login: a notice never goes out with a broken button.
+    const issued =
+        issueReceiptAccessToken && row.recipientUserId
+            ? await issueReceiptAccessToken({
+                  receiptId: data.receiptId,
+                  userId: row.recipientUserId
+              })
+            : null;
     return {
         subject: PAYMENT_CREDITED_SUBJECT,
         react: (
@@ -445,6 +419,11 @@ function paymentCredited(row: EmailOutboxRow) {
                 receiptNumber={data.receiptNumber}
                 creditedDate={creditedDate}
                 planName={typeof data.planName === 'string' ? data.planName : null}
+                receiptUrl={buildReceiptUrl({
+                    siteUrl,
+                    receiptId: data.receiptId,
+                    token: issued?.token ?? null
+                })}
             />
         )
     };
@@ -463,21 +442,26 @@ function paymentCredited(row: EmailOutboxRow) {
  */
 export function createBillingSignupRenderers(input: {
     readonly siteUrl: string;
+    /** Mints the «Ver recibo» token per send attempt (HOS-2765); absent means a login link. */
+    readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
 }): Readonly<Record<string, OutboxMailRenderer>> {
     const subscriptionUrl = `${input.siteUrl.replace(/\/$/, '')}${SUBSCRIPTION_PATH}`;
     return {
         ...createBillingAddonRenderers(),
         ...createBillingChargebackRenderers({ subscriptionUrl }),
-        'billing.signup-declined': ({ row }) => signupDeclined(row, subscriptionUrl),
+        ...createBillingCancellationNoticeRenderers({ subscriptionUrl }),
+        'billing.signup-declined': ({ row }) =>
+            signupDeclined({ data: objectPayload(row), subscriptionUrl }),
         'billing.grace-started': ({ row }) => graceStarted(row, subscriptionUrl),
         'billing.paid-after-cancellation': ({ row }) => paidAfterCancellation(row, subscriptionUrl),
-        'billing.payment-credited': ({ row }) => paymentCredited(row),
+        'billing.payment-credited': ({ row }) =>
+            paymentCredited(row, input.siteUrl, input.issueReceiptAccessToken),
         'billing.signup-confirmed': ({ row }) => confirmed(row),
         'billing.before-cancel': ({ row }) => beforeCancel(row),
         'billing.attempt-replaced-cancel': ({ row }) => attemptReplacedCancel(row),
         'billing.attempt-cancelled-cancel': ({ row }) => attemptCancelledCancel(row),
-        'billing.signup-incomplete': ({ row }) => incomplete(row),
-        'billing.arrears-suspension': ({ row }) => arrearsSuspension(row),
+        'billing.signup-incomplete': ({ row }) => incomplete(row, subscriptionUrl),
+        'billing.arrears-suspension': ({ row }) => arrearsSuspension(row, subscriptionUrl),
         'billing.tourist-vip-inherited-cancel': ({ row }) => touristVipInheritedCancel(row),
         'billing.addon-cancelled': ({ row }) => addonCancelled(row),
         'billing.addon-authorization-expired-cancel': ({ row }) => addonAuthorizationExpired(row),
@@ -487,7 +471,6 @@ export function createBillingSignupRenderers(input: {
         'billing.permanent-grant-addon-cancel': ({ row }) => permanentGrantAddonCancel(row),
         'billing.closed-subscription-authorization-cancel': ({ row }) =>
             closedSubscriptionAuthorizationCancel(row),
-        'billing.scheduled-cancellation': ({ row }) => scheduledCancellation(row),
         'billing.direct-cancellation': ({ row }) => directCancellation(row),
         'billing.succession-predecessor-cancel': ({ row }) => successionPredecessorCancel(row),
         'billing.successor-cut-cancel': ({ row }) => successorCutCancel(row)

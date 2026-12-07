@@ -11,8 +11,6 @@
  * - Edit mode pre-fills fields from initialData
  */
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
@@ -29,9 +27,11 @@ vi.mock('../../../src/components/host/PromotionForm.module.css', () => ({
 }));
 
 /** i18n: return the fallback string so assertions can use human-readable text. */
-vi.mock('../../../src/lib/i18n', () => ({
+vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../src/lib/i18n')>()),
     createTranslations: (_locale: string) => ({
-        t: (_key: string, fallback?: string) => fallback ?? _key
+        t: (_key: string, fallback?: string, params?: Record<string, unknown>) =>
+            fallback ?? `${_key} ${JSON.stringify(params ?? {})}`
     })
 }));
 
@@ -53,6 +53,10 @@ vi.mock('../../../src/lib/api/endpoints-protected', () => ({
         listOwn: (...args: unknown[]) => mockListOwn(...args)
     }
 }));
+
+/** Effective set: promotions granted unless a test says otherwise (HOS-2505 plan gate). */
+const mockEntitlements = vi.fn();
+vi.mock('@/lib/entitlements-cache', () => ({ getEntitlementsCached: () => mockEntitlements() }));
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -81,6 +85,12 @@ function getSubmitButton(): HTMLElement {
 
 beforeEach(() => {
     vi.clearAllMocks();
+
+    mockEntitlements.mockResolvedValue({
+        entitlements: { create_promotions: 1 },
+        limits: {},
+        failed: false
+    });
 
     // Default: listOwn returns an empty list — no accommodations loaded yet.
     // Individual tests that need accommodations will override this.
@@ -113,6 +123,7 @@ describe('PromotionForm — feedback and action styling (HOS-2451)', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
         fillCreateFields();
 
         fireEvent.click(getSubmitButton());
@@ -122,16 +133,18 @@ describe('PromotionForm — feedback and action styling (HOS-2451)', () => {
         expect(queued).toMatchObject({ type: 'success', message: 'Promoción creada' });
     });
 
-    it('gives Cancelar its own action style instead of an undefined global class', () => {
+    it('gives Cancelar its own action style instead of an undefined global class', async () => {
         render(
             <PromotionForm
                 locale="es"
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
+        // Kit LinkButton (secondary), not an undefined global class.
         const cancel = screen.getByRole('link', { name: /cancelar/i });
-        expect(cancel.className).toContain('cancelLink');
+        expect(cancel.className).toMatch(/\bsecondary\b/);
         expect(cancel.className).not.toContain('btn-secondary');
     });
 
@@ -146,24 +159,128 @@ describe('PromotionForm — feedback and action styling (HOS-2451)', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
         fillCreateFields();
 
         fireEvent.click(getSubmitButton());
 
         const plansLink = await screen.findByRole('link', { name: /ver planes/i });
-        expect(plansLink.className).toContain('upgradeLink');
+        expect(plansLink.className).toMatch(/\baccent\b/);
     });
 
-    it('spaces the action buttons so Cancelar cannot sit on top of Guardar', () => {
-        const css = readFileSync(resolve(__dirname, '../../../src/styles/components.css'), 'utf8');
-        const block = css.match(/\.form-actions\s*\{([^}]*)\}/)?.[1] ?? '';
-        expect(block).toMatch(/gap:/);
-        expect(block).toMatch(/align-items:\s*center/);
+    it('keeps Cancelar out of the save bar so it cannot sit on top of Guardar', async () => {
+        render(
+            <PromotionForm
+                locale="es"
+                mode="create"
+            />
+        );
+        fireEvent.change(await screen.findByLabelText(/Título/i), {
+            target: { value: 'Oferta' }
+        });
+
+        const save = screen.getByRole('button', { name: /Guardar/i });
+        const cancel = screen.getByRole('link', { name: /cancelar/i });
+        const bar = save.closest('section');
+        expect(bar).not.toBeNull();
+        expect(bar?.contains(cancel)).toBe(false);
+    });
+
+    it('HOS-2505: shows a LockedState naming the catalog plans BEFORE the form when the plan lacks promotions', async () => {
+        mockEntitlements.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
+        render(
+            <PromotionForm
+                locale="es"
+                mode="create"
+                lockPlanNames={['Plan Catálogo']}
+            />
+        );
+
+        expect(await screen.findByText('Plan Catálogo')).toBeInTheDocument();
+        expect(document.querySelector('[data-reason="plan"]')).not.toBeNull();
+        expect(screen.queryByLabelText(/Título/i)).not.toBeInTheDocument();
+    });
+
+    it('HOS-2505: a failed plan read does not lock the form (the API decides on save)', async () => {
+        mockEntitlements.mockResolvedValue({ entitlements: {}, limits: {}, failed: true });
+        render(
+            <PromotionForm
+                locale="es"
+                mode="create"
+            />
+        );
+
+        expect(await screen.findByLabelText(/Título/i)).toBeInTheDocument();
+        expect(document.querySelector('[data-reason="plan"]')).toBeNull();
+    });
+});
+
+describe('PromotionForm — audience (HOS-2589)', () => {
+    it('AC-1: offers «Para todos» (default) and «Solo VIP» with X and the plan from the catalog', async () => {
+        render(
+            <PromotionForm
+                locale="es"
+                mode="create"
+                freeQuota={7}
+                vipPlanName="Viajero VIP"
+            />
+        );
+        const plus = await screen.findByRole('radio', { name: /plusLabel/ });
+        const vip = screen.getByRole('radio', { name: /vipLabel/ });
+        expect(plus).toBeChecked();
+        expect(vip).not.toBeChecked();
+        expect(screen.getByText(/plusDescription_other \{"count":7\}/)).toBeInTheDocument();
+        expect(screen.getByText(/vipDescriptionPlan \{"plan":"Viajero VIP"\}/)).toBeInTheDocument();
+    });
+
+    it('AC-1: drops X from the text when the catalog could not be read', async () => {
+        render(
+            <PromotionForm
+                locale="es"
+                mode="create"
+            />
+        );
+        await screen.findByRole('radio', { name: /plusLabel/ });
+        expect(screen.getByText(/plusDescriptionNoQuota/)).toBeInTheDocument();
+    });
+
+    it('AC-25: without vip_only_promotions «Solo VIP» is disabled with the lock and the plans link', async () => {
+        render(
+            <PromotionForm
+                locale="es"
+                mode="create"
+                freeQuota={3}
+            />
+        );
+        const vip = await screen.findByRole('radio', { name: /vipLabel/ });
+        await waitFor(() => expect(vip).toBeDisabled());
+        const note = screen.getByTestId('promotion-audience-vip-locked');
+        expect(note.textContent).toContain('host.promotions.audience.vipLocked');
+        expect(note.querySelector('a')?.getAttribute('href')).toContain(
+            PRICING_PAGE_PATH_BY_AUDIENCE.owner
+        );
+    });
+
+    it('AC-25: with vip_only_promotions «Solo VIP» can be chosen', async () => {
+        mockEntitlements.mockResolvedValue({
+            entitlements: { create_promotions: 1, vip_only_promotions: 1 },
+            limits: {},
+            failed: false
+        });
+        render(
+            <PromotionForm
+                locale="es"
+                mode="create"
+            />
+        );
+        const vip = await screen.findByRole('radio', { name: /vipLabel/ });
+        await waitFor(() => expect(vip).not.toBeDisabled());
+        expect(screen.queryByTestId('promotion-audience-vip-locked')).toBeNull();
     });
 });
 
 describe('PromotionForm — create mode', () => {
-    it('renders all expected fields', () => {
+    it('renders all expected fields', async () => {
         // Arrange + Act
         render(
             <PromotionForm
@@ -171,6 +288,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         // Assert — each field is present
         expect(screen.getByLabelText(/Título/i)).toBeInTheDocument();
@@ -183,8 +301,8 @@ describe('PromotionForm — create mode', () => {
         expect(screen.getByLabelText(/Usos máximos/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/Propiedad/i)).toBeInTheDocument();
 
-        // Actions
-        expect(getSubmitButton()).toBeInTheDocument();
+        // Actions: the save bar stays hidden while the form is clean (D8).
+        expect(screen.queryByRole('button', { name: /Guardar/i })).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Cancelar/i })).toBeInTheDocument();
     });
 
@@ -196,8 +314,10 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
-        // Act — submit without filling title
+        // Act — dirty a non-required field, submit without a title
+        fireEvent.change(screen.getByLabelText(/Descripción/i), { target: { value: 'x' } });
         fireEvent.click(getSubmitButton());
 
         // Assert — Zod error for title should appear
@@ -219,6 +339,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         // Act — fill all required fields but set discountValue > 100 with percentage type
         fireEvent.change(screen.getByLabelText(/Título/i), {
@@ -254,6 +375,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         fillCreateFields();
 
@@ -276,19 +398,25 @@ describe('PromotionForm — create mode', () => {
         expect(callArg.body.validFrom).toBeDefined();
     });
 
-    it('renders the VIP-only toggle unchecked by default (HOS-21 T-013)', () => {
+    it('renders the VIP-only toggle unchecked by default (HOS-21 T-013)', async () => {
         render(
             <PromotionForm
                 locale="es"
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
-        expect(screen.getByRole('checkbox', { name: /vip/i })).not.toBeChecked();
+        expect(await screen.findByRole('radio', { name: /vipLabel/ })).not.toBeChecked();
     });
 
-    it('sends touristAudience: "vip" when the VIP-only toggle is checked (HOS-21 T-013)', async () => {
+    it('sends touristAudience: "vip" when «Solo VIP» is chosen (HOS-2589)', async () => {
         mockCreate.mockResolvedValueOnce({ ok: true, data: { id: 'new-promo-id' } });
+        mockEntitlements.mockResolvedValue({
+            entitlements: { create_promotions: 1, vip_only_promotions: 1 },
+            limits: {},
+            failed: false
+        });
 
         render(
             <PromotionForm
@@ -296,9 +424,12 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         fillCreateFields();
-        fireEvent.click(screen.getByRole('checkbox', { name: /vip/i }));
+        const vipRadio = screen.getByRole('radio', { name: /vipLabel/ });
+        await waitFor(() => expect(vipRadio).not.toBeDisabled());
+        fireEvent.click(vipRadio);
 
         fireEvent.click(getSubmitButton());
 
@@ -310,7 +441,7 @@ describe('PromotionForm — create mode', () => {
         expect(callArg.body.touristAudience).toBe('vip');
     });
 
-    it('sends the schema default touristAudience: "plus" when the VIP-only toggle is left off (HOS-21 T-013, HOS-190)', async () => {
+    it('sends touristAudience: "plus" when «Para todos» is left selected (HOS-190, HOS-2589)', async () => {
         // HOS-190 form 16: create mode now validates against
         // OwnerPromotionCreateRequestSchema (the real client-facing create
         // schema), which carries the entity's `.default('plus')` for
@@ -326,6 +457,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         fillCreateFields();
         fireEvent.click(getSubmitButton());
@@ -351,6 +483,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         fillCreateFields();
 
@@ -359,7 +492,9 @@ describe('PromotionForm — create mode', () => {
 
         // Assert
         await waitFor(() => {
-            expect(screen.getByRole('alert', { name: undefined })).toBeInTheDocument();
+            expect(
+                screen.getByText('No se pudo guardar la promoción. Intentá de nuevo.')
+            ).toBeInTheDocument();
         });
 
         // Location must NOT have changed
@@ -379,6 +514,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         fillCreateFields();
 
@@ -416,6 +552,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         fillCreateFields();
 
@@ -443,6 +580,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         await waitFor(() => {
             expect(screen.getByRole('combobox', { name: /Propiedad/i })).toBeInTheDocument();
@@ -463,6 +601,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         // Wait for listOwn to resolve and select to update
         await waitFor(() => {
@@ -499,6 +638,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         await waitFor(() => {
             expect(screen.getByRole('option', { name: 'Casa del lago' })).toBeInTheDocument();
@@ -528,6 +668,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         // Wait for options to load
         await waitFor(() => {
@@ -561,6 +702,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         await waitFor(() => {
             const select = screen.getByRole('combobox', { name: /Propiedad/i });
@@ -591,6 +733,7 @@ describe('PromotionForm — create mode', () => {
                 mode="create"
             />
         );
+        await screen.findByLabelText(/Título/i);
 
         // Wait for the error path to resolve
         await waitFor(() => {
@@ -627,7 +770,7 @@ describe('PromotionForm — edit mode', () => {
         updatedAt: '2026-06-01T00:00:00.000Z'
     };
 
-    it('pre-fills all fields from initialData', () => {
+    it('pre-fills all fields from initialData', async () => {
         // Arrange + Act
         render(
             <PromotionForm
@@ -638,8 +781,8 @@ describe('PromotionForm — edit mode', () => {
             />
         );
 
-        // Assert — text inputs
-        expect(screen.getByLabelText(/Título/i)).toHaveValue('Oferta de verano');
+        // Assert — text inputs (the plan gate reads first, decision 18)
+        expect(await screen.findByLabelText(/Título/i)).toHaveValue('Oferta de verano');
         expect(screen.getByLabelText(/Descripción/i)).toHaveValue(
             'Descuento especial para el verano'
         );
@@ -659,7 +802,7 @@ describe('PromotionForm — edit mode', () => {
         expect(screen.getByLabelText(/Válido hasta/i)).toHaveValue('2026-08-31');
     });
 
-    it('pre-fills the VIP-only toggle as unchecked when touristAudience is "plus" (HOS-21 T-013)', () => {
+    it('AC-2: pre-selects «Para todos» when touristAudience is "plus"', async () => {
         render(
             <PromotionForm
                 locale="es"
@@ -669,10 +812,10 @@ describe('PromotionForm — edit mode', () => {
             />
         );
 
-        expect(screen.getByRole('checkbox', { name: /vip/i })).not.toBeChecked();
+        expect(await screen.findByRole('radio', { name: /plusLabel/ })).toBeChecked();
     });
 
-    it('pre-fills the VIP-only toggle as checked when touristAudience is "vip" (HOS-21 T-013)', () => {
+    it('AC-2: pre-selects «Solo VIP» when touristAudience is "vip"', async () => {
         render(
             <PromotionForm
                 locale="es"
@@ -682,7 +825,44 @@ describe('PromotionForm — edit mode', () => {
             />
         );
 
-        expect(screen.getByRole('checkbox', { name: /vip/i })).toBeChecked();
+        expect(await screen.findByRole('radio', { name: /vipLabel/ })).toBeChecked();
+    });
+
+    it('AC-2: saving «Para todos» on a «Solo VIP» promotion stores plus', async () => {
+        mockUpdate.mockResolvedValueOnce({ ok: true, data: { id: 'promo-uuid-1' } });
+        render(
+            <PromotionForm
+                locale="es"
+                mode="edit"
+                initialData={{ ...INITIAL_DATA, touristAudience: 'vip' }}
+                promotionId="promo-uuid-1"
+            />
+        );
+        fireEvent.click(await screen.findByRole('radio', { name: /plusLabel/ }));
+        fireEvent.click(getSubmitButton());
+        await waitFor(() => expect(mockUpdate).toHaveBeenCalledOnce());
+        const callArg = mockUpdate.mock.calls[0][0] as { body: Record<string, unknown> };
+        expect(callArg.body.touristAudience).toBe('plus');
+    });
+
+    it('D-8: an unchanged «Solo VIP» is not re-sent, so a paused one stays editable', async () => {
+        mockUpdate.mockResolvedValueOnce({ ok: true, data: { id: 'promo-uuid-1' } });
+        render(
+            <PromotionForm
+                locale="es"
+                mode="edit"
+                initialData={{ ...INITIAL_DATA, touristAudience: 'vip' }}
+                promotionId="promo-uuid-1"
+            />
+        );
+        const vip = await screen.findByRole('radio', { name: /vipLabel/ });
+        expect(vip).toBeChecked();
+        expect(vip).not.toBeDisabled();
+        fireEvent.change(screen.getByLabelText(/Noches mínimas/i), { target: { value: '4' } });
+        fireEvent.click(getSubmitButton());
+        await waitFor(() => expect(mockUpdate).toHaveBeenCalledOnce());
+        const callArg = mockUpdate.mock.calls[0][0] as { body: Record<string, unknown> };
+        expect(callArg.body.touristAudience).toBeUndefined();
     });
 
     it('calls ownerPromotionApi.update (not create) on submit', async () => {
@@ -698,7 +878,10 @@ describe('PromotionForm — edit mode', () => {
             />
         );
 
-        // Act — submit without changes (all fields already valid from initialData)
+        // Act — one change (the save bar shows only while dirty), then save
+        fireEvent.change(await screen.findByLabelText(/Noches mínimas/i), {
+            target: { value: '4' }
+        });
         fireEvent.click(getSubmitButton());
 
         // Assert — update called, create NOT called
@@ -719,8 +902,8 @@ describe('PromotionForm — edit mode', () => {
             discountValue: 15
         });
 
-        // Redirect on success
-        expect(window.location.href).toBe('/es/mi-cuenta/promociones/');
+        // Redirect on success, once the baseline caught up
+        await waitFor(() => expect(window.location.href).toBe('/es/mi-cuenta/promociones/'));
     });
 
     it('fetches promotion via getById when no initialData is provided and shows loading indicator', async () => {
@@ -809,5 +992,28 @@ describe('PromotionForm — edit mode', () => {
         expect(screen.getByText('No se encontró la promoción.')).toBeInTheDocument();
         expect(screen.queryByText('Promotion not found')).not.toBeInTheDocument();
         expect(screen.queryByLabelText(/Título/i)).not.toBeInTheDocument();
+    });
+});
+
+describe('PromotionForm — edit mode without the plan key (owner decision 18)', () => {
+    it('replaces the form with a lock that points back to pausing', async () => {
+        mockEntitlements.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
+
+        render(
+            <PromotionForm
+                locale="es"
+                mode="edit"
+                promotionId="promo-uuid-1"
+                lockPlanNames={['Plan Catálogo']}
+            />
+        );
+
+        // The mocked `t` answers the key itself.
+        expect(
+            await screen.findByText(/^host\.promotions\.errors\.editLocked\b(?!Hint)/)
+        ).toBeInTheDocument();
+        expect(screen.getByText(/^host\.promotions\.errors\.editLockedHint/)).toBeInTheDocument();
+        expect(screen.queryByLabelText(/Título/i)).not.toBeInTheDocument();
+        expect(screen.getByText('Plan Catálogo')).toBeInTheDocument();
     });
 });

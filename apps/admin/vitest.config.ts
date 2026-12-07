@@ -2,7 +2,7 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig, mergeConfig } from 'vitest/config';
-import { sharedTestConfig } from '../../vitest.shared.config';
+import { resolveTestWorkers, sharedTestConfig } from '../../vitest.shared.config';
 
 export default mergeConfig(
     sharedTestConfig,
@@ -10,6 +10,8 @@ export default mergeConfig(
         cacheDir: path.resolve(import.meta.dirname, '../../.vite/admin'),
         plugins: [react(), tsconfigPaths()],
         test: {
+            maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+                .workers,
             globals: true,
             environment: 'jsdom',
             setupFiles: ['./test/setup.tsx'],

@@ -1,0 +1,41 @@
+---
+/**
+ * @file AccountHubList.astro
+ * @description One group of the hubs «Mis viajes», «Mi perfil» and «Mis
+ * negocios» (HOS-2756 section 6.4). The rows (`AccountHubRows`) sit in the kit
+ * `Section` card, flush, the same surface every other Mi cuenta page uses
+ * (HOS-2756 visual review). `bare` renders the rows alone, for a list that
+ * already lives inside another card.
+ */
+
+import type { HubRow } from '@/lib/account/hub-pages';
+import type { SupportedLocale } from '@/lib/i18n';
+import { type HelpAnchor, Section } from '@/components/account/ui';
+import AccountHubRows from './AccountHubRows.astro';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	readonly rows: readonly HubRow[];
+	/** Translated heading; omit for a headerless group. */
+	readonly title?: string;
+	readonly sectionId: string;
+	/** Signed-in user id; needed only by the row whose subtitle is the plan name. */
+	readonly userId?: string;
+	/** Help anchor of the card (the kit `Section` requires one). */
+	readonly helpId: HelpAnchor;
+	/** Render the rows without the card (they already sit inside one). */
+	readonly bare?: boolean;
+}
+
+const { locale, rows, title, sectionId, userId, helpId, bare = false } = Astro.props;
+---
+
+{
+	bare ? (
+		<AccountHubRows locale={locale} rows={rows} sectionId={sectionId} userId={userId} />
+	) : (
+		<Section title={title} helpId={helpId} flush>
+			<AccountHubRows locale={locale} rows={rows} sectionId={sectionId} userId={userId} />
+		</Section>
+	)
+}

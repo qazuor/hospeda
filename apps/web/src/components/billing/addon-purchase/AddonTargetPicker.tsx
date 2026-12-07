@@ -1,12 +1,19 @@
 import type { ListingNoticesItem } from '@repo/schemas';
+import { OptionCard, OptionCardGrid } from '@/components/account/ui/OptionCard';
+import { StatusPill } from '@/components/account/ui/StatusPill';
+import { publicationStatusTone } from '@/lib/billing/addon-account-verticals';
 import type { createTranslations } from '@/lib/i18n';
 import styles from './AddonPurchase.module.css';
+import { renderVerticalIcon } from './vertical-icon';
 
 /** One eligible listing with the vertical that supplied its publication state. */
 export type AddonTarget = ListingNoticesItem & { readonly vertical: string };
 type Translate = ReturnType<typeof createTranslations>['t'];
 
-/** Select one listing without interpreting its publication state locally. */
+/**
+ * Select one listing without interpreting its publication state locally. The state is shown
+ * as a kit StatusPill (HOS-2599), next to «Activo» when the add-on is already on it.
+ */
 export function AddonTargetPicker(input: {
     readonly items: readonly AddonTarget[];
     readonly isActive?: (item: AddonTarget) => boolean;
@@ -20,29 +27,37 @@ export function AddonTargetPicker(input: {
         >
             <h2>{input.t('billing.addonPurchase.chooseTarget')}</h2>
             {input.items.length === 0 && <p>{input.t('billing.addonPurchase.noTargets')}</p>}
-            <div className={styles.grid}>
+            <OptionCardGrid>
                 {input.items.map((item) => (
-                    <button
+                    <OptionCard
                         key={item.listingId}
-                        type="button"
-                        className={styles.card}
+                        icon={renderVerticalIcon({ vertical: item.vertical })}
                         data-testid={`addon-target-${item.listingId}`}
                         data-publication-status={item.publicationStatus}
                         disabled={input.isActive?.(item) === true}
                         onClick={() => input.onSelect(item)}
-                    >
-                        <span>{item.name}</span>
-                        <span>
-                            {input.t(`billing.addonPurchase.status.${item.publicationStatus}`)}
-                        </span>
-                        {input.isActive?.(item) && (
-                            <span className={styles.activeBadge}>
-                                {input.t('billing.addonPurchase.active')}
+                        title={item.name}
+                        meta={
+                            <span className={styles.pills}>
+                                <StatusPill
+                                    tone={publicationStatusTone({
+                                        status: item.publicationStatus
+                                    })}
+                                >
+                                    {input.t(
+                                        `billing.addonPurchase.status.${item.publicationStatus}`
+                                    )}
+                                </StatusPill>
+                                {input.isActive?.(item) ? (
+                                    <StatusPill tone="success">
+                                        {input.t('billing.addonPurchase.active')}
+                                    </StatusPill>
+                                ) : null}
                             </span>
-                        )}
-                    </button>
+                        }
+                    />
                 ))}
-            </div>
+            </OptionCardGrid>
         </section>
     );
 }

@@ -949,6 +949,8 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `cron-run-purge` | system | `0 4 * * *` | `apps/api/src/cron/jobs/cron-run-purge.job.ts` |
 | `entity-views-purge` | system | `30 3 * * *` | `apps/api/src/cron/jobs/entity-views-purge.job.ts` |
 | `exchange-rate-fetch` | system | `0 */3 * * *` | `apps/api/src/cron/jobs/exchange-rate-fetch.job.ts` |
+| `integration-relay` | system | `* * * * *` | `apps/api/src/cron/jobs/integration-relay.job.ts` (HOS-2780: translates `integration_fact` into `integration_event` under the relay advisory lock; warns when the oldest fact is older than 10 minutes) |
+| `integration-event-retention` | system | `50 3 * * *` | `apps/api/src/cron/jobs/integration-event-retention.job.ts` (HOS-2780: deletes `integration_event` rows older than 400 days whose deliveries are all `delivered`/`dead`, under `app.integration_retention`) |
 | `listing-coverage-reconciler` | system | `0 5 * * *` | `apps/api/src/cron/jobs/listing-coverage-reconciler.job.ts` |
 | `listing-inactivity-archive` | system | `30 5 * * *` | `apps/api/src/cron/jobs/listing-inactivity-archive.job.ts` |
 | `listing-remote-deletion-retry` | system | `45 5 * * *` | `apps/api/src/cron/jobs/listing-remote-deletion-retry.job.ts` |
@@ -957,6 +959,8 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `view-monthly-rollup` | system | `10 4 * * *` | `apps/api/src/cron/jobs/view-monthly-rollup.job.ts` |
 | `session-recording-retention` | system | `25 4 * * *` | `apps/api/src/cron/jobs/session-recording-retention.job.ts` (HOS-2347: Umami replays (saved ones included), heatmaps and saved pointers older than the configured 14/30/60 days; needs `HOSPEDA_UMAMI_DATABASE_URL`: skips with a warning when unset, fails the run in production; skips when another purge holds the advisory lock) |
 | `venue-events-past-cleanup` | system | `15 4 * * *` | `apps/api/src/cron/jobs/venue-events-past-cleanup.job.ts` (HOS-2254) |
+| `whatsapp-inbound-recovery` | system | `* * * * *` | `apps/api/src/cron/jobs/whatsapp-inbound-recovery.job.ts` (HOS-2185: backstop for the fire-and-forget processing of inbound WhatsApp messages. Re-runs rows left `pending` or stuck under an expired 2 minute lease, oldest first and one at a time, up to 5 attempts; past the cap it marks the row `failed` and sends ONE apology if the 24 h window is still open. Does nothing while `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` is off. See [whatsapp-assistant.md](whatsapp-assistant.md)) |
+| `whatsapp-message-retention` | system | `35 4 * * *` | `apps/api/src/cron/jobs/whatsapp-message-retention.job.ts` (HOS-2185: hard-deletes inbound and outbound messages and the assistant's conversation history (`ai_messages` of the WhatsApp channel, then the empty `ai_conversations` of its feature) older than 30 days, and link codes used or expired and pending actions resolved or expired more than 1 day ago. Never touches `whatsapp_link`, which is the consent record. A dry run deletes nothing) |
 
 `subscription-scheduled-change` walks every due queue row in keyset pages of `limit`, so one
 failed row can no longer starve the rows behind it. Each failure increments that row's

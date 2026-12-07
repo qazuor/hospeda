@@ -1,71 +1,34 @@
-.list {
-    display: grid;
-    gap: var(--space-3, 12px);
-    padding: 0;
-    list-style: none;
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
 }
 
-.item,
+.count {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
 .form {
     display: grid;
-    gap: var(--space-3, 12px);
-    padding: var(--space-4, 16px);
+    gap: var(--space-3);
+    padding: var(--space-4);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md, 10px);
-    background: var(--core-card, var(--core-background));
-}
-
-.form label {
-    display: grid;
-    gap: var(--space-2, 8px);
-}
-
-.formActions,
-.itemActions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2, 8px);
+    border-radius: var(--radius-md);
+    background: var(--core-card);
 }
 
 .formActions {
-    margin-top: var(--space-2, 8px);
-}
-
-.formActions > *,
-.itemActions > * {
-    align-self: flex-start;
-}
-
-.dangerButton:global(.btn-gradient--outline-accent) {
-    color: var(--destructive);
-    border-color: var(--destructive-a35);
-}
-
-.dangerButton:global(.btn-gradient--outline-accent):hover:not(:disabled) {
-    border-color: var(--destructive);
-}
-
-.dangerButton:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-/* Checkboxes keep their intrinsic size: stretching them pushed the weekday
-   names out of their chips (HOS-2395). */
-.form input:not([type="checkbox"]),
-.form textarea,
-.form select {
-    width: 100%;
-}
-
-/* A checkbox row sits on one line. `.form label` above (0,1,1) would
-   otherwise beat the shared `.checkbox` class (0,1,0) and stack the box over
-   its text (HOS-2395). */
-.form label:has(> input[type="checkbox"]) {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2, 8px);
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.formActions > * {
+    align-self: flex-start;
 }
 
 .weekdays {

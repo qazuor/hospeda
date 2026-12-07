@@ -95,7 +95,6 @@ import {
     type CountResponse,
     DestinationTypeEnum,
     type EntityFilters,
-    getGalleryCap,
     httpToDomainAccommodationCreateDraft,
     type IdOrSlugParams,
     IdOrSlugParamsSchema,
@@ -179,6 +178,7 @@ import {
     normalizeUpdateInput,
     normalizeViewInput
 } from './accommodation.normalizers';
+import { acquireOnboardingLockAndFindRecentDraftId } from './accommodation.onboarding-dedupe';
 import {
     checkAction15CanUpdate,
     checkCanAdminList,
@@ -1114,7 +1114,9 @@ export class AccommodationService extends BaseCrudService<
                     .translate({
                         entityType: 'accommodation',
                         entityId: entity.id,
-                        fields
+                        fields,
+                        // HOS-2658: gated + metered against the owner's plan.
+                        billing: { vertical: 'accommodation', ownerId: entity.ownerId }
                     })
                     .catch(() => {});
             }
@@ -1464,7 +1466,9 @@ export class AccommodationService extends BaseCrudService<
                     .translate({
                         entityType: 'accommodation',
                         entityId: entity.id,
-                        fields
+                        fields,
+                        // HOS-2658: gated + metered against the owner's plan.
+                        billing: { vertical: 'accommodation', ownerId: entity.ownerId }
                     })
                     .catch(() => {});
             }
@@ -1562,8 +1566,30 @@ export class AccommodationService extends BaseCrudService<
                 // away (manage own accommodations, upload media, etc.) — NOT for
                 // admin panel access, which HOST does not have. The trial
                 // subscription is still deferred to the first publish (PB1).
-                const result = await withServiceTransaction(
+                const outcome = await withServiceTransaction(
                     async (txCtx) => {
+                        // HOS-2745: idempotency. Serialise this owner's onboarding
+                        // creates and, when an identical DRAFT was created seconds
+                        // ago (double click, client re-send), answer with it instead
+                        // of inserting a duplicate.
+                        if (txCtx.tx) {
+                            const existingId = await acquireOnboardingLockAndFindRecentDraftId({
+                                tx: txCtx.tx,
+                                ownerId: validatedActor.id as string,
+                                name: domainInput.name as string,
+                                type: String(domainInput.type),
+                                destinationId: domainInput.destinationId as string
+                            });
+                            if (existingId) {
+                                const existing = await this.model.findOne(
+                                    { id: existingId },
+                                    txCtx.tx
+                                );
+                                if (existing) {
+                                    return { accommodation: existing, deduplicated: true };
+                                }
+                            }
+                        }
                         // Run _beforeCreate inside the tx so that hookState mutations
                         // (pendingAmenityIds, pendingFeatureIds, slug) are visible to
                         // _afterCreate which runs in the same txCtx.
@@ -1615,13 +1641,17 @@ export class AccommodationService extends BaseCrudService<
                         // are all atomic. If any step throws, the whole tx rolls
                         // back (FIX 2, SPEC-204; extended by SPEC-258 B-API).
                         const after = await this._afterCreate(next, validatedActor, txCtx);
-                        return after;
+                        return { accommodation: after, deduplicated: false };
                     },
                     undefined,
                     { timeoutMs: 5000 }
                 );
 
-                return { status: 'created', accommodation: result };
+                return {
+                    status: 'created',
+                    accommodation: outcome.accommodation,
+                    deduplicated: outcome.deduplicated
+                };
             }
         });
     }
@@ -3650,42 +3680,11 @@ export class AccommodationService extends BaseCrudService<
                     const nextSortOrder =
                         typeof topOrder === 'number' && topOrder >= 0 ? topOrder + 1 : 0;
 
-                    // HOS-389 §2: the per-entity gallery cap WAS already enforced
-                    // server-side — but only at the UPLOAD routes
-                    // (`media/protected/upload-entity.ts`, `media/admin/upload.ts`),
-                    // which is the step that costs a Cloudinary asset. Registering
-                    // the row was never capped, so anything reaching `addMedia`
-                    // directly with an already-uploaded URL walked straight past it.
-                    //
-                    // Same `getGalleryCap` constant those routes read, and the same
-                    // filter `resolveVisibleGalleryCount` applies for accommodations:
-                    // `state: 'visible'` (an archived photo does not occupy a slot)
-                    // AND `isFeatured: false` (HOS-791 — the featured image is not a
-                    // gallery item, so charging it a slot closed the gallery one
-                    // photo early).
-                    //
-                    // This is a SECOND query rather than a reuse of `existing.total`.
-                    // `existing` is deliberately left unfiltered because it also
-                    // computes the next `sortOrder`, and skipping the featured row
-                    // there would hand out a `sortOrder` already in use whenever the
-                    // featured row holds the current maximum.
-                    const galleryCount = await mediaModel.count(
-                        {
-                            accommodationId: validated.accommodationId,
-                            state: 'visible',
-                            isFeatured: false,
-                            deletedAt: null
-                        },
-                        { tx }
-                    );
-                    const galleryCap = getGalleryCap('accommodation');
-                    if (galleryCount >= galleryCap) {
-                        throw new ServiceError(
-                            ServiceErrorCode.QUOTA_EXCEEDED,
-                            `Gallery limit of ${galleryCap} photos reached for this accommodation`,
-                            { currentCount: galleryCount, maxAllowed: galleryCap }
-                        );
-                    }
+                    // HOS-2495: no literal gallery cap here. The accommodation
+                    // gallery is capped by step 7 of the listing-access chain on
+                    // every route that reaches this method, against the owner's
+                    // EFFECTIVE `max_photos_per_accommodation` (plan + packs +
+                    // grants); a literal 50 here cut a paid 70 at 50.
 
                     const rowToCreate = {
                         ...validated.media,

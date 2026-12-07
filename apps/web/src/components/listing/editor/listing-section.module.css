@@ -1,0 +1,39 @@
+/**
+ * Layout shared by the listing editor sections migrated to the field kit
+ * (HOS-2488). The kit `Section` is a query container, so the grid adapts to the
+ * width of its own card and never to the viewport.
+ */
+
+.grid {
+    composes: grid from "../../account/editor/EditorFieldLayout.module.css";
+}
+
+/* A field that needs the whole row (long text, groups of choices). */
+.full {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+}
+
+.notice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.hint {
+    margin: 0;
+    font: var(--app-ui);
+    color: var(--core-muted-foreground);
+}
+
+.pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+@container (min-width: 30rem) {
+    .pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

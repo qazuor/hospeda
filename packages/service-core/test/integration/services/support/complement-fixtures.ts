@@ -24,6 +24,7 @@ import {
     seedOrphanOwner,
     seedPrincipal
 } from './addon-orphan-fixtures.js';
+import { liftedMarkColumns } from './lifted-mark-columns';
 
 const owners: string[] = [];
 const subscriptionIds: string[] = [];
@@ -190,7 +191,7 @@ export async function retireComplementRows(): Promise<void> {
         if (actorId)
             await db
                 .update(reconciliationMarks)
-                .set({ liftedAt: complementNow, liftedBy: actorId })
+                .set(liftedMarkColumns({ liftedAt: complementNow, liftedBy: actorId }))
                 .where(
                     and(
                         inArray(reconciliationMarks.subscriptionId, subs),

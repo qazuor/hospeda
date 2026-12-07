@@ -3,9 +3,11 @@
  * @file fotos.astro
  * @description Photo section of the venue/experience editor (HOS-1080).
  *
- * `MediaSection` persists every photo operation immediately against the
- * relational `venue_media` / `experience_media` endpoints (HOS-372) and
- * hydrates its own state from them, so there is no form and no save button on
+ * `PhotoSection` — the ONE photo editor of the three listing verticals
+ * (HOS-2495), shared with the accommodation editor — persists every photo
+ * operation immediately against the relational `venue_media` /
+ * `experience_media` endpoints (HOS-372) and hydrates its own state from them,
+ * including its cap (`photo-allowance`, read by the island, never here), so there is no form and no save button on
  * this page — the same shape the accommodation editor's `fotos` route has. The
  * two values passed in only paint the first frame while it hydrates.
  *
@@ -22,7 +24,7 @@
  */
 
 import { ListingVideoWidget } from '@/components/listing/editor/ListingVideoWidget.client';
-import { MediaSection } from '@/components/listing/editor/MediaSection.client';
+import { PhotoSection } from '@/components/host/editor/PhotoSection.client';
 import ListingEditorSectionLayout from '@/layouts/ListingEditorSectionLayout.astro';
 import { readListingMedia } from '@/lib/listing/listing-editor-detail';
 import { resolveListingEditorPage } from '@/lib/editor/resolve-listing-editor-page';
@@ -30,7 +32,11 @@ import { createTranslations } from '@/lib/i18n';
 import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
 import { resolveVenueUpsellPlans } from '@/lib/venue/section-upsell-plan';
 
+import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
+
 export const prerender = false;
+const denied = guardVenueOrExperienceArea({ astro: Astro });
+if (denied) return denied;
 
 const resolution = await resolveListingEditorPage({ astro: Astro, sectionSlug: 'fotos' });
 
@@ -59,7 +65,7 @@ const videosUpsellPlan =
 	currentSectionSlug="fotos"
 	title={t('listing.owner.editor.sectionNav.media', 'Fotos')}
 >
-	<MediaSection
+	<PhotoSection
 		client:load
 		locale={locale}
 		vertical={vertical}
@@ -94,10 +100,10 @@ const videosUpsellPlan =
 		margin: var(--space-6, 2rem) 0 0;
 		padding: var(--space-3, 0.75rem);
 		border: 1px solid var(--border);
-		border-radius: var(--radius-md, 10px);
+		border-radius: var(--radius-md);
 		background: var(--surface-warm);
 		font-family: var(--font-sans);
-		font-size: 0.875rem;
+		font-size: var(--app-ui-size);
 		line-height: 1.5;
 		color: var(--core-foreground);
 	}

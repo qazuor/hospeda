@@ -250,7 +250,7 @@ describe('createUmamiServerClient', () => {
 
     describe('failures', () => {
         it('should log once and not throw on 5xx', async () => {
-            const { client, logger, fetchMock } = setup();
+            const { client, logger, fetchMock } = setup({ maxAttempts: 1 });
             fetchMock.mockResolvedValue(new Response('boom', { status: 503 }));
             expect(() => cap(client, 3)).not.toThrow();
             await client.flush();
@@ -261,7 +261,7 @@ describe('createUmamiServerClient', () => {
         });
 
         it('should log once on a network error', async () => {
-            const { client, logger, fetchMock } = setup();
+            const { client, logger, fetchMock } = setup({ maxAttempts: 1 });
             fetchMock.mockRejectedValue(new TypeError('fetch failed'));
             cap(client, 2);
             await expect(client.flush()).resolves.toBeUndefined();
@@ -275,7 +275,7 @@ describe('createUmamiServerClient', () => {
                         init?.signal?.addEventListener('abort', () => rej(new Error('aborted')));
                     })
             );
-            const { client, logger } = setup({ fetch: fetchMock, timeoutMs: 1000 });
+            const { client, logger } = setup({ fetch: fetchMock, timeoutMs: 1000, maxAttempts: 1 });
             cap(client);
             const p = client.flush();
             await vi.advanceTimersByTimeAsync(1000);
@@ -283,15 +283,107 @@ describe('createUmamiServerClient', () => {
             expect(logger.error).toHaveBeenCalledTimes(1);
         });
 
-        it('should drop a failed chunk without retrying', async () => {
-            const { client, fetchMock } = setup();
+        it('should not re-send a dropped chunk on a later flush', async () => {
+            const { client, fetchMock } = setup({ maxAttempts: 1 });
             fetchMock.mockResolvedValue(new Response('x', { status: 500 }));
             cap(client);
             await client.flush();
             await client.flush();
             expect(fetchMock).toHaveBeenCalledTimes(1);
         });
+    });
 
+    describe('bounded retry (HOS-2746)', () => {
+        it('should retry an aborted request and deliver without logging', async () => {
+            const { client, logger, fetchMock } = setup({ retryBackoffMs: 100 });
+            fetchMock
+                .mockRejectedValueOnce(new Error('This operation was aborted'))
+                .mockImplementation(async (_u, init) => {
+                    const body = JSON.parse(String(init?.body)) as unknown[];
+                    return okResponse(body.length);
+                });
+            cap(client, 2);
+            const p = client.flush();
+            await vi.advanceTimersByTimeAsync(100);
+            await p;
+            expect(fetchMock).toHaveBeenCalledTimes(2);
+            expect(sentBodies(fetchMock)[1]).toHaveLength(2);
+            expect(logger.error).not.toHaveBeenCalled();
+        });
+
+        it('should retry a 5xx with exponential backoff and recover', async () => {
+            const { client, logger, fetchMock } = setup({ retryBackoffMs: 100 });
+            fetchMock
+                .mockResolvedValueOnce(new Response('boom', { status: 503 }))
+                .mockResolvedValueOnce(new Response('boom', { status: 502 }))
+                .mockResolvedValueOnce(okResponse(1));
+            cap(client);
+            const p = client.flush();
+            await vi.advanceTimersByTimeAsync(99);
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(fetchMock).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(199);
+            expect(fetchMock).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(1);
+            await p;
+            expect(fetchMock).toHaveBeenCalledTimes(3);
+            expect(logger.error).not.toHaveBeenCalled();
+        });
+
+        it('should give up after maxAttempts and log exactly once', async () => {
+            const { client, logger, fetchMock } = setup({ retryBackoffMs: 100, maxAttempts: 3 });
+            fetchMock.mockRejectedValue(new Error('This operation was aborted'));
+            cap(client);
+            const p = client.flush();
+            await vi.advanceTimersByTimeAsync(1000);
+            await expect(p).resolves.toBeUndefined();
+            expect(fetchMock).toHaveBeenCalledTimes(3);
+            expect(logger.error).toHaveBeenCalledTimes(1);
+            expect(JSON.stringify(logger.error.mock.calls[0])).toContain('aborted');
+        });
+
+        it('should not retry a 4xx (permanent) failure', async () => {
+            const { client, logger, fetchMock } = setup({ retryBackoffMs: 100 });
+            fetchMock.mockResolvedValue(new Response('bad', { status: 400 }));
+            cap(client);
+            await client.flush();
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(logger.error).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not retry a partial failure reported in a 200 body', async () => {
+            const { client, fetchMock } = setup({ retryBackoffMs: 100 });
+            fetchMock.mockResolvedValue(
+                new Response(JSON.stringify({ size: 2, processed: 1, errors: 1, details: [] }), {
+                    status: 200
+                })
+            );
+            cap(client, 2);
+            await client.flush();
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not block capture while a flush is retrying', async () => {
+            const { client, fetchMock } = setup({ retryBackoffMs: 100 });
+            fetchMock.mockRejectedValue(new Error('aborted'));
+            cap(client);
+            const p = client.flush();
+            expect(() => cap(client)).not.toThrow();
+            await vi.advanceTimersByTimeAsync(1000);
+            await p;
+        });
+
+        it('should stop retrying once shutdown hits its deadline', async () => {
+            const { client, fetchMock } = setup({ retryBackoffMs: 5000 });
+            fetchMock.mockRejectedValue(new Error('aborted'));
+            cap(client);
+            const done = client.shutdown({ timeoutMs: 1000 });
+            await vi.advanceTimersByTimeAsync(1000);
+            await done;
+            await vi.advanceTimersByTimeAsync(20000);
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        });
         it('should log a partial failure on HTTP 200 with processed < size', async () => {
             const { client, logger, fetchMock } = setup();
             fetchMock.mockResolvedValue(

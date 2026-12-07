@@ -16,7 +16,7 @@
  *   ├─────────────────────────────────────────────────┤
  *   │  GALERÍA grid (non-featured visible rows)       │
  *   │  · Each item: thumbnail + remove button          │
- *   │  · Add button (disabled at gallery cap)          │
+ *   │  · Add button (cap enforced by the server)       │
  *   └─────────────────────────────────────────────────┘
  *
  * Upload flow (portada):
@@ -36,9 +36,10 @@
  */
 
 import { AddIcon, LoaderIcon } from '@repo/icons';
-import { ENTITY_GALLERY_CAPS, ModerationStatusEnum } from '@repo/schemas';
+import { ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
+import { ListingGalleryAlerts } from '@/features/listing/components/ListingGalleryAlerts';
 import { ListingGalleryGridItem } from '@/features/listing/components/ListingGalleryGridItem';
 import { ListingGalleryPortadaSection } from '@/features/listing/components/ListingGalleryPortadaSection';
 import {
@@ -50,6 +51,8 @@ import {
     useListingMediaRemove,
     useListingMediaSetFeatured
 } from '@/features/listing/hooks/useListingMedia';
+import { useRefusedAddHandling } from '@/features/listing/hooks/useRefusedAddHandling';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useTranslations } from '@/hooks/use-translations';
 import { deriveAltFromEntityName } from '@/lib/utils/media-alt.utils';
@@ -87,6 +90,13 @@ export interface ListingGalleryManagerProps {
      * are unaffected.
      */
     readonly isEntityLoading?: boolean;
+    /**
+     * `ownerId` of the listing, when known (HOS-2785). When it differs from the
+     * signed-in user, photos are registered WITHOUT a moderation verdict (a
+     * foreign write is action 15, which never carries one) and stay `PENDING`.
+     * Absent or `null` means "not foreign".
+     */
+    readonly entityOwnerId?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -134,11 +144,18 @@ export function ListingGalleryManager({
     vertical,
     entityId,
     entityName,
-    isEntityLoading = false
+    isEntityLoading = false,
+    entityOwnerId = null
 }: ListingGalleryManagerProps) {
-    const { t, tPlural } = useTranslations();
+    const { t } = useTranslations();
+    const { user } = useAuthContext();
+    // Same test as `useVenuePage`. An own listing keeps the immediate APPROVED photo.
+    const isForeignListing = Boolean(user?.id && entityOwnerId && entityOwnerId !== user.id);
+    const moderationFields = React.useMemo(
+        () => (isForeignListing ? {} : { moderationState: ModerationStatusEnum.APPROVED }),
+        [isForeignListing]
+    );
 
-    // ── Data ──────────────────────────────────────────────────────────────────
     const {
         data: allMedia = [],
         isLoading: isMediaLoading,
@@ -146,7 +163,6 @@ export function ListingGalleryManager({
     } = useListingMediaList(vertical, entityId);
     // Gate on BOTH queries — see `isEntityLoading` JSDoc above for why.
     const isLoading = isMediaLoading || isEntityLoading;
-
     const addMutation = useListingMediaAdd(vertical, entityId);
     // HOS-803: the portada uploader has its own one-shot mutation — see below.
     const addFeaturedMutation = useListingMediaAddFeatured(vertical, entityId);
@@ -154,16 +170,14 @@ export function ListingGalleryManager({
     const setFeaturedMutation = useListingMediaSetFeatured(vertical, entityId);
 
     const { uploadEntityImage } = useMediaUpload();
+    const { describeAddError, discardUploadedAsset } = useRefusedAddHandling();
 
-    // Derived once per render — undefined when no valid alt can be built
-    // (missing name, or a name that can't satisfy the schema's bounds).
+    // Undefined when no valid alt can be built from the entity name.
     const derivedAlt = deriveAltFromEntityName(entityName);
 
     // ── Derived state ─────────────────────────────────────────────────────────
     const featuredRow: ListingMedia | undefined = allMedia.find((m) => m.isFeatured);
     const galleryRows: ListingMedia[] = allMedia.filter((m) => !m.isFeatured);
-
-    const galleryCap = ENTITY_GALLERY_CAPS[vertical];
 
     const anyMutationPending =
         addMutation.isPending ||
@@ -171,19 +185,21 @@ export function ListingGalleryManager({
         setFeaturedMutation.isPending ||
         uploadEntityImage.isPending;
 
-    const atCap = galleryRows.length >= galleryCap;
+    // HOS-2495: no client-side cap; the server answers LIMIT_REACHED past it.
 
     // ── Error state (per-operation) ───────────────────────────────────────────
     const [addError, setAddError] = React.useState<string | null>(null);
     const [removeError, setRemoveError] = React.useState<string | null>(null);
     const [setFeaturedError, setSetFeaturedError] = React.useState<string | null>(null);
     const [uploadError, setUploadError] = React.useState<string | null>(null);
+    const [pendingNotice, setPendingNotice] = React.useState(false);
 
     const clearErrors = React.useCallback(() => {
         setAddError(null);
         setRemoveError(null);
         setSetFeaturedError(null);
         setUploadError(null);
+        setPendingNotice(false);
     }, []);
 
     // ── Portada upload handler ────────────────────────────────────────────────
@@ -223,14 +239,28 @@ export function ListingGalleryManager({
                 await addFeaturedMutation.mutateAsync({
                     url,
                     publicId,
-                    moderationState: ModerationStatusEnum.APPROVED,
+                    ...moderationFields,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
-            } catch {
-                setAddError(t('admin-pages.gallery.errors.addFailed'));
+                setPendingNotice(isForeignListing);
+            } catch (error) {
+                setAddError(describeAddError(error));
+                await discardUploadedAsset({ publicId, error });
             }
         },
-        [vertical, entityId, uploadEntityImage, addFeaturedMutation, derivedAlt, t, clearErrors]
+        [
+            vertical,
+            entityId,
+            uploadEntityImage,
+            addFeaturedMutation,
+            derivedAlt,
+            moderationFields,
+            isForeignListing,
+            describeAddError,
+            discardUploadedAsset,
+            clearErrors,
+            t
+        ]
     );
 
     const portadaInput = useFileInput(handlePortadaFile);
@@ -273,14 +303,28 @@ export function ListingGalleryManager({
                 await addMutation.mutateAsync({
                     url,
                     publicId,
-                    moderationState: ModerationStatusEnum.APPROVED,
+                    ...moderationFields,
                     ...(derivedAlt ? { alt: derivedAlt } : {})
                 });
-            } catch {
-                setAddError(t('admin-pages.gallery.errors.addFailed'));
+                setPendingNotice(isForeignListing);
+            } catch (error) {
+                setAddError(describeAddError(error));
+                await discardUploadedAsset({ publicId, error });
             }
         },
-        [vertical, entityId, uploadEntityImage, addMutation, derivedAlt, t, clearErrors]
+        [
+            vertical,
+            entityId,
+            uploadEntityImage,
+            addMutation,
+            derivedAlt,
+            moderationFields,
+            isForeignListing,
+            describeAddError,
+            discardUploadedAsset,
+            clearErrors,
+            t
+        ]
     );
 
     const galleryInput = useFileInput(handleGalleryFile);
@@ -355,17 +399,11 @@ export function ListingGalleryManager({
                 </div>
             )}
 
-            {/* Global operation errors */}
-            {(uploadError || addError || removeError || setFeaturedError) && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-destructive/50 bg-destructive/10 p-4"
-                >
-                    <p className="text-destructive text-sm">
-                        {uploadError ?? addError ?? removeError ?? setFeaturedError}
-                    </p>
-                </div>
-            )}
+            <ListingGalleryAlerts
+                t={t}
+                errorMessage={uploadError ?? addError ?? removeError ?? setFeaturedError}
+                showPendingNotice={pendingNotice}
+            />
 
             {!isLoading && !isError && (
                 <>
@@ -389,36 +427,31 @@ export function ListingGalleryManager({
                     <section aria-label={t('admin-pages.gallery.grid.title')}>
                         <div className="mb-3 flex items-center justify-between">
                             <h2 className="font-semibold text-base">
-                                {t('admin-pages.gallery.grid.title')}
+                                {t('admin-pages.gallery.grid.title')}{' '}
+                                <span
+                                    data-testid="gallery-photo-count"
+                                    className="font-normal text-muted-foreground"
+                                >
+                                    ({galleryRows.length})
+                                </span>
                             </h2>
 
-                            {!atCap && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={galleryInput.open}
-                                    disabled={anyMutationPending}
-                                    className="gap-1.5"
-                                >
-                                    {anyMutationPending && uploadEntityImage.isPending ? (
-                                        <LoaderIcon className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <AddIcon className="h-4 w-4" />
-                                    )}
-                                    {t('admin-pages.gallery.grid.actions.add')}
-                                </Button>
-                            )}
-                        </div>
-
-                        {atCap && (
-                            <p
-                                role="alert"
-                                className="mb-3 text-amber-700 text-sm"
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={galleryInput.open}
+                                disabled={anyMutationPending}
+                                className="gap-1.5"
                             >
-                                {tPlural('admin-pages.gallery.grid.cap', galleryCap)}
-                            </p>
-                        )}
+                                {anyMutationPending && uploadEntityImage.isPending ? (
+                                    <LoaderIcon className="h-4 w-4 animate-spin" />
+                                ) : (
+                                    <AddIcon className="h-4 w-4" />
+                                )}
+                                {t('admin-pages.gallery.grid.actions.add')}
+                            </Button>
+                        </div>
 
                         {galleryRows.length === 0 ? (
                             <div className="rounded-lg border border-dashed p-8 text-center">

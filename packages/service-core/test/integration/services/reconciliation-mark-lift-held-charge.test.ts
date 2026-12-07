@@ -88,11 +88,14 @@ async function heldChargeFor(reason: 'DIVERGENCIA_DE_MONTO' | 'COBRO_DUPLICADO' 
             s.ports
         );
     } else {
-        await abandonOneTimeAddon({
-            instanceId: instance.id,
-            expectedProviderOrderId: null,
-            now: s.f.ports.clock.now()
-        });
+        await abandonOneTimeAddon(
+            {
+                instanceId: instance.id,
+                expectedProviderOrderId: null,
+                now: s.f.ports.clock.now()
+            },
+            { billingFacts: undefined }
+        );
         await confirmOneTimePagePayment(
             { instanceId: instance.id, chargeId: first.chargeId },
             s.ports
@@ -131,12 +134,19 @@ async function listed(markId: string) {
 async function liftByAdmin(
     s: Setup,
     markId: string,
-    resolveWithoutRefund: readonly { readonly source: 'PAYMENT'; readonly id: string }[]
+    resolveWithoutRefund: readonly { readonly source: 'PAYMENT'; readonly id: string }[],
+    chargebackOutcome?: 'UPHELD' | 'REVERSED'
 ) {
     const person = await seedAdminActor([PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK]);
     const mark = await markRow(markId);
     return liftReconciliationMarkByAdmin(
-        { actor: person, markId, expectedVersion: mark.version, resolveWithoutRefund },
+        {
+            actor: person,
+            markId,
+            expectedVersion: mark.version,
+            resolveWithoutRefund,
+            ...(chargebackOutcome ? { chargebackOutcome } : {})
+        },
         { clock: s.f.ports.clock }
     );
 }
@@ -196,12 +206,16 @@ describe('HOS-2179 D1 a held-charge mark closes only through a refund', () => {
         expect((await listed(opened.mark.id)).liftRequiresRefund).toBe(false);
 
         // Act
-        const lifted = await liftByAdmin(s, opened.mark.id, [
-            { source: 'PAYMENT', id: activation.id }
-        ]);
+        const lifted = await liftByAdmin(
+            s,
+            opened.mark.id,
+            [{ source: 'PAYMENT', id: activation.id }],
+            'UPHELD'
+        );
 
         // Assert
         expect(lifted.resolvedWithoutRefund).toEqual([{ source: 'PAYMENT', id: activation.id }]);
+        expect(lifted.chargebackOutcome).toBe('UPHELD');
         expect((await markRow(opened.mark.id)).liftedAt).not.toBeNull();
     });
 

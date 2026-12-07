@@ -8,18 +8,17 @@ import { z } from 'zod';
 import { apiClient } from '@/lib/api/client';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import type { ApiResult } from '@/lib/api/types';
-import { getPlanName } from '@/lib/billing/plan-name';
-import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
-import { formatPrice } from '@/lib/format-utils';
+import {
+    buildPlanChangeOfferView,
+    type PlanChangeOfferView,
+    type PlanChangeOption
+} from '@/lib/billing/plan-change-cards';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { formatNoticeInstant } from '@/lib/listing/listing-notices';
+import { getIntlLocale } from '@/lib/pricing-plans';
 
-/** One purchasable option rendered by the account offer. */
-export interface PlanChangeChoice {
-    readonly id: string;
-    readonly label: string;
-    readonly cycle: 'monthly' | 'quarterly' | 'semiannual' | 'annual';
-}
+/** One purchasable option rendered by the account offer: a plan at one billing period. */
+export type PlanChangeChoice = PlanChangeOption;
 
 /** Resolve the owner's active principal row for one pricing vertical. */
 export async function findActiveSubscriptionId({
@@ -35,24 +34,74 @@ export async function findActiveSubscriptionId({
     );
 }
 
-/** Choices for the account offer plus the payer email already declared on the subscription. */
+/** Plan cards for the account offer plus the payer email already declared on the subscription. */
 export interface PlanChangeChoices {
-    readonly choices: readonly PlanChangeChoice[];
+    /** One card per plan with its price per period and what it includes (HOS-2713). */
+    readonly view: PlanChangeOfferView;
     /** What the payer declared on the current subscription; prefills the form (HOS-2218). */
     readonly declaredPayerEmail: string;
+    /** `true` when `declaredPayerEmail` is the remembered email, not the subscription's own (HOS-2616). */
+    readonly payerEmailRemembered: boolean;
+}
+
+/**
+ * The email remembered from the account's last approved charge (HOS-2616); `''` when none.
+ * Declared, never confirmed. Used only when the subscription itself declared none.
+ */
+async function loadRememberedPayerEmail(): Promise<string> {
+    try {
+        const remembered = await billingSubscriptionApi.readRememberedPayerEmail();
+        return remembered.ok ? (remembered.data.rememberedPayerEmail ?? '') : '';
+    } catch {
+        // A convenience read: the form simply stays empty.
+        return '';
+    }
+}
+
+/** The payer email a plan-change form starts with, and whether it is the remembered one. */
+export interface PayerEmailPrefill {
+    readonly email: string;
+    /** `true` when the subscription declared none and the field fell back to the remembered email. */
+    readonly remembered: boolean;
+}
+
+/**
+ * Resolve the plan-change form's starting email from the declared one of the subscription
+ * (HOS-2218), falling back to the remembered one (HOS-2616). Both are declarations, never a
+ * confirmed identity; `email` is `''` when none is known.
+ */
+async function resolvePayerEmailPrefill({
+    declared
+}: {
+    readonly declared: string;
+}): Promise<PayerEmailPrefill> {
+    if (declared) return { email: declared, remembered: false };
+    const remembered = await loadRememberedPayerEmail();
+    return { email: remembered, remembered: remembered !== '' };
 }
 
 /**
  * Read the email the payer declared on one owned subscription, to prefill the plan-change
- * form (HOS-2218). It is a declaration, never a confirmed identity; `''` when none is known.
+ * form (HOS-2218), or the remembered one when it declared none.
  */
+export async function loadPayerEmailPrefill({
+    subscriptionId
+}: {
+    readonly subscriptionId: string;
+}): Promise<PayerEmailPrefill> {
+    const current = await billingSubscriptionApi.read({ subscriptionId });
+    return resolvePayerEmailPrefill({
+        declared: current.ok ? (current.data.declaredPayerEmail ?? '') : ''
+    });
+}
+
+/** The prefill email alone; `''` when none is known. */
 export async function loadDeclaredPayerEmail({
     subscriptionId
 }: {
     readonly subscriptionId: string;
 }): Promise<string> {
-    const current = await billingSubscriptionApi.read({ subscriptionId });
-    return current.ok ? (current.data.declaredPayerEmail ?? '') : '';
+    return (await loadPayerEmailPrefill({ subscriptionId })).email;
 }
 
 /** Validate a declared payer email before sending it; `null` when it is not an email. */
@@ -61,7 +110,7 @@ export function parsePayerEmail({ value }: { readonly value: string }): string |
     return parsed.success ? parsed.data : null;
 }
 
-/** Read the pricing catalog and the anchored option, omitting only that option. */
+/** Read the pricing catalog and the anchored option; the current option stays in, flagged. */
 export async function loadPlanChangeChoices({
     subscriptionId,
     vertical,
@@ -79,29 +128,21 @@ export async function loadPlanChangeChoices({
     const parsed = PublicPlanCatalogResponseSchema.safeParse(catalog.data);
     if (!parsed.success || parsed.data.vertical !== vertical) return null;
     const { t } = createTranslations(locale);
-    const choices = parsed.data.plans.flatMap((plan) => {
-        if (!plan.billingOptions.some((option) => option.cycle === 'monthly')) return [];
-        const name = getPlanName({
-            plan: { slug: plan.slug, name: plan.name, description: plan.description ?? '' },
-            t
-        });
-        return plan.billingOptions
-            .filter((option) => option.id !== current.data.billingOptionId)
-            .map((option) => ({
-                id: option.id,
-                cycle: option.cycle,
-                label: t('account.subscription.mine.planChange.choice', undefined, {
-                    plan: name,
-                    cycle: t(SIGNUP_CYCLE_LABEL_KEY[option.cycle]),
-                    price: formatPrice({
-                        amount: option.amount / 100,
-                        locale,
-                        showDecimals: option.amount % 100 !== 0
-                    })
-                })
-            }));
+    const view = buildPlanChangeOfferView({
+        catalog: parsed.data,
+        currentBillingOptionId: current.data.billingOptionId,
+        locale,
+        intlLocale: getIntlLocale(locale),
+        t
     });
-    return { choices, declaredPayerEmail: current.data.declaredPayerEmail ?? '' };
+    const prefill = await resolvePayerEmailPrefill({
+        declared: current.data.declaredPayerEmail ?? ''
+    });
+    return {
+        view,
+        declaredPayerEmail: prefill.email,
+        payerEmailRemembered: prefill.remembered
+    };
 }
 
 /** Localized response after a protected plan-change request. */

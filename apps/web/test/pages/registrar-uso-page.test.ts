@@ -147,7 +147,7 @@ describe('registrar-uso page — terminal states', () => {
     it('offers a retry only for the transient failure', () => {
         // A 404 and a revocation are deterministic — a retry button on those
         // invites a click that can never succeed.
-        expect(pageSrc).toContain("outcome === 'error' ? (");
+        expect(pageSrc).toMatch(/action=\{\s*outcome === 'error'/);
         expect(pageSrc).toContain('registerUsage.loadError.retry');
     });
 });

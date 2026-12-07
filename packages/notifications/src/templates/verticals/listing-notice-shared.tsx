@@ -1,5 +1,5 @@
-import { Text } from '@react-email/components';
-import { Button } from '../components/button.js';
+import { Link, Text } from '@react-email/components';
+import { Button } from '@repo/email';
 
 /**
  * Where a listing ended up after a moderation was lowered back to a fix
@@ -86,7 +86,8 @@ export function ModeratedListingBody({
             {recurringListingAddons === undefined ? (
                 <Text>
                     Si tenés destaques recurrentes sobre esta ficha, se siguen cobrando hasta que
-                    los des de baja. Los das de baja desde Mi Suscripción: {subscriptionUrl}
+                    los des de baja. Los das de baja desde{' '}
+                    <Link href={subscriptionUrl}>Mi Suscripción</Link>.
                 </Text>
             ) : recurringListingAddons.length > 0 ? (
                 <>

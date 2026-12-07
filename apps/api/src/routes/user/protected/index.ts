@@ -3,10 +3,13 @@
  * Routes that require authentication
  */
 import { createRouter } from '../../../utils/create-app';
+import { protectedGetMyAiUsageRoute } from './ai-usage';
 import { protectedGetMyEffectiveSetRoute } from './effective-set';
 import { protectedGetUserByIdRoute } from './getById';
 import { newsletterToggleRoute } from './newsletter';
 import { protectedPatchUserRoute } from './patch';
+import { protectedGetMyPendingItemsRoute } from './pending-items';
+import { userReceivedReviewsRoute } from './received-reviews';
 import { userReviewsRoute } from './reviews';
 import { userStatsRoute } from './stats';
 import { tourProgressGetRoute, tourProgressRoute } from './tourProgress';
@@ -18,6 +21,9 @@ const app = createRouter();
 // GET /me/reviews - User reviews (registered before /:id to avoid path conflicts)
 app.route('/', userReviewsRoute);
 
+// GET /me/received-reviews - Reviews received on own accommodations (HOS-2199)
+app.route('/', userReceivedReviewsRoute);
+
 // GET /me/stats - User statistics
 app.route('/', userStatsRoute);
 
@@ -26,6 +32,12 @@ app.route('/', newsletterToggleRoute);
 
 // GET /me/effective-set - Read own effective capabilities (before /:id)
 app.route('/', protectedGetMyEffectiveSetRoute);
+
+// GET /me/ai-usage - Own monthly AI quota balances (HOS-2674, before /:id)
+app.route('/', protectedGetMyAiUsageRoute);
+
+// GET /me/pending - Pending items for the Menú counter (HOS-2756, before /:id)
+app.route('/', protectedGetMyPendingItemsRoute);
 
 // GET /:id - Get by ID
 app.route('/', protectedGetUserByIdRoute);

@@ -11,7 +11,19 @@ const ROOT = join(import.meta.dirname, '../../src/routes');
 // HOS-2256: +1 (venue/protected/getWhatsapp.ts, per-visitor read of a number the owner chose to share, no write permission).
 // HOS-2348: +1 (ai-connection/protected/activity.ts, scope forced to the session user, no permission).
 // HOS-2261: +1 (venue/protected/stats.ts, owner-scoped READ_OWN advanced metrics).
-const EXPECTED_GET_PROTECTED_COUNT = 108;
+// HOS-2475/HOS-2476: +2 (venue|experience/protected/mineStats.ts, owner dashboard aggregate scoped to actor.id, VENUE_EDIT_OWN / EXPERIENCE_EDIT_OWN).
+// Mi cuenta decision 22: +1 (host-trade/protected/mine-tab-counts.ts, the caller's own listing counts, auth-only, no permission).
+// HOS-2184 phase B: +1 (ai-connection/protected/access.ts, scope forced to the session user, no permission).
+// HOS-2199: +1 (user/protected/received-reviews.ts, scoped in SQL to accommodations.owner_id = actor.id, no write permission).
+// HOS-2495: +3 (accommodation|venue|experience/protected/getPhotoAllowance.ts, owner-scoped READ_OWN via listingAccess, no permission).
+// HOS-2674: +1 (user/protected/ai-usage.ts, the caller's own AI quota balances, READ_OWN, no permission).
+// HOS-2756: +1 (user/protected/pending-items.ts, the caller's own pending counts, READ_OWN, no permission).
+// HOS-2185: +1 (whatsapp-assistant/protected/link-status.ts, the caller's own WhatsApp link state, auth-only, no permission).
+// HOS-2205: +1 (ai/protected/editor-availability.ts, whether editor AI is configured, READ_OWN, no permission).
+// HOS-2187: +1 (host-trade/protected/contact-click.ts, the provider's own contact-attempts total, owner-scoped by row ownership, no write permission).
+// HOS-2588: +1 (accommodation/protected/calendarExport.ts GET, strictly owner-scoped, status only, no URL).
+// HOS-2709: +1 (experience/protected/getWhatsapp.ts, the configured WhatsApp number of a published experience for any signed-in account, no permission, no write path).
+const EXPECTED_GET_PROTECTED_COUNT = 123;
 // HOS-1703: empty on purpose; add a file only with a linked owner decision
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

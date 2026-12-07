@@ -35,7 +35,8 @@
 
 import type { AccommodationImportResponse, DestinationPublic, FieldSource } from '@repo/schemas';
 import { AccommodationCreateDraftHttpSchema, AccommodationTypeEnum } from '@repo/schemas';
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
 import type { SelectableItem } from '@/components/form/SearchableSelect.client';
 import { SearchableSelect } from '@/components/form/SearchableSelect.client';
 import { ImportFromUrl } from '@/components/host/ImportFromUrl.client';
@@ -46,6 +47,7 @@ import { WebEvents } from '@/lib/analytics/events';
 import { trackEvent } from '@/lib/analytics/umami-client';
 import { destinationsApi } from '@/lib/api/endpoints';
 import { translateApiError } from '@/lib/api-errors';
+import { withLimitAddonOffer } from '@/lib/billing/limit-addon-offer';
 import { buildLimitReachedPayloadFromDetails } from '@/lib/billing-limit-error';
 import { formatPrice } from '@/lib/format-utils';
 import { useZodForm } from '@/lib/forms/use-zod-form';
@@ -56,6 +58,7 @@ import { rankCitySuggestions } from '@/lib/rank-city-suggestions';
 import { buildUrl, buildUrlWithParams } from '@/lib/urls';
 import { addToast } from '@/store/toast-store';
 import styles from './CreatePropertyMiniForm.module.css';
+import { usePublishTrialEligibility } from './use-publish-trial-eligibility';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -221,10 +224,11 @@ function ConfidenceBadge({
     testId,
     t
 }: {
-    readonly meta: FieldImportMeta;
+    readonly meta: FieldImportMeta | undefined;
     readonly testId: string;
     readonly t: (key: string, fallback: string) => string;
 }) {
+    if (!meta) return null;
     return (
         <span
             className={styles.confidenceBadge}
@@ -280,6 +284,11 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     });
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // HOS-2745: synchronous double-submit lock. `isSubmitting` is React state: two
+    // submit events dispatched before the next render both read `false` from the
+    // same closure and both reach the API (prod: 4 drafts from one click). A ref
+    // flips immediately, so only the first event proceeds.
+    const submitLockRef = useRef(false);
 
     // Import section state
     const [importOpen, setImportOpen] = useState(false);
@@ -289,16 +298,15 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
     const [priceConversion, setPriceConversion] = useState<PriceConversionHint | null>(null);
 
     // SPEC-258: extras from the import (editable by the host, submitted flat)
-    const [extras, setExtras] = useState<ImportedExtras>({});
+    const [importedExtras, setImportedExtras] = useState<ImportedExtras>({});
+    const [editedExtras, setEditedExtras] = useState<ImportedExtras>({});
+    const extras = { ...importedExtras, ...editedExtras };
     const [extrasOpen, setExtrasOpen] = useState(true);
 
-    // The onboarding callout used to swap to no-trial copy for a user the old
-    // billing reported as trial-ineligible (HOS-217 / HOS-226). That lookup
-    // targeted a route the API no longer registers and was removed with the
-    // old billing client (HOS-1637, AC:B13a:22); it always failed on this
-    // branch, which rendered the default copy — the copy kept here. The
-    // eligibility read comes back with the leaf that builds this surface on
-    // the new billing.
+    // HOS-2747: the trial box is only promised to an owner publishing WOULD grant a
+    // trial to (`subscribe-destination` answers `PUBLISH`), the same rule as the
+    // `/publicar/` hero callout. Read client-side so the page stays session-blind.
+    const showTrialCallout = usePublishTrialEligibility();
 
     // Items for the accommodation type picker. Memoized so the dropdown
     // doesn't re-allocate on every render. Each item carries the matching
@@ -492,7 +500,8 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             }
 
             setImportMeta(nextMeta);
-            setExtras(nextExtras);
+            setImportedExtras(nextExtras);
+            setEditedExtras({});
 
             // Only surface the "review the imported data" notice when at least one
             // field was actually pre-filled. A source:'none' / blocked-site response
@@ -574,6 +583,12 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
      * Called by ImportFromUrl on import failure. A7: fire failure event.
      */
     const handleImportError = useCallback((source: string): void => {
+        // Keep manual edits, but discard unreviewed extras from the previous source.
+        setImportedExtras({});
+        setImportMeta({});
+        setImportedOnce(false);
+        setDestinationHint(null);
+        setPriceConversion(null);
         trackEvent(WebEvents.PropertyImportFailed, {
             import_source: source,
             failure_reason: 'client_error'
@@ -633,7 +648,12 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault();
-        if (isSubmitting) return;
+        if (submitLockRef.current) return;
+        submitLockRef.current = true;
+        // True once the browser is being sent to the editor: the lock then stays
+        // held so a click during the (possibly slow) navigation cannot create a
+        // second draft.
+        let navigating = false;
 
         setSubmitError(null);
 
@@ -696,7 +716,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
         // Full-payload validation (all ~15 fields, not just the 4 previously
         // checked by hand) against the same schema the API validates with.
         const parsed = validate(payload);
-        if (!parsed.success) return;
+        if (!parsed.success) {
+            submitLockRef.current = false;
+            return;
+        }
 
         setIsSubmitting(true);
         try {
@@ -736,14 +759,21 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                 // 403 LIMIT_REACHED: host has hit their accommodation publish limit.
                 // Show a localized toast with an upgrade CTA instead of an inline form error.
                 if (response.status === 403 && parsedErrorBody?.error?.code === 'LIMIT_REACHED') {
-                    const limitPayload = buildLimitReachedPayloadFromDetails({
-                        details: parsedErrorBody.error?.details,
+                    const limitDetails = parsedErrorBody.error?.details;
+                    // HOS-2677: the add-on leads when the catalog sells one for this cap.
+                    const limitPayload = await withLimitAddonOffer({
+                        payload: buildLimitReachedPayloadFromDetails({
+                            details: limitDetails,
+                            locale
+                        }),
+                        details: limitDetails,
                         locale
                     });
                     addToast({
                         type: 'error',
                         message: limitPayload.message,
-                        action: limitPayload.action
+                        action: limitPayload.action,
+                        secondaryAction: limitPayload.secondaryAction
                     });
                     return;
                 }
@@ -792,6 +822,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             // HOS-801: straight into the editor of the listing just created,
             // for every actor. Built from the ID — the editor route resolves
             // by ID and a slug is silently redirected back to the list.
+            navigating = true;
             window.location.href = buildUrl({
                 locale,
                 path: `mi-cuenta/propiedades/${data.accommodationId}/editar`
@@ -804,25 +835,16 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                 )
             );
         } finally {
-            setIsSubmitting(false);
+            if (!navigating) {
+                submitLockRef.current = false;
+                setIsSubmitting(false);
+            }
         }
     }
 
-    // Whether there are any extras to show in the collapsible section
-    const hasExtras =
-        importedOnce &&
-        (importMeta.description !== undefined ||
-            importMeta.maxGuests !== undefined ||
-            importMeta.bedrooms !== undefined ||
-            importMeta.beds !== undefined ||
-            importMeta.bathrooms !== undefined ||
-            importMeta.basePrice !== undefined ||
-            importMeta.coordinates !== undefined ||
-            importMeta.street !== undefined ||
-            importMeta.number !== undefined ||
-            importMeta.phone !== undefined ||
-            importMeta.website !== undefined ||
-            (extras.amenityIds !== undefined && extras.amenityIds.length > 0));
+    const badgeMeta: ImportMeta = importedOnce ? importMeta : {};
+    // Keep previously revealed fields editable even when a later import fails.
+    const hasExtras = Object.keys(extras).length > 0;
 
     return (
         <form
@@ -922,7 +944,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     </label>
                     {importMeta.name ? (
                         <ConfidenceBadge
-                            meta={importMeta.name}
+                            meta={badgeMeta.name}
                             testId="import-badge-name"
                             t={t}
                         />
@@ -962,7 +984,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             <div className="form-field">
                 {importMeta.type ? (
                     <ConfidenceBadge
-                        meta={importMeta.type}
+                        meta={badgeMeta.type}
                         testId="import-badge-type"
                         t={t}
                     />
@@ -1083,7 +1105,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     </label>
                     {importMeta.summary ? (
                         <ConfidenceBadge
-                            meta={importMeta.summary}
+                            meta={badgeMeta.summary}
                             testId="import-badge-summary"
                             t={t}
                         />
@@ -1148,7 +1170,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                         onClick={() => setExtrasOpen((prev) => !prev)}
                         data-testid="extras-toggle"
                     >
-                        {t('host.miniForm.importedExtras.sectionTitle', 'Esto importamos')}
+                        {t('host.miniForm.importedExtras.sectionTitle', 'Datos adicionales')}
                         <span
                             className={`${styles.extrasToggleIcon} ${extrasOpen ? styles['extrasToggleIcon--open'] : ''}`}
                             aria-hidden="true"
@@ -1160,7 +1182,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     {extrasOpen ? (
                         <div className={styles.extrasBody}>
                             {/* Description */}
-                            {importMeta.description === undefined ? null : (
+                            {'description' in extras ? (
                                 <div className="form-field">
                                     <div className={styles.fieldWithBadge}>
                                         <label
@@ -1173,7 +1195,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             )}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.description}
+                                            meta={badgeMeta.description}
                                             testId="import-badge-description"
                                             t={t}
                                         />
@@ -1183,7 +1205,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         className="form-textarea"
                                         value={extras.description ?? ''}
                                         onChange={(e) =>
-                                            setExtras((prev) => ({
+                                            setEditedExtras((prev) => ({
                                                 ...prev,
                                                 description: e.target.value
                                             }))
@@ -1214,15 +1236,15 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         message={fieldErrors.description}
                                     />
                                 </div>
-                            )}
+                            ) : null}
 
                             {/* Capacity row: maxGuests / bedrooms / beds / bathrooms */}
-                            {importMeta.maxGuests !== undefined ||
-                            importMeta.bedrooms !== undefined ||
-                            importMeta.beds !== undefined ||
-                            importMeta.bathrooms !== undefined ? (
+                            {'maxGuests' in extras ||
+                            'bedrooms' in extras ||
+                            'beds' in extras ||
+                            'bathrooms' in extras ? (
                                 <div className={styles.extrasRow}>
-                                    {importMeta.maxGuests === undefined ? null : (
+                                    {'maxGuests' in extras ? (
                                         <div className="form-field">
                                             <div className={styles.fieldWithBadge}>
                                                 <label
@@ -1235,7 +1257,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.maxGuests}
+                                                    meta={badgeMeta.maxGuests}
                                                     testId="import-badge-maxGuests"
                                                     t={t}
                                                 />
@@ -1252,7 +1274,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 }
                                                 onChange={(e) => {
                                                     const v = e.target.value;
-                                                    setExtras((prev) => ({
+                                                    setEditedExtras((prev) => ({
                                                         ...prev,
                                                         maxGuests: v === '' ? undefined : Number(v)
                                                     }));
@@ -1264,9 +1286,9 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 message={fieldErrors.maxGuests}
                                             />
                                         </div>
-                                    )}
+                                    ) : null}
 
-                                    {importMeta.bedrooms === undefined ? null : (
+                                    {'bedrooms' in extras ? (
                                         <div className="form-field">
                                             <div className={styles.fieldWithBadge}>
                                                 <label
@@ -1279,7 +1301,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.bedrooms}
+                                                    meta={badgeMeta.bedrooms}
                                                     testId="import-badge-bedrooms"
                                                     t={t}
                                                 />
@@ -1296,7 +1318,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 }
                                                 onChange={(e) => {
                                                     const v = e.target.value;
-                                                    setExtras((prev) => ({
+                                                    setEditedExtras((prev) => ({
                                                         ...prev,
                                                         bedrooms: v === '' ? undefined : Number(v)
                                                     }));
@@ -1308,9 +1330,9 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 message={fieldErrors.bedrooms}
                                             />
                                         </div>
-                                    )}
+                                    ) : null}
 
-                                    {importMeta.beds === undefined ? null : (
+                                    {'beds' in extras ? (
                                         <div className="form-field">
                                             <div className={styles.fieldWithBadge}>
                                                 <label
@@ -1323,7 +1345,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.beds}
+                                                    meta={badgeMeta.beds}
                                                     testId="import-badge-beds"
                                                     t={t}
                                                 />
@@ -1340,7 +1362,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 }
                                                 onChange={(e) => {
                                                     const v = e.target.value;
-                                                    setExtras((prev) => ({
+                                                    setEditedExtras((prev) => ({
                                                         ...prev,
                                                         beds: v === '' ? undefined : Number(v)
                                                     }));
@@ -1352,9 +1374,9 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 message={fieldErrors.beds}
                                             />
                                         </div>
-                                    )}
+                                    ) : null}
 
-                                    {importMeta.bathrooms === undefined ? null : (
+                                    {'bathrooms' in extras ? (
                                         <div className="form-field">
                                             <div className={styles.fieldWithBadge}>
                                                 <label
@@ -1367,7 +1389,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.bathrooms}
+                                                    meta={badgeMeta.bathrooms}
                                                     testId="import-badge-bathrooms"
                                                     t={t}
                                                 />
@@ -1384,7 +1406,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 }
                                                 onChange={(e) => {
                                                     const v = e.target.value;
-                                                    setExtras((prev) => ({
+                                                    setEditedExtras((prev) => ({
                                                         ...prev,
                                                         bathrooms: v === '' ? undefined : Number(v)
                                                     }));
@@ -1396,12 +1418,12 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 message={fieldErrors.bathrooms}
                                             />
                                         </div>
-                                    )}
+                                    ) : null}
                                 </div>
                             ) : null}
 
                             {/* Base price */}
-                            {importMeta.basePrice === undefined ? null : (
+                            {'basePrice' in extras ? (
                                 <div className="form-field">
                                     <div className={styles.fieldWithBadge}>
                                         <label
@@ -1423,7 +1445,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             ) : null}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.basePrice}
+                                            meta={badgeMeta.basePrice}
                                             testId="import-badge-basePrice"
                                             t={t}
                                         />
@@ -1440,9 +1462,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         }
                                         onChange={(e) => {
                                             const v = e.target.value;
-                                            setExtras((prev) => ({
+                                            setEditedExtras((prev) => ({
                                                 ...prev,
-                                                basePrice: v === '' ? undefined : Number(v)
+                                                basePrice: v === '' ? undefined : Number(v),
+                                                currency: extras.currency
                                             }));
                                         }}
                                         data-testid="extras-basePrice"
@@ -1517,7 +1540,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         </div>
                                     ) : null}
                                 </div>
-                            )}
+                            ) : null}
 
                             {/* Coordinates — read-only indicator */}
                             {importMeta.coordinates === undefined ? null : (
@@ -1542,7 +1565,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             : ''}
                                     </span>
                                     <ConfidenceBadge
-                                        meta={importMeta.coordinates}
+                                        meta={badgeMeta.coordinates}
                                         testId="import-badge-coordinates"
                                         t={t}
                                     />
@@ -1550,9 +1573,9 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                             )}
 
                             {/* Street / number */}
-                            {importMeta.street !== undefined || importMeta.number !== undefined ? (
+                            {'street' in extras || 'number' in extras ? (
                                 <div className={styles.extrasRow}>
-                                    {importMeta.street === undefined ? null : (
+                                    {'street' in extras ? (
                                         <div className="form-field">
                                             <div className={styles.fieldWithBadge}>
                                                 <label
@@ -1565,7 +1588,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.street}
+                                                    meta={badgeMeta.street}
                                                     testId="import-badge-street"
                                                     t={t}
                                                 />
@@ -1576,7 +1599,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 type="text"
                                                 value={extras.street ?? ''}
                                                 onChange={(e) =>
-                                                    setExtras((prev) => ({
+                                                    setEditedExtras((prev) => ({
                                                         ...prev,
                                                         street: e.target.value
                                                     }))
@@ -1588,9 +1611,9 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 message={fieldErrors.street}
                                             />
                                         </div>
-                                    )}
+                                    ) : null}
 
-                                    {importMeta.number === undefined ? null : (
+                                    {'number' in extras ? (
                                         <div className="form-field">
                                             <div className={styles.fieldWithBadge}>
                                                 <label
@@ -1603,7 +1626,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                     )}
                                                 </label>
                                                 <ConfidenceBadge
-                                                    meta={importMeta.number}
+                                                    meta={badgeMeta.number}
                                                     testId="import-badge-number"
                                                     t={t}
                                                 />
@@ -1614,7 +1637,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 type="text"
                                                 value={extras.number ?? ''}
                                                 onChange={(e) =>
-                                                    setExtras((prev) => ({
+                                                    setEditedExtras((prev) => ({
                                                         ...prev,
                                                         number: e.target.value
                                                     }))
@@ -1626,12 +1649,12 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                                 message={fieldErrors.number}
                                             />
                                         </div>
-                                    )}
+                                    ) : null}
                                 </div>
                             ) : null}
 
                             {/* Phone */}
-                            {importMeta.phone === undefined ? null : (
+                            {'phone' in extras ? (
                                 <div className="form-field">
                                     <div className={styles.fieldWithBadge}>
                                         <label
@@ -1644,7 +1667,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             )}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.phone}
+                                            meta={badgeMeta.phone}
                                             testId="import-badge-phone"
                                             t={t}
                                         />
@@ -1655,7 +1678,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         type="text"
                                         value={extras.phone ?? ''}
                                         onChange={(e) =>
-                                            setExtras((prev) => ({
+                                            setEditedExtras((prev) => ({
                                                 ...prev,
                                                 phone: e.target.value
                                             }))
@@ -1663,10 +1686,10 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         data-testid="extras-phone"
                                     />
                                 </div>
-                            )}
+                            ) : null}
 
                             {/* Website */}
-                            {importMeta.website === undefined ? null : (
+                            {'website' in extras ? (
                                 <div className="form-field">
                                     <div className={styles.fieldWithBadge}>
                                         <label
@@ -1679,7 +1702,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                             )}
                                         </label>
                                         <ConfidenceBadge
-                                            meta={importMeta.website}
+                                            meta={badgeMeta.website}
                                             testId="import-badge-website"
                                             t={t}
                                         />
@@ -1690,7 +1713,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         type="text"
                                         value={extras.website ?? ''}
                                         onChange={(e) =>
-                                            setExtras((prev) => ({
+                                            setEditedExtras((prev) => ({
                                                 ...prev,
                                                 website: e.target.value
                                             }))
@@ -1702,7 +1725,7 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                                         message={fieldErrors.website}
                                     />
                                 </div>
-                            )}
+                            ) : null}
 
                             {/* Amenities — read-only count chip */}
                             {extras.amenityIds && extras.amenityIds.length > 0 ? (
@@ -1731,20 +1754,15 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
             )}
 
             <div className="form-actions">
-                <button
+                <Button
                     type="submit"
-                    className="btn-gradient btn-gradient--accent btn-gradient--shape-rounded"
-                    disabled={isSubmitting}
+                    variant="accent"
+                    loading={isSubmitting}
                 >
-                    <span className="gradient-btn__label">
-                        {isSubmitting
-                            ? t('host.miniForm.actions.submitting', 'Creando...')
-                            : t(
-                                  'host.miniForm.actions.submit',
-                                  'Crear borrador y seguir al paso 2'
-                              )}
-                    </span>
-                </button>
+                    {isSubmitting
+                        ? t('host.miniForm.actions.submitting', 'Creando...')
+                        : t('host.miniForm.actions.submit', 'Crear borrador y seguir al paso 2')}
+                </Button>
             </div>
 
             <p className="form-disclaimer">
@@ -1753,25 +1771,29 @@ export function CreatePropertyMiniForm({ locale, apiUrl, trialDays }: CreateProp
                     'Vamos a crear un borrador con estos datos. Después te llevamos al panel para completar fotos, precios y demás.'
                 )}
             </p>
-            <aside
-                className="form-trial-callout"
-                role="note"
-            >
-                <span
-                    className="form-trial-callout__icon"
-                    aria-hidden="true"
+            {showTrialCallout ? (
+                <aside
+                    className="form-trial-callout"
+                    role="note"
                 >
-                    🎁
-                </span>
-                <div className="form-trial-callout__body">
-                    <p className="form-trial-callout__title">
-                        {tPlural('host.pages.nueva.trialCalloutTitle', trialDays, { trialDays })}
-                    </p>
-                    <p className="form-trial-callout__text">
-                        {tPlural('host.pages.nueva.trialNote', trialDays, { trialDays })}
-                    </p>
-                </div>
-            </aside>
+                    <span
+                        className="form-trial-callout__icon"
+                        aria-hidden="true"
+                    >
+                        🎁
+                    </span>
+                    <div className="form-trial-callout__body">
+                        <p className="form-trial-callout__title">
+                            {tPlural('host.pages.nueva.trialCalloutTitle', trialDays, {
+                                trialDays
+                            })}
+                        </p>
+                        <p className="form-trial-callout__text">
+                            {tPlural('host.pages.nueva.trialNote', trialDays, { trialDays })}
+                        </p>
+                    </div>
+                </aside>
+            ) : null}
         </form>
     );
 }

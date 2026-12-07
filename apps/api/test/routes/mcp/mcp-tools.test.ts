@@ -17,7 +17,12 @@ const { USER_ID, CLIENT_ID, VALID_TOKEN, ACTOR, findOneMock, recordMock, writeHa
             USER_ID: userId,
             CLIENT_ID: 'https://claude.ai/oauth/mcp-client-metadata',
             VALID_TOKEN: 'valid-access-token-0123456789',
-            ACTOR: { id: userId, roles: ['HOST'], permissions: [], emailVerified: true } as {
+            ACTOR: {
+                id: userId,
+                roles: ['HOST'],
+                permissions: ['accommodation.create'],
+                emailVerified: true
+            } as {
                 id: string;
                 roles: string[];
                 permissions: string[];
@@ -198,7 +203,12 @@ describe('/mcp tools (T-012 binding, end to end)', () => {
             expect.objectContaining({
                 name: 'dummy_read',
                 title: 'Dummy read',
-                annotations: { title: 'Dummy read', readOnlyHint: true, openWorldHint: false },
+                annotations: {
+                    title: 'Dummy read',
+                    readOnlyHint: true,
+                    destructiveHint: false,
+                    openWorldHint: false
+                },
                 inputSchema: expect.objectContaining({ type: 'object', required: ['q'] })
             }),
             expect.objectContaining({

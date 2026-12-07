@@ -63,6 +63,8 @@ export interface DialogProps {
     readonly ariaLabel?: string;
     /** Element id of a visible title; sets `aria-labelledby`. */
     readonly ariaLabelledBy?: string;
+    /** Element id of the text that describes the dialog; sets `aria-describedby`. */
+    readonly ariaDescribedBy?: string;
     /** Size preset for the panel. Defaults to `md`; the sheet has a fixed responsive size. */
     readonly size?: DialogSize;
     /** `transparent` removes panel chrome; `sheet` anchors the panel at the bottom on mobile. */
@@ -75,6 +77,8 @@ export interface DialogProps {
     readonly className?: string;
     /** Optional extra class on the overlay. */
     readonly overlayClassName?: string;
+    /** Optional DOM id of the dialog panel, so a trigger can point `aria-controls` at it. */
+    readonly id?: string;
     /**
      * Whether the back gesture should close this dialog instead of navigating
      * (HOS-310). Default: `true`.
@@ -87,6 +91,12 @@ export interface DialogProps {
      * confirm that navigates the moment it resolves.
      */
     readonly claimHistoryEntry?: boolean;
+    /**
+     * ARIA role of the panel. `alertdialog` is for a confirmation that
+     * interrupts the user and needs an answer (HOS-2413 `ConfirmDialog`).
+     * Default: `dialog`.
+     */
+    readonly role?: 'dialog' | 'alertdialog';
 }
 
 /**
@@ -98,13 +108,16 @@ export function Dialog({
     children,
     ariaLabel,
     ariaLabelledBy,
+    ariaDescribedBy,
     size = 'md',
     variant = 'solid',
     closeOnEscape = true,
     closeOnOverlayClick = true,
     className,
     overlayClassName,
-    claimHistoryEntry = true
+    id,
+    claimHistoryEntry = true,
+    role = 'dialog'
 }: DialogProps): JSX.Element | null {
     const panelRef = useRef<HTMLDivElement>(null);
     // Render only after mount so SSR + initial hydration don't try to use `document`.
@@ -132,12 +145,17 @@ export function Dialog({
 
     // Focus management: when the dialog opens, remember where focus was and
     // move it into the panel. When it closes, restore focus to the trigger.
+    // The move is deferred one frame, so by the time it runs the user may have
+    // already focused a field inside the panel. Focus is then left where it is:
+    // pulling it back to the panel swallowed the keystrokes being typed into
+    // that field (HOS-2591, seen as a reject note arriving empty).
     useEffect(() => {
         if (!isOpen || !mounted) return;
         const previouslyFocused = document.activeElement as HTMLElement | null;
         const id = requestAnimationFrame(() => {
             const panel = panelRef.current;
             if (!panel) return;
+            if (panel.contains(document.activeElement)) return;
             if (variant === 'sheet') {
                 const { tabStops } = getTabStops({ container: panel });
                 for (const control of tabStops) {
@@ -198,15 +216,18 @@ export function Dialog({
             onClick={handleOverlayClick}
             role="presentation"
         >
+            {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: `role` is `dialog` or `alertdialog`, and both support `aria-modal`; the rule cannot resolve the prop. */}
             <div
                 ref={panelRef}
+                id={id}
                 className={cn(styles.panel, 'dialog-panel', className)}
                 data-size={variant === 'sheet' ? 'md' : size}
                 data-variant={variant}
-                role="dialog"
+                role={role}
                 aria-modal="true"
                 aria-label={ariaLabel}
                 aria-labelledby={ariaLabelledBy}
+                aria-describedby={ariaDescribedBy}
                 tabIndex={-1}
             >
                 {variant === 'sheet' && (

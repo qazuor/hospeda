@@ -92,6 +92,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/subscription/access-ending-notice.ts",
+            "symbol": "sendAccessEndingNotices",
+            "row": null,
+            "why": "HOS-2580: excluye del aviso de fin de acceso al principal CANCEL_SCHEDULED con un sucesor PRINCIPAL vivo (succeedsId), porque el titular volvió a contratar y S17 cancela el viejo recién cuando el nuevo está ACTIVE.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/notice/process-provider-notice.service.ts",
             "symbol": "processProviderNotice",
             "row": null,
@@ -281,11 +288,18 @@
             "why": "AC:B12:10 (HOS-1615): the retired-version list counts the subscriptions still anchored to each version over LIVE_SUBSCRIPTION_STATUSES; it only reads, never writes status."
         },
         {
-            "file": "apps/api/src/routes/billing-subscription/read-own-declined-signups.ts",
+            "file": "packages/service-core/src/services/billing/subscription/declined-signup-notices.ts",
             "symbol": "selectDeclinedSignupNotices",
             "row": null,
             "subject": "subscription",
             "why": "HOS-2064: hides the declined signup notice when the vertical already has a live principal subscription."
+        },
+        {
+            "file": "apps/api/src/services/vip-promotions-digest.selection.ts",
+            "symbol": "readVipDigestCandidates",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-2589 §7.7: the weekly VIP digest pre-selects users holding a live subscription title; each candidate is then confirmed VIP through the effective set (vip_promotions_access), so the live set only narrows the scan."
         }
     ],
     "grant_vivo_ancla_viva": [

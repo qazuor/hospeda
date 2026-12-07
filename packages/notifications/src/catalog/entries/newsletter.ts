@@ -2,8 +2,8 @@
  * Catalog entries of the newsletter emails.
  *
  * The campaign is sent by the newsletter delivery service with the campaign's
- * own subject. The double opt-in verify and welcome emails have templates and
- * subjects but no production sender yet (HOS-2535), so they are `wired: false`.
+ * own subject. The double opt-in verify and welcome emails are sent by the
+ * API's newsletter dispatcher (`apps/api/src/lib/newsletter-dispatcher.ts`, HOS-2603).
  *
  * @module catalog/entries/newsletter
  */
@@ -31,6 +31,11 @@ interface NewsletterOptInSample {
     readonly firstName?: string;
 }
 
+/** Sample of the welcome email: the guest variant carries the unsubscribe link. */
+interface NewsletterWelcomeSample extends NewsletterOptInSample {
+    readonly unsubscribeUrl?: string;
+}
+
 const CAMPAIGN_BODY_HTML =
     '<h2>Novedades del Litoral</h2><p>Este es un boletín de ejemplo con <strong>contenido ficticio</strong> para la vista previa.</p><ul><li>Fiesta de ejemplo en Concepción del Uruguay</li><li>Nuevos alojamientos de ejemplo</li></ul><p><a href="https://hospeda.com.ar/es/">Ver más en Hospeda</a></p>';
 
@@ -43,6 +48,7 @@ export const NEWSLETTER_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'campaign',
         name: 'Campaña de newsletter',
         domain: 'newsletter',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -79,7 +85,7 @@ export const NEWSLETTER_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'verify',
         name: 'Confirmación de suscripción al newsletter',
         domain: 'newsletter',
-        wired: false,
+        audience: 'user',
         scenarios: [
             { id: 'with-name', label: 'Con nombre', input: { firstName: 'Ana' } },
             { id: 'without-name', label: 'Sin nombre', input: {} }
@@ -93,15 +99,20 @@ export const NEWSLETTER_ENTRIES: readonly EmailCatalogEntry[] = [
             warnings: []
         })
     }),
-    defineEmailCatalogEntry<NewsletterOptInSample>({
+    defineEmailCatalogEntry<NewsletterWelcomeSample>({
         sendPath: 'newsletter',
         id: 'welcome',
         name: 'Bienvenida al newsletter',
         domain: 'newsletter',
-        wired: false,
+        audience: 'user',
         scenarios: [
             { id: 'with-name', label: 'Con nombre', input: { firstName: 'Ana' } },
-            { id: 'without-name', label: 'Sin nombre', input: {} }
+            { id: 'without-name', label: 'Sin nombre', input: {} },
+            {
+                id: 'guest',
+                label: 'Sin cuenta (con link de baja)',
+                input: { unsubscribeUrl: UNSUBSCRIBE_URL }
+            }
         ],
         render: ({ scenario, deps }) => ({
             subject: getSubject(NotificationType.NEWSLETTER_WELCOME, {}),

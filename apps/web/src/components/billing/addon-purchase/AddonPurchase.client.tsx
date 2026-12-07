@@ -1,6 +1,8 @@
 import type { AddonOffersResponse } from '@repo/schemas';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
+import { Button } from '@/components/account/ui/Button';
+import { Stepper } from '@/components/account/ui/Stepper';
 import {
     billingSubscriptionApi,
     type PublishVerticalSlug,
@@ -8,6 +10,7 @@ import {
 } from '@/lib/api/endpoints-protected';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
 import { type ApiErrorShape, translateApiError, visibleApiMessage } from '@/lib/api-errors';
+import { noSubscriptionReason } from '@/lib/billing/addon-account-verticals';
 import {
     type ActiveAddonInstance,
     type AddonSubscriptionTarget,
@@ -20,18 +23,26 @@ import {
     mintOrderRequestId,
     orderIdentityReleased,
     processingCopyKey,
-    purchasableOffers,
     purchaseStateFrom
 } from '@/lib/billing/addon-purchase';
+import { useRememberedPayerEmail } from '@/lib/billing/use-remembered-payer-email';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
 import stylesNotice from '../PaidSignupsPausedNotice.module.css';
 import { AddonOfferList } from './AddonOfferList';
 import styles from './AddonPurchase.module.css';
+import { AddonPurchaseAddAnother } from './AddonPurchaseAddAnother';
+import { AddonPurchaseOutcome } from './AddonPurchaseOutcome';
+import { AddonPurchaseReturnActions } from './AddonPurchaseReturnActions';
 import { AddonPurchaseSummary } from './AddonPurchaseSummary';
 import { AddonSubscriptionPicker } from './AddonSubscriptionPicker';
 import { type AddonTarget, AddonTargetPicker } from './AddonTargetPicker';
-import { type AddonPurchaseView, useAddonPurchaseBack } from './use-addon-purchase-back';
+import { useAddonOffers } from './use-addon-offers';
+import {
+    ADDON_PURCHASE_STEP_INDEX,
+    type AddonPurchaseView,
+    useAddonPurchaseBack
+} from './use-addon-purchase-back';
 import { useAddonPurchasePoll } from './use-addon-purchase-poll';
 
 type Offer = AddonOffersResponse['items'][number];
@@ -49,9 +60,11 @@ export function AddonPurchase(input: {
     readonly returnOrderRequestId: string | null;
     readonly accountEmail: string;
     readonly navigateToCheckout?: (url: string) => void;
+    /** HOS-2599: the account's subscription verticals; only compatible add-ons are offered. */
+    readonly accountVerticals?: readonly string[] | null;
 }) {
+    const accountVerticals = input.accountVerticals ?? null;
     const { t } = useMemo(() => createTranslations(input.locale), [input.locale]);
-    const [offers, setOffers] = useState<readonly Offer[]>([]);
     const [offer, setOffer] = useState<Offer | null>(null);
     const [targets, setTargets] = useState<readonly AddonTarget[]>([]);
     const [target, setTarget] = useState<AddonTarget | null>(null);
@@ -61,12 +74,23 @@ export function AddonPurchase(input: {
     const [subscriptionTarget, setSubscriptionTarget] = useState<AddonSubscriptionTarget | null>(
         null
     );
+    const [emptyReason, setEmptyReason] = useState<'INACTIVE' | 'NONE'>('NONE');
     const [orderRequestId, setOrderRequestId] = useState<string | null>(null);
     const [view, setView] = useState<View>(input.returnOrderRequestId ? 'PROCESSING' : 'LOADING');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [purchasesPaused, setPurchasesPaused] = useState(false);
     const [payerEmail, setPayerEmail] = useState(input.accountEmail);
+    // HOS-2616: the email declared on the last approved charge prefills the purchase until the
+    // payer types another one or asks to change it. It is declared, never confirmed.
+    const { rememberedEmail } = useRememberedPayerEmail();
+    const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
+    const [payerEmailEdited, setPayerEmailEdited] = useState(false);
+    useEffect(() => {
+        if (!rememberedEmail || payerEmailEdited) return;
+        setPayerEmail(rememberedEmail);
+        setUsingRememberedEmail(true);
+    }, [rememberedEmail, payerEmailEdited]);
     // The purchase the screen waits on: the one the owner came back for, or the one a replay
     // answered without a link. A purchase another screen holds is not ours to read.
     const [pollOrderRequestId, setPollOrderRequestId] = useState(input.returnOrderRequestId);
@@ -86,33 +110,13 @@ export function AddonPurchase(input: {
                   offer.freeUnderGrantVerticals.includes(vertical)
               ));
 
-    useEffect(() => {
-        let alive = true;
-        void billingAddonApi
-            .offers()
-            .then((result) => {
-                if (!alive) return;
-                if (result.ok) {
-                    setOffers(purchasableOffers(result.data.items));
-                    if (!input.returnOrderRequestId) setView('OFFERS');
-                } else
-                    setError(
-                        visibleApiMessage({ error: result.error }) ??
-                            t('billing.addonPurchase.loadError')
-                    );
-            })
-            .catch((cause: unknown) => {
-                if (alive)
-                    setError(
-                        cause instanceof Error
-                            ? cause.message
-                            : t('billing.addonPurchase.loadError')
-                    );
-            });
-        return () => {
-            alive = false;
-        };
-    }, [input.returnOrderRequestId, t]);
+    const { offers } = useAddonOffers({
+        accountVerticals,
+        returnOrderRequestId: input.returnOrderRequestId,
+        t,
+        setView,
+        setError
+    });
 
     // HOS-2362: what the account already holds, so a bought addon shows as active instead of
     // inviting a purchase the API refuses. Best effort: if the read fails the screen simply
@@ -175,6 +179,12 @@ export function AddonPurchase(input: {
                     compatibleVerticals: selected.compatibleVerticals
                 });
                 setSubscriptionTargets(items);
+                setEmptyReason(
+                    noSubscriptionReason({
+                        subscriptions: result.data.subscriptions,
+                        compatibleVerticals: selected.compatibleVerticals
+                    })
+                );
                 const [only] = items;
                 if (
                     items.length === 1 &&
@@ -258,15 +268,12 @@ export function AddonPurchase(input: {
     });
 
     /** Known refusal codes and reasons get their localized copy; anything else keeps the API text. */
-    const purchaseErrorMessage = (params: { readonly error: ApiErrorShape }): string => {
-        const { error } = params;
-        const generic = t('billing.addonPurchase.loadError');
-        return translateApiError({
+    const purchaseErrorMessage = ({ error }: { readonly error: ApiErrorShape }): string =>
+        translateApiError({
             error,
             t,
-            fallback: visibleApiMessage({ error }) ?? generic
+            fallback: visibleApiMessage({ error }) ?? t('billing.addonPurchase.loadError')
         });
-    };
 
     const confirmPurchase = async () => {
         if (!offer || !orderRequestId || busy) return;
@@ -336,6 +343,13 @@ export function AddonPurchase(input: {
         }
     };
 
+    // HOS-2485: the purchase position (display only; Back moves between views).
+    const steps = (['offer', 'target', 'confirm'] as const).map((id) => ({
+        id,
+        label: t(`billing.addonPurchase.steps.${id}`)
+    }));
+    const stepIndex = ADDON_PURCHASE_STEP_INDEX[view] ?? null;
+
     return (
         <div className={styles.root}>
             {purchasesPaused && (
@@ -356,20 +370,31 @@ export function AddonPurchase(input: {
                     {error}
                 </p>
             )}
-            {backView && (
-                <button
-                    type="button"
-                    className={styles.back}
-                    data-testid="addon-purchase-back"
-                    disabled={busy}
-                    onClick={goBack}
-                >
-                    {t('billing.addonPurchase.back')}
-                </button>
+            {stepIndex !== null && (
+                <Stepper
+                    steps={steps}
+                    current={stepIndex}
+                    label={t('billing.addonPurchase.steps.label')}
+                    locale={input.locale}
+                    action={
+                        backView ? (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                data-testid="addon-purchase-back"
+                                disabled={busy}
+                                onClick={goBack}
+                            >
+                                {t('billing.addonPurchase.back')}
+                            </Button>
+                        ) : undefined
+                    }
+                />
             )}
             {view === 'LOADING' && <p>{t('billing.addonPurchase.loading')}</p>}
             {view === 'OFFERS' && (
                 <AddonOfferList
+                    locale={input.locale}
                     offers={offers}
                     isActive={(candidate) =>
                         isOfferFullyActive({
@@ -411,6 +436,8 @@ export function AddonPurchase(input: {
                         })
                     }
                     onSelect={selectSubscription}
+                    emptyReason={emptyReason}
+                    locale={input.locale}
                     plansHref={buildUrl({
                         locale: input.locale,
                         path: addonPlansPath({
@@ -424,8 +451,17 @@ export function AddonPurchase(input: {
                 <AddonPurchaseSummary
                     offer={offer}
                     target={target}
+                    subscriptionTarget={subscriptionTarget}
                     payerEmail={payerEmail}
-                    onPayerEmailChange={setPayerEmail}
+                    onPayerEmailChange={(value) => {
+                        setPayerEmailEdited(true);
+                        setPayerEmail(value);
+                    }}
+                    usingRememberedEmail={usingRememberedEmail}
+                    onUseAnotherEmail={() => {
+                        setPayerEmailEdited(true);
+                        setUsingRememberedEmail(false);
+                    }}
                     free={free}
                     busy={busy}
                     locale={input.locale}
@@ -435,46 +471,37 @@ export function AddonPurchase(input: {
                     t={t}
                 />
             )}
-            {view === 'PROCESSING' && (
-                <p
-                    data-testid="addon-purchase-processing"
-                    data-exhausted={waitEnded ? 'true' : 'false'}
-                    role="status"
-                >
-                    {t(
+            {(view === 'PROCESSING' || view === 'ACTIVE' || view === 'CLOSED') && (
+                <AddonPurchaseOutcome
+                    view={view}
+                    processingKey={
                         waitingElsewhere
                             ? 'billing.addonPurchase.waitingPaymentLong'
                             : processingCopyKey({
                                   chargeKind: waitingKind,
                                   exhausted: poll.exhausted
                               })
-                    )}
-                </p>
+                    }
+                    waitEnded={waitEnded}
+                    pollError={poll.error}
+                    closedKey={closedCopyKey({ read: poll.read })}
+                    t={t}
+                />
             )}
-            {view === 'PROCESSING' && poll.error && (
-                <p
-                    role="alert"
-                    className={styles.error}
-                >
-                    {poll.error}
-                </p>
-            )}
-            {view === 'ACTIVE' && (
-                <p
-                    data-testid="addon-purchase-active"
-                    role="status"
-                >
-                    {t('billing.addonPurchase.active')}
-                </p>
-            )}
-            {view === 'CLOSED' && (
-                <p
-                    data-testid="addon-purchase-closed"
-                    role="status"
-                >
-                    {t(closedCopyKey({ read: poll.read }))}
-                </p>
-            )}
+            <AddonPurchaseAddAnother
+                view={view}
+                read={poll.read}
+                locale={input.locale}
+                t={t}
+            />
+            <AddonPurchaseReturnActions
+                view={view}
+                read={poll.read}
+                defaultEmail={payerEmail}
+                locale={input.locale}
+                navigateToCheckout={input.navigateToCheckout}
+                t={t}
+            />
         </div>
     );
 }

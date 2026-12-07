@@ -1,13 +1,36 @@
 ---
+/**
+ * @file MySubscriptions.astro
+ * @description The owner's subscriptions on the subscription page, one kit
+ * `PlanSummary` each (HOS-2485). Presentation only: every line, condition,
+ * island and testid below is the Fase 1 behaviour (unsettled statuses
+ * `PENDING_AUTHORIZATION` / `CHARGE_DECLINED` with their to-do line, grace,
+ * pause, plan change, scheduled cancellation), moved into the kit piece. The
+ * plan name and price line come from `resolveMySubscriptionSummary` (catalog).
+ * The list sits in the kit `Section` (gradient top bar, `section:suscripcion.plan`
+ * help anchor). A card whose next charge is discounted leads with that charge
+ * (`emphasis="renewal"`) and keeps the list price as the small reference (HOS-2698).
+ * HOS-2892: each subscription is the `feature` PlanSummary — the vertical's icon in a
+ * tile, the money as data tiles (price, next charge, or the service end of a scheduled
+ * cancellation), and the actions and promo disclosure in a footer row under a hairline.
+ * Every line, notice and island of the card is still here; only the layout moved.
+ */
 import { OwnSubscriptionsResponseSchema, type PricingSituationVertical } from '@repo/schemas';
 import type { z } from 'zod';
 import { SubscriptionCancel } from './SubscriptionCancel.client';
 import { PromoCodeRedeem } from './PromoCodeRedeem.client';
+import { SubscriptionNextCharge } from './SubscriptionNextCharge.client';
+import { GrantedPlans } from './GrantedPlans.client';
 import { PlanChangeOffer } from './PlanChangeOffer.client';
 import { PlanChangeCheckoutPending } from './PlanChangeCheckoutPending.client';
 import { PauseOffer } from './PauseOffer.client';
+import { PendingAuthorizationActions } from './PendingAuthorizationActions.client';
 import { ResumeOffer } from './ResumeOffer.client';
 import { PausedCancel } from './PausedCancel.client';
+import { resolvePendingAuthorizationView } from '@/lib/billing/pending-authorization';
+import { plansPathForVertical } from '@/lib/billing/addon-purchase';
+import { formatSignupWindowEnd } from '@/lib/billing/signup-checkout';
+import { getBrandPhoneWhatsAppUrl } from '@/lib/brand-phone';
 import { PROMO_REDEEM_OFFERED } from '@/lib/billing/promo-redeem';
 import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import { CANCELLATION_OFFERED, formatSelfCancelDate, GRACE_NOTICE, resolveScheduledRenewal } from '@/lib/billing/self-cancel';
@@ -16,71 +39,131 @@ import {
     GRACE_PLAN_CHANGE_KEY,
     totalCourtesyMonths
 } from '@/lib/billing/my-subscription-notices';
-import { findActiveSuccessor, resolveMySubscriptionSummary, resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
+import { MY_SUBSCRIPTION_TODO_KEY, findActiveSuccessor, resolveMySubscriptionSummary, resolveMySubscriptionVerticalLabelKey } from '@/lib/billing/my-subscription-summary';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { CreditCardIcon } from '@repo/icons';
+import { EmptyState, LinkButton, PlanSummary, PlanSummaryFact, Section, StatusPill, TextLink, toneFor } from '@/components/account/ui';
+import { resolveSubscriptionVerticalIcon } from '@/lib/billing/subscription-vertical-icon';
+import { PageLoadError } from './PageLoadError.client';
+import { buildUrl } from '@/lib/urls';
 import styles from './MySubscriptions.module.css';
 
 type OwnSubscriptionsResult = z.infer<typeof OwnSubscriptionsResponseSchema>;
-interface Props { readonly locale: SupportedLocale; readonly result: OwnSubscriptionsResult | null; }
-const { locale, result } = Astro.props;
+interface Props {
+    readonly locale: SupportedLocale;
+    readonly result: OwnSubscriptionsResult | null;
+    /** Where the empty state's «Ver planes» goes (`resolveEmptySubscriptionPlansPath`, owner decision 2). */
+    readonly plansPath: string;
+    /**
+     * «Complementos» tab URL (HOS-2698). Present only when the owner has a subscription
+     * that can take an add-on: it is the single door from this page to the purchase.
+     */
+    readonly addonsHref?: string;
+}
+const { locale, result, plansPath, addonsHref } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 const date = (iso: string) => formatSelfCancelDate({ iso, locale }) ?? '';
-const STATUS_KEY = { ACTIVE: 'account.subscription.mine.status.ACTIVE', GRACE_PERIOD: 'account.subscription.mine.status.GRACE_PERIOD', SUSPENDED: 'account.subscription.mine.status.SUSPENDED', CANCEL_SCHEDULED: 'account.subscription.mine.status.CANCEL_SCHEDULED', PAUSED: 'account.subscription.mine.status.PAUSED' } as const;
+const STATUS_KEY = { ACTIVE: 'account.subscription.mine.status.ACTIVE', GRACE_PERIOD: 'account.subscription.mine.status.GRACE_PERIOD', SUSPENDED: 'account.subscription.mine.status.SUSPENDED', CANCEL_SCHEDULED: 'account.subscription.mine.status.CANCEL_SCHEDULED', PAUSED: 'account.subscription.mine.status.PAUSED', PENDING_AUTHORIZATION: 'account.subscription.mine.status.PENDING_AUTHORIZATION', CHARGE_DECLINED: 'account.subscription.mine.status.CHARGE_DECLINED' } as const;
 const statusKey = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
     if (row.status === 'CANCEL_SCHEDULED') return resolveScheduledRenewal({ row }).statusKey;
     return STATUS_KEY[row.status];
+};
+const whatsappHref = getBrandPhoneWhatsAppUrl();
+const pendingProps = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
+    const view = resolvePendingAuthorizationView({ pendingAuthorization: row.pendingAuthorization });
+    const windowEndsAt = row.pendingAuthorization?.windowEndsAt;
+    return {
+        view: view.kind,
+        cancellable: view.cancellable,
+        resumeHref: view.kind === 'resumable' ? view.resumeHref : null,
+        // Same date, time and market zone the signup flow shows for this very datum (HOS-2714).
+        deadline: view.kind === 'resumable' && windowEndsAt ? formatSignupWindowEnd({ iso: windowEndsAt, locale }).replace(/\.$/, '') : null
+    };
 };
 const renewalKind = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
     if (row.status !== 'CANCEL_SCHEDULED') return undefined;
     return resolveScheduledRenewal({ row }).kind;
 };
 ---
-<section class={styles.list} aria-label={t('account.subscription.mine.title')}>
-    <h2 class={styles.title}>{t('account.subscription.mine.title')}</h2>
-    {!result && <p class={styles.line}>{t('account.subscription.mine.loadError')}</p>}
-    {result && result.subscriptions.length === 0 && result.deferredCourtesies.length === 0 && <p class={styles.line}>{t('account.subscription.mine.empty')}</p>}
+<Section title={t('account.subscription.mine.title')} helpId="section:suscripcion.plan">
+{addonsHref && (
+    <TextLink slot="actions" href={addonsHref} data-testid="my-subscription-add-addons">
+        {t('account.subscription.mine.addAddons')}<span aria-hidden="true"> →</span>
+    </TextLink>
+)}
+<div class={styles.list}>
+    {!result && <PageLoadError client:load locale={locale} title={t('account.subscription.mine.loadError')} helpId="section:suscripcion.plan" />}
+    {result && result.subscriptions.length === 0 && result.deferredCourtesies.length === 0 && !result.permanentGrants?.length && (
+        <EmptyState variant="compact" title={t('account.subscription.mine.empty')} description={t('account.subscription.mine.emptyDescription')}>
+            <CreditCardIcon slot="icon" size={28} aria-hidden="true" />
+            <LinkButton slot="action" href={buildUrl({ locale, path: plansPath })} data-testid="my-subscription-empty-plans">
+                {t('billing.common.viewPlans')}
+            </LinkButton>
+        </EmptyState>
+    )}
+    {result?.permanentGrants?.length ? <GrantedPlans client:load grants={result.permanentGrants} locale={locale} /> : null}
     {result?.subscriptions.map((row) => {
         const summary = resolveMySubscriptionSummary({ row, locale, t });
         const activeSuccessor = findActiveSuccessor({ row, subscriptions: result.subscriptions });
         const successorSummary = activeSuccessor
             ? resolveMySubscriptionSummary({ row: activeSuccessor, locale, t })
             : null;
+        const VerticalIcon = resolveSubscriptionVerticalIcon({ vertical: row.vertical });
         return (
-            <article class={styles.item} data-testid="my-subscription" data-subscription-id={row.id} data-renewal={renewalKind(row)}>
-                <h3 class={styles.title}>{summary.title}</h3>
-                <p class={styles.line} data-testid="my-subscription-vertical">{t(summary.verticalLabelKey)}</p>
+            <div class={styles.item} data-testid="my-subscription" data-subscription-id={row.id} data-renewal={renewalKind(row)}>
+            <PlanSummary name={summary.title} emphasis={summary.emphasis} variant="feature">
+                <VerticalIcon slot="icon" size={20} aria-hidden="true" />
+                <span slot="scope" data-testid="my-subscription-vertical">{t(summary.verticalLabelKey)}</span>
+                {!(activeSuccessor && successorSummary) && <StatusPill slot="status" tone={toneFor({ domain: 'subscription', status: row.status })}>{t(statusKey(row))}</StatusPill>}
+                {!(activeSuccessor && successorSummary) && (summary.priceLine || summary.nextChargeLine || PROMO_REDEEM_OFFERED[row.status][row.paymentMethod]) && <SubscriptionNextCharge client:load slot="money" initialRow={row} locale={locale} layout="tiles" />}
+                {!(activeSuccessor && successorSummary) && row.status === 'CANCEL_SCHEDULED' && row.serviceEndsAt && <PlanSummaryFact slot="facts" label={t('account.subscription.mine.facts.serviceEnds')}><span data-testid="my-subscription-service-end">{date(row.serviceEndsAt)}</span></PlanSummaryFact>}
                 {activeSuccessor && successorSummary
                     ? <p class={styles.line} data-testid="my-subscription-replaced">{t('account.subscription.mine.replacedBy', undefined, { plan: successorSummary.title })}</p>
                     : <>
-                <p class={styles.line}>{t(statusKey(row))}</p>
-                {summary.priceLine && <p class={styles.line} data-testid="my-subscription-price">{summary.priceLine}</p>}
-                {summary.nextChargeLine && <p class={styles.line} data-testid="my-subscription-next-charge">{summary.nextChargeLine}</p>}
-                {(row.status === 'ACTIVE' || (row.status === 'PAUSED' && row.pause?.reason === 'COURTESY')) && <PauseOffer client:visible subscriptionId={row.id} locale={locale} />}
+                {(row.status === 'CHARGE_DECLINED' || (row.status === 'PENDING_AUTHORIZATION' && pendingProps(row).view !== 'expired')) && <p class={styles.line} data-testid="my-subscription-todo">{t(MY_SUBSCRIPTION_TODO_KEY[row.status])}</p>}
+                {row.status === 'PENDING_AUTHORIZATION' && <PendingAuthorizationActions
+                    client:visible
+                    subscriptionId={row.id}
+                    {...pendingProps(row)}
+                    whatsappHref={whatsappHref}
+                    planName={summary.title}
+                    startAgainHref={buildUrl({ locale, path: plansPathForVertical({ vertical: row.vertical }) })}
+                    locale={locale}
+                />}
                 {row.status === 'ACTIVE' && row.scheduledChange && <p class={styles.line} data-testid="my-subscription-scheduled-change">{t('account.subscription.mine.planChange.downgrade', undefined, { date: date(row.scheduledChange.effectiveAt) })}</p>}
-                {row.status === 'ACTIVE' && row.succession?.checkoutOpen ? <p class={styles.line} data-testid="my-subscription-plan-change-checkout">{t('account.subscription.mine.planChange.reason.succession')}</p> : row.status === 'ACTIVE' && <PlanChangeOffer client:visible subscriptionId={row.id} vertical={row.vertical as PricingSituationVertical} locale={locale} promo={row.promo !== null} courtesyMonths={totalCourtesyMonths({ row, deferredCourtesies: result.deferredCourtesies })} />}
+                {row.status === 'ACTIVE' && row.succession?.checkoutOpen && <p class={styles.line} data-testid="my-subscription-plan-change-checkout">{t('account.subscription.mine.planChange.reason.succession')}</p>}
                 {row.succession?.checkoutDeadline && <p class={styles.line} data-testid="my-subscription-plan-change-deadline">{t('account.subscription.mine.planChange.checkoutDeadline', undefined, { date: date(row.succession.checkoutDeadline) })}</p>}
                 {row.status === 'SUSPENDED' && row.succession?.checkoutOpen && <p class={styles.line} data-testid="my-subscription-plan-change-coverage">{t('account.subscription.mine.planChange.reason.successionCoverage')}</p>}
-                {row.succession?.checkoutOpen && row.succession.successorId && <PlanChangeCheckoutPending client:visible successorId={row.succession.successorId} checkoutUrl={row.succession.checkoutUrl ?? null} locale={locale} />}
                 {row.status === 'PAUSED' && row.pause?.expectedEndAt && <p class={styles.line}>{t('account.subscription.mine.pause.expectedEnd', undefined, { date: date(row.pause.expectedEndAt) })}</p>}
-                {row.status === 'PAUSED' && row.pause?.reason === 'CUSTOMER_REQUEST' && <ResumeOffer client:visible subscriptionId={row.id} locale={locale} />}
                 {row.status === 'PAUSED' && <p class={styles.line} data-testid="my-subscription-plan-change-paused">{t('account.subscription.mine.planChange.reason.paused')}</p>}
-                {row.status === 'PAUSED' && <PausedCancel client:visible subscriptionId={row.id} locale={locale} planName={summary.title} verticalLabel={t(summary.verticalLabelKey)} />}
                 {row.status === 'GRACE_PERIOD' && <p class={styles.line} data-testid="my-subscription-plan-change-grace">{t(GRACE_PLAN_CHANGE_KEY[row.paymentMethod])}</p>}
                 {row.status === 'CANCEL_SCHEDULED' && row.serviceEndsAt && <>
                     <p class={styles.line}>{t(resolveScheduledRenewal({ row }).lineKey, undefined, { date: date(row.serviceEndsAt) })}</p>
                     {resolveScheduledRenewal({ row }).addonsLineKey && <p class={styles.line}>{t(resolveScheduledRenewal({ row }).addonsLineKey as 'account.subscription.mine.paidAfterCancellationAddons', undefined, { date: date(row.serviceEndsAt) })}</p>}
                 </>}
                 {row.status === 'GRACE_PERIOD' && GRACE_NOTICE[row.paymentMethod] && row.graceEndsAt && <p class={styles.line} data-testid="my-subscription-grace">{t('account.subscription.mine.grace', undefined, { date: date(row.graceEndsAt) })}</p>}
-                {CANCELLATION_OFFERED[row.status] && <SubscriptionCancel client:visible subscriptionId={row.id} locale={locale} planName={summary.title} verticalLabel={t(summary.verticalLabelKey)} />}
-                {PROMO_REDEEM_OFFERED[row.status][row.paymentMethod] && <PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" />}
+                <div class={styles.footer}>
+                <div class={styles.actions} data-testid="my-subscription-actions">
+                    {(row.status === 'ACTIVE' || (row.status === 'PAUSED' && row.pause?.reason === 'COURTESY')) && <PauseOffer client:visible subscriptionId={row.id} locale={locale} vertical={row.vertical} />}
+                    {!row.succession?.checkoutOpen && row.status === 'ACTIVE' && <PlanChangeOffer client:visible subscriptionId={row.id} vertical={row.vertical as PricingSituationVertical} locale={locale} promo={row.promo !== null} courtesyMonths={totalCourtesyMonths({ row, deferredCourtesies: result.deferredCourtesies })} />}
+                    {row.succession?.checkoutOpen && row.succession.successorId && <PlanChangeCheckoutPending client:visible successorId={row.succession.successorId} checkoutUrl={row.succession.checkoutUrl ?? null} locale={locale} />}
+                    {row.status === 'PAUSED' && row.pause?.reason === 'CUSTOMER_REQUEST' && <ResumeOffer client:visible subscriptionId={row.id} locale={locale} />}
+                    {row.status === 'PAUSED' && <PausedCancel client:visible subscriptionId={row.id} locale={locale} planName={summary.title} verticalLabel={t(summary.verticalLabelKey)} />}
+                    {CANCELLATION_OFFERED[row.status] && <SubscriptionCancel client:visible subscriptionId={row.id} locale={locale} planName={summary.title} verticalLabel={t(summary.verticalLabelKey)} />}
+                </div>
+                {PROMO_REDEEM_OFFERED[row.status][row.paymentMethod] && <div class={styles.promo}><PromoCodeRedeem client:visible vertical={row.vertical as PublishVerticalSlug} locale={locale} offer="SUBSCRIPTION" subscriptionId={row.id} /></div>}
+                </div>
                     </>}
-            </article>
+            </PlanSummary>
+            </div>
         );
     })}
     {result?.deferredCourtesies.map((c) => (
-        <article class={styles.item} data-testid="my-subscription-deferred-courtesy" data-courtesy-grant-id={c.courtesyGrantId}>
-            <h3 class={styles.title}>{t(resolveMySubscriptionVerticalLabelKey({ vertical: c.vertical }))}</h3>
-            <p class={styles.line}>{tPlural(DEFERRED_COURTESY_KEY, c.balanceMonths, { count: c.balanceMonths })}</p>
-        </article>
+        <div class={styles.item} data-testid="my-subscription-deferred-courtesy" data-courtesy-grant-id={c.courtesyGrantId}>
+            <PlanSummary name={t(resolveMySubscriptionVerticalLabelKey({ vertical: c.vertical }))}>
+                <p class={styles.line}>{tPlural(DEFERRED_COURTESY_KEY, c.balanceMonths, { count: c.balanceMonths })}</p>
+            </PlanSummary>
+        </div>
     ))}
-</section>
+</div>
+</Section>

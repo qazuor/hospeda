@@ -30,27 +30,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingEditor } from '../../../src/components/listing/ListingEditor.client';
 import type { ListingDetail } from '../../../src/lib/listing/owner-listings';
 
-const { I18N_INITIAL } = vi.hoisted(() => {
-    const blank = () => ({ es: '', en: '', pt: '' });
-    return {
-        I18N_INITIAL: {
-            nameI18n: blank(),
-            summaryI18n: blank(),
-            descriptionI18n: blank(),
-            richDescriptionI18n: blank()
-        }
-    };
-});
-
+// Leaflet is out of scope here (LocationPickerMap.test.tsx covers it).
+vi.mock('@/components/host/editor/LocationPickerMap.client', () => ({
+    LocationPickerMap: () => null
+}));
 vi.mock('@/store/toast-store', () => ({ addToast: vi.fn() }));
 
 vi.mock('../../../src/components/listing/ListingEditor.module.css', () => ({
     default: new Proxy({} as Record<string, string>, { get: (_t, prop) => String(prop) })
-}));
-
-vi.mock('../../../src/components/listing/ListingTranslationPanel.client', () => ({
-    ListingTranslationPanel: () => null,
-    parseListingI18nValues: () => I18N_INITIAL
 }));
 
 // The rich-text editor is irrelevant here and expensive to boot; the sibling
@@ -73,7 +60,9 @@ vi.mock('@/components/host/editor/RichTextEditor.client', () => ({
     )
 }));
 
-vi.mock('../../../src/lib/i18n', () => ({
+vi.mock('../../../src/lib/i18n', async (importOriginal) => ({
+    // The kit save bar (HOS-2487) reads its copy through the real `createT`.
+    ...(await importOriginal<typeof import('../../../src/lib/i18n')>()),
     createTranslations: () => ({
         t: (key: string, fallback?: string, params?: Record<string, unknown>) => {
             const raw =
@@ -98,7 +87,7 @@ vi.mock('../../../src/lib/api/client', () => ({
     }
 }));
 
-// `MediaSection` hydrates itself from `listingMediaApi.listMedia` on mount
+// `PhotoSection` hydrates itself from `listingMediaApi.listMedia` on mount
 // (HOS-372), so the editor cannot render without it stubbed.
 vi.mock('../../../src/lib/api/endpoints-protected', () => ({
     listingMediaApi: {
@@ -150,7 +139,7 @@ function renderEditor(
     );
 }
 
-const saveButton = () => screen.getByRole('button', { name: 'Guardar' });
+const saveButton = () => screen.getByRole('button', { name: 'Guardar cambios' });
 
 /** The PATCH body as it goes over the wire — `undefined` keys dropped. */
 async function wireBody(): Promise<Record<string, unknown>> {
@@ -164,7 +153,7 @@ const DIRECTIONS = [
     'El colectivo 4 te deja en la rotonda'
 ];
 
-const directionsField = () => screen.getByLabelText('Cómo llegar');
+const directionsField = () => screen.getByLabelText(/^Cómo llegar/);
 
 describe('ListingEditor — how to get there (HOS-1049)', () => {
     beforeEach(() => {
@@ -285,7 +274,7 @@ describe('ListingEditor — how to get there (HOS-1049)', () => {
         );
 
         // Act — edit the FREE field, so there is a real save to make.
-        fireEvent.change(screen.getByLabelText('Punto de encuentro'), {
+        fireEvent.change(screen.getByLabelText('Dónde arranca la experiencia'), {
             target: { value: 'Muelle 1, junto a la rampa' }
         });
         fireEvent.click(saveButton());

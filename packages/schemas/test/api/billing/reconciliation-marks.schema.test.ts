@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     ActionableReconciliationMarkSchema,
     ReconciliationMarkEventsResponseSchema,
-    ReconciliationMarkLiftRequestSchema
+    ReconciliationMarkLiftRequestSchema,
+    ReconciliationMarkLiftResponseSchema
 } from '../../../src/api/billing/reconciliation-marks.schema';
 
 const uuid = '00000000-0000-4000-8000-000000000001';
@@ -133,5 +134,50 @@ describe('TEST:1697:15 AC:1697:2 reconciliation mark lift request schema', () =>
         ];
         for (const value of invalid)
             expect(ReconciliationMarkLiftRequestSchema.safeParse(value).success).toBe(false);
+    });
+});
+
+describe('HOS-2780 D-6 the chargeback outcome on action 7', () => {
+    it('accepts UPHELD and REVERSED, and no outcome at all', () => {
+        for (const chargebackOutcome of ['UPHELD', 'REVERSED'] as const)
+            expect(
+                ReconciliationMarkLiftRequestSchema.parse({ expectedVersion: 1, chargebackOutcome })
+                    .chargebackOutcome
+            ).toBe(chargebackOutcome);
+        expect(
+            ReconciliationMarkLiftRequestSchema.parse({ expectedVersion: 1 }).chargebackOutcome
+        ).toBeUndefined();
+    });
+
+    it('rejects an outcome outside the closed values', () => {
+        for (const chargebackOutcome of ['WON', 'upheld', '', null])
+            expect(
+                ReconciliationMarkLiftRequestSchema.safeParse({
+                    expectedVersion: 1,
+                    chargebackOutcome
+                }).success
+            ).toBe(false);
+    });
+
+    it('requires the recorded outcome, null for other reasons, in the response', () => {
+        const response = {
+            markId: uuid,
+            reason: 'CONTRACARGO',
+            liftedAt: '2026-12-05T12:00:00.000Z',
+            liftedBy: uuid,
+            version: 2,
+            resolvedWithoutRefund: []
+        };
+        expect(ReconciliationMarkLiftResponseSchema.safeParse(response).success).toBe(false);
+        expect(
+            ReconciliationMarkLiftResponseSchema.safeParse({ ...response, chargebackOutcome: null })
+                .success
+        ).toBe(true);
+        expect(
+            ReconciliationMarkLiftResponseSchema.safeParse({
+                ...response,
+                chargebackOutcome: 'REVERSED'
+            }).success
+        ).toBe(true);
     });
 });

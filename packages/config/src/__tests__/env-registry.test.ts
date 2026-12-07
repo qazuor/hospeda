@@ -344,10 +344,26 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  * payer email of the pending preapprovals the provider watch battery creates
  * and cancels (HOS-1512). 290 + 1 = 291.
  *
+ * +1 = HOSPEDA_ACCOUNT_KIT_GALLERY (features category, web only) - the gate of
+ * the Mi Cuenta kit gallery page (HOS-2413). 291 + 1 = 292.
+ *
  * +1 = INIT_CWD (system category, platform-injected by pnpm) - read by the
- * @repo/help export CLI (HOS-2410). 291 + 1 = 292.
+ * @repo/help export CLI (HOS-2410). 292 + 1 = 293.
+ *
+ * HOS-2359 added HOSPEDA_UMAMI_PIXEL_API_KEY (293 + 1 = 294) and HOS-2583 removed
+ * it with the campaign pixels (294 - 1 = 293).
+ *
+ * HOS-2685 added HOSPEDA_DIRECT_EMAIL_FROM_EMAIL (293 + 1 = 294).
+ * HOS-2751 added HOSPEDA_EMAIL_RECIPIENT_ALLOWLIST (294 + 1 = 295).
+ * HOS-2184 added HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN (295 + 1 = 296).
+ * HOS-2185 added the six HOSPEDA_WHATSAPP_* vars (ASSISTANT_ENABLED,
+ * ACCESS_TOKEN, PHONE_NUMBER_ID, APP_SECRET, VERIFY_TOKEN, GRAPH_API_VERSION;
+ * features category, api only) (296 + 6 = 302).
+ * HOS-2185 T-030 added HOSPEDA_WHATSAPP_DISPLAY_PHONE (302 + 1 = 303).
+ * HOS-2185 T-046 added HOSPEDA_WHATSAPP_PILOT_USER_IDS (303 + 1 = 304).
+ * HOS-2780 added HOSPEDA_INTEGRATION_VAULT_MASTER_KEY and HOSPEDA_INTEGRATIONS_RELAY_ENABLED (304 + 2 = 306).
  */
-const EXPECTED_VAR_COUNT = 292;
+const EXPECTED_VAR_COUNT = 306;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;
@@ -816,6 +832,18 @@ describe('ENV_REGISTRY', () => {
 
             // Assert - snapshot of var counts per category
             expect(countByCategory).toMatchSnapshot();
+        });
+    });
+
+    describe('HOSPEDA_UMAMI_PIXEL_API_KEY (removed by HOS-2583)', () => {
+        it('is no longer registered', () => {
+            expect(REGISTRY.find((e) => e.name === 'HOSPEDA_UMAMI_PIXEL_API_KEY')).toBeUndefined();
+        });
+
+        it('the Umami database URL entry no longer mentions it', () => {
+            const entry = REGISTRY.find((e) => e.name === 'HOSPEDA_UMAMI_DATABASE_URL');
+
+            expect(entry?.howToObtain).not.toContain('HOSPEDA_UMAMI_PIXEL_API_KEY');
         });
     });
 

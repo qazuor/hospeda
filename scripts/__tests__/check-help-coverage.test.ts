@@ -33,8 +33,17 @@ import {
  * The number of `pending-content` exemptions left. Phase 5 PRs LOWER it by
  * exactly the entries they remove; raising it is visible in review. The
  * closing PR of HOS-2410 removes the kind entirely (AC-38).
+ *
+ * Raised from 117 to 119 by HOS-2688, which added the two per-listing QR pages
+ * (`propiedades/[id]/codigo-qr`, `comercio/[vertical]/[id]/codigo-qr`). Both
+ * point at the planned `listing-brochure-qr` article, so they leave together
+ * with it.
+ *
+ * Raised from 119 to 120 by HOS-2790, which added the `whoami` MCP tool. It
+ * points at the planned `ai-assistant-tools` article, like the other owner
+ * tools, so it leaves together with it.
  */
-const MAX_PENDING_CONTENT = 121;
+const MAX_PENDING_CONTENT = 120;
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 

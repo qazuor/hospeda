@@ -1,12 +1,19 @@
 import type { OwnSubscriptionsResponseSchema, VerticalEnum } from '@repo/schemas';
 import type { z } from 'zod';
+import { isNextChargeDiscounted } from '@/lib/billing/next-charge-discount';
+import { getPlanDisplayName } from '@/lib/billing/plan-name';
 import { formatSelfCancelDate, type OwnSubscriptionStatus } from '@/lib/billing/self-cancel';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
-import { getPlanName } from '@/lib/billing-i18n';
 import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
 
 type Row = z.infer<typeof OwnSubscriptionsResponseSchema>['subscriptions'][number];
+
+/** Copy key of the line that says what to do, for the two states without a self-service action. */
+export const MY_SUBSCRIPTION_TODO_KEY = {
+    PENDING_AUTHORIZATION: 'account.subscription.mine.pendingAuthorizationTodo',
+    CHARGE_DECLINED: 'account.subscription.mine.chargeDeclinedTodo'
+} as const;
 
 /** Find an active successor in the owner's own subscription list. */
 export function findActiveSuccessor({
@@ -52,8 +59,27 @@ export const MY_SUBSCRIPTION_PRICE_SHOWN: Record<OwnSubscriptionStatus, boolean>
     GRACE_PERIOD: true,
     SUSPENDED: false,
     PAUSED: false,
-    CANCEL_SCHEDULED: false
+    CANCEL_SCHEDULED: false,
+    PENDING_AUTHORIZATION: false,
+    CHARGE_DECLINED: false
 };
+
+/**
+ * The money of a subscription card as labelled data tiles (HOS-2892, the `feature` card):
+ * each tile is a short label over its value, the label carrying what the sentence form
+ * says in words (a regular price, a discounted next payment). `null` where the sentence
+ * form has no line either.
+ */
+export interface MySubscriptionFacts {
+    /** «Precio» / «Precio normal» (discounted card). */
+    readonly priceLabel: string | null;
+    /** The plan price and its cycle, e.g. «$ 18.000 por mes». */
+    readonly priceValue: string | null;
+    /** «Próximo cobro» / «Próximo pago, con tu descuento» (discounted card). */
+    readonly nextChargeLabel: string | null;
+    /** The next charge date and amount, e.g. «6 de enero de 2027, por $ 18.000». */
+    readonly nextChargeValue: string | null;
+}
 
 /** Resolve all plan, vertical, price, and next-charge copy for a subscription card. */
 export function resolveMySubscriptionSummary({
@@ -69,48 +95,119 @@ export function resolveMySubscriptionSummary({
     readonly verticalLabelKey: string;
     readonly priceLine: string | null;
     readonly nextChargeLine: string | null;
+    /** Which money line leads the card: the next charge when it is discounted (HOS-2698). */
+    readonly emphasis: 'price' | 'renewal';
+    /**
+     * The next-charge line cut around its amount, so the card can make only the AMOUNT
+     * prominent while the rest of the sentence stays readable. Only for a discounted card;
+     * `null` otherwise. `before + amount + after` is exactly `nextChargeLine`.
+     */
+    readonly nextChargeParts: {
+        readonly before: string;
+        readonly amount: string;
+        readonly after: string;
+    } | null;
+    /** The same money as labelled data tiles, for the `feature` card (HOS-2892). */
+    readonly facts: MySubscriptionFacts;
 } {
-    const title = getPlanName({
+    const title = getPlanDisplayName({
         plan: { slug: row.plan.slug, name: row.plan.name, description: '' },
+        vertical: row.vertical,
         t
     });
-    const priceLine = MY_SUBSCRIPTION_PRICE_SHOWN[row.status]
-        ? t('account.subscription.mine.price', undefined, {
-              amount: formatMinor({ amount: row.plan.amount, currency: row.plan.currency, locale }),
-              cycle: t(SIGNUP_CYCLE_LABEL_KEY[row.plan.cycle])
+    const discount = isNextChargeDiscounted({ row });
+    const priceKey = discount
+        ? 'account.subscription.mine.listPrice'
+        : 'account.subscription.mine.price';
+    const priceParams = {
+        amount: formatMinor({ amount: row.plan.amount, currency: row.plan.currency, locale }),
+        cycle: t(SIGNUP_CYCLE_LABEL_KEY[row.plan.cycle])
+    };
+    const priceShown = MY_SUBSCRIPTION_PRICE_SHOWN[row.status];
+    const priceLine = priceShown ? t(priceKey, undefined, priceParams) : null;
+    const nextChargeAmount = row.nextCharge
+        ? formatMinor({
+              amount: row.nextCharge.amount,
+              currency: row.nextCharge.currency,
+              locale,
+              showDecimals: discount || row.nextCharge.amount % 100 !== 0
           })
         : null;
-    const nextChargeLine = row.nextCharge
-        ? t('account.subscription.mine.nextCharge', undefined, {
+    const nextChargeParams = row.nextCharge
+        ? {
               date: formatSelfCancelDate({ iso: row.nextCharge.at, locale }),
-              amount: formatMinor({
-                  amount: row.nextCharge.amount,
-                  currency: row.nextCharge.currency,
-                  locale
-              })
-          })
+              amount: nextChargeAmount
+          }
         : null;
+    const nextChargeLine = nextChargeParams
+        ? t(
+              discount
+                  ? 'account.subscription.mine.nextChargeDiscounted'
+                  : 'account.subscription.mine.nextCharge',
+              undefined,
+              nextChargeParams
+          )
+        : null;
+    const facts: MySubscriptionFacts = {
+        priceLabel: priceShown
+            ? t(
+                  discount
+                      ? 'account.subscription.mine.facts.listPrice'
+                      : 'account.subscription.mine.facts.price'
+              )
+            : null,
+        priceValue: priceShown
+            ? t('account.subscription.mine.price', undefined, priceParams)
+            : null,
+        nextChargeLabel: nextChargeParams
+            ? t(
+                  discount
+                      ? 'account.subscription.mine.facts.nextChargeDiscounted'
+                      : 'account.subscription.mine.facts.nextCharge'
+              )
+            : null,
+        nextChargeValue: nextChargeParams
+            ? t('account.subscription.mine.facts.nextChargeValue', undefined, nextChargeParams)
+            : null
+    };
+    const amountAt =
+        discount && nextChargeLine && nextChargeAmount
+            ? nextChargeLine.indexOf(nextChargeAmount)
+            : -1;
+    const nextChargeParts =
+        amountAt >= 0 && nextChargeLine && nextChargeAmount
+            ? {
+                  before: nextChargeLine.slice(0, amountAt),
+                  amount: nextChargeAmount,
+                  after: nextChargeLine.slice(amountAt + nextChargeAmount.length)
+              }
+            : null;
     return {
         title,
         verticalLabelKey: resolveMySubscriptionVerticalLabelKey({ vertical: row.vertical }),
         priceLine,
-        nextChargeLine
+        nextChargeLine,
+        emphasis: discount ? 'renewal' : 'price',
+        nextChargeParts,
+        facts
     };
 }
 
 function formatMinor({
     amount,
     currency,
-    locale
+    locale,
+    showDecimals = amount % 100 !== 0
 }: {
     readonly amount: number;
     readonly currency: string;
     readonly locale: SupportedLocale;
+    readonly showDecimals?: boolean;
 }): string {
     return formatPrice({
         amount: amount / 100,
         currency,
         locale,
-        showDecimals: amount % 100 !== 0
+        showDecimals
     });
 }

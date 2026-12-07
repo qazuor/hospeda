@@ -10,13 +10,16 @@
  * @module services/email-outbox/outbox-renderer-registry
  */
 
+import { getDb } from '@repo/db';
 import type {
     ListingNamesReader,
     OutboxMailRenderer,
     PartnerClaimSecretIssuer,
+    ReceiptAccessTokenIssuer,
     ReconciliationSubjectsReader
 } from '@repo/notifications';
 import {
+    createAiChatQuotaThresholdRenderers,
     createBillingCourtesyRenderers,
     createBillingGraceReminderRenderers,
     createBillingLatePaymentRefundRenderers,
@@ -36,6 +39,7 @@ import {
     createVerticalListingRenderers,
     OUTBOX_MAIL_RENDERERS
 } from '@repo/notifications';
+import { issueReceiptAccessToken } from '@repo/service-core';
 import { resolveLatePaymentRefundMailCopy } from '../../utils/billing-late-payment-refund-mail-copy.js';
 import { resolveManualInstallmentMailCopy } from '../../utils/billing-manual-installment-mail-copy.js';
 import { resolveOneTimeAddonActivatedMailCopy } from '../../utils/billing-one-time-addon-activated-mail-copy.js';
@@ -43,6 +47,7 @@ import { readListingNames } from '../../utils/listing-publication/listing-names-
 import { apiLogger } from '../../utils/logger.js';
 import { issuePartnerClaimSecret } from '../../utils/partner-application/partner-claim-secret.js';
 import { resolvePartnerMailCopy } from '../../utils/partner-application/partner-mail-copy.js';
+import { resolveReconciliationReasonLabel } from '../../utils/reconciliation-summary/reconciliation-reason-label.js';
 import { readReconciliationSubjects } from '../../utils/reconciliation-summary/reconciliation-subjects-reader.js';
 
 /** Input of {@link buildOutboxRendererRegistry}. */
@@ -59,6 +64,8 @@ export interface BuildOutboxRendererRegistryInput {
     readonly environmentLabel?: string;
     /** Issues and persists a claim secret; tests and the preview inject a fake to avoid database writes. */
     readonly issuePartnerClaimSecret?: PartnerClaimSecretIssuer;
+    /** Mints the «Ver recibo» token per send attempt (HOS-2765); the preview omits it. */
+    readonly issueReceiptAccessToken?: ReceiptAccessTokenIssuer;
 }
 
 /**
@@ -86,24 +93,36 @@ export function buildOutboxRendererRegistry(
     return {
         ...OUTBOX_MAIL_RENDERERS,
         ...createTrialCampaignRenderers({ siteUrl: input.siteUrl }),
+        ...createAiChatQuotaThresholdRenderers({ siteUrl: input.siteUrl }),
         ...createBillingRenewalRenderers({ siteUrl: input.siteUrl }),
         ...createBillingGraceReminderRenderers({ siteUrl: input.siteUrl }),
         ...createBillingPromoRenderers({ siteUrl: input.siteUrl }),
         ...createBillingPlanMigrationRenderers({ siteUrl: input.siteUrl }),
         ...createBillingCourtesyRenderers(),
-        ...createBillingProviderWatchRenderers(),
+        ...createBillingProviderWatchRenderers({
+            ...(input.adminUrl ? { adminUrl: input.adminUrl } : {})
+        }),
         ...createBillingReconciliationRenderers({
             siteUrl: input.siteUrl,
             readSubjects: input.readReconciliationSubjects ?? readReconciliationSubjects,
+            resolveReasonLabel: resolveReconciliationReasonLabel,
             ...(input.adminUrl ? { adminUrl: input.adminUrl } : {}),
             ...(input.environmentLabel ? { environmentLabel: input.environmentLabel } : {}),
             onEnrichmentError: ({ error }) =>
                 apiLogger.warn(
                     { error: error instanceof Error ? error.message : String(error) },
-                    'Reconciliation summary: subjects could not be resolved; sending the bare lines'
+                    'Reconciliation notice: subjects could not be resolved; sending without them'
                 )
         }),
-        ...createBillingManualPaymentRenderers(),
+        ...createBillingManualPaymentRenderers({
+            readSubjects: input.readReconciliationSubjects ?? readReconciliationSubjects,
+            ...(input.adminUrl ? { adminUrl: input.adminUrl } : {}),
+            onEnrichmentError: ({ error }) =>
+                apiLogger.warn(
+                    { error: error instanceof Error ? error.message : String(error) },
+                    'Manual installment notice: subject could not be resolved; sending without it'
+                )
+        }),
         ...createBillingManualInstallmentOpenedRenderers({
             siteUrl: input.siteUrl,
             resolveCopy: resolveManualInstallmentMailCopy
@@ -116,7 +135,18 @@ export function buildOutboxRendererRegistry(
             readListingNames: input.readListingNames ?? readListingNames,
             resolveCopy: resolveOneTimeAddonActivatedMailCopy
         }),
-        ...createBillingSignupRenderers({ siteUrl: input.siteUrl }),
+        ...createBillingSignupRenderers({
+            siteUrl: input.siteUrl,
+            issueReceiptAccessToken:
+                input.issueReceiptAccessToken ??
+                (({ receiptId, userId }) =>
+                    issueReceiptAccessToken({
+                        tx: getDb(),
+                        receiptId,
+                        userId,
+                        now: new Date()
+                    }))
+        }),
         ...createVerticalListingRenderers({
             siteUrl: input.siteUrl,
             readListingNames: input.readListingNames ?? readListingNames

@@ -2,6 +2,10 @@
 /**
  * @file destinos/[...path].astro
  * @description Destination detail page with hierarchical catch-all routing.
+ *
+ * NOTE: this page is over the 500-line limit. That is a pre-existing, tracked
+ * exception; HOS-1386 only moved the count/noindex decision out to
+ * `@/lib/seo/destination-noindex`, it did not split the page.
  * Handles paths like /destinos/entre-rios/ and /destinos/entre-rios/colon/.
  * @route /{lang}/destinos/{...path}/
  * @rendering SSR + Cloudflare edge cache — TTL from the `detail` cache class
@@ -14,12 +18,13 @@ import { getMediaUrl } from '@repo/media';
 import DetailLayout from '@/layouts/DetailLayout.astro';
 import { DestinationViewTracker } from '@/components/analytics/DestinationViewTracker.client';
 import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
+import { breadcrumbLabel } from '@/lib/navigation/breadcrumb-labels';
 import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro';
 import EventCardHorizontal from '@/components/shared/cards/EventCardHorizontal.astro';
 import PlaceJsonLd from '@/components/seo/PlaceJsonLd.astro';
-import BreadcrumbJsonLd from '@/components/seo/BreadcrumbJsonLd.astro';
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
-import { isThinDestination } from '@/lib/seo/thin-destination';
+import { resolveDestinationNoindex, settledLoadFailed } from '@/lib/seo/destination-noindex';
+import type { DestinationCountReads } from '@/lib/seo/destination-noindex';
 import { LocationMap } from '@/components/maps/LocationMap.client';
 import DestinationDetailHeader from '@/components/destination/DestinationDetailHeader.astro';
 import DestinationGallery from '@/components/destination/DestinationGallery.astro';
@@ -34,6 +39,7 @@ import DestinationClimateCard from '@/components/destination/DestinationClimateC
 import DestinationReviewsSection from '@/components/destination/DestinationReviewsSection.astro';
 import DestinationRelatedPosts from '@/components/destination/DestinationRelatedPosts.astro';
 import DestinationNearbySection from '@/components/destination/DestinationNearbySection.astro';
+import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import {
 	destinationsApi,
 	accommodationsApi,
@@ -113,6 +119,7 @@ const seoDescription = pickLocalizedSeo({
 });
 const slug = String(dest.slug || '');
 const destId = String(dest.id || '');
+const isProvince = dest.destinationType === 'PROVINCE';
 
 // --- Edge cacheability (HOS-369 W2-3) ---
 // After the 404/410 guards, so an error response is never marked shareable,
@@ -161,7 +168,16 @@ const climate = (dest.climate ?? null) as ClimateInputForPage | null;
 // --- Media (featuredImage + gallery) ----------------------------------------
 // The API returns media as an object { featuredImage: { url, caption }, gallery: [...] }.
 // We tolerate either shape (legacy string or new object) so the page never blows up.
-interface MediaImage { readonly url: string; readonly caption?: string; readonly description?: string }
+interface MediaImage {
+	readonly url: string;
+	readonly caption?: string;
+	readonly description?: string;
+	readonly attribution?: {
+		readonly photographer?: string;
+		readonly sourceUrl?: string;
+		readonly license?: string;
+	};
+}
 const mediaRaw = dest.media as
 	| { featuredImage?: MediaImage; gallery?: ReadonlyArray<MediaImage> }
 	| undefined;
@@ -188,6 +204,8 @@ const featuredImageObj: MediaImage = {
 	...rawFeaturedImageObj,
 	url: getMediaUrl(rawFeaturedImageObj.url, { preset: 'full', fallback: PLACEHOLDER })
 };
+const coverCredit = featuredImageObj.attribution;
+const coverCreditHref = resolveSafeExternalUrl(coverCredit?.sourceUrl);
 const galleryImages: ReadonlyArray<MediaImage> = mediaRaw?.gallery ?? [];
 
 // --- Domain data passed to the new section components -----------------------
@@ -251,6 +269,7 @@ let accCards: ReturnType<typeof toAccommodationCardProps>[] = [];
 let eventCards: ReturnType<typeof toEventCardProps>[] = [];
 let relatedPosts: ReadonlyArray<unknown> = [];
 let nearbyDestinations: ReadonlyArray<unknown> = [];
+let provinceCities: ReadonlyArray<unknown> = [];
 let accCount = 0;
 let eventsCount = 0;
 let stats: {
@@ -282,23 +301,6 @@ const parentDestinationId =
  * Some routes return a bare array. We probe the well-known wrapper keys
  * before giving up — keeps the page resilient to future schema renames.
  */
-/**
- * Whether a settled list result represents a FAILED load, as opposed to a
- * successful one that happened to be empty.
- *
- * The distinction `extractItems` and `extractTotal` deliberately erase — they
- * exist to hand the template something renderable — and the one the cache
- * decision needs, because an empty list the page turns into "no hay
- * alojamientos disponibles" is a claim, and a claim built from a 500 is false.
- *
- * @param settled - A settled entry from the page's `Promise.allSettled`.
- * @returns `true` when the read rejected or answered `ok: false`.
- */
-function settledLoadFailed(settled: PromiseSettledResult<unknown>): boolean {
-	if (settled.status === 'rejected') return true;
-	return (settled.value as { ok?: boolean } | undefined)?.ok !== true;
-}
-
 function extractItems(settled: PromiseSettledResult<unknown>): Record<string, unknown>[] {
 	if (settled.status === 'rejected') return [];
 	const val = settled.value as { ok?: boolean; data?: unknown };
@@ -338,13 +340,17 @@ function extractTotal(settled: PromiseSettledResult<unknown>): number {
 	return 0;
 }
 
+// HOS-1386: the settled reads that feed the counts; `null` until they settle and
+// again if the fetch block throws (the zeros are then fallbacks, not measurements).
+let countReads: DestinationCountReads | null = null;
 try {
 	const [
 		accResult,
 		eventsResult,
 		statsResult,
 		postsResult,
-		siblingsResult
+		siblingsResult,
+		citiesResult
 	] = await Promise.allSettled([
 		// NOTE: getByDestination returns ALL accommodations for the destination in a
 		// single non-paginated payload — pageSize is not accepted. One call serves both
@@ -358,8 +364,15 @@ try {
 		postsApi.getByRelatedDestination({ destinationId: destId }),
 		parentDestinationId
 			? destinationsApi.getChildren({ id: parentDestinationId })
+			: Promise.resolve({ ok: false } as const),
+		isProvince
+			? destinationsApi.getDescendants({ id: destId, destinationType: 'CITY' })
 			: Promise.resolve({ ok: false } as const)
 	]);
+	countReads = { accResult, eventsResult, statsResult };
+	if (citiesResult.status === 'fulfilled' && citiesResult.value.ok) {
+		provinceCities = citiesResult.value.data.descendants ?? [];
+	}
 
 	accCards = extractItems(accResult)
 		.slice(0, 3)
@@ -390,10 +403,13 @@ try {
 	// posts strip is a decoration, and `siblingsResult` is a literal
 	// `{ ok: false }` whenever the destination has no parent — counting it would
 	// demote most of the catalog for a condition that is not a failure at all.
+	// The cities grid is primary content on province pages; elsewhere no city
+	// lookup was made, so its placeholder result must not demote the response.
 	if (
-		settledLoadFailed(accResult) ||
-		settledLoadFailed(eventsResult) ||
-		settledLoadFailed(statsResult)
+		settledLoadFailed({ settled: accResult }) ||
+		settledLoadFailed({ settled: eventsResult }) ||
+		settledLoadFailed({ settled: statsResult }) ||
+		(isProvince && settledLoadFailed({ settled: citiesResult }))
 	) {
 		markResponseDegraded({ locals: Astro.locals });
 	}
@@ -439,6 +455,7 @@ try {
 	}
 } catch (err) {
 	console.error('[destinos/detail] Error fetching previews:', err);
+	countReads = null;
 }
 
 // --- Bookmark count (public, visitor-independent) ---------------------------
@@ -463,15 +480,31 @@ try {
 }
 
 // --- Breadcrumbs ------------------------------------------------------------
-const pathSegments = path.split('/').filter(Boolean);
+// Resolve URL ancestors through the same API as the detail lookup, preserving
+// proper names and accents. Missing ancestors are omitted, never slug-formatted.
+const ancestorResults = await Promise.allSettled(
+	segments.slice(0, -1).map((_, index) =>
+		index === 0
+			? destinationsApi.getBySlug({ slug: segments[0] })
+			: destinationsApi.getByPath({ path: `/${segments.slice(0, index + 1).join('/')}` })
+	)
+);
+const ancestorItems = ancestorResults.flatMap((ancestor, index) => {
+	if (ancestor.status === 'rejected' || !ancestor.value.ok) {
+		markResponseDegraded({ locals: Astro.locals });
+		return [];
+	}
+	const ancestorName = ancestor.value.data.name;
+	if (!ancestorName?.trim()) {
+		markResponseDegraded({ locals: Astro.locals });
+		return [];
+	}
+	return [{ label: ancestorName, path: `destinos/${segments.slice(0, index + 1).join('/')}` }];
+});
 const breadcrumbItems = [
-	{ label: t('destinations.title', 'Destinos'), path: 'destinos' },
-	...pathSegments.map((segment, i) => ({
-		label: segment.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
-		...(i < pathSegments.length - 1
-			? { path: `destinos/${pathSegments.slice(0, i + 1).join('/')}` }
-			: {})
-	}))
+	{ label: breadcrumbLabel({ t, key: 'destinations' }), path: 'destinos' },
+	...ancestorItems,
+	{ label: name }
 ];
 
 // --- TouristDestination JSON-LD --------------------------------------------
@@ -482,6 +515,9 @@ const destCoords = destLocation?.coordinates;
 const destLat = destCoords?.lat ? Number.parseFloat(destCoords.lat) : null;
 const destLng = destCoords?.long ? Number.parseFloat(destCoords.long) : null;
 const hasDestCoords = Number.isFinite(destLat) && Number.isFinite(destLng);
+const nearbyStaysHref = hasDestCoords
+	? `${buildUrl({ locale, path: 'alojamientos' })}?${new URLSearchParams({ latitude: String(destLat), longitude: String(destLng), radius: '50', sortBy: 'distance' })}`
+	: undefined;
 
 const placeGeo =
 	hasDestCoords && destLat !== null && destLng !== null
@@ -507,17 +543,6 @@ const placeImage =
 // map. Resolves only for the main Entre Ríos destinations; undefined otherwise.
 const placeSameAs = getDestinationSameAs({ slug });
 
-// --- Breadcrumb JSON-LD (REQ-096-37 / T-068) -------------------------------
-const siteOriginDest = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
-const breadcrumbJsonLdItems = [
-	{ name: t('nav.home', 'Inicio'), url: `${siteOriginDest}/${locale}/` },
-	{ name: t('destinations.title', 'Destinos'), url: `${siteOriginDest}/${locale}/destinos/` },
-	...pathSegments.map((segment, i) => ({
-		name: segment.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
-		url: `${siteOriginDest}/${locale}/destinos/${pathSegments.slice(0, i + 1).join('/')}/`
-	}))
-];
-
 // Description rendering — `dest.contentHtml` (TipTap-rendered HTML, when
 // present) takes precedence; otherwise `description` may be markdown or plain
 // text. `renderContent` normalizes all three into safe HTML for `set:html`.
@@ -534,10 +559,16 @@ const safeDescriptionHtml = renderContent({
 // Thin-content guard (HOS-117 T-006 / US-3): a destination with no accommodations,
 // events, or attractions is noindex'ed (and excluded from the sitemap) via the
 // shared isThinDestination predicate — single source of the rule, no divergence.
-const isThinContent = isThinDestination({
-	accommodationsCount: stats.accommodationsCount,
-	attractionsCount: stats.attractionsCount,
-	eventsCount: stats.eventsCount
+// HOS-1386: when a read feeding the counts failed (or the fetch block threw), the
+// zeros are fallbacks, not measurements, so the page stays indexable (same rule as
+// `autores/[slug]`'s `contentCountsUnavailable`). The cities fetch is not a count read.
+const isThinContent = resolveDestinationNoindex({
+	reads: countReads,
+	counts: {
+		accommodationsCount: stats.accommodationsCount,
+		attractionsCount: stats.attractionsCount,
+		eventsCount: stats.eventsCount
+	}
 });
 ---
 
@@ -562,12 +593,11 @@ const isThinContent = isThinDestination({
 		geo={placeGeo}
 		sameAs={placeSameAs}
 	/>
-	<BreadcrumbJsonLd slot="head-extra" items={breadcrumbJsonLdItems} />
 	{faqSections.length > 0 && (
 		<FAQPageJsonLd slot="head-extra" sections={faqSections} inLanguage={faqSetInLanguage(faqs, locale)} />
 	)}
 
-	<Breadcrumbs slot="breadcrumbs" locale={locale} items={breadcrumbItems} />
+	<Breadcrumbs slot="breadcrumbs" locale={locale} jsonLd={!isThinContent} items={breadcrumbItems} />
 
 	<Fragment slot="page-header">
 		<DestinationDetailHeader
@@ -581,7 +611,7 @@ const isThinContent = isThinDestination({
 
 	<div class="dest-detail">
 		<!-- Hero -->
-		<div class="dest-detail__hero">
+		<figure class="dest-detail__hero">
 			{featuredImageObj.url && !featuredImageObj.url.includes('placeholder') ? (
 				<Image
 					src={featuredImageObj.url}
@@ -604,7 +634,16 @@ const isThinContent = isThinDestination({
 					height="675"
 				/>
 			)}
-		</div>
+			{coverCreditHref && coverCredit?.photographer && coverCredit.license && (
+				<figcaption class="dest-detail__hero-credit">
+				<a href={coverCreditHref}>{coverCredit.photographer}</a> · {coverCredit.license}
+				</figcaption>
+			)}
+		</figure>
+
+		{provinceCities.length > 0 && (
+			<DestinationNearbySection destinations={provinceCities} locale={locale} variant="cities" />
+		)}
 
 		<!-- Description (markdown / HTML / plain text → sanitized HTML) -->
 		{safeDescriptionHtml && (
@@ -729,6 +768,7 @@ const isThinContent = isThinDestination({
 		)}
 
 		<!-- Accommodation preview -->
+		{(!isProvince || accCards.length > 0) && (
 		<section class="dest-detail__section">
 			<div class="dest-detail__section-header">
 				<h2 class="dest-detail__section-title">
@@ -762,11 +802,16 @@ const isThinContent = isThinDestination({
 							'Próximamente agregaremos alojamientos en este destino.'
 						)}
 					</p>
+					<a class="btn-gradient btn-gradient--outline-primary" href={nearbyStaysHref ?? buildUrl({ locale, path: 'alojamientos' })}>
+						{t(nearbyStaysHref ? 'ui.listing.nearbyAccommodations' : 'ui.listing.allAccommodations')}
+					</a>
 				</div>
 			)}
 		</section>
 
+		)}
 		<!-- Events preview -->
+		{(!isProvince || eventCards.length > 0) && (
 		<section class="dest-detail__section">
 			<div class="dest-detail__section-header">
 				<h2 class="dest-detail__section-title">
@@ -804,7 +849,9 @@ const isThinContent = isThinDestination({
 			)}
 		</section>
 
+		)}
 		<!-- Related posts (filtered by destinationId on the server) -->
+		{(!isProvince || relatedPosts.length > 0) && (
 		<section class="dest-detail__section">
 			{relatedPosts.length > 0 ? (
 				<DestinationRelatedPosts
@@ -832,6 +879,7 @@ const isThinContent = isThinDestination({
 			)}
 		</section>
 
+		)}
 		<!-- Other destinations in the area (siblings of the same parent) -->
 		{nearbyDestinations.length > 0 && (
 			<section class="dest-detail__section">
@@ -846,7 +894,9 @@ const isThinContent = isThinDestination({
 	<!-- Sidebar: stats + mini-map + climate + quick CTAs.
 	     The DetailLayout already makes the <aside> sticky on desktop. -->
 	<div slot="sidebar" class="dest-sidebar">
-		<DestinationStatsCard stats={stats} locale={locale} />
+		{(!isProvince || Object.values(stats).some((count) => count > 0)) && (
+			<DestinationStatsCard stats={stats} locale={locale} />
+		)}
 
 		{hasDestCoords && (
 			<DestinationMiniMap
@@ -860,6 +910,8 @@ const isThinContent = isThinDestination({
 		<DestinationClimateCard locale={locale} destinationId={destId} apiUrl={getApiUrl()} climate={climate} />
 
 		<DestinationSidebarCtas
+			isProvince={isProvince}
+			hasCities={provinceCities.length > 0}
 			slug={slug}
 			accommodationsCount={stats.accommodationsCount}
 			eventsCount={stats.eventsCount}
@@ -893,7 +945,7 @@ const isThinContent = isThinDestination({
 
 <style>
 	.dest-detail__hero {
-		margin-bottom: 1.5rem;
+		margin: 0 0 var(--space-6);
 		border-radius: var(--radius-card);
 		overflow: hidden;
 	}
@@ -960,6 +1012,11 @@ const isThinContent = isThinDestination({
 		justify-content: space-between;
 		margin-bottom: 1rem;
 	}
+	.dest-detail__hero-credit {
+		padding: var(--space-2) var(--space-3);
+		font-size: var(--text-body-sm);
+		color: var(--core-muted-foreground);
+	}
 	.dest-detail__section-title {
 		font-family: var(--font-heading);
 		font-weight: 600;
@@ -979,7 +1036,7 @@ const isThinContent = isThinDestination({
 
 	.dest-detail__preview-grid {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-card-gap);
 	}
 
@@ -1012,6 +1069,18 @@ const isThinContent = isThinDestination({
 		color: var(--core-muted-foreground);
 		margin: 0;
 	}
+	/* The outline variant's brand text is too light against the empty-state card. */
+	.dest-detail__empty-state .btn-gradient--outline-primary {
+		color: var(--core-foreground);
+		white-space: normal;
+	}
+	.dest-detail__empty-state .btn-gradient--outline-primary:hover {
+		border-color: var(--brand-primary);
+		background: var(--core-background);
+	}
+	.dest-detail__empty-state .btn-gradient--outline-primary::before {
+		content: none;
+	}
 
 	.dest-sidebar {
 		display: flex;
@@ -1020,6 +1089,10 @@ const isThinContent = isThinDestination({
 	}
 
 	@media (max-width: 768px) {
+		.dest-detail__section-header {
+			flex-direction: column;
+			align-items: flex-start;
+		}
 		.dest-detail__preview-grid {
 			grid-template-columns: 1fr;
 		}

@@ -23,8 +23,9 @@
  *   mapping has its own tests, the SQL its own db integration test), and
  *   `OauthConnectionModel` is a memory stand-in with the same operations;
  * - `getDb()`: answers only the bearer middleware's user lookup;
- * - `buildActorForUser` (the `/mcp` bearer path) and `getUserRoles` (the session
- *   path): a fixed HOST actor for the real user id (their own suites cover them);
+ * - `buildActorForUser` (the `/mcp` bearer path and the HOS-2562 real-client
+ *   guard) and `getUserRoles` (the session path): a fixed HOST actor holding
+ *   `accommodation.create` for the real user id (their own suites cover them);
  * - the two `auth.ts` hooks that read the user tables (deleted-user guard,
  *   baseline role);
  * - the CIMD metadata fetch (`safeExternalFetch` resolves public DNS and pins the IP);
@@ -60,6 +61,10 @@ vi.mock('@repo/db', async () => {
     return createRealAuthDbMock();
 });
 vi.mock('../../../src/lib/mcp/record-tool-call', () => ({ recordMcpToolCall: vi.fn() }));
+const { refusedRedirectLog } = vi.hoisted(() => ({ refusedRedirectLog: vi.fn() }));
+vi.mock('../../../src/lib/auth-mcp-redirect-log', () => ({
+    logRefusedMcpRedirect: refusedRedirectLog
+}));
 vi.mock('../../../src/middlewares/actor', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../../src/middlewares/actor')>()),
     buildActorForUser: vi.fn(
@@ -67,7 +72,12 @@ vi.mock('../../../src/middlewares/actor', async (importOriginal) => ({
             ({
                 id: actorState.userId,
                 roles: ['HOST'],
-                permissions: [],
+                // HOS-2562: a real client (a business vertical), so the OAuth
+                // flow and `/mcp` let them through. The tourist journey is in
+                // `mcp-oauth-real-client.test.ts`.
+                // `conversation.reply.own` makes `reply_inquiry` visible in
+                // `tools/list` (HOS-2184 T-042 publishes only what the actor may use).
+                permissions: ['accommodation.create', 'conversation.reply.own'],
                 emailVerified: true
             }) as unknown as Actor
     )
@@ -367,6 +377,19 @@ describe('OAuth + MCP, end to end', () => {
             ['Claude', ['https://claude.ai/api/mcp/auth_callback']],
             ['Claude (claude.com)', ['https://claude.com/api/mcp/auth_callback']],
             ['ChatGPT', ['https://chatgpt.com/connector_platform_oauth_redirect']],
+            ['Perplexity', ['https://www.perplexity.ai/rest/connections/oauth_callback']],
+            ['Grok', ['https://grok.com/connectors-oauth-exchange-code/']],
+            [
+                // HOS-2184: Gemini registers with Google's six redirects at once.
+                'Gemini',
+                ['oauth-redirect', 'oauth-redirect-sandbox', 'oauth-redirect-test'].flatMap(
+                    (host) =>
+                        ['r', 'a'].map(
+                            (kind) =>
+                                `https://${host}.googleusercontent.com/${kind}/user_bound_custom-mcp-1234567890-api_hospeda_com_ar`
+                        )
+                )
+            ],
             [
                 'several allowed at once',
                 ['https://claude.ai/api/mcp/auth_callback', 'http://localhost:33418/callback']
@@ -385,6 +408,7 @@ describe('OAuth + MCP, end to end', () => {
 
         it('refuses the whole registration when one of several redirect URIs is off the allowlist', async () => {
             const before = (authMemoryStore.oauthClient as unknown[]).length;
+            refusedRedirectLog.mockClear();
 
             const res = await postJson('/api/auth/oauth2/register', {
                 client_name: 'Phisher',
@@ -400,6 +424,15 @@ describe('OAuth + MCP, end to end', () => {
             expect(res.status).toBe(400);
             expect(((await res.json()) as { error: string }).error).toBe('invalid_redirect_uri');
             expect((authMemoryStore.oauthClient as unknown[]).length).toBe(before);
+            // HOS-2184: the refusal is logged so an unknown client's callback can be read.
+            expect(refusedRedirectLog).toHaveBeenCalledWith({
+                stage: 'registration',
+                redirectUris: [
+                    'https://claude.ai/api/mcp/auth_callback',
+                    'https://evil.example/cb'
+                ],
+                clientName: 'Phisher'
+            });
         });
 
         it.each([

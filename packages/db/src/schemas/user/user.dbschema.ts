@@ -17,7 +17,8 @@ import {
     text,
     timestamp,
     uniqueIndex,
-    uuid
+    uuid,
+    varchar
 } from 'drizzle-orm/pg-core';
 import { accommodations } from '../accommodation/accommodation.dbschema.ts';
 import { destinations } from '../destination/destination.dbschema.ts';
@@ -87,6 +88,15 @@ export const users = pgTable(
             .$type<AuthProviderEnum>()
             .default(AuthProviderEnum.BETTER_AUTH),
         authProviderUserId: text('auth_provider_user_id'),
+        /**
+         * HOS-2616: the payer email DECLARED on the last approved charge of a subscription or
+         * complement of this account, copied from `subscription.declared_payer_email`. It only
+         * prefills the checkout. It is NEVER a confirmed email (the provider returns
+         * `payer_email` empty on a read), and no code may read it as the payer's identity.
+         * An authorized signup without an approved charge never writes it; the next approved
+         * charge replaces it.
+         */
+        lastSuccessfulPayerEmail: varchar('last_successful_payer_email', { length: 255 }),
         displayName: text('display_name'),
         firstName: text('first_name'),
         lastName: text('last_name'),
@@ -174,6 +184,27 @@ export const users = pgTable(
          * integration user) MUST set this to true: the default is `false`.
          */
         isSystemAccount: boolean('is_system_account').notNull().default(false),
+        /**
+         * HOS-2184: Marks a sandbox (demo) account, such as the one whose
+         * credentials go to the AI-directory reviewers. Such an account may sign
+         * in, connect an assistant and read, but nothing it does may become
+         * public or reach a third party:
+         *
+         * - every state-changing HTTP request outside a minimal auth allowlist
+         *   answers 403 `SANDBOX_ACCOUNT_READ_ONLY`
+         *   (`apps/api/src/middlewares/sandbox-account-guard.ts`);
+         * - the MCP write tools with an outside effect are refused
+         *   (`apps/api/src/lib/mcp/sandbox-tool-gate.ts`), and a reply to an
+         *   inquiry is stored without notifying the guest;
+         * - a listing it owns can never reach `PUBLISHED`
+         *   (`listingPublicationModel.setPublicationStatus`).
+         *
+         * Read fresh from the database on every authenticated request (never
+         * from the cookie-cached session user), so setting it takes effect on
+         * the next request. Written only by hand on the server (an operator
+         * statement); no endpoint, schema or seed fixture can set it.
+         */
+        isSandboxAccount: boolean('is_sandbox_account').notNull().default(false),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
         createdById: uuid('created_by_id').references((): AnyPgColumn => users.id, {

@@ -12,6 +12,7 @@
             "checkingAccess": "Verificando disponibilidade de importação…"
         },
         "errors": {
+            "pollTimeout": "A importação está demorando mais do que o normal. Tente novamente.",
             "urlRequired": "Informe a URL da acomodação.",
             "urlInvalid": "A URL não é válida.",
             "legalRequired": "Você precisa confirmar o aviso legal.",
@@ -29,7 +30,7 @@
                 "credentialsMissing": "Não conseguimos conectar à fonte no momento. Tente mais tarde ou preencha os dados manualmente.",
                 "providerError": "Houve um problema ao consultar a fonte. Tente novamente ou preencha os dados manualmente.",
                 "timeout": "A fonte demorou muito para responder. Tente novamente ou preencha os dados manualmente.",
-                "nothingFound": "Não encontramos dados de acomodação nessa URL. Você pode preencher os dados manualmente."
+                "nothingFound": "Nenhum dado foi importado deste link. Revise os dados que já estão no formulário ou preencha-os manualmente."
             }
         },
         "prefill": {
@@ -195,9 +196,9 @@
     },
     "properties": {
         "list": {
-            "title": "Minhas propriedades",
+            "title": "Meus alojamentos",
             "subtitle": "Gerencie suas publicações",
-            "publishAnother": "Publicar outra",
+            "add": "Adicionar hospedagem",
             "needsPlanBanner": {
                 "title": "Você é um anfitrião em preparação",
                 "description": "Suas propriedades ficam salvas como rascunho e ainda não são visíveis no site. Para publicá-las é necessário um plano de anfitrião ativo.",
@@ -207,8 +208,8 @@
             }
         },
         "usage": {
-            "label_one": "{{current}} de {{max}} propriedade",
-            "label_other": "{{current}} de {{max}} propriedades",
+            "label_one": "Cota de publicação: {{current}} de {{max}} hospedagem",
+            "label_other": "Cota de publicação: {{current}} de {{max}} hospedagens",
             "unlimited": "Propriedades ilimitadas",
             "upgrade": "Melhorar plano"
         },
@@ -265,9 +266,14 @@
             "unpublishTrialNote": "A avaliação gratuita continua correndo: despublicar não para o relógio da avaliação.",
             "unpublishRecurringNote_one": "Você tem {{count}} destaque recorrente neste anúncio: ele continua sendo cobrado mesmo sem publicar, até você cancelá-lo.",
             "unpublishRecurringNote_other": "Você tem {{count}} destaques recorrentes neste anúncio: eles continuam sendo cobrados mesmo sem publicar, até você cancelá-los.",
-            "recurringWithdrawLink": "Cancelar estes destaques"
+            "recurringWithdrawLink": "Cancelar estes destaques",
+            "moreActions": "Mais ações para {{name}}"
         },
         "editor": {
+            "groups": {
+                "basicInfo": "Como sua acomodação é apresentada",
+                "amenities": "O que sua acomodação oferece"
+            },
             "section": {
                 "basicInfo": "Informações básicas",
                 "location": "Localização",
@@ -423,7 +429,9 @@
                 "altWarningMessage_other": "Quem navega com leitor de tela precisa desse texto para saber o que cada foto mostra, e os buscadores o usam para entender e indexar suas imagens. Você tem {{count}} fotos sem esse texto preenchido.",
                 "altWarningGoBack": "Completar agora",
                 "altWarningContinue": "Continuar assim mesmo",
-                "metadataSavedConfirmation": "Salvo"
+                "metadataSavedConfirmation": "Salvo",
+                "uploading": "Enviando foto…",
+                "altMissing": "Falta a descrição"
             },
             "video": {
                 "sectionTitle": "Vídeos",
@@ -472,13 +480,14 @@
                     "body2": "Desmarque \"Visível na página do imóvel\" para informações úteis, mas que você não quer publicar: algo temporário (\"a piscina está em reforma até novembro\"), uma margem que prefere não prometer por escrito (\"há flexibilidade no late check-out se não houver reserva seguinte\"), ou uma dica que soa melhor numa conversa do que na vitrine (\"à noite é melhor pedir um táxi\").",
                     "body3": "Desmarque \"Utilizável pela IA\" para conteúdo que você prefere mostrar exatamente como escrito, sem que o assistente o reformule — texto legal ou condições exatas de cancelamento, por exemplo.",
                     "body4": "Importante: uma pergunta não visível na página, mas utilizável pela IA, não é privada. O assistente pode dizê-la a qualquer pessoa que perguntar pelo chat; ela só não aparece publicada na página."
-                }
+                },
+                "rowFallback": "Pergunta {{n}}",
+                "emptyDescription": "Responder às dúvidas mais comuns ajuda seus hóspedes e o assistente do anúncio."
             },
             "action": {
                 "save": "Salvar",
                 "saving": "Salvando...",
-                "cancel": "Cancelar",
-                "back": "Voltar"
+                "cancel": "Cancelar"
             },
             "validation": {
                 "nameRequired": "O nome é obrigatório",
@@ -508,12 +517,13 @@
                 "premiumFeature": "Recurso premium",
                 "richDescriptionNudge": "Faça upgrade no seu plano para usar descrições enriquecidas com formatação.",
                 "calendarNudge": "Faça upgrade no seu plano para usar o calendário de disponibilidade.",
-                "richDescriptionHint": "Texto com formatação: negrito, listas e mais. Disponível em planos superiores.",
+                "richDescriptionHint": "Texto formatado na descrição: negrito, listas e mais. Disponível em planos superiores.",
                 "videoNudge": "Faça upgrade no seu plano para incorporar vídeos na sua propriedade.",
                 "genericNudge": "Este recurso está disponível em um plano superior.",
                 "upgradeLink": "Melhorar plano"
             },
             "aiTextImprove": {
+                "unavailable": "A melhoria de texto com IA não está disponível no momento. Você ainda pode editar o texto.",
                 "trigger": "Melhorar com IA",
                 "triggerTooltip": "Obter uma sugestão de melhoria com inteligência artificial",
                 "emptyFieldTooltip": "Escreva um texto antes de melhorá-lo com IA.",
@@ -526,7 +536,7 @@
                     "VALIDATION_ERROR": "Solicitação inválida. Por favor recarregue a página e tente novamente.",
                     "UNAUTHORIZED": "Você precisa estar logado para usar esta função.",
                     "ENTITLEMENT_REQUIRED": "Seu plano não inclui melhoria de texto com IA. Atualize seu plano para ter acesso.",
-                    "LIMIT_REACHED": "Limite mensal de melhorias com IA atingido. Atualize seu plano ou aguarde o próximo mês.",
+                    "LIMIT_REACHED": "Limite mensal de melhorias com IA atingido. Atualize seu plano ou aguarde até o dia 1º do mês que vem (mês calendário).",
                     "MODERATION_BLOCKED": "Violação da política de conteúdo — seu texto original não foi modificado.",
                     "RATE_LIMIT_EXCEEDED": "Muitas solicitações. Aguarde um momento e tente novamente.",
                     "ENGINE_EXHAUSTED": "Provedores de IA temporariamente indisponíveis. Tente mais tarde.",
@@ -563,35 +573,12 @@
                 "geolocationDenied": "Permissão negada. Você pode digitar o endereço manualmente.",
                 "geolocationError": "Não foi possível obter a localização. Tente digitar o endereço.",
                 "searching": "Buscando…",
-                "addressHint": "Endereço exato. Os turistas veem apenas uma localização aproximada no mapa público."
+                "addressHint": "Endereço exato. Os turistas veem apenas uma localização aproximada no mapa público.",
+                "mapAriaLabel": "Mapa de localização",
+                "mapLoading": "Carregando mapa..."
             },
             "translation": {
-                "sectionTitle": "Traduções",
-                "sectionDescription": "Status de tradução dos campos principais do seu imóvel. As traduções ausentes são geradas automaticamente por IA a partir do conteúdo em espanhol.",
-                "fieldRichDescription": "Descrição enriquecida",
-                "generateButton": "Gerar traduções ausentes",
-                "generating": "Gerando traduções...",
-                "successMessage": "Traduções geradas.",
-                "errorGeneric": "Não foi possível gerar as traduções. Tente novamente.",
-                "errorNetwork": "Erro de conexão ao tentar gerar as traduções.",
-                "fieldPending": "Gerando...",
-                "fieldTranslated": "Traduzido",
-                "fieldFailed": "Não foi possível traduzir para {{locales}}",
-                "fieldFailedUnknown": "Não foi possível traduzir este campo",
-                "fieldUntouched": "Sem alterações",
-                "fieldNoSource": "Sem conteúdo para traduzir",
-                "nothingGenerated": "Não havia traduções pendentes para gerar.",
-                "allFailed": "Não foi possível gerar nenhuma tradução. Revise o detalhe por campo e tente novamente.",
-                "partialFailure": "Algumas traduções não foram geradas. Revise o detalhe por campo.",
-                "refresh": "Atualizar a página",
-                "roleSource": "Original",
-                "roleTranslated": "Gerado com IA",
-                "roleMissing": "Sem tradução",
-                "sourceEmpty": "Você ainda não escreveu este conteúdo.",
-                "translationEmpty": "Esta tradução ainda não foi gerada.",
-                "textUnavailable": "Foi gerada agora. Atualize a página para lê-la.",
-                "expandText": "Ver completo",
-                "collapseText": "Ver menos"
+                "sectionTitle": "Traduções"
             },
             "calendar": {
                 "title": "Calendário de ocupação",
@@ -601,6 +588,7 @@
                 "prevMonth": "Mês anterior",
                 "nextMonth": "Próximo mês",
                 "statusFree": "Livre",
+                "statusSelected": "Selecionado para bloqueio",
                 "statusOccupied": "Ocupado",
                 "rangeHint": "Clique em outro dia para completar o intervalo, ou clique novamente no mesmo dia para selecionar só essa data.",
                 "selectionCount_one": "{{count}} dia selecionado",
@@ -645,6 +633,8 @@
                 "legend": {
                     "title": "Legenda",
                     "free": "Livre",
+                    "past": "Dias passados",
+                    "outside": "Fora do mês",
                     "manual": "Bloqueado manualmente",
                     "google": "Sincronizado — Google Calendar",
                     "airbnb": "Sincronizado — Airbnb",
@@ -703,26 +693,26 @@
                 "management": "Gestão"
             },
             "breadcrumb": {
-                "properties": "Minhas propriedades"
+                "properties": "Meus alojamentos"
             },
             "hub": {
                 "title": "Editar propriedade",
                 "subtitle": "Escolha o que você quer editar",
                 "status": {
-                    "missingDescription": "⚠ Falta a descrição",
-                    "missingPrice": "⚠ Sem preço",
+                    "missingDescription": "Falta a descrição",
+                    "missingPrice": "Sem preço",
                     "guests_one": "Até {{count}} hóspede",
                     "guests_other": "Até {{count}} hóspedes",
-                    "missingCoordinates": "⚠ Sem localização no mapa",
+                    "missingCoordinates": "Sem localização no mapa",
                     "selected_one": "{{count}} selecionado",
                     "selected_other": "{{count}} selecionados",
                     "photos_one": "{{count}} foto",
                     "photos_other": "{{count}} fotos",
-                    "missingPhotos": "⚠ Sem fotos",
+                    "missingPhotos": "Sem fotos",
                     "faqs_one": "{{count}} pergunta",
                     "faqs_other": "{{count}} perguntas",
-                    "missingContact": "⚠ Sem dados de contato",
-                    "blockedFromPublishing": "⛔ Falta para publicar: {{fields}}"
+                    "missingContact": "Sem dados de contato",
+                    "blockedFromPublishing": "Falta para publicar: {{fields}}"
                 }
             },
             "publishRequirement": {
@@ -766,7 +756,11 @@
                 "aiDraftLoading": "Gerando uma sugestão…",
                 "aiDraftDisclaimer": "Este é um rascunho editável. Confira as informações do anúncio antes de salvar.",
                 "aiDraftError": "Não foi possível gerar a sugestão. Tente novamente.",
-                "aiDraftNotEligible": "O assistente já respondeu a esta pergunta."
+                "aiDraftNotEligible": "O assistente já respondeu a esta pergunta.",
+                "unansweredCountLabel": "{{count}} sem resposta",
+                "dismissedCountLabel": "{{count}} descartadas",
+                "dismissedToggle": "Ver as descartadas",
+                "emptyDescription": "Quando um visitante usar o assistente do seu anúncio, as perguntas dele aparecerão aqui."
             },
             "catalog": {
                 "searchLabel": "Buscar em todo o catálogo",
@@ -787,15 +781,45 @@
                     "cancel": "Cancelar",
                     "close": "Fechar"
                 }
+            },
+            "calendarExport": {
+                "title": "Exportar seu calendário",
+                "description": "Gere um link privado para que o Airbnb, o Booking.com ou o Google Agenda leiam as datas que você bloqueou na Hospeda.",
+                "manualOnly": "Só são exportadas as datas que você bloqueou manualmente aqui. As datas que vêm de outros calendários não são exportadas de novo.",
+                "loading": "Carregando...",
+                "loadError": "Não conseguimos carregar o estado da exportação. Tente novamente mais tarde.",
+                "statusActive": "Link ativo",
+                "statusInactive": "Sem link ativo",
+                "generatedOn": "gerado em",
+                "urlWarning": "Copie o link agora: não vamos mostrá-lo de novo. Se você o perder, gere um novo e o anterior deixa de funcionar.",
+                "urlLabel": "Link de exportação do calendário",
+                "copy": "Copiar o link",
+                "copied": "O link foi copiado.",
+                "copyManual": "Não conseguimos copiar automaticamente. O link está selecionado: copie com Ctrl+C.",
+                "create": "Gerar link",
+                "regenerate": "Gerar novo link",
+                "regenerateConfirm": "Ao gerar um novo link, o anterior deixa de funcionar e você precisará atualizá-lo em cada calendário que o usava. Continuar?",
+                "regenerateAction": "Sim, gerar novo link",
+                "cancel": "Cancelar",
+                "revoke": "Desativar link",
+                "revoked": "Desativamos o link. Os calendários que o usavam deixam de ser atualizados.",
+                "revokeError": "Não conseguimos desativar o link. Tente novamente.",
+                "issueError": "Não conseguimos gerar o link. Tente novamente.",
+                "instructionsIntro": "Cole o link no calendário que você quer manter atualizado:",
+                "instructionsAirbnb": "Airbnb: Calendário, Disponibilidade, Conectar calendários, Importar calendário.",
+                "instructionsBooking": "Booking.com: Tarifas e disponibilidade, Sincronizar calendários, Importar calendário.",
+                "instructionsGoogle": "Google Agenda: Outras agendas, Por URL.",
+                "delayNote": "Cada plataforma atualiza o calendário no seu próprio ritmo, e uma mudança pode levar várias horas para aparecer.",
+                "loopWarning": "Não importe este mesmo link de volta na Hospeda: as datas que você apagar podem continuar bloqueadas."
             }
         },
         "empty": {
             "title": "Você ainda não publicou nenhuma propriedade",
-            "cta": "Publicar agora",
             "fetchError": "No se pudo cargar la lista. Intentá recargar la página."
         },
         "error": {
-            "retry": "Reintentar"
+            "retry": "Reintentar",
+            "body": "Suas propriedades continuam lá: tente de novo em instantes."
         }
     },
     "landing": {
@@ -873,6 +897,7 @@
         "pageDescription": "Crie e gerencie descontos e ofertas especiais para seus imóveis",
         "empty": "Você ainda não tem nenhuma promoção. Crie sua primeira oferta!",
         "createButton": "Nova promoção",
+        "addButton": "Adicionar promoção",
         "loading": "Carregando promoção...",
         "fields": {
             "title": "Título",
@@ -888,9 +913,7 @@
             "accommodationId": "Imóvel",
             "accommodationIdAll": "Todos os meus imóveis",
             "accommodationIdLoading": "Carregando imóveis...",
-            "accommodationIdHint": "Selecione um imóvel ou deixe 'Todos os meus imóveis' para aplicar a promoção a todos.",
-            "vipOnly": "Exclusiva para plano VIP",
-            "vipOnlyHint": "Se ativada, somente turistas com plano VIP verão esta oferta. Se desativada, turistas Plus e VIP a veem."
+            "accommodationIdHint": "Selecione um imóvel ou deixe 'Todos os meus imóveis' para aplicar a promoção a todos."
         },
         "discountTypes": {
             "percentage": "Porcentagem",
@@ -901,7 +924,8 @@
         "lifecycleStates": {
             "active": "Ativa",
             "draft": "Rascunho",
-            "archived": "Arquivada"
+            "archived": "Arquivada",
+            "inactive": "Pausada"
         },
         "errors": {
             "loadFailed": "Não foi possível carregar as promoções. Tente novamente.",
@@ -916,7 +940,11 @@
             "entitlementRequired": "Seu plano não inclui promoções.",
             "entitlementRequiredHint": "Faça upgrade do seu plano para criar promoções.",
             "notFound": "Promoção não encontrada.",
-            "forbidden": "Você não tem permissão para acessar esta promoção."
+            "forbidden": "Você não tem permissão para acessar esta promoção.",
+            "pauseFailed": "Não conseguimos pausar a promoção. Tente novamente.",
+            "lockedListHint": "Com seu plano atual você pode ver e pausar suas promoções, mas não criá-las nem editá-las. Melhore seu plano para fazer isso.",
+            "editLocked": "Seu plano não inclui editar promoções.",
+            "editLockedHint": "Você pode ver e pausar esta promoção pela lista. Melhore seu plano para editá-la."
         },
         "success": {
             "created": "Promoção criada",
@@ -928,12 +956,45 @@
             "save": "Salvar",
             "saving": "Salvando...",
             "cancel": "Cancelar",
-            "confirmDelete": "Excluir esta promoção? Esta ação não pode ser desfeita.",
-            "upgradePlan": "Ver planos"
+            "confirmDelete": "A promoção deixará de estar disponível para os turistas. Esta ação não pode ser desfeita.",
+            "upgradePlan": "Ver planos",
+            "pause": "Pausar"
         },
         "specialOffer": {
             "label": "Descreva a vantagem",
             "help": "Descreva o benefício em poucas palavras, por exemplo, dois drinks pelo preço de um."
+        },
+        "kit": {
+            "sectionTitle": "Suas promoções",
+            "statusLabel": "Status",
+            "validityLabel": "Validade",
+            "validRange": "De {{from}} a {{until}}",
+            "validOpen": "A partir de {{from}}, sem vencimento",
+            "editNamed": "Editar “{{title}}”",
+            "deleteNamed": "Excluir “{{title}}”",
+            "deleteTitle": "Excluir “{{title}}”?",
+            "benefitSection": "A promoção",
+            "conditionsSection": "Condições",
+            "loadFailedHint": "Volte para a lista e tente de novo.",
+            "backToList": "Voltar para minhas promoções",
+            "pauseNamed": "Pausar “{{title}}”"
+        },
+        "audience": {
+            "legend": "Quem vê esta promoção?",
+            "plusLabel": "Para todos",
+            "plusDescription_one": "Escolha Para todos para disponibilizar a promoção a todos os turistas. Os turistas VIP sempre a veem; os turistas grátis veem até {{count}} promoção por página, escolhida ao acaso, por isso ela pode não aparecer em todas as visitas.",
+            "plusDescription_other": "Escolha Para todos para disponibilizar a promoção a todos os turistas. Os turistas VIP sempre a veem; os turistas grátis veem até {{count}} promoções por página, escolhidas ao acaso, por isso ela pode não aparecer em todas as visitas.",
+            "plusDescriptionNoQuota": "Escolha Para todos para disponibilizar a promoção a todos os turistas. Os turistas VIP sempre a veem; os turistas grátis veem uma seleção aleatória de promoções por página, por isso ela pode não aparecer em todas as visitas.",
+            "vipLabel": "Só VIP",
+            "vipDescription": "Só os turistas VIP a veem, e avisamos por e-mail. Os turistas grátis a veem desfocada, com um convite para se tornarem VIP.",
+            "vipDescriptionPlan": "Só os turistas com o plano {{plan}} a veem, e avisamos por e-mail. Os turistas grátis a veem desfocada, com um convite para se tornarem VIP.",
+            "vipLocked": "Disponível em planos superiores",
+            "vipLockedLink": "Ver planos"
+        },
+        "vipPaused": {
+            "title": "Pausamos suas promoções «Só VIP»",
+            "body": "Seu plano não inclui mais «Só VIP», então estas promoções foram pausadas: {{titles}}. Você pode retomá-las como «Para todos» ou mudar de plano.",
+            "badge": "Pausada: seu plano não inclui «Só VIP»"
         }
     },
     "dashboard": {
@@ -993,20 +1054,26 @@
         "pageDescription": "Resumo das suas propriedades e assinatura",
         "error": "Erro ao carregar o painel",
         "retry": "Tentar novamente",
-        "plan": {
-            "trial": "Teste gratuito",
-            "active": "Ativo",
-            "inactive": "Inativo",
-            "noPlan": "Sem plano"
-        },
         "widgets": {
+            "draftsNext_one": "Você tem {{count}} rascunho para concluir e publicar.",
+            "draftsNext_other": "Você tem {{count}} rascunhos para concluir e publicar.",
+            "propertiesEmpty": "Crie sua primeira propriedade para começar.",
+            "propertiesContext": "Revise e mantenha suas propriedades atualizadas.",
+            "messagesNext_one": "Você tem {{count}} consulta sem resposta.",
+            "messagesNext_other": "Você tem {{count}} consultas sem resposta.",
+            "messagesContext": "Você não tem consultas sem resposta.",
+            "plan": "Plano",
+            "planEnds_one": "Sua assinatura termina em {{count}} dia.",
+            "planEnds_other": "Sua assinatura termina em {{count}} dias.",
+            "planEndsToday": "Sua assinatura termina hoje.",
+            "planCharge_one": "Sua próxima cobrança é em {{count}} dia.",
+            "planCharge_other": "Sua próxima cobrança é em {{count}} dias.",
+            "planChargeToday": "Sua próxima cobrança é hoje.",
             "properties": "Suas propriedades",
             "total": "Total",
             "published": "Publicadas",
             "draft": "Rascunhos",
             "manage": "Gerenciar",
-            "plan": "Sua assinatura",
-            "noPlan": "Sem assinatura ativa",
             "messages": "Mensagens",
             "unread": {
                 "singular": "mensagem não lida",
@@ -1014,13 +1081,30 @@
                 "none": "Você não tem mensagens novas"
             },
             "viewAll": "Ver todas",
-            "quickActions": "Ações rápidas"
+            "quickActions": "Ações rápidas",
+            "propertiesPublished_one": "{{count}} no ar",
+            "propertiesPublished_other": "{{count}} no ar",
+            "propertiesDraft_one": "{{count}} rascunho",
+            "propertiesDraft_other": "{{count}} rascunhos",
+            "propertiesOther_one": "{{count}} em outro estado",
+            "propertiesOther_other": "{{count}} em outro estado"
         },
         "quickActions": {
             "properties": "Propriedades",
             "promotions": "Promoções",
             "messages": "Mensagens",
             "subscription": "Assinatura"
+        },
+        "summaryTitle": "Resumo das suas propriedades",
+        "locked": {
+            "feature": "Painel de anfitrião",
+            "description": "Os números das suas propriedades vêm com estes planos."
+        },
+        "onboarding": {
+            "sectionTitle": "Primeiros passos",
+            "title": "Você ainda não cadastrou nenhuma propriedade",
+            "description": "Cadastre sua primeira propriedade para começar a receber consultas.",
+            "action": "Cadastrar uma propriedade"
         }
     },
     "pages": {
@@ -1032,8 +1116,8 @@
             "subtitle": "Criamos o rascunho com esses dados. As fotos, os preços e o resto você carrega no passo 2, no painel.",
             "precheck": {
                 "pickDraftDeleteOrUpgrade": {
-                    "body_one": "Você está usando {{currentCount}} propriedade e seu plano permite {{maxAllowed}}. Edite um dos seus rascunhos existentes ou faça upgrade do plano para criar um novo.",
-                    "body_other": "Você está usando {{currentCount}} propriedades e seu plano permite {{maxAllowed}}. Edite um dos seus rascunhos existentes ou faça upgrade do plano para criar um novo.",
+                    "body_one": "Você tem {{currentCount}} propriedade publicada e seu plano permite {{maxAllowed}}. Rascunhos não contam para esse limite. Você pode continuar editando seus rascunhos; para publicar outra propriedade, mude de plano.",
+                    "body_other": "Você tem {{currentCount}} propriedades publicadas e seu plano permite {{maxAllowed}}. Rascunhos não contam para esse limite. Você pode continuar editando seus rascunhos; para publicar outra propriedade, mude de plano.",
                     "pickCta": "Editar um rascunho existente",
                     "title": "Você tem vários rascunhos, mas atingiu o limite do seu plano",
                     "upgradeCta": "Fazer upgrade do plano"
@@ -1045,10 +1129,10 @@
                     "title": "Você tem vários rascunhos sem publicar"
                 },
                 "resumeDeleteOrUpgrade": {
-                    "body_one": "Você está usando {{currentCount}} propriedade e seu plano permite {{maxAllowed}}. Você pode retomar seu rascunho, excluí-lo para liberar espaço ou fazer upgrade do plano.",
-                    "body_other": "Você está usando {{currentCount}} propriedades e seu plano permite {{maxAllowed}}. Você pode retomar seu rascunho, excluí-lo para liberar espaço ou fazer upgrade do plano.",
-                    "deleteConfirm": "¿Borrar este borrador? Vas a poder crear una propiedad nueva.",
-                    "deleteCta": "Borrar borrador",
+                    "body_one": "Você tem {{currentCount}} propriedade publicada e seu plano permite {{maxAllowed}}. Rascunhos não contam para esse limite. Você pode retomar ou apagar seu rascunho; para publicar outra propriedade, mude de plano.",
+                    "body_other": "Você tem {{currentCount}} propriedades publicadas e seu plano permite {{maxAllowed}}. Rascunhos não contam para esse limite. Você pode retomar ou apagar seu rascunho; para publicar outra propriedade, mude de plano.",
+                    "deleteConfirm": "Apagar este rascunho? Isso não libera uma vaga de publicação.",
+                    "deleteCta": "Apagar rascunho",
                     "resumeCta": "Retomar rascunho",
                     "title": "Você tem um rascunho, mas atingiu o limite do seu plano",
                     "upgradeCta": "Fazer upgrade do plano"

@@ -11,6 +11,18 @@ import { labelView } from '../../../../src/mcp/tools/plan/my-plan-labels';
 
 const SENTINEL = 2147483647;
 
+it.each([
+    ['es', 'Consultas sobre tu ficha con IA'],
+    ['en', 'Ask about your listing (AI)'],
+    ['pt', 'Consultas sobre seu anúncio com IA']
+] as const)('labels AI inquiries without assuming accommodation in %s', (locale, label) => {
+    for (const vertical of [VerticalEnum.VENUE, VerticalEnum.EXPERIENCE]) {
+        expect(
+            labelView({ ...view({}), vertical, entitlements: { ai_chat: 1 } }, locale).entitlements
+        ).toContain(label);
+    }
+});
+
 function view(limits: Record<string, number | 'Infinity'>) {
     return {
         userId: 'user-1',

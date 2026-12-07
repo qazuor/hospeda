@@ -43,7 +43,10 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (a) monthly succession
                 marksOpened: 1
             });
             expect(rows.predecessor?.succeededById).toBe(ids.successor.id);
+            // HOS-2780 D-14: the close instant, from the closer's clock, in the same UPDATE.
+            expect(rows.predecessor?.succeededAt).toEqual(closeNow);
             expect(rows.successor?.succeedsId).toBeNull();
+            expect(rows.successor?.succeededAt).toBeNull();
             expect(rows.addon?.targetId).toBe(ids.successor.id);
             expect(rows.redemption).toMatchObject({
                 subscriptionId: ids.predecessor.id,
@@ -139,6 +142,7 @@ describe.skipIf(!isServiceTestDbAvailable())('TEST:B8b:10 (e) live predecessor D
                 marksOpened: 0
             });
             expect(after.predecessor?.succeededById).toBe(before.predecessor?.succeededById);
+            expect(after.predecessor?.succeededAt).toEqual(before.predecessor?.succeededAt);
             expect(after.successor?.succeedsId).toBe(ids.predecessor.id);
             expect(after.addon?.targetId).toBe(ids.predecessor.id);
             expect(after.grant).toMatchObject({

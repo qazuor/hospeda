@@ -16,13 +16,13 @@
  * parses the session on routes that explicitly require it; SSG pages would
  * otherwise see every visitor as a guest.
  *
- * Nav items (identity "Mi cuenta" link + shortcuts: Favoritos, ONE
- * business-panel shortcut, Suscripción) are the curated set from
- * `ACCOUNT_NAV_GROUPS` / `getCuratedAccountNav` (HOS-131 §6.4) — this
- * component is NOT the source of truth for those items, it only resolves
- * `dashboardItem`/`shortcutItems` and renders them. The admin-panel session
+ * Nav items (owner decision D2): four quick links from the sidebar registry, then an
+ * «Administración» block with one «Administrar …» shortcut per business
+ * vertical the user has. They come from `getCuratedAccountNav`
+ * (`@/lib/nav-avatar`) — this component only renders those registry entries.
+ * The mobile avatar instead renders the complete account sidebar. The admin-panel session
  * link is built by the shared `buildAdminPanelItem` (`@/lib/admin-panel-link`,
- * also used by `MobileMenu.client.tsx`'s session zone).
+ * also used by `AccountSheet.client.tsx`).
  *
  * Composes `LanguageSwitcher` and `ThemeControl` inside the dropdown so users
  * can change locale / theme without leaving the navbar. The same primitives
@@ -32,28 +32,29 @@
 
 import { ChevronDownIcon, LogoutIcon } from '@repo/icons';
 import type { JSX } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LanguageSwitcher } from '@/components/shared/preferences/LanguageSwitcher.client';
 import { ThemeControl } from '@/components/shared/preferences/ThemeControl.client';
+import { PlanBadge } from '@/components/shared/ui/PlanBadge';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
-import { useAiAssistantsEntry } from '@/hooks/use-ai-assistants-entry';
 import { buildAdminPanelItem, STAFF_DISCRIMINATOR_PERMISSION } from '@/lib/admin-panel-link';
 import {
     identifyUser,
     markVisitorAnonymous,
-    resetUser,
     setPersonProperties
 } from '@/lib/analytics/umami-client';
-import { AUTH_ME_CACHE_KEY, type AuthMeUser, clearCachedAuthMe } from '@/lib/auth-cache';
-import { signOut } from '@/lib/auth-client';
+import { AUTH_ME_CACHE_KEY, type AuthMeUser } from '@/lib/auth-cache';
 import { getInitials } from '@/lib/avatar-utils';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { getCuratedAccountNav } from '@/lib/nav-avatar';
-import { clearThemeSyncMarker } from '@/lib/theme';
+import { signOutFromNavigation } from '@/lib/navigation/sign-out';
 import { buildUrl } from '@/lib/urls';
 import styles from './UserMenu.module.css';
+import { UserMenuAdminLinks, UserMenuQuickLinks } from './UserMenuQuickLinks';
+import { useMenuViewportFit } from './use-menu-viewport-fit';
+import { useTouristMenuPlan } from './use-tourist-menu-plan';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -66,12 +67,6 @@ export type UserMenuUser = AuthMeUser;
 export type UserMenuVariant = 'hero' | 'scrolled';
 
 export interface UserMenuProps {
-    /**
-     * Whether the MCP feature is on, known by the server that mounts the menu.
-     * Omit when unknown: the "Asistentes de IA" entry then follows the
-     * connection-count rule (HOS-2184 T-028).
-     */
-    readonly mcpEnabled?: boolean;
     /**
      * Initial user data from server. Pass `null` for guest visitors.
      * The component still hits `/auth/me` on mount to refine permissions
@@ -185,18 +180,21 @@ export function UserMenu({
     locale,
     currentPath,
     variant = 'scrolled',
-    adminPanelUrl,
-    mcpEnabled
+    adminPanelUrl
 }: UserMenuProps): JSX.Element {
     const [isOpen, setIsOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
+    const adminHeadingId = useId();
     const menuRef = useRef<HTMLDivElement>(null);
     const texts = TEXTS[locale] ?? TEXTS.es;
     const { t } = createTranslations(locale);
 
     // SSR-reconciling mode (see the hook's JSDoc) — this is the component
     // responsible for the `data-user-authenticated` attribute.
-    const { user, permissions, roles } = useAccountPermissions({ initialUser });
+    const { user, permissions, roles, ownsHostTradeListing, ownsPartner } = useAccountPermissions({
+        initialUser
+    });
+    const plan = useTouristMenuPlan({ account: user?.id, open: isOpen });
 
     // ── Umami identify ──────────────────────────────────────────────────
     // Fires whenever `user` resolves to a known, authenticated id (from the
@@ -241,7 +239,6 @@ export function UserMenu({
     // Sorted so the property value is stable across identify calls and
     // does not look like a property change on every page load.
     const rolesKey = [...roles].sort().join(',');
-    // biome-ignore lint/correctness/useExhaustiveDependencies: `rolesKey` is the stable, order-independent projection of `roles`; depending on the array itself would re-fire on every render since it is a new reference each time.
     useEffect(() => {
         if (!user) {
             if (permissions !== null) markVisitorAnonymous();
@@ -304,34 +301,26 @@ export function UserMenu({
         };
     }, [isOpen]);
 
+    // ── Fit to the viewport + keyboard reach (HOS-2757) ─────────────────
+    useMenuViewportFit({ isOpen, menuRef, triggerRef });
+
     // ── Sign out handler ────────────────────────────────────────────────
     const handleSignOut = useCallback(async () => {
         setIsOpen(false);
-        try {
-            // HOS-1206: shared helper — it also swallows a throwing storage,
-            // which the bare `removeItem` let skip `signOut()` entirely.
-            clearCachedAuthMe();
-            resetUser();
-            clearThemeSyncMarker();
-            await signOut();
-        } finally {
-            window.location.href = buildUrl({ locale, path: '/' });
-        }
+        await signOutFromNavigation({ locale });
     }, [locale]);
 
-    // ── Curated nav (identity + shortcuts, HOS-131 §6.4) ─────────────────
+    // ── Account nav (identity + «Administración», HOS-2551) ──────────────
     // Fail-closed while permissions are loading: `permissions ?? []` hides
-    // the gated business shortcut until the real list resolves. `dashboard`,
-    // `favorites`, and `subscription` have no `requiredPermission`, so they
-    // stay visible for any authenticated user regardless of loading state.
-    const showAiAssistants = useAiAssistantsEntry({ mcpEnabled, enabled: user !== null });
+    // every gated shortcut until the real list resolves.
     const avatarNav = useMemo(
         () =>
             getCuratedAccountNav({
                 permissions: permissions ?? [],
-                includeAiAssistants: showAiAssistants
+                ownsHostTradeListing,
+                ownsPartner
             }),
-        [permissions, showAiAssistants]
+        [permissions, ownsHostTradeListing, ownsPartner]
     );
 
     // ── Admin panel session item ──────────────────────────────────────────
@@ -346,10 +335,7 @@ export function UserMenu({
         return (
             <a
                 href={buildUrl({ locale, path: 'auth/signin' })}
-                className={cn(
-                    styles.signInLink,
-                    variant === 'hero' ? styles.signInLinkHero : styles.signInLinkScrolled
-                )}
+                className={styles.signInLink}
             >
                 {texts.signIn}
             </a>
@@ -409,61 +395,46 @@ export function UserMenu({
                     aria-label={texts.openMenu}
                     className={cn(styles.menu, 'overlay-surface')}
                 >
-                    {/* Identity zone: name/email + "Mi cuenta" link */}
+                    {/* Identity header; quick links follow without a duplicate account link. */}
                     <div className={styles.menuHeader}>
-                        <p className={styles.menuHeaderName}>{displayName}</p>
+                        <p className={styles.menuHeaderName}>
+                            {displayName} <PlanBadge name={plan?.paid ? plan.name : null} />
+                        </p>
                         {showEmailLine && <p className={styles.menuHeaderEmail}>{user.email}</p>}
-                        {avatarNav.dashboardItem && (
-                            <a
-                                href={buildUrl({ locale, path: avatarNav.dashboardItem.href })}
-                                role="menuitem"
-                                onClick={() => setIsOpen(false)}
-                                className={styles.menuHeaderAccountLink}
-                            >
-                                {t(avatarNav.dashboardItem.i18nKey)}
-                            </a>
-                        )}
                     </div>
 
-                    {/* Shortcuts zone: Favoritos, business shortcut, Suscripción */}
-                    <ul className={styles.menuList}>
-                        {avatarNav.shortcutItems.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <li key={item.id}>
-                                    <a
-                                        href={buildUrl({ locale, path: item.href })}
-                                        role="menuitem"
-                                        onClick={() => setIsOpen(false)}
-                                        className={styles.menuLink}
-                                    >
-                                        <Icon
-                                            size={18}
-                                            weight="regular"
-                                            aria-hidden="true"
-                                        />
-                                        <span>{t(item.i18nKey)}</span>
-                                    </a>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <UserMenuQuickLinks
+                        items={avatarNav.quickItems}
+                        locale={locale}
+                        plan={plan}
+                        t={t}
+                        onNavigate={() => setIsOpen(false)}
+                    />
+
+                    {/* «Administración» (HOS-2551): one shortcut per business vertical */}
+                    <UserMenuAdminLinks
+                        items={avatarNav.adminItems}
+                        headingId={adminHeadingId}
+                        locale={locale}
+                        t={t}
+                        onNavigate={() => setIsOpen(false)}
+                    />
 
                     <hr className={styles.divider} />
 
                     {/* Inline preferences */}
                     <div className={styles.prefsSection}>
                         <div className={styles.prefsRow}>
-                            <span className={styles.prefsLabel}>{texts.language}</span>
+                            <span className={styles.prefsLabel}>
+                                {t('nav.userMenu.preferences')}
+                            </span>
                             <LanguageSwitcher
                                 locale={locale}
                                 currentPath={currentPath}
                                 variant="menu"
                             />
-                        </div>
-                        <div className={styles.prefsRow}>
-                            <span className={styles.prefsLabel}>{texts.theme}</span>
                             <ThemeControl
+                                locale={locale}
                                 variant="menu"
                                 showLabels={false}
                             />

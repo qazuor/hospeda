@@ -1,0 +1,91 @@
+/**
+ * Sentry scrubbing of credentials carried in a request path (HOS-2754).
+ *
+ * Sentry's HTTP instrumentation names server transactions after the concrete
+ * URL and records it on spans and breadcrumbs (`http.target`, `url.path`,
+ * `url.full`...). For a route that authenticates with a secret in its path
+ * (see `utils/redact-secret-path.ts`) that would ship the secret to Sentry, so
+ * every event, transaction and breadcrumb passes through here before it leaves
+ * the process. Matching is anchored on the registered route templates, so any
+ * other text is left untouched.
+ *
+ * @module lib/sentry-secret-path-scrub
+ */
+
+import type { Breadcrumb, Event } from '@sentry/node';
+import { redactSecretPaths } from '../utils/redact-secret-path';
+
+/** Header that carries the emailed receipt token (HOS-2765). */
+const RECEIPT_TOKEN_HEADER = 'x-receipt-token';
+
+const scrubString = (value: string): string => redactSecretPaths({ value });
+
+/**
+ * Deepest nesting walked. Sentry events are plain JSON a handful of levels
+ * deep; the bound only guards against a pathological payload.
+ */
+const MAX_SCRUB_DEPTH = 12;
+
+/**
+ * Scrubs every string reachable from `value`, in place for objects and arrays.
+ * Non-plain objects (Dates, class instances) are left as they are.
+ */
+const scrubDeep = (value: unknown, depth: number, seen: WeakSet<object>): unknown => {
+    if (typeof value === 'string') {
+        return scrubString(value);
+    }
+    if (value === null || typeof value !== 'object' || depth > MAX_SCRUB_DEPTH) {
+        return value;
+    }
+    if (seen.has(value)) {
+        return value;
+    }
+    seen.add(value);
+    if (Array.isArray(value)) {
+        for (let index = 0; index < value.length; index += 1) {
+            value[index] = scrubDeep(value[index], depth + 1, seen);
+        }
+        return value;
+    }
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+        return value;
+    }
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+        // HOS-2765: a receipt credential header is redacted wherever an event keeps
+        // headers (contexts, request, extra), whatever put it there.
+        record[key] =
+            key.toLowerCase() === RECEIPT_TOKEN_HEADER
+                ? '[REDACTED]'
+                : scrubDeep(record[key], depth + 1, seen);
+    }
+    return value;
+};
+
+/**
+ * Scrubs secret path segments from one breadcrumb: its message and every string
+ * in its data, where HTTP breadcrumbs keep the URL.
+ *
+ * @param breadcrumb - The breadcrumb to scrub. Mutated and returned.
+ * @returns The same breadcrumb, scrubbed.
+ */
+export function scrubSecretPathsFromBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
+    return scrubDeep(breadcrumb, 0, new WeakSet()) as Breadcrumb;
+}
+
+/**
+ * Scrubs secret path segments from every string of a Sentry error or
+ * transaction event: transaction name, message, request, exception values,
+ * breadcrumbs, spans, contexts, tags and extra, at any nesting depth.
+ *
+ * Wired as `beforeSend` (through `applyBeforeSend`) and `beforeSendTransaction`.
+ * If span streaming is ever enabled, `beforeSendTransaction` stops running and
+ * a `beforeSendSpan` hook must apply the same scrub.
+ *
+ * @param event - The event to scrub. Mutated and returned.
+ * @returns The same event, scrubbed.
+ */
+export function scrubSecretPathsFromEvent<T extends Event>(event: T): T {
+    return scrubDeep(event, 0, new WeakSet()) as T;
+}

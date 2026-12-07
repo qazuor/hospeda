@@ -20,6 +20,21 @@ import type {
     StreamTextResult
 } from './ai-provider.interface.js';
 import { NotImplementedError } from './ai-provider.interface.js';
+import type { StubAgentStep } from './stub-agent.js';
+import { runStubAgent } from './stub-agent.js';
+import type { RunAgentRequest, RunAgentResponse } from './tool-calling.types.js';
+
+/**
+ * Constructor options for {@link StubProvider}.
+ */
+export interface StubProviderOptions {
+    /**
+     * Steps `runAgent` replays in place of a model (HOS-2185 T-002). Each step
+     * is either `{ toolCalls: [{ name, input }] }` or `{ text }`. Omitted:
+     * `runAgent` answers with one echo text step.
+     */
+    readonly agentScript?: readonly StubAgentStep[];
+}
 
 /**
  * Deterministic stub provider for the Hospeda AI core (SPEC-173 §5.14, R-6).
@@ -77,6 +92,16 @@ export class StubProvider implements AiProvider {
      * Always `'stub'` — never overrideable to keep tests deterministic.
      */
     readonly id: AiProviderId = 'stub';
+
+    /** Script replayed by `runAgent`, if any. */
+    private readonly agentScript: readonly StubAgentStep[] | undefined;
+
+    /**
+     * @param options - Optional settings; `agentScript` drives `runAgent`.
+     */
+    constructor(options: StubProviderOptions = {}) {
+        this.agentScript = options.agentScript;
+    }
 
     // -------------------------------------------------------------------------
     // Internal helpers
@@ -300,6 +325,31 @@ export class StubProvider implements AiProvider {
         return Promise.resolve({
             flagged: false,
             categories: {}
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // runAgent (HOS-2185)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Replays the constructor's `agentScript` as a tool-calling loop.
+     *
+     * Tool-call steps run the request's tools (unknown tools, invalid input and
+     * throwing `execute` become error records), a text step ends the loop, and
+     * `maxSteps` caps it with `finishReason: 'max-steps'`. Every step reports
+     * the fixed 10/20/30 usage. Without a script, answers with one echo step.
+     *
+     * @param input - The run-agent request.
+     * @returns Deterministic run result.
+     */
+    runAgent(input: RunAgentRequest): Promise<RunAgentResponse> {
+        return runStubAgent({
+            request: input,
+            script: this.agentScript,
+            stepUsage: StubProvider.STUB_USAGE,
+            provider: this.id,
+            model: StubProvider.MODEL
         });
     }
 

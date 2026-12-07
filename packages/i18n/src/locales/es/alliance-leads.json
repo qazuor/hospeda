@@ -42,7 +42,11 @@
         "placeholders": {
             "destinationId": "Seleccioná una localidad",
             "benefitType": "Seleccioná un beneficio",
-            "partnerType": "Seleccioná un tipo de organización"
+            "partnerType": "Seleccioná un tipo de organización",
+            "sponsorshipInterest": "Ej.: presencia de marca, contenido patrocinado o campañas"
+        },
+        "hints": {
+            "sponsorshipInterest": "Indicá qué te gustaría patrocinar y los objetivos de tu marca."
         },
         "benefitTypeOptions": {
             "PERCENTAGE": "Descuento porcentual",
@@ -85,7 +89,7 @@
     },
     "sponsor": {
         "title": "Sponsoreá Hospeda",
-        "subtitle": "Asociá tu marca a la plataforma líder de turismo del Litoral y llegá a miles de viajeros.",
+        "subtitle": "Asociá tu marca a Hospeda, la guía de turismo del Litoral, y llegá a miles de viajeros.",
         "benefits": {
             "item1": "Presencia de marca en la web y en contenido destacado.",
             "item2": "Acceso a audiencias segmentadas por destino e intereses.",

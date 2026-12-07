@@ -6,6 +6,7 @@
  * by default. T-013+ append their definitions here; nothing else changes.
  */
 
+import { whoamiTool } from './account/whoami';
 import { getHelpTool } from './help/get-help';
 import { confirmBenefitUsageTool, rejectBenefitUsageTool } from './host-trade/answer-benefit-usage';
 import { listBenefitUsagesTool } from './host-trade/list-benefit-usages';
@@ -52,5 +53,6 @@ export const MCP_TOOL_DEFINITIONS: readonly ToolDefinition[] = [
     listBenefitUsagesTool,
     confirmBenefitUsageTool,
     rejectBenefitUsageTool,
-    undoBenefitRejectionTool
+    undoBenefitRejectionTool,
+    whoamiTool
 ];

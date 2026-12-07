@@ -16,6 +16,13 @@ export type EmailSendPath =
     | 'alert-digest'
     | 'newsletter';
 
+/**
+ * Key of an email catalog entry: `<sendPath>.<id>` (e.g. `auth.reset-password`).
+ * Also the `templateKey` of a transactional email's attribution (HOS-2359), which
+ * derives the template's `utm_campaign` and its Brevo `template:` open tag.
+ */
+export type EmailCatalogKey = `${EmailSendPath}.${string}`;
+
 /** Grouping shown in the admin previewer. */
 export type EmailCatalogDomain =
     | 'auth'
@@ -33,6 +40,12 @@ export type EmailCatalogDomain =
     | 'contact-feedback'
     | 'ai';
 
+/** Who reads the email. Drives the previewer audience filter (HOS-2565). */
+export type EmailAudience = 'user' | 'staff';
+
+/** Locale of a scenario's rendered copy (HOS-2565 D14). */
+export type EmailScenarioLocale = 'es' | 'en' | 'pt';
+
 /** One named sample input for an entry. */
 export interface EmailScenario<TInput> {
     /** Kebab-case, unique within the entry. */
@@ -41,6 +54,16 @@ export interface EmailScenario<TInput> {
     readonly label: string;
     /** Sample input. Fictional data only. */
     readonly input: TInput;
+    /**
+     * Locale the rendered copy is written in. Defaults to `'es'`. A scenario whose input
+     * carries a `locale` must declare the same one: the Spanish-only test relies on it.
+     */
+    readonly locale?: EmailScenarioLocale;
+    /**
+     * The recipient's verticals (`VerticalEnum` values) this sample stands for. Drives
+     * only the user footer account link (HOS-2565 D16). Absent: no vertical known.
+     */
+    readonly recipientVerticals?: readonly string[];
 }
 
 /** Runtime collaborators injected by the host app. */
@@ -67,6 +90,10 @@ export interface EmailCatalogScenarioSummary {
     readonly id: string;
     /** Spanish label. */
     readonly label: string;
+    /** Locale of the rendered copy, resolved: never undefined. */
+    readonly locale: EmailScenarioLocale;
+    /** The recipient's verticals the sample stands for (HOS-2565 D16), if declared. */
+    readonly recipientVerticals?: readonly string[];
 }
 
 /** Input of {@link EmailCatalogEntry.renderScenario}. */
@@ -80,7 +107,7 @@ export interface EmailCatalogRenderScenarioInput {
 /** Type-erased catalog entry (built only through `defineEmailCatalogEntry`). */
 export interface EmailCatalogEntry {
     /** `<sendPath>.<id>`, e.g. `'outbox.billing.renewal-upcoming'`. */
-    readonly key: `${EmailSendPath}.${string}`;
+    readonly key: EmailCatalogKey;
     /** NotificationType value, outbox template key, or path-local id. */
     readonly id: string;
     /** Production path that sends the email. */
@@ -89,6 +116,8 @@ export interface EmailCatalogEntry {
     readonly name: string;
     /** Admin grouping. */
     readonly domain: EmailCatalogDomain;
+    /** Who reads the email: `'staff'` for internal mails, `'user'` otherwise. */
+    readonly audience: EmailAudience;
     /** `false`: the template exists but no production sender sends it. */
     readonly wired: boolean;
     /** Scenario summaries, in declaration order. */

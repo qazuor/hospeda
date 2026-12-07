@@ -169,8 +169,11 @@ import {
     WEB_SRC
 } from './billing-import-detector';
 
-const MOBILE_MENU = 'components/shared/navigation/MobileMenu.client.tsx';
 const NAV_AVATAR = 'lib/nav-avatar.ts';
+/** An island with no billing import at all: the clean baseline for the type-only edge tests. */
+const PLAIN_ISLAND = 'components/shared/preferences/ThemeControl.client.tsx';
+/** Island that imports `nav-avatar` directly (the mobile menu no longer does, HOS-2622, HOS-2756). */
+const USER_MENU = 'components/shared/navigation/UserMenu.client.tsx';
 const abs = (relative: string) => path.join(WEB_SRC, relative);
 
 /** Counts how many times each specifier appears in `source`'s import edges. */
@@ -548,9 +551,10 @@ describe('HOS-360 static guard — @repo/billing never enters the web client gra
         // measured 2026-07-29 it resolves 100 distinct modules.
         expect(astroDerived.size).toBeGreaterThanOrEqual(95);
 
-        // `*.client.tsx` is a naming convention. These three islands are
-        // hydrated from modules that do not carry the suffix, so the filename
-        // sweep alone never scans them.
+        // `*.client.tsx` is a naming convention. These islands are hydrated
+        // from modules that do not carry the suffix, so the filename sweep
+        // alone never scans them. The account kit (HOS-2413) names its
+        // components without the suffix by design.
         const beyondTheSweep = entrypoints
             .filter((file) => !clientTsxSweep.has(file))
             .map((file) => path.relative(WEB_SRC, file))
@@ -559,7 +563,11 @@ describe('HOS-360 static guard — @repo/billing never enters the web client gra
         expect(beyondTheSweep).toEqual([
             'components/accommodation/AiChatWidget.tsx',
             'components/accommodation/PriceAlertButton.tsx',
-            'components/account/EditableNote.tsx'
+            'components/account/kit-gallery/KitGallery.tsx',
+            'components/account/ui/AccountBar.tsx',
+            'components/account/ui/AccountToastRegion.tsx',
+            'components/account/ui/Menu.tsx',
+            'components/listing/contact/ListingContactActions.tsx'
         ]);
     });
 
@@ -617,19 +625,24 @@ describe('HOS-360 static guard — @repo/billing never enters the web client gra
         // A resolver that dropped the `@/` alias branch (which carries most of
         // the closure) would still satisfy a bare `visited > entrypoints`
         // count. These pin a concrete chain instead:
-        // MobileMenu.client.tsx -> @/lib/nav-avatar -> its own imports.
-        expect(visited.has(abs(MOBILE_MENU))).toBe(true);
+        // UserMenu.client.tsx -> @/lib/nav-avatar -> its own imports.
+        expect(visited.has(abs(USER_MENU))).toBe(true);
         expect(visited.has(abs(NAV_AVATAR))).toBe(true);
         expect(visited.has(abs('config/navigation.ts'))).toBe(true);
         expect(visited.has(abs('lib/nav-gating.ts'))).toBe(true);
     });
 
     it('does not follow type-only edges into SSR-only modules', () => {
-        // No island reaches lib/billing/fetch-plans.ts today. The three that
-        // imported a TYPE from it were removed with the old billing (HOS-1637);
-        // the mutation test below plants that type-only edge on a live island
-        // and proves the erasure rule, not a dead resolver, keeps it out.
-        expect(visited.has(abs('lib/billing/fetch-plans.ts'))).toBe(false);
+        // Since HOS-2649 the account menus reach lib/billing/fetch-plans.ts BY
+        // VALUE, through the lazily imported tourist-menu-plan loader, so the
+        // whole corpus is no longer a clean baseline for this module. The
+        // baseline is a plain island that imports nothing from billing; the
+        // mutation test below plants a type-only edge on it and proves the
+        // erasure rule, not a dead resolver, keeps fetch-plans out.
+        const plainVisited = new Set<string>();
+        findOffenders([abs(PLAIN_ISLAND)], plainVisited);
+        expect(plainVisited.has(abs(PLAIN_ISLAND))).toBe(true);
+        expect(plainVisited.has(abs('lib/billing/fetch-plans.ts'))).toBe(false);
     });
 
     it('no client island reaches a forbidden package at runtime', () => {
@@ -692,14 +705,14 @@ describe('HOS-360 static guard — the corpus walk goes RED on a planted violati
     };
 
     it('reports a planted violation at the entrypoint AND one reached transitively', () => {
-        const spy = plant([abs(MOBILE_MENU), abs(NAV_AVATAR)]);
+        const spy = plant([abs(USER_MENU), abs(NAV_AVATAR)]);
 
         try {
-            const offenders = findOffenders([abs(MOBILE_MENU)], new Set());
+            const offenders = findOffenders([abs(USER_MENU)], new Set());
 
-            expect(offenders.map(({ module }) => module)).toEqual([MOBILE_MENU, NAV_AVATAR]);
+            expect(offenders.map(({ module }) => module)).toEqual([USER_MENU, NAV_AVATAR]);
             expect(offenders.find(({ module }) => module === NAV_AVATAR)?.chain).toEqual([
-                MOBILE_MENU,
+                USER_MENU,
                 NAV_AVATAR
             ]);
         } finally {
@@ -707,7 +720,7 @@ describe('HOS-360 static guard — the corpus walk goes RED on a planted violati
         }
 
         // …and clean again the moment the mutation is gone.
-        expect(findOffenders([abs(MOBILE_MENU)], new Set())).toEqual([]);
+        expect(findOffenders([abs(USER_MENU)], new Set())).toEqual([]);
     });
 
     it('reports one shared offender once, not once per island reaching it', () => {
@@ -734,7 +747,7 @@ describe('HOS-360 static guard — the corpus walk goes RED on a planted violati
         // one hop from an island — it is excluded by the erasure rule alone.
         // The island that used to carry the type-only import naturally was
         // removed with the old billing (HOS-1637), so the edge is planted.
-        const island = abs(MOBILE_MENU);
+        const island = abs(PLAIN_ISLAND);
         const readFileSync = fs.readFileSync.bind(fs);
         const plantImport = (line: string) =>
             vi.spyOn(fs, 'readFileSync').mockImplementation(((

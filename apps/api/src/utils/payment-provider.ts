@@ -2,10 +2,12 @@ import type { Clock } from '@repo/billing-verticals-contract';
 import { MercadoPagoPaymentProvider, type PaymentProvider } from '@repo/payments';
 import {
     CHARGE_SNAPSHOT_PROVIDER,
+    createAuthorizationForReference,
     createChargeSnapshotRecordingProvider,
     createDbChargeSnapshotRecorder
 } from '@repo/service-core';
 import { env } from './env';
+import { apiLogger } from './logger';
 import { getMercadoPagoTrafficGovernor } from './mp-traffic-governor';
 
 let injectedProvider: PaymentProvider | undefined;
@@ -30,6 +32,14 @@ export function defaultPaymentProvider(input: { readonly clock: Clock }): Paymen
         // alone does not keep production on https: the API image does, by pinning
         // `ENV NODE_ENV=production` in its runner stage (apps/api/Dockerfile).
         allowLocalHttpReturnUrl: env.NODE_ENV === 'development' || env.NODE_ENV === 'test',
+        // HOS-2748: a first charge no longer names its authorization; the adapter links it
+        // through our subscription id (its reference) and confirms it with the charge records.
+        authorizationForReference: createAuthorizationForReference({
+            provider: CHARGE_SNAPSHOT_PROVIDER
+        }),
+        // HOS-2748: e.g. a charge linked only by our reference that its authorization never
+        // listed past the deferral window. The context carries ids only, never personal data.
+        warn: ({ message, context }) => apiLogger.warn({ message, ...context }),
         ...(governor ? { governor } : {})
     });
 }

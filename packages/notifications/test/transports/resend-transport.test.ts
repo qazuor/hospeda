@@ -18,6 +18,19 @@ vi.mock('@react-email/render', () => ({
     )
 }));
 
+const attributionWarn = vi.hoisted(() => vi.fn());
+vi.mock('@repo/logger', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@repo/logger')>();
+    return {
+        ...actual,
+        createLogger: (category: string) =>
+            category === 'email-attribution'
+                ? { ...actual.createLogger(category), warn: attributionWarn }
+                : actual.createLogger(category)
+    };
+});
+
+import { configureEmailAssets, resetEmailAssets } from '@repo/email';
 import type { EmailClient } from '../../src/config/resend.config';
 import { NOTIFICATION_CONSTANTS } from '../../src/constants/notification.constants';
 import type { SendEmailInput } from '../../src/transports/email/email-transport.interface';
@@ -41,6 +54,10 @@ function createTestInput(overrides?: Partial<SendEmailInput>): SendEmailInput {
         to: 'recipient@example.com',
         subject: 'Test Subject',
         react: {} as ReactElement,
+        attribution: {
+            medium: 'transactional',
+            templateKey: 'notification.payment_success'
+        },
         ...overrides
     };
 }
@@ -106,6 +123,44 @@ describe('BrevoEmailTransport', () => {
             const body = JSON.parse((init as RequestInit).body as string);
             expect(body.htmlContent).toBe('<html><body>rendered</body></html>');
             expect(body.textContent).toBe('rendered as plain text');
+        });
+
+        it('forwards the attribution to the renderer (HOS-2359)', async () => {
+            // Arrange
+            configureEmailAssets({ siteUrl: 'https://hospeda.com.ar' });
+            const transport = new BrevoEmailTransport(TEST_CLIENT, DEFAULT_TRANSPORT_OPTIONS);
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            // Act
+            await transport.send(createTestInput());
+            resetEmailAssets();
+
+            // Assert
+            const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+            expect(body.htmlContent).not.toContain('<img');
+            expect(attributionWarn).not.toHaveBeenCalled();
+        });
+
+        it('warns once per process for a template key that is not in the catalog', async () => {
+            // Arrange
+            const transport = new BrevoEmailTransport(TEST_CLIENT, DEFAULT_TRANSPORT_OPTIONS);
+            fetchMock.mockImplementation(async () => jsonResponse({ messageId: '<msg@brevo>' }));
+            const input = createTestInput({
+                attribution: {
+                    medium: 'transactional',
+                    templateKey: 'notification.not-a-real-template'
+                }
+            });
+
+            // Act
+            await transport.send(input);
+            await transport.send(input);
+
+            // Assert
+            expect(attributionWarn).toHaveBeenCalledTimes(1);
+            expect(attributionWarn.mock.calls[0]?.[0]).toEqual({
+                templateKey: 'notification.not-a-real-template'
+            });
         });
 
         it('should default to fromEmail/fromName when no `from` is provided', async () => {
@@ -222,7 +277,39 @@ describe('BrevoEmailTransport', () => {
             // Assert
             const [, init] = fetchMock.mock.calls[0] ?? [];
             const body = JSON.parse((init as RequestInit).body as string);
-            expect(body.tags).toEqual(['category:transactional', 'env:prod']);
+            expect(body.tags).toEqual([
+                'category:transactional',
+                'env:prod',
+                'template:notification.payment_success'
+            ]);
+        });
+
+        it('tags every transactional send with its catalog key (HOS-2583)', async () => {
+            // Arrange
+            const transport = new BrevoEmailTransport(TEST_CLIENT, DEFAULT_TRANSPORT_OPTIONS);
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            // Act
+            await transport.send(createTestInput());
+
+            // Assert
+            const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+            expect(body.tags).toEqual(['template:notification.payment_success']);
+        });
+
+        it('adds no template tag to a campaign send (HOS-2583)', async () => {
+            // Arrange
+            const transport = new BrevoEmailTransport(TEST_CLIENT, DEFAULT_TRANSPORT_OPTIONS);
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            // Act
+            await transport.send(
+                createTestInput({ attribution: { medium: 'campaign', campaignSlug: 'otono-1' } })
+            );
+
+            // Assert
+            const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+            expect(body.tags).toBeUndefined();
         });
 
         it('should pass attachments converting Buffer content to base64', async () => {

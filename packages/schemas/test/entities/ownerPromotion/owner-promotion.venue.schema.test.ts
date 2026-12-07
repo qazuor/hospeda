@@ -165,9 +165,17 @@ describe('VenuePromotionCreateRequestSchema', () => {
         ).toBe(false);
     });
 
-    it('only the general audience is accepted for now (vip comes with HOS-2273)', () => {
+    it('accepts both audiences and defaults to «Para todos» (HOS-2589 D-4 absorbs HOS-2273)', () => {
+        const vip = VenuePromotionCreateRequestSchema.safeParse({
+            ...valid,
+            touristAudience: 'vip'
+        });
+        const plain = VenuePromotionCreateRequestSchema.safeParse(valid);
+
+        expect(vip.success && vip.data.touristAudience).toBe('vip');
+        expect(plain.success && plain.data.touristAudience).toBe('plus');
         expect(
-            VenuePromotionCreateRequestSchema.safeParse({ ...valid, touristAudience: 'vip' })
+            VenuePromotionCreateRequestSchema.safeParse({ ...valid, touristAudience: 'gold' })
                 .success
         ).toBe(false);
     });
@@ -230,6 +238,44 @@ describe('VenuePromotionCreateRequestSchema', () => {
         });
 
         expect(result.success).toBe(false);
+    });
+});
+
+describe.each([
+    ['create', VenuePromotionCreateRequestSchema],
+    ['update', VenuePromotionUpdateRequestSchema]
+] as const)('venue promotion dates on %s', (_operation, schema) => {
+    const promotion = { title: 'Promo', discountType: 'percentage', discountValue: 20 };
+
+    it('parses equal date-only values as one full Buenos Aires day', () => {
+        expect(
+            schema.parse({ ...promotion, validFrom: '2026-12-01', validUntil: '2026-12-01' })
+        ).toMatchObject({
+            validFrom: new Date('2026-12-01T03:00:00.000Z'),
+            validUntil: new Date('2026-12-02T02:59:59.999Z')
+        });
+    });
+
+    it('accepts timestamps on the same market day even across UTC midnight', () => {
+        expect(
+            schema.safeParse({
+                ...promotion,
+                validFrom: '2026-12-02T01:00:00Z',
+                validUntil: '2026-12-01T23:00:00Z'
+            }).success
+        ).toBe(true);
+    });
+
+    it('rejects an earlier market day with the existing field issue', () => {
+        const result = schema.safeParse({
+            ...promotion,
+            validFrom: '2026-12-02T03:00:00Z',
+            validUntil: '2026-12-02T02:59:59Z'
+        });
+
+        expect(result.error?.issues).toMatchObject([
+            { path: ['validUntil'], message: 'zodError.ownerPromotion.validUntil.beforeValidFrom' }
+        ]);
     });
 });
 

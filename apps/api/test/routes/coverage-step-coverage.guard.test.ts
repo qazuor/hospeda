@@ -38,6 +38,7 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
     'accommodation/protected/calendarConnectGoogle.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarConnectIcal.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarDisconnect.ts': { operation: 'EDIT' },
+    'accommodation/protected/calendarExport.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarSync.ts': { operation: 'EDIT' },
     'accommodation/protected/compare.ts': {
         exempt: 'Comparador del turista (POST de lectura); su gate es AC:V5:28 (V5.13).'
@@ -60,7 +61,7 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
     'accommodation/protected/reorderFaqs.ts': { operation: 'EDIT' },
     'accommodation/protected/reorderMedia.ts': { operation: 'EDIT' },
     'accommodation/protected/setFeaturedMedia.ts': { operation: 'EDIT' },
-    'accommodation/protected/unpublish.ts': { operation: 'EDIT' },
+    'accommodation/protected/unpublish.ts': { operation: 'UNPUBLISH' },
     'accommodation/protected/update.ts': { operation: 'EDIT' },
     'accommodation/protected/updateFaq.ts': { operation: 'EDIT' },
     'accommodation/protected/updateMedia.ts': { operation: 'EDIT' },
@@ -71,6 +72,9 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
     'accommodation/reviews/admin/hardDelete.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },
+    'accommodation/reviews/admin/moderateReply.ts': {
+        exempt: 'Moderación de la respuesta del anfitrión (HOS-2199): capacidad del actor con ACCOMMODATION_REVIEW_MODERATE, igual que moderate.ts; sin pasos 5 a 7 sobre el sujeto.'
+    },
     'accommodation/reviews/admin/moderate.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },
@@ -80,6 +84,7 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
     'accommodation/reviews/admin/update.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },
+    'accommodation/reviews/protected/reply.ts': { operation: 'EDIT' },
     'accommodation/reviews/protected/create.ts': {
         exempt: 'Reseña del turista: WRITE_ABOUT_LISTING, el paso 4 ya lo resuelve el servicio (V5.2, AC:V5:25); su gate de plan (write_reviews) es AC:V5:28 (V5.13). No es escritura del dueño sobre su ficha.'
     },
@@ -121,7 +126,7 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
         exempt: 'Aviso del dueño de que corrigió un pedido de arreglo (fila 30, V8a.1b): no es contenido, publicación ni borrado; se autoriza por propiedad.'
     },
     'experience/protected/patch.ts': { operation: 'EDIT' },
-    'experience/protected/unpublish.ts': { operation: 'EDIT' },
+    'experience/protected/unpublish.ts': { operation: 'UNPUBLISH' },
     'experience/protected/removeFaq.ts': { operation: 'EDIT' },
     'experience/protected/removeMedia.ts': { operation: 'EDIT' },
     'experience/protected/reorderFaqs.ts': { operation: 'EDIT' },
@@ -179,7 +184,7 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
         exempt: 'Aviso del dueño de que corrigió un pedido de arreglo (fila 30, V8a.1b): no es contenido, publicación ni borrado; se autoriza por propiedad.'
     },
     'venue/protected/deleteMenuFile.ts': { operation: 'EDIT' },
-    'venue/protected/unpublish.ts': { operation: 'EDIT' },
+    'venue/protected/unpublish.ts': { operation: 'UNPUBLISH' },
     'venue/protected/patch.ts': { operation: 'EDIT' },
     'venue/protected/putDailySpecials.ts': { operation: 'EDIT' },
     'venue/protected/putEvents.ts': { operation: 'EDIT' },
@@ -215,7 +220,7 @@ function routeFiles(dir: string, prefix = ''): string[] {
 
 const hasWriteMethod = /method:\s*'(?:post|put|patch|delete)'/;
 const accessOperation =
-    /^\s*listingAccess:\s*\{[^}]*operation:\s*'(CREATE|EDIT|PUBLISH|DELETE|REACTIVATE)'/m;
+    /^\s*listingAccess:\s*\{[^}]*operation:\s*'(CREATE|EDIT|PUBLISH|UNPUBLISH|DELETE|REACTIVATE)'/m;
 
 describe('AC:V5:9 TEST:V5:10 coverage step on every vertical write route', () => {
     it('keeps section step 4b before coverage step 5', () => {
@@ -236,9 +241,9 @@ describe('AC:V5:9 TEST:V5:10 coverage step on every vertical write route', () =>
         .filter((file) => hasWriteMethod.test(readFileSync(join(ROUTES_DIR, file), 'utf8')))
         .sort();
 
-    it('discovers exactly the frozen 142 route files', () => {
+    it('discovers exactly the frozen 145 route files', () => {
         expect(actual).toEqual(Object.keys(EXPECTED).sort());
-        expect(Object.keys(EXPECTED)).toHaveLength(142);
+        expect(Object.keys(EXPECTED)).toHaveLength(145);
     });
 
     it('keeps the listingAccess matcher instrumented', () => {

@@ -6,6 +6,7 @@ import sentry from '@sentry/astro';
 import { defineConfig } from 'astro/config';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { cspSoftNavHashes } from './integrations/csp-soft-nav-hashes/index.ts';
+import { zodJitlessClientPlugin } from './integrations/zod-jitless/index.ts';
 import { validateWebEnv } from './src/env.ts';
 import { ALLOWED_REMOTE_HOSTS } from './src/lib/media.ts';
 import {
@@ -63,6 +64,34 @@ const apiHostname = (() => {
     }
 })();
 
+/**
+ * CommonJS packages that `require()` an ESM-only dependency, and so must be
+ * BUNDLED into the production SSR output (HOS-370). Applied to `vite build`
+ * only, by the `hospeda-ssr-cjs-esm-bridges` plugin below — see that plugin for
+ * why dev must leave them external. `test/integration/cjs-esm-bridges.test.ts`
+ * reads this list.
+ *
+ * - `sanitize-html` depends on `htmlparser2@12`, which is ESM-only. Left
+ *   external, its `require('htmlparser2')` falls into Node's `require(esm)` path
+ *   (`loadESMFromCJS`), which links the whole ESM graph synchronously. Under
+ *   concurrent warm-up traffic that link races an `import()` of the same graph
+ *   from another route chunk and throws `request for './decode-codepoint.js' is
+ *   from a module not been linked`. Node caches the rejected chunk, so the losing
+ *   route serves 500s until the process restarts (HOS-370: destination detail
+ *   pages were down for ~1h in production after a deploy). Bundling resolves the
+ *   interop at build time, so no `require(esm)` exists at runtime.
+ * - `recharts` is the same shape: CommonJS, pulling `victory-vendor` (also
+ *   CommonJS), whose `d3-*` subpath modules each `require()` an ESM-only `d3-*`
+ *   package. It is imported from a lazily-loaded server chunk (the host
+ *   dashboard), so it is linked mid-traffic exactly like sanitize-html was.
+ *   Bundling is preferred over warming it at boot because `victory-vendor`
+ *   exposes no root entry point.
+ * - `markdown-it` is the third, surfaced when `entities` 8.0.0 dropped its
+ *   CommonJS build. It reaches the server through `tiptap-markdown`, a runtime
+ *   dependency of this app.
+ */
+const SSR_BUNDLED_CJS_ESM_BRIDGES = ['sanitize-html', 'recharts', 'markdown-it'];
+
 export default defineConfig({
     site: HOSPEDA_SITE_URL,
     output: 'server',
@@ -98,16 +127,18 @@ export default defineConfig({
         host: process.env.HOST || undefined
     },
     build: {
-        // GAP-30-01 root cause: Astro's default 'auto' inlines small
-        // component stylesheets as <style nonce="..."> in the HTML. The
-        // nonce is generated per-request, but `<ClientRouter />` soft
-        // navigation swaps the DOM without a real top-level navigation, so
-        // the browser's already-active CSP (pinned to the nonce from the
-        // ORIGINAL page load) rejects every inlined <style> the swap-in
-        // page carries. Forcing all stylesheets to external hashed files
-        // routes them through `style-src 'self'` instead of the nonce
-        // source, which is unaffected by the frozen-nonce/soft-nav gap.
-        inlineStylesheets: 'never'
+        // GAP-30-01 history: Astro's 'auto' used to inline small stylesheets as
+        // <style nonce="...">, and `<ClientRouter />` soft navigation then hit
+        // a frozen nonce (the CSP stays pinned to the ORIGIN page). That
+        // problem no longer applies: the CSP has been hash-based since
+        // HOS-369 (no nonce anywhere), and `style-src` is `'unsafe-inline'`
+        // in every environment since HOS-2576, so inlined <style> blocks
+        // from a swapped-in page are always allowed.
+        // 'auto' (small sheets only) rather than 'always': measured under
+        // HOS-2576, 'always' made FCP about 100 ms worse and added 29 KB
+        // gzip to every page, while 'auto' cut render-blocking sheets on the
+        // home page from 13 to 6 (LCP -227 ms, FCP -102 ms, HTML +2 KB gzip).
+        inlineStylesheets: 'auto'
     },
     image: {
         // Decorator around the built-in sharp service. It changes NO encoding
@@ -177,6 +208,33 @@ export default defineConfig({
     ],
     vite: {
         plugins: [
+            // Bundle the CommonJS -> ESM-only bridges into the SSR output of the
+            // BUILD only. Production is unchanged: `vite build` sees exactly the
+            // `ssr.noExternal` list it saw when this was a static entry.
+            //
+            // Dev must NOT see it, and must not pre-bundle the SSR graph either:
+            // - `noExternal` alone in dev runs each package through `ssrTransform`,
+            //   which leaves `require` calls intact, so every page reaching
+            //   sanitize-html answered 500 with `require is not defined` (HOS-1166).
+            // - HOS-1166 fixed that with `ssr.optimizeDeps.include`, which turns on
+            //   Vite's dependency optimizer for Astro's SSR environment. Since
+            //   astro 7.4.7 that makes `astro dev` load a second copy of Astro's
+            //   runtime registry, so every page render falls back to the
+            //   PRODUCTION environment and dies with `Unable to resolve
+            //   [.../ClientRouter.astro?astro&type=script&index=0&lang.ts]`
+            //   (same mechanism as withastro/astro#18457). Every page answered 500.
+            // Left external in dev, Node itself loads these CommonJS packages and
+            // its native `require(esm)` (Node >= 22.12) handles the ESM-only
+            // dependencies. The HOS-370 race needs concurrent warm-up traffic
+            // against a production server; a dev server that hits it recovers on
+            // restart.
+            {
+                name: 'hospeda-ssr-cjs-esm-bridges',
+                config(_config, { command }) {
+                    if (command !== 'build') return undefined;
+                    return { ssr: { noExternal: [...SSR_BUNDLED_CJS_ESM_BRIDGES] } };
+                }
+            },
             {
                 name: 'fix-astro-image-trailing-slash',
                 configureServer(server) {
@@ -188,6 +246,11 @@ export default defineConfig({
                     });
                 }
             },
+            // HOS-2558: Zod `jitless` in every browser bundle, set inside Zod's
+            // core module so no import order can beat it. Client-only; also
+            // registered in `optimizeDeps.rolldownOptions` below for dev. See
+            // integrations/zod-jitless/index.ts.
+            zodJitlessClientPlugin(),
             // Force `@repo/icons` to resolve to its package SOURCE (per-file
             // icon wrappers under packages/icons/src), NOT the prebuilt
             // `dist/index.js` tsup barrel.
@@ -274,67 +337,19 @@ export default defineConfig({
             // matches the specifier as written, so the bare package name leaves
             // every `/web` import unbundled (measured: it stayed at ~485
             // requests until the subpath was listed here).
-            include: ['@repo/schemas', '@repo/icons', '@repo/i18n/web']
+            include: ['@repo/schemas', '@repo/icons', '@repo/i18n/web'],
+            // The dev server serves Zod from this pre-bundle, which never runs
+            // `vite.plugins`; the jitless patch has to be applied here too (HOS-2558).
+            rolldownOptions: {
+                plugins: [zodJitlessClientPlugin()]
+            }
         },
         ssr: {
-            // `sanitize-html` is CommonJS but depends on `htmlparser2@12`, which is
-            // ESM-only (`type: module`, no CommonJS build). Left external, its
-            // `require('htmlparser2')` falls into Node's `require(esm)` path
-            // (`loadESMFromCJS`), which must link the whole ESM graph
-            // synchronously — htmlparser2 -> `entities/decode` -> `decode-codepoint.js`.
-            // Under concurrent warm-up traffic that synchronous link races against
-            // an `import()` of the same graph from another route chunk and throws
-            // `request for './decode-codepoint.js' is from a module not been linked`.
-            // Node then caches the rejected chunk, so the losing route serves 500s
-            // until the process restarts (HOS-370: destination detail pages were
-            // down for ~1h in production after a deploy).
-            //
-            // Bundling it resolves the CommonJS -> ESM interop at build time, so no
-            // `require(esm)` exists at runtime and the race cannot happen.
-            // `test/integration/cjs-esm-bridges.test.ts` fails if a new
-            // CommonJS -> ESM-only dependency edge appears without being handled here.
-            // `recharts` is the same shape: CommonJS, and it pulls `victory-vendor`
-            // (also CommonJS), whose `d3-*` subpath modules each `require()` an
-            // ESM-only `d3-*` package. It is imported from a lazily-loaded server
-            // chunk (the host dashboard), so it is linked mid-traffic exactly like
-            // sanitize-html was. Bundling is preferred over warming it at boot
-            // because `victory-vendor` exposes no root entry point — warming it
-            // would mean importing every `d3-*` subpath by hand.
-            // `markdown-it` is the third of the same shape, surfaced when the
-            // dev-dependency bump resolved `entities` to 8.0.0, which dropped its
-            // CommonJS build and became ESM-only. It reaches the server through
-            // `tiptap-markdown`, a runtime dependency of this app, so the bridge is
-            // live rather than build-time tooling.
-            noExternal: ['sanitize-html', 'recharts', 'markdown-it'],
-            external: ['cloudinary', 'image-size'],
-            // `noExternal` alone fixes the BUILD and leaves DEV broken (HOS-1166).
-            //
-            // In `vite build`, Rollup resolves the CommonJS -> ESM interop while
-            // bundling, so no `require()` survives into the server chunk — which is
-            // why production has been healthy since HOS-370 and why the list above
-            // was believed to be the whole fix.
-            //
-            // The dev server never bundles. It loads each `noExternal` package
-            // through `ssrLoadModule` -> `ssrTransform`, which rewrites ESM import
-            // syntax but does NOT convert CommonJS: the module is executed as ESM
-            // with its `require` calls intact. `sanitize-html/index.js` calls
-            // `require` on its first line, so EVERY page that reaches it answers 500
-            // with `ReferenceError: require is not defined` — in practice every
-            // detail page of the site, while listing pages stay green.
-            //
-            // Only esbuild's dependency pre-bundling performs that CommonJS -> ESM
-            // conversion, and for the SSR graph it has to be asked for by name.
-            // Hence this list, which mirrors `noExternal` above: same packages, same
-            // reason, the half that dev needs.
-            //
-            // Verified by mutation on 2026-09-04, not by reasoning: with these three
-            // entries `/es/alojamientos/{slug}/` and `/es/comer-y-salir/{slug}/` return
-            // 200; removing them and reloading returns both to 500. A dev-server
-            // restart alone does NOT fix it, so the entries are the cause and not a
-            // cleared cache.
-            optimizeDeps: {
-                include: ['sanitize-html', 'recharts', 'markdown-it']
-            }
+            // The CommonJS -> ESM-only bridges are bundled by the
+            // `hospeda-ssr-cjs-esm-bridges` plugin above, for the build only.
+            // Do NOT turn on the SSR dependency optimizer here: it breaks every page of `astro dev`
+            // (see that plugin), and `cjs-esm-bridges.test.ts` fails if it returns.
+            external: ['cloudinary', 'image-size']
         },
         define: {
             'import.meta.env.PUBLIC_API_URL': JSON.stringify(HOSPEDA_API_URL),

@@ -99,6 +99,15 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+		<!--
+		  HOS-2575: priority resource hints (the page's LCP image preload). This
+		  slot MUST stay above the CriticalStyles block below: it inlines ~83 KB of
+		  CSS, and any hint emitted after it is invisible to the preload scanner
+		  until those bytes arrive (measured: 1,250 ms of LCP load delay on mobile).
+		  Hints only. Never put an inline <style> or <script> here.
+		-->
+		<slot name="head-priority" />
+
 		<!-- HOS-369: global.css inlined as critical CSS (see CriticalStyles.astro
 		     for why this must be byte-identical across all four layouts). -->
 		<CriticalStyles />
@@ -115,11 +124,12 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		<slot name="head-early" />
 
 		<!--
-		  HOS-369 Wave D: the client translation dictionary, as a hashed
-		  immutable asset, loaded as a parser-BLOCKING script (HOS-2388). It
-		  MUST live in <head>: `client:load` islands start hydrating while the
-		  document is still being parsed, so from <body> the islands rendered
-		  above it would hydrate against an empty dictionary.
+		  HOS-369 Wave D: the client translation dictionary, as hashed
+		  immutable assets — a small parser-BLOCKING critical part (with the
+		  hydration gate) and a deferred rest (HOS-2388, HOS-2572). It MUST
+		  live in <head>: islands start hydrating while the document is still
+		  being parsed, so from <body> the islands rendered above it would
+		  hydrate before the gate exists.
 		-->
 		<I18nClientData locale={locale} />
 
@@ -249,15 +259,23 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 	<body>
 		<NavigationProgress locale={locale} />
 		<SkipToContent locale={locale} />
-		<Header locale={locale} />
+		<!--
+			HOS-2413: the page chrome is overridable through named slots whose FALLBACK
+			is the public site chrome. `AccountShell` fills them with the compact account
+			chrome. The account pieces are imported by the shell, NOT here, so public
+			pages never ship their CSS or JS.
+		-->
+		<slot name="chrome-header"><Header locale={locale} /></slot>
 		<GlobalAnnouncements locale={locale} />
 
 		<main id="main-content">
 			<slot />
 		</main>
 
-		<Footer locale={locale} />
-		<MobileDock locale={locale}><slot name="dock-start" slot="start" /></MobileDock>
+		<slot name="chrome-footer">
+			<Footer locale={locale} />
+			<MobileDock locale={locale}><slot name="dock-start" slot="start" /></MobileDock>
+		</slot>
 		<CookieConsentBanner
 			client:idle
 			transition:persist="cookie-consent-banner"
@@ -265,7 +283,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 			cookiesPolicyUrl={cookiesPolicyUrl}
 		/>
 
-		<ToastViewport client:idle locale={locale} />
+		<slot name="chrome-toasts"><ToastViewport client:idle locale={locale} /></slot>
 		<GuestPreferenceNudge client:idle />
 		<AuthedPreferenceSync client:idle />
 		<AiResetReviewPrompt client:idle locale={locale} apiUrl={apiUrl} />

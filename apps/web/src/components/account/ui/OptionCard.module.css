@@ -1,0 +1,112 @@
+/* OptionCard.module.css — one choice as a big button (HOS-2485).
+   The grid adapts to its own container: 1 column, 2 from 30rem, 3 from 48rem. */
+
+.gridWrap {
+    container-type: inline-size;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+@container (width >= 30rem) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (width >= 48rem) {
+    .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.root {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--control-h-lg);
+    padding: var(--space-4);
+    border: 1px solid var(--subcard-border, var(--border));
+    border-radius: var(--radius-surface);
+    background-color: var(--subcard-bg, var(--core-card));
+    color: var(--core-foreground);
+    font: var(--app-body);
+    text-align: start;
+    cursor: pointer;
+    transition:
+        border-color var(--duration-fast),
+        background-color var(--duration-fast);
+}
+
+.root:hover:not(:disabled) {
+    border-color: var(--focus-ring);
+    background-color: var(--subcard-bg-hover, var(--core-card));
+}
+
+.root:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.root:disabled {
+    background-color: var(--surface-warm);
+    color: var(--core-muted-foreground);
+    cursor: not-allowed;
+}
+
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.title {
+    font: var(--app-card-title);
+}
+
+.description,
+.meta {
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+/* HOS-2892: the icon tile above the title, and the bottom row (the price) under a
+   hairline. `margin-block-start: auto` pins the row to the bottom, so the rows of
+   one grid line align whatever the description length. */
+.top {
+    display: flex;
+    margin-block-end: var(--space-1);
+}
+
+.footer {
+    margin-block-start: auto;
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--subcard-border, var(--border));
+    font: var(--app-body);
+    font-weight: var(--app-card-title-weight);
+    color: var(--core-foreground);
+}
+
+.root:disabled .footer {
+    border-block-start-color: var(--border);
+    color: var(--core-muted-foreground);
+}
+
+/* A disabled card drops the brand everywhere, the icon tile included, so it
+   never reads as more available than its muted text says. */
+.root:disabled {
+    border-color: var(--border);
+}
+
+.root:disabled [data-kit-icon-tile] {
+    border-color: var(--border);
+    color: var(--core-muted-foreground);
+}

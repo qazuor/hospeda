@@ -15,7 +15,7 @@
             "centerLogo": {
                 "levelRequiredWithLogo": "Turning the centre logo on must also state the error-correction level, because the stored one is not visible from here",
                 "logoRequiredWithLevel": "Lowering the error-correction level must also state whether the code carries a centre logo, because the stored one is not visible from here",
-                "requiresErrorCorrection": "A centre logo needs a higher error-correction level (Q or H): the logo covers part of the symbol, and only error correction makes it readable again"
+                "requiresErrorCorrection": "A centre logo does not fit at this error-correction level: it would have to be so small it could not be recognised. Choose M, Q or H"
             },
             "color": {
                 "invalid": "The colour must be hexadecimal, in #rgb, #rrggbb or #rrggbbaa form"
@@ -42,6 +42,10 @@
         "targetUrl": {
             "invalidUrl": "The destination must be a valid URL",
             "max": "The destination must not exceed {{max}} characters"
+        },
+        "utmCampaign": {
+            "min": "The campaign cannot be empty",
+            "max": "The campaign cannot exceed {{max}} characters"
         }
     },
     "reviewMarkedFields": "Check the highlighted fields.",
@@ -1426,6 +1430,11 @@
             "required": "El resumen es obligatorio"
         }
     },
+    "listingTranslation": {
+        "value": {
+            "max": "The translation exceeds the maximum length for this field."
+        }
+    },
     "listingLead": {
         "adminNote": {
             "max": "La nota de administrador no puede superar los {{max}} caracteres"
@@ -1992,28 +2001,28 @@
         },
         "social": {
             "facebook": {
-                "invalid": "El facebook no es válido",
-                "pattern": "El formato del facebook no es válido"
+                "invalid": "The Facebook URL is not valid",
+                "pattern": "The Facebook URL format is not valid"
             },
             "instagram": {
-                "invalid": "El instagram no es válido",
-                "pattern": "El formato del instagram no es válido"
+                "invalid": "The Instagram URL is not valid",
+                "pattern": "The Instagram URL format is not valid"
             },
             "linkedIn": {
-                "invalid": "El linked in no es válido",
-                "pattern": "El formato del linked in no es válido"
+                "invalid": "The LinkedIn URL is not valid",
+                "pattern": "The LinkedIn URL format is not valid"
             },
             "tiktok": {
-                "invalid": "El tiktok no es válido",
-                "pattern": "El formato del tiktok no es válido"
+                "invalid": "The TikTok URL is not valid",
+                "pattern": "The TikTok URL format is not valid"
             },
             "twitter": {
-                "invalid": "El twitter no es válido",
-                "pattern": "El formato del twitter no es válido"
+                "invalid": "The Twitter URL is not valid",
+                "pattern": "The Twitter URL format is not valid"
             },
             "youtube": {
-                "invalid": "El youtube no es válido",
-                "pattern": "El formato del youtube no es válido"
+                "invalid": "The YouTube URL is not valid",
+                "pattern": "The YouTube URL format is not valid"
             }
         },
         "sort": {
@@ -2071,6 +2080,13 @@
         }
     },
     "conversation": {
+        "checkIn": {
+            "invalid": "The check-in date is not valid"
+        },
+        "checkOut": {
+            "afterCheckIn": "The check-out date must be after the check-in date",
+            "invalid": "The check-out date is not valid"
+        },
         "guestEmail": {
             "invalid": "El email no es válido"
         },
@@ -2080,6 +2096,11 @@
         },
         "guestPhone": {
             "max": "El teléfono no puede superar los {{max}} caracteres"
+        },
+        "guests": {
+            "invalid": "The number of guests must be a whole number",
+            "max": "The number of guests cannot exceed {{max}}",
+            "min": "There must be at least one guest"
         },
         "message": {
             "max": "El mensaje no puede superar los {{max}} caracteres",
@@ -2251,6 +2272,35 @@
             },
             "token": {
                 "required": "Token is required"
+            }
+        },
+        "directEmail": {
+            "subject": {
+                "min": "The subject is required",
+                "max": "The subject cannot exceed 200 characters"
+            },
+            "body": {
+                "empty": "The email body cannot be empty"
+            },
+            "email": {
+                "invalid": "The email address is not valid"
+            },
+            "recipients": {
+                "min": "Enter at least one recipient",
+                "max": "You cannot send to more than 20 recipients at once",
+                "duplicate": "There are repeated recipients"
+            },
+            "token": {
+                "invalid": "The opt-out link is not valid"
+            }
+        },
+        "directEmailTemplate": {
+            "name": {
+                "min": "The name is required",
+                "max": "The name cannot exceed 120 characters"
+            },
+            "update": {
+                "empty": "Provide at least one field to update"
             }
         }
     },
@@ -2623,6 +2673,12 @@
         },
         "amenityAvailability": {
             "invalid": "Choose whether the amenity is available year-round or seasonally"
+        },
+        "directEmailRecipientStatus": {
+            "invalid": "The recipient status is not valid"
+        },
+        "directEmailSuppressionReason": {
+            "invalid": "The suppression reason is not valid"
         }
     },
     "event": {
@@ -3601,6 +3657,12 @@
             "min": "The lowest rating is {{min}}"
         }
     },
+    "accommodationReviewReply": {
+        "content": {
+            "max": "The reply cannot exceed {{max}} characters",
+            "min": "The reply cannot be empty"
+        }
+    },
     "hostTradeReviewReply": {
         "content": {
             "max": "The reply cannot exceed {{max}} characters",
@@ -3743,9 +3805,6 @@
             "max": "El título no puede superar los {{max}} caracteres",
             "min": "El título debe tener al menos {{min}} caracteres",
             "required": "El título es obligatorio"
-        },
-        "touristAudience": {
-            "venuePlusOnly": "Venue promotions only accept the general audience"
         },
         "validFrom": {
             "required": "La fecha de inicio es obligatoria"
@@ -5289,6 +5348,11 @@
             }
         }
     },
+    "listingEngagement": {
+        "window": {
+            "invalid": "The window must be 1, 7, 30 or 90 days"
+        }
+    },
     "partnerStats": {
         "windowDays": {
             "unsupported": "The requested day window is not available"
@@ -5357,6 +5421,15 @@
             "max": "The reason cannot exceed 500 characters",
             "min": "The reason must be at least 10 characters",
             "required": "The reason is required"
+        }
+    },
+    "qrCodeTag": {
+        "name": {
+            "min": "The tag name is required",
+            "max": "The tag name cannot exceed {{max}} characters"
+        },
+        "tagIds": {
+            "max": "Too many tags for one QR code: the limit is {{max}}"
         }
     }
 }

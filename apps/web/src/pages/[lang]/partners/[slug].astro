@@ -26,6 +26,7 @@
  */
 
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import { buildEntityCacheTags, CACHE_TAG_ALL, CACHE_TAG_PARTNER_TYPES } from '@repo/cache-tags';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
@@ -37,6 +38,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import type { ContactOrigin } from '@/lib/listing-contact/listing-contact-events';
 import { resolvePartnerContactLink } from '@/lib/listing-contact/partner-contact-link';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
+import { ExternalLinkIcon } from '@repo/icons';
 import { evaluatePartnerIndexability } from '@/lib/seo/partner-indexable';
 import { buildUrl } from '@/lib/urls';
 
@@ -153,6 +155,7 @@ const contactRows = Object.entries(partner.contactInfo ?? {})
     analyticsTag={partnerId}
 >
     <article class="partner">
+        <Breadcrumbs locale={locale} jsonLd={isIndexable} items={[{ label: partner.name }]} />
         <header class="partner__header">
             {partner.logoUrl && (
                 <img
@@ -171,8 +174,9 @@ const contactRows = Object.entries(partner.contactInfo ?? {})
 
         {websiteHref && (
             <p class="partner__website">
-                <a href={websiteHref} target="_blank" rel="noopener noreferrer">
-                    {t('partners.detail.websiteLabel', 'Sitio web')}
+                <a href={websiteHref} target="_blank" rel="noopener noreferrer" class="btn-gradient btn-gradient--primary">
+                    {t('partners.detail.websiteLabel', 'Sitio web')} <ExternalLinkIcon size="sm" aria-hidden="true" />
+                    <span class="sr-only">{t('partners.detail.newTab')}</span>
                 </a>
             </p>
         )}
@@ -317,7 +321,8 @@ const contactRows = Object.entries(partner.contactInfo ?? {})
         margin: 0;
     }
 
-    .partner__website a,
+    /* The website link is a filled primary button: it keeps the button's own text
+       colour. A link colour here would put blue text on the blue fill. */
     .partner__list-item a {
         color: var(--brand-primary-link);
     }

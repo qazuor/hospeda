@@ -1,10 +1,13 @@
 import type { PricingSituationVertical } from '@repo/schemas';
 import { useEffect, useMemo, useState } from 'react';
+import { LinkButton } from '@/components/account/ui/LinkButton';
+import { StatusPill } from '@/components/account/ui/StatusPill';
+import { RememberedPayerEmailNote } from '@/components/billing/RememberedPayerEmailNote';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { totalCourtesyMonths } from '@/lib/billing/my-subscription-notices';
 import {
     findActiveSubscriptionId,
-    loadDeclaredPayerEmail,
+    loadPayerEmailPrefill,
     parsePayerEmail,
     submitPlanChange
 } from '@/lib/billing/plan-change-offer';
@@ -16,18 +19,26 @@ import {
 } from '@/lib/billing/pricing-situation';
 import { SIGNUP_CYCLE_LABEL_KEY, SIGNUP_VERTICAL_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { buildUrlWithParams } from '@/lib/urls';
 import styles from './PlanCardCta.module.css';
 
 /** Per-card action derived from the API's shared pricing situation. */
 export function PlanCardCta({
     locale,
     vertical,
+    planId,
     planVersionId,
-    billingOptions
+    billingOptions,
+    planName,
+    inheritedPlanVersionId
 }: {
     readonly locale: SupportedLocale;
     readonly vertical: PricingSituationVertical;
+    /** The catalog plan id, matched against a permanent grant (HOS-2665). */
+    readonly planId?: string;
     readonly planVersionId: string;
+    readonly planName?: string;
+    readonly inheritedPlanVersionId?: string;
     readonly billingOptions: { readonly monthly: string; readonly annual: string | null };
 }) {
     const [result, setResult] = useState<Awaited<ReturnType<typeof loadPricingSituation>> | null>(
@@ -41,6 +52,8 @@ export function PlanCardCta({
     const [payerEmail, setPayerEmail] = useState('');
     const [payerEmailTouched, setPayerEmailTouched] = useState(false);
     const [payerEmailError, setPayerEmailError] = useState(false);
+    // HOS-2616: the field fell back to the remembered email, so a note explains it.
+    const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
     const [ownerNotice, setOwnerNotice] = useState<{
         readonly promo: boolean;
         readonly checkoutOpen: boolean;
@@ -96,7 +109,7 @@ export function PlanCardCta({
         ? resolvePlanCardCta({
               locale,
               vertical,
-              plan: { planVersionId, billingOptions },
+              plan: { planId, planVersionId, billingOptions },
               result,
               ownsBillingUnpublishedListing: ownsBillingUnpublished
           })
@@ -107,8 +120,10 @@ export function PlanCardCta({
         if (payerEmailTouched || payerEmail) return;
         const subscriptionId = await findActiveSubscriptionId({ vertical });
         if (!subscriptionId) return;
-        const declared = await loadDeclaredPayerEmail({ subscriptionId });
-        setPayerEmail((current) => current || declared);
+        const prefill = await loadPayerEmailPrefill({ subscriptionId });
+        if (!prefill.email) return;
+        setPayerEmail((current) => current || prefill.email);
+        setUsingRememberedEmail((current) => current || prefill.remembered);
     }
     async function confirmPlanChange() {
         if (!selectedOptionId) return;
@@ -150,20 +165,24 @@ export function PlanCardCta({
               : [];
     const blockedStatus =
         result?.ok && result.data.situation === 'SUBSCRIBED' ? result.data.status : null;
+    const isCurrentTouristPlan = vertical === 'tourist' && view.kind === 'current';
     return (
         <div
             data-testid="pricing-card-cta"
             data-kind={view.kind}
             data-plan-version-id={planVersionId}
             data-loaded={result !== null}
+            data-has-both-cycles={billingOptions.annual !== null}
             className={styles.root}
         >
             {view.kind === 'checkout' &&
                 view.links.map(({ cycle, href, resumes }) => (
-                    <a
+                    <LinkButton
                         key={cycle}
                         href={href}
-                        className={cycle === 'monthly' ? styles.primary : styles.secondary}
+                        data-cycle={cycle}
+                        variant="accent"
+                        fullWidth
                     >
                         {t(
                             resumes
@@ -172,7 +191,17 @@ export function PlanCardCta({
                                   ? 'publish.subscribe.checkoutMonthly'
                                   : 'publish.subscribe.checkoutAnnual'
                         )}
-                    </a>
+                        {vertical === 'tourist' &&
+                            result?.ok &&
+                            result.data.situation === 'CHECKOUT' &&
+                            planName && (
+                                <>
+                                    {' '}
+                                    ·{' '}
+                                    {t('pricing.planStatus.upgrade', undefined, { plan: planName })}
+                                </>
+                            )}
+                    </LinkButton>
                 ))}
             {view.kind === 'republish' && (
                 <>
@@ -186,7 +215,43 @@ export function PlanCardCta({
                 </>
             )}
             {view.kind === 'current' && (
-                <span>{t('publish.subscribe.currentPlan', undefined, { vertical: label })}</span>
+                <StatusPill
+                    tone="success"
+                    className={styles.currentPlan}
+                >
+                    {vertical === 'tourist'
+                        ? t('pricing.planStatus.current')
+                        : t('publish.subscribe.currentPlan', undefined, { vertical: label })}
+                </StatusPill>
+            )}
+            {isCurrentTouristPlan && (
+                <LinkButton
+                    href={buildUrlWithParams({
+                        locale,
+                        path: 'mi-cuenta/suscripcion',
+                        params: { domain: 'tourist' }
+                    })}
+                    variant="accent"
+                    fullWidth
+                >
+                    {t('pricing.planStatus.manage')}
+                </LinkButton>
+            )}
+            {view.kind === 'granted' && (
+                <>
+                    <StatusPill
+                        tone="success"
+                        className={styles.currentPlan}
+                    >
+                        {vertical === 'tourist'
+                            ? t('pricing.planStatus.current')
+                            : t('publish.subscribe.currentPlan', undefined, { vertical: label })}
+                    </StatusPill>
+                    <p data-testid="pricing-plan-granted">{t('pricing.planStatus.granted')}</p>
+                </>
+            )}
+            {view.kind === 'vipInherited' && planVersionId === inheritedPlanVersionId && (
+                <p>{t('publish.subscribe.touristVipInherited')}</p>
             )}
             {blockedStatus === 'PAUSED' && (
                 <p data-testid="pricing-plan-change-paused">
@@ -215,16 +280,27 @@ export function PlanCardCta({
                         type="button"
                         className={styles.secondary}
                         data-billing-option-id={id}
+                        data-cycle={id === billingOptions.monthly ? 'monthly' : 'annual'}
                         onClick={() => {
                             setSelectedOptionId(id);
                             void prefillPayerEmail();
                         }}
                     >
-                        {t('account.subscription.mine.planChange.pricingOpen')} ·{' '}
-                        {t(
-                            SIGNUP_CYCLE_LABEL_KEY[
-                                id === billingOptions.monthly ? 'monthly' : 'annual'
-                            ]
+                        {view.kind === 'current' ? (
+                            t(
+                                id === billingOptions.monthly
+                                    ? 'publish.subscribe.switchToMonthly'
+                                    : 'publish.subscribe.switchToAnnual'
+                            )
+                        ) : (
+                            <>
+                                {t('account.subscription.mine.planChange.pricingOpen')} ·{' '}
+                                {t(
+                                    SIGNUP_CYCLE_LABEL_KEY[
+                                        id === billingOptions.monthly ? 'monthly' : 'annual'
+                                    ]
+                                )}
+                            </>
                         )}
                     </button>
                 ))}
@@ -232,23 +308,33 @@ export function PlanCardCta({
                 <div data-testid="pricing-plan-change-confirm">
                     <p>{t('account.subscription.mine.planChange.confirmCheckout')}</p>
                     <p>{t('account.subscription.mine.planChange.confirmScheduled')}</p>
-                    <label className={styles.field}>
-                        <span>{t('account.subscription.mine.planChange.payerEmailLabel')}</span>
-                        <input
-                            type="email"
-                            name="payerEmail"
-                            autoComplete="email"
-                            required
-                            value={payerEmail}
-                            aria-invalid={payerEmailError}
-                            data-testid="pricing-plan-change-payer-email"
-                            onChange={(event) => {
-                                setPayerEmailTouched(true);
-                                setPayerEmail(event.target.value);
-                            }}
+                    {usingRememberedEmail ? (
+                        <RememberedPayerEmailNote
+                            locale={locale}
+                            email={payerEmail}
+                            onChange={() => setUsingRememberedEmail(false)}
                         />
-                        <small>{t('account.subscription.mine.planChange.payerEmailHint')}</small>
-                    </label>
+                    ) : (
+                        <label className={styles.field}>
+                            <span>{t('account.subscription.mine.planChange.payerEmailLabel')}</span>
+                            <input
+                                type="email"
+                                name="payerEmail"
+                                autoComplete="email"
+                                required
+                                value={payerEmail}
+                                aria-invalid={payerEmailError}
+                                data-testid="pricing-plan-change-payer-email"
+                                onChange={(event) => {
+                                    setPayerEmailTouched(true);
+                                    setPayerEmail(event.target.value);
+                                }}
+                            />
+                            <small>
+                                {t('account.subscription.mine.planChange.payerEmailHint')}
+                            </small>
+                        </label>
+                    )}
                     {payerEmailError && (
                         <p
                             role="alert"
@@ -284,7 +370,6 @@ export function PlanCardCta({
                 </div>
             )}
             {changeMessage && <p role="status">{changeMessage}</p>}
-            {view.kind === 'vipInherited' && <p>{t('publish.subscribe.touristVipInherited')}</p>}
         </div>
     );
 }

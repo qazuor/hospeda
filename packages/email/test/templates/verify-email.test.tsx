@@ -25,7 +25,7 @@ describe('VerifyEmailTemplate', () => {
         const html = await render(<VerifyEmailTemplate {...defaultProps} />);
 
         // Assert
-        expect(html).toContain('Verifica tu dirección de correo electrónico');
+        expect(html).toContain('Verificá tu dirección de correo electrónico');
     });
 
     it('should render the registration thank you text', async () => {
@@ -44,7 +44,7 @@ describe('VerifyEmailTemplate', () => {
 
         // Assert
         expect(html).toContain(
-            'Haz clic en el botón de abajo para verificar tu correo electrónico:'
+            'Hacé clic en el botón de abajo para verificar tu correo electrónico:'
         );
     });
 
@@ -72,7 +72,7 @@ describe('VerifyEmailTemplate', () => {
 
         // Assert
         expect(html).toContain(
-            'Si no solicitaste esta verificación, puedes ignorar este correo de forma segura'
+            'Si no solicitaste esta verificación, podés ignorar este correo de forma segura'
         );
     });
 
@@ -81,7 +81,7 @@ describe('VerifyEmailTemplate', () => {
         const html = await render(<VerifyEmailTemplate {...defaultProps} />);
 
         // Assert
-        expect(html).toContain('O copia y pega este enlace en tu navegador:');
+        expect(html).toContain('O copiá y pegá este enlace en tu navegador:');
     });
 
     it('should render inside EmailLayout with footerLink none (HOS-2519 AC-1.3)', async () => {
@@ -90,9 +90,12 @@ describe('VerifyEmailTemplate', () => {
 
         // Assert
         expect(html.match(/<html[^>]*lang="es"/g)).toHaveLength(1);
-        expect(html).toContain('alt="Hospeda"');
-        expect(html).toContain('Hospeda - Turismo en el Litoral');
-        expect(html).not.toContain('Administrar preferencias de notificaciones');
+        expect(html).toContain('aria-label="Hospeda"');
+        expect(html).toContain('>hospeda</span>');
+        expect(html).toContain('data-layout-variant="user"');
+        // HOS-2565 §8.3: the reader has no account yet, so no preferences or account link.
+        expect(html).not.toContain('data-layout-link="preferences"');
+        expect(html).not.toContain('data-layout-link="account"');
     });
 
     it('should not crash when name is empty string', async () => {
@@ -157,14 +160,12 @@ describe('VerifyEmailTemplate', () => {
             );
 
             // Assert
-            // The layout footer adds its own site-home link (HOS-2519), marked
-            // data-layout-link="home"; it is the only anchor excluded.
+            // The user layout footer adds its own links (HOS-2565 PR-4), each marked
+            // data-layout-link; those are the only anchors excluded.
             const anchors = html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? [];
-            const layoutAnchors = anchors.filter((anchor) =>
-                anchor.includes('data-layout-link="home"')
-            );
+            const layoutAnchors = anchors.filter((anchor) => anchor.includes('data-layout-link='));
             const bodyAnchors = anchors.filter((anchor) => !layoutAnchors.includes(anchor));
-            expect(layoutAnchors).toHaveLength(1);
+            expect(layoutAnchors.length).toBeGreaterThan(0);
             expect(bodyAnchors).toHaveLength(1);
             expect(bodyAnchors[0]).toContain(`href="${url}"`);
             expect(bodyAnchors[0]).not.toContain(`>${url}`);

@@ -17,6 +17,7 @@
  */
 
 import { getApiUrl } from '@/lib/env';
+import { AUTH_CLEARED_EVENT } from './auth-cleared-event';
 
 /**
  * sessionStorage key under which the `/auth/me` snapshot is cached.
@@ -51,6 +52,19 @@ export interface AuthMeSnapshot {
      * consumers must ask `roles.includes(X)`.
      */
     readonly roles: ReadonlyArray<string>;
+    /**
+     * Whether the account owns a host-trade directory listing (provider,
+     * H-158), from the top-level `ownsHostTradeListing` of `/auth/me`. Optional
+     * so a snapshot written by an older bundle still reads (as `false`).
+     * HOS-2551: gates the «Administrar ficha de proveedor» menu shortcut.
+     */
+    readonly ownsHostTradeListing?: boolean;
+    /**
+     * Whether the account owns a live (not revoked) partner listing, from the
+     * top-level `ownsPartner` of `/auth/me` (HOS-2551). Optional for the same
+     * reason as `ownsHostTradeListing`. Gates «Administrar ficha de aliado».
+     */
+    readonly ownsPartner?: boolean;
     readonly cachedAt: number;
 }
 
@@ -115,6 +129,9 @@ export function clearCachedAuthMe(): void {
     } catch {
         // sessionStorage may throw in private mode or be unavailable — ignore.
     }
+    // HOS-2709: islands holding per-viewer data (the listing WhatsApp number) drop it
+    // the moment the session changes, without waiting for the navigation.
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_CLEARED_EVENT));
 }
 
 /** Raw response shape of `GET /api/v1/public/auth/me`. */
@@ -134,6 +151,10 @@ interface AuthMeResponseBody {
             readonly permissions?: ReadonlyArray<string>;
         };
         readonly isAuthenticated?: boolean;
+        /** H-158: top-level, computed for authenticated callers only. */
+        readonly ownsHostTradeListing?: boolean;
+        /** HOS-2551: top-level, computed for authenticated callers only. */
+        readonly ownsPartner?: boolean;
     };
 }
 
@@ -246,6 +267,8 @@ async function performAuthMeFetch({ apiUrl }: FetchAuthMeParams): Promise<AuthMe
                     : null,
             permissions: actor?.permissions ?? [],
             roles: isAuthenticated && Array.isArray(actor?.roles) ? actor.roles : [],
+            ownsHostTradeListing: isAuthenticated && json.data?.ownsHostTradeListing === true,
+            ownsPartner: isAuthenticated && json.data?.ownsPartner === true,
             cachedAt: Date.now()
         };
     } catch {

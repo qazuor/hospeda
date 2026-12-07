@@ -19,7 +19,7 @@
  */
 
 import type { AccommodationImportResponse } from '@repo/schemas';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreatePropertyMiniForm } from '../../../src/components/host/CreatePropertyMiniForm.client';
@@ -231,7 +231,8 @@ const FIXTURE_IMPORT_RESPONSE_UNCONFIDENT_DESTINATION: AccommodationImportRespon
  */
 vi.mock('../../../src/components/host/ImportFromUrl.client', () => ({
     ImportFromUrl: ({
-        onImported
+        onImported,
+        onError
     }: {
         locale: string;
         onImported?: (response: AccommodationImportResponse) => void;
@@ -239,6 +240,12 @@ vi.mock('../../../src/components/host/ImportFromUrl.client', () => ({
         onError?: (source: string) => void;
     }) => (
         <div data-testid="import-from-url-stub">
+            <button
+                type="button"
+                onClick={() => onError?.('nothing_found')}
+            >
+                Simulate import failure
+            </button>
             <button
                 type="button"
                 data-testid="stub-trigger-import"
@@ -443,24 +450,13 @@ vi.mock('../../../src/lib/api/endpoints', () => ({
 }));
 
 /**
- * Mock the protected API. The mini-form must not call it at all since the old
- * billing's trial-eligibility lookup was removed (HOS-1637, AC:B13a:22); the
- * mock exists only so the "calls nothing" assertion has something to observe.
+ * Mock the protected API. The mini-form reads exactly one endpoint, the publish
+ * destination, to decide whether the trial box is shown (HOS-2747).
  */
-const { mockProtectedApiAccess } = vi.hoisted(() => ({ mockProtectedApiAccess: vi.fn() }));
-vi.mock(
-    '../../../src/lib/api/endpoints-protected',
-    () =>
-        new Proxy(
-            {},
-            {
-                get: (_target, prop) => {
-                    mockProtectedApiAccess(prop);
-                    return undefined;
-                }
-            }
-        )
-);
+const { mockSubscribeDestination } = vi.hoisted(() => ({ mockSubscribeDestination: vi.fn() }));
+vi.mock('../../../src/lib/api/endpoints-protected', () => ({
+    publishApi: { subscribeDestination: mockSubscribeDestination }
+}));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -608,18 +604,19 @@ describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
         const user = userEvent.setup();
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
-        expect(screen.getByTestId('name-char-counter')).toHaveTextContent('0/100 · mín. 3');
-        expect(screen.getByTestId('name-char-counter')).toHaveAttribute(
-            'data-state',
-            'under-minimum'
+        expect(screen.getByTestId('name-char-counter')).toHaveTextContent(
+            '0 de 100 caracteres · mín. 3'
         );
+        expect(screen.getByTestId('name-char-counter')).toHaveAttribute('data-state', 'normal');
 
         await user.type(
             screen.getByRole('textbox', { name: /Nombre del alojamiento/i }),
             'A'.repeat(85)
         );
 
-        expect(screen.getByTestId('name-char-counter')).toHaveTextContent('85/100 · mín. 3');
+        expect(screen.getByTestId('name-char-counter')).toHaveTextContent(
+            '85 de 100 caracteres · mín. 3'
+        );
         expect(screen.getByTestId('name-char-counter')).toHaveAttribute('data-state', 'warning');
     });
 
@@ -632,7 +629,9 @@ describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
             'B'.repeat(300)
         );
 
-        expect(screen.getByTestId('summary-char-counter')).toHaveTextContent('300/300 · mín. 10');
+        expect(screen.getByTestId('summary-char-counter')).toHaveTextContent(
+            '300 de 300 caracteres · mín. 10'
+        );
         expect(screen.getByTestId('summary-char-counter')).toHaveAttribute('data-state', 'danger');
     });
 
@@ -643,7 +642,7 @@ describe('CreatePropertyMiniForm — character counters (HOS-783 B5)', () => {
         await triggerFullImport(user);
 
         expect(screen.getByTestId('extras-description-char-counter')).toHaveTextContent(
-            `${FIXTURE_IMPORT_RESPONSE_FULL.draft.description?.value.length ?? 0}/2000 · mín. 30`
+            `${FIXTURE_IMPORT_RESPONSE_FULL.draft.description?.value.length ?? 0} de 2000 caracteres · mín. 30`
         );
         expect(screen.getByTestId('extras-description-char-counter')).toHaveAttribute(
             'data-state',
@@ -815,6 +814,50 @@ async function triggerUnconfidentDestinationImport(
 }
 
 describe('CreatePropertyMiniForm — import prefill (T-025)', () => {
+    it('submits manual edits without stale imported extras after a failed re-import', async () => {
+        const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
+        fetchMock.mockResolvedValue(buildFetchResponse({ ok: false, body: {} }));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await triggerFullImport(user);
+        const city = screen.getByTestId('property-city-mock-select');
+        await user.click(city);
+        const description = screen.getByDisplayValue(
+            'Descripción larga importada desde una URL de ejemplo.'
+        );
+        fireEvent.change(description, {
+            target: { value: 'Manually edited description of the property' }
+        });
+        fireEvent.change(screen.getByRole('textbox', { name: /Nombre del alojamiento/i }), {
+            target: { value: 'Manually edited name' }
+        });
+        expect(screen.getByTestId('import-badge-description')).toBeInTheDocument();
+        expect(screen.getByTestId('import-review-notice')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Simulate import failure' }));
+
+        expect(screen.queryAllByTestId(/^import-badge-/)).toHaveLength(0);
+        expect(screen.queryByTestId('import-review-notice')).not.toBeInTheDocument();
+        expect(city).toHaveAttribute('data-selected-id', '11111111-1111-4111-8111-111111111111');
+        expect(
+            screen.getByDisplayValue('Manually edited description of the property')
+        ).toBeInTheDocument();
+
+        await user.click(getSubmitButton());
+
+        const requestBody = fetchMock.mock.calls[0]?.[1].body;
+        expect(typeof requestBody).toBe('string');
+        expect(JSON.parse(String(requestBody))).toEqual({
+            name: 'Manually edited name',
+            summary: 'Descripción importada desde URL.',
+            type: 'CABIN',
+            destinationId: '11111111-1111-4111-8111-111111111111',
+            description: 'Manually edited description of the property'
+        });
+        expect(screen.queryByTestId('extras-coordinates')).not.toBeInTheDocument();
+    });
+
     it('pre-fills the name input from the import draft', async () => {
         // Arrange
         const user = userEvent.setup();
@@ -1449,18 +1492,144 @@ describe('CreatePropertyMiniForm — import analytics (SPEC-258 A7)', () => {
     });
 });
 
-describe('CreatePropertyMiniForm — trial callout (HOS-1637)', () => {
-    it('shows the trial callout with the interpolated trial length, with no eligibility lookup', async () => {
-        // The NOSPEC eligibility swap read the old billing
-        // (`GET /protected/billing/trial-eligibility`), a route the API no
-        // longer registers; it always failed on this branch, which rendered the
-        // default callout. The lookup was removed and the default kept.
+describe('CreatePropertyMiniForm — trial callout (HOS-2747)', () => {
+    const TRIAL_TITLE = '21 días gratis en tu primera suscripción';
+
+    beforeEach(() => {
+        mockSubscribeDestination.mockReset();
+    });
+
+    it('shows the trial box with the interpolated length when publishing starts a trial (PUBLISH)', async () => {
+        mockSubscribeDestination.mockResolvedValue({
+            ok: true,
+            data: { destination: 'PUBLISH', trialDays: 30 }
+        });
         render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
 
-        expect(
-            await screen.findByText('21 días gratis en tu primera suscripción')
-        ).toBeInTheDocument();
-        expect(screen.queryByText('Armá tu propiedad')).not.toBeInTheDocument();
-        expect(mockProtectedApiAccess).not.toHaveBeenCalledWith('billingApi');
+        expect(await screen.findByText(TRIAL_TITLE)).toBeInTheDocument();
+        expect(mockSubscribeDestination).toHaveBeenCalledWith({ vertical: 'accommodation' });
+    });
+
+    it('hides the trial box when the account is no longer eligible (CHECKOUT)', async () => {
+        mockSubscribeDestination.mockResolvedValue({
+            ok: true,
+            data: { destination: 'CHECKOUT', reason: 'EMAIL_PSEUDONYM_ALREADY_USED' }
+        });
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        await waitFor(() => expect(mockSubscribeDestination).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 0));
+        expect(screen.queryByText(TRIAL_TITLE)).not.toBeInTheDocument();
+    });
+
+    it('hides the trial box for an owner already covered (COVERED)', async () => {
+        mockSubscribeDestination.mockResolvedValue({ ok: true, data: { destination: 'COVERED' } });
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        await waitFor(() => expect(mockSubscribeDestination).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 0));
+        expect(screen.queryByText(TRIAL_TITLE)).not.toBeInTheDocument();
+    });
+
+    it('fails open when the read is unresolved (signed out or failed), like the hero callout', async () => {
+        mockSubscribeDestination.mockResolvedValue({ ok: false, error: { message: '401' } });
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        expect(await screen.findByText(TRIAL_TITLE)).toBeInTheDocument();
+    });
+
+    it('fails open when the request throws', async () => {
+        mockSubscribeDestination.mockRejectedValue(new Error('network'));
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        expect(await screen.findByText(TRIAL_TITLE)).toBeInTheDocument();
+    });
+
+    it('does not show the box before the read settles', () => {
+        mockSubscribeDestination.mockReturnValue(new Promise(() => {}));
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+
+        expect(screen.queryByText(TRIAL_TITLE)).not.toBeInTheDocument();
+    });
+});
+
+describe('CreatePropertyMiniForm — double submit guard (HOS-2745)', () => {
+    const startCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+        fetchMock.mock.calls.filter(([url]) => String(url).includes('/host-onboarding/start'));
+
+    const createdResponse = () =>
+        buildFetchResponse({
+            ok: true,
+            body: {
+                data: { status: 'created', accommodationId: 'abc-123', accommodationSlug: 's' }
+            }
+        });
+
+    it('sends ONE start request when several submit events fire before the next render', async () => {
+        // Arrange: a start request that never settles keeps the form mid-flight
+        const fetchMock = vi.fn().mockImplementation(() => new Promise(() => {}));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        const { container } = render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await fillAllFields(user);
+        const form = container.querySelector('form') as HTMLFormElement;
+
+        // Act: 4 submits dispatched synchronously, i.e. from the same closure
+        act(() => {
+            for (let i = 0; i < 4; i++) fireEvent.submit(form);
+        });
+
+        // Assert
+        expect(startCalls(fetchMock)).toHaveLength(1);
+    });
+
+    it('keeps the submit button busy after success while the browser navigates', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(createdResponse())
+            .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        const { container } = render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await fillAllFields(user);
+
+        await act(async () => {
+            await user.click(getSubmitButton());
+        });
+        await waitFor(() => {
+            expect(window.location.href).toBe('/es/mi-cuenta/propiedades/abc-123/editar/');
+        });
+        await act(async () => {
+            fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+        });
+
+        // The label changes while pending, so look the button up by its type.
+        expect(container.querySelector('button[type="submit"]')).toHaveAttribute(
+            'aria-busy',
+            'true'
+        );
+        expect(startCalls(fetchMock)).toHaveLength(1);
+    });
+
+    it('releases the lock after a failed request so the host can retry', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(buildFetchResponse({ ok: false, status: 500, body: {} }))
+            .mockResolvedValueOnce(createdResponse())
+            .mockResolvedValueOnce(buildFetchResponse({ ok: true, body: {} }));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        render(<CreatePropertyMiniForm {...DEFAULT_PROPS} />);
+        await fillAllFields(user);
+
+        await act(async () => {
+            await user.click(getSubmitButton());
+        });
+        await waitFor(() => expect(getSubmitButton()).not.toHaveAttribute('aria-busy', 'true'));
+        await act(async () => {
+            await user.click(getSubmitButton());
+        });
+
+        await waitFor(() => expect(startCalls(fetchMock)).toHaveLength(2));
     });
 });

@@ -20,10 +20,6 @@ const source = readFileSync(
     resolve(__dirname, '../../src/pages/[lang]/mi-cuenta/partner/index.astro'),
     'utf8'
 );
-const sectionCardSource = readFileSync(
-    resolve(__dirname, '../../src/components/account/AccountSectionCard.astro'),
-    'utf8'
-);
 
 /**
  * The markup rendered specifically for an approved-content partner —
@@ -74,7 +70,7 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
         it('the installment card has no link', () => {
             // Arrange
             const start = source.indexOf('data-testid="partner-installment"');
-            const end = source.indexOf('</AccountSectionCard>', start);
+            const end = source.indexOf('</Section>', start);
             // Act
             const card = source.slice(start, end);
             // Assert
@@ -90,8 +86,6 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
         expect(source).toContain(
             "presence.moderated || (isContentApproved && presence.publicPage === 'hidden' && presence.carousel === 'hidden')"
         );
-        expect(sectionCardSource).toContain("interface Props extends HTMLAttributes<'section'>");
-        expect(sectionCardSource).toContain('<section {...attributes} class:list=');
         const moderation = source.slice(
             source.indexOf('data-testid="partner-presence-moderated"'),
             source.indexOf('</div>', source.indexOf('data-testid="partner-presence-moderated"'))
@@ -116,7 +110,7 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
     it('redirects unauthenticated visitors to signin (safety-net guard)', () => {
         expect(source).toContain('Astro.locals.user');
         expect(source).toMatch(/if\s*\(\s*!user\s*\)/);
-        expect(source).toContain("path: 'auth/signin'");
+        expect(source).toContain('buildLoginRedirect');
     });
 
     it('fetches the caller own partner listing, forwarding the session cookie', () => {
@@ -170,7 +164,9 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
 
     it('empty-state CTA points at the public /sumate/partner landing, not at its own section (HOS-2450)', () => {
         const emptyState = source.slice(source.indexOf('partner === null'));
-        const ctaHref = emptyState.match(/<a href=\{buildUrl\(\{ locale, path: '([^']+)' \}\)\}>/);
+        const ctaHref = emptyState.match(
+            /actionLink=\{\{\s*href: buildUrl\(\{ locale, path: '([^']+)' \}\)/
+        );
         expect(ctaHref?.[1]).toBe('sumate/partner');
         expect(ctaHref?.[1]).not.toBe('mi-cuenta/aliados');
         // The target page really exists.
@@ -199,12 +195,55 @@ describe('mi-cuenta/partner/index.astro (HOS-278 §8 partner self-service)', () 
         expect(source).toContain(
             '<PartnerEditForm locale={locale} partner={partner} client:load />'
         );
-        expect(source).toContain('{!isRevoked && (');
+        expect(source).toContain('{!isRevoked && <PartnerEditForm');
     });
 
     it('wraps content in AccountLayout with the partner active section', () => {
         expect(source).toContain('<AccountLayout');
         expect(source).toContain('activeSection="partner"');
+    });
+
+    describe('partner dashboard on the kit (HOS-2477)', () => {
+        it('has one PageHeader with a StatusPill and none of the legacy primitives', () => {
+            expect(source.match(/<PageHeader\b/g)).toHaveLength(1);
+            expect(source).toContain('<StatusPill slot="status"');
+            expect(source).not.toContain('AccountPageHeader');
+            expect(source).not.toContain('AccountSectionCard');
+        });
+
+        it('shows the state banner as a «próxima acción» Alert', () => {
+            expect(source).toContain("title={t('account.partner.nextAction.title')}");
+        });
+
+        it('reads the numbers from mineStats through the stats island, only for live content', () => {
+            expect(source).toContain(
+                '{!isRevoked && isContentApproved && <PartnerStatsGrid client:visible locale={locale} />}'
+            );
+        });
+
+        it('mounts the edit form without wrapping it in another Section', () => {
+            const form = source.indexOf('<PartnerEditForm');
+            const preceding = source.slice(source.lastIndexOf('{!isRevoked', form), form);
+            expect(preceding).not.toContain('<Section');
+        });
+
+        it('every pill state has a label in every locale', () => {
+            for (const dict of [es, en, pt]) {
+                for (const state of [
+                    'revoked',
+                    'active',
+                    'approved',
+                    'underReview',
+                    'rejected',
+                    'draft'
+                ]) {
+                    expect(
+                        (dict.partner as unknown as { statusPill: Record<string, string> })
+                            .statusPill[state]
+                    ).toBeTruthy();
+                }
+            }
+        });
     });
 
     it('resolves locale from Astro.locals, not Astro.params.lang', () => {

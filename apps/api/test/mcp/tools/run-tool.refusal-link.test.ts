@@ -18,7 +18,7 @@ vi.mock('../../../src/utils/logger', () => ({
 import { executeTool, parseToolInput, runTool } from '../../../src/mcp/tools/run-tool';
 import {
     defineTool,
-    type ToolDefinition,
+    type ToolDefinitionBase,
     type ToolErrorPayload
 } from '../../../src/mcp/tools/tool-definition';
 import { env, validateApiEnv } from '../../../src/utils/env';
@@ -37,7 +37,7 @@ const actor = {
 const inputSchema = z.object({ id: z.uuid() }).strict();
 
 /** A tool whose handler answers `error` and whose link points at the subscription. */
-function makeTool(overrides: Partial<ToolDefinition<typeof inputSchema, { ok: true }>> = {}) {
+function makeTool(overrides: Partial<ToolDefinitionBase<typeof inputSchema, { ok: true }>> = {}) {
     const refusalAction = vi.fn(() => ({ destination: { kind: 'subscription' } }) as const);
     const definition = defineTool({
         name: 'probe_tool',

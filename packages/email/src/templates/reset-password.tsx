@@ -1,4 +1,7 @@
-import { Button, Heading, Text } from '@react-email/components';
+import { Text } from '@react-email/components';
+import { Button } from '../components/button.js';
+import { Callout } from '../components/callout.js';
+import { EmailTitle } from '../components/email-title.js';
 import { EmailLayout } from './email-layout.js';
 import { resolveGreeting } from './greeting.js';
 
@@ -34,7 +37,7 @@ export interface ResetPasswordTemplateProps {
  *
  * await sendEmail({
  *   to: 'user@example.com',
- *   subject: 'Restablece tu contraseña',
+ *   subject: 'Restablecé tu contraseña',
  *   react: ResetPasswordTemplate({
  *     name: 'Juan Pérez',
  *     resetUrl: 'https://hospeda.com.ar/reset-password?token=xyz789'
@@ -44,8 +47,8 @@ export interface ResetPasswordTemplateProps {
  */
 export function ResetPasswordTemplate({ name, resetUrl }: ResetPasswordTemplateProps) {
     return (
-        <EmailLayout>
-            <Heading style={h1}>Restablece tu contraseña</Heading>
+        <EmailLayout footerLink="none">
+            <EmailTitle style={h1}>Restablecé tu contraseña</EmailTitle>
 
             <Text style={text}>{resolveGreeting({ name }).text}</Text>
 
@@ -53,33 +56,36 @@ export function ResetPasswordTemplate({ name, resetUrl }: ResetPasswordTemplateP
                 Recibimos una solicitud para restablecer la contraseña de tu cuenta en Hospeda.
             </Text>
 
-            <Text style={text}>Haz clic en el botón de abajo para crear una nueva contraseña:</Text>
+            <Text style={text}>
+                Hacé clic en el botón de abajo para crear una nueva contraseña:
+            </Text>
 
+            {/* Keeps the pre-HOS-2565 `body-link` attribution slot, so the link UTMs do not change. */}
             <Button
                 href={resetUrl}
-                style={button}
+                utmContent="body-link"
             >
                 Restablecer contraseña
             </Button>
 
             <Text style={text}>
-                O copia y pega este enlace en tu navegador:
+                O copiá y pegá este enlace en tu navegador:
                 <br />
                 <span style={link}>{resetUrl}</span>
             </Text>
 
-            <Text style={securityNotice}>
+            <Callout tone="warning">
                 <strong>¿No solicitaste esto?</strong>
                 <br />
-                Si no solicitaste restablecer tu contraseña, puedes ignorar este correo de forma
+                Si no solicitaste restablecer tu contraseña, podés ignorar este correo de forma
                 segura. Tu contraseña actual seguirá siendo válida y no se realizarán cambios en tu
                 cuenta.
-            </Text>
+            </Callout>
 
-            <Text style={notice}>
-                Este enlace expira en 1 hora por motivos de seguridad. Si necesitas más tiempo,
-                puedes solicitar un nuevo enlace de restablecimiento.
-            </Text>
+            <Callout tone="info">
+                Este enlace expira en 1 hora por motivos de seguridad. Si necesitás más tiempo,
+                podés pedir un nuevo enlace de restablecimiento.
+            </Callout>
         </EmailLayout>
     );
 }
@@ -100,43 +106,8 @@ const text = {
     margin: '0 0 16px'
 };
 
-const button = {
-    backgroundColor: '#3182ce',
-    borderRadius: '6px',
-    color: '#ffffff',
-    display: 'block',
-    fontSize: '16px',
-    fontWeight: 'bold',
-    textAlign: 'center' as const,
-    textDecoration: 'none',
-    padding: '12px 24px',
-    margin: '24px 0'
-};
-
 const link = {
     color: '#3182ce',
     textDecoration: 'underline',
     wordBreak: 'break-all' as const
-};
-
-const securityNotice = {
-    color: '#2d3748',
-    fontSize: '14px',
-    lineHeight: '20px',
-    margin: '24px 0',
-    padding: '16px',
-    backgroundColor: '#fff5f5',
-    borderRadius: '6px',
-    borderLeft: '4px solid #e53e3e'
-};
-
-const notice = {
-    color: '#718096',
-    fontSize: '14px',
-    lineHeight: '20px',
-    margin: '24px 0 0',
-    padding: '16px',
-    backgroundColor: '#f7fafc',
-    borderRadius: '6px',
-    borderLeft: '4px solid #3182ce'
 };

@@ -18,18 +18,15 @@ import {
     PaymentProviderError,
     sanitizeApprovalUrl
 } from '@repo/payments';
-import {
-    BILLING_CYCLE_MONTHS,
-    type BillingCycle,
-    isManualPaymentOnlyVertical,
-    ServiceErrorCode
-} from '@repo/schemas';
+import { BILLING_CYCLE_MONTHS, type BillingCycle, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { buildProviderReason } from '../plan-display-name';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option';
 import type { ArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
+import { assertPlanNotAlreadyGranted } from './assert-plan-not-already-granted';
+import { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
 import { buildAuthorizationReturnUrl } from './authorization-return-url';
 import type { BeforeCancelNoticeKind } from './before-cancel-notice-kinds';
 import type { TouristVipInheritancePort } from './cancel-inherited-tourist-vip.service';
@@ -39,6 +36,11 @@ import {
     type PaidSignupsFreezePort,
     platformPaidSignupsFreeze
 } from './paid-signups-freeze';
+import {
+    assertPlanAcceptsPaymentMethod,
+    assertSelfServiceCardCheckout,
+    readPlanVersionPaymentMethods
+} from './plan-payment-methods';
 import { replacePendingAttempt } from './replace-pending-attempt.service';
 import {
     appliedAuthorizationResult,
@@ -47,6 +49,8 @@ import {
     resolveLiveCommitmentReuse,
     throttledCreationResult
 } from './resolve-live-commitment';
+
+export { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
 
 const logger = createLogger('subscription-start');
 
@@ -117,35 +121,33 @@ export async function assertPlanForSale(input: {
     }
 }
 
-/** Rejects verticals that cannot be purchased through the card checkout. */
-export function assertCardCheckoutVertical(input: { readonly vertical: string }): void {
-    if (isManualPaymentOnlyVertical({ vertical: input.vertical })) {
-        throw new ServiceError(
-            ServiceErrorCode.VALIDATION_ERROR,
-            'Partner plans are not sold through the card checkout',
-            undefined,
-            'PARTNER_MANUAL_ONLY'
-        );
-    }
-}
-
-/** Reads the selected billing option and its plan identity for an S1 purchase. */
-export async function readBillingChoice(input: { readonly billingOptionId: string }): Promise<{
+/** The selected billing option and its plan identity for an S1 purchase. */
+export type BillingChoice = {
     readonly id: string;
     readonly planVersionId: string;
     readonly vertical: string;
+    readonly planId: string;
     readonly planName: string;
     readonly planSlug: string;
+    /** Payment methods the plan version accepts (HOS-2196). */
+    readonly paymentMethods: readonly string[];
     /** Label MercadoPago shows to the payer (HOS-1993); never the internal plan name. */
     readonly providerReason: string;
-}> {
+};
+
+/** Reads the selected billing option and its plan identity for an S1 purchase. */
+export async function readBillingChoice(input: {
+    readonly billingOptionId: string;
+}): Promise<BillingChoice> {
     const [choice] = await getDb()
         .select({
             id: billingOptions.id,
             planVersionId: billingOptions.planVersionId,
             vertical: planVersions.vertical,
+            planId: plans.id,
             planName: plans.name,
-            planSlug: plans.slug
+            planSlug: plans.slug,
+            paymentMethods: planVersions.paymentMethods
         })
         .from(billingOptions)
         .innerJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
@@ -162,25 +164,6 @@ export async function readBillingChoice(input: { readonly billingOptionId: strin
     };
 }
 
-/** Rejects Tourist VIP purchases already inherited from the current plan. */
-export async function assertTouristVipPurchaseAllowed(input: {
-    readonly vertical: string;
-    readonly userId: string;
-    readonly touristVipInheritance: TouristVipInheritancePort;
-}): Promise<void> {
-    if (
-        input.vertical === 'tourist' &&
-        (await input.touristVipInheritance.inherits({ userId: input.userId }))
-    ) {
-        throw new ServiceError(
-            ServiceErrorCode.ALREADY_EXISTS,
-            'Your current plan already includes Tourist VIP',
-            undefined,
-            'TOURIST_VIP_INHERITED'
-        );
-    }
-}
-
 /** Provider phase, after the durable row/key transaction has committed. */
 export async function authorizePendingSubscription(input: {
     readonly pending: PendingAuthorizationRow;
@@ -193,13 +176,18 @@ export async function authorizePendingSubscription(input: {
     readonly firstChargeAt?: string;
 }): Promise<StartSubscriptionResult> {
     const { pending } = input;
-    assertCardCheckoutVertical({ vertical: pending.subscription.vertical ?? '' });
     const { planVersionId, billingOptionId } = pending.subscription;
     if (!planVersionId || !billingOptionId)
         throw new ServiceError(
             ServiceErrorCode.INTERNAL_ERROR,
             'Pending authorization has no plan anchor'
         );
+    // HOS-2196: the plan declares whether a card is accepted; who may START one is the entry
+    // point's call, so the creations sweep can still resolve a card attempt the team opened.
+    assertPlanAcceptsPaymentMethod({
+        paymentMethods: await readPlanVersionPaymentMethods({ planVersionId }),
+        method: 'CARD'
+    });
     const option = await readAnchoredBillingOption({
         subscription: { planVersionId, billingOptionId }
     });
@@ -314,19 +302,51 @@ export async function authorizePendingSubscription(input: {
     };
 }
 
-/** S1: a new card subscription, with the durable lock committed before the provider call. */
+/**
+ * S1: a new card subscription through the public checkout, durable lock committed before the
+ * provider call. A plan that also accepts manual payment is the team's: `PLAN_NOT_SELF_SERVICE`.
+ */
 export async function startSubscription(
     input: StartSubscriptionInput,
     ports: StartSubscriptionPorts
 ): Promise<StartSubscriptionResult> {
     const choice = await readBillingChoice({ billingOptionId: input.billingOptionId });
-    assertCardCheckoutVertical({ vertical: choice.vertical });
+    assertSelfServiceCardCheckout({ paymentMethods: choice.paymentMethods });
+    return startCardSubscription({ input, choice, refuseGrantedPlan: true }, ports);
+}
+
+/**
+ * S1 for a card subscription the TEAM opens for an account (Partner, action 6, HOS-2196): same
+ * lock, commitment rules and provider call as the public checkout, minus the self-service
+ * restriction. The plan must accept `CARD`. No first-charge date is sent (EX-38); the link is the
+ * preapproval authorization, tied to the pending subscription while its window is open.
+ */
+export async function startTeamCardSubscription(
+    input: StartSubscriptionInput,
+    ports: StartSubscriptionPorts
+): Promise<StartSubscriptionResult> {
+    const choice = await readBillingChoice({ billingOptionId: input.billingOptionId });
+    assertPlanAcceptsPaymentMethod({ paymentMethods: choice.paymentMethods, method: 'CARD' });
+    return startCardSubscription({ input, choice, refuseGrantedPlan: false }, ports);
+}
+
+async function startCardSubscription(
+    args: {
+        readonly input: StartSubscriptionInput;
+        readonly choice: BillingChoice;
+        /** Public S1 only (HOS-2665); the team's card subscription (action 6) passes `false`. */
+        readonly refuseGrantedPlan: boolean;
+    },
+    ports: StartSubscriptionPorts
+): Promise<StartSubscriptionResult> {
+    const { input, choice } = args;
     await assertPlanForSale({ planVersionId: choice.planVersionId, planPolicy: ports.planPolicy });
     await assertTouristVipPurchaseAllowed({
         vertical: choice.vertical,
         userId: input.userId,
         touristVipInheritance: ports.touristVipInheritance
     });
+    if (args.refuseGrantedPlan) await assertPlanNotAlreadyGranted({ userId: input.userId, choice });
 
     // HOS-1749: refuse before declined-attempt cleanup, commitment or provider calls.
     await assertNewPaidSignupsOpen({

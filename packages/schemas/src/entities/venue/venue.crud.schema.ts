@@ -37,6 +37,8 @@ import { VenueSchema } from './venue.schema.js';
  * These are **write-only inputs** and do not appear in read responses.
  */
 export const VenueAdminCreateInputSchema = VenueSchema.omit({
+    // Written only by writeTranslationPairs (HOS-2658).
+    translationMeta: true,
     id: true,
     createdAt: true,
     updatedAt: true,
@@ -121,6 +123,14 @@ export const VenueAdminCreateInputSchema = VenueSchema.omit({
 /** TypeScript type for {@link VenueAdminCreateInputSchema}. */
 export type VenueAdminCreateInput = z.infer<typeof VenueAdminCreateInputSchema>;
 
+/** Owner draft persistence allows an empty description; admin create stays strict. */
+export const VenueDraftCreateInputSchema = VenueAdminCreateInputSchema.extend({
+    description: z.string().max(2000, { message: 'zodError.listing.description.max' })
+});
+
+/** TypeScript type for owner draft persistence. */
+export type VenueDraftCreateInput = z.infer<typeof VenueDraftCreateInputSchema>;
+
 /**
  * Schema for the admin create response.
  * Returns the complete venue object.
@@ -165,10 +175,13 @@ export type VenueAdminCreateOutput = z.infer<typeof VenueAdminCreateOutputSchema
  * - `type`             — listing sub-category (SPEC-253 D1: YES; removed from
  *                        identity-strip guard, AC-5)
  * - `summary`          — short marketing summary
- * - `nameI18n`         — localized name translations (SPEC-212 pattern)
- * - `summaryI18n`      — localized summary translations
- * - `descriptionI18n`  — localized description translations
- * - `richDescriptionI18n` — localized rich-text translations
+ *
+ * **Translations are NOT part of this PATCH (HOS-2658 DL-4, AC-22):**
+ * `nameI18n`, `summaryI18n`, `descriptionI18n` and `richDescriptionI18n` are
+ * written per pair through `PUT /venues/{id}/translations` only. Any of these
+ * keys in an owner PATCH body is silently stripped. `entryNoteI18n` stays:
+ * it carries the Spanish source of the entry note (no plain column), and the
+ * service keeps the stored `en`/`pt` (AC-25).
  *
  * Previously-permitted operational sections (unchanged):
  * - `openingHours`   — schedule (gated by `the vertical's EDIT_OWN`)
@@ -210,10 +223,6 @@ export const VenueOwnerUpdateInputSchema = VenueSchema.pick({
     menuUrl: true,
     priceRange: true,
     richDescription: true,
-    nameI18n: true,
-    summaryI18n: true,
-    descriptionI18n: true,
-    richDescriptionI18n: true,
     // HOS-1846 nightInfo (DEC-FAC-040): the owner PATCH owns the section's six
     // writable fields. `entryPriceUpdatedAt` is intentionally absent: it is
     // server-managed (see the `.omit` schemas). A field missing from this
@@ -293,10 +302,9 @@ export type VenueOwnerUpdateInput = z.infer<typeof VenueOwnerUpdateInputSchema>;
  * - `reviewsCount`, `averageRating`, `rating` — server-computed aggregates;
  *   nonsensical on a brand-new listing with no reviews yet.
  *
- * `destinationId` stays `.optional()` (mirrors the admin create schema): the
- * create schema is deliberately permissive — publish-readiness is a SEPARATE
- * gate evaluated by `resolveListingCompleteness` at checkout time, not by this
- * schema (HOS-166 §6.6).
+ * Description may be omitted for a draft, but must meet normal limits when supplied.
+ * `destinationId` stays optional here; the web form and draft persistence require it.
+ * Publish-readiness is a separate `resolveListingCompleteness` gate.
  */
 export const VenueOwnerCreateInputSchema = VenueSchema.omit({
     id: true,
@@ -357,6 +365,8 @@ export const VenueOwnerCreateInputSchema = VenueSchema.omit({
     averageRating: true,
     rating: true
 }).extend({
+    /** Filled later in the editor; supplied descriptions retain their normal minimum. */
+    description: VenueSchema.shape.description.optional(),
     /**
      * HOS-2258: linked videos go through the same rules as the owner PATCH
      * (max 6, `APPROVED` stamped by the server). The route declares the
@@ -427,6 +437,8 @@ export const VenueUpdateInputSchema = z
         // restores correct "absent key = no change" PATCH semantics. See `stripShapeDefaults`.
         stripShapeDefaults(
             VenueSchema.omit({
+                // Written only by writeTranslationPairs (HOS-2658).
+                translationMeta: true,
                 id: true,
                 createdAt: true,
                 updatedAt: true,

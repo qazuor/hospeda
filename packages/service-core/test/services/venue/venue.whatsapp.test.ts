@@ -1,10 +1,10 @@
 /**
  * Tests for the venue WhatsApp contact rules (HOS-2256 section 7.8).
  *
- * The properties that matter: the public payload carries the number ONLY for
- * `PUBLIC`, an undecided owner (`null`) publishes nothing (the behaviour before
- * the setting existed), and the signed-in read never hands a number out for a
- * venue that is unpublished, deleted, or whose owner did not opt in.
+ * HOS-2709: the public payload NEVER carries the number (a number-free marker
+ * only), whatever the stored visibility, and the signed-in read hands the
+ * configured number to any account for a published venue and to nobody for an
+ * unpublished or deleted one. Legacy `PUBLIC` writes are normalized away.
  */
 import type { VenueModel } from '@repo/db';
 import { VenueWhatsappVisibilityEnum } from '@repo/schemas';
@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     getVenueWhatsappForViewer,
     readVenueWhatsappNumber,
+    resolveDefaultWhatsappVisibility,
     resolveVenuePublicWhatsapp
 } from '../../../src/services/venue/venue.whatsapp';
 
@@ -35,33 +36,17 @@ describe('readVenueWhatsappNumber', () => {
 describe('resolveVenuePublicWhatsapp', () => {
     const contactInfo = { whatsapp: NUMBER };
 
-    it('carries the number only for PUBLIC', () => {
-        expect(
-            resolveVenuePublicWhatsapp({
-                contactInfo,
-                mode: VenueWhatsappVisibilityEnum.PUBLIC
-            })
-        ).toEqual({ mode: 'PUBLIC', number: NUMBER });
-    });
-
-    it('never carries the number for LOGGED_IN_ONLY (AC-18)', () => {
-        const result = resolveVenuePublicWhatsapp({
-            contactInfo,
-            mode: VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY
-        });
+    it('emits the number-free marker whenever a number is configured', () => {
+        const result = resolveVenuePublicWhatsapp({ contactInfo });
 
         expect(result).toEqual({ mode: 'LOGGED_IN_ONLY' });
         expect(JSON.stringify(result)).not.toContain('1234567');
     });
 
-    it.each([null, undefined])('publishes nothing while the owner has not decided (%s)', (v) => {
-        expect(resolveVenuePublicWhatsapp({ contactInfo, mode: v })).toBeUndefined();
-    });
-
-    it('publishes nothing without a stored number, whatever the mode (AC-16)', () => {
-        for (const mode of Object.values(VenueWhatsappVisibilityEnum)) {
-            expect(resolveVenuePublicWhatsapp({ contactInfo: {}, mode })).toBeUndefined();
-        }
+    it('publishes nothing without a usable number', () => {
+        expect(resolveVenuePublicWhatsapp({ contactInfo: {} })).toBeUndefined();
+        expect(resolveVenuePublicWhatsapp({ contactInfo: { whatsapp: '12' } })).toBeUndefined();
+        expect(resolveVenuePublicWhatsapp({ contactInfo: null })).toBeUndefined();
     });
 });
 
@@ -76,19 +61,18 @@ describe('getVenueWhatsappForViewer', () => {
         whatsappVisibility: 'LOGGED_IN_ONLY'
     };
 
-    it('returns the number of a published venue shared with signed-in users', async () => {
-        const result = await getVenueWhatsappForViewer(modelWith(published), { venueId: 'v' });
-        expect(result).toEqual({ data: { number: NUMBER } });
-    });
-
-    it('returns the number when the owner chose PUBLIC', async () => {
-        const row = { ...published, whatsappVisibility: 'PUBLIC' };
+    it.each([
+        'LOGGED_IN_ONLY',
+        'PUBLIC',
+        null
+    ])('returns the number of a published venue whatever the legacy stored choice (%s)', async (whatsappVisibility) => {
+        const row = { ...published, whatsappVisibility };
         const result = await getVenueWhatsappForViewer(modelWith(row), { venueId: 'v' });
         expect(result).toEqual({ data: { number: NUMBER } });
     });
 
-    it('returns a null number while the owner has not opted in', async () => {
-        const row = { ...published, whatsappVisibility: null };
+    it('returns a null number when the owner stores none', async () => {
+        const row = { ...published, contactInfo: {} };
         const result = await getVenueWhatsappForViewer(modelWith(row), { venueId: 'v' });
         expect(result).toEqual({ data: { number: null } });
     });
@@ -101,5 +85,66 @@ describe('getVenueWhatsappForViewer', () => {
         const result = await getVenueWhatsappForViewer(modelWith(row), { venueId: 'v' });
         expect(result.error?.code).toBe('NOT_FOUND');
         expect(result.data).toBeUndefined();
+    });
+});
+
+describe('resolveDefaultWhatsappVisibility (HOS-2709)', () => {
+    const contactInfo = { whatsapp: NUMBER };
+    const SIGNED_IN = { whatsappVisibility: VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY };
+
+    it('defaults a number with no choice and nothing stored to LOGGED_IN_ONLY', () => {
+        expect(
+            resolveDefaultWhatsappVisibility({ contactInfo, requested: undefined, stored: null })
+        ).toEqual(SIGNED_IN);
+    });
+
+    it('never stores PUBLIC: a legacy writer asking for it gets LOGGED_IN_ONLY', () => {
+        expect(
+            resolveDefaultWhatsappVisibility({
+                contactInfo,
+                requested: VenueWhatsappVisibilityEnum.PUBLIC,
+                stored: null
+            })
+        ).toEqual(SIGNED_IN);
+    });
+
+    it('rewrites a stored legacy PUBLIC on any write that requests no value', () => {
+        expect(
+            resolveDefaultWhatsappVisibility({
+                contactInfo: undefined,
+                requested: undefined,
+                stored: VenueWhatsappVisibilityEnum.PUBLIC
+            })
+        ).toEqual(SIGNED_IN);
+    });
+
+    it('leaves an explicit null and an existing LOGGED_IN_ONLY alone', () => {
+        expect(
+            resolveDefaultWhatsappVisibility({ contactInfo, requested: null, stored: null })
+        ).toEqual({});
+        expect(
+            resolveDefaultWhatsappVisibility({
+                contactInfo,
+                requested: undefined,
+                stored: VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY
+            })
+        ).toEqual({});
+    });
+
+    it('adds nothing when the write carries no number', () => {
+        expect(
+            resolveDefaultWhatsappVisibility({
+                contactInfo: { mobilePhone: '1' },
+                requested: undefined,
+                stored: null
+            })
+        ).toEqual({});
+        expect(
+            resolveDefaultWhatsappVisibility({
+                contactInfo: undefined,
+                requested: undefined,
+                stored: null
+            })
+        ).toEqual({});
     });
 });

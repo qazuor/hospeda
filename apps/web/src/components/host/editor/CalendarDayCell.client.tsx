@@ -138,13 +138,18 @@ export function CalendarDayCell({
     // cell — an existing event is edited/removed by clicking its bar instead
     // (CalendarSection opens the edit dialog). Past days are always inert.
     const isDisabled = isOccupied || isPast;
+    const isAwaitingBlock = isSelected && !isDisabled;
 
     const statusLabel = row
         ? `${t('host.properties.editor.calendar.statusOccupied', 'Ocupado')} — ${t(
               `host.properties.editor.calendar.source.${sourceKeySuffix(row.source)}`,
               sourceFallbackLabel(row.source)
           )}`
-        : t('host.properties.editor.calendar.statusFree', 'Libre');
+        : isPast
+          ? t('host.properties.editor.calendar.legend.past', 'Días pasados')
+          : isAwaitingBlock
+            ? t('host.properties.editor.calendar.statusSelected')
+            : t('host.properties.editor.calendar.statusFree', 'Libre');
     const ariaLabel = `${formatDate({
         date,
         locale,
@@ -157,18 +162,20 @@ export function CalendarDayCell({
             className={cn(
                 styles.day,
                 barMode && styles.dayBarMode,
-                // In bar mode the spanning bars carry the occupied/source
-                // signal, so suppress the per-cell occupied bg + dashed sync
-                // border to avoid a double indicator.
-                !barMode && isOccupied && styles.dayOccupied,
+                // Keep blocked days distinct in both presentations; bars still
+                // carry the source, so only the dashed source border is omitted.
+                isOccupied && styles.dayOccupied,
                 !barMode && isSyncOrigin && styles.daySync,
                 isSelected && styles.daySelected,
                 isPending && styles.dayPending,
-                isPast && styles.dayPast
+                isPast && !isOccupied && styles.dayPast
             )}
+            data-day-state={isOccupied ? 'blocked' : isPast ? 'past' : 'free'}
             onClick={() => !isDisabled && onSelect(dateKey)}
             disabled={isDisabled}
             aria-label={ariaLabel}
+            aria-pressed={isDisabled ? undefined : isAwaitingBlock}
+            title={isAwaitingBlock ? statusLabel : undefined}
         >
             <span className={styles.dayNumber}>{date.getDate()}</span>
             {!barMode && isSyncOrigin && row && (

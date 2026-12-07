@@ -20,6 +20,7 @@
  */
 import { createRouter } from '../../../utils/create-app';
 import { ownerVenueLocationRoutes } from '../../listing-location/index';
+import { ownerVenueTranslationRoutes } from '../../listing-translations/index';
 import { protectedAddVenueFaqRoute } from './addFaq';
 import { protectedAddVenueFeaturedMediaRoute } from './addFeaturedMedia';
 import { protectedAddVenueMediaRoute } from './addMedia';
@@ -29,16 +30,19 @@ import { protectedCreateVenuePromotionRoute } from './createPromotion';
 import { protectedCreateVenueReviewRoute } from './createReview';
 import { protectedDeleteVenueMenuFileRoute } from './deleteMenuFile';
 import { protectedDeleteVenuePromotionRoute } from './deletePromotion';
+import { protectedVenueEngagementRoute } from './engagement';
 import { protectedGetVenueByIdRoute } from './getById';
 import { protectedGetVenueDailySpecialsRoute } from './getDailySpecials';
 import { protectedGetVenueEventsRoute } from './getEvents';
 import { protectedGetVenueMediaRoute } from './getMedia';
 import { protectedGetVenueMenuRoute } from './getMenu';
+import { protectedGetVenuePhotoAllowanceRoute } from './getPhotoAllowance';
 import { protectedGetVenueWhatsappRoute } from './getWhatsapp';
 import { protectedListMyVenueRoute } from './listMine';
 import { protectedListVenuePromotionsRoute } from './listPromotions';
 import { protectedGetVenueMenuQrRoute } from './menuQr';
 import { protectedGetVenueMenuQrScansRoute } from './menuQrScans';
+import { protectedVenueMineStatsRoute } from './mineStats';
 import { protectedPatchVenueRoute } from './patch';
 import { protectedPatchVenuePromotionRoute } from './patchPromotion';
 import { protectedPublishVenueRoute } from './publish';
@@ -86,8 +90,14 @@ app.route('/', protectedListMyVenueRoute);
 // is not load-bearing (Hono matches exact segment counts), but registered
 // alongside /mine for readability.
 app.route('/', protectedVenueViewStatsRoute);
+// GET /mine/stats — owner dashboard aggregate (HOS-2475). LOAD-BEARING order:
+// `/{id}/stats` (registered below) has the same segment count, so this literal
+// route MUST come first or `mine` would be captured as a venue id.
+app.route('/', protectedVenueMineStatsRoute);
 app.route('/', protectedVenueViewStatsDailySeriesRoute);
 app.route('/', protectedGetVenueStatsRoute);
+// GET /{id}/engagement — contact attempts and favorites, shared reader (HOS-2187).
+app.route('/', protectedVenueEngagementRoute);
 
 // GET /{id}/whatsapp — the number for a signed-in visitor, when the owner chose
 // "solo logueados" (HOS-2256). Registered before /{id} like its siblings.
@@ -115,6 +125,7 @@ app.route('/', protectedGetVenueQrCodeRoute);
 // tier sees its own menu, and only writing the structured half is paid.
 app.route('/', protectedGetVenueMenuRoute);
 app.route('/', protectedGetVenueSectionStatesRoute);
+app.route('/', protectedGetVenuePhotoAllowanceRoute);
 
 // PUT /{id}/menu — replace the structured carta. Gated on
 // MANAGE_VENUE_MENU (venue-pro and above).
@@ -194,6 +205,10 @@ app.route('/', protectedVenueReportFixedRoute);
 
 // POST /{id}/location-exception-request - owner asks for an address exception (HOS-2192)
 app.route('/', ownerVenueLocationRoutes.requestException);
+// GET/PUT /{id}/translations + POST /{id}/translations/ai - owner translations (HOS-2658)
+app.route('/', ownerVenueTranslationRoutes.get);
+app.route('/', ownerVenueTranslationRoutes.putManual);
+app.route('/', ownerVenueTranslationRoutes.postAi);
 app.route('/', protectedGetVenueByIdRoute);
 
 // PATCH /{id} — Owner operational update.

@@ -30,6 +30,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { AnalyticsEventSchemas } from '@repo/analytics';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FavoriteButtonProps } from '../../../../src/components/shared/favorite/FavoriteButton.client';
@@ -41,9 +42,24 @@ import { resetFavoritesStore } from '../../../../src/store/favorites-store';
 // Module mocks
 // ---------------------------------------------------------------------------
 
-vi.mock('../../../../src/lib/i18n', () => ({
-    createT: (_locale: string) => (key: string, fallback?: string) => fallback ?? key
-}));
+vi.mock('../../../../src/lib/i18n', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@/lib/i18n')>();
+    return {
+        ...original,
+        createTranslations: (locale: Parameters<typeof original.createTranslations>[0]) => {
+            const { t, tPlural } = original.createTranslations(locale);
+            return {
+                t: (key: string, fallback?: string, params?: Parameters<typeof t>[2]) =>
+                    key.startsWith('common.card.') ||
+                    key.startsWith('ui.favorite.audit.') ||
+                    key === 'billing.common.viewPlans'
+                        ? t(key, fallback, params)
+                        : (fallback ?? key),
+                tPlural
+            };
+        }
+    };
+});
 
 vi.mock('../../../../src/lib/cn', () => ({
     cn: (...classes: (string | undefined | false | null)[]) => classes.filter(Boolean).join(' ')
@@ -63,20 +79,22 @@ vi.mock('../../../../src/components/shared/favorite/FavoriteButton.module.css', 
 vi.mock('../../../../src/components/auth/AuthRequiredPopover.client', () => ({
     AuthRequiredPopover: ({
         onClose,
-        returnUrl
+        returnUrl,
+        benefit
     }: {
         message: string;
         onClose: () => void;
         locale?: string;
         returnUrl?: string;
+        benefit?: string;
     }) => (
-        // biome-ignore lint/a11y/useSemanticElements: mock element — <dialog> not needed in test DOM
         <div
             role="dialog"
             aria-label="Autenticacion requerida"
             data-testid="auth-required-popover"
             data-return-url={returnUrl}
         >
+            {benefit}
             <button
                 type="button"
                 onClick={onClose}
@@ -109,6 +127,10 @@ vi.mock('@repo/icons', () => ({
 // Mock the API module — individual tests override specific methods as needed.
 const mockToggle = vi.fn();
 const mockCheckBulk = vi.fn();
+const { mockList, mockLimit } = vi.hoisted(() => ({ mockList: vi.fn(), mockLimit: vi.fn() }));
+const { mockPlans } = vi.hoisted(() => ({ mockPlans: vi.fn() }));
+vi.mock('@/lib/billing/fetch-plans', () => ({ fetchPublicPlans: mockPlans }));
+vi.mock('@/hooks/useMyEntitlements', () => ({ useMyEntitlements: () => ({ limit: mockLimit }) }));
 const trackEventSpy = vi.fn();
 
 vi.mock('../../../../src/lib/analytics/umami-client', () => ({
@@ -118,7 +140,8 @@ vi.mock('../../../../src/lib/analytics/umami-client', () => ({
 vi.mock('../../../../src/lib/api/endpoints-protected', () => ({
     userBookmarksApi: {
         toggle: (...args: unknown[]) => mockToggle(...args),
-        checkBulk: (...args: unknown[]) => mockCheckBulk(...args)
+        checkBulk: (...args: unknown[]) => mockCheckBulk(...args),
+        list: mockList
     }
 }));
 
@@ -236,6 +259,9 @@ async function renderButton(props: FavoriteButtonProps) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockLimit.mockReturnValue(0);
+    mockList.mockReset();
+    mockPlans.mockReset().mockResolvedValue({ ok: false, error: 'Unavailable' });
 
     // A guest tap persists a pending action (HOS-1925); never let it leak.
     window.sessionStorage.clear();
@@ -637,10 +663,7 @@ describe('FavoriteButton — API 403 LIMIT_REACHED', () => {
         });
     });
 
-    it('calls addToast with upgrade action CTA when details.limitKey is provided', async () => {
-        // Arrange — error with details.limitKey='max_favorites': the helper looks up
-        // billing.limit.max_favorites.* but in tests the i18n mock always returns the
-        // fallback string. We verify the important contract: the action href is present.
+    it('offers plans and favorite management in a compact, informational limit toast', async () => {
         mockToggle.mockResolvedValue({
             ok: false,
             error: {
@@ -661,15 +684,17 @@ describe('FavoriteButton — API 403 LIMIT_REACHED', () => {
         // Act
         fireEvent.click(screen.getByRole('button'));
 
-        // Assert — the toast is an error with an upgrade CTA action.
-        // The i18n mock returns fallbacks, so we verify shape not exact string.
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    type: 'error',
-                    action: expect.objectContaining({
-                        href: expect.stringContaining('suscripcion')
-                    })
+                    type: 'info',
+                    layout: 'compact',
+                    message: 'Guardá más de 3 favoritos con otro plan',
+                    action: { label: 'Ver planes', href: '/es/planes/turistas/precios/' },
+                    secondaryAction: {
+                        label: 'Administrar mis favoritos',
+                        href: '/es/mi-cuenta/favoritos/'
+                    }
                 })
             );
         });
@@ -824,14 +849,12 @@ describe('FavoriteButton — client-side resolution (WB0-3)', () => {
 
         // Act
         render(
-            <>
-                {ids.map((entityId) => (
-                    <FavoriteButton
-                        key={entityId}
-                        {...buildProps({ entityId })}
-                    />
-                ))}
-            </>
+            ids.map((entityId) => (
+                <FavoriteButton
+                    key={entityId}
+                    {...buildProps({ entityId })}
+                />
+            ))
         );
         await waitFor(() => {
             expect(screen.getAllByRole('button')[0]).not.toHaveAttribute('data-hydrating');
@@ -954,6 +977,25 @@ describe('FavoriteButton — client-side resolution (WB0-3)', () => {
 // ---------------------------------------------------------------------------
 
 describe('FavoriteButton — success toasts on toggle', () => {
+    it.each([
+        [7, 'Guardado · 4 de 7 favoritos'],
+        [2147483647, 'Guardado · favoritos ilimitados con Turista VIP']
+    ])('announces confirmed usage for effective limit %i even without a tooltip', async (max, message) => {
+        mockLimit.mockReturnValue(max);
+        mockList.mockResolvedValue({ ok: true, data: { total: 4 } });
+        const { button } = await renderButton(arrangeUser());
+        expect(mockList).not.toHaveBeenCalled();
+
+        fireEvent.click(button);
+
+        await waitFor(() =>
+            expect(mockAddToast).toHaveBeenCalledWith(
+                expect.objectContaining({ type: 'success', message })
+            )
+        );
+        if (max === 7) expect(mockList).toHaveBeenCalledTimes(1);
+        else expect(mockList).not.toHaveBeenCalled();
+    });
     it('calls addToast with success type and "saved" message when favoriting succeeds', async () => {
         // Arrange
         mockToggle.mockResolvedValue({
@@ -998,6 +1040,24 @@ describe('FavoriteButton — success toasts on toggle', () => {
         });
     });
 
+    it('shows the "N de 5" counter in the removed toast for a limited plan (CARD-039 H-2)', async () => {
+        mockLimit.mockReturnValue(5);
+        mockList.mockResolvedValue({ ok: true, data: { total: 2 } });
+        mockToggle.mockResolvedValue({ ok: true, data: { toggled: false, bookmark: null } });
+        await renderButton(arrangeFavoritedUser());
+
+        fireEvent.click(screen.getByRole('button'));
+
+        await waitFor(() =>
+            expect(mockAddToast).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    type: 'success',
+                    message: 'Eliminado de favoritos · 2 de 5 favoritos'
+                })
+            )
+        );
+    });
+
     it('does NOT call addToast with success on error response', async () => {
         // Arrange
         mockToggle.mockResolvedValue({
@@ -1022,6 +1082,80 @@ describe('FavoriteButton — success toasts on toggle', () => {
 // ---------------------------------------------------------------------------
 
 describe('FavoriteButton — pill variant + count badge', () => {
+    it.each([
+        { max: 7, total: 3, usage: '3 de 7 favoritos' },
+        { max: 1, total: 0, usage: '0 de 1 favorito' }
+    ])('keeps the catalog usage on the card heart with cap $max and no quota badge', async ({
+        max,
+        total,
+        usage
+    }) => {
+        mockLimit.mockReturnValue(max);
+        mockList.mockResolvedValue({ ok: true, data: { total } });
+
+        const { button } = await renderButton(arrangeUser({ showUsage: 'tooltip' }));
+
+        await waitFor(() => expect(button).toHaveAttribute('title', usage));
+        expect(button).toHaveAttribute('aria-description', usage);
+        expect(screen.queryByText(`${total}/${max}`)).not.toBeInTheDocument();
+    });
+
+    it('explains the guest benefit using the tourist catalog floor and paid plan', async () => {
+        mockPlans.mockResolvedValue({
+            ok: true,
+            plans: [
+                {
+                    vertical: 'tourist',
+                    slug: 'floor',
+                    name: 'Floor',
+                    isActive: true,
+                    limits: { max_favorites: 7 }
+                },
+                {
+                    vertical: 'tourist',
+                    slug: 'pro',
+                    name: 'Viajero Plus',
+                    isActive: true,
+                    billingOptions: { monthly: 'monthly', annual: null },
+                    limits: { max_favorites: 2147483647 }
+                }
+            ]
+        });
+        const { button } = await renderButton(arrangeGuest());
+        expect(mockPlans).not.toHaveBeenCalled();
+
+        fireEvent.click(button);
+
+        expect(
+            await screen.findByText('7 favoritos gratis · ilimitados con Viajero Plus')
+        ).toBeVisible();
+        expect(mockList).not.toHaveBeenCalled();
+    });
+    it.each([
+        [7, 'Favorites: 3 of 7', '3/7'],
+        [2147483647, 'Unlimited favorites', '∞']
+    ])('shows the viewer’s quota for a detail heart with catalog cap %i', async (max, label, counter) => {
+        mockLimit.mockImplementation((key: string) => (key === 'max_favorites' ? max : 0));
+        mockList.mockResolvedValue({ ok: true, data: { total: 3 } });
+
+        const { button } = await renderButton(arrangeUser({ showUsage: true, locale: 'en' }));
+
+        expect(await screen.findByText(counter)).toBeVisible();
+        expect(button).toHaveAttribute('aria-description', label);
+    });
+
+    it('refreshes the visible quota after adding a favorite', async () => {
+        mockLimit.mockImplementation((key: string) => (key === 'max_favorites' ? 5 : 0));
+        mockList.mockResolvedValue({ ok: true, data: { total: 3 } });
+        const { button } = await renderButton(arrangeUser({ showUsage: true, locale: 'en' }));
+        expect(await screen.findByText('3/5')).toBeVisible();
+        mockList.mockResolvedValue({ ok: true, data: { total: 4 } });
+
+        fireEvent.click(button);
+
+        expect(await screen.findByText('4/5')).toBeVisible();
+        expect(button).toHaveAttribute('aria-description', 'Favorites: 4 of 5');
+    });
     it('shows count badge when variant=pill and count >= 3', async () => {
         // Arrange / Act
         await renderButton(arrangeUser({ variant: 'pill', count: 42 }));
@@ -1224,6 +1358,78 @@ describe('FavoriteButton — favorite_toggled analytics event', () => {
 
         // Assert
         expect(trackEventSpy).not.toHaveBeenCalled();
+    });
+
+    // HOS-2579 §6.10.4: the optional `origin` prop is forwarded as-is, and its
+    // absence leaves the payload identical to the pre-HOS-2579 one.
+    it('forwards origin on favorite_added and the payload passes the catalog schema', async () => {
+        // Arrange
+        mockToggle.mockResolvedValue({
+            ok: true,
+            data: { toggled: true, bookmark: { id: 'bm-origin-1' } }
+        });
+        await renderButton(
+            arrangeUser({ entityId: 'entity-origin-1', entityType: 'VENUE', origin: 'bar' })
+        );
+
+        // Act
+        fireEvent.click(screen.getByRole('button'));
+
+        // Assert
+        await waitFor(() => expect(trackEventSpy).toHaveBeenCalledTimes(1));
+        const [name, payload] = trackEventSpy.mock.calls[0] ?? [];
+        expect(name).toBe('favorite_added');
+        expect(payload).toStrictEqual({
+            entity_type: 'VENUE',
+            entity_id: 'entity-origin-1',
+            assigned_collection: false,
+            origin: 'bar'
+        });
+        expect(AnalyticsEventSchemas.favorite_added.safeParse(payload).success).toBe(true);
+    });
+
+    it('forwards origin on favorite_removed', async () => {
+        // Arrange
+        mockToggle.mockResolvedValue({ ok: true, data: { toggled: false, bookmark: null } });
+        await renderButton(
+            arrangeFavoritedUser({
+                entityId: 'entity-origin-2',
+                entityType: 'EXPERIENCE',
+                origin: 'gallery'
+            })
+        );
+
+        // Act
+        fireEvent.click(screen.getByRole('button'));
+
+        // Assert
+        await waitFor(() => expect(trackEventSpy).toHaveBeenCalledTimes(1));
+        const [name, payload] = trackEventSpy.mock.calls[0] ?? [];
+        expect(name).toBe('favorite_removed');
+        expect(payload).toStrictEqual({
+            entity_type: 'EXPERIENCE',
+            entity_id: 'entity-origin-2',
+            assigned_collection: false,
+            origin: 'gallery'
+        });
+        expect(AnalyticsEventSchemas.favorite_removed.safeParse(payload).success).toBe(true);
+    });
+
+    it('omits the origin key entirely when no origin prop is passed', async () => {
+        // Arrange
+        mockToggle.mockResolvedValue({
+            ok: true,
+            data: { toggled: true, bookmark: { id: 'bm-origin-3' } }
+        });
+        await renderButton(arrangeUser({ entityId: 'entity-origin-3' }));
+
+        // Act
+        fireEvent.click(screen.getByRole('button'));
+
+        // Assert
+        await waitFor(() => expect(trackEventSpy).toHaveBeenCalledTimes(1));
+        const payload = trackEventSpy.mock.calls[0]?.[1] as Record<string, unknown>;
+        expect(Object.hasOwn(payload, 'origin')).toBe(false);
     });
 });
 

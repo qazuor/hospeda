@@ -60,6 +60,41 @@ afterEach(() => {
 });
 
 describe('TEST:B8b:25 PauseOffer', () => {
+    it.each([
+        [
+            'es',
+            'Pausar suscripción',
+            'el soporte VIP y el acceso a promociones VIP',
+            'Tu ficha sale del sitio público'
+        ],
+        [
+            'en',
+            'Pause subscription',
+            'VIP support and access to VIP promotions',
+            'Your listing leaves the public site'
+        ],
+        [
+            'pt',
+            'Pausar assinatura',
+            'o suporte VIP e o acesso a promoções VIP',
+            'Seu anúncio sai do site público'
+        ]
+    ] as const)('uses the correct notice for each vertical in %s', async (locale, open, tourist, listing) => {
+        for (const vertical of ['tourist', 'accommodation', 'venue', 'experience', 'partner']) {
+            const view = render(
+                <PauseOffer
+                    subscriptionId={id}
+                    locale={locale}
+                    vertical={vertical}
+                />
+            );
+            fireEvent.click(screen.getByRole('button', { name: open }));
+            const panel = await screen.findByTestId('pause-confirmation');
+            expect(panel).toHaveTextContent(vertical === 'tourist' ? tourist : listing);
+            expect(panel).not.toHaveTextContent(vertical === 'tourist' ? listing : tourist);
+            view.unmount();
+        }
+    });
     it('TEST:B9b:8 warns with the courtesy end date and confirms the forfeit with the selected months', async () => {
         fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
             init?.method === 'POST'
@@ -74,21 +109,23 @@ describe('TEST:B8b:25 PauseOffer', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Pausar suscripción' }));
         expect(await screen.findByTestId('pause-courtesy-forfeit')).toHaveTextContent(
-            'Tenés una cortesía hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.'
+            'Tenés meses de regalo hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.'
         );
         const panel = screen.getByTestId('pause-confirmation');
         fireEvent.change(screen.getByLabelText('Meses de pausa'), { target: { value: '2' } });
-        expect(panel).toHaveTextContent('tu cortesía termina hoy y perdés el tiempo que quedaba');
+        expect(panel).toHaveTextContent(
+            'tus meses de regalo terminan hoy y perdés el tiempo que quedaba'
+        );
         expect(panel).toHaveTextContent('5 de enero de 2027');
         expect(
             [...screen.getByTestId('pause-offer').querySelectorAll('p')].map((line) =>
                 line.textContent?.trim()
             )
         ).toEqual([
-            'Tenés una cortesía hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.',
-            'Al confirmar la pausa, tu cortesía termina hoy y perdés el tiempo que quedaba.',
+            'Tenés meses de regalo hasta el 25 de noviembre de 2026. Si pausás, perdés lo que queda y no vuelve.',
+            'Al confirmar la pausa, tus meses de regalo terminan hoy y perdés el tiempo que quedaba.',
             'Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.',
-            'Tu ficha sale del sitio público hoy. Vuelve sola al reanudar si el cupo del plan alcanza. Durante la pausa no se archiva, no se borra ni recibe avisos de retención; el reloj se detiene y arranca de cero al volver.'
+            'Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.'
         ]);
         fireEvent.click(within(panel).getByRole('button', { name: 'Confirmar pausa' }));
         await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument());
@@ -124,7 +161,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         const panel = await screen.findByTestId('pause-confirmation');
         fireEvent.click(within(panel).getByRole('button', { name: 'Confirmar pausa' }));
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            'Confirmá que perdés el tiempo restante de la cortesía antes de pausar.'
+            'Confirmá que perdés los meses de regalo que quedan antes de pausar.'
         );
     });
     it('shows the complete dated confirmation and posts the selected duration', async () => {
@@ -144,7 +181,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         ).toBeInTheDocument();
         expect(
             within(panel).getByText(
-                'Tu ficha sale del sitio público hoy. Vuelve sola al reanudar si el cupo del plan alcanza. Durante la pausa no se archiva, no se borra ni recibe avisos de retención; el reloj se detiene y arranca de cero al volver.'
+                'Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.'
             )
         ).toBeInTheDocument();
         expect(
@@ -162,7 +199,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
             within(panel).getByText('Cuenta sigue activo porque queda otra vertical compatible.')
         ).toBeInTheDocument();
         expect(panel.textContent).toBe(
-            'Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.Tu ficha sale del sitio público hoy. Vuelve sola al reanudar si el cupo del plan alcanza. Durante la pausa no se archiva, no se borra ni recibe avisos de retención; el reloj se detiene y arranca de cero al volver.Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:GaleríaDestacado se pausa porque no queda otra vertical compatible activa.Cuenta sigue activo porque queda otra vertical compatible.Confirmar pausa'
+            'Información: Si confirmás, tu suscripción queda pausada hasta el 5 de enero de 2027.Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:GaleríaDestacado se pausa porque no queda otra vertical compatible activa.Cuenta sigue activo porque queda otra vertical compatible.Confirmar pausa'
         );
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar pausa' }));
         await waitFor(() =>
@@ -190,7 +227,7 @@ describe('TEST:B8b:25 PauseOffer', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Pausar suscripción' }));
         expect(await screen.findByTestId('pause-refusal')).toHaveTextContent(
-            'Tenés una cortesía hasta el 5 de diciembre de 2026; mientras dure no podés pausar.'
+            'Tenés meses de regalo hasta el 5 de diciembre de 2026; mientras duren no podés pausar.'
         );
         expect(within(screen.getByTestId('pause-offer')).queryAllByRole('button')).toEqual([]);
     });
@@ -281,5 +318,23 @@ describe('TEST:B8b:25 PauseOffer', () => {
             await vi.advanceTimersByTimeAsync(2500);
         });
         expect(reload).not.toHaveBeenCalled();
+    });
+    it('HOS-2599 marks its root expanded only once the panel opens and uses the kit Field and Select', async () => {
+        render(
+            <PauseOffer
+                subscriptionId={id}
+                locale="es"
+            />
+        );
+        const root = screen.getByTestId('pause-offer');
+        expect(root).not.toHaveAttribute('data-expanded');
+        fireEvent.click(screen.getByRole('button', { name: 'Pausar suscripción' }));
+        await screen.findByTestId('pause-confirmation');
+        expect(root).toHaveAttribute('data-expanded', 'true');
+        const select = screen.getByLabelText('Meses de pausa');
+        expect(select.tagName).toBe('SELECT');
+        expect(select.id).toBe(`pause-months-${id}`);
+        expect(root.querySelector(`label[for="${select.id}"]`)).not.toBeNull();
+        expect(within(root).getByRole('status')).toHaveTextContent('Si confirmás');
     });
 });

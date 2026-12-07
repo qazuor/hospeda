@@ -1,12 +1,10 @@
 import { UserModel } from '@repo/db';
 import { AuthMeResponseSchema, PermissionEnum } from '@repo/schemas';
-import { HostTradeService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { createGuestActor, isGuestActor } from '../../utils/actor';
+import { probeBusinessOwnership } from '../../utils/business-ownership';
 import { apiLogger } from '../../utils/logger';
 import { createSimpleRoute } from '../../utils/route-factory';
-
-const hostTradeService = new HostTradeService({ logger: apiLogger });
 
 /**
  * Builds the `/auth/me` payload from the actor the middleware resolved.
@@ -16,7 +14,7 @@ const hostTradeService = new HostTradeService({ logger: apiLogger });
  * protected routes.
  *
  * @param c - The request context carrying the resolved actor.
- * @returns The actor, its auth status, and the two derived account flags.
+ * @returns The actor, its auth status, and the derived account flags.
  */
 export async function handleAuthMe(c: Context) {
     try {
@@ -58,21 +56,23 @@ export async function handleAuthMe(c: Context) {
         // Non-blocking: an account whose listing cannot be read is treated
         // as owning none. The consequence is a missing nav entry, never a
         // broken account page, and the entry reappears on the next render.
-        let ownsHostTradeListing = false;
-        if (isAuthenticated) {
-            try {
-                const own = await hostTradeService.getOwn(actor);
-                ownsHostTradeListing = own.data?.trade != null;
-            } catch {
-                // Non-blocking: default false
-            }
-        }
+        //
+        // Same placement and reasoning for whether it owns a LIVE partner
+        // listing (HOS-2551). A revoked or soft-deleted partner does not count
+        // (`ownsActivePartner`, a one-row indexed existence check).
+        //
+        // Both probes live in `probeBusinessOwnership` (HOS-2562), shared with
+        // the MCP «real client» gate so the web and the API read one answer.
+        const { ownsHostTradeListing, ownsPartner } = isAuthenticated
+            ? await probeBusinessOwnership({ actor })
+            : { ownsHostTradeListing: false, ownsPartner: false };
 
         const result = {
             actor: filteredActor,
             isAuthenticated,
             passwordChangeRequired,
-            ownsHostTradeListing
+            ownsHostTradeListing,
+            ownsPartner
         };
         apiLogger.debug({ message: 'AuthMe: Returning result', result });
         return result;
@@ -87,7 +87,8 @@ export async function handleAuthMe(c: Context) {
             actor: createGuestActor(),
             isAuthenticated: false,
             passwordChangeRequired: false,
-            ownsHostTradeListing: false
+            ownsHostTradeListing: false,
+            ownsPartner: false
         };
     }
 }

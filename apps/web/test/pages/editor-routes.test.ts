@@ -36,8 +36,8 @@ const SECTION_COMPONENTS: Readonly<Record<string, string>> = {
     PhotoSection: 'fotos.astro',
     VideoSection: 'fotos.astro',
     FaqSection: 'preguntas.astro',
-    CalendarSection: 'calendario.astro',
-    TranslationPanel: 'traducciones.astro',
+    CalendarSectionGate: 'calendario.astro',
+    ListingTranslationsSection: 'traducciones.astro',
     ExternalReputationSection: 'reputacion.astro',
     BasicsForm: 'datos.astro',
     CapacityPricingForm: 'capacidad-precio.astro',
@@ -126,7 +126,7 @@ describe('editor routes — the hub never redirects (D-8)', () => {
     });
 
     it('should render the hub list component', () => {
-        expect(readRoute('index.astro')).toContain('EditorHub');
+        expect(readRoute('index.astro')).toContain('ListingHub');
     });
 });
 
@@ -152,7 +152,7 @@ describe('editor routes — section isolation (AC-7)', () => {
             'CalendarSection',
             'ExternalReputationSection',
             'FaqSection',
-            'TranslationPanel'
+            'ListingTranslationsSection'
         ];
 
         for (const component of heavy) {
@@ -206,8 +206,9 @@ describe('editor pages follow the /mi-cuenta conventions', () => {
         expect(codeOf(LAYOUT).length).toBeLessThan(LAYOUT.length);
     });
 
-    it('should use the canonical account page header for its single h1', () => {
-        expect(LAYOUT).toContain('AccountPageHeader');
+    it('should use the kit page header for its single h1 (HOS-2493)', () => {
+        expect(codeOf(LAYOUT)).toContain("from '@/components/account/ui'");
+        expect(codeOf(LAYOUT)).toMatch(/<PageHeader\b/);
     });
 
     it('should render no bespoke h1 on any route', () => {
@@ -218,8 +219,10 @@ describe('editor pages follow the /mi-cuenta conventions', () => {
         }
     });
 
-    it('should use the shared breadcrumbs component, not a bespoke one', () => {
-        expect(LAYOUT).toContain("from '@/components/shared/navigation/Breadcrumbs.astro'");
+    it('gives the way back through shared account/list/entity breadcrumbs', () => {
+        expect(codeOf(LAYOUT)).toContain('breadcrumbs={breadcrumbs}');
+        expect(codeOf(LAYOUT)).toContain('buildAccountBreadcrumbs(');
+        expect(codeOf(LAYOUT)).not.toContain('back={back}');
     });
 });
 
@@ -236,6 +239,10 @@ describe('editor routes — navigation feel (T-025)', () => {
             resolve(__dirname, '../../src/layouts/AccountLayout.astro'),
             'utf8'
         );
+        const accountShell = readFileSync(
+            resolve(__dirname, '../../src/layouts/AccountShell.astro'),
+            'utf8'
+        );
         const adapter = readFileSync(
             resolve(__dirname, '../../src/layouts/EditorSectionLayout.astro'),
             'utf8'
@@ -246,7 +253,9 @@ describe('editor routes — navigation feel (T-025)', () => {
         );
 
         expect(base).toContain('<ClientRouter />');
-        expect(account).toContain('BaseLayout');
+        // AccountLayout → AccountShell → BaseLayout (HOS-2508 removed the legacy frame).
+        expect(account).toContain('AccountShell');
+        expect(accountShell).toContain('BaseLayout');
         expect(adapter).toContain('EditorShellLayout');
         expect(shell).toContain('AccountLayout');
     });
@@ -257,7 +266,7 @@ describe('editor routes — navigation feel (T-025)', () => {
             'utf8'
         );
 
-        expect(shell).toContain('.editor-shell__nav');
+        expect(shell).toContain('.editor-shell__column');
         expect(shell).toContain('align-self: stretch;');
     });
 });
@@ -271,10 +280,19 @@ describe('editor routes — preserved behaviours', () => {
     });
 
     it('should keep the entitlement gate around the calendar', () => {
+        // HOS-2503: the route mounts CalendarSectionGate, which wraps the shared
+        // PlanEntitlementGate on `can_use_calendar` and swaps only the locked look.
         const source = readRoute('calendario.astro');
+        const gate = readFileSync(
+            resolve(__dirname, '../../src/components/host/editor/CalendarSectionGate.client.tsx'),
+            'utf8'
+        );
 
-        expect(source).toContain('PlanEntitlementGate');
-        expect(source).toContain('can_use_calendar');
+        expect(source).toContain('<CalendarSectionGate');
+        expect(source).toContain('CALENDAR_ENTITLEMENT');
+        expect(gate).toContain('<PlanEntitlementGate');
+        expect(gate).toContain("CALENDAR_ENTITLEMENT = 'can_use_calendar'");
+        expect(gate).toContain('<CalendarSection');
     });
 
     it('should not mount an owner-facing featured toggle anywhere (HOS-929)', () => {

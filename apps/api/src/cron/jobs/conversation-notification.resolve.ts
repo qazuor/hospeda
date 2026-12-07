@@ -18,18 +18,38 @@ import {
     type SelectConversationNotificationSchedule,
     type UserModel
 } from '@repo/db';
+import { trans } from '@repo/i18n';
 import {
     buildConversationNewMessageSubject,
     ConversationNewMessage,
     ConversationNewMessageAnon
 } from '@repo/notifications';
-import { NotificationRecipientSideEnum } from '@repo/schemas';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { MessageSenderTypeEnum, NotificationRecipientSideEnum } from '@repo/schemas';
+import { MARKET_TIMEZONE } from '@repo/utils';
+import { and, desc, eq, isNull, ne } from 'drizzle-orm';
+import { CONVERSATION_EMAIL_KEYS } from '../../utils/email-attribution';
 import { env } from '../../utils/env.js';
 import type { CronJobContext } from '../types.js';
+import { buildConversationEmailUrl } from './conversation-email-urls.js';
 
 /** Maximum number of recent message excerpts included in the email body. */
 const MAX_MESSAGE_EXCERPTS = 3;
+
+/**
+ * Formats a message time for an email. Always in the market time zone: the
+ * process runs in UTC, so a bare `toLocaleString` printed 7:02 p. m. for a
+ * message written at 16:02 in Argentina (HOS-2779). No per-user zone is stored.
+ *
+ * @param params.date - Message creation time.
+ * @returns Short date and time, es-AR.
+ */
+export function formatMessageTimestamp({ date }: { readonly date: Date }): string {
+    return date.toLocaleString('es-AR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: MARKET_TIMEZONE
+    });
+}
 
 /**
  * Rendered email template type, inferred from the notification templates
@@ -47,6 +67,10 @@ export interface ResolvedNotification {
     readonly recipientEmail: string;
     readonly subject: string;
     readonly emailTemplate: EmailTemplate;
+    /** Email catalog key of the template, for attribution (HOS-2359). */
+    readonly templateKey:
+        | typeof CONVERSATION_EMAIL_KEYS.newMessage
+        | typeof CONVERSATION_EMAIL_KEYS.newMessageAnon;
 }
 
 /** Dependencies for `resolveNotification`, grouped RO-RO style. */
@@ -113,16 +137,28 @@ export async function resolveNotification(
         .orderBy(desc(messages.createdAt))
         .limit(MAX_MESSAGE_EXCERPTS);
 
-    const messageExcerpts = recentMessages.reverse().map((m) => ({
+    // The author is whoever wrote the latest HUMAN message. Looked up on its own,
+    // not inside the excerpt window: system messages must not push it out of view.
+    const [lastHumanMessage] = await db
+        .select({ senderType: messages.senderType, userId: messages.userId })
+        .from(messages)
+        .where(
+            and(
+                eq(messages.conversationId, schedule.conversationId),
+                ne(messages.senderType, MessageSenderTypeEnum.SYSTEM)
+            )
+        )
+        .orderBy(desc(messages.createdAt))
+        .limit(1);
+    const messageExcerpts = [...recentMessages].reverse().map((m) => ({
         excerpt: m.body,
-        timestamp: m.createdAt.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+        timestamp: formatMessageTimestamp({ date: m.createdAt })
     }));
 
     // Determine recipient email and CTA URL
     const isGuestRecipient = schedule.recipientSide === NotificationRecipientSideEnum.GUEST;
 
     let recipientEmail: string | null = null;
-    let guestIdentity: string;
     let ctaUrl: string;
     let isAnonymous = false;
 
@@ -131,14 +167,22 @@ export async function resolveNotification(
             // Authenticated guest
             const user = await userModel.findById(conversation.userId);
             recipientEmail = user?.email ?? null;
-            guestIdentity = user?.displayName ?? user?.email ?? 'Invitado';
-            ctaUrl = `${env.HOSPEDA_SITE_URL}/es/mensajes/${schedule.conversationId}`;
+            ctaUrl = buildConversationEmailUrl({
+                siteUrl: env.HOSPEDA_SITE_URL,
+                locale: conversation.locale,
+                audience: 'registered-guest',
+                conversationId: schedule.conversationId
+            }).url;
         } else if (conversation.anonymousEmail) {
             // Anonymous guest
             isAnonymous = true;
             recipientEmail = conversation.anonymousEmail;
-            guestIdentity = conversation.anonymousName ?? conversation.anonymousEmail;
-            ctaUrl = `${env.HOSPEDA_SITE_URL}/guest/messages/${schedule.conversationId}`;
+            ctaUrl = buildConversationEmailUrl({
+                siteUrl: env.HOSPEDA_SITE_URL,
+                locale: conversation.locale,
+                audience: 'anonymous-guest',
+                conversationId: schedule.conversationId
+            }).url;
         } else {
             logger.warn('Anonymous guest has no email — skipping schedule', { scheduleId });
             return null;
@@ -155,8 +199,12 @@ export async function resolveNotification(
         }
         const owner = await userModel.findById(ownerId);
         recipientEmail = owner?.email ?? null;
-        guestIdentity = conversation.anonymousName ?? conversation.anonymousEmail ?? 'Huésped';
-        ctaUrl = `${env.HOSPEDA_SITE_URL}/es/mensajes/${schedule.conversationId}`;
+        ctaUrl = buildConversationEmailUrl({
+            siteUrl: env.HOSPEDA_SITE_URL,
+            locale: conversation.locale,
+            audience: 'owner',
+            conversationId: schedule.conversationId
+        }).url;
     }
 
     if (!recipientEmail) {
@@ -167,6 +215,21 @@ export async function resolveNotification(
         });
         return null;
     }
+
+    // The email names whoever wrote the last message, never its recipient
+    // (HOS-2779). Without messages, fall back to the other side of the recipient.
+    const authorLocale = toAuthorLocale(conversation.locale);
+    const authorIsGuest = lastHumanMessage
+        ? lastHumanMessage.senderType === MessageSenderTypeEnum.GUEST
+        : !isGuestRecipient;
+    const guestIdentity = authorIsGuest
+        ? await resolveGuestName({ conversation, userModel, locale: authorLocale })
+        : await resolveHostName({
+              writerId: lastHumanMessage?.userId ?? null,
+              ownerId: accommodation.ownerId ?? null,
+              userModel,
+              locale: authorLocale
+          });
 
     // Build email template
     const locale = (conversation.locale as 'es' | 'en' | 'pt' | undefined) ?? 'es';
@@ -183,7 +246,18 @@ export async function resolveNotification(
               guestIdentity,
               messages: messageExcerpts,
               ctaUrl,
-              locale
+              locale,
+              // HOS-2534: the host sees what the guest asked about; the guest
+              // already knows it, so only the owner side carries it.
+              ...(isGuestRecipient
+                  ? {}
+                  : {
+                        inquiry: {
+                            checkIn: conversation.checkIn,
+                            checkOut: conversation.checkOut,
+                            guests: conversation.guests
+                        }
+                    })
           });
 
     return {
@@ -192,6 +266,83 @@ export async function resolveNotification(
         recipientSide: schedule.recipientSide,
         recipientEmail,
         subject: buildConversationNewMessageSubject({ accommodationName }),
-        emailTemplate
+        emailTemplate,
+        templateKey: isAnonymous
+            ? CONVERSATION_EMAIL_KEYS.newMessageAnon
+            : CONVERSATION_EMAIL_KEYS.newMessage
     };
+}
+
+type AuthorLocale = 'es' | 'en' | 'pt';
+
+/**
+ * Neutral author label for a side, from the shared locale files
+ * (`conversations.email.authorFallback.*`). Never blank, never an email.
+ */
+function neutralLabel({
+    side,
+    locale
+}: {
+    readonly side: 'host' | 'guest';
+    readonly locale: AuthorLocale;
+}): string {
+    const key = `conversations.email.authorFallback.${side}`;
+    return (
+        trans[locale]?.[key] ?? trans.es?.[key] ?? (side === 'host' ? 'El anfitrión' : 'Huésped')
+    );
+}
+
+/** Narrows a stored conversation locale to a supported one, defaulting to Spanish. */
+function toAuthorLocale(value: string | null | undefined): AuthorLocale {
+    return value === 'en' || value === 'pt' ? value : 'es';
+}
+
+/** Returns the trimmed text, or `undefined` when it is missing or blank. */
+function nonBlank(value: string | null | undefined): string | undefined {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : undefined;
+}
+
+/**
+ * Name shown for the guest. Fallback chain: the account's display name, then the
+ * name typed as an anonymous guest, then a neutral label. An email address is
+ * never used as the label (it is shown to the host).
+ */
+async function resolveGuestName({
+    conversation,
+    userModel,
+    locale
+}: {
+    readonly conversation: typeof conversations.$inferSelect;
+    readonly userModel: UserModel;
+    readonly locale: AuthorLocale;
+}): Promise<string> {
+    const account = conversation.userId ? await userModel.findById(conversation.userId) : null;
+    return (
+        nonBlank(account?.displayName) ??
+        nonBlank(conversation.anonymousName) ??
+        neutralLabel({ side: 'guest', locale })
+    );
+}
+
+/**
+ * Name shown for the host. Fallback chain: the display name of whoever wrote the
+ * message, then the listing owner's display name, then a neutral label.
+ */
+async function resolveHostName({
+    writerId,
+    ownerId,
+    userModel,
+    locale
+}: {
+    readonly writerId: string | null;
+    readonly ownerId: string | null;
+    readonly userModel: UserModel;
+    readonly locale: AuthorLocale;
+}): Promise<string> {
+    const writer = writerId ? await userModel.findById(writerId) : null;
+    const writerName = nonBlank(writer?.displayName);
+    if (writerName) return writerName;
+    const owner = ownerId && ownerId !== writerId ? await userModel.findById(ownerId) : null;
+    return nonBlank(owner?.displayName) ?? neutralLabel({ side: 'host', locale });
 }

@@ -27,7 +27,7 @@
  */
 
 import { ExperienceOwnerUpdateInputSchema, VenueOwnerUpdateInputSchema } from '@repo/schemas';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     LISTING_FIELD_ID_SUFFIXES,
@@ -39,6 +39,7 @@ import {
     type ListingEditorFormSectionId
 } from '@/components/listing/editor/listing-section-payload';
 import { ListingEditor } from '@/components/listing/ListingEditor.client';
+import { apiClient } from '@/lib/api/client';
 import { buildFieldId } from '@/lib/forms/build-field-id';
 import type { ListingDetail } from '@/lib/listing/owner-listings';
 
@@ -48,7 +49,9 @@ import type { ListingDetail } from '@/lib/listing/owner-listings';
 
 vi.mock('@/store/toast-store', () => ({ addToast: vi.fn() }));
 
-vi.mock('@/lib/i18n', () => ({
+vi.mock('@/lib/i18n', async (importOriginal) => ({
+    // The kit save bar (HOS-2487) reads its copy through the real `createT`.
+    ...(await importOriginal<typeof import('@/lib/i18n')>()),
     createTranslations: (_locale: string) => ({
         t: (_key: string, fallback?: string) => fallback ?? _key,
         tPlural: (_key: string, _count: number, fallback?: string) => fallback ?? _key
@@ -68,6 +71,17 @@ vi.mock('@/lib/api/endpoints-protected', () => ({
         addMedia: vi.fn().mockResolvedValue({ ok: true, data: { media: {} } }),
         removeMedia: vi.fn().mockResolvedValue({ ok: true, data: {} }),
         setFeaturedMedia: vi.fn().mockResolvedValue({ ok: true, data: { media: {} } })
+    }
+}));
+
+// HOS-2658: the editor mounts the shared translations section, which reads its
+// pairs on mount. This suite checks field ids only, so the read never settles.
+vi.mock('@/lib/api/endpoints-protected-translations', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/lib/api/endpoints-protected-translations')>()),
+    listingTranslationsApi: {
+        get: vi.fn(() => new Promise(() => undefined)),
+        saveManual: vi.fn(),
+        translateWithAi: vi.fn()
     }
 }));
 
@@ -109,14 +123,18 @@ type Vertical = 'venue' | 'experience';
  * in the split resolves to nothing here, exactly as a key that never had one.
  */
 /** Renders ONE section, for assertions that need a single Save button. */
-function renderSection(vertical: Vertical, sectionId: ListingEditorFormSectionId) {
+function renderSection(
+    vertical: Vertical,
+    sectionId: ListingEditorFormSectionId,
+    initialData = BASE_DATA
+) {
     return render(
         <ListingEditor
             vertical={vertical}
             sectionId={sectionId}
             listingId="abc"
             locale="es"
-            initialData={BASE_DATA}
+            initialData={initialData}
             destinations={[{ id: DESTINATION_ID, name: 'Concepción del Uruguay' }]}
         />
     );
@@ -190,7 +208,11 @@ const NO_SINGLE_CONTROL: Readonly<Record<string, string>> = {
     // HOS-1787 leaf 5.3 / DEC-FAC-062 — the menu link moved out of `price` into
     // the carta. `VenueMenuLinkField` still renders the same `ce-menuUrl` id,
     // but it is mounted by the carta route, not by `ListingEditor`.
-    menuUrl: 'edited by the carta section, not the price form'
+    menuUrl: 'edited by the carta section, not the price form',
+    // HOS-2709: the legacy visibility column. The write schema still accepts it so an
+    // old client does not 4xx, but the owner no longer chooses who sees the number:
+    // the service normalizes every write to LOGGED_IN_ONLY and no control exists.
+    whatsappVisibility: 'legacy column, no longer edited (HOS-2709)'
 };
 
 /**
@@ -240,7 +262,7 @@ function idFor(name: string): string {
  */
 function isFocusableControl(element: HTMLElement): boolean {
     return (
-        ['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName) ||
+        ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(element.tagName) ||
         element.getAttribute('contenteditable') === 'true' ||
         element.hasAttribute('tabindex')
     );
@@ -258,6 +280,40 @@ describe('listing editor — derived field ids (HOS-385 AC-5)', () => {
     for (const vertical of ['venue', 'experience'] as const) {
         describe(vertical, () => {
             const focusable = focusableKeysFor(vertical);
+
+            it('reads, validates, saves and clears the existing nested website field', async () => {
+                vi.mocked(apiClient.patch).mockResolvedValue({ ok: true, data: {} });
+                renderSection(vertical, 'contact', {
+                    ...BASE_DATA,
+                    contactInfo: { website: 'https://old.example' }
+                });
+                const website = screen.getByLabelText(/^Sitio web/);
+                const save = async () => {
+                    await act(async () => {
+                        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+                    });
+                };
+                expect(website).toHaveValue('https://old.example');
+
+                fireEvent.change(website, { target: { value: 'ftp://example.com' } });
+                await save();
+                expect(website).toHaveAttribute('aria-invalid', 'true');
+                expect(apiClient.patch).not.toHaveBeenCalled();
+
+                fireEvent.change(website, { target: { value: 'http://new.example/path' } });
+                await save();
+                await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+                expect(vi.mocked(apiClient.patch).mock.calls[0]?.[0]).toMatchObject({
+                    body: { contactInfo: { website: 'http://new.example/path' } }
+                });
+
+                fireEvent.change(website, { target: { value: '' } });
+                await save();
+                await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(2));
+                expect(vi.mocked(apiClient.patch).mock.calls[1]?.[0]).toMatchObject({
+                    body: { contactInfo: { website: null } }
+                });
+            });
 
             it('should cover every schema key exactly once', () => {
                 const exemptHere = allKeysFor(vertical).filter((key) => key in NO_SINGLE_CONTROL);
@@ -298,9 +354,12 @@ describe('listing editor — derived field ids (HOS-385 AC-5)', () => {
                     const element = document.getElementById(idFor(key));
 
                     if (GROUP_CONTAINER_KEYS.has(key) && vertical === 'venue') {
-                        expect(element?.tagName, `"${key}" should render a group container`).toBe(
-                            'FIELDSET'
-                        );
+                        // HOS-2488: the id sits on a wrapper around the kit's
+                        // `<fieldset>` group, which takes no id of its own.
+                        expect(
+                            element?.querySelector('fieldset'),
+                            `"${key}" should wrap a group container`
+                        ).not.toBeNull();
                         expect(
                             isFocusableControl(element as HTMLElement),
                             `"${key}" is exempt, so its container must not take focus.`
@@ -336,7 +395,7 @@ describe('listing editor — derived field ids (HOS-385 AC-5)', () => {
         fireEvent.change(document.getElementById(idFor('summary')) as HTMLElement, {
             target: { value: 'corto' }
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(document.activeElement?.id).toBe(idFor('summary'));
     });

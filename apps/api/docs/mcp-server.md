@@ -34,6 +34,7 @@ They apply to the API only.
 |---|---|---|---|
 | `HOSPEDA_MCP_ENABLED` | boolean | `false` | Master switch. Off: `/mcp` and the OAuth discovery routes answer the normal 404, and Better Auth is built without the OAuth plugins. |
 | `HOSPEDA_MCP_RESOURCE_URL` | url | none | Canonical public MCP URL, for example `https://api.hospeda.com.ar/mcp`. It is the token audience and the `resource` in the discovery document. **Required** when the flag is on (the env schema refuses the combination otherwise). |
+| `HOSPEDA_OPENAI_APPS_CHALLENGE_TOKEN` | string | none | Domain-verification token the OpenAI portal shows when submitting the server to the ChatGPT directory. `GET /.well-known/openai-apps-challenge` returns it byte for byte as `text/plain` (`Cache-Control: no-store`); the route answers 404 while it is unset or empty. Independent of `HOSPEDA_MCP_ENABLED`. A public token, not a secret. |
 | `HOSPEDA_MCP_RATE_LIMIT_WINDOW_MS` | number | `60000` | Rate-limit window. |
 | `HOSPEDA_MCP_RATE_LIMIT_MAX` | number | `60` | Tool calls allowed per window. |
 | `HOSPEDA_MCP_IP_RATE_LIMIT_WINDOW_MS` / `_MAX` | number | `900000` / `10000` | Per-IP safety ceiling of `/mcp` and `/.well-known/*` (see [Rate limit](#rate-limit)). |
@@ -83,8 +84,26 @@ The allowlist (`isAllowedMcpRedirectUri`) is:
 - `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`
 - `https://chatgpt.com/connector_platform_oauth_redirect`
 - `https://chatgpt.com/connector/oauth/<callback_id>`
+- Perplexity: `https://www.perplexity.ai/rest/connections/oauth_callback` and
+  `https://enterprise.perplexity.ai/rest/connections/oauth_callback` (documented by Perplexity).
+- Grok: `https://grok.com/connectors-oauth-exchange-code/` and
+  `https://console.x.ai/connectors-oauth-exchange-code/`. Not in xAI's docs, so
+  the staging smoke is what confirms it. `grok.com` is also a CIMD host.
+- Gemini (Google connected apps): `https://oauth-redirect.googleusercontent.com`,
+  `https://oauth-redirect-sandbox.googleusercontent.com` and
+  `https://oauth-redirect-test.googleusercontent.com`, each under `/r/<id>` or
+  `/a/<id>` (one path segment). Gemini registers through DCR with all six at
+  once, so dropping one refuses the whole registration
+  ([Google's guide](https://developers.google.com/connected-apps/mcp/oauth)).
 - `http://localhost` or `http://127.0.0.1` on any port and path (CLI clients). No
   credentials and no fragment.
+
+Every refusal, at registration or at authorize, logs a warning
+`[mcp-oauth] redirect URI refused by the allowlist` with the stage, up to 10
+refused URIs (each cut to 300 characters) and the `client_name`. To add an AI
+client whose callback is not documented (Mistral Le Chat, for example), have
+somebody try to connect it against staging and read the URI from
+`hops --target=staging logs api` (`auth-mcp-redirect-log.ts`).
 
 ### Disabled endpoints
 
@@ -114,6 +133,26 @@ label a connection in the account's AI assistants panel. Their copy lives in
 `CAPABILITY_KEYS` in `OAuthConsent.client.tsx` and `AI_CAPABILITY_KEYS` in
 `apps/web/src/lib/ai-assistants.ts`. A tool that adds a new kind of access adds its
 capability in the same PR.
+
+### Only real clients (HOS-2562)
+
+AI assistants are only for a person with at least one business vertical
+(accommodation, venue, experience, editorial, partner or provider). The rule is
+`isRealClient` in `@repo/schemas`, fed with the actor's effective permissions and the
+`probeBusinessOwnership` facts, never the roles. The web reads the same function, so
+it cannot disagree. Anybody else is refused with `403` and OAuth's `access_denied` at
+three points (`lib/auth-mcp-client-guard.ts`):
+
+1. `/oauth2/authorize` with a session (no session still goes to sign-in).
+2. `/oauth2/consent` with `accept: true`. After sign-in the provider resumes the
+   authorization internally, so no `/oauth2/authorize` request reaches a hook there;
+   this check covers that path. `accept: false` still returns `access_denied`.
+3. Token issuance: `customAccessTokenClaims` throws, so neither a code exchange nor a
+   refresh yields a token.
+
+`/mcp` checks it again on every request (check 6 below). A tourist's connection made
+before the rule is not revoked: it stops working at once and its consent stays until
+the user disconnects it.
 
 Scopes are `openid`, `profile`, `email`, `offline_access`. Grants are
 `authorization_code` and `refresh_token`. There is no `client_credentials`: every
@@ -164,6 +203,7 @@ The raw token is never logged.
 | 3 | Live grant (see above) | 401 |
 | 4 | User exists, not soft-deleted, not banned | 401 |
 | 5 | `mustChangePassword` | 403 `PASSWORD_CHANGE_REQUIRED` |
+| 6 | Real client (HOS-2562, `isActorRealClient`) | 403 `FORBIDDEN` |
 
 Check 5 is parity with `mustChangePasswordGate`, which a bearer request never
 reaches. Email verification is not a request gate. It is a per-tool check (see
@@ -192,6 +232,85 @@ limiter below is the real governor of `/mcp`.
   Spanish message), never an HTTP 429. The call is not run and not audited.
 - It **fails open**: if the store throws, the call is admitted and a warning is
   logged.
+
+## The assistant plan gate (HOS-2184 phase B)
+
+Every well-formed `tools/call` runs, after input parsing (a malformed call answers
+`VALIDATION_ERROR` first, per the order in `error-contract.md`), the
+`ai_assistant_access` gate (`lib/mcp/ai-assistant-gate.ts`, decision in
+`mcp/access/ai-assistant-access.ts`). The key is `global` but the effective set is
+per (user, vertical), so the gate reads accommodation, venue and experience with
+`probeEffectiveKeys` (it throws on a failed read; `readEffectiveKeys` would turn
+an outage into an upsell).
+
+A vertical only counts where the account holds plan state (billing's coverage
+is anything but the implicit PRE_TRIAL + floor pair). PRE_TRIAL grants the key,
+so without this rule every floor-only owner would pass through a vertical they
+never touched (found in the staging smoke, 2026-11-26).
+
+- A vertical with plan state grants the key: the call runs.
+- Nothing counts and a read failed: `SERVICE_UNAVAILABLE`, no link.
+- The account holds no plan state in any of the three: not gated. This covers an
+  owner who has not started yet, providers, partners, editors and staff; each
+  tool still authorizes.
+- Otherwise: `ENTITLEMENT_REQUIRED`, reason `AI_ASSISTANT_NOT_IN_PLAN`, a Spanish
+  message and a link to the plans page of the first vertical the owner has a plan
+  in. There is no add-on. In practice only a floor-only owner (trial over, nothing
+  bought) is refused: pre-trial and every sellable plan grant the key.
+
+A refused call never runs the handler and is audited as `denied` with
+`errorCode: AI_ASSISTANT_NOT_IN_PLAN`, with its target when the input names one.
+`get_help` and `get_my_plan` carry `aiAccessExempt` and skip the gate. The panel
+asks the same question with `GET /api/v1/protected/ai-connections/access`
+(`{ hasAccess, vertical? }`: `vertical` is set when refused and is the plans page
+to link to; 503 when it cannot be decided).
+
+The gate is MCP-channel-specific on purpose. It lives in the MCP binder
+(`handleMcpToolCall`), not in `executeTool`, because each assistant channel is
+gated by its own entitlement key: the WhatsApp channel (HOS-2185) checks its
+own key (`whatsapp_assistant_access`) at its own entry point and does not inherit
+this one.
+
+## The tool layer has a second channel: WhatsApp (HOS-2185)
+
+The tool registry is shared with the WhatsApp assistant, which is a second
+channel over the same tools (`ToolChannel = 'mcp' | 'whatsapp'`). The model never
+sees an OAuth token there: the linked user's actor is built server side and the
+tool context carries `channel: 'whatsapp'` and the fixed client id
+`channel:whatsapp` (what the two-step `confirmationToken` binds to).
+
+Differences a tool author must know:
+
+- **Read tools** run through `runTool` exactly as on MCP.
+- **Write tools never run from a model step on WhatsApp.** The call is validated,
+  a pending action is stored and the owner confirms with an Enviar / Cancelar
+  button; the handler runs only after the tap, without the model. A new write
+  tool needs a preview builder in
+  `apps/api/src/whatsapp/agent/write-preview-builders.ts` (or an entry in
+  `REFUSED_WRITE_TOOLS`), and a registry test fails when it has neither. A tool
+  with no preview is refused on WhatsApp but keeps working on MCP.
+- `undo_benefit_rejection` is refused on WhatsApp (its input is only a usage id,
+  so no preview could show the owner what is being undone).
+- Tools that return third-party text carry `UNTRUSTED_DATA_NOTICE` on both
+  channels; on WhatsApp the preview additionally sanitizes that text.
+
+Architecture, quotas and the runbook are in
+[whatsapp-assistant.md](whatsapp-assistant.md).
+
+## Tool visibility (HOS-2184 T-042)
+
+A tool may declare `requiredPermissions` (any-of; absent or empty means any
+authenticated account). `tools/list` publishes only the tools the actor
+satisfies, and a `tools/call` to a hidden tool gets the same `-32602` "not found"
+as an unknown tool. Decided by `PermissionEnum`, never by role. The handler keeps
+its own check. Today: `get_my_plan` (`BILLING_VIEW_OWN`), `list_inquiries` and
+`get_inquiry` (`CONVERSATION_VIEW_OWN`), `reply_inquiry`
+(`CONVERSATION_REPLY_OWN`), `search_providers` (`HOST_TRADE_VIEW`, enforced inside
+`HostTradeService.listForHost`); `test/mcp/tools/required-permissions.registry.test.ts`
+pins them and compares them with the handler source. Its pattern sees inline
+handler checks only, so a check inside a service is pinned by an explicit table
+there, and the test header lists the checks audited and left undeclared because
+they are not tool-wide.
 
 ## Audit events
 
@@ -266,25 +385,26 @@ texts stay Spanish: only the page the link opens changes.
 
 ## Tool catalog
 
-Twenty-two tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
+Twenty-three tools. `readOnlyHint` is derived from `isWrite`, so the two cannot disagree.
 
 | Tool | Kind | Annotations | Notes |
 |---|---|---|---|
-| `list_my_listings` | read | read-only | Accommodations, venues and experiences the user owns, in any state. At most 100 per vertical; `total` and `hasMore` say when the list is truncated. |
+| `list_my_listings` | read | read-only | Accommodations, venues and experiences the user owns, in any state. At most 100 per vertical; `total` and `hasMore` say when the list is truncated. With `BILLING_VIEW_OWN`, `plans`: the `get_my_plan` item per listing vertical with a plan, from one plan read per call. |
 | `get_owner_summary` | read | read-only | One summary of all the user's listings: counts per vertical and state, plan-gated metrics per vertical, and up to 10 "needs your attention" items with portal links. Period `7d` or `30d`. |
+| `whoami` | read | read-only | Which account and environment the connection is attached to: `displayName` (null when the account has none), `environment` (`prod`, `staging`, `dev` or `unknown`, from `HOSPEDA_DEPLOY_ENV`) and `verticals` (those with at least one listing, same counting rule as `get_owner_summary`). No email, phone, ids or billing data. |
 | `get_my_plan` | read | read-only | The user's plan per vertical (live subscription, permanent grant, courtesy or running trial): catalog plan name and version, status with its label, next charge, service end, grace end, trial days left, labelled `includes`, recurring add-ons and the subscription page link. Optional `vertical`. Needs `BILLING_VIEW_OWN`. With no plan: an empty list and the plans pages. |
 | `get_listing` | read | read-only | Editable fields, amenities and features as `{ id, slug }`. |
 | `list_amenities_and_features` | read | read-only | Ids to use in `update_listing_basic`. Each entry carries its `category`. |
 | `get_listing_amenities` | read | read-only | The catalog of one listing grouped by category (amenity `type`, feature `category`) with `selected` marked, scoped to the listing's vertical. Truncates to the response budget and lists `omittedGroups`. |
-| `get_listing_stats` | read | read-only | Periods `7d`, `30d`, `90d`. Needs the plan's `view_basic_stats` entitlement. Reviews are untrusted text. |
+| `get_listing_stats` | read | read-only | Periods `7d`, `30d`, `90d`. Needs the plan's `view_basic_stats` entitlement. Reviews are untrusted text. With `BILLING_VIEW_OWN`, `plan`: the `get_my_plan` item of the listing's vertical (`null` without one); `omitted: { plan: 'unavailable' }` when it cannot be read. |
 | `list_reviews` | read | read-only | Reviews received on the user's listings, newest first, every moderation state with its `moderationState`. Filters: `vertical`, `listingId`, `minRating`, `maxRating`, `since`, `moderationState`, paging. Titles, texts and author names are untrusted text. |
 | `get_help` | read | read-only | "How do I do X in Hospeda" for owners and providers, from the curated Spanish help catalog (`@repo/help`). `question` (up to 300 characters) or `topicId`, optional `audience`. At most 3 topics with `steps` and portal `links`; no match returns no topics plus the FAQ and contact links. |
 | `get_listing_creation_guide` | read | read-only | Steps, field limits (read from the create schemas), labelled types, city destinations, venue business lines, the user's open drafts and an informational publish quota. |
 | `list_inquiries` | read | read-only | Filters: `status`, `listingId`, paging. Accommodations only. |
 | `get_inquiry` | read | read-only | Never marks the inquiry read. |
-| `update_listing_basic` | write | idempotent, not destructive | Accommodation, venue, experience. |
-| `update_listing_amenities` | write | idempotent, not destructive | Adds or removes the items of ONE category; the rest of the set is untouched. No confirmation token. |
-| `set_listing_publication` | write | **destructive**, not idempotent | `pause` (one step) or `resume`. A `resume` that publishes is two steps. |
+| `update_listing_basic` | write | idempotent, **destructive** (overwrites stored values) | Accommodation, venue, experience. |
+| `update_listing_amenities` | write | idempotent, **destructive** (a removal drops items) | Adds or removes the items of ONE category; the rest of the set is untouched. No confirmation token. |
+| `set_listing_publication` | write | open-world (the listing appears on or leaves the public site), **destructive**, not idempotent | `pause` (one step) or `resume`. A `resume` that publishes is two steps. |
 | `create_listing` | write | open-world, not destructive, not idempotent | Creates a DRAFT, two-step, see below. |
 | `reply_inquiry` | write | open-world, not destructive, not idempotent | Two-step, see below. |
 | `search_providers` | read | read-only | The host's provider directory, the same rows as the portal. Filters: `query`, `category` (catalog slug), `destinationId`, paging. Provider texts are untrusted text. |
@@ -750,7 +870,7 @@ Code lives in `src/mcp/tools/`. A tool is transport-agnostic. The MCP binding is
 |---|---|
 | HOS-2244 | Pausing a listing without a plan. |
 | HOS-2247 M-1 | Fill in the client table of [Out-of-band confirmation](#out-of-band-confirmation-hos-2247) from real sessions. |
-| Phase B | Entitlement gate on `/mcp`, plan status, ChatGPT directory. Blocked on HOS-1352 and HOS-2066. |
+| Phase B | The entitlement gate, tool visibility and plan status shipped (see above); the panel's use of the access endpoint and the ChatGPT directory remain. |
 | SDK `Server` | `createHospedaMcpServer` uses the low-level `Server`, which the SDK marks `@deprecated` ("advanced use"). It is deliberate: `McpServer` validates input in English and bypasses the Spanish message and the audit. Revisit on SDK upgrades. |
 | `NO_STATS_ENTITLEMENT` plan names | The note still names no plan; reading which plan versions carry `view_basic_stats` from the catalog is pending (the `subscription` block itself shipped with HOS-2328). |
 | Billing refusal mapping | `set_listing_publication` maps billing refusals to reasons by matching service message text. There is no guard that fails if the text changes. |

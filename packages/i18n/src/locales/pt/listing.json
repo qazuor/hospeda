@@ -9,6 +9,22 @@
         "premiumBadge": "Premium"
     },
     "owner": {
+        "downloads": {
+            "label": "Baixar",
+            "forListing": "Baixar arquivos de {{name}}"
+        },
+        "qrPage": {
+            "menuItem": "Código QR",
+            "menuItemUnpublished": "Código QR · quando você publicar",
+            "breadcrumb": "Código QR",
+            "title": "Código QR de {{name}}",
+            "description": "Imprima o adesivo, recorte e cole na porta, na vitrine ou no balcão: quem escanear chega à sua página.",
+            "noticeMessage": "Sua página já está publicada! Seu código QR para imprimir está pronto.",
+            "noticeAction": "Ver meu código QR",
+            "errorTitle": "Não conseguimos carregar seu código QR",
+            "errorDescription": "Não conseguimos ler os dados da sua página. Tente novamente em alguns minutos.",
+            "retry": "Tentar novamente"
+        },
         "nav": "Meu comércio",
         "purgeAddons": {
             "title": "Estes complementos se perdem com o anúncio, sem reembolso:",
@@ -25,16 +41,34 @@
             "retry": "Tentar de novo"
         },
         "list": {
+            "buckets": {
+                "published": "Publicadas",
+                "drafts": "Rascunhos",
+                "archived": "Arquivadas",
+                "deleted": "Excluídas"
+            },
             "title": "Meu comércio",
-            "subtitle": "Gerencie as informações dos seus comércios publicados.",
-            "empty": "Você ainda não tem comércios. Crie sua primeira ficha para começar.",
+            "subtitle": {
+                "venue": "Gerencie as informações dos seus comércios publicados.",
+                "experience": "Gerencie as informações das suas experiências publicadas."
+            },
+            "empty": {
+                "venue": "Você ainda não tem comércios. Crie sua primeira ficha para começar.",
+                "experience": "Você ainda não tem experiências. Crie sua primeira ficha para começar."
+            },
             "edit": "Editar",
             "badge": {
                 "venue": "Comer e sair",
                 "experience": "Experiência"
             },
-            "emptyCta": "Criar meu primeiro comércio",
-            "createCta": "+ Novo comércio",
+            "emptyCta": {
+                "venue": "Adicionar comércio",
+                "experience": "Adicionar experiência"
+            },
+            "createCta": {
+                "venue": "Adicionar comércio",
+                "experience": "Adicionar experiência"
+            },
             "state": {
                 "published": "Publicado",
                 "viewPublic": "Ver ficha pública",
@@ -48,12 +82,12 @@
             },
             "usage": {
                 "venue": {
-                    "label_one": "{{current}} de {{max}} ficha de Comer e sair",
-                    "label_other": "{{current}} de {{max}} fichas de Comer e sair"
+                    "label_one": "Cota de publicação: {{current}} de {{max}} ficha de Comer e sair",
+                    "label_other": "Cota de publicação: {{current}} de {{max}} fichas de Comer e sair"
                 },
                 "experience": {
-                    "label_one": "{{current}} de {{max}} experiência",
-                    "label_other": "{{current}} de {{max}} experiências"
+                    "label_one": "Cota de publicação: {{current}} de {{max}} experiência",
+                    "label_other": "Cota de publicação: {{current}} de {{max}} experiências"
                 },
                 "upgrade": "Ampliar cota",
                 "atLimit": "Você atingiu o limite do seu plano. Para publicar outra ficha, amplie sua cota."
@@ -85,7 +119,6 @@
             "venueStats": {
                 "title": "Métricas da ficha",
                 "venue": "Estabelecimento",
-                "loading": "Carregando métricas…",
                 "error": "Não foi possível carregar as métricas. Tente novamente mais tarde.",
                 "lockedPreTrial": "As métricas avançadas estarão disponíveis quando você publicar sua ficha.",
                 "lockedWithPlan": "Desbloqueie o gráfico diário, cliques por canal, taxa de cliques e {{history}} de dados com {{plan}}.",
@@ -108,10 +141,14 @@
                 }
             },
             "loadError": {
-                "title": "Não conseguimos carregar seus comércios",
+                "title": {
+                    "venue": "Não conseguimos carregar seus comércios",
+                    "experience": "Não conseguimos carregar suas experiências"
+                },
                 "body": "Houve um problema ao ler suas fichas. Elas continuam aí: tente novamente em instantes.",
                 "retry": "Tentar novamente"
-            }
+            },
+            "moreActions": "Mais ações para {{name}}"
         },
         "editor": {
             "sectionNav": {
@@ -134,6 +171,15 @@
                 "venuePromotions": "Promoções",
                 "nightInfo": "Info para sair",
                 "aiQuestions": "Perguntas à IA"
+            },
+            "groups": {
+                "basicInfo": "Identidade e descrição",
+                "practicalInfo": "O prático do passeio",
+                "price": "Quanto custa",
+                "amenities": {
+                    "venue": "O que seu negócio oferece",
+                    "experience": "O que sua experiência oferece"
+                }
             },
             "sections": {
                 "type": "Categoria",
@@ -164,7 +210,10 @@
                 "features": "Características",
                 "translations": "Traduções",
                 "faqs": "Perguntas frequentes",
-                "name": "Nome do comércio",
+                "name": {
+                    "venue": "Nome do comércio",
+                    "experience": "Nome da experiência"
+                },
                 "destination": "Cidade / Destino",
                 "description": "Descrição",
                 "destinationLoadError": "Não conseguimos carregar a lista de cidades / destinos. Recarregue a página para tentar novamente.",
@@ -189,22 +238,29 @@
                 "whatToBringHint": "Um item por linha. O que a pessoa que se inscreve precisa levar.",
                 "requirements": "Requisitos",
                 "requirementsPlaceholder": "Idade mínima 12 anos\nSaber nadar\nNão indicado para gestantes",
-                "requirementsHint": "Um requisito por linha. Idade, condição física, saúde — o que for necessário para participar."
+                "requirementsHint": "Um requisito por linha. Idade, condição física, saúde — o que for necessário para participar.",
+                "openingHoursDays": {
+                    "mon": "Seg",
+                    "tue": "Ter",
+                    "wed": "Qua",
+                    "thu": "Qui",
+                    "fri": "Sex",
+                    "sat": "Sáb",
+                    "sun": "Dom"
+                },
+                "openingHoursClosed": "Fechado",
+                "openingHoursClosedAria": "{{day}} fechado",
+                "openingHoursOpenAria": "{{day}} abertura {{index}}",
+                "openingHoursCloseAria": "{{day}} fechamento {{index}}",
+                "openingHoursRemoveShiftAria": "Remover turno {{day}} {{index}}",
+                "openingHoursAddShiftAria": "Adicionar turno {{day}}"
             },
             "contactField": {
                 "mobilePhone": "Telefone",
                 "landlinePhone": "Telefone fixo",
                 "publicHint": "Estes dados de contato são exibidos publicamente na sua ficha.",
                 "workEmail": "E-mail",
-                "whatsapp": "WhatsApp",
-                "whatsappVisibility": {
-                    "legend": "Quem vê o botão do WhatsApp",
-                    "loggedInOnly": "Apenas usuários logados",
-                    "public": "Visível para todos",
-                    "undecided": "Até você escolher uma opção, o botão do WhatsApp não aparece na sua ficha.",
-                    "publicWarning": "Seu número ficará visível na página e qualquer pessoa pode copiá-lo, inclusive programas automáticos.",
-                    "loggedInHint": "O número não aparece na página: só quem fez login consegue vê-lo."
-                }
+                "whatsapp": "WhatsApp"
             },
             "validation": {
                 "summaryMin": "Mínimo 10 caracteres.",
@@ -224,24 +280,12 @@
                 "per_person": "Por pessoa",
                 "per_group": "Por grupo"
             },
-            "translationPanel": {
-                "sectionTitle": "Traduções",
-                "sectionDescription": "Edite as traduções dos campos principais do seu estabelecimento nos três idiomas disponíveis.",
-                "fieldName": "Nome",
-                "fieldSummary": "Resumo",
-                "fieldDescription": "Descrição",
-                "fieldRichDescription": "Descrição ampliada",
-                "localePlaceholder": "Digite o texto em {{locale}}...",
-                "saveSuccess": "Traduções salvas.",
-                "saveError": "Não foi possível salvar as traduções.",
-                "generating": "Gerando traduções...",
-                "generateButton": "Gerar traduções ausentes"
-            },
             "faqManager": {
                 "sectionTitle": "Perguntas frequentes",
                 "emptyState": "Ainda não há perguntas. Adicione a primeira.",
                 "addButton": "Adicionar pergunta",
                 "editButton": "Editar",
+                "editAria": "Editar a pergunta \"{{question}}\"",
                 "deleteButton": "Excluir",
                 "saveButton": "Salvar",
                 "cancelButton": "Cancelar",
@@ -271,7 +315,8 @@
                 "visibleOnListingLabel": "Visível na página do local",
                 "usableByAiLabel": "Utilizável pela IA",
                 "notVisibleBadge": "Não visível na página",
-                "notAiUsableBadge": "Não utilizável pela IA"
+                "notAiUsableBadge": "Não utilizável pela IA",
+                "emptyDescription": "Responder às dúvidas mais comuns ajuda seus hóspedes e o assistente do anúncio."
             },
             "noChanges": "Não há alterações para salvar",
             "success": "Alterações salvas.",
@@ -281,11 +326,11 @@
             },
             "unsavedChanges": "Você tem alterações não salvas. Se sair agora, elas serão perdidas. Deseja sair mesmo assim?",
             "media": {
+                "uploadHint": "JPG, PNG, WebP ou HEIC — máx. {{maxSize}}MB",
                 "featured": "Imagem principal",
                 "gallery": "Galeria de fotos",
                 "add": "Adicionar foto",
                 "remove": "Remover",
-                "uploadHint": "JPG, PNG, WebP ou HEIC — máx. {{maxSize}}MB",
                 "invalidType": "Apenas arquivos JPG, PNG, WebP ou HEIC são permitidos",
                 "tooLarge": "O arquivo não pode exceder {{maxSize}}MB",
                 "uploadFailed": "Erro ao enviar a imagem",
@@ -325,7 +370,7 @@
                     "faqs_other": "{{count}} perguntas",
                     "selected_one": "{{count}} selecionado",
                     "selected_other": "{{count}} selecionados",
-                    "blockedFromPublishing": "⛔ Falta para publicar: {{fields}}",
+                    "blockedFromPublishing": "Falta para publicar: {{fields}}",
                     "lockedWithData_one": "Bloqueada pelo seu plano · {{count}} item salvo (não é publicado)",
                     "lockedWithData_other": "Bloqueada pelo seu plano · {{count}} itens salvos (não são publicados)",
                     "lockedEmpty": "Bloqueada pelo seu plano"
@@ -353,13 +398,15 @@
             },
             "nightInfo": {
                 "entryPriceFrom": "Preço a partir de (em pesos)",
-                "entryNoteLabel": "Nota (es/en/pt)",
+                "entryNoteLabel": "Nota sobre a entrada",
+                "entryNoteTranslationsHint": "Escreva em espanhol. As versões em inglês e português são editadas na seção Traduções.",
                 "dressCodeNoteLabel": "Nota sobre o código de vestimenta (es/en/pt)",
                 "notInformed": "Não informado",
                 "priceUpdatedAt": "Atualizado {{month}}",
                 "localeEs": "Espanhol",
                 "localeEn": "Inglês",
                 "localePt": "Português",
+                "localeHasError": "Com erro",
                 "minAgeScopeLabel": "Alcance da idade mínima",
                 "minAgeScopeOption": {
                     "all_day": "Vale o dia todo",
@@ -428,6 +475,18 @@
             "publishCtaTrialNoCount": "Publicar grátis"
         },
         "create": {
+            "sectionTitle": "Comece pelo básico",
+            "sectionHint": "Crie um rascunho com estes dados. Depois você pode completar seu anúncio no editor.",
+            "hint": {
+                "name": "Use o nome pelo qual seus clientes conhecem você.",
+                "type": "Escolha a categoria que melhor descreve o que você oferece.",
+                "summary": "Resuma o que você oferece em uma frase. Ela aparece nas listagens.",
+                "destination": "Escolha a cidade ou destino do seu anúncio."
+            },
+            "placeholder": {
+                "type": "Escolha uma categoria",
+                "destination": "Escolha uma cidade ou destino"
+            },
             "fields": {
                 "name": {
                     "venue": "Nome do comércio",
@@ -435,7 +494,6 @@
                 },
                 "type": "Categoria",
                 "summary": "Resumo",
-                "description": "Descrição",
                 "destination": "Cidade / Destino",
                 "destinationLoadError": "Não conseguimos carregar a lista de cidades / destinos. Recarregue a página para tentar novamente.",
                 "destinationEmpty": "Ainda não há cidades / destinos cadastrados. Entre em contato para que possamos ajudar a preencher este campo."
@@ -514,6 +572,7 @@
                 "completed": "Contato concluído"
             },
             "empty": "Ainda não há dados",
+            "emptyDescription": "Quando as suas fichas receberem visitas, você verá aqui de onde elas vêm.",
             "visitors_one": "{{count}} visitante",
             "visitors_other": "{{count}} visitantes"
         },
@@ -550,6 +609,23 @@
                 "notFound": "Não encontramos este anúncio.",
                 "generic": "Não foi possível enviar o pedido. Tente novamente em instantes."
             }
+        },
+        "engagement": {
+            "title": "Contatos e favoritos",
+            "listing": "Anúncio",
+            "error": "Não conseguimos carregar os números. Tente novamente mais tarde.",
+            "locked": "Com as estatísticas avançadas do seu plano você vê quantas vezes seus canais de contato foram tocados e quantas pessoas salvaram seu anúncio. Os números continuam sendo somados: ao melhorar o plano você também vê os anteriores.",
+            "seePlans": "Ver planos",
+            "clicksTitle": "Toques nos seus canais de contato",
+            "clicksTotal": "toques no total",
+            "clicksNote": "Conta toques no botão ou no link; não garante que a pessoa tenha entrado em contato. Vários toques da mesma pessoa em meia hora contam como um.",
+            "measuredSince": "Medimos desde {{date}}.",
+            "notMeasuredYet": "Ainda não medimos isto.",
+            "unmeasured": "não medido",
+            "favoritesTitle": "Salvos como favoritos",
+            "activeSaves": "salvos agora",
+            "periodSaves": "pessoas que o salvaram no período",
+            "periodSavesHelp": "Conta cada pessoa uma vez, mesmo que depois a tenha removido dos favoritos."
         }
     },
     "notices": {

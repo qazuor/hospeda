@@ -9,7 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import {
     destinationListItemCounts,
-    isThinDestination
+    isThinDestination,
+    shouldNoindexThinDestination
 } from '../../../src/lib/seo/thin-destination';
 
 describe('isThinDestination', () => {
@@ -99,5 +100,30 @@ describe('destinationListItemCounts (sitemap list-item bridge)', () => {
             eventsCount: 0
         });
         expect(isThinDestination(empty)).toBe(true);
+    });
+});
+
+describe('shouldNoindexThinDestination (HOS-1386)', () => {
+    const zeros = { accommodationsCount: 0, attractionsCount: 0, eventsCount: 0 };
+
+    it('noindexes a destination whose zero counts were measured', () => {
+        expect(shouldNoindexThinDestination({ counts: zeros, countsUnavailable: false })).toBe(
+            true
+        );
+    });
+
+    it('does NOT noindex when the zeros came from a failed read', () => {
+        expect(shouldNoindexThinDestination({ counts: zeros, countsUnavailable: true })).toBe(
+            false
+        );
+    });
+
+    it('never noindexes a destination with content', () => {
+        expect(
+            shouldNoindexThinDestination({
+                counts: { ...zeros, eventsCount: 2 },
+                countsUnavailable: false
+            })
+        ).toBe(false);
     });
 });

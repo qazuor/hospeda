@@ -11,19 +11,15 @@
 import type { I18nText, OpeningHours } from '@repo/schemas';
 import type { AmenityAttributeValue } from '@/lib/api/types';
 import type { ListingPolicyValues } from '@/lib/listing/listing-policies';
-import type { ListingI18nValues } from '../ListingTranslationPanel.client';
 
 /**
  * The `contactInfo` members this surface exposes, in render order.
- *
- * NOTE: `website` is intentionally absent per SPEC-253 AC-4 — it is not exposed
- * in the owner editor UI even though it exists in `ContactInfoSchema`.
  *
  * Runtime array rather than a bare type so the id contract can ENUMERATE what
  * the editor claims to render (HOS-385): the schema's `contactInfo` block is a
  * whole object, and only these members have a control to focus.
  */
-export const CONTACT_KEYS = ['mobilePhone', 'workPhone', 'workEmail'] as const;
+export const CONTACT_KEYS = ['mobilePhone', 'workPhone', 'workEmail', 'website'] as const;
 
 /** Subset of the contact JSONB block the owner edits in this surface. */
 export type ContactValues = Record<(typeof CONTACT_KEYS)[number], string>;
@@ -75,7 +71,7 @@ export const LOCATION_ADDRESS_KEYS = ['street', 'number', 'floor', 'apartment'] 
  * two. It replaced the 18 independent `useState` slots + manual `dirty` Set this
  * editor used to carry, which made per-section extraction impossible.
  *
- * Media is deliberately NOT part of this type (HOS-372): `MediaSection` owns its
+ * Media is deliberately NOT part of this type (HOS-372): `PhotoSection` owns its
  * own state and persists every photo operation immediately against the
  * relational media endpoints, so photos are never diffed into the PATCH body.
  */
@@ -95,18 +91,11 @@ export interface ListingEditData {
     readonly richDescription: string;
     readonly contact: ContactValues;
     /**
-     * Venue WhatsApp number (HOS-2256), `''` when none. Kept OUT of
-     * {@link ContactValues} on purpose: only the venue editor renders it, and
-     * the id contract enumerates every `contact` key as a control that must
-     * exist for both verticals.
+     * WhatsApp number (HOS-2256, HOS-2709), `''` when none. Kept OUT of
+     * {@link ContactValues} on purpose: the id contract enumerates every
+     * `contact` key as a control that must exist for every vertical.
      */
     readonly whatsapp: string;
-    /**
-     * Who may see the venue WhatsApp button: `''` while the owner has not
-     * decided (the button stays hidden), else a `VenueWhatsappVisibilityEnum`
-     * value. Venue only.
-     */
-    readonly whatsappVisibility: string;
     /** Venue postal address (HOS-2189); empty strings for a listing without one. */
     readonly location: LocationValues;
     readonly social: SocialValues;
@@ -214,7 +203,6 @@ export interface ListingEditData {
      */
     readonly amenityAttributes: Readonly<Record<string, AmenityAttributeValue>>;
     readonly featureIds: ReadonlySet<string>;
-    readonly i18nValues: ListingI18nValues;
     readonly refreshSlugFromName: boolean;
 }
 

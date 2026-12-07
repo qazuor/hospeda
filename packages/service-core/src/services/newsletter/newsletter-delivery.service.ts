@@ -38,12 +38,26 @@ import {
     newsletterSubscribers
 } from '@repo/db';
 import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import { buildNewsletterUnsubscribeApiUrl, buildNewsletterUnsubscribePageUrl } from '@repo/utils';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { createSystemActor } from '../../utils/system-actor.js';
+import {
+    type RenderNewsletterEmailFn,
+    renderCampaignContent
+} from './dynamic/render-campaign-content.js';
+import {
+    type SendTestEmailFromContentInput,
+    SendTestEmailFromContentSchema,
+    sendContentTestEmail
+} from './dynamic/test-email-content.js';
+import {
+    type CampaignEmailAttribution,
+    resolveCampaignEmailAttribution
+} from './newsletter-attribution.js';
 import { checkCanSendCampaign } from './newsletter-campaign.permissions.js';
 import type { INewsletterDeliveryService } from './newsletter-campaign.service.js';
 import { generateUnsubscribeToken } from './newsletter-token.helpers.js';
@@ -93,6 +107,8 @@ export interface DeliveryBatchOutcome {
     readonly email: string;
     readonly messageId?: string;
     readonly error?: string;
+    /** The recipient allowlist (HOS-2751) dropped this recipient: nothing was sent. */
+    readonly skipped?: boolean;
 }
 
 /**
@@ -145,9 +161,26 @@ export type RenderTiptapEmailFn = (input: { content: unknown }) => string;
 export type RenderCampaignEmailFn = (input: {
     subject: string;
     bodyHtml: string;
+    segments?: readonly string[];
     unsubscribeUrl: string;
     isTest?: boolean;
+    /**
+     * Campaign attribution (HOS-2359): UTMs on own-origin links. The production
+     * renderer applies it with `applyEmailAttribution` from `@repo/email`.
+     */
+    attribution: CampaignEmailAttribution;
 }) => string | Promise<string>;
+
+/**
+ * Injected function that applies campaign attribution to an HTML fragment
+ * (HOS-2359). Used for the batch's top-level `htmlContent`, so a fallback body is
+ * attributed like every per-recipient body. In production it is
+ * `applyEmailAttribution` from `@repo/email`; the default leaves the HTML as is.
+ */
+export type AttributeCampaignHtmlFn = (input: {
+    html: string;
+    attribution: CampaignEmailAttribution;
+}) => string;
 
 /**
  * Opaque react element type — avoids importing `react` into `@repo/service-core`.
@@ -168,6 +201,7 @@ export type OpaqueReactElement = Record<string, any>;
 export type BuildCampaignReactElementFn = (input: {
     subject: string;
     bodyHtml: string;
+    segments?: readonly string[];
     unsubscribeUrl: string;
     isTest?: boolean;
 }) => OpaqueReactElement;
@@ -183,6 +217,8 @@ export interface SingleEmailTransport {
         subject: string;
         react: OpaqueReactElement;
         from?: string;
+        /** Campaign attribution (HOS-2359). */
+        attribution: CampaignEmailAttribution;
     }): Promise<{ messageId: string }>;
 }
 
@@ -194,6 +230,8 @@ export interface SingleEmailTransport {
  * Constructor options for `NewsletterDeliveryService`.
  */
 export interface NewsletterDeliveryServiceOptions {
+    /** Segment renderer supplied by the notifications composition root. */
+    renderNewsletterEmailFn?: RenderNewsletterEmailFn;
     /** Logger from the parent context. */
     logger?: ServiceConfig['logger'];
     /**
@@ -235,6 +273,12 @@ export interface NewsletterDeliveryServiceOptions {
      */
     buildCampaignReactElementFn?: BuildCampaignReactElementFn;
     /**
+     * Applies campaign attribution to the batch's top-level HTML (HOS-2359).
+     * In production: `({ html, attribution }) => applyEmailAttribution({ html, attribution }).html`.
+     * Defaults to identity.
+     */
+    attributeCampaignHtmlFn?: AttributeCampaignHtmlFn;
+    /**
      * Brevo API key for the batch helper.
      * Falls back to `process.env.HOSPEDA_EMAIL_API_KEY`.
      */
@@ -259,6 +303,13 @@ export interface NewsletterDeliveryServiceOptions {
      * Falls back to `process.env.HOSPEDA_NEWSLETTER_HMAC_SECRET`.
      */
     hmacSecret?: string;
+    /**
+     * API base URL (HOS-2617). When set, campaign mails carry the RFC 8058
+     * `List-Unsubscribe` / `List-Unsubscribe-Post` headers pointing at the
+     * API's POST unsubscribe endpoint. When unset the headers are omitted and
+     * the mail only has the footer link to the web confirmation page.
+     */
+    apiUrl?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -321,6 +372,7 @@ const SYSTEM_ACTOR: Actor = createSystemActor({
 const DEFAULT_RENDER_TIPTAP: RenderTiptapEmailFn = () => '';
 const DEFAULT_RENDER_CAMPAIGN: RenderCampaignEmailFn = ({ subject }) =>
     `<html><body><p>${subject}</p></body></html>`;
+const DEFAULT_ATTRIBUTE_CAMPAIGN_HTML: AttributeCampaignHtmlFn = ({ html }) => html;
 
 // ---------------------------------------------------------------------------
 // Service
@@ -376,12 +428,15 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
           }) => Promise<DeliveryBatchResult>)
         | undefined;
     private readonly renderTiptapEmailFn: RenderTiptapEmailFn;
+    private readonly renderNewsletterEmailFn: RenderNewsletterEmailFn | undefined;
     private readonly renderCampaignEmailFn: RenderCampaignEmailFn;
     private readonly buildCampaignReactElementFn: BuildCampaignReactElementFn | undefined;
+    private readonly attributeCampaignHtmlFn: AttributeCampaignHtmlFn;
     private readonly apiKey: string;
     private readonly senderEmail: string;
     private readonly senderName: string;
     private readonly siteUrl: string;
+    private readonly apiUrl: string | undefined;
     private readonly hmacSecret: string;
 
     constructor(config: ServiceConfig, options: NewsletterDeliveryServiceOptions = {}) {
@@ -390,13 +445,17 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
         this.emailTransport = options.emailTransport;
         this.sendBatchFn = options.sendBatchFn;
         this.renderTiptapEmailFn = options.renderTiptapEmailFn ?? DEFAULT_RENDER_TIPTAP;
+        this.renderNewsletterEmailFn = options.renderNewsletterEmailFn;
         this.renderCampaignEmailFn = options.renderCampaignEmailFn ?? DEFAULT_RENDER_CAMPAIGN;
         this.buildCampaignReactElementFn = options.buildCampaignReactElementFn;
+        this.attributeCampaignHtmlFn =
+            options.attributeCampaignHtmlFn ?? DEFAULT_ATTRIBUTE_CAMPAIGN_HTML;
         this.apiKey = options.apiKey ?? process.env.HOSPEDA_EMAIL_API_KEY ?? '';
         this.senderEmail =
             options.senderEmail ?? process.env.HOSPEDA_EMAIL_FROM_EMAIL ?? 'noreply@hospeda.com.ar';
         this.senderName = options.senderName ?? process.env.HOSPEDA_EMAIL_FROM_NAME ?? 'Hospeda';
         this.siteUrl = options.siteUrl ?? process.env.HOSPEDA_SITE_URL ?? 'https://hospeda.com.ar';
+        this.apiUrl = options.apiUrl;
         this.hmacSecret = options.hmacSecret ?? process.env.HOSPEDA_NEWSLETTER_HMAC_SECRET ?? '';
     }
 
@@ -611,7 +670,68 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 // ----------------------------------------------------------------
                 // Step 4: Render campaign bodyJson to email HTML once per batch.
                 // ----------------------------------------------------------------
-                const bodyHtml = this.renderTiptapEmailFn({ content: campaign.bodyJson });
+                const renderedByLocale = new Map<
+                    string,
+                    Awaited<ReturnType<typeof renderCampaignContent>>
+                >();
+                try {
+                    for (const delivery of eligibleDeliveries) {
+                        const locale =
+                            activeSubscriberMap.get(delivery.subscriberId)?.locale ?? 'es';
+                        if (renderedByLocale.has(locale)) continue;
+                        renderedByLocale.set(
+                            locale,
+                            await renderCampaignContent({
+                                bodyJson: campaign.bodyJson,
+                                resolvedBodyJson: campaign.resolvedBodyJson,
+                                locale: locale === 'en' || locale === 'pt' ? locale : 'es',
+                                renderNewsletterEmailFn: this.renderNewsletterEmailFn,
+                                renderTiptapEmailFn: this.renderTiptapEmailFn
+                            })
+                        );
+                    }
+                } catch (error) {
+                    if (
+                        !(error instanceof ServiceError) ||
+                        error.reason !== 'DYNAMIC_BLOCK_UNRESOLVED'
+                    )
+                        throw error;
+                    await db
+                        .update(newsletterCampaignDeliveries)
+                        .set({
+                            status: 'failed',
+                            errorMessage: 'DYNAMIC_BLOCK_UNRESOLVED',
+                            updatedAt: new Date()
+                        })
+                        .where(
+                            and(
+                                eq(newsletterCampaignDeliveries.campaignId, validated.campaignId),
+                                inArray(
+                                    newsletterCampaignDeliveries.id,
+                                    eligibleDeliveries.map((d) => d.id)
+                                ),
+                                eq(newsletterCampaignDeliveries.status, 'pending')
+                            )
+                        );
+                    await this._bulkUpdateStatus(
+                        db,
+                        inactiveDeliveries.map((d) => d.id),
+                        'skipped'
+                    );
+                    return {
+                        delivered: 0,
+                        failed: eligibleDeliveries.length,
+                        skipped:
+                            preSkippedCount +
+                            inactiveDeliveries.length +
+                            validated.deliveryIds.length -
+                            deliveryRows.length
+                    };
+                }
+                const bodyHtml = renderedByLocale.values().next().value?.bodyHtml ?? '';
+                // HOS-2359: one attribution for the whole campaign (slugs stored at
+                // dispatch; a pre-HOS-2359 campaign recomputes the slug).
+                const attribution = resolveCampaignEmailAttribution({ campaign });
 
                 // ----------------------------------------------------------------
                 // Step 5: Build per-recipient HTML with individual unsubscribe URL.
@@ -636,19 +756,37 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                               })
                             : '';
 
-                        const unsubscribeUrl = `${this.siteUrl}/${locale}/newsletter/unsubscribe?token=${unsubscribeToken}`;
+                        const unsubscribeUrl = buildNewsletterUnsubscribePageUrl({
+                            siteUrl: this.siteUrl,
+                            locale,
+                            token: unsubscribeToken
+                        });
+                        // HOS-2617: RFC 8058 one-click, only with a real token and a known API origin.
+                        const oneClickHeaders: Record<string, string> =
+                            this.apiUrl && unsubscribeToken
+                                ? {
+                                      'List-Unsubscribe': `<${buildNewsletterUnsubscribeApiUrl({
+                                          apiUrl: this.apiUrl,
+                                          token: unsubscribeToken
+                                      })}>`,
+                                      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+                                  }
+                                : {};
 
                         const recipientHtml = await this.renderCampaignEmailFn({
                             subject: campaign.subject,
-                            bodyHtml,
-                            unsubscribeUrl
+                            ...renderedByLocale.get(locale),
+                            bodyHtml: renderedByLocale.get(locale)?.bodyHtml ?? bodyHtml,
+                            unsubscribeUrl,
+                            attribution
                         });
 
                         return {
                             deliveryId: delivery.id,
                             email,
                             recipientHtml,
-                            unsubscribeUrl
+                            unsubscribeUrl,
+                            oneClickHeaders
                         };
                     })
                 );
@@ -669,7 +807,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 const batchPayload: DeliveryBatchPayload = {
                     sender: { email: this.senderEmail, name: this.senderName },
                     subject: campaign.subject,
-                    htmlContent: bodyHtml,
+                    htmlContent: this.attributeCampaignHtmlFn({ html: bodyHtml, attribution }),
                     trackOpens: true,
                     trackClicks: true,
                     tags: [`campaign:${validated.campaignId}`],
@@ -677,7 +815,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                         to: { email: r.email },
                         subject: campaign.subject,
                         htmlContent: r.recipientHtml,
-                        headers: { 'X-Newsletter-Delivery-Id': r.deliveryId }
+                        headers: { 'X-Newsletter-Delivery-Id': r.deliveryId, ...r.oneClickHeaders }
                     }))
                 };
 
@@ -695,6 +833,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                 const deliveredIds: string[] = [];
                 const deliveredMessageIds = new Map<string, string>();
                 const failedIds: string[] = [];
+                const allowlistSkippedIds: string[] = [];
 
                 for (let i = 0; i < eligibleDeliveries.length; i++) {
                     const delivery = eligibleDeliveries[i];
@@ -703,6 +842,8 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
 
                     if (outcome.error) {
                         failedIds.push(delivery.id);
+                    } else if (outcome.skipped) {
+                        allowlistSkippedIds.push(delivery.id);
                     } else {
                         deliveredIds.push(delivery.id);
                         if (outcome.messageId) {
@@ -730,6 +871,11 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     await this._bulkUpdateStatus(db, failedIds, 'failed', now);
                 }
 
+                // HOS-2751: recipients the allowlist dropped were never sent, so they are skipped.
+                if (allowlistSkippedIds.length > 0) {
+                    await this._bulkUpdateStatus(db, allowlistSkippedIds, 'skipped', now);
+                }
+
                 // Bulk-skip inactive-subscriber deliveries
                 if (inactiveDeliveries.length > 0) {
                     await this._bulkUpdateStatus(
@@ -742,6 +888,7 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
 
                 const totalSkipped =
                     preSkippedCount +
+                    allowlistSkippedIds.length +
                     inactiveDeliveries.length +
                     (validated.deliveryIds.length - deliveryRows.length);
 
@@ -953,24 +1100,45 @@ export class NewsletterDeliveryService extends BaseService implements INewslette
                     );
                 }
 
-                const bodyHtml = this.renderTiptapEmailFn({ content: campaign.bodyJson });
-                const unsubscribeUrl = `${this.siteUrl}/es/newsletter/unsubscribe?test=1`;
-
-                // Build the ReactElement and send via single-recipient transport
-                const emailElement = this.buildCampaignReactElementFn({
-                    subject: campaign.subject,
-                    bodyHtml,
-                    unsubscribeUrl,
-                    isTest: true
+                return sendContentTestEmail({
+                    content: {
+                        campaign,
+                        toEmail: validated.toEmail,
+                        locale: 'es',
+                        resolvedBodyJson: campaign.resolvedBodyJson
+                    },
+                    siteUrl: this.siteUrl,
+                    emailTransport: this.emailTransport,
+                    buildCampaignReactElementFn: this.buildCampaignReactElementFn,
+                    renderNewsletterEmailFn: this.renderNewsletterEmailFn,
+                    renderTiptapEmailFn: this.renderTiptapEmailFn
                 });
+            }
+        });
+    }
 
-                await this.emailTransport.send({
-                    to: validated.toEmail,
-                    subject: `[PRUEBA] ${campaign.subject}`,
-                    react: emailElement
+    /** Send supplied resolved content without loading or updating any campaign row. */
+    public async sendTestEmailFromContent(
+        input: SendTestEmailFromContentInput,
+        actor?: Actor,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ sentTo: string }>> {
+        const effectiveActor = actor ?? SYSTEM_ACTOR;
+        return this.runWithLoggingAndValidation({
+            methodName: 'sendTestEmailFromContent',
+            input: { actor: effectiveActor, ...input },
+            schema: SendTestEmailFromContentSchema,
+            ctx,
+            execute: async (content) => {
+                checkCanSendCampaign(effectiveActor);
+                return sendContentTestEmail({
+                    content,
+                    siteUrl: this.siteUrl,
+                    emailTransport: this.emailTransport,
+                    buildCampaignReactElementFn: this.buildCampaignReactElementFn,
+                    renderNewsletterEmailFn: this.renderNewsletterEmailFn,
+                    renderTiptapEmailFn: this.renderTiptapEmailFn
                 });
-
-                return { sentTo: validated.toEmail };
             }
         });
     }

@@ -116,35 +116,6 @@ export enum NotificationType {
      */
     AI_COST_THRESHOLD_ALERT = 'ai_cost_threshold_alert',
     /**
-     * SPEC-147 — confirmation sent to the user immediately after a soft-cancel
-     * is accepted (user-initiated, end-of-period cancellation).
-     *
-     * Distinct from SUBSCRIPTION_CANCELLED (hard-cancel fired by the
-     * MercadoPago webhook on subscription.authorized → cancelled).
-     * Key difference: soft-cancel preserves access until `accessUntil`
-     * (the current billing period_end), so the email explicitly shows that date.
-     */
-    SUBSCRIPTION_CANCEL_CONFIRMED = 'subscription_cancel_confirmed',
-    /**
-     * SPEC-147 T-010 — D3 "access ending soon" reminder sent ~3 days before
-     * a soft-cancelled subscription's `current_period_end`.
-     *
-     * Fired once per subscription by the `finalize-cancelled-subs` cron when
-     * the period_end falls inside the [now+2d, now+4d] window. A per-sub
-     * `SUBSCRIPTION_ACCESS_ENDING_NOTIF` billing event prevents re-sends.
-     */
-    SUBSCRIPTION_ACCESS_ENDING_SOON = 'subscription_access_ending_soon',
-    /**
-     * SPEC-148 — notification sent to each active subscriber when their plan
-     * is retired by an admin (PLAN_DISABLED_BY_ADMIN admin action).
-     *
-     * Unlike SUBSCRIPTION_CANCEL_CONFIRMED (user-initiated soft-cancel), this
-     * is admin-triggered. The email informs the user the plan is being retired,
-     * confirms they keep access until `accessUntil` (current period_end), and
-     * prompts them to resubscribe to another plan.
-     */
-    PLAN_BEING_RETIRED = 'plan_being_retired',
-    /**
      * HOS-162 Phase 3 (spec §14.4) — sent to the host who connected an
      * external iCal feed (Airbnb / Booking.com / other) when a sync run
      * detects the feed is unreadable (fetch error, unparseable response, or
@@ -305,7 +276,36 @@ export enum NotificationType {
      * HOS-2192 — an admin rejected the owner's request for a location exception.
      * Carries the admin's reason. TRANSACTIONAL, same as the approval.
      */
-    LISTING_LOCATION_EXCEPTION_REJECTED = 'listing_location_exception_rejected'
+    LISTING_LOCATION_EXCEPTION_REJECTED = 'listing_location_exception_rejected',
+
+    /**
+     * HOS-2589 — weekly email to a VIP tourist with the promotions first activated
+     * in the previous week.
+     *
+     * REMINDER: opt-out-able. The cron also honours `settings.vipPromotionsDigest
+     * === false` and never sends on a week without new promotions.
+     */
+    VIP_PROMOTIONS_WEEKLY_DIGEST = 'vip_promotions_weekly_digest',
+
+    /**
+     * HOS-2589 D-8 — an owner's «Solo VIP» promotions were paused because their
+     * plan no longer grants `vip_only_promotions`.
+     *
+     * TRANSACTIONAL: it explains a change made to the owner's own content.
+     */
+    VIP_PROMOTIONS_PAUSED = 'vip_promotions_paused',
+
+    /**
+     * HOS-2674 D-4b — an owner's AI chat quota for one vertical crossed 80% or
+     * 100% of its calendar month (Argentina time).
+     *
+     * An OUTBOX template id, not a `sendNotification` type: the API enqueues it
+     * from the chat finalizer, so the id has to be a `NotificationType` for
+     * `createOutboxOptOutReader` to apply the category below.
+     *
+     * TRANSACTIONAL: see `NOTIFICATION_CATEGORY_MAP`.
+     */
+    AI_CHAT_QUOTA_THRESHOLD = 'ai_chat_quota_threshold'
 }
 
 /**
@@ -635,74 +635,6 @@ export interface SubscriptionLifecyclePayload extends BaseNotificationPayload {
 }
 
 /**
- * Payload for soft-cancel confirmation notifications (SPEC-147).
- *
- * Sent immediately when a user initiates a soft-cancel (end-of-period
- * cancellation). Unlike the hard-cancel webhook event, the subscription
- * remains active until `accessUntil` (the current billing period_end).
- *
- * @example
- * ```ts
- * const payload: SubscriptionCancelConfirmedPayload = {
- *   type: NotificationType.SUBSCRIPTION_CANCEL_CONFIRMED,
- *   recipientEmail: 'owner@example.com',
- *   recipientName: 'Juan',
- *   userId: 'user-uuid',
- *   customerId: 'cus-uuid',
- *   planName: 'Plan Standard',
- *   accessUntil: '2026-07-15T23:59:59.000Z',
- * };
- * ```
- */
-export interface SubscriptionCancelConfirmedPayload extends BaseNotificationPayload {
-    readonly type: NotificationType.SUBSCRIPTION_CANCEL_CONFIRMED;
-    /** Human-readable plan name shown in the email body */
-    readonly planName: string;
-    /**
-     * ISO 8601 date-time string for the billing period_end — the date until
-     * which the user retains full access despite the cancellation.
-     */
-    readonly accessUntil: string;
-}
-
-/**
- * Payload for the D3 "access ending soon" reminder notification (SPEC-147 T-010).
- *
- * Sent ~3 days before a soft-cancelled subscription's `current_period_end` by
- * the `finalize-cancelled-subs` cron. The subscription is still active at this
- * point; the email nudges the user to reactivate before access is lost.
- *
- * @example
- * ```ts
- * const payload: SubscriptionAccessEndingSoonPayload = {
- *   type: NotificationType.SUBSCRIPTION_ACCESS_ENDING_SOON,
- *   recipientEmail: 'owner@example.com',
- *   recipientName: 'Juan',
- *   userId: 'user-uuid',
- *   customerId: 'cus-uuid',
- *   planName: 'Plan Standard',
- *   accessUntil: '2026-07-18T23:59:59.000Z',
- *   daysRemaining: 3,
- * };
- * ```
- */
-export interface SubscriptionAccessEndingSoonPayload extends BaseNotificationPayload {
-    readonly type: NotificationType.SUBSCRIPTION_ACCESS_ENDING_SOON;
-    /** Human-readable plan name shown in the email body */
-    readonly planName: string;
-    /**
-     * ISO 8601 date-time string for the billing period_end — the date on which
-     * access will be revoked if the subscription is not reactivated.
-     */
-    readonly accessUntil: string;
-    /**
-     * Number of days remaining until access is lost (computed from the cron
-     * run time vs `current_period_end`, ceiling-rounded).
-     */
-    readonly daysRemaining: number;
-}
-
-/**
  * Payload for plan downgrade limit warning notifications.
  *
  * Sent when a plan downgrade causes a specific resource limit to decrease
@@ -852,43 +784,6 @@ export interface SendNotificationOptions {
         /** MIME type (e.g., "image/png") */
         contentType?: string;
     }>;
-}
-
-/**
- * Payload for plan-being-retired notifications (SPEC-148).
- *
- * Sent to each active subscriber when an admin retires a billing plan. The
- * subscriber keeps access until `accessUntil` (their current billing period_end)
- * and is prompted to resubscribe to another plan before that date.
- *
- * @example
- * ```ts
- * const payload: PlanBeingRetiredPayload = {
- *   type: NotificationType.PLAN_BEING_RETIRED,
- *   recipientEmail: 'owner@example.com',
- *   recipientName: 'Juan',
- *   userId: 'user-uuid',
- *   customerId: 'cus-uuid',
- *   planName: 'Plan Standard',
- *   accessUntil: '2026-08-15T23:59:59.000Z',
- *   migrationHint: 'Re-subscribe to another plan to keep premium features',
- * };
- * ```
- */
-export interface PlanBeingRetiredPayload extends BaseNotificationPayload {
-    readonly type: NotificationType.PLAN_BEING_RETIRED;
-    /** Human-readable plan name shown in the email body */
-    readonly planName: string;
-    /**
-     * ISO 8601 date-time string for the billing period_end — the date until
-     * which the user retains full access despite the plan retirement.
-     */
-    readonly accessUntil: string;
-    /**
-     * Short plain-text prompt shown in the email encouraging the user to
-     * resubscribe (e.g. "Re-subscribe to another plan to keep premium features").
-     */
-    readonly migrationHint: string;
 }
 
 /**
@@ -1179,6 +1074,77 @@ export interface AiQuestionsWeeklyDigestPayload extends BaseNotificationPayload 
     readonly preferencesUrl: string;
 }
 
+/** One promotion inside a {@link VipPromotionsWeeklyDigestPayload}. */
+export interface VipPromotionsDigestItemPayload {
+    readonly title: string;
+    /** The benefit, already localised. */
+    readonly benefit: string;
+    readonly placeName: string;
+    /** Absolute link to the place's public page. */
+    readonly placeUrl: string;
+    /** `true` for a «Solo VIP» promotion. */
+    readonly vipOnly: boolean;
+    /** Localised «desde …» for a future start, else `null`. */
+    readonly startsLabel: string | null;
+}
+
+/**
+ * Payload for the VIP_PROMOTIONS_WEEKLY_DIGEST notification (HOS-2589 §7.7).
+ * Localised inside the template; the payload carries the locale and the subject.
+ */
+export interface VipPromotionsWeeklyDigestPayload extends BaseNotificationPayload {
+    readonly type: NotificationType.VIP_PROMOTIONS_WEEKLY_DIGEST;
+    readonly locale: 'es' | 'en' | 'pt';
+    /** Localised subject, built by `buildVipPromotionsDigestSubject`. */
+    readonly digestSubject: string;
+    /** Up to ten promotions, never empty. */
+    readonly promotions: readonly VipPromotionsDigestItemPayload[];
+    /** New promotions of the week beyond the listed ones. */
+    readonly moreCount: number;
+    /** Absolute link to `/{lang}/promociones/`. */
+    readonly promotionsUrl: string;
+    /** Absolute link to the account preferences page (opt-out). */
+    readonly preferencesUrl: string;
+}
+
+/**
+ * Payload for the VIP_PROMOTIONS_PAUSED notification (HOS-2589 D-8, AC-36). Names
+ * the owner's own promotions only; never tourist data.
+ */
+export interface VipPromotionsPausedPayload extends BaseNotificationPayload {
+    readonly type: NotificationType.VIP_PROMOTIONS_PAUSED;
+    readonly locale: 'es' | 'en' | 'pt';
+    /** Localised subject, built by `buildVipPromotionsPausedSubject`. */
+    readonly pausedSubject: string;
+    /** Titles of the paused promotions, never empty. */
+    readonly promotionTitles: readonly string[];
+    /** Absolute link to the owner's promotions page. */
+    readonly promotionsUrl: string;
+}
+
+/**
+ * Payload of the AI_CHAT_QUOTA_THRESHOLD outbox row (HOS-2674 D-4b). Spanish
+ * only: the owner copy of this mail is not localised (owner decision).
+ *
+ * Carries no tourist data: the owner learns how much of the quota is used,
+ * never who used it.
+ */
+export interface AiChatQuotaThresholdPayload extends BaseNotificationPayload {
+    readonly type: NotificationType.AI_CHAT_QUOTA_THRESHOLD;
+    /** Literal `VerticalEnum` value of the listing vertical the quota belongs to. */
+    readonly vertical: 'accommodation' | 'venue' | 'experience';
+    /** Which threshold the count reached. */
+    readonly threshold: 80 | 100;
+    /** Counted calls in the quota month when the row was enqueued. */
+    readonly used: number;
+    /** The owner's effective monthly limit when the row was enqueued. */
+    readonly limit: number;
+    /** ISO instant at which the quota month ends and the count resets. */
+    readonly resetsAt: string;
+    /** `YYYY-MM-DD` of the first day of the quota month (Argentina). */
+    readonly monthLabel: string;
+}
+
 /**
  * Payload of the two location-exception decision notifications (HOS-2192):
  * LISTING_LOCATION_EXCEPTION_APPROVED and LISTING_LOCATION_EXCEPTION_REJECTED.
@@ -1355,9 +1321,6 @@ export type NotificationPayload =
     | PlanDowngradeLimitWarningPayload
     | PaymentRetryWarningPayload
     | AiCostThresholdAlertPayload
-    | SubscriptionCancelConfirmedPayload
-    | SubscriptionAccessEndingSoonPayload
-    | PlanBeingRetiredPayload
     | AllianceClaimInvitePayload
     | AllianceLeadDecisionPayload
     | HostTradeRevokedPayload
@@ -1372,4 +1335,7 @@ export type NotificationPayload =
     | AccommodationCalendarFeedBrokenPayload
     | PlanPriceChangeNoticePayload
     | AiQuestionsWeeklyDigestPayload
-    | ListingLocationExceptionDecisionPayload;
+    | ListingLocationExceptionDecisionPayload
+    | VipPromotionsWeeklyDigestPayload
+    | VipPromotionsPausedPayload
+    | AiChatQuotaThresholdPayload;

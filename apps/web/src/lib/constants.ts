@@ -3,6 +3,7 @@
  * @description Application-wide constants for the Hospeda web app.
  */
 
+import { BRAND_CONTACT_EMAIL, BRAND_SOCIAL_PROFILES } from '@repo/config';
 import { getBrandPhoneE164, getBrandPhoneWhatsAppUrl } from './brand-phone';
 
 /** Brand name used in titles, meta tags, and UI */
@@ -74,12 +75,13 @@ if (!brandWhatsAppUrl) {
  *
  * `platform` keys the icon + accessible label in SocialLinks; `url` is the
  * canonical profile URL. Order here is the render order in the footer.
+ *
+ * The four env-independent profiles come from `BRAND_SOCIAL_PROFILES` in
+ * `@repo/config` (HOS-2565 D12), which the user email footer also renders.
+ * WhatsApp is appended here because its URL derives from `HOSPEDA_BRAND_PHONE`.
  */
 export const SOCIAL_PROFILES = [
-    { platform: 'facebook', url: 'https://www.facebook.com/hospeda.com.ar' },
-    { platform: 'instagram', url: 'https://www.instagram.com/hospeda.com.ar' },
-    { platform: 'x', url: 'https://x.com/HospedaLitoral' },
-    { platform: 'youtube', url: 'https://www.youtube.com/@hospeda.com.ar' },
+    ...BRAND_SOCIAL_PROFILES,
     { platform: 'whatsapp', url: brandWhatsAppUrl }
 ] as const;
 
@@ -110,7 +112,7 @@ export const SOCIAL_PROFILE_URLS: readonly string[] = SOCIAL_PROFILES.filter(
 export const ORGANIZATION_INFO = {
     /** One-paragraph description of the platform. */
     description:
-        'Hospeda es la plataforma para descubrir y reservar alojamientos turísticos en el Litoral de Entre Ríos, Argentina: desde cabañas y casas de campo hasta hoteles, con información turística de la región.',
+        'Hospeda es la guía para descubrir alojamientos, lugares para comer y salir y experiencias en el Litoral de Entre Ríos, Argentina, con información turística de la región.',
     /**
      * Public contact phone in E.164 form, derived from `HOSPEDA_BRAND_PHONE`
      * (HOS-364 — see `./brand-phone`). Deliberately WITHOUT the AR mobile
@@ -120,7 +122,7 @@ export const ORGANIZATION_INFO = {
      */
     telephone: getBrandPhoneE164(),
     /** Public contact email. */
-    email: 'info@hospeda.com.ar',
+    email: BRAND_CONTACT_EMAIL,
     /** Postal address fields (schema.org PostalAddress). */
     address: {
         streetAddress: 'Ruta Provincial 39, km 142, lote 19',

@@ -257,11 +257,15 @@ describe('set_listing_publication', () => {
         it('records a billing refusal as denied, with its target', async () => {
             // Arrange
             harness.givenBilling(mocks, { covered: true, granted: false });
-            givenStates(VerticalEnum.VENUE, PublicationStatusEnum.PUBLISHED);
+            harness.givenFacts(mocks, {
+                vertical: VerticalEnum.VENUE,
+                status: PublicationStatusEnum.ARCHIVED
+            });
+            givenStates(VerticalEnum.VENUE, PublicationStatusEnum.ARCHIVED);
             givenPublicationService();
 
             // Act
-            const result = await call({ vertical: 'venue', id: LISTING_ID, action: 'pause' });
+            const result = await call({ vertical: 'venue', id: LISTING_ID, action: 'resume' });
 
             // Assert
             expect(result.isError).toBe(true);
@@ -342,12 +346,12 @@ describe('set_listing_publication', () => {
             });
         });
 
-        it('is a destructive, non-idempotent write', () => {
+        it('is an open-world, destructive, non-idempotent write', () => {
             // Assert
             expect(entry.annotations).toEqual({
                 title: 'Pausar o reanudar una publicación',
                 readOnlyHint: false,
-                openWorldHint: false,
+                openWorldHint: true,
                 destructiveHint: true,
                 idempotentHint: false
             });

@@ -29,6 +29,8 @@ import {
     hostTradeStatsReconcileJob,
     hostTradeUsageExpiryJob,
     hostTradeUsageReminderJob,
+    integrationEventRetentionJob,
+    integrationRelayJob,
     leadIntakeBackstopJob,
     listingCoverageReconcilerJob,
     listingInactivityArchiveJob,
@@ -60,8 +62,13 @@ import {
     subscriptionSuccessionReevaluationJob,
     subscriptionWindowExpiryJob,
     trialMachineExpiryJob,
+    unverifiedInquiryCleanupJob,
     venueEventsPastCleanupJob,
-    viewMonthlyRollupJob
+    viewMonthlyRollupJob,
+    vipOnlyPromotionsPauseJob,
+    vipPromotionsWeeklyDigestJob,
+    whatsappInboundRecoveryJob,
+    whatsappMessageRetentionJob
 } from './jobs/index.js';
 import type { CronJobDefinition } from './types';
 
@@ -94,11 +101,16 @@ export const cronJobs: CronJobDefinition[] = [
     conversationNotificationJob,
     conversationTokenReminderJob,
     conversationTokenCleanupJob,
+    unverifiedInquiryCleanupJob,
     newsletterCloseCampaignsJob,
     notificationLogPurgeJob,
     notificationScheduleJob,
     // HOS-1423: the email outbox sender (unit U2).
     emailOutboxSenderJob,
+    // HOS-2780: the outbound integrations relay (translate step only in PR 1).
+    integrationRelayJob,
+    // HOS-2780 PR 5: the 400-day retention of integration events.
+    integrationEventRetentionJob,
     cronRunPurgeJob,
     appLogPurgeJob,
     hostTradeStatsReconcileJob,
@@ -134,7 +146,14 @@ export const cronJobs: CronJobDefinition[] = [
     // HOS-2347: Umami replays and heatmaps are purged after the configured retention.
     sessionRecordingRetentionJob,
     // HOS-2254: past one-off venue events are deleted after 60 days.
-    venueEventsPastCleanupJob
+    venueEventsPastCleanupJob,
+    // HOS-2589: the weekly VIP promotions digest and the «Solo VIP» pause sweep (D-8).
+    vipPromotionsWeeklyDigestJob,
+    vipOnlyPromotionsPauseJob,
+    // HOS-2185 T-027: WhatsApp messages 30 days, spent link codes and pending actions 1 day.
+    whatsappMessageRetentionJob,
+    // HOS-2185 T-026: backstop for lost fire-and-forget WhatsApp processing (AC-4, R-6).
+    whatsappInboundRecoveryJob
 ];
 
 /**

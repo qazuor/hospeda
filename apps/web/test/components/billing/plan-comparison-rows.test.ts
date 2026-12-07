@@ -152,11 +152,16 @@ describe('resolveRowCells — full catalog baseline', () => {
     });
 
     it('resolves tourist rows per tourist tier', () => {
-        expect(cellsBySlug('whatsappDirect', ALL_TOURIST_PLANS)).toEqual({
+        expect(cellsBySlug('compare', ALL_TOURIST_PLANS)).toEqual({
             'tourist-free': 'no',
-            'tourist-plus': 'no',
+            'tourist-plus': 'yes',
             'tourist-vip': 'yes'
         });
+    });
+
+    it('lists no WhatsApp row: contacting a host is open to any signed-in account (HOS-2709)', () => {
+        const ids = [...TOURIST_EXPERIENCE_ROWS, ...TOURIST_AI_ROWS].map((row) => row.id);
+        expect(ids.some((id) => /whatsapp/i.test(id))).toBe(false);
     });
 });
 
@@ -199,13 +204,6 @@ describe('resolveRowCells — column set changes (HOS-329 regression)', () => {
         });
     });
 
-    it('keeps the tourist whatsappDirect row attached to VIP without the free tier', () => {
-        expect(cellsBySlug('whatsappDirect', [TOURIST_PLUS, TOURIST_VIP])).toEqual({
-            'tourist-plus': 'no',
-            'tourist-vip': 'yes'
-        });
-    });
-
     it('renders a tier nobody curated from its own entitlements, not as a blank column', () => {
         // A plan created later (admin panel, new catalog entry) must render its
         // real capabilities. A hand-maintained per-slug table would show this
@@ -243,7 +241,7 @@ describe('OWNER_AS_TOURIST_ROWS', () => {
         // Every owner tier carries the full tourist-vip entitlement set, so the
         // tourist rows are all-yes for owners — the same output the removed
         // `asVipForAll` transform produced.
-        for (const rowId of ['compare', 'whatsappDisplay', 'whatsappDirect']) {
+        for (const rowId of ['compare']) {
             expect(cellsBySlug(rowId, ALL_OWNER_PLANS)).toEqual({
                 'owner-basico': 'yes',
                 'owner-pro': 'yes',
@@ -310,6 +308,12 @@ describe('catalog row guards', () => {
         // No gate exists for either of these anywhere in the codebase.
         expect(row('prioritySupport').status).toBe('upcoming');
         expect(row('branding').status).toBe('upcoming');
+    });
+
+    it('advertises the live price alerts row', () => {
+        const alertRow = row('alertsOffers');
+
+        expect(alertRow.status).toBe('available');
     });
 
     // HOS-1416: the two REAL-catalog baseline tests ("shows every entitlement

@@ -1,9 +1,8 @@
 import { Section, Text } from '@react-email/components';
-import { EmailLayout } from '@repo/email';
-import { Button } from '../components/button.js';
+import { Button, EMAIL_TINTED_BOX_CLASS, EmailLayout, emailPalette } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
-import { formatCurrency, formatDate } from '../utils/index.js';
+import { formatBillingCycleLabel, formatCurrency, formatDate } from '../utils/index.js';
 
 /**
  * Props for PurchaseConfirmation email template
@@ -45,12 +44,12 @@ export function PurchaseConfirmation({
 
             <Text style={styles.greeting}>Hola {recipientName},</Text>
 
-            <Text style={styles.paragraph}>
-                Tu compra ha sido confirmada exitosamente. A continuación encontrarás los detalles
-                de tu adquisición:
-            </Text>
+            <Text style={styles.paragraph}>Tu compra quedó confirmada. Acá tenés el detalle:</Text>
 
-            <Section style={styles.receiptBox}>
+            <Section
+                className={EMAIL_TINTED_BOX_CLASS}
+                style={styles.receiptBox}
+            >
                 <InfoRow
                     label="Plan/Complemento"
                     value={planName}
@@ -62,7 +61,7 @@ export function PurchaseConfirmation({
                 {billingPeriod && (
                     <InfoRow
                         label="Período"
-                        value={billingPeriod}
+                        value={formatBillingCycleLabel({ cycle: billingPeriod })}
                     />
                 )}
                 {formattedNextBilling && (
@@ -74,17 +73,12 @@ export function PurchaseConfirmation({
             </Section>
 
             <Text style={styles.paragraph}>
-                Puedes gestionar tu suscripción y ver tus facturas en cualquier momento desde tu
-                cuenta.
+                Podés gestionar tu suscripción y ver tus facturas cuando quieras desde tu cuenta.
             </Text>
 
-            <Section style={styles.buttonContainer}>
-                <Button href={`${baseUrl}/es/mi-cuenta/`}>Ver mi cuenta</Button>
-            </Section>
+            <Button href={`${baseUrl}/es/mi-cuenta/`}>Ver mi cuenta</Button>
 
-            <Text style={styles.footerNote}>
-                Si tienes alguna pregunta, no dudes en contactarnos.
-            </Text>
+            <Text style={styles.footerNote}>Si tenés alguna pregunta, escribinos.</Text>
         </EmailLayout>
     );
 }
@@ -103,14 +97,11 @@ const styles = {
         margin: '0 0 16px'
     },
     receiptBox: {
-        backgroundColor: '#f8fafc',
+        backgroundColor: emailPalette.pageBackground,
+        border: `1px solid ${emailPalette.border}`,
         borderRadius: '8px',
         padding: '24px',
         margin: '24px 0'
-    },
-    buttonContainer: {
-        margin: '32px 0',
-        textAlign: 'center' as const
     },
     footerNote: {
         color: '#64748b',

@@ -24,19 +24,25 @@ import type {
     HostTradeBenefitTypeEnum,
     HostTradeCategoryRef,
     HostTradeOwnerUpdate,
+    HostTradeProviderTabCounts,
     HostTradeReviewCreateBody,
     HostTradeReviewUpdateBody,
+    ListingEngagementStats,
+    ListingEngagementWindow,
     ListingNoticesResponse,
+    ListingPhotoAllowance,
     ListingPurgePreviewResponse,
     ListingSupportEditsResponse,
     ListingTrafficStatsEntityType,
     ListingTrafficStatsWindow,
     OccupancySourceEnum,
     PendingAttemptCancellationResponseSchema,
+    PendingItemsResponse,
     PriceAlertResponse,
     PricingSituationResponse,
     PricingSituationVertical,
     ProtectedEffectiveSetResponse,
+    ProviderContactStats,
     PublicationStatusEnum,
     RedeemPromoCodeResponseSchema,
     ReportFixedResponse,
@@ -58,6 +64,7 @@ import {
     type ExperienceListingSectionStatesSchema,
     MAX_BULK_CHECK_ENTITY_IDS,
     type OwnManualInstallmentsResponse,
+    type OwnReceiptsResponseSchema,
     type OwnSubscriptionsResponseSchema,
     type PartnerClaimCheckResponseSchema,
     type PartnerClaimResponseSchema,
@@ -702,7 +709,12 @@ export interface ConversationInboxItem {
     readonly accommodationName: string;
     readonly lastMessageExcerpt: string | null;
     readonly unreadCount: number;
-    readonly lastActivityAt: string;
+    /**
+     * Last activity instant. `null` while the conversation has no message yet
+     * (an anonymous inquiry awaiting email verification, HOS-2568): the
+     * column is nullable and the API sends it as is (HOS-2600).
+     */
+    readonly lastActivityAt: string | null;
     readonly status: string;
     readonly archivedByGuest: boolean;
 }
@@ -741,7 +753,13 @@ export const protectedConversationsApi = {
      * @param params - Accommodation ID and initial message
      * @returns Conversation ID, new flag, and message ID
      */
-    initiate(params: { readonly accommodationId: string; readonly message: string }): Promise<
+    initiate(params: {
+        readonly accommodationId: string;
+        readonly message: string;
+        readonly checkIn?: string;
+        readonly checkOut?: string;
+        readonly guests?: number;
+    }): Promise<
         ApiResult<{
             readonly conversationId: string;
             readonly isNew: boolean;
@@ -870,7 +888,12 @@ export interface OwnerConversationInboxItem {
     readonly guestId: string | null;
     readonly lastMessageExcerpt: string | null;
     readonly unreadCount: number;
-    readonly lastActivityAt: string;
+    /**
+     * Last activity instant. `null` while the conversation has no message yet
+     * (an anonymous inquiry awaiting email verification, HOS-2568): the
+     * column is nullable and the API sends it as is (HOS-2600).
+     */
+    readonly lastActivityAt: string | null;
     readonly status: string;
 }
 
@@ -884,6 +907,12 @@ export interface OwnerConversationDetail {
     readonly status: string;
     readonly lastReadAtByOwner: string | null;
     readonly createdAt: string;
+    /** Inquiry check-in date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
+    readonly checkIn?: string | null;
+    /** Inquiry check-out date (`YYYY-MM-DD`), when the visitor gave one (HOS-2534). */
+    readonly checkOut?: string | null;
+    /** Inquiry guest count, when the visitor gave one (HOS-2534). */
+    readonly guests?: number | null;
 }
 
 /** Thread response for the owner conversation detail */
@@ -1011,6 +1040,25 @@ export interface HostDashboardPlanInfo {
     readonly status: 'active' | 'trial' | 'cancelled' | 'expired' | 'past_due';
     readonly isTrial: boolean;
 }
+
+// --- Pending items (Protected — HOS-2756) ---
+
+/**
+ * Pending items API (HOS-2756): everything waiting on the signed-in user,
+ * aggregated by the API so the Menú counter and Inicio read one source.
+ */
+export const pendingItemsApi = {
+    /**
+     * Get the signed-in user's pending items (unread messages, benefit usages
+     * to confirm, reviews to answer), ordered by severity. Zero counts are
+     * omitted; `partial` is true when the API could not check every source.
+     *
+     * @returns Total, items and the partial flag. 401 for a guest.
+     */
+    get(): Promise<ApiResult<PendingItemsResponse>> {
+        return apiClient.getProtected({ path: `${PROTECTED}/users/me/pending` });
+    }
+};
 
 /** Property counts returned by the host dashboard endpoint */
 export interface HostDashboardProperties {
@@ -1756,6 +1804,61 @@ export const hostTradesApi = {
         return apiClient.getListProtected({
             path: `${PROTECTED}/host-trades/mine/reviews`,
             params: { page, pageSize },
+            cookieHeader
+        });
+    },
+
+    /**
+     * The count pills of the provider's own tabs in ONE read (owner decision
+     * 22, Mi cuenta UI epic): PENDING usages a host declared, and reviews.
+     * Each is `null` when its own read failed on the server.
+     *
+     * @param params - `cookieHeader` when calling from SSR.
+     * @returns `{ pendingUsages, reviews }`.
+     */
+    tabCounts({
+        cookieHeader
+    }: {
+        cookieHeader?: string;
+    } = {}): Promise<ApiResult<HostTradeProviderTabCounts>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/host-trades/mine/tab-counts`,
+            cookieHeader
+        });
+    },
+
+    /**
+     * Records that the signed-in viewer followed a provider's OUTBOUND contact
+     * link (HOS-920, delivered by HOS-2187). Fire-and-forget: the caller never
+     * awaits it for navigation, and it answers 202 whether or not the tap was
+     * counted. Opening the contact dialog is NOT a tap and must not call this.
+     *
+     * @param params - The provider `id`.
+     * @returns `{ accepted: true }`, or a typed error nobody needs to act on.
+     */
+    recordContactClick({ id }: { id: string }): Promise<ApiResult<{ accepted: boolean }>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/host-trades/${encodeURIComponent(id)}/contact-click`,
+            // The visitor is about to follow the link (often in the same tab for a
+            // `tel:`/`mailto:` hand-off or a navigation): keepalive lets this outlive it.
+            keepalive: true
+        });
+    },
+
+    /**
+     * The total contact attempts of the caller's own provider listing, since
+     * tracking began (HOS-920). `404` when the caller owns no listing.
+     *
+     * @param params - `cookieHeader` when calling from SSR.
+     * @returns The total and when measuring began.
+     */
+    contactStats({
+        cookieHeader
+    }: {
+        cookieHeader?: string;
+    } = {}): Promise<ApiResult<ProviderContactStats>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/host-trades/mine/contact-stats`,
             cookieHeader
         });
     },
@@ -2746,6 +2849,35 @@ export const listingAnalyticsApi = {
             path: `${PROTECTED}/venues/${id}/stats`,
             params: { window: windowParam }
         });
+    },
+
+    /**
+     * Contact attempts and favorites of one owned listing (HOS-2187), for the
+     * three verticals, from the one shared reader. The venue is served at
+     * `/venues/{id}/engagement`; its `/stats` route keeps the legacy views fields.
+     *
+     * Answers `403 ENTITLEMENT_REQUIRED` (`view_advanced_stats`) for a plan
+     * without advanced stats and `404` for a listing the caller does not own.
+     *
+     * @param params - Vertical, listing id and the rolling window.
+     * @returns The engagement metrics of the window, or the protected route error.
+     */
+    getEngagementStats({
+        vertical,
+        id,
+        window: windowParam
+    }: {
+        readonly vertical: 'accommodation' | 'experience' | 'venue';
+        readonly id: string;
+        readonly window: ListingEngagementWindow;
+    }): Promise<ApiResult<ListingEngagementStats>> {
+        return apiClient.getProtected({
+            path:
+                vertical === 'venue'
+                    ? `${PROTECTED}/venues/${id}/engagement`
+                    : `${PROTECTED}/${vertical === 'accommodation' ? 'accommodations' : 'experiences'}/${id}/stats`,
+            params: { window: windowParam }
+        });
     }
 };
 
@@ -2765,9 +2897,9 @@ interface AccommodationContactResponse {
  */
 export const protectedVenuesApi = {
     /**
-     * Get the WhatsApp number of a published venue whose owner chose to share it
-     * with signed-in users. The public page is session-blind and edge-cached, so
-     * in that mode the number is never in the HTML and is fetched here instead.
+     * Get the WhatsApp number of a published venue for any signed-in account
+     * (HOS-2709). The public page is session-blind and edge-cached, so the number
+     * is never in the HTML and is fetched here instead.
      *
      * @param params - Venue ID + optional SSR cookie header.
      * @returns `{ number }`, `number` being `null` when the venue shares none.
@@ -2782,6 +2914,35 @@ export const protectedVenuesApi = {
     }): Promise<ApiResult<{ readonly number: string | null }>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/venues/${id}/whatsapp`,
+            cookieHeader
+        });
+    }
+};
+
+/**
+ * Protected experience reads for signed-in VISITORS (not the owner surfaces).
+ *
+ * @see GET /api/v1/protected/experiences/:id/whatsapp (HOS-2709)
+ */
+export const protectedExperiencesApi = {
+    /**
+     * Get the WhatsApp number of a published experience for any signed-in
+     * account. The public page is session-blind and edge-cached, so the number
+     * is never in the HTML and is fetched here instead.
+     *
+     * @param params - Experience ID + optional SSR cookie header.
+     * @returns `{ number }`, `number` being `null` when the owner configured none.
+     */
+    getWhatsApp({
+        id,
+        cookieHeader
+    }: {
+        readonly id: string;
+        /** SSR-only: raw `Cookie` header so the request carries the session. */
+        readonly cookieHeader?: string;
+    }): Promise<ApiResult<{ readonly number: string | null }>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/experiences/${id}/whatsapp`,
             cookieHeader
         });
     }
@@ -2807,23 +2968,15 @@ export const protectedAccommodationsApi = {
     },
 
     /**
-     * Get the accommodation's WhatsApp contact number, gated by the CALLER's
-     * (viewer's) billing plan (HOS-19).
+     * Get the accommodation's WhatsApp number (HOS-19, HOS-2709). Any signed-in
+     * account reads it; no plan is consulted. `number` is `null` when the owner
+     * configured none.
      *
-     * - `number`: the WhatsApp number, present ONLY when the caller has
-     *   `CAN_CONTACT_WHATSAPP_DISPLAY` (owner-basico+ since HOS-1224 retired
-     *   tourist-plus) AND the owner set one;
-     *   `null` otherwise (never leaked to unentitled callers).
-     * - `direct`: `true` when the caller also has `CAN_CONTACT_WHATSAPP_DIRECT`
-     *   (tourist-vip+) — authorizes rendering a one-click `wa.me` deep link.
-     * - `entitled`: whether the caller has the DISPLAY entitlement — lets the
-     *   web decide between rendering the number vs an upsell.
-     *
-     * Lives on the protected (per-user, no-store) route on purpose: the public
-     * detail payload is shared-cached, so the number cannot ride it safely.
+     * Lives on the protected (per-user, `private, no-store`) route on purpose: the
+     * public detail payload is shared-cached, so the number cannot ride it safely.
      *
      * @param params - Accommodation ID + optional SSR cookie header.
-     * @returns `{ number, direct, entitled }`.
+     * @returns `{ number }`.
      */
     getWhatsApp({
         id,
@@ -2832,13 +2985,7 @@ export const protectedAccommodationsApi = {
         readonly id: string;
         /** SSR-only: raw `Cookie` header so the request carries the session. */
         readonly cookieHeader?: string;
-    }): Promise<
-        ApiResult<{
-            readonly number: string | null;
-            readonly direct: boolean;
-            readonly entitled: boolean;
-        }>
-    > {
+    }): Promise<ApiResult<{ readonly number: string | null }>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/accommodations/${id}/whatsapp`,
             cookieHeader
@@ -4583,6 +4730,21 @@ export const ownerPromotionApi = {
     },
 
     /**
+     * Pause an owner promotion: a PATCH whose body is ONLY a non-ACTIVE
+     * `lifecycleState`, which the API accepts without `create_promotions`
+     * (owner decision 18, Mi cuenta UI epic).
+     *
+     * @param params - Promotion ID to pause
+     * @returns The updated promotion record
+     */
+    pause({ id }: { readonly id: string }): Promise<ApiResult<Record<string, unknown>>> {
+        return apiClient.patch({
+            path: `${PROTECTED}/owner-promotions/${id}`,
+            body: { lifecycleState: 'INACTIVE' }
+        });
+    },
+
+    /**
      * Soft-delete an owner promotion.
      *
      * @param params - Promotion ID to delete
@@ -5307,6 +5469,68 @@ export const accommodationCalendarSyncApi = {
     }
 };
 
+/** State of an accommodation's iCal export feed (never carries the URL). HOS-2588. */
+export interface CalendarExportStatus {
+    /** `true` while a feed URL is live. */
+    readonly active: boolean;
+    /** When the first URL was issued, or `null`. */
+    readonly issuedAt: string | null;
+    /** When the live URL was issued or last regenerated, or `null`. */
+    readonly rotatedAt: string | null;
+}
+
+/** Result of issuing or regenerating the iCal export URL. The URL is a secret shown once. */
+export interface CalendarExportIssued {
+    /** The complete `.ics` URL to paste into the external calendar. */
+    readonly url: string;
+    readonly issuedAt: string;
+    readonly rotatedAt: string;
+}
+
+/**
+ * Owner-facing endpoints for the secret iCal export feed of an accommodation
+ * (`CalendarExportSection.client.tsx`, HOS-2588). The URL is returned ONLY by
+ * `issue`; `status` never carries it.
+ */
+export const accommodationCalendarExportApi = {
+    /**
+     * Reads whether a live export URL exists.
+     *
+     * @param params - Accommodation ID.
+     * @returns The {@link CalendarExportStatus}.
+     */
+    status({ id }: { readonly id: string }): Promise<ApiResult<CalendarExportStatus>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/export`
+        });
+    },
+
+    /**
+     * Issues the export URL, or regenerates it (the previous URL stops working).
+     *
+     * @param params - Accommodation ID.
+     * @returns The new {@link CalendarExportIssued}.
+     */
+    issue({ id }: { readonly id: string }): Promise<ApiResult<CalendarExportIssued>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/export`,
+            body: {}
+        });
+    },
+
+    /**
+     * Revokes the live export URL (idempotent).
+     *
+     * @param params - Accommodation ID.
+     * @returns `{ revoked }`.
+     */
+    revoke({ id }: { readonly id: string }): Promise<ApiResult<{ readonly revoked: boolean }>> {
+        return apiClient.delete({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/export`
+        });
+    }
+};
+
 // --- Price Alerts (Protected — SPEC-286 T-010/T-011) ---
 
 /** Price-alert subscription endpoints */
@@ -5592,6 +5816,47 @@ export const listingMediaApi = {
         return apiClient.patch({
             path: `${PROTECTED}/${listingMediaPathSegment(vertical)}/${id}/media/${mediaId}`,
             body
+        });
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Listing photo allowance (HOS-2495)
+// ---------------------------------------------------------------------------
+
+/** A listing vertical whose photos the shared photo editor manages. */
+export type ListingPhotoVertical = 'accommodation' | 'venue' | 'experience';
+
+/** URL path segment of each listing vertical. */
+const LISTING_PHOTO_PATH_SEGMENT = {
+    accommodation: 'accommodations',
+    venue: 'venues',
+    experience: 'experiences'
+} as const satisfies Record<ListingPhotoVertical, string>;
+
+/**
+ * The owner's photo allowance for one listing (HOS-2495): the cap step 7
+ * enforces, how many gallery photos count against it, how many approved ones
+ * the public does not show, and the breakdown of where the cap comes from.
+ *
+ * Never browser-cached: it must reflect `used` right after an upload or delete.
+ */
+export const listingPhotoAllowanceApi = {
+    /**
+     * Read the allowance of a listing the caller owns.
+     *
+     * @param params - Vertical and listing ID
+     * @returns The `ListingPhotoAllowance` payload
+     */
+    getAllowance({
+        vertical,
+        id
+    }: {
+        readonly vertical: ListingPhotoVertical;
+        readonly id: string;
+    }): Promise<ApiResult<ListingPhotoAllowance>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/${LISTING_PHOTO_PATH_SEGMENT[vertical]}/${id}/photo-allowance`
         });
     }
 };
@@ -5940,6 +6205,17 @@ export const billingSubscriptionApi = {
     }): Promise<ApiResult<z.infer<typeof OwnSubscriptionsResponseSchema>>> {
         return apiClient.getProtected({ path: `${PROTECTED}/billing-subscription/`, cookieHeader });
     },
+    /** Read the authenticated user's own payment receipts, newest first (HOS-2566). */
+    listReceipts({
+        cookieHeader
+    }: {
+        readonly cookieHeader?: string;
+    }): Promise<ApiResult<z.infer<typeof OwnReceiptsResponseSchema>>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/billing-subscription/receipts`,
+            cookieHeader
+        });
+    },
     /** Read the authenticated user's currently open manual installments. */
     listManualInstallments({
         cookieHeader
@@ -5950,6 +6226,15 @@ export const billingSubscriptionApi = {
             path: `${PROTECTED}/billing-subscription/manual-installments`,
             cookieHeader
         });
+    },
+    /**
+     * Read the payer email remembered from the account's last approved charge (HOS-2616).
+     * It only prefills a checkout; it is a declared value, never a confirmed identity.
+     */
+    readRememberedPayerEmail(): Promise<
+        ApiResult<{ readonly rememberedPayerEmail: string | null }>
+    > {
+        return apiClient.getProtected({ path: `${PROTECTED}/billing-subscription/payer-email` });
     },
     /** Read one owned subscription (status and anchored billing option); a foreign id answers 404. */
     read({

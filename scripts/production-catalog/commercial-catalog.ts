@@ -104,13 +104,17 @@ export interface AddonCatalogDefinition {
         readonly entitlements: readonly string[];
         readonly limits: readonly { readonly key: string; readonly value: number }[];
     };
-    /** The product billing sells: price in centavos, charge kind and verticals. */
+    /**
+     * The product billing sells: price in centavos, charge kind and verticals.
+     * `null` ships the add-on (identity and grants) with NO `addon_product` row, so
+     * billing cannot sell it until a later migration adds the priced product.
+     */
     readonly product: {
         readonly price: number;
         readonly chargeKind: 'UNA_VEZ' | 'PERIODICO';
         readonly cycle: 'monthly' | null;
         readonly compatibleVerticals: readonly ('accommodation' | 'venue' | 'experience')[];
-    };
+    } | null;
 }
 
 /** A recurring pack that raises one limit while the vertical subscription lives. */
@@ -168,7 +172,7 @@ const visibilityBoost = (input: {
     }
 });
 
-/** The production add-ons that have a faithful equivalent in the new model (10 of 11). */
+/** Production add-ons: ten migrated offers, two listing photo packs and the unpriced WhatsApp assistant. */
 export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
     limitPack({
         slug: 'extra-accommodations-5',
@@ -187,6 +191,25 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         value: 20,
         monthlyPesos: 5_000,
         vertical: 'accommodation'
+    }),
+    limitPack({
+        slug: 'extra-photos-venue-20',
+        name: 'Extra Venue Photos Pack (+20 photos)',
+        description: 'Adds 20 additional gallery photos to each venue listing. Renews monthly.',
+        key: 'max_photos_per_venue',
+        value: 20,
+        monthlyPesos: 5_000,
+        vertical: 'venue'
+    }),
+    limitPack({
+        slug: 'extra-photos-experience-20',
+        name: 'Extra Experience Photos Pack (+20 photos)',
+        description:
+            'Adds 20 additional gallery photos to each experience listing. Renews monthly.',
+        key: 'max_photos_per_experience',
+        value: 20,
+        monthlyPesos: 5_000,
+        vertical: 'experience'
     }),
     limitPack({
         slug: 'extra-venues-1',
@@ -253,5 +276,27 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         days: 30,
         pesos: 15_000,
         vertical: 'experience'
-    })
+    }),
+    /*
+     * HOS-2185 T-042. Owner decisions (2026-12-05): user-wide, grants the access key
+     * and 300 interactions a month (same as Premium), shipped WITHOUT a product so it
+     * is not sellable until priced after the pilot (G7: the price is a catalog value,
+     * never a constant here). `compatible_verticals` lives on `addon_product`, so the
+     * intended accommodation, venue and experience reach is recorded by that later
+     * migration, together with the price.
+     */
+    {
+        slug: 'whatsapp-assistant',
+        name: 'WhatsApp Assistant',
+        description:
+            'Use the Hospeda assistant from WhatsApp: ask about your listings and act on them from chat.',
+        version: {
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'USER',
+            entitlements: ['whatsapp_assistant_access'],
+            limits: [{ key: 'max_whatsapp_interactions_per_month', value: 300 }]
+        },
+        product: null
+    }
 ];

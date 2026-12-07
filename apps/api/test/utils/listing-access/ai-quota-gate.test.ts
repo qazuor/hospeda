@@ -16,7 +16,13 @@ vi.mock('@repo/ai-core', async (importOriginal) => ({
     recordAiUsage: vi.fn(async () => undefined)
 }));
 
-import { enforceAiQuota, evaluateAiQuota } from '../../../src/utils/listing-access/ai-quota-gate';
+import { getLimitKeyCountingWindow } from '@repo/schemas';
+import {
+    AI_LIMIT_KEY_BY_FEATURE,
+    enforceAiQuota,
+    evaluateAiQuota,
+    UnsupportedCountingWindowError
+} from '../../../src/utils/listing-access/ai-quota-gate';
 
 function makeEffectiveSet(args: { entitlement: number; limit?: number }) {
     return {
@@ -83,8 +89,63 @@ describe('AI quota gate', () => {
         await evaluateAiQuota({ ...base, countKeyedBy: 'consumer' });
         expect(vi.mocked(getMonthlyCallCount).mock.calls[1]?.[0]).toMatchObject({
             userId: 'tourist',
-            feature: 'chat',
+            features: ['chat'],
             keyedBy: 'consumer'
+        });
+    });
+
+    it('counts [feature] by default and sums countFeatures when given (HOS-2674 D-1)', async () => {
+        const base = {
+            userId: 'tourist',
+            vertical: VerticalEnum.TOURIST,
+            feature: 'chat_venue',
+            limitKey: 'max_ai_chat_consumer_per_month',
+            countKeyedBy: 'consumer'
+        } as const;
+
+        await evaluateAiQuota(base);
+        expect(vi.mocked(getMonthlyCallCount).mock.calls[0]?.[0]).toMatchObject({
+            features: ['chat_venue']
+        });
+
+        await evaluateAiQuota({
+            ...base,
+            countFeatures: ['chat', 'chat_venue', 'chat_experience']
+        });
+        expect(vi.mocked(getMonthlyCallCount).mock.calls[1]?.[0]).toMatchObject({
+            features: ['chat', 'chat_venue', 'chat_experience']
+        });
+    });
+
+    it('AC-2.1: refuses with the unified count while recording the vertical feature', async () => {
+        // Arrange: 4 + 3 + 2 rows summed by the count; limit 10 -> 9 allowed, 10 refused.
+        state.effectiveSet.mockImplementation(async () =>
+            makeEffectiveSet({ entitlement: 1, limit: 10 })
+        );
+        const args = {
+            userId: 'tourist',
+            vertical: VerticalEnum.TOURIST,
+            feature: 'chat_experience',
+            limitKey: 'max_ai_chat_consumer_per_month',
+            countKeyedBy: 'consumer',
+            countFeatures: ['chat', 'chat_venue', 'chat_experience']
+        } as const;
+        state.count = 9;
+        await expect(enforceAiQuota(args)).resolves.toBeUndefined();
+
+        // Act + Assert
+        state.count = 10;
+        await expect(enforceAiQuota(args)).rejects.toMatchObject({
+            code: 'LIMIT_REACHED',
+            details: {
+                limitKey: 'max_ai_chat_consumer_per_month',
+                currentCount: 10,
+                maxAllowed: 10
+            }
+        });
+        expect(vi.mocked(recordAiUsage).mock.calls[0]?.[0]).toMatchObject({
+            feature: 'chat_experience',
+            status: 'quota_exceeded'
         });
     });
 
@@ -184,5 +245,34 @@ describe('AI quota gate', () => {
                 limitKey: 'max_ai_text_improve_per_month'
             })
         ).resolves.toMatchObject({ allowed: false, reason: 'quota', max: 0, count: 0 });
+    });
+});
+
+describe('HOS-2783 — the AI quota gate only counts calendar_month keys', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        state.effectiveSet.mockImplementation(async () =>
+            makeEffectiveSet({ entitlement: 1, limit: 50 })
+        );
+    });
+
+    it('AC-8: throws UnsupportedCountingWindowError for a trial_period key, before counting', async () => {
+        await expect(
+            evaluateAiQuota({
+                userId: 'owner',
+                vertical: VerticalEnum.ACCOMMODATION,
+                feature: 'whatsapp_assistant',
+                limitKey: 'max_whatsapp_interactions_per_trial'
+            })
+        ).rejects.toBeInstanceOf(UnsupportedCountingWindowError);
+        expect(getMonthlyCallCount).not.toHaveBeenCalled();
+    });
+
+    it('every key of AI_LIMIT_KEY_BY_FEATURE counts over calendar_month', () => {
+        const keys = Object.values(AI_LIMIT_KEY_BY_FEATURE);
+        expect(keys.length).toBeGreaterThan(0);
+        for (const key of keys) {
+            expect(getLimitKeyCountingWindow({ key })).toBe('calendar_month');
+        }
     });
 });

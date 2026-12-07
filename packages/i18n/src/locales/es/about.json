@@ -1,30 +1,39 @@
 {
-    "title": "Quiénes Somos",
-    "description": "Conoce nuestra historia, misión y el equipo detrás de Hospeda. Conectamos viajeros con alojamientos únicos desde 2020.",
+    "title": "Quiénes somos",
+    "description": "Conocé la historia, la misión y la visión de Hospeda. Un equipo de Concepción del Uruguay que muestra dónde dormir, comer, salir y qué hacer en el Litoral.",
     "hero": {
         "heading": "Quiénes Somos",
-        "subheading": "Conectamos viajeros con experiencias de alojamiento únicas desde 2020",
+        "subheading": "Conectamos viajeros con experiencias de alojamiento únicas desde 2026",
         "title": "Conectamos viajeros con el Litoral",
         "tagline": "Nuestra historia",
-        "subtitle": "Hospeda nació con la misión de hacer visible la riqueza turística de Concepción del Uruguay y el Litoral Entrerriano."
+        "subtitle": "Hospeda nació para que quien visita el Litoral entrerriano encuentre fácil dónde alojarse, dónde comer y salir, y qué hacer. Y para que quien trabaja en turismo en la región sea fácil de encontrar."
     },
     "story": {
-        "title": "Nuestra Historia",
-        "paragraph1": "Hospeda nació de una pasión compartida por los viajes y la hospitalidad. Fundada en 2020, nuestra plataforma conecta a viajeros de todo el mundo con alojamientos únicos y experiencias auténticas.",
-        "paragraph2": "Creemos que cada viaje debe ser una aventura memorable, y que el lugar donde te hospedas juega un papel fundamental en esa experiencia. Por eso, trabajamos incansablemente para ofrecer una amplia variedad de opciones de alojamiento que se adapten a todos los gustos y presupuestos."
+        "title": "Cómo empezó",
+        "paragraph1": "Hospeda nació en 2026 en Concepción del Uruguay, a partir de algo que veíamos todo el tiempo: quien venía a la zona no tenía un lugar donde encontrar todo junto. Para saber dónde dormir, dónde comer o qué hacer había que saltar entre redes sociales, grupos y recomendaciones de boca en boca. Y del otro lado, muchos alojamientos, locales y guías de la región no aparecían en ningún lado, o solo en plataformas grandes que se quedan con una comisión por cada reserva.",
+        "founder": {
+            "name": "Leandro",
+            "rest": ", quien creó y dirige Hospeda, conoce los dos lados de ese problema. Hace varios años alquila su propio alojamiento a turistas, y lleva más de dos décadas como desarrollador web full stack. Por eso conocemos de primera mano lo que le pasa al sector, y tenemos el conocimiento técnico para resolverlo, tanto para el viajero como para quien le brinda sus servicios."
+        },
+        "paragraph3": "Así armamos Hospeda: una guía hecha desde acá, por gente que conoce la zona, para que el visitante encuentre lo que busca y para que quien trabaja en turismo pueda mostrarse sin pagar comisión por cada consulta.",
+        "list": {
+            "title": "Lo que fuimos sumando",
+            "item1": "Arrancamos con algunos alojamientos de Concepción del Uruguay.",
+            "item2": "Sumamos Comer y salir, para bares, restaurantes y la noche.",
+            "item3": "Después llegaron las experiencias: paseos, excursiones y actividades con guía.",
+            "today": {
+                "title": "Hoy:",
+                "item1": "Las fichas pueden tener un asistente con IA que responde preguntas sobre el lugar.",
+                "item2": "Podés buscar escribiendo lo que querés, en tus palabras, con búsqueda por IA.",
+                "item3": "Los dueños pueden manejar su ficha desde un asistente de IA, como Claude o ChatGPT, con nuestra conexión MCP. Próximamente, también desde WhatsApp."
+            }
+        },
+        "closing": "Seguimos creciendo con la gente de la región."
     },
     "mission": {
-        "title": "Misión y Visión",
-        "tagline": "Nuestra misión",
-        "text": "Facilitamos la conexión entre propietarios de alojamientos turísticos y viajeros que buscan experiencias auténticas en el litoral entrerriano, Argentina. Sin comisiones ocultas y con herramientas simples para gestionar tu alojamiento.",
-        "mission": {
-            "title": "Nuestra Misión",
-            "content": "Facilitar conexiones auténticas entre viajeros y anfitriones, creando experiencias de hospedaje únicas que enriquezcan la vida de ambas partes."
-        },
-        "vision": {
-            "title": "Nuestra Visión",
-            "content": "Ser la plataforma líder en alojamientos alternativos, promoviendo el turismo sostenible y las experiencias culturales genuinas."
-        }
+        "title": "Misión",
+        "tagline": "Qué hacemos",
+        "text": "Que el turismo del Litoral sea fácil de encontrar y fácil de publicar. Al viajero le damos un lugar donde descubrir alojamientos, lugares para comer y salir, y experiencias de la zona. A quien trabaja en turismo le damos herramientas simples para mostrar lo suyo."
     },
     "values": {
         "title": "Nuestros Valores",
@@ -56,14 +65,37 @@
         }
     },
     "region": {
-        "title": "Concepción del Uruguay",
-        "tagline": "Nuestro hogar",
-        "text": "Ubicada a orillas del río Uruguay, Concepción del Uruguay es una ciudad con historia, naturaleza y gastronomía. Capital histórica de Entre Ríos, ofrece playas, termas, carnavales y una rica vida cultural."
+        "tagline": "Dónde estamos",
+        "title": "El Litoral entrerriano",
+        "intro": "Hospeda cubre las ciudades de la costa del río Uruguay y del centro y sur de Entre Ríos. Son más de veinte destinos, cada uno con lo suyo:",
+        "items": {
+            "termas": {
+                "label": "Termas",
+                "text": "Federación, Colón, Concordia, Chajarí, Villa Elisa, San José, Concepción del Uruguay y Gualeguaychú."
+            },
+            "riverBeaches": {
+                "label": "Playas de río",
+                "text": "Colón, Concepción del Uruguay, Gualeguaychú y San José."
+            },
+            "carnivals": {
+                "label": "Carnavales",
+                "text": "Gualeguaychú, con el Carnaval del País, Concepción del Uruguay y Gualeguay."
+            },
+            "nature": {
+                "label": "Naturaleza",
+                "text": "el Parque Nacional El Palmar, cerca de Ubajay, y el Delta entrerriano, en Ibicuy y Villa Paranacito."
+            },
+            "history": {
+                "label": "Historia",
+                "text": "el Palacio San José, en Caseros; los pueblos de la colonización en San José y Villa Elisa; el antiguo frigorífico de Pueblo Liebig; y Concepción del Uruguay, la capital histórica de la provincia."
+            }
+        },
+        "cta": "Ver todos los destinos"
     },
     "cta": {
         "title": "Descubrí el Litoral",
         "tagline": "¿Listo para explorar?",
-        "button": "Ver alojamientos"
+        "button": "Explorá el Litoral"
     },
     "team": {
         "title": "Nuestro Equipo",
@@ -90,10 +122,6 @@
                 "title": "Comunidad",
                 "text": "Fortalecemos el tejido social local apoyando emprendimientos turísticos y generando oportunidades económicas."
             },
-            "quality": {
-                "title": "Calidad",
-                "text": "Nos comprometemos a ofrecer alojamientos verificados con altos estándares de confort y servicio."
-            },
             "sustainability": {
                 "title": "Sustentabilidad",
                 "text": "Fomentamos prácticas turísticas responsables que preservan el patrimonio natural y cultural de la región."
@@ -105,5 +133,10 @@
         "ctaTitle": "Conectemos y Crezcamos Juntos",
         "ctaText": "¿Tienes preguntas o deseas formar parte de nuestra red de alojamientos? Nos encantaría conocerte y trabajar juntos para fortalecer el turismo en la región.",
         "ctaButton": "Contáctanos"
+    },
+    "vision": {
+        "tagline": "Hacia dónde vamos",
+        "title": "Nuestra visión",
+        "text": "Ser la guía de referencia del Litoral entrerriano, hecha con la gente de acá, para que cada vez más visitantes elijan quedarse, comer y salir en la región."
     }
 }

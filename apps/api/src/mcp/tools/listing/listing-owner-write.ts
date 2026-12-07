@@ -9,6 +9,8 @@
  *    (`decideListingAccess`, operation `EDIT`; venue/experience also the sections
  *    the patch writes, shared through `utils/listing-access/owner-edit-listing-access.ts`),
  *    owner-only: a foreign or missing listing is not found, never a staff edit.
+ *    For a sandbox (demo) account it then refuses any listing that is not a
+ *    DRAFT (`sandbox-listing-guard.ts`, HOS-2184).
  * 2. {@link writeAccommodationPatch} / {@link writeScheduledPatch}: the service call
  *    the route makes. Accommodation: `httpToDomainAccommodationUpdate` then
  *    `AccommodationService.update`; venue/experience: `updateOwn`. Edge
@@ -50,6 +52,7 @@ import {
     listingToolExperienceService,
     listingToolVenueService
 } from './listing-services';
+import { refuseSandboxEditOfNonDraft } from './sandbox-listing-guard';
 
 /** A vertical whose listings have opening hours (venue, experience). */
 export type ScheduledVertical = Exclude<ListingToolVertical, VerticalEnum.ACCOMMODATION>;
@@ -112,7 +115,12 @@ export async function authorizeOwnerEdit(input: {
     }
     const { result, subjectId, ports } = decision;
     if (result.allowed) {
-        return undefined;
+        // HOS-2184: ownership is proven; a sandbox account edits drafts only.
+        return refuseSandboxEditOfNonDraft({
+            actor: input.actor,
+            vertical: input.vertical,
+            id: input.id
+        });
     }
     if (result.reason === 'NOT_FOUND') {
         return notFound();

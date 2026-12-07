@@ -9,7 +9,7 @@ import {
 } from '../../../src/lib/billing/my-subscription-summary';
 import { formatSelfCancelDate } from '../../../src/lib/billing/self-cancel';
 import { formatPrice } from '../../../src/lib/format-utils';
-import type { TranslationFn } from '../../../src/lib/i18n';
+import { createTranslations, type TranslationFn } from '../../../src/lib/i18n';
 
 const fallbackT: TranslationFn = (key, fallback, params) =>
     `${fallback ?? key}${params ? ` ${JSON.stringify(params)}` : ''}`;
@@ -42,6 +42,84 @@ describe('resolveMySubscriptionSummary — TEST:1755:5', () => {
                 t: fallbackT
             }).title
         ).toBe('Basic');
+    });
+});
+
+describe('resolveMySubscriptionSummary tourist plan name — HOS-2752', () => {
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('shows "Turista VIP", not the bare catalog "VIP", in %s', (locale) => {
+        const t = createTranslations(locale).t;
+        const tourist = row({
+            vertical: 'tourist',
+            plan: { ...row().plan, slug: 'tourist-vip', name: 'VIP' }
+        });
+        expect(resolveMySubscriptionSummary({ row: tourist, locale, t }).title).toBe('Turista VIP');
+    });
+
+    it('keeps the catalog name for every other vertical', () => {
+        const t = createTranslations('es').t;
+        expect(resolveMySubscriptionSummary({ row: row(), locale: 'es', t }).title).toBe('Básico');
+    });
+});
+
+describe('resolveMySubscriptionSummary discount lines — HOS-2694', () => {
+    const discounted = row({
+        promo: { endsAt: null },
+        nextCharge: { at: '2026-12-01T03:00:00.000Z', amount: 14000, currency: 'ARS' }
+    });
+
+    it('says the next charge is discounted and shows the normal price', () => {
+        // Arrange / Act
+        const summary = resolveMySubscriptionSummary({
+            row: discounted,
+            locale: 'es',
+            t: fallbackT
+        });
+        // Assert
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextChargeDiscounted');
+        expect(summary.priceLine).toContain('account.subscription.mine.listPrice');
+    });
+
+    it('HOS-2698 leads with the next charge and cuts the line around its amount', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: discounted,
+            locale: 'es',
+            t: (key, _fallback, params) =>
+                `<${key}|${String(params?.amount)}|${String(params?.date)}>`
+        });
+        expect(summary.emphasis).toBe('renewal');
+        expect(summary.nextChargeParts).not.toBeNull();
+        const parts = summary.nextChargeParts;
+        expect(`${parts?.before}${parts?.amount}${parts?.after}`).toBe(summary.nextChargeLine);
+        // HOS-2697: a discounted charge always shows its centavos, so the card matches the
+        // redeem notice ("$ 70,00") instead of flipping to "$ 70" after the refresh.
+        expect(parts?.amount).toBe(
+            formatPrice({ amount: 140, currency: 'ARS', locale: 'es', showDecimals: true })
+        );
+    });
+
+    it('HOS-2698 keeps the price leading and uncut without a discount', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: null },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.emphasis).toBe('price');
+        expect(summary.nextChargeParts).toBeNull();
+    });
+
+    it('does not claim a discount without a promo', () => {
+        const summary = resolveMySubscriptionSummary({
+            row: { ...discounted, promo: null },
+            locale: 'es',
+            t: fallbackT
+        });
+        expect(summary.nextChargeLine).toContain('account.subscription.mine.nextCharge');
+        expect(summary.nextChargeLine).not.toContain('Discounted');
+        expect(summary.priceLine).toContain('account.subscription.mine.price');
     });
 });
 
@@ -93,7 +171,9 @@ describe('resolveMySubscriptionSummary — TEST:1755:7', () => {
             GRACE_PERIOD: true,
             SUSPENDED: false,
             CANCEL_SCHEDULED: false,
-            PAUSED: false
+            PAUSED: false,
+            PENDING_AUTHORIZATION: false,
+            CHARGE_DECLINED: false
         });
         const expected = `account.subscription.mine.price ${JSON.stringify({
             amount: formatPrice({

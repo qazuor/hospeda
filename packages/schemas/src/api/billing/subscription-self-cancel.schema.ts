@@ -26,15 +26,53 @@ export const OwnSubscriptionNextChargeSchema = z
     })
     .nullable();
 
+/** Principal statuses with a self-service surface (cancel, pause, change plan). */
+export const SETTLED_OWN_SUBSCRIPTION_STATUSES = [
+    'ACTIVE',
+    'GRACE_PERIOD',
+    'SUSPENDED',
+    'CANCEL_SCHEDULED',
+    'PAUSED'
+] as const;
+
+/**
+ * The two statuses Mi suscripcion shows but offers no action on (HOS-2553): a checkout
+ * waiting for authorization and a declined charge.
+ */
+export const UNSETTLED_OWN_SUBSCRIPTION_STATUSES = [
+    'PENDING_AUTHORIZATION',
+    'CHARGE_DECLINED'
+] as const;
+
+/** What a `PENDING_AUTHORIZATION` row offers; see `pendingAuthorization` on the own-subscriptions row. */
+export const PENDING_AUTHORIZATION_STATES = [
+    'open',
+    'expired',
+    'preparing',
+    'unavailable'
+] as const;
+
 /** A principal subscription shown on the owner's billing page. */
 export const OwnSubscriptionsResponseSchema = z.object({
+    /** Effective permanent-grant coverage: one entry per live anchor. */
+    permanentGrants: z
+        .array(
+            z.object({
+                vertical: z.string(),
+                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true })
+            })
+        )
+        .optional(),
     subscriptions: z.array(
         z.object({
             id: z.string().uuid(),
             /** Successor link for identifying a subscription replaced by an active successor. */
             predecessorId: z.string().uuid().nullable().optional(),
             vertical: z.string(),
-            status: z.enum(['ACTIVE', 'GRACE_PERIOD', 'SUSPENDED', 'CANCEL_SCHEDULED', 'PAUSED']),
+            status: z.enum([
+                ...SETTLED_OWN_SUBSCRIPTION_STATUSES,
+                ...UNSETTLED_OWN_SUBSCRIPTION_STATUSES
+            ]),
             paymentMethod: z.enum(['CARD', 'MANUAL']),
             serviceEndsAt: z.string().datetime().nullable(),
             graceEndsAt: z.string().datetime().nullable(),
@@ -65,6 +103,28 @@ export const OwnSubscriptionsResponseSchema = z.object({
              * with the instant it takes effect; null when nothing is queued.
              */
             scheduledChange: z.object({ effectiveAt: z.string().datetime() }).nullable().optional(),
+            /**
+             * HOS-2714: what the owner can do with a `PENDING_AUTHORIZATION` row, resolved by the
+             * server with its own clock so the page never re-derives it.
+             * - `state`: `open` (window open, link stored), `expired` (window closed),
+             *   `preparing` (the provider creation has not completed yet), `unavailable`
+             *   (no usable link: a rejected or unapplied creation, a manual row, no window).
+             * - `cancellable`: S40 would accept the cancellation on the row's own preconditions
+             *   (the same predicate S40 runs). A payment already being processed is only known
+             *   to the provider, so the cancellation can still answer 409.
+             * - `checkoutUrl`: the sanitized link stored for THIS attempt; non-null only in `open`.
+             * - `windowEndsAt`: when the authorization window closes.
+             * Null on every other status.
+             */
+            pendingAuthorization: z
+                .object({
+                    state: z.enum(PENDING_AUTHORIZATION_STATES),
+                    cancellable: z.boolean(),
+                    checkoutUrl: z.url().nullable(),
+                    windowEndsAt: z.iso.datetime().nullable()
+                })
+                .nullable()
+                .optional(),
             plan: OwnSubscriptionPlanSchema,
             nextCharge: OwnSubscriptionNextChargeSchema
         })
@@ -85,6 +145,20 @@ export const OwnSubscriptionsResponseSchema = z.object({
                 vertical: z.string(),
                 billingOptionId: z.string().uuid(),
                 declaredPayerEmail: z.string().nullable(),
+                declinedAt: z.string().datetime(),
+                plan: z.object({ slug: z.string(), name: z.string() })
+            })
+        )
+        .default([]),
+    /**
+     * Declined signups whose seven-day retry window has passed, with no live subscription and no
+     * newer attempt in their vertical (HOS-2193). The page offers a fresh start for that vertical.
+     */
+    expiredDeclinedSignups: z
+        .array(
+            z.object({
+                subscriptionId: z.string().uuid(),
+                vertical: z.string(),
                 declinedAt: z.string().datetime(),
                 plan: z.object({ slug: z.string(), name: z.string() })
             })

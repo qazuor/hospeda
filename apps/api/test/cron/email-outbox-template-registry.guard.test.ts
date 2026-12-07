@@ -89,6 +89,10 @@ const ENQUEUE_SITES: Readonly<
         'billing.provider-watch-alert'
     ],
     'apps/api/src/utils/listing-publication/ports.ts': ['verticals.listing-restitution'],
+    // HOS-2674: owner AI quota threshold mail (80% and 100%), a NotificationType template.
+    'apps/api/src/services/ai-quota-threshold/ai-quota-threshold-notice.ts': [
+        'ai_chat_quota_threshold'
+    ],
     'apps/api/src/services/listing-notices/fix-reported-notice.ts': [
         'verticals.listing-fix-reported'
     ],
@@ -149,6 +153,9 @@ const ENQUEUE_SITES: Readonly<
     ],
     'packages/service-core/src/services/billing/subscription/renewal-notice.ts': [
         'billing.renewal-upcoming'
+    ],
+    'packages/service-core/src/services/billing/subscription/access-ending-notice.ts': [
+        'billing.access-ending'
     ],
     'packages/service-core/src/services/billing/subscription/grace-reminder-notice.ts': [
         'billing.grace-reminder'
@@ -331,7 +338,12 @@ async function assertTemplateHasRenderer(template: string): Promise<void> {
 describe('TEST:1675:2 AC:1675:1 the four pending templates render through the production sender', () => {
     const readListingNames = async ({ ids }: { readonly ids: readonly string[] }) =>
         new Map(ids.map((id) => [id, 'Cabañas del Río'] as const));
-    const render = buildOutboxSenderRender({ siteUrl: 'https://hospeda.test', readListingNames });
+    const render = buildOutboxSenderRender({
+        siteUrl: 'https://hospeda.test',
+        readListingNames,
+        // HOS-2765: minted at dispatch; the real issuer writes to the (mocked) database.
+        issueReceiptAccessToken: async () => ({ token: 'T'.repeat(43) })
+    });
 
     it.each([
         [
@@ -391,7 +403,18 @@ describe('TEST:1675:2 AC:1675:1 the four pending templates render through the pr
         const html = renderToStaticMarkup(result.react);
         expect(result.subject.trim()).not.toBe('');
         expect(html).toContain(phrase);
-        for (const value of Object.values(payload)) {
+        for (const [key, value] of Object.entries(payload)) {
+            // HOS-2566: the receipt id travels, by design, only inside the authenticated
+            // «Ver recibo» link (HOS-2682: `/mi-cuenta/recibos/<id>/`); every other
+            // identifier stays out of the body.
+            if (template === 'billing.payment-credited' && key === 'receiptId') {
+                const link = `/mi-cuenta/recibos/${encodeURIComponent(String(value))}/`;
+                expect(html.replaceAll(link, '')).not.toContain(String(value));
+                expect(html).toContain(link);
+                // HOS-2765: the token comes from the dispatch-time issuer, not the payload.
+                expect(html).toContain(`${link}?t=${'T'.repeat(43)}`);
+                continue;
+            }
             if (typeof value === 'string' && value.startsWith('private-'))
                 expect(html).not.toContain(value);
         }

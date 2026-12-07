@@ -5,8 +5,9 @@
  * Upserts every saved report first, then the boards that reference them by id,
  * then the segments and cohorts, then the WEB website's session recorder config
  * (HOS-2347, `recorder-definitions.ts`). Re-running changes nothing (second run reports
- * everything as unchanged). Items that exist in Umami but are not defined here
- * are only listed ("unmanaged"), never modified or deleted.
+ * everything as unchanged). It creates no pixels: email opens come from Brevo's webhook
+ * (HOS-2583), and the pixels HOS-2359 created are left in Umami for the owner to remove.
+ * Items that exist in Umami but are not defined here are only listed ("unmanaged"), never modified or deleted.
  *
  * Usage: `pnpm umami:setup [--dry-run]`
  *
@@ -160,7 +161,15 @@ export async function runSetup(input: RunSetupInput): Promise<SetupOutcome> {
     const secrets: string[] = [];
     const fail = (message: string): SetupOutcome => {
         error(`FAILED: ${message}`);
-        return { exitCode: 1, reports, boards, segments, cohorts, recorder, unmanaged: [] };
+        return {
+            exitCode: 1,
+            reports,
+            boards,
+            segments,
+            cohorts,
+            recorder,
+            unmanaged: []
+        };
     };
 
     let token: string;

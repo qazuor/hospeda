@@ -84,7 +84,7 @@ describe('PlanCardCta', () => {
             />
         );
         expect(await screen.findByTestId('pricing-plan-change-checkout')).toHaveTextContent(
-            'Terminá o cancelá el checkout que tenés abierto para cambiar de plan.'
+            'Terminá o cancelá el pago en Mercado Pago que tenés abierto para cambiar de plan.'
         );
         expect(screen.getByTestId('pricing-card-cta').querySelectorAll('button')).toHaveLength(0);
     });
@@ -162,7 +162,7 @@ describe('PlanCardCta', () => {
             await screen.findByRole('button', { name: /Cambiar a este plan · por año/ })
         );
         expect(screen.getByTestId('pricing-plan-change-courtesy-warning').textContent).toBe(
-            'Perdés 2 meses de cortesía; podés seguir en mensual y conservarlos.'
+            'Perdés 2 meses de regalo; podés seguir en mensual y conservarlos.'
         );
     });
     it.each([
@@ -212,7 +212,7 @@ describe('PlanCardCta', () => {
             await screen.findByRole('button', { name: /Cambiar a este plan · por año/ })
         );
         expect(screen.getByTestId('pricing-plan-change-courtesy-warning').textContent).toBe(
-            `Perdés ${total} meses de cortesía; podés seguir en mensual y conservarlos.`
+            `Perdés ${total} meses de regalo; podés seguir en mensual y conservarlos.`
         );
     });
     it('TEST:B8b:25 explains the paused pricing state', async () => {
@@ -359,8 +359,8 @@ describe('PlanCardCta', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     it('TEST:1758:4 renders checkout links with stacked button styles', () => {
-        expect(componentSource).toContain(
-            "className={cycle === 'monthly' ? styles.primary : styles.secondary}"
+        expect(componentSource).toMatch(
+            /<LinkButton\s+key=\{cycle\}[\s\S]*?variant="accent"\s+fullWidth/
         );
         expect(cssSource).not.toContain('text-decoration: underline');
         expect(cssSource).toContain('min-height: 44px;');
@@ -568,5 +568,59 @@ describe('PlanCardCta', () => {
             await screen.findByRole('link', { name: 'Publicar de nuevo desde Mi cuenta' })
         ).toHaveAttribute('href', '/es/mi-cuenta/comercio/');
         expect(listingNotices).toHaveBeenCalledWith(expect.objectContaining({ vertical }));
+    });
+
+    describe('HOS-2665 a plan held through a permanent grant', () => {
+        const granted = {
+            ok: true,
+            data: {
+                situation: 'GRANTED',
+                planId: 'plan-vip',
+                planVersionId: 'floor-vip',
+                planName: 'Turista VIP',
+                since: '2026-11-01T10:00:00.000Z'
+            }
+        } as const;
+
+        it('shows the granted card as current with no checkout, management or plan change', async () => {
+            pricingSituation.mockResolvedValue(granted);
+            render(
+                <PlanCardCta
+                    locale="es"
+                    vertical="tourist"
+                    planId="plan-vip"
+                    planVersionId="current-vip"
+                    planName="Turista VIP"
+                    billingOptions={{ monthly: 'm-vip', annual: 'a-vip' }}
+                />
+            );
+
+            const root = screen.getByTestId('pricing-card-cta');
+            await waitFor(() => expect(root).toHaveAttribute('data-kind', 'granted'));
+            expect(screen.getByText('Tu plan actual')).toBeInTheDocument();
+            expect(screen.getByTestId('pricing-plan-granted')).toHaveTextContent(
+                'Plan cedido, sin vencimiento'
+            );
+            expect(root.querySelectorAll('a, button')).toHaveLength(0);
+            expect(listMine).not.toHaveBeenCalled();
+        });
+
+        it('offers nothing on a card of another plan', async () => {
+            pricingSituation.mockResolvedValue(granted);
+            render(
+                <PlanCardCta
+                    locale="es"
+                    vertical="accommodation"
+                    planId="plan-pro"
+                    planVersionId="current-pro"
+                    billingOptions={{ monthly: 'm-pro', annual: null }}
+                />
+            );
+
+            const root = screen.getByTestId('pricing-card-cta');
+            await waitFor(() => expect(root).toHaveAttribute('data-loaded', 'true'));
+            expect(root).toHaveAttribute('data-kind', 'none');
+            expect(root.querySelectorAll('a, button')).toHaveLength(0);
+        });
     });
 });

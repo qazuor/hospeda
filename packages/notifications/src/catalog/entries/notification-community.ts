@@ -19,7 +19,9 @@ import {
     type ListingLocationExceptionDecisionPayload,
     NotificationType,
     type PartnerMentionsLoggedPayload,
-    type PartnerRevokedPayload
+    type PartnerRevokedPayload,
+    type VipPromotionsPausedPayload,
+    type VipPromotionsWeeklyDigestPayload
 } from '../../types/notification.types.js';
 import { defineNotificationEntry } from '../define-entry.js';
 import { SAMPLE_RECIPIENT, SAMPLE_SITE_URL } from '../sample-data.js';
@@ -34,6 +36,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.ALLIANCE_CLAIM_INVITE,
         name: 'Invitación a confirmar postulación de aliado',
         domain: 'alliance',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -53,6 +56,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.ALLIANCE_LEAD_DECISION,
         name: 'Decisión sobre postulación de aliado',
         domain: 'alliance',
+        audience: 'user',
         scenarios: [
             {
                 id: 'approved',
@@ -82,6 +86,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.HOST_TRADE_USAGE_CONFIRMATION_REQUEST,
         name: 'Pedido de confirmación de uso del beneficio',
         domain: 'host-trade',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -101,6 +106,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.HOST_TRADE_USAGE_CONFIRMATION_REMINDER,
         name: 'Recordatorio de confirmación de uso del beneficio',
         domain: 'host-trade',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -119,6 +125,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.HOST_TRADE_USAGE_CONFIRMED,
         name: 'Uso del beneficio confirmado',
         domain: 'host-trade',
+        audience: 'user',
         scenarios: [
             {
                 id: 'can-review',
@@ -147,6 +154,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.HOST_TRADE_USAGE_REJECTED,
         name: 'Uso del beneficio rechazado',
         domain: 'host-trade',
+        audience: 'user',
         scenarios: [
             {
                 id: 'with-note',
@@ -173,6 +181,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.HOST_TRADE_REVIEW_RECEIVED,
         name: 'Valoración recibida',
         domain: 'host-trade',
+        audience: 'user',
         scenarios: [
             {
                 id: 'benefit-respected',
@@ -204,6 +213,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.HOST_TRADE_REPLY_MODERATED,
         name: 'Respuesta moderada',
         domain: 'host-trade',
+        audience: 'user',
         scenarios: [
             {
                 id: 'approved',
@@ -232,6 +242,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.HOST_TRADE_REVOKED,
         name: 'Ficha del directorio dada de baja',
         domain: 'host-trade',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -249,6 +260,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.PARTNER_REVOKED,
         name: 'Aliado dado de baja',
         domain: 'partner',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -266,6 +278,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.PARTNER_MENTIONS_LOGGED,
         name: 'Difusión del aliado registrada',
         domain: 'partner',
+        audience: 'user',
         scenarios: [
             {
                 id: 'with-links',
@@ -304,6 +317,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.LISTING_LOCATION_EXCEPTION_APPROVED,
         name: 'Excepción de ubicación aprobada',
         domain: 'listing',
+        audience: 'user',
         scenarios: [
             {
                 id: 'es',
@@ -319,6 +333,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
             },
             {
                 id: 'en',
+                locale: 'en',
                 label: 'Inglés',
                 input: {
                     ...SAMPLE_RECIPIENT,
@@ -335,6 +350,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.LISTING_LOCATION_EXCEPTION_REJECTED,
         name: 'Excepción de ubicación rechazada',
         domain: 'listing',
+        audience: 'user',
         scenarios: [
             {
                 id: 'es-with-reason',
@@ -352,6 +368,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
             },
             {
                 id: 'en-without-reason',
+                locale: 'en',
                 label: 'Inglés, sin motivo',
                 input: {
                     ...SAMPLE_RECIPIENT,
@@ -368,6 +385,7 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
         type: NotificationType.ACCOMMODATION_CALENDAR_FEED_BROKEN,
         name: 'Calendario externo desconectado',
         domain: 'listing',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -378,6 +396,73 @@ export const NOTIFICATION_COMMUNITY_ENTRIES: readonly EmailCatalogEntry[] = [
                     accommodationName: 'Cabañas del Río (ejemplo)',
                     providerLabel: 'Airbnb',
                     reconnectUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/propiedades/ejemplo/editar`
+                }
+            }
+        ]
+    }),
+    defineNotificationEntry<VipPromotionsWeeklyDigestPayload>({
+        type: NotificationType.VIP_PROMOTIONS_WEEKLY_DIGEST,
+        name: 'Resumen semanal de promociones para VIP',
+        domain: 'listing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es-three-promotions',
+                label: 'Español, tres promociones (una Solo VIP)',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.VIP_PROMOTIONS_WEEKLY_DIGEST,
+                    locale: 'es',
+                    digestSubject: '3 promociones nuevas esta semana',
+                    promotions: [
+                        {
+                            title: 'Fin de semana largo (ejemplo)',
+                            benefit: '20% de descuento',
+                            placeName: 'Cabañas del Río (ejemplo)',
+                            placeUrl: `${SAMPLE_SITE_URL}/es/alojamientos/ejemplo/`,
+                            vipOnly: false,
+                            startsLabel: null
+                        },
+                        {
+                            title: 'Cena para dos (ejemplo)',
+                            benefit: '$ 5.000 de descuento',
+                            placeName: 'Parrilla del Puerto (ejemplo)',
+                            placeUrl: `${SAMPLE_SITE_URL}/es/comer-y-salir/ejemplo/`,
+                            vipOnly: true,
+                            startsLabel: 'Desde el 1 de diciembre'
+                        },
+                        {
+                            title: 'Noche extra (ejemplo)',
+                            benefit: 'Una noche gratis',
+                            placeName: 'Posada Las Moras (ejemplo)',
+                            placeUrl: `${SAMPLE_SITE_URL}/es/alojamientos/ejemplo-2/`,
+                            vipOnly: false,
+                            startsLabel: null
+                        }
+                    ],
+                    moreCount: 0,
+                    promotionsUrl: `${SAMPLE_SITE_URL}/es/promociones/`,
+                    preferencesUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/preferencias/`
+                }
+            }
+        ]
+    }),
+    defineNotificationEntry<VipPromotionsPausedPayload>({
+        type: NotificationType.VIP_PROMOTIONS_PAUSED,
+        name: 'Promociones Solo VIP pausadas',
+        domain: 'listing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es-two-paused',
+                label: 'Español, dos pausadas',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.VIP_PROMOTIONS_PAUSED,
+                    locale: 'es',
+                    pausedSubject: 'Pausamos 2 promociones «Solo VIP»',
+                    promotionTitles: ['Fin de semana largo (ejemplo)', 'Cena para dos (ejemplo)'],
+                    promotionsUrl: `${SAMPLE_SITE_URL}/es/mi-cuenta/promociones/`
                 }
             }
         ]

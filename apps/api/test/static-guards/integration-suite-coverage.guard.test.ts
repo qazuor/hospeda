@@ -71,7 +71,11 @@ describe('API integration suite coverage (HOS-1891)', () => {
 
     it('CI shards the API suite into a complete 1..N/N set and keeps it out of the packages leg', () => {
         const ci = readFileSync(join(API_ROOT, '../../.github/workflows/ci.yml'), 'utf8');
-        const shards = [...ci.matchAll(/^\s+shard: (\d+)\/(\d+)\s*$/gm)].map((match) => ({
+        // Only the API legs (`- suite: api N/M` + `shard: N/M`): other suites, such as
+        // service-core since #4878, carry their own independent shard sets.
+        const shards = [
+            ...ci.matchAll(/^\s+- suite: api (\d+)\/(\d+)\s*\n\s+shard: \1\/\2\s*$/gm)
+        ].map((match) => ({
             index: Number(match[1]),
             total: Number(match[2])
         }));
@@ -85,7 +89,9 @@ describe('API integration suite coverage (HOS-1891)', () => {
             // biome-ignore lint/suspicious/noTemplateCurlyInString: a literal GitHub Actions expression, not a JS template.
             'run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }}'
         );
-        expect(ci).toContain('run: pnpm test:integration --filter=!hospeda-api');
+        expect(ci).toContain(
+            'run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
+        );
     });
 
     it('the exclusion list does not grow and every entry names an issue', () => {

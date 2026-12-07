@@ -41,8 +41,9 @@ import type { CoverageSource } from '@repo/billing-verticals-contract';
 import type { Locale } from '@repo/i18n';
 import type { PortalDestination } from '@repo/portal-routes';
 import { buildPortalUrl, type PortalLocale } from '@repo/portal-routes';
-import { OwnSubscriptionsResponseSchema, TrialStatusEnum, VerticalEnum } from '@repo/schemas';
+import { SETTLED_OWN_SUBSCRIPTION_STATUSES, TrialStatusEnum, VerticalEnum } from '@repo/schemas';
 import { readOwnPlanState } from '@repo/service-core';
+import { z } from 'zod';
 import {
     type OwnerAddonHolding,
     readOwnerAddonHoldings
@@ -77,8 +78,7 @@ const DAY_MS = 86_400_000;
  * reader's (registered in the live-term inventory); this only narrows its
  * `varchar` to the statuses the response contract declares.
  */
-const OwnSubscriptionStatusSchema =
-    OwnSubscriptionsResponseSchema.shape.subscriptions.element.shape.status;
+const OwnSubscriptionStatusSchema = z.enum(SETTLED_OWN_SUBSCRIPTION_STATUSES);
 
 /** Verticals with a plans page in the portal. */
 const PLANS_PAGE_VERTICALS = ['accommodation', 'venue', 'experience'] as const;
@@ -277,7 +277,8 @@ async function readGrantedTitle(input: {
  * who may read it, and only ever reads the given owner's rows.
  *
  * @param input.userId - The owner.
- * @param input.vertical - Only this vertical; all of them when omitted.
+ * @param input.vertical - Only this vertical; wins over `verticals`.
+ * @param input.verticals - Only these verticals; all of them when omitted.
  * @param input.locale - Locale of labels and links (`es` when omitted).
  * @param input.now - The caller's clock instant.
  * @returns One item per vertical with a live subscription, a permanent grant,
@@ -287,6 +288,7 @@ async function readGrantedTitle(input: {
 export async function readMyPlan(input: {
     readonly userId: string;
     readonly vertical?: MyPlanVertical;
+    readonly verticals?: readonly MyPlanVertical[];
     readonly locale?: PortalLocale;
     readonly now: Date;
 }): Promise<MyPlanResult> {
@@ -294,7 +296,7 @@ export async function readMyPlan(input: {
     const locale = input.locale ?? 'es';
     const verticals: readonly MyPlanVertical[] = input.vertical
         ? [input.vertical]
-        : MY_PLAN_VERTICALS;
+        : (input.verticals ?? MY_PLAN_VERTICALS);
 
     const [planState, holdings] = await Promise.all([
         readOwnPlanState({ userId, now }),

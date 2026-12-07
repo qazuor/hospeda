@@ -115,4 +115,26 @@ describe('POST /api/v1/protected/host-onboarding/start analytics (HOS-2119 T-072
             expect(call[0]).not.toHaveProperty('visitor');
         }
     });
+
+    it('does not re-fire the creation events for a deduplicated replay (HOS-2745)', async () => {
+        mockCreateForOnboarding.mockResolvedValue({
+            data: {
+                status: 'created',
+                deduplicated: true,
+                accommodation: { id: ACCOMMODATION_ID, slug: 'cabana-de-prueba' }
+            },
+            error: undefined
+        });
+
+        const res = await app.request(BASE_URL, {
+            method: 'POST',
+            headers: actorHeaders({ 'user-agent': 'UA/1' }),
+            body: JSON.stringify(BODY)
+        });
+
+        expect(res.status).toBeLessThan(300);
+        const json = (await res.json()) as { data: { accommodationId: string } };
+        expect(json.data.accommodationId).toBe(ACCOMMODATION_ID);
+        expect(mockCapture).not.toHaveBeenCalled();
+    });
 });

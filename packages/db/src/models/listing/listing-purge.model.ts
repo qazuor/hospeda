@@ -64,6 +64,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'r_entity_tag', fk: 'entity_id' },
         { table: 'qr_codes', fk: 'entity_id' },
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
         { table: 'owner_promotions', fk: 'accommodation_id' },
         // HOS-2270: no FK on the polymorphic pair, so it is deleted by type and id.
         // Release N keeps the legacy column above; release N+1 drops it.
@@ -83,6 +85,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         // HOS-2256: the interaction summaries go with the content, like the view
         // rollups. The raw `entity_interactions` rows are left to their TTL cron.
         { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
+        // HOS-2187: favorite-activity summaries, same rule.
+        { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
         { table: 'venue_menu_items', fk: 'venue_id' },
         { table: 'venue_menu_sections', fk: 'venue_id' },
         { table: 'venue_daily_specials', fk: 'venue_id' },
@@ -97,6 +101,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'r_entity_tag', fk: 'entity_id' },
         { table: 'qr_codes', fk: 'entity_id' },
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
         { table: 'experience_certificates', fk: 'experience_id' }
     ]
 };
@@ -108,13 +114,13 @@ const BLANK_CONTENT: Record<ListingVertical, SQL> = {
         location = NULL, videos = NULL, seo = NULL, extra_info = NULL, policies = NULL`,
     venue: sql`summary = '', description = '', rich_description = NULL,
         name_i18n = NULL, summary_i18n = NULL, description_i18n = NULL, rich_description_i18n = NULL,
-        menu_url = NULL, menu_file_url = NULL, menu_file_public_id = NULL,
+        translation_meta = NULL, menu_url = NULL, menu_file_url = NULL, menu_file_public_id = NULL,
         menu_file_kind = NULL, contact_info = NULL, social_networks = NULL, location = NULL, opening_hours = NULL,
         price_range = NULL, entry_kind = NULL, entry_note_i18n = NULL, entry_price_from = NULL,
         entry_price_updated_at = NULL, videos = NULL, seo = NULL, policies = NULL`,
     experience: sql`summary = '', description = '', rich_description = NULL,
         name_i18n = NULL, summary_i18n = NULL, description_i18n = NULL, rich_description_i18n = NULL,
-        price_from = NULL, price_unit = NULL, is_price_on_request = true,
+        translation_meta = NULL, price_from = NULL, price_unit = NULL, is_price_on_request = true,
         meeting_point = NULL, meeting_point_lat = NULL, meeting_point_long = NULL,
         meeting_point_directions = '{}', duration_minutes = NULL, what_to_bring = '{}',
         requirements = '{}', contact_info = NULL, social_networks = NULL, opening_hours = NULL, videos = NULL, seo = NULL,

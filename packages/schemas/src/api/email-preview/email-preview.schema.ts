@@ -45,6 +45,12 @@ export const EmailCatalogDomainSchema = z.enum([
 /** Grouping shown in the admin previewer. */
 export type EmailCatalogDomain = z.infer<typeof EmailCatalogDomainSchema>;
 
+/** Who reads an email. Mirrors `EmailAudience` in `@repo/notifications` (HOS-2565). */
+export const EmailAudienceSchema = z.enum(['user', 'staff']);
+
+/** Who reads an email: end users or internal staff. */
+export type EmailAudience = z.infer<typeof EmailAudienceSchema>;
+
 // ============================================================================
 // LIST
 // ============================================================================
@@ -52,7 +58,14 @@ export type EmailCatalogDomain = z.infer<typeof EmailCatalogDomainSchema>;
 /** One scenario of a catalog entry, as listed (no sample input). */
 export const EmailPreviewScenarioSummarySchema = z.object({
     id: z.string().min(1),
-    label: z.string().min(1)
+    label: z.string().min(1),
+    /** Locale of the rendered copy (HOS-2565 D14). Resolved: never absent. */
+    locale: z.enum(['es', 'en', 'pt']),
+    /**
+     * Subject this sample renders, without the environment prefix, so the previewer can
+     * search by it (HOS-2580 §H). `null` when the sample could not be rendered.
+     */
+    subject: z.string().nullable()
 });
 
 /** One scenario of a catalog entry, as listed. */
@@ -65,6 +78,8 @@ export const EmailPreviewEntrySummarySchema = z.object({
     sendPath: EmailSendPathSchema,
     name: z.string().min(1),
     domain: EmailCatalogDomainSchema,
+    /** Who reads the email: end users or internal staff. */
+    audience: EmailAudienceSchema,
     /** `false`: the template exists but no production path sends it. */
     wired: z.boolean(),
     scenarios: z.array(EmailPreviewScenarioSummarySchema).min(1)

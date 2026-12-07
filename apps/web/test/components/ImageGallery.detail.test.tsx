@@ -15,7 +15,7 @@
  * - Thumb click opens lightbox at the correct index (regression for index math).
  */
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GalleryImage } from '../../src/components/ImageGallery.client';
 import { ImageGallery } from '../../src/components/ImageGallery.client';
@@ -29,12 +29,14 @@ vi.mock('../../src/lib/i18n', () => ({
         t: (_key: string, fallback?: string, params?: Record<string, unknown>) => {
             if (params && fallback) {
                 return Object.entries(params).reduce(
-                    (acc, [k, v]) => acc.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v)),
+                    (acc, [k, v]) => acc.replace(new RegExp(`\\{\\{?${k}\\}\\}?`, 'g'), String(v)),
                     fallback
                 );
             }
             return fallback ?? _key;
-        }
+        },
+        tPlural: (_key: string, count: number) =>
+            count === 1 ? 'Ver la foto' : `Ver las ${count} fotos`
     })
 }));
 
@@ -67,6 +69,18 @@ vi.mock('@repo/icons', () => ({
     FullscreenIcon: ({ size }: { size: number }) => (
         <svg
             data-testid="fullscreen-icon"
+            width={size}
+        />
+    ),
+    GridIcon: ({ size }: { size: number }) => (
+        <svg
+            data-testid="grid-icon"
+            width={size}
+        />
+    ),
+    ArrowRightIcon: ({ size }: { size: number }) => (
+        <svg
+            data-testid="arrow-right-icon"
             width={size}
         />
     )
@@ -152,9 +166,9 @@ describe('getDetailCountKey — data-count attribute mapping', () => {
         expect(grid?.dataset.count).toBe('4');
     });
 
-    it('count=5 → data-count="5plus"', () => {
+    it('count=5 → data-count="5"', () => {
         const { grid } = renderDetail(IMG_5);
-        expect(grid?.dataset.count).toBe('5plus');
+        expect(grid?.dataset.count).toBe('5');
     });
 
     it('count=9 → data-count="5plus"', () => {
@@ -266,11 +280,11 @@ describe('DetailVariant — rendered cell image count per total', () => {
         expect(imgs.length).toBe(4);
     });
 
-    it('5 images: 4 cell imgs (featured + 2 regular thumbs + 1 overlay bg img)', () => {
+    it('5 images: all 5 cells are rendered', () => {
         const { container } = renderDetail(IMG_5);
         // featured + 2 regular thumb buttons + 1 overlay div (contains 1 aria-hidden img)
         const imgs = container.querySelectorAll('[data-count] img');
-        expect(imgs.length).toBe(4);
+        expect(imgs.length).toBe(5);
     });
 
     it('7 images: still 4 cell imgs (bounded at featured + 3 thumb slots)', () => {
@@ -288,7 +302,7 @@ describe('DetailVariant — data-count attribute on .grid', () => {
         { images: IMG_2, expected: '2' },
         { images: IMG_3, expected: '3' },
         { images: IMG_4, expected: '4' },
-        { images: IMG_5, expected: '5plus' },
+        { images: IMG_5, expected: '5' },
         { images: IMG_9, expected: '5plus' }
     ])('$expected.length images → data-count="$expected"', ({ images, expected }) => {
         const { grid } = renderDetail(images);
@@ -305,10 +319,9 @@ describe('DetailVariant — "+N más" overlay', () => {
         expect(screen.queryByRole('button', { name: /más/i })).not.toBeInTheDocument();
     });
 
-    it('present at count=5 with correct +N label (N = total − 4 = 1)', () => {
+    it('does not render an overflow label for five photos', () => {
         renderDetail(IMG_5);
-        const overlayBtn = screen.getByRole('button', { name: /\+1 más/i });
-        expect(overlayBtn).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /\+\d+ más/i })).not.toBeInTheDocument();
     });
 
     it('present at count=7 with correct +N label (N = 7 − 4 = 3)', () => {
@@ -331,10 +344,10 @@ describe('DetailVariant — "+N más" overlay', () => {
         expect(label).toContain('3');
     });
 
-    it('overlay visible text matches the aria-label at count=5', () => {
-        renderDetail(IMG_5);
-        const overlayBtn = screen.getByRole('button', { name: /\+1 más/i });
-        expect(overlayBtn.textContent?.trim()).toMatch(/\+1 más/i);
+    it('overlay visible text matches the aria-label at count=7', () => {
+        renderDetail(IMG_7);
+        const overlayBtn = screen.getByRole('button', { name: /\+3 más/i });
+        expect(overlayBtn.textContent?.trim()).toMatch(/\+3 más/i);
     });
 
     it('absent at count=1 (no overlay)', () => {
@@ -365,10 +378,10 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
      * So `lightboxIndex = 3`, and `onOpen(3 + 1) = onOpen(4)` → lightbox opens at index 4
      * (images[4], 0-based), which is the 5th image — the first hidden one.
      *
-     * The lightbox counter shows "{index+1} / {total}" so it should show "5 / 5".
+     * The lightbox counter shows "{index+1} / {total}" so it should show "5/5".
      */
 
-    it('click on overlay opens lightbox dialog', () => {
+    it('click on fifth photo opens lightbox dialog', () => {
         render(
             <ImageGallery
                 images={IMG_5}
@@ -376,12 +389,12 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
                 locale="es"
             />
         );
-        const overlayBtn = screen.getByRole('button', { name: /\+1 más/i });
+        const overlayBtn = screen.getAllByRole('button', { name: /ver en pantalla completa/i })[4]!;
         fireEvent.click(overlayBtn);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
-    it('click on overlay opens lightbox at index 4 (first hidden image, "5 / 5")', () => {
+    it('click on fifth photo opens lightbox at index 4 ("5/5")', () => {
         render(
             <ImageGallery
                 images={IMG_5}
@@ -389,10 +402,10 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
                 locale="es"
             />
         );
-        const overlayBtn = screen.getByRole('button', { name: /\+1 más/i });
+        const overlayBtn = screen.getAllByRole('button', { name: /ver en pantalla completa/i })[4]!;
         fireEvent.click(overlayBtn);
-        // Counter is "{index+1} / {total}" — first hidden image is index 4 → "5 / 5"
-        expect(screen.getByText('5 / 5')).toBeInTheDocument();
+        // Counter is "{index+1} / {total}" — first hidden image is index 4 → "5/5"
+        expect(screen.getByText('5/5')).toBeInTheDocument();
     });
 
     it('lightbox at overlay-open shows the correct image alt (images[4])', () => {
@@ -403,7 +416,7 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
                 locale="es"
             />
         );
-        const overlayBtn = screen.getByRole('button', { name: /\+1 más/i });
+        const overlayBtn = screen.getAllByRole('button', { name: /ver en pantalla completa/i })[4]!;
         fireEvent.click(overlayBtn);
 
         const dialog = screen.getByRole('dialog');
@@ -414,7 +427,7 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
         expect(mainImg).toBeDefined();
     });
 
-    it('overlay click on 7-image gallery opens lightbox at index 4 ("5 / 7")', () => {
+    it('overlay click on 7-image gallery opens lightbox at index 4 ("5/7")', () => {
         render(
             <ImageGallery
                 images={IMG_7}
@@ -424,8 +437,8 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
         );
         const overlayBtn = screen.getByRole('button', { name: /\+3 más/i });
         fireEvent.click(overlayBtn);
-        // Lightbox opens at the first hidden image (index 4) → counter = "5 / 7"
-        expect(screen.getByText('5 / 7')).toBeInTheDocument();
+        // Lightbox opens at the first hidden image (index 4) → counter = "5/7"
+        expect(screen.getByText('5/7')).toBeInTheDocument();
     });
 
     it('lightbox receives ALL images (not just visible ones) at count=7', () => {
@@ -439,10 +452,10 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
         const overlayBtn = screen.getByRole('button', { name: /\+3 más/i });
         fireEvent.click(overlayBtn);
         // Counter denominator = total image count
-        expect(screen.getByText('5 / 7')).toBeInTheDocument();
+        expect(screen.getByText('5/7')).toBeInTheDocument();
     });
 
-    it('keyboard Enter on overlay button opens the lightbox', () => {
+    it('keyboard Enter on fifth photo opens the lightbox', () => {
         render(
             <ImageGallery
                 images={IMG_5}
@@ -450,7 +463,7 @@ describe('DetailVariant — overlay activates lightbox at first hidden image', (
                 locale="es"
             />
         );
-        const overlayBtn = screen.getByRole('button', { name: /\+1 más/i });
+        const overlayBtn = screen.getAllByRole('button', { name: /ver en pantalla completa/i })[4]!;
         // Buttons fire click on Enter by default in jsdom
         fireEvent.keyDown(overlayBtn, { key: 'Enter', code: 'Enter' });
         fireEvent.click(overlayBtn); // simulate the activation
@@ -502,14 +515,14 @@ describe('DetailVariant — thumb click opens lightbox at correct index (index m
      * `lightboxIndex = i + 1` (1-based offset past the featured image).
      *
      * count=3: thumbs are images[1] and images[2].
-     *   - clicking thumb 0 (images[1]) → lightbox index 1 → counter "2 / 3"
-     *   - clicking thumb 1 (images[2]) → lightbox index 2 → counter "3 / 3"
+     *   - clicking thumb 0 (images[1]) → lightbox index 1 → counter "2/3"
+     *   - clicking thumb 1 (images[2]) → lightbox index 2 → counter "3/3"
      *
      * count=4: thumbs are images[1..3].
-     *   - clicking thumb 2 (images[3]) → lightbox index 3 → counter "4 / 4"
+     *   - clicking thumb 2 (images[3]) → lightbox index 3 → counter "4/4"
      */
 
-    it('count=3: clicking first thumb opens lightbox at index 1 ("2 / 3")', () => {
+    it('count=3: clicking first thumb opens lightbox at index 1 ("2/3")', () => {
         render(
             <ImageGallery
                 images={IMG_3}
@@ -522,10 +535,10 @@ describe('DetailVariant — thumb click opens lightbox at correct index (index m
         // allBtns[0] = featured, allBtns[1] = first thumb
         expect(allBtns.length).toBeGreaterThanOrEqual(2);
         fireEvent.click(allBtns[1] as HTMLElement);
-        expect(screen.getByText('2 / 3')).toBeInTheDocument();
+        expect(screen.getByText('2/3')).toBeInTheDocument();
     });
 
-    it('count=3: clicking second thumb opens lightbox at index 2 ("3 / 3")', () => {
+    it('count=3: clicking second thumb opens lightbox at index 2 ("3/3")', () => {
         render(
             <ImageGallery
                 images={IMG_3}
@@ -536,10 +549,10 @@ describe('DetailVariant — thumb click opens lightbox at correct index (index m
         const allBtns = screen.getAllByRole('button', { name: /pantalla completa/i });
         // allBtns[0] = featured, allBtns[1] = thumb0, allBtns[2] = thumb1
         fireEvent.click(allBtns[2] as HTMLElement);
-        expect(screen.getByText('3 / 3')).toBeInTheDocument();
+        expect(screen.getByText('3/3')).toBeInTheDocument();
     });
 
-    it('count=4: clicking third thumb opens lightbox at index 3 ("4 / 4")', () => {
+    it('count=4: clicking third thumb opens lightbox at index 3 ("4/4")', () => {
         render(
             <ImageGallery
                 images={IMG_4}
@@ -550,10 +563,10 @@ describe('DetailVariant — thumb click opens lightbox at correct index (index m
         const allBtns = screen.getAllByRole('button', { name: /pantalla completa/i });
         // allBtns[0]=featured, [1]=thumb0, [2]=thumb1, [3]=thumb2
         fireEvent.click(allBtns[3] as HTMLElement);
-        expect(screen.getByText('4 / 4')).toBeInTheDocument();
+        expect(screen.getByText('4/4')).toBeInTheDocument();
     });
 
-    it('count=2: clicking the half thumb opens lightbox at index 1 ("2 / 2")', () => {
+    it('count=2: clicking the half thumb opens lightbox at index 1 ("2/2")', () => {
         render(
             <ImageGallery
                 images={IMG_2}
@@ -563,10 +576,10 @@ describe('DetailVariant — thumb click opens lightbox at correct index (index m
         );
         const allBtns = screen.getAllByRole('button', { name: /pantalla completa/i });
         fireEvent.click(allBtns[1] as HTMLElement);
-        expect(screen.getByText('2 / 2')).toBeInTheDocument();
+        expect(screen.getByText('2/2')).toBeInTheDocument();
     });
 
-    it('count=1: featured click opens lightbox at index 0 ("1 / 1")', () => {
+    it('count=1: featured click opens lightbox at index 0 ("1/1")', () => {
         render(
             <ImageGallery
                 images={IMG_1}
@@ -576,11 +589,11 @@ describe('DetailVariant — thumb click opens lightbox at correct index (index m
         );
         const [featuredBtn] = screen.getAllByRole('button', { name: /pantalla completa/i });
         fireEvent.click(featuredBtn as HTMLElement);
-        expect(screen.getByText('1 / 1')).toBeInTheDocument();
+        expect(screen.getByText('1/1')).toBeInTheDocument();
     });
 });
 
-// ─── "Ver todas las fotos" CTA (FIX-2, SPEC-186 browser smoke T-018) ─────────
+// ─── "Ver las fotos en una página" CTA (FIX-2, SPEC-186 browser smoke T-018) ─────────
 
 describe('DetailVariant — viewAllHref CTA link', () => {
     /**
@@ -593,7 +606,9 @@ describe('DetailVariant — viewAllHref CTA link', () => {
      * - count < 5 (all images already visible inline).
      *
      * The link text is driven by the i18n key
-     * 'accommodations.detail.gallery.viewAll' (fallback "Ver todas las fotos").
+     * 'accommodations.detail.gallery.viewAll' (fallback "Ver las fotos en una página").
+     * Owner decision (HOS-2520 smoke): the link is VISIBLE at every width and reads
+     * as a page link, distinct from the «Ver las N fotos» lightbox button.
      */
 
     it('absent when viewAllHref is not provided (count=7)', () => {
@@ -605,7 +620,9 @@ describe('DetailVariant — viewAllHref CTA link', () => {
             />
         );
         // No anchor with the gallery viewAll i18n key text should be rendered.
-        expect(screen.queryByRole('link', { name: /todas las fotos/i })).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', { name: /fotos en una página/i })
+        ).not.toBeInTheDocument();
     });
 
     it('absent when viewAllHref is provided but count=4 (all images visible)', () => {
@@ -617,7 +634,9 @@ describe('DetailVariant — viewAllHref CTA link', () => {
                 viewAllHref="/es/alojamientos/test-slug/fotos/"
             />
         );
-        expect(screen.queryByRole('link', { name: /todas las fotos/i })).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', { name: /fotos en una página/i })
+        ).not.toBeInTheDocument();
     });
 
     it('present with viewAllHref and count=5 (first overflow case)', () => {
@@ -629,7 +648,7 @@ describe('DetailVariant — viewAllHref CTA link', () => {
                 viewAllHref="/es/alojamientos/test-slug/fotos/"
             />
         );
-        const link = screen.getByRole('link', { name: /todas las fotos/i });
+        const link = screen.getByRole('link', { name: /fotos en una página/i });
         expect(link).toBeInTheDocument();
         expect(link).toHaveAttribute('href', '/es/alojamientos/test-slug/fotos/');
         // Regression (T-018): the CTA must hard-navigate across the /fotos boundary
@@ -646,11 +665,11 @@ describe('DetailVariant — viewAllHref CTA link', () => {
                 viewAllHref="/es/alojamientos/la-posada/fotos/"
             />
         );
-        const link = screen.getByRole('link', { name: /todas las fotos/i });
+        const link = screen.getByRole('link', { name: /fotos en una página/i });
         expect(link).toHaveAttribute('href', '/es/alojamientos/la-posada/fotos/');
     });
 
-    it('link text is driven by the i18n key (fallback "Ver todas las fotos")', () => {
+    it('link text is driven by the i18n key (fallback "Ver las fotos en una página")', () => {
         render(
             <ImageGallery
                 images={IMG_5}
@@ -661,8 +680,26 @@ describe('DetailVariant — viewAllHref CTA link', () => {
         );
         // The mock i18n returns the fallback string when the key is not specially
         // handled — verify the link renders the expected human-readable text.
-        const link = screen.getByRole('link', { name: /todas las fotos/i });
-        expect(link.textContent?.trim()).toMatch(/Ver todas las fotos/i);
+        const link = screen.getByRole('link', { name: /fotos en una página/i });
+        expect(link.textContent?.trim()).toMatch(/Ver las fotos en una página/i);
+    });
+
+    it('reads differently from the lightbox button: page link with grid icon and arrow', () => {
+        render(
+            <ImageGallery
+                images={IMG_5}
+                variant="detail"
+                locale="es"
+                viewAllHref="/es/alojamientos/test-slug/fotos/"
+            />
+        );
+        const link = screen.getByRole('link', { name: /fotos en una página/i });
+        expect(link.querySelector('[data-testid="grid-icon"]')).not.toBeNull();
+        expect(link.querySelector('[data-testid="arrow-right-icon"]')).not.toBeNull();
+        // The lightbox opener stays a <button>, with a different accessible name.
+        const lightbox = screen.getByRole('button', { name: /Ver las 5 fotos/i });
+        expect(lightbox.tagName).toBe('BUTTON');
+        expect(lightbox).not.toHaveAccessibleName(link.textContent ?? '');
     });
 });
 
@@ -889,5 +926,37 @@ describe('caption and description in the lightbox', () => {
             'aria-expanded',
             'false'
         );
+    });
+});
+
+// ─── "Ver las N fotos" button (HOS-2531, AC-2.7) ──────────────────────────────
+
+describe('ImageGallery detail variant: see-all-photos button (HOS-2531)', () => {
+    afterEach(() => {
+        cleanup();
+    });
+
+    it('is absent with a single photo', () => {
+        render(
+            <ImageGallery
+                images={makeImages(1)}
+                variant="detail"
+                locale="es"
+            />
+        );
+        expect(screen.queryByRole('button', { name: /Ver las \d+ fotos/ })).toBeNull();
+    });
+
+    it('shows the total photo count and opens the lightbox at the first photo', () => {
+        render(
+            <ImageGallery
+                images={makeImages(7)}
+                variant="detail"
+                locale="es"
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Ver las 7 fotos' }));
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByText('1/7')).toBeInTheDocument();
     });
 });

@@ -20,6 +20,10 @@
  * name it, and any other Umami write credential (an API key with write scope,
  * an admin key, a username or password) is still refused.
  *
+ * HOS-2359 briefly added a second exception, a `user`-role key that created one
+ * pixel per newsletter campaign. HOS-2583 removed the pixels and that key with them,
+ * so the api is back to a single exception.
+ *
  * ## What it checks
  *
  * 1. No production file under `apps/api/src` names the script-only credential

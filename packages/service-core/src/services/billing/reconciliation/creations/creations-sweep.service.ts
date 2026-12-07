@@ -6,13 +6,15 @@ import {
     actStartInstant,
     assertFreshForAct,
     type PaymentProvider,
+    PaymentProviderError,
     sanitizeApprovalUrl
 } from '@repo/payments';
 import { extractPostgresErrorCause } from '../../../../utils/postgres-error-cause.js';
 import { buildProviderReason } from '../../plan-display-name.js';
 import {
     type AppliedAuthorizationResult,
-    appliedAuthorizationResult
+    appliedAuthorizationResult,
+    isRejectedCreationResult
 } from '../../subscription/resolve-live-commitment.js';
 import { authorizePendingSubscription } from '../../subscription/start-subscription.service.js';
 
@@ -41,6 +43,8 @@ export interface CreationsSweepSummary {
     readonly skippedNoEmail: number;
     readonly skippedLiveElsewhere: number;
     readonly skippedRaced: number;
+    /** Unlinked rows not recreated because their newest creation was rejected (HOS-2726). */
+    readonly skippedRejected: number;
     readonly rowsFailed: number;
     readonly failures: readonly { subscriptionId: string; message: string }[];
     readonly startedAt: Date;
@@ -65,6 +69,7 @@ export async function runCreationsSweep(
         skippedNoEmail = 0,
         skippedLiveElsewhere = 0,
         skippedRaced = 0,
+        skippedRejected = 0,
         rowsFailed = 0;
     let afterSubscriptionId: string | undefined;
     let stoppedOnBudget = false;
@@ -95,6 +100,8 @@ export async function runCreationsSweep(
             let attemptToRecord: CreationSweepAttemptWrite | undefined;
             let rowActionFailed = false;
             let cancellationFailure: unknown;
+            // The key this row's recreation minted, while that recreation is in flight.
+            let recreationKey: string | undefined;
             try {
                 const cancelAndCount = async (authorizationId: string) => {
                     try {
@@ -228,14 +235,28 @@ export async function runCreationsSweep(
                     continue;
                 }
                 if (named.length === 0 && age >= CREATION_RECREATE_AFTER_MS) {
+                    // HOS-2726: a rejection is deterministic; resending it unattended only
+                    // repeats the 4xx. The person's own S1 retry still recreates it. The
+                    // attempt is recorded in `finally`, so the backoff keeps escalating.
+                    if (
+                        newestCreateKey &&
+                        newestCreateKey.completedAt !== null &&
+                        isRejectedCreationResult(newestCreateKey.result)
+                    ) {
+                        skippedRejected++;
+                        continue;
+                    }
                     const minted = await creationSweepModel.mintCreateKeyIfUnlinked({
                         subscriptionId: subscription.id,
-                        createdAt: ports.clock.now()
+                        createdAt: ports.clock.now(),
+                        // HOS-2726: refuse when S1 minted a newer key after this page was read.
+                        expectedNewestKey: newestCreateKey?.key ?? null
                     });
                     if (!minted) {
                         skippedRaced++;
                         continue;
                     }
+                    recreationKey = minted.key;
                     await authorizePendingSubscription({
                         pending: { subscription, idempotencyKey: minted.key },
                         provider: ports.provider,
@@ -251,7 +272,14 @@ export async function runCreationsSweep(
                     recreated++;
                 }
             } catch (error) {
-                rowActionFailed = true;
+                // HOS-2726: a recreation the provider rejected still failed, but it is no reason
+                // to retry on the next tick. Record its attempt under the key it minted, so the
+                // backoff continues instead of restarting for a key the sweep made itself.
+                if (recreationKey && attemptToRecord && isCreationRejection(error)) {
+                    attemptToRecord = { ...attemptToRecord, resetMarker: recreationKey };
+                } else {
+                    rowActionFailed = true;
+                }
                 rowsFailed++;
                 const message = error instanceof Error ? error.message : String(error);
                 failures.push({ subscriptionId: subscription.id, message });
@@ -297,11 +325,26 @@ export async function runCreationsSweep(
         skippedNoEmail,
         skippedLiveElsewhere,
         skippedRaced,
+        skippedRejected,
         rowsFailed,
         failures,
         startedAt,
         finishedAt: ports.clock.now()
     };
+}
+
+/**
+ * Whether a recreation failed the way S1 records as `REJECTED_BY_PROVIDER` (HOS-2726): a 4xx
+ * from `authorize`. The sweep never sends a payment token, so this is exactly the error whose
+ * key `authorizePendingSubscription` completed as rejected.
+ */
+function isCreationRejection(error: unknown): boolean {
+    return (
+        error instanceof PaymentProviderError &&
+        error.capability === 'authorize' &&
+        error.code === 'REJECTED' &&
+        error.transient?.kind !== 'RATE_LIMITED'
+    );
 }
 
 async function readById(

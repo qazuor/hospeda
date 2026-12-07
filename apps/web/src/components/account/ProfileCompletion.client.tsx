@@ -19,6 +19,11 @@
  * On success, redirects to the set-password screen if `requiresSetPassword === true`,
  * otherwise to `/[lang]/mi-cuenta/`.
  *
+ * Layout (HOS-2501): a kit `PageHeader` and one flat kit `Section` per group,
+ * inside `FocusShell`. No `Stepper` (HOS-2601): the whole form is one page, so
+ * a «Step 3 of 3» line only told the person they were further along than they
+ * were (the names arrive prefilled from the session).
+ *
  * Hydration: caller MUST use `client:load`.
  */
 
@@ -33,6 +38,7 @@ import { applyThemeChoice, DEFAULT_THEME_CHOICE, readStoredThemeChoice } from '@
 import {
     computeDisplayName,
     computeInitialDisplayNameOverride,
+    ddmmyyyyToIso,
     type SocialPlatform,
     type SupportedTheme
 } from './ProfileCompletion.helpers';
@@ -41,6 +47,7 @@ import { ProfileCompletionBasicFields } from './ProfileCompletionBasicFields';
 import { ProfileCompletionConsentFields } from './ProfileCompletionConsentFields';
 import { ProfileCompletionContactFields } from './ProfileCompletionContactFields';
 import { ProfileCompletionMoreDetails } from './ProfileCompletionMoreDetails';
+import { Alert, Button, PageHeader, Section } from './ui';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,17 +85,6 @@ export interface ProfileCompletionProps {
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
-
-/**
- * Converts a dd/mm/yyyy string into ISO YYYY-MM-DD. Returns null when the
- * input doesn't match the expected shape so the caller can skip the field.
- */
-function ddmmyyyyToIso(value: string): string | null {
-    const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (!match) return null;
-    const [, dd, mm, yyyy] = match;
-    return `${yyyy}-${mm}-${dd}`;
-}
 
 /**
  * Profile completion form island.
@@ -145,8 +141,7 @@ export function ProfileCompletion({
 
     const [birthDate, setBirthDate] = useState('');
     const [imageUrl, setImageUrl] = useState(initialAvatarUrl ?? '');
-    const [phoneCode, setPhoneCode] = useState('+54');
-    const [phoneNumber, setPhoneNumber] = useState('');
+    const [phone, setPhone] = useState('');
     const [selectedLocale, setSelectedLocale] = useState<SupportedLocale>(locale);
     // HOS-1966: the select starts on the theme the visitor is ALREADY seeing
     // (their stored choice, `'light'` when they never chose), not on a
@@ -194,15 +189,6 @@ export function ProfileCompletion({
     });
     const [submitting, setSubmitting] = useState(false);
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    /** Build E.164-compatible phone string. */
-    function buildPhone(): string | undefined {
-        const trimmed = phoneNumber.trim();
-        if (!trimmed) return undefined;
-        return `${phoneCode}${trimmed.replace(/[\s\-().]/g, '')}`;
-    }
-
     // ── Submit ────────────────────────────────────────────────────────────────
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
@@ -224,7 +210,6 @@ export function ProfileCompletion({
         const trimmedBio = bio.trim();
         const trimmedWebsite = website.trim();
         const trimmedOccupation = occupation.trim();
-        const phone = buildPhone();
 
         const payload: Record<string, unknown> = {
             firstName: firstName.trim(),
@@ -337,126 +322,135 @@ export function ProfileCompletion({
         : fieldErrors;
 
     return (
-        <div className={styles.wrapper}>
-            <div className={styles.header}>
-                <h1 className={styles.heading}>
-                    {t('account.profileCompletion.heading', '¡Bienvenido a Hospeda!')}
-                </h1>
-                <p className={styles.subheading}>
-                    {t(
-                        'account.profileCompletion.subheading',
-                        'Antes de continuar, completá tu perfil para que podamos personalizar tu experiencia.'
-                    )}
-                </p>
-            </div>
+        <div className={styles.page}>
+            <PageHeader
+                title={t('account.profileCompletion.heading', '¡Bienvenido a Hospeda!')}
+                description={t(
+                    'account.profileCompletion.subheading',
+                    'Antes de continuar, completá tu perfil para que podamos personalizar tu experiencia.'
+                )}
+                locale={locale}
+            />
 
-            <div className={styles.card}>
-                <form
-                    className={styles.form}
-                    onSubmit={handleSubmit}
-                    noValidate
-                >
-                    <ProfileCompletionBasicFields
-                        locale={locale}
-                        apiUrl={apiUrl}
-                        firstName={firstName}
-                        lastName={lastName}
-                        displayNameValue={
-                            displayNameTouched ? displayNameOverride : derivedDisplayName
-                        }
-                        birthDate={birthDate}
-                        imageUrl={imageUrl}
-                        initialAvatarUrl={initialAvatarUrl}
-                        errors={fieldErrors}
-                        submitting={submitting}
-                        t={t}
-                        onFirstNameChange={handleFirstNameChange}
-                        onLastNameChange={handleLastNameChange}
-                        onDisplayNameChange={handleDisplayNameChange}
-                        onBirthDateChange={setBirthDate}
-                        onImageUrlChange={setImageUrl}
-                        derivedDisplayName={derivedDisplayName}
-                    />
+            <form
+                onSubmit={handleSubmit}
+                noValidate
+            >
+                <div className={styles.stack}>
+                    <Section
+                        title={t('account.profileCompletion.sections.basics')}
+                        helpId="section:profile.completion-basics"
+                    >
+                        <ProfileCompletionBasicFields
+                            locale={locale}
+                            apiUrl={apiUrl}
+                            firstName={firstName}
+                            lastName={lastName}
+                            displayNameValue={
+                                displayNameTouched ? displayNameOverride : derivedDisplayName
+                            }
+                            birthDate={birthDate}
+                            imageUrl={imageUrl}
+                            initialAvatarUrl={initialAvatarUrl}
+                            errors={fieldErrors}
+                            submitting={submitting}
+                            t={t}
+                            onFirstNameChange={handleFirstNameChange}
+                            onLastNameChange={handleLastNameChange}
+                            onDisplayNameChange={handleDisplayNameChange}
+                            onBirthDateChange={setBirthDate}
+                            onImageUrlChange={setImageUrl}
+                            derivedDisplayName={derivedDisplayName}
+                        />
+                    </Section>
 
-                    <ProfileCompletionContactFields
-                        phoneCode={phoneCode}
-                        phoneNumber={phoneNumber}
-                        selectedLocale={selectedLocale}
-                        selectedTheme={selectedTheme}
-                        errors={fieldErrors}
-                        submitting={submitting}
-                        t={t}
-                        onPhoneCodeChange={setPhoneCode}
-                        onPhoneNumberChange={setPhoneNumber}
-                        onLocaleChange={setSelectedLocale}
-                        onThemeChange={setSelectedTheme}
-                    />
+                    <Section
+                        title={t('account.profileCompletion.sections.preferences')}
+                        helpId="section:profile.completion-preferences"
+                    >
+                        <ProfileCompletionContactFields
+                            locale={locale}
+                            phone={phone}
+                            selectedLocale={selectedLocale}
+                            selectedTheme={selectedTheme}
+                            errors={fieldErrors}
+                            submitting={submitting}
+                            t={t}
+                            onPhoneChange={setPhone}
+                            onLocaleChange={setSelectedLocale}
+                            onThemeChange={setSelectedTheme}
+                        />
+                    </Section>
 
-                    <ProfileCompletionMoreDetails
-                        detailsOpen={detailsOpen}
-                        bio={bio}
-                        website={website}
-                        occupation={occupation}
-                        socialNetworks={socialNetworks}
-                        locationCountry={locationCountry}
-                        locationRegion={locationRegion}
-                        locationCity={locationCity}
-                        errors={fieldErrors}
-                        submitting={submitting}
-                        t={t}
-                        onDetailsToggle={() => setDetailsOpen((v) => !v)}
-                        onBioChange={setBio}
-                        onWebsiteChange={setWebsite}
-                        onOccupationChange={setOccupation}
-                        onSocialNetworkChange={handleSocialNetworkChange}
-                        onLocationCountryChange={setLocationCountry}
-                        onLocationRegionChange={setLocationRegion}
-                        onLocationCityChange={setLocationCity}
-                    />
+                    <Section
+                        title={t('account.profileCompletion.sections.more')}
+                        helpId="section:profile.completion-more"
+                    >
+                        <ProfileCompletionMoreDetails
+                            locale={locale}
+                            detailsOpen={detailsOpen}
+                            bio={bio}
+                            website={website}
+                            occupation={occupation}
+                            socialNetworks={socialNetworks}
+                            locationCountry={locationCountry}
+                            locationRegion={locationRegion}
+                            locationCity={locationCity}
+                            errors={fieldErrors}
+                            submitting={submitting}
+                            t={t}
+                            onDetailsToggle={() => setDetailsOpen((v) => !v)}
+                            onBioChange={setBio}
+                            onWebsiteChange={setWebsite}
+                            onOccupationChange={setOccupation}
+                            onSocialNetworkChange={handleSocialNetworkChange}
+                            onLocationCountryChange={setLocationCountry}
+                            onLocationRegionChange={setLocationRegion}
+                            onLocationCityChange={setLocationCity}
+                        />
+                    </Section>
 
-                    <ProfileCompletionConsentFields
-                        locale={locale}
-                        newsletter={newsletter}
-                        acceptedTerms={acceptedTerms}
-                        errors={consentFieldErrors}
-                        submitting={submitting}
-                        t={t}
-                        onNewsletterChange={setNewsletter}
-                        onAcceptedTermsChange={setAcceptedTerms}
-                    />
+                    <Section
+                        title={t('account.profileCompletion.sections.consent')}
+                        helpId="section:profile.completion-consent"
+                    >
+                        <ProfileCompletionConsentFields
+                            locale={locale}
+                            newsletter={newsletter}
+                            acceptedTerms={acceptedTerms}
+                            errors={consentFieldErrors}
+                            submitting={submitting}
+                            t={t}
+                            onNewsletterChange={setNewsletter}
+                            onAcceptedTermsChange={setAcceptedTerms}
+                        />
+                    </Section>
 
                     {/* ── Form-level error banner ──────────────────────────── */}
-                    {formError && (
-                        <div
-                            className={`${styles.feedbackBanner} ${styles.feedbackBannerError}`}
-                            role="alert"
+                    {formError ? (
+                        <Alert
+                            tone="danger"
+                            locale={locale}
                         >
                             {formError}
-                        </div>
-                    )}
+                        </Alert>
+                    ) : null}
 
                     {/* ── Submit ─────────────────────────────────────────── */}
                     <div className={styles.submitRow}>
-                        <button
+                        <Button
                             type="submit"
-                            className={styles.submitBtn}
+                            size="lg"
+                            loading={submitting}
                             disabled={submitting}
                         >
-                            {submitting ? (
-                                <>
-                                    <span
-                                        className={styles.spinner}
-                                        aria-hidden="true"
-                                    />
-                                    {t('account.profileCompletion.submitting', 'Guardando...')}
-                                </>
-                            ) : (
-                                t('account.profileCompletion.submit', 'Completar perfil')
-                            )}
-                        </button>
+                            {submitting
+                                ? t('account.profileCompletion.submitting', 'Guardando...')
+                                : t('account.profileCompletion.submit', 'Completar perfil')}
+                        </Button>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
     );
 }

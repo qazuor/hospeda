@@ -2013,17 +2013,17 @@
             "authorization": "O débito automático no Mercado Pago é cancelado. Antes enviamos um e-mail avisando.",
             "noAuthorization": "Não tem débito automático no Mercado Pago: não há nada para cancelar lá.",
             "service": "O serviço é cortado agora mesmo, sem esperar o fim do período.",
-            "refund": "É solicitada a devolução de {amount}: tudo o que ainda resta devolver da cobrança de {chargedAt}. O dinheiro só sai quando uma pessoa confirmar essa devolução."
+            "refund": "É solicitado o reembolso de {amount}: tudo o que ainda resta devolver da cobrança de {chargedAt}. O dinheiro só sai quando uma pessoa confirmar esse reembolso."
         },
-        "predecessor": "Essa cobrança é da assinatura anterior, da qual esta é sucessora: a devolução sai dessa cobrança.",
+        "predecessor": "Essa cobrança é da assinatura anterior, da qual esta é sucessora: o reembolso sai dessa cobrança.",
         "window": "Está dentro do prazo: pode ser revogada até {lastDay} inclusive (10 dias corridos desde a cobrança).",
         "noteLabel": "Nota (opcional)",
         "noteHelp": "Fica no registro, junto com quem a revogou.",
-        "confirm": "Revogar: cancelar, cortar o serviço e solicitar a devolução",
+        "confirm": "Revogar: cancelar, cortar o serviço e solicitar o reembolso",
         "blocked": {
             "intro": "Não é possível revogar. Nada foi cancelado.",
             "introStateNotAllowed": "Não é possível revogar.",
-            "REFUND_EXCEEDS_BALANCE": "Essa cobrança já tem devoluções solicitadas ou feitas por todo o seu valor. A revogação não é registrada: a assinatura não é cancelada nem o serviço é cortado. Resolva primeiro essa devolução.",
+            "REFUND_EXCEEDS_BALANCE": "Essa cobrança já tem reembolsos solicitados ou feitos por todo o seu valor. A revogação não é registrada: a assinatura não é cancelada nem o serviço é cortado. Resolva primeiro esse reembolso.",
             "PAYMENT_NOT_REFUNDABLE": "A última cobrança já foi devolvida ou tem um estorno: não pode ser devolvida outra vez.",
             "REVOCATION_WINDOW_CLOSED": "Passaram mais de 10 dias corridos desde a última cobrança: o prazo para revogar venceu.",
             "REVOCATION_NO_CREDITED_PAYMENT": "Não há nenhuma cobrança creditada para devolver.",
@@ -2044,7 +2044,7 @@
         "result": {
             "title": "Assinatura revogada",
             "cancelled": "Ficou cancelada e sem serviço desde {serviceEndedAt}.",
-            "refund": "Foi solicitada a devolução de {amount} (pedido {refundId}). O dinheiro sai quando uma pessoa a confirmar.",
+            "refund": "Foi solicitado o reembolso de {amount} (pedido {refundId}). O dinheiro sai quando uma pessoa o confirmar.",
             "cancelCall": {
                 "SENT": "O cancelamento foi enviado ao Mercado Pago.",
                 "NOT_NEEDED": "O Mercado Pago já a tinha cancelada.",
@@ -2060,33 +2060,39 @@
         "successTitle": "Assinatura revogada",
         "errorTitle": "Não foi possível revogar a assinatura",
         "settlement": {
-            "title": "Registrar a devolução (ação 14)",
-            "intro": "Primeiro devolva o pagamento pelo painel do Mercado Pago. Depois registre-a aqui com a referência dessa devolução: assim o pedido {{refundId}} é encerrado e não nasce outra devolução.",
-            "noPermission": "Outra pessoa da equipe com a permissão para registrar o que aconteceu por fora registra esta devolução.",
+            "title": "Registrar o reembolso (ação 14)",
+            "intro": "Primeiro devolva o pagamento pelo painel do Mercado Pago. Depois registre-o aqui com a referência desse reembolso: assim o pedido {{refundId}} é encerrado e não nasce outro reembolso.",
+            "noPermission": "Outra pessoa da equipe com a permissão para registrar o que aconteceu por fora registra este reembolso.",
             "mismatch": {
                 "notice": "O valor a registrar ({{amount}}) não é o do pedido ({{requested}}). Escolha o que fazer antes de confirmar.",
                 "CLOSE_WITH_SETTLED_AMOUNT": "Encerrar o pedido pelo valor registrado",
                 "SETTLE_SEPARATELY": "Registrá-la à parte e manter o pedido aberto"
             },
             "success": {
-                "closed": "Devolução registrada: o pedido {{refundId}} ficou executado ({{status}}).",
-                "separate": "Devolução registrada à parte como {{refundId}} ({{status}}). O pedido {{requestedRefundId}} continua aberto."
+                "closed": "Reembolso registrado: o pedido {{refundId}} ficou executado ({{status}}).",
+                "separate": "Reembolso registrado à parte como {{refundId}} ({{status}}). O pedido {{requestedRefundId}} continua aberto."
             },
             "failed": {
-                "title": "Registrar a devolução rejeitada",
-                "intro": "O pedido {{refundId}} foi rejeitado e não será reaberto: o registro cria uma nova devolução.",
-                "success": "Devolução registrada como {{refundId}} ({{status}}), em resposta ao pedido rejeitado {{failedRefundId}}."
+                "title": "Registrar o reembolso rejeitado",
+                "intro": "O pedido {{refundId}} foi rejeitado e não será reaberto: o registro cria um novo reembolso.",
+                "success": "Reembolso registrado como {{refundId}} ({{status}}), em resposta ao pedido rejeitado {{failedRefundId}}."
             }
         },
         "openRefunds": {
-            "title": "Pedidos de devolução abertos",
-            "intro": "Pedidos de devolução abertos e rejeições do Mercado Pago nos pagamentos desta assinatura. Devolva cada um pelo painel do Mercado Pago e registre-o aqui com a referência dessa devolução.",
-            "loading": "Buscando pedidos de devolução abertos…",
-            "empty": "Esta assinatura não tem pedidos de devolução abertos.",
-            "loadError": "Não conseguimos ler os pedidos de devolução abertos. Recarregue a página para tentar de novo.",
-            "noPermission": "Outra pessoa da equipe com as permissões para inspecionar assinaturas e registrar o que aconteceu por fora vê e registra estes pedidos de devolução.",
+            "title": "Pedidos de reembolso abertos",
+            "intro": "Pedidos de reembolso abertos e rejeições do Mercado Pago nos pagamentos desta assinatura. Devolva cada um pelo painel do Mercado Pago e registre-o aqui com a referência desse reembolso.",
+            "loading": "Buscando pedidos de reembolso abertos…",
+            "empty": "Esta assinatura não tem pedidos de reembolso abertos.",
+            "loadError": "Não conseguimos ler os pedidos de reembolso abertos. Recarregue a página para tentar de novo.",
+            "noPermission": "Outra pessoa da equipe com as permissões para inspecionar assinaturas e registrar o que aconteceu por fora vê e registra estes pedidos de reembolso.",
+            "confirm": {
+                "hint": "Se o sistema deve enviá-lo ao Mercado Pago, confirme aqui. Se você já o fez por fora, registre-o.",
+                "manualPayment": "Este reembolso vem de um pagamento manual: o provedor não o envia, então não é confirmado. Registre-o com o formulário abaixo (ação 14).",
+                "noPermission": "Confirmar este reembolso é feito por outra pessoa da equipe com a permissão para confirmar reembolsos."
+            },
             "failed": {
-                "notice": "O Mercado Pago rejeitou a devolução {{refundId}} em {{at}}: {{message}}. Detalhe: {{detail}}. Ela não será tentada novamente automaticamente: devolva pelo painel do Mercado Pago ou por transferência e registre aqui.",
+                "notice": "O Mercado Pago rejeitou o reembolso {{refundId}} em {{at}}: {{message}}. Detalhe: {{detail}}. Ele não será tentado novamente automaticamente: devolva pelo painel do Mercado Pago ou por transferência e registre aqui.",
+                "noMessage": "O Mercado Pago rejeitou o reembolso (sem detalhe registrado).",
                 "noDetail": "sem detalhes adicionais"
             }
         }
@@ -2252,6 +2258,12 @@
             "cancel": "Cancelar",
             "success": "Marca levantada",
             "error": "Não foi possível levantar a marca.",
+            "chargebackOutcome": {
+                "label": "Como terminou o estorno?",
+                "upheld": "Estorno mantido",
+                "reversed": "Revertido a favor da Hospeda",
+                "required": "Escolha como terminou o estorno para poder levantar a marca."
+            },
             "reasons": {
                 "MARK_NOT_FOUND": "A marca não existe.",
                 "ADMINISTRATIVE_ACTION_FORBIDDEN": "Você não tem permissão para levantar esta marca, ou ela pertence à sua própria conta.",
@@ -2259,7 +2271,9 @@
                 "MARK_VERSION_CONFLICT": "A marca mudou desde que você a abriu. Revise-a e confirme novamente.",
                 "MARK_HAS_UNRESOLVED_PAYMENTS": "Ainda há pagamentos pendentes sem resolução.",
                 "MARK_PAYMENT_NOT_HUNG": "Um pagamento selecionado já não está pendente sem resolução nesta marca.",
-                "MARK_CLOSES_ONLY_BY_REFUND": "Esta marca retém uma cobrança que só se encerra reembolsando-a. Não pode ser resolvida sem reembolso."
+                "MARK_CLOSES_ONLY_BY_REFUND": "Esta marca retém uma cobrança que só se encerra reembolsando-a. Não pode ser resolvida sem reembolso.",
+                "CHARGEBACK_OUTCOME_REQUIRED": "Para levantar uma marca de estorno é preciso indicar como terminou.",
+                "CHARGEBACK_OUTCOME_NOT_ALLOWED": "Somente uma marca de estorno registra como terminou."
             }
         }
     },
@@ -2332,8 +2346,8 @@
         "genericError": "Não foi possível concluir a ação. Tente novamente.",
         "serverError": "O servidor não conseguiu concluir a ação. Tente novamente mais tarde.",
         "remainder": {
-            "title": "Registrar o restante de um reembolso aceito em parte",
-            "description": "Para um reembolso confirmado que o Mercado Pago aceitou só em parte. Reembolse o restante pelo painel do MP e registre aqui: o reembolso é fechado e o saldo do pagamento confere.",
+            "title": "Registrar o restante de um reembolso pelo painel do MP",
+            "description": "Para um reembolso confirmado que o Mercado Pago aceitou só em parte, ou que ficou travado numa chamada sem resposta há mais de 24 horas («Tentar novamente com o Mercado Pago» já não a reenvia). Reembolse pelo painel do MP o que falta (tudo, se o MP não aceitou nada) e registre aqui: o reembolso é fechado, o saldo do pagamento confere e a chamada antiga fica respondida.",
             "refundId": "ID do reembolso",
             "amount": "Restante reembolsado manualmente (em pesos)",
             "reference": "ID do reembolso no painel do MP",
@@ -2345,12 +2359,14 @@
             "success": "Reembolso fechado. O MP tinha aceitado {{accepted}} e o restante de {{remainder}} foi registrado.",
             "rejections": {
                 "REFUND_NOT_CONFIRMED": "O reembolso não está confirmado. Só é possível registrar o restante de um reembolso confirmado.",
-                "REFUND_CALL_UNANSWERED": "Há uma chamada ao provedor sem resposta. Use primeiro «Tentar novamente com o Mercado Pago» nesta mesma tela; se não resolver, siga o guia de reembolsos travados.",
-                "REFUND_HAS_NO_ACCEPTED_CALL": "O provedor não aceitou nenhuma parte deste reembolso. Recuse-o e depois registre-o com a ação 14.",
+                "REFUND_CALL_UNANSWERED": "Há uma chamada ao provedor sem resposta enviada há menos de 24 horas. Use primeiro «Tentar novamente com o Mercado Pago» nesta mesma tela; passadas as 24 horas, se continuar sem fechar, você pode registrá-lo aqui.",
+                "REFUND_HAS_NO_ACCEPTED_CALL": "O provedor não aceitou nenhuma parte deste reembolso e ele não tem chamadas sem resposta. Recuse-o e depois registre-o com a ação 14.",
                 "REMAINDER_AMOUNT_MISMATCH": "O restante não confere com o que falta reembolsar: o valor do reembolso menos o que o provedor creditou.",
                 "ACCEPTED_PART_NOT_ACCREDITED": "O provedor não mostra como creditada a parte que tinha aceitado. Confira a cobrança no painel do provedor antes de registrar o restante.",
                 "REMAINDER_NOT_FOUND_AT_PROVIDER": "O provedor não mostra nesta cobrança um reembolso creditado com essa referência e esse valor.",
-                "OTHER_REFUND_CALL_UNANSWERED": "Outro reembolso deste pagamento tem uma chamada ao provedor ainda sem resposta. Aguarde a resolução antes de registrar o restante: o reembolso que você vê no painel pode ser dessa chamada."
+                "OTHER_REFUND_CALL_UNANSWERED": "Outro reembolso deste pagamento tem uma chamada ao provedor ainda sem resposta. Aguarde a resolução antes de registrar o restante: o reembolso que você vê no painel pode ser dessa chamada.",
+                "UNCITED_PROVIDER_REFUND_ON_CHARGE": "A cobrança mostra no Mercado Pago um reembolso no valor da chamada sem resposta que não está registrado em lugar nenhum: pode ser essa chamada, que chegou. Use «Tentar novamente com o Mercado Pago», que o vincula, em vez de registrar aqui.",
+                "REFUND_RETRY_IN_PROGRESS": "Há um «Tentar novamente com o Mercado Pago» deste reembolso em andamento, e o envio pode estar a caminho. Aguarde o resultado e registre o restante só se ele não fechar o reembolso."
             }
         },
         "providerRetry": {
@@ -2379,8 +2395,39 @@
                 "REFUND_HAS_NO_UNANSWERED_CALL": "O reembolso não tem chamadas sem resposta nem aceitas aguardando crédito: não há nada para tentar de novo.",
                 "REFUND_PAST_PROVIDER_WINDOW": "Passaram-se mais de 180 dias desde a cobrança: o MP recusaria qualquer chamada sem dizer se a primeira saiu. Confira o painel do MP manualmente (runbook de reembolsos, §8).",
                 "REFUND_RETRY_IN_PROGRESS": "Já há uma nova tentativa deste reembolso em andamento. Espere terminar e confira o resultado.",
-                "REFUND_CALL_TOO_OLD_TO_RETRY": "A chamada sem resposta foi enviada há mais de 24 horas e a cobrança não mostra nenhum reembolso para vinculá-la, então ela não é reenviada (nada foi enviado nem registrado). Siga o runbook de reembolsos, §8 passos 1-2: confira a cobrança no painel do Mercado Pago e registre a resposta da chamada manualmente (§8.1 ou §8.2)."
+                "REFUND_CALL_TOO_OLD_TO_RETRY": "A chamada sem resposta foi enviada há mais de 24 horas e a cobrança não mostra nenhum reembolso para vinculá-la, então ela não é reenviada (nada foi enviado nem registrado). Confira a cobrança no painel do Mercado Pago, reembolse por lá o que ainda falta e registre com a ação 14 em «Registrar o restante» nesta mesma tela: o reembolso é fechado e a chamada fica respondida (runbook de reembolsos, §8 passo 0)."
             }
+        },
+        "stuck": {
+            "title": "Reembolsos travados",
+            "description": "Reembolsos confirmados que ficaram esperando o Mercado Pago: alguma chamada ficou sem resposta, ou o MP a aceitou mas ela ainda não aparece creditada. Cada um traz a ação sugerida; a ação valida tudo de novo antes de fazer qualquer coisa.",
+            "loading": "Carregando reembolsos travados...",
+            "error": "Não foi possível carregar os reembolsos travados.",
+            "empty": "Não há reembolsos travados.",
+            "pagination": "Paginação de reembolsos travados",
+            "createdAt": "Criada em",
+            "calls": "Chamadas sem resposta: {{count}} de {{total}}",
+            "oldestUnanswered": "a mais antiga, {{age}}",
+            "accepted": "O MP aceitou {{amount}}",
+            "noAction": "Nenhuma ação do painel pode tratá-lo agora: se a chamada for recente, espere completar 24 horas; caso contrário, siga o runbook de reembolsos (§8).",
+            "actions": {
+                "RETRY": "Tentar de novo com o MP",
+                "SETTLE_REMAINDER": "Registrar o restante"
+            },
+            "age": {
+                "minutes": "há {{count}} min",
+                "hours": "há {{count}} h",
+                "days": "há {{count}} d"
+            }
+        },
+        "picker": {
+            "label": "Reembolso travado",
+            "placeholder": "Escolha um reembolso",
+            "empty": "Não há reembolsos travados para escolher. Se o seu não aparece, use «Operar por ID» no final."
+        },
+        "operateById": {
+            "title": "Operar por identificador",
+            "description": "Para um reembolso que a lista não mostra: cole o ID dele à mão."
         }
     },
     "subscriptionCancellation": {
@@ -2831,6 +2878,79 @@
             "planChange": "Alterar plano",
             "courtesy": "Cortesia temporária",
             "noPermissions": "Você não tem permissão para operar esta assinatura."
+        },
+        "lateManualPayment": {
+            "title": "Parcelas declaradas não pagas",
+            "description": "Registre aqui uma transferência que chegou depois de a parcela ser declarada não paga (MP4). Antes de confirmar você vai ver o que ela paga, o que a reabertura devolve e o que não.",
+            "loading": "Lendo as parcelas…",
+            "error": "Não foi possível ler as parcelas.",
+            "empty": "Não há parcelas declaradas não pagas.",
+            "installment": "Parcela do período que começa em {date}",
+            "review": "Conferir",
+            "previewLoading": "Calculando o que acontece ao registrar…",
+            "proofRef": "Referência do comprovante (opcional)",
+            "confirm": "Registrar o pagamento",
+            "back": "Voltar",
+            "resultS7": "Pagamento registrado: a assinatura voltou a ficar ativa. Próxima parcela: {nextChargeAt}.",
+            "resultS19": "Pagamento registrado e retido pela sucessão em andamento: não reativa a assinatura. Próxima parcela: {nextChargeAt}.",
+            "periodTitle": "O que esta transferência paga",
+            "periodCases": {
+                "WITHIN_PERIOD": "Paga o período próprio da parcela, que começou em {periodStart} e ainda não terminou. A próxima parcela é a de {nextChargeAt}, o dia em que ele termina.",
+                "REIMPUTED": "O período próprio da parcela (desde {periodStart}) já tinha terminado: o pagamento é reimputado ao período que começa hoje ({reimputedStart}) e a próxima parcela abre daqui a um ciclo, em {nextChargeAt}.",
+                "C5_FALLBACK": "O período próprio da parcela já tinha terminado, mas o que começa hoje já está coberto: o pagamento volta ao período original (desde {periodStart}). A próxima parcela é a de {nextChargeAt}.",
+                "ORIGINAL_PERIOD": "Cobre o período original da parcela, de {periodStart} a {nextChargeAt}: com a sucessão em andamento não há instante de reativação, então não é reimputado. A próxima parcela fica registrada para {nextChargeAt}."
+            },
+            "nextChargeOverdue": "Atenção: essa próxima parcela já está vencida.",
+            "s19Title": "Esta assinatura é a predecessora de uma sucessão em andamento",
+            "s19Body": "O pagamento NÃO a reativa: fica pendente e o fechamento da sucessão resolve. Paga o período original da parcela e deixa registrada a próxima parcela; o resto decide o fechamento.",
+            "returnsTitle": "O que volta e o que não",
+            "serviceReturns": "O serviço volta: a assinatura passa a ficar ativa.",
+            "noPresence": "Esta vertical não tem presença pública: volta só o serviço.",
+            "limit": "Cota de publicação do plano com que volta: {limit}. Se a conta tiver cota extra por outra via, mais podem voltar.",
+            "noLimit": "O plano não declara cota de publicação, então esta prévia não pode prometer que algum anúncio volte. Se a conta tiver cota por outra via (uma cortesia ou um complemento), algum ainda pode voltar.",
+            "noListings": "A conta não tem anúncios nesta vertical.",
+            "listingOutcomes": {
+                "RETURNS": "volta publicado",
+                "NO_SLOT": "não volta: a cota do plano não é suficiente",
+                "LOCATION_CONFLICT": "não volta: outro anúncio seu está publicado (ou volta antes) no mesmo endereço, e não pode haver dois; a vaga passa para o seguinte",
+                "INCOMPLETE": "não volta: faltam dados para publicá-lo",
+                "ARCHIVED_DRAFT": "não volta sozinho: foi arquivado como rascunho",
+                "PURGED": "não volta: o conteúdo já foi apagado, de forma definitiva",
+                "MODERATED": "não volta: um admin o tirou do ar e só um admin pode liberá-lo",
+                "ALREADY_PUBLISHED": "já está publicado",
+                "LOWERED_BY_SURPLUS": "é despublicado: excede a cota do plano com que volta",
+                "DRAFT": "continua como rascunho"
+            },
+            "partnerOutcomes": {
+                "GOLD_PAGE_RETURNS": "A página gold de {name} volta.",
+                "CAROUSEL_RETURNS": "A presença de {name} no carrossel volta; o plano não inclui página própria.",
+                "REVOKED": "{name} está revogado: a página continua respondendo 410 e o pagamento não muda isso.",
+                "NO_PARTNER": "A conta não tem um parceiro associado: nenhuma página volta.",
+                "NO_PRESENCE": "O plano não inclui presença de parceiro."
+            },
+            "effectsTitle": "Além disso, ao reativar",
+            "effects": {
+                "complementsResumed": "Os complementos recorrentes pausados são retomados ({count}).",
+                "complementsSkipped": "Complementos pausados sem cartão vinculado que não são retomados sozinhos: {count}.",
+                "noComplements": "Não há complementos recorrentes pausados para retomar.",
+                "touristVipCancels": "O Turista VIP pago é cancelado, sem reembolso, porque a conta vai tê-lo incluído. Pode acontecer depois de confirmar, quando o aviso for enviado.",
+                "noTouristVip": "Não há Turista VIP herdado para cancelar.",
+                "scheduledChange": "É aplicada a mudança de plano programada que venceu em {date}. O que volta acima já está calculado com o plano novo.",
+                "noScheduledChange": "Não há mudança de plano programada vencida."
+            },
+            "rejections": {
+                "SUBSCRIPTION_NOT_FOUND": "Não encontramos a assinatura.",
+                "MANUAL_PAYMENT_NOT_FOUND": "Não encontramos essa parcela nesta assinatura.",
+                "ADMINISTRATIVE_ACTION_FORBIDDEN": "Você não pode registrar este pagamento.",
+                "MANUAL_PAYMENT_NOT_MANUAL": "Esta assinatura não é cobrada manualmente.",
+                "MANUAL_PAYMENT_NOT_DECLARED_UNPAID": "A parcela não está mais declarada não paga.",
+                "MANUAL_PAYMENT_NOT_SUSPENDED": "A assinatura não está mais suspensa.",
+                "MANUAL_PAYMENT_CONDITION_FAILED": "O pagamento não cumpre as condições para reabrir a assinatura.",
+                "MANUAL_PAYMENT_COVERAGE_CONFLICT": "O período que ele pagaria já está coberto.",
+                "RETAINED_PAYMENT": "Já existe um pagamento retido para esta assinatura.",
+                "LOST_RACE": "A assinatura mudou enquanto você confirmava. Revise de novo.",
+                "generic": "Não foi possível concluir a ação."
+            }
         }
     }
 }

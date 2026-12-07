@@ -225,7 +225,10 @@ describe('TEST:1611:1 AC:B11:20 la evidencia de la salida de B11 está en el ár
         const ci = readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
         const integration = jobBlock({ source: ci, job: 'test-integration' });
         // HOS-1775: the packages leg and the sharded API legs.
-        expect(integration).toContain('pnpm test:integration');
+        // HOS-2801: the packages leg calls turbo with an explicit --concurrency=10.
+        expect(integration).toContain(
+            'pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
+        );
         expect(integration).toContain('pnpm turbo run test:integration --filter=hospeda-api');
         expect(needsOf({ block: jobBlock({ source: ci, job: 'ci-pass' }) })).toContain(
             'test-integration'

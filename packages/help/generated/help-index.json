@@ -1,5 +1,5 @@
 {
-  "contentHash": "10308271bba31668165258bd364e91cf5da65c87e0aaee473a53553981c627b4",
+  "contentHash": "5ceffb89bf59dfa62a5eff4c4596125db31c2ab723983abff8489519d94b0392",
   "locales": {
     "es": [
       {
@@ -9,12 +9,13 @@
           "venue"
         ],
         "covers": [
-          "entitlement:featured_listing"
+          "entitlement:featured_listing",
+          "page:mi-cuenta/suscripcion"
         ],
         "destinations": [
           {
             "kind": "addons",
-            "label": "Comprar complementos"
+            "label": "Complementos"
           }
         ],
         "entryFor": [
@@ -41,26 +42,26 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-11-30",
         "sections": {
-          "canDo": "Comprar un complemento y dar de baja los recurrentes desde {{link:addons|Comprar complementos}}.",
+          "canDo": "Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{link:addons|Complementos}}, la pestaña que está junto a «Plan» y «Recibos» en {{link:subscription|Suscripción}}.",
           "expect": "- El resumen muestra el importe y la frecuencia antes de confirmar.\n- Si tu beneficio incluye el complemento, aparece «Gratis por tu beneficio».\n- Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Comprar complementos».",
-              "Elegí un complemento de la lista.",
+              "Entrá a «Suscripción» y abrí la pestaña «Complementos» (también podés llegar con el enlace «Agregar complementos» que está en «Plan»). Arriba ves tus complementos activos y debajo «Agregar complementos», con una sección por cada categoría que tiene una suscripción activa. Si todavía no tenés ninguna suscripción ni ningún complemento activo, elegí un plan primero: la pestaña «Complementos» no aparece y su dirección te devuelve a «Mi cuenta».",
+              "En «Agregar complementos», elegí un complemento de la lista de esa categoría. Podés filtrar por categoría de complemento; cada tarjeta muestra su precio y los que ya tenés llevan «Activo».",
               "Elegí la ficha (o la suscripción) a la que se aplica.",
               "Revisá el resumen: muestra el importe y la frecuencia. Si tu beneficio lo incluye, aparece «Gratis por tu beneficio» y podés elegirlo sin pagar.",
-              "Ingresá el correo con el que pagás en Mercado Pago y tocá «Confirmar compra».",
-              "Los complementos recurrentes (destaques) se dan de baja en la misma página, en «Tus destaques recurrentes»: al confirmar, se corta el cobro y el destaque se apaga hoy, sin reembolso.",
+              "Si el complemento es recurrente y pago, ingresá el correo con el que pagás en Mercado Pago. Tocá «Confirmar compra»; los de pago único no piden ese correo.",
+              "Consultá los complementos con cobro automático en «Tus complementos activos», arriba en la misma pestaña. Para dar uno de baja, confirmá la acción: se corta el cobro y el complemento se desactiva hoy, sin reembolso. Si no tenés complementos activos, el estado vacío te avisa que podés agregar complementos acá abajo, o que tu suscripción tiene que estar activa para poder agregarlos.",
               "Si ves «Compras pausadas», por ahora no se pueden comprar complementos: probá más tarde."
             ]
           },
           "notExpect": "- Un reembolso al dar de baja un complemento recurrente.\n- Conservar los complementos de una ficha que eliminás: mirá {{article:delete-listing|qué se pierde al eliminar}}.",
           "troubleshooting": "### Dice «Compras pausadas» {#compras-pausadas}\n\nPor ahora no se pueden comprar complementos. Probá más tarde.\n\n### Quiero más de lo que da mi plan {#mas-que-el-plan}\n\nUn complemento suma algo puntual; para cambiar lo que incluye tu plan, mirá {{article:change-plan|cómo cambiar tu plan}}."
         },
-        "summary": "Cómo comprar un complemento para una ficha y cómo dar de baja uno recurrente.",
+        "summary": "Cómo comprar un complemento desde la pestaña Complementos y cómo dar de baja uno recurrente.",
         "title": "Comprar o dar de baja un complemento",
         "translation": null,
         "verticals": [
@@ -78,7 +79,12 @@
           "venue"
         ],
         "covers": [
-          "file:apps/web/src/components/account/AiAssistantsPanel.client.tsx"
+          "entitlement:ai_assistant_access",
+          "entitlement:whatsapp_assistant_access",
+          "file:apps/web/src/components/account/AiAssistantsPanel.client.tsx",
+          "file:apps/web/src/components/account/WhatsAppAssistantSection.client.tsx",
+          "limit:max_whatsapp_interactions_per_month",
+          "limit:max_whatsapp_interactions_per_trial"
         ],
         "destinations": [
           {
@@ -101,6 +107,11 @@
           "chatgpt",
           "gemini",
           "mcp",
+          "whatsapp",
+          "asistente por whatsapp",
+          "vincular whatsapp",
+          "desvincular whatsapp",
+          "código de vinculación",
           "conector",
           "inteligencia artificial"
         ],
@@ -112,10 +123,10 @@
           "amenities",
           "help-center"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-12-06",
         "sections": {
-          "canDo": "Conectar un asistente de IA a tu cuenta y desconectarlo cuando quieras, desde {{link:aiAssistants|Asistentes de IA}}.\n\nCon un asistente conectado podés, por ejemplo, {{article:reviews|leer tus reseñas}} o {{article:inquiries|responder consultas}}.",
-          "expect": "- Antes de aprobar el acceso, la pantalla te muestra qué puede hacer el asistente.\n- Al desconectarlo pierde el acceso de inmediato, y podés volver a conectarlo.",
+          "canDo": "Conectar un asistente de IA a tu cuenta y desconectarlo cuando quieras, desde {{link:aiAssistants|Asistentes de IA}}.\n\nCon un asistente conectado podés, por ejemplo, {{article:reviews|leer tus reseñas}} o {{article:inquiries|responder consultas}}.\n\nTambién podés vincular tu WhatsApp para usar el asistente de Hospeda desde el chat, en la sección «Asistente por WhatsApp» de la misma pantalla. Consulta tus publicaciones, reseñas y consultas, y hace cambios en tus publicaciones después de que los confirmás.",
+          "expect": "- Antes de aprobar el acceso, la pantalla te muestra qué puede hacer el asistente.\n- Al desconectarlo pierde el acceso de inmediato, y podés volver a conectarlo.\n- El asistente viene incluido en tu plan, sin costo extra y sin límite de uso. Si tu cuenta tiene solo el plan gratuito, el asistente te avisa y te muestra los planes, y en Mi cuenta → Asistentes de IA vas a ver el mismo aviso.\n- Antes de hacer cualquier cambio, el asistente por WhatsApp te muestra una vista previa con los botones «Enviar» y «Cancelar». No pasa nada hasta que tocás «Enviar»; con «Cancelar» no se hace el cambio, y si tardás demasiado la acción vence y tenés que pedirla de nuevo.\n- El asistente por WhatsApp está en los planes que lo incluyen y tiene un límite mensual de interacciones, que fija tu plan. Una interacción es una respuesta completa del asistente: tocar «Enviar» o «Cancelar» no cuenta. En «Asistentes de IA» ves cuántas usaste, te avisamos cuando te acercás al tope y, si llegás, el asistente te lo dice una vez y retoma el mes siguiente. Si tu plan no lo incluye, la sección te lo avisa.\n- Durante la prueba gratis el asistente por WhatsApp tiene su propio límite de interacciones para toda la prueba: no se renueva al empezar el mes y, si la prueba se extiende, lo que ya usaste sigue contando. Si llegás al tope, el asistente te lo dice una vez y te muestra los planes. Si además tenés un plan pago en otra vertical, primero se usa lo de la prueba y después lo del plan; en «Asistentes de IA» ves cuántas te quedan de cada uno.",
           "howTo": {
             "after": "",
             "steps": [
@@ -125,13 +136,16 @@
               "Iniciá sesión en Hospeda y aprobá el acceso. La pantalla te muestra qué puede hacer el asistente.",
               "Para desconectar uno, buscalo en «Asistentes conectados», tocá «Desconectar» y confirmá: pierde el acceso de inmediato y podés volver a conectarlo cuando quieras.",
               "Si cambiás la contraseña, el sitio te pregunta si querés desconectar también los asistentes conectados.",
-              "Si ves el aviso de que la conexión de nuevos asistentes está pausada, por ahora no se pueden conectar más, pero sí desconectar los que ya tenés."
+              "Si ves el aviso de que la conexión de nuevos asistentes está pausada, por ahora no se pueden conectar más, pero sí desconectar los que ya tenés.",
+              "Para vincular tu WhatsApp, en «Asistente por WhatsApp» tocá «Vincular WhatsApp». Te mostramos un código con el formato `HOS-XXXX-XXXX` que vale 15 minutos y sirve una sola vez.",
+              "Tocá «Abrir WhatsApp con el código»: se abre una conversación con el número de Hospeda y el código ya escrito. Mandalo desde el número que querés vincular. La pantalla dice «Esperando tu mensaje...» y avisa cuando quedó vinculado.",
+              "Para desvincularlo, tocá «Desvincular» en la misma sección y confirmá: el asistente deja de responderte desde ese número de inmediato y podés volver a vincularlo cuando quieras."
             ]
           },
-          "notExpect": "- Conectar asistentes nuevos mientras la conexión está pausada; los que ya tenés se pueden desconectar igual.\n- Que el asistente haga cambios sin pedirte confirmación en las acciones que la piden.",
-          "troubleshooting": "### Cambié la contraseña {#cambie-contrasena}\n\nEl sitio te pregunta si querés desconectar también los asistentes conectados.\n\n### El asistente no encuentra la dirección {#direccion}\n\nCopiá de nuevo la dirección del servidor MCP desde {{link:aiAssistants|Asistentes de IA}} y pegala completa."
+          "notExpect": "- Usarlo con una cuenta que no administra ningún negocio en Hospeda: los asistentes de IA son solo para cuentas con alojamientos, comercios, experiencias, publicaciones, ficha de aliado o ficha de proveedor.\n- Conectar asistentes nuevos mientras la conexión está pausada; los que ya tenés se pueden desconectar igual.\n- Que el asistente haga cambios sin pedirte confirmación en las acciones que la piden.\n- Que el asistente por WhatsApp te responda desde un número que no vinculaste: un número sin vincular recibe solo un aviso para vincularlo.\n- Que siga funcionando si cambiás de número sin volver a vincular: el número nuevo necesita su propio código.",
+          "troubleshooting": "### Cambié la contraseña {#cambie-contrasena}\n\nEl sitio te pregunta si querés desconectar también los asistentes conectados.\n\n### Cambié de número de WhatsApp {#whatsapp-cambio-de-numero}\n\nDesvinculá el número actual y vinculá el nuevo con un código nuevo en {{link:aiAssistants|Asistentes de IA}}. El número nuevo no funciona hasta que lo vinculás.\n\n### El código de WhatsApp no funciona {#whatsapp-codigo}\n\nRevisá que lo mandes desde el número que querés vincular, que no hayan pasado 15 minutos y que sea el último código que generaste. Si no, generá uno nuevo en {{link:aiAssistants|Asistentes de IA}}.\n\n### El asistente no encuentra la dirección {#direccion}\n\nCopiá de nuevo la dirección del servidor MCP desde {{link:aiAssistants|Asistentes de IA}} y pegala completa."
         },
-        "summary": "Cómo conectar Claude, ChatGPT, Gemini u otro asistente compatible con MCP, y cómo desconectarlo.",
+        "summary": "Cómo conectar Claude, ChatGPT, Gemini u otro asistente compatible con MCP, cómo vincular el asistente por WhatsApp, y cómo desconectarlos.",
         "title": "Conectar o desconectar un asistente de IA",
         "translation": null,
         "verticals": []
@@ -192,18 +206,18 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-12-02",
         "sections": {
           "canDo": "Tildar los servicios que ofrecés en {{link:section:accommodation:servicios|Servicios y comodidades}} (alojamientos) o en {{link:section:venue:servicios|Servicios del comercio}} y {{link:section:experience:servicios|Servicios de la experiencia}}.",
           "expect": "- En alojamientos el catálogo está agrupado por categorías y cada comodidad tiene su detalle.\n- Un asistente agrega o quita servicios de una categoría por vez (mirá {{article:ai-assistants|cómo conectarlo}}).",
           "howTo": {
             "after": "",
             "steps": [
-              "Abrí el editor de la publicación con «Editar» en su tarjeta.",
+              "Abrí el editor de la publicación con «Editar» en su tarjeta. Si todavía no está publicada, «Editar» está en el menú «Más acciones».",
               "Entrá a «Servicios y comodidades» (en comercios y experiencias, «Servicios»).",
               "Tildá los que ofrecés y destildá los que no. En alojamientos el catálogo está agrupado por categorías.",
               "En alojamientos podés abrir el detalle de cada comodidad para indicar si es de uso privado o compartido y si está disponible todo el año.",
-              "Tocá «Guardar».",
+              "Tocá «Guardar cambios» en la barra que aparece abajo cuando hay cambios. Con «Descartar» volvés a lo que estaba guardado.",
               "También podés pedirle a este asistente que agregue o quite servicios de una categoría."
             ]
           },
@@ -262,7 +276,7 @@
           "provider-directory",
           "benefit-usage-provider"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Registrar un uso desde el proveedor en el {{link:providerDirectory|directorio}} y responder los que te registran en {{link:benefitUsages|Usos del beneficio}}.",
           "expect": "- Un uso queda pendiente hasta que la otra parte lo confirma, y solo cuenta cuando está confirmado.\n- Un rechazo se puede deshacer.\n- El historial se filtra por pendientes, confirmados, rechazados o vencidos.",
@@ -324,10 +338,10 @@
           "benefit-usage",
           "provider-directory"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Registrar usos, descargar tu código QR y confirmar los usos pendientes desde {{link:providerPanel|Mi ficha de proveedor}}.",
-          "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.",
+          "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.\n- En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición.",
           "howTo": {
             "after": "",
             "steps": [
@@ -394,14 +408,14 @@
           "publish-requirements",
           "inquiries"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-11-26",
         "sections": {
           "canDo": "Bloquear y liberar fechas, y conectar calendarios externos, desde {{link:section:accommodation:calendario|Calendario}}.",
           "expect": "- Las fechas bloqueadas no aparecen disponibles en las búsquedas.\n- Un calendario conectado muestra su estado y se puede sincronizar a mano o desconectar.\n- El calendario y la sincronización dependen de tu plan: compará {{link:plans:accommodation|los planes para alojamientos}}.",
           "howTo": {
             "after": "",
             "steps": [
-              "Abrí el editor de tu alojamiento («Mis propiedades» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
+              "Abrí el editor de tu alojamiento («Mis alojamientos» → «Editar») y entrá a «Calendario». Es una sección de alojamientos.",
               "En el calendario de ocupación, hacé clic en un día y en otro para elegir un rango, sumá una nota si querés y tocá «Bloquear». Con «Liberar» desbloqueás. Esas fechas no aparecen disponibles en las búsquedas.",
               "Para sincronizar con otro calendario, tocá «Conectar calendarios externos».",
               "Con Google Calendar, tocá «Conectar Google Calendar» y aprobá el acceso de solo lectura. Con Airbnb, Booking.com u otro, pegá la URL de exportación en formato iCal (.ics) y tocá «Conectar».",
@@ -428,6 +442,7 @@
         ],
         "covers": [
           "file:apps/web/src/components/account/PlanChangeOffer.client.tsx",
+          "page:mi-cuenta/recibos",
           "page:mi-cuenta/suscripcion",
           "page:planes/anfitriones",
           "page:planes/comer-y-salir",
@@ -454,7 +469,10 @@
             "vertical": "experience"
           }
         ],
-        "entryFor": [],
+        "entryFor": [
+          "page:mi-cuenta/recibos",
+          "page:mi-cuenta/suscripcion"
+        ],
         "folder": "common",
         "id": "change-plan",
         "keywords": [
@@ -467,35 +485,41 @@
           "mejorar plan",
           "bajar de plan",
           "cancelar suscripcion",
-          "dar de baja la suscripcion"
+          "dar de baja la suscripcion",
+          "recibo",
+          "recibos",
+          "comprobante",
+          "descargar recibo"
         ],
         "locale": "es",
         "public": false,
         "related": [
+          "owner-promotions",
           "addons",
           "publish-requirements",
           "calendar"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-11-30",
         "sections": {
-          "canDo": "Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.\n\nComparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.",
-          "expect": "- Si el cambio requiere autorización, pasás por el checkout de Mercado Pago y tu plan actual sigue hasta que autorices.\n- Si el cambio se programa, ves la fecha exacta desde la que rige.\n- Los importes se ven en la lista de opciones y en la página de planes.",
+          "canDo": "Cambiar el plan o la frecuencia de cobro de una suscripción activa desde {{link:subscription|Suscripción}}.\n\nVer y descargar tus recibos de pago desde {{link:page:accountReceipts|la pestaña «Recibos»}} de {{link:subscription|Suscripción}}.\n\nComparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{link:plans:venue|planes para comercios}} o {{link:plans:experience|planes para experiencias}}.",
+          "expect": "- Si el cambio requiere autorización, hacés el pago en Mercado Pago y tu plan actual sigue hasta que autorices.\n- Si el cambio se programa, ves la fecha exacta desde la que rige.\n- Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.\n- Los importes se ven en cada tarjeta de plan y en la página de planes.\n- La pestaña «Recibos» lista tus recibos, del más reciente al más antiguo. El comprobante se abre o se descarga en PDF solo con la cuenta que hizo el pago, y no es una factura. Si todavía no hiciste ningún pago, la pestaña te avisa que no hay recibos; si no se pudo cargar la lista, te lo dice y podés reintentar.",
           "howTo": {
             "after": "",
             "steps": [
               "Entrá a «Suscripción». Ahí ves tus suscripciones, el estado de cada una y el resumen de tu prueba gratis.",
               "En la suscripción activa, tocá «Cambiar de plan».",
-              "Elegí otro plan u otra frecuencia de cobro entre las opciones que se listan. Los importes los ves en esa lista y en la página de planes.",
-              "Leé cómo funciona el cambio: si requiere autorización, vas al checkout de Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.",
+              "Elegí el período arriba, «Mensual» o «Anual». Debajo ves una tarjeta por plan, con su precio para ese período y lo que incluye: los beneficios y los límites (si son muchos, «Ver todo lo que incluye» muestra el resto). Tu plan actual lleva la marca «Plan actual» en el período en que lo pagás. En el otro período, ese mismo plan dice «Cambiar período de cobro»: cambia solo cada cuánto se te cobra. Para pasar a otro plan, tocá «Cambiar a este plan» en el que quieras.",
+              "Leé cómo funciona el cambio: si requiere autorización, vas a hacer el pago en Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.",
               "Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio».",
               "Si «Cambiar de plan» no aparece o el sitio dice que no se puede, te explica el motivo: un pago pendiente, la suscripción pausada, un cambio ya programado o que todavía no llegó la fecha en que podés cambiar.",
+              "Para ver o descargar un recibo, abrí la pestaña «Recibos», junto a «Plan» y «Complementos». Cada recibo muestra su fecha y su importe. «Ver» abre el PDF en otra pestaña del navegador y «Descargar» guarda el archivo, sin salir de la página. La pestaña «Recibos» también aparece si ya no tenés una suscripción activa pero tenés recibos de pagos anteriores.",
               "Para dejar de pagar, usá «Dar de baja» en la misma suscripción: se corta el cobro automático y seguís con el servicio hasta el final del período pago."
             ]
           },
           "notExpect": "- Cambiar de plan con un pago pendiente, con la suscripción pausada o con otro cambio ya programado.\n- Que dar de baja la suscripción corte el servicio en el acto: seguís hasta el final del período pago.",
-          "troubleshooting": "### No aparece el botón para cambiar {#no-aparece}\n\nEl sitio te explica el motivo. Si lo que querés es sumar algo puntual, quizás te sirva {{article:addons|un complemento}}.\n\n### Mi plan no incluye el calendario {#sin-calendario}\n\nMirá {{article:calendar|el calendario de ocupación}} para saber qué depende del plan."
+          "troubleshooting": "### No aparece el botón para cambiar {#no-aparece}\n\nEl sitio te explica el motivo. Si lo que querés es sumar algo puntual, quizás te sirva {{article:addons|un complemento}}.\n\n### Me rechazaron el primer pago {#pago-rechazado}\n\nDurante unos días después del rechazo, «Suscripción» te muestra el aviso y el botón para volver a intentarlo. Cuando ese aviso deja de aparecer, si en esa categoría no tenés otra suscripción activa, aparece «Empezar de nuevo» para elegir el plan otra vez.\n\n### Mi plan no incluye el calendario {#sin-calendario}\n\nMirá {{article:calendar|el calendario de ocupación}} para saber qué depende del plan."
         },
-        "summary": "Cómo pasar a otro plan o frecuencia de cobro, cuándo rige el cambio y por qué a veces no se puede.",
+        "summary": "Cómo pasar a otro plan o frecuencia de cobro, cuándo rige el cambio, por qué a veces no se puede y dónde ver o descargar tus recibos.",
         "title": "Cambiar de plan",
         "translation": null,
         "verticals": [
@@ -547,6 +571,9 @@
           "agregar alojamiento",
           "agregar comercio",
           "agregar experiencia",
+          "publicar alojamiento",
+          "publicar comercio",
+          "publicar experiencia",
           "empezar a publicar",
           "borrador"
         ],
@@ -557,17 +584,17 @@
           "photos",
           "pause-resume"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Crear una publicación nueva del rubro que elijas: {{link:create:accommodation|publicar un alojamiento}}, {{link:create:venue|publicar un comercio}} o {{link:create:experience|publicar una experiencia}}.\n\nUn asistente de IA conectado también puede crear el borrador por vos.",
-          "expect": "- La publicación nace como borrador y no se ve en el sitio hasta que la publiques.\n- Si ya tenés un borrador, el sitio te ofrece retomarlo antes de crear otro.\n- Después completás las secciones en el editor; las fotos se cargan como explica {{article:photos|la ayuda de fotos}}.",
+          "expect": "- La publicación nace como borrador y no se ve en el sitio hasta que la publiques.\n- Si ya tenés un borrador, el sitio te ofrece retomarlo antes de crear otro; si llegás desde la página de planes, te lleva directo a retomarlo.\n- Después completás las secciones en el editor; las fotos se cargan como explica {{article:photos|la ayuda de fotos}}.",
           "howTo": {
             "after": "",
             "steps": [
               "Entrá a la página de publicar del rubro que querés: alojamiento, comer y salir o experiencias.",
               "Completá el formulario de alta con los datos básicos. Si ya tenés un borrador, el sitio te ofrece retomarlo antes de crear otro.",
               "La publicación se crea como borrador: todavía no se ve en el sitio.",
-              "Abrila desde «Mis propiedades» o «Mi comercio» con «Editar» y completá sus secciones. El editor marca lo que falta.",
+              "Abrila desde «Mis alojamientos» o «Mi comercio»: en un borrador, «Editar» está en el menú «Más acciones» de la tarjeta. Completá sus secciones. El editor marca lo que falta.",
               "Cuando cumpla los requisitos, tocá «Publicar» en su tarjeta."
             ]
           },
@@ -596,7 +623,7 @@
         "destinations": [
           {
             "kind": "ownerListings",
-            "label": "Mis propiedades",
+            "label": "Mis alojamientos",
             "vertical": "accommodation"
           },
           {
@@ -631,15 +658,15 @@
           "addons",
           "fix-request"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-06",
         "sections": {
-          "canDo": "Eliminar una propiedad desde su tarjeta en {{link:list:accommodation|Mis propiedades}}.\n\nPara un comercio o una experiencia, {{link:contact|escribinos}}.",
+          "canDo": "Eliminar una propiedad desde su tarjeta en {{link:list:accommodation|Mis alojamientos}}.\n\nPara un comercio o una experiencia, {{link:contact|escribinos}}.",
           "expect": "- Antes de confirmar ves los complementos que se pierden con la publicación, sin devolución (mirá {{article:addons|los complementos}}).\n- El borrado es definitivo: textos, fotos y preguntas se borran.",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Mis propiedades» y buscá la tarjeta de la propiedad.",
-              "Tocá «Eliminar». El sitio te pide confirmar y, si la publicación tiene complementos, te muestra cuáles se pierden con ella, sin devolución.",
+              "Entrá a «Mis alojamientos» y buscá la tarjeta de la propiedad.",
+              "Abrí el menú «Más acciones» de la tarjeta (el botón de los tres puntos) y elegí «Eliminar». El sitio te pide confirmar y, si la publicación tiene complementos, te muestra cuáles se pierden con ella, sin devolución.",
               "Confirmá con «Sí, eliminar». El borrado es definitivo: el contenido se borra y la publicación no vuelve.",
               "Si lo que querés es sacarla del sitio por un tiempo, es mejor despublicarla (mirá «Pausar y volver a publicar»).",
               "En comercios y experiencias el portal no ofrece el botón «Eliminar»: contactanos y lo vemos."
@@ -672,7 +699,7 @@
         "destinations": [
           {
             "kind": "ownerListings",
-            "label": "Mis propiedades",
+            "label": "Mis alojamientos",
             "vertical": "accommodation"
           },
           {
@@ -710,14 +737,14 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-06",
         "sections": {
-          "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis propiedades}} o {{link:list:venue|Mi comercio}}, corregir desde el editor y avisar a Hospeda.",
+          "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
           "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
           "howTo": {
             "after": "",
             "steps": [
-              "Si Hospeda te pidió un arreglo, vas a ver el aviso «Te pidieron un arreglo en esta ficha» en «Mis propiedades» o «Mi comercio» y en el editor de esa publicación.",
+              "Si Hospeda te pidió un arreglo, vas a ver el aviso «Te pidieron un arreglo en esta ficha» en «Mis alojamientos» o «Mi comercio» y en el editor de esa publicación.",
               "El aviso puede traer una fecha sugerida para corregirlo. Tu publicación sigue a la vista mientras tanto.",
               "Corregí lo que se pidió desde el editor.",
               "Tocá «Ya lo corregí» para avisar a Hospeda. Eso no cierra el pedido ni publica nada: lo revisa el equipo.",
@@ -777,7 +804,8 @@
           "signo de pregunta",
           "pestanas",
           "articulo de ayuda",
-          "no encuentro"
+          "no encuentro",
+          "que puedo hacer"
         ],
         "locale": "es",
         "public": false,
@@ -786,22 +814,22 @@
           "change-plan",
           "photos"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-11-25",
         "sections": {
           "canDo": "Encontrar cómo se hace algo en tu cuenta sin salir de {{link:help|Ayuda}}: buscar por palabras, ver los artículos de lo que publicás y abrir la ayuda de la pantalla en la que estás.",
-          "expect": "- La pestaña que se abre primero es la de lo que publicás. Podés cambiarla cuando quieras.\n- Cada artículo tiene siempre las mismas partes: qué podés hacer, cómo se hace, qué esperar, qué no esperar y problemas comunes. Al final hay artículos relacionados.\n- El botón «?» abre la ayuda en otra pestaña, así no perdés lo que estabas cargando.",
+          "expect": "- La pestaña que se abre primero es la de lo que publicás. Podés cambiarla cuando quieras.\n- Cada artículo tiene siempre las mismas partes: qué podés hacer, cómo se hace, qué esperar, qué no esperar y problemas comunes. Al final hay artículos relacionados.\n- El botón «?» abre la ayuda en otra pestaña, así no perdés lo que estabas cargando. Dentro de la ayuda se abre en la misma pestaña.",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Ayuda» desde el menú de tu cuenta.",
+              "Entrá a «Ayuda» con el botón «?» de arriba de todo, en el encabezado de tu cuenta. Está siempre, en todas las pantallas.",
               "Escribí en el buscador lo que querés hacer, con tus palabras. Los resultados aparecen mientras escribís, desde la segunda letra.",
               "Si dejás marcado «Solo para mi tipo de cuenta», ves solo los artículos de la pestaña elegida. Desmarcalo para buscar en todos.",
               "Para ver todo lo que hay, elegí la pestaña de lo que publicás: alojamientos, comer y salir, experiencias, proveedores o aliados.",
-              "En las pantallas de tu cuenta, tocá el botón «?» que está al lado del título para abrir en otra pestaña la ayuda de esa pantalla.",
+              "En las pantallas de tu cuenta, tocá el botón «?» que está al lado del título para abrir en otra pestaña la ayuda de esa pantalla. El «?» del encabezado abre la ayuda general; el del título, la de esa pantalla.",
               "Dentro de un artículo, usá el índice para ir directo a una parte."
             ]
           },
-          "notExpect": "- Que todas las pantallas tengan el botón «?»: aparece solo donde ya hay un artículo para esa pantalla.\n- Que la ayuda haga cambios en tu cuenta: solo explica cómo hacerlos. Para que un asistente los haga por vos, mirá {{article:ai-assistants|cómo conectar un asistente de IA}}.",
+          "notExpect": "- Que todas las pantallas tengan el botón «?» al lado del título: aparece solo donde ya hay un artículo para esa pantalla. El «?» del encabezado sí está siempre.\n- Que la ayuda haga cambios en tu cuenta: solo explica cómo hacerlos. Para que un asistente los haga por vos, mirá {{article:ai-assistants|cómo conectar un asistente de IA}}.",
           "troubleshooting": "### No encuentro lo que busco {#no-encuentro}\n\nProbá con otras palabras o desmarcá «Solo para mi tipo de cuenta». Si igual no aparece, mirá las {{link:faq|preguntas frecuentes}} o {{link:contact|escribinos}}.\n\n### El artículo está en español {#en-espanol}\n\nAlgunos artículos todavía no están traducidos. Mientras tanto se muestran en español, con un aviso arriba."
         },
         "summary": "Buscá una respuesta, elegí la pestaña de lo que publicás, abrí la ayuda de cada pantalla con el botón «?» y leé un artículo por partes.",
@@ -849,7 +877,7 @@
           "ai-assistants",
           "calendar"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Leer y responder las conversaciones de tus alojamientos en {{link:inquiries|Mensajes de huéspedes}}.",
           "expect": "- Las conversaciones con mensajes sin leer tienen una marca.\n- Un asistente redacta la respuesta y te la muestra antes de enviarla (mirá {{article:ai-assistants|cómo conectarlo}}).",
@@ -874,6 +902,87 @@
       },
       {
         "audiences": [
+          "host",
+          "venue"
+        ],
+        "covers": [
+          "entitlement:create_promotions",
+          "entitlement:vip_only_promotions",
+          "limit:max_active_promotions",
+          "limit:max_free_visible_promotions"
+        ],
+        "destinations": [
+          {
+            "kind": "page",
+            "label": "Mis promociones",
+            "page": "promotions"
+          },
+          {
+            "kind": "ownEditorSection",
+            "label": "Promociones de tu comercio",
+            "section": "promotions",
+            "vertical": "venue"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para alojamientos",
+            "vertical": "accommodation"
+          },
+          {
+            "kind": "plans",
+            "label": "Planes para comercios",
+            "vertical": "venue"
+          }
+        ],
+        "entryFor": [
+          "page:mi-cuenta/promociones",
+          "page:mi-cuenta/promociones/nueva",
+          "section:venue.promociones"
+        ],
+        "folder": "common",
+        "id": "owner-promotions",
+        "keywords": [
+          "promocion",
+          "promociones",
+          "oferta",
+          "descuento",
+          "solo vip",
+          "para todos",
+          "promo borrosa",
+          "no ven mi promocion"
+        ],
+        "locale": "es",
+        "public": true,
+        "related": [
+          "change-plan",
+          "pause-resume"
+        ],
+        "reviewedAt": "2026-12-05",
+        "sections": {
+          "canDo": "Crear promociones para tus alojamientos en {{link:page:promotions|Mis promociones}} y para tu comercio en {{link:section:venue:promociones|las promociones de tu comercio}}. En cada promoción elegís quién la ve: «Para todos» o «Solo VIP».",
+          "expect": "- Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.\n- «Solo VIP» también depende de tu plan. Si tu plan no la incluye, la opción aparece con un candado y un enlace a los planes.\n- Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.\n- En la búsqueda, las tarjetas muestran «Promo» si el lugar tiene una promoción «Para todos» y «VIP» si tiene una «Solo VIP». Si tiene de las dos, se ven las dos.\n- Los turistas suscriptos reciben una vez por semana un correo con las promociones nuevas de esa semana, de los dos tipos.\n\n### Ejemplo {#ejemplo}\n\nTenés tres promociones «Para todos» y una «Solo VIP». Un turista suscripto ve las cuatro. Un turista con el plan gratis ve algunas de las tres «Para todos», distintas en cada visita, y la «Solo VIP» borrosa.",
+          "howTo": {
+            "after": "### «Para todos» y «Solo VIP» {#opciones}\n\n- «Para todos»: todos los turistas suscriptos la ven. Los turistas con el plan gratis ven una cantidad limitada de promociones por página, elegidas al azar, así que a veces la ven y a veces no.\n- «Solo VIP»: solo la ven los turistas suscriptos, y les avisamos por correo. Los turistas con el plan gratis la ven borrosa, con una invitación a suscribirse.",
+            "steps": [
+              "Entrá a «Mis promociones» (alojamientos) o a la sección «Promociones» del editor de tu comercio.",
+              "Tocá «Nueva promoción» ({{link:page:promotionNew|crear una promoción de alojamiento}}) y cargá el título, el beneficio y las fechas.",
+              "Elegí quién la ve: «Para todos» o «Solo VIP».",
+              "Guardá. Podés cambiar la opción cuando quieras editando la promoción."
+            ]
+          },
+          "notExpect": "- Elegir qué promociones «Para todos» ve cada turista gratis: la selección es al azar en cada visita.\n- Que una promoción «Solo VIP» pase sola a «Para todos». Si tu plan deja de incluir «Solo VIP», esas promociones se pausan y te avisamos por correo. Para reactivarlas, volvé a un plan que la incluya o cambialas a «Para todos».",
+          "troubleshooting": "### ¿Por qué un turista no vio mi promoción? {#no-la-vio}\n\nPuede pasar por varias razones:\n\n- Es «Para todos» y el turista tiene el plan gratis: ve una cantidad limitada por página, al azar. En otra visita puede verla.\n- Es «Solo VIP» y el turista tiene el plan gratis: la ve borrosa, sin el nombre del lugar.\n- La promoción no está activa: está pausada, todavía no empezó o ya terminó.\n\n### «Solo VIP» aparece con un candado {#opcion-bloqueada}\n\nTu plan no incluye promociones «Solo VIP». Mirá {{link:plans:accommodation|los planes para alojamientos}} o {{link:plans:venue|los planes para comercios}}, o {{article:change-plan|cambiá de plan}}.\n\n### Mis promociones «Solo VIP» se pausaron {#pausadas}\n\nTu plan dejó de incluir «Solo VIP». Están pausadas, no borradas: editalas y elegí «Para todos», o volvé a un plan que incluya «Solo VIP»."
+        },
+        "summary": "Cómo se crea una promoción, qué cambia entre «Para todos» y «Solo VIP» y por qué un turista puede no verla.",
+        "title": "Crear promociones y elegir quién las ve",
+        "translation": null,
+        "verticals": [
+          "accommodation",
+          "venue"
+        ]
+      },
+      {
+        "audiences": [
           "experience",
           "host",
           "venue"
@@ -887,7 +996,7 @@
         "destinations": [
           {
             "kind": "ownerListings",
-            "label": "Mis propiedades",
+            "label": "Mis alojamientos",
             "vertical": "accommodation"
           },
           {
@@ -928,15 +1037,15 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-07",
         "sections": {
-          "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis propiedades}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mi comercio}} se pausan y reanudan con un asistente de IA.",
-          "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
+          "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
+          "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Mis propiedades» y buscá la tarjeta de la propiedad publicada.",
-              "Tocá «Despublicar» y confirmá: la propiedad deja de aparecer en el sitio.",
+              "Entrá a «Mis alojamientos» y buscá la tarjeta de la propiedad publicada.",
+              "Abrí el menú «Más acciones» de la tarjeta (el botón de los tres puntos), elegí «Despublicar» y confirmá con «Sí, despublicar»: la propiedad deja de aparecer en el sitio.",
               "Despublicar no frena la prueba gratis si la tenés en curso, y los destaques recurrentes se siguen cobrando hasta que los des de baja en «Complementos».",
               "Para volver a publicarla, tocá «Publicar» en la misma tarjeta (queda como borrador) y confirmá. Tiene que cumplir los requisitos de publicación.",
               "Si el sitio la despublicó por tu plan, la tarjeta dice «Sin publicar por tu plan» y el botón es «Publicar de nuevo»; puede llevarte a elegir un plan.",
@@ -963,6 +1072,8 @@
         ],
         "covers": [
           "limit:max_photos_per_accommodation",
+          "limit:max_photos_per_experience",
+          "limit:max_photos_per_venue",
           "section:experience.fotos",
           "section:venue.fotos"
         ],
@@ -1009,24 +1120,24 @@
           "create-listing",
           "change-plan"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-11-26",
         "sections": {
-          "canDo": "Cargar la foto principal y sumar fotos a la galería desde la sección «Fotos» del editor:\n{{link:section:accommodation:fotos|Fotos de tu alojamiento}}, {{link:section:venue:fotos|Fotos de tu comercio}} o {{link:section:experience:fotos|Fotos de tu experiencia}}.\n\nEn alojamientos también podés reordenar la galería y elegir la portada.",
-          "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- En alojamientos la galería tiene {{limit:max_photos_per_accommodation:accommodation}}, y el editor te avisa cuántas fotos te quedan.",
+          "canDo": "Cargar la foto principal y sumar fotos a la galería desde la sección «Fotos» del editor:\n{{link:section:accommodation:fotos|Fotos de tu alojamiento}}, {{link:section:venue:fotos|Fotos de tu comercio}} o {{link:section:experience:fotos|Fotos de tu experiencia}}.\n\nEn los tres tipos de publicación podés reordenar la galería, elegir la portada y escribir el texto de cada foto.",
+          "expect": "- Cada cambio se guarda al instante, sin un botón de guardar.\n- La foto principal es obligatoria para publicar: sin ella, {{article:publish-requirements|los requisitos para publicar}} no se cumplen.\n- Fotos que entran en la galería de un alojamiento: {{limit:max_photos_per_accommodation:accommodation}}. El editor te avisa cuántas te quedan.\n- Fotos que incluye el plan para la galería de tu ficha de Comer y salir: {{limit:max_photos_per_venue:venue}}. Para una experiencia: {{limit:max_photos_per_experience:experience}}. Los packs de fotos amplían el tope sin contar la portada.\n- Si tenés más fotos que tu tope (por ejemplo, porque terminó un pack), no se borra ninguna: las que pasan el tope llevan la marca «No se muestra: superás tu tope» y el público no las ve. Podés editarlas, reordenarlas o usarlas de portada.\n- Sin un plan que incluya fotos, el editor te lo dice y te lleva a los planes; tus fotos siguen ahí.",
           "howTo": {
             "after": "",
             "steps": [
-              "Abrí el editor de la publicación: desde «Mis propiedades» (alojamientos) o «Mi comercio» (comercios y experiencias), tocá «Editar» en su tarjeta.",
+              "Abrí el editor de la publicación: desde «Mis alojamientos» (alojamientos) o «Mi comercio» (comercios y experiencias), tocá «Editar» en su tarjeta. Si todavía no está publicada, «Editar» está en el menú «Más acciones».",
               "Entrá a la sección «Fotos».",
               "Cargá la imagen principal: arrastrá una imagen o hacé clic para elegirla. Es obligatoria para poder publicar.",
               "Sumá más fotos a la galería. Cada archivo puede ser JPG, PNG, WebP o HEIC y pesar hasta 10 MB.",
-              "El editor te avisa cuántas fotos entran en la galería. En alojamientos ese tope depende de tu plan.",
+              "El editor te avisa cuántas fotos entran en la galería y de dónde sale ese número: tu plan, tu prueba y los packs de fotos que tengas.",
               "No hace falta guardar: cada foto que agregás, quitás o cambiás se guarda al instante.",
-              "En alojamientos también podés reordenar la galería y elegir cuál es la portada."
+              "Reordená la galería y elegí cuál es la portada. El orden decide qué fotos se ven si tenés más que tu tope."
             ]
           },
-          "notExpect": "- Subir más fotos que el tope de tu plan: para ampliarlo hay que {{article:change-plan|cambiar a otro plan}}.\n- Archivos de otros formatos o de más de 10 MB: el editor los rechaza.",
-          "troubleshooting": "### No me deja subir más fotos {#tope-de-fotos}\n\nLlegaste al tope de la galería. Quitá una foto o revisá {{link:plans:accommodation|los planes para alojamientos}}.\n\n### No encuentro dónde cargar las fotos {#donde-cargar}\n\nSi todavía no creaste la publicación, empezá por {{article:create-listing:como-se-hace|crear la publicación}}."
+          "notExpect": "- Subir más fotos de las que entran en tu tope: para ampliarlo, sumá un pack de fotos ({{article:addons|cómo comprar un complemento}}) o {{article:change-plan|cambiá a otro plan}}.\n- Archivos de otros formatos o de más de 10 MB: el editor los rechaza.",
+          "troubleshooting": "### No me deja subir más fotos {#tope-de-fotos}\n\nLlegaste al tope de la galería. Quitá una foto, sumá un pack de fotos o revisá {{link:plans:accommodation|los planes para alojamientos}}.\n\n### No encuentro dónde cargar las fotos {#donde-cargar}\n\nSi todavía no creaste la publicación, empezá por {{article:create-listing:como-se-hace|crear la publicación}}."
         },
         "summary": "Cómo cargar la foto principal y la galería de tu publicación, y qué fotos acepta el editor.",
         "title": "Subir o cambiar las fotos de una publicación",
@@ -1072,7 +1183,7 @@
           "benefit-usage",
           "benefit-usage-provider"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-12-02",
         "sections": {
           "canDo": "Buscar proveedores locales de confianza y ver su beneficio para anfitriones en {{link:providerDirectory|Directorio de proveedores}}.",
           "expect": "- Necesitás tener alojamientos registrados para ver el directorio.\n- Cada proveedor muestra su beneficio, su horario y las valoraciones de otros anfitriones.\n- Después de usar un servicio, {{article:benefit-usage|registrás el uso del beneficio}}.",
@@ -1111,7 +1222,7 @@
         "destinations": [
           {
             "kind": "ownerListings",
-            "label": "Mis propiedades",
+            "label": "Mis alojamientos",
             "vertical": "accommodation"
           },
           {
@@ -1157,6 +1268,9 @@
           "faltan datos",
           "falta completar",
           "publicar",
+          "publicar alojamiento",
+          "publicar comercio",
+          "publicar experiencia",
           "incompleta",
           "incompleto",
           "excepcion",
@@ -1170,9 +1284,9 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-06",
         "sections": {
-          "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis propiedades}} o {{link:list:venue|Mi comercio}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
+          "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",
           "howTo": {
             "after": "",
@@ -1210,7 +1324,9 @@
           "tool:list_reviews"
         ],
         "destinations": [],
-        "entryFor": [],
+        "entryFor": [
+          "page:mi-cuenta/resenas-recibidas"
+        ],
         "folder": "common",
         "id": "reviews",
         "keywords": [
@@ -1231,23 +1347,24 @@
           "ai-assistants",
           "inquiries"
         ],
-        "reviewedAt": "2026-11-20",
+        "reviewedAt": "2026-12-04",
         "sections": {
-          "canDo": "Leer las reseñas de tus publicaciones con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha o estado.",
-          "expect": "- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
+          "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), filtradas por publicación, rubro, puntaje, fecha o estado.",
+          "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, pendiente de aprobación o rechazada.\n- Solo las aprobadas se ven en el sitio.",
           "howTo": {
-            "after": "",
+            "after": "### Responder una reseña {#received}\n\nCada reseña admite una sola respuesta. Se publica sin que nadie la revise antes, pero un filtro automático mira el texto: si lo marca, la respuesta queda en revisión y no se ve en la ficha hasta que un administrador la apruebe. Un administrador también puede ocultar una respuesta después de publicada.\n\nResponder reseñas es parte de algunos planes. Si el tuyo no lo incluye, la pantalla te lo avisa y te lleva a los planes.",
             "steps": [
-              "El portal no tiene una pantalla con las reseñas que recibieron tus publicaciones: «Mis reseñas» muestra las que escribiste vos como usuario.",
-              "Pedile a este asistente que te muestre las reseñas de tus publicaciones. Puede filtrar por publicación, rubro, puntaje, fecha y estado.",
-              "Cada reseña indica su estado: publicada, pendiente de aprobación o rechazada. Solo las aprobadas se ven en el sitio.",
-              "Hospeda no permite que el propietario responda las reseñas de sus publicaciones, ni desde el portal ni desde el asistente."
+              "Entrá a «Reseñas recibidas» en el área anfitrión.",
+              "Elegí «Sin responder» para ver solo las reseñas a las que todavía no contestaste.",
+              "Tocá «Responder», escribí tu respuesta y publicala. Se muestra al instante en la ficha de tu alojamiento, debajo de la reseña.",
+              "Para cambiarla, tocá «Editar respuesta»: queda marcada como «editada». Para sacarla, tocá «Eliminar respuesta»; después podés responder de nuevo.",
+              "Cada reseña indica su estado: publicada, pendiente de aprobación o rechazada. Solo las aprobadas se ven en el sitio, y solo esas se pueden responder."
             ]
           },
-          "notExpect": "- Una pantalla del portal con las reseñas de tus publicaciones.\n- Responder reseñas, ni desde el portal ni desde el asistente.",
-          "troubleshooting": "### «Mis reseñas» no muestra las de mis huéspedes {#mis-resenas}\n\nEsa pantalla lista las reseñas que escribiste vos. Para hablar con un huésped, usá {{article:inquiries|los mensajes de huéspedes}}."
+          "notExpect": "- Responder desde la ficha pública: se responde desde «Reseñas recibidas».\n- Responder con un asistente de IA: el asistente solo lee las reseñas.\n- Responder una reseña que todavía no está aprobada.",
+          "troubleshooting": "### «Mis reseñas» no muestra las de mis huéspedes {#mis-resenas}\n\nEsa pantalla lista las reseñas que escribiste vos. Las que recibieron tus alojamientos están en «Reseñas recibidas». Para hablar con un huésped, usá {{article:inquiries|los mensajes de huéspedes}}.\n\n### Mi respuesta no aparece en la ficha {#respuesta-no-aparece}\n\nSi el filtro automático marcó tu texto, la respuesta queda en revisión y solo la ves vos. También puede haberla ocultado un administrador. En ese caso podés eliminarla y escribir una nueva."
         },
-        "summary": "Cómo ver hoy las reseñas de tus publicaciones y por qué todavía no se pueden responder.",
+        "summary": "Cómo ver las reseñas que recibieron tus alojamientos y cómo responderlas desde tu cuenta.",
         "title": "Ver las reseñas de mis publicaciones",
         "translation": null,
         "verticals": [

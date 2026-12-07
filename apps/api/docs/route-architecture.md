@@ -33,6 +33,72 @@ Authorization is applied per-route via the factory functions. Each factory injec
 
 Admin access is granted solely by permission, never by role: the actor must hold `PermissionEnum.ACCESS_PANEL_ADMIN` or `PermissionEnum.ACCESS_API_ADMIN` (`hasAdminAccess` in `apps/api/src/middlewares/authorization.ts`). `RoleEnum.SUPER_ADMIN` grants access indirectly, only because its role→permission mapping includes those permissions — the middleware never inspects `actor.roles` directly.
 
+### Machine tiers (API key, no session)
+
+Two more prefixes serve machine callers. They are NOT entity tiers: no session,
+no `PermissionEnum`, and the web and admin apps never call them. Both skip the
+Better Auth session middleware and inject a synthetic `RoleEnum.SYSTEM` actor
+with no permissions (`_isSystemActor: false`), so the permission middleware never
+runs on them; each route decides what the key allows.
+
+| Tier | URL Prefix | Auth | Consumer |
+|------|-----------|------|----------|
+| AI social | `/api/v1/ai/social/*` | One static key, `x-hospeda-ai-key` (`apiKeyMiddleware`, key stored in the social credentials vault) | The Custom GPT of social automation (SPEC-254, HOS-66) |
+| Integrations | `/api/v1/integrations/*` | Per-client key, `x-hospeda-integration-key` (`integrationClientAuth`), plus a per-route scope | Outbound integration clients, e.g. the CRM (HOS-2780) |
+
+**AI social** (`routes/ai/social/`): `GET /catalog`, `POST /drafts` (also gated by
+the operator PIN), `GET /public-data`. Built with `createApiKeyRoute` /
+`createApiKeyListRoute`. Missing or wrong key → 401; an unconfigured key fails
+closed with 401. Responses use the standard `{ success, data }` envelope. These
+routes read DB models directly because the synthetic actor holds no permission.
+
+**Integrations** (`routes/integration-machine/`, mounted next to the AI social
+tier; NOT `routes/integrations/`, which holds the MercadoLibre OAuth admin flow):
+
+| Method | Path | Scope |
+|---|---|---|
+| GET | `/api/v1/integrations/events?after&limit` | `events:read` |
+| GET | `/api/v1/integrations/catalog` | `catalog:read` |
+
+- `integrationClientAuth` (`middlewares/integration-client-auth.ts`), in this
+  order: no key → 401; the key's `HMAC-SHA256(pepper, key)` matches neither the
+  client's current hash nor its previous hash inside the rotation grace period →
+  401 (the row's hash is still compared in constant time); inactive client → 403;
+  the route's scope missing → 403. Then `c.var.integrationClient` is set and the
+  SYSTEM actor's id is the client uuid. An unset
+  `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` answers 401 (fail closed).
+- Rate limit: 120 requests/min per client (`integrationClientRateLimit`, keyed by
+  client id), on top of the general per-IP bucket.
+- Bad query params → 400 `VALIDATION_ERROR`, checked after authentication, as the
+  error contract orders.
+- Bodies are the wire contract (`docs/contract-v1.md` of the spec): the feed is
+  `{ events, nextAfter, hasMore }` and the catalog its own object, with NO
+  `{ success, data }` envelope. The handlers return a raw `Response` because the
+  global response formatter would wrap anything sent through `c.json`. Errors
+  keep the standard error envelope.
+- The catalog sends a strong `ETag` (SHA-256 of the canonical JSON without
+  `generatedAt`) and answers 304 to a matching `If-None-Match`.
+
+The admin side of integrations is an ordinary admin tier:
+`/api/v1/admin/integrations/clients` (`INTEGRATION_CLIENT_VIEW` to list,
+`INTEGRATION_CLIENT_MANAGE` to create, edit and rotate; every mutation writes an
+audit record). Creation and rotation reveal the key or secret once; no response
+ever returns the stored hash or ciphertext.
+
+The outbox operations (HOS-2780 PR 5) sit on the same tier:
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/api/v1/admin/integrations/clients` | `INTEGRATION_CLIENT_VIEW` | Each client also carries `deliveryCounts` (`pending`/`failed`/`dead`); the body adds the global `oldestUntranslatedFactAgeSeconds` |
+| POST | `/api/v1/admin/integrations/clients/:id/backfill` | `INTEGRATION_CLIENT_MANAGE` | Body `{ dryRun? }`. Historical events through the live translators, idempotent, never pushed. A dry run answers the report (200, inserted/skipped per type; an upper bound of a real run, which defers rows the relay still has pending). A dry run over more than 20,000 source rows answers 422 `VALIDATION_ERROR` with `reason: INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE` and `details.command`: run the script instead. A real run starts in the background of the API process and answers 202 `{ started, runId }`; its result is written to the audit log when it ends. 409 `CONFLICT` while another run goes on in the same process. Audited |
+| GET | `/api/v1/admin/integrations/deliveries` | `INTEGRATION_CLIENT_VIEW` | `clientId`, `status`, `page`, `pageSize` (`createAdminListRoute`: unknown params are a 400) |
+| POST | `/api/v1/admin/integrations/deliveries/requeue` | `INTEGRATION_CLIENT_MANAGE` | `{ ids }` or `{ clientId, status: failed\|dead }`. Attempts reset, due now, new 7-day window. Audited |
+| GET | `/api/v1/admin/integrations/events/quarantined` | `INTEGRATION_CLIENT_VIEW` | `page`, `pageSize`. Events refused by the v1 contract, with the reason |
+
+The same command-line backfill is `pnpm integrations:backfill --client=<slug> [--dry-run]`:
+the recommended path for large loads. It runs in its own process, prints the report and
+writes the same audit entry with the result.
+
 ---
 
 ## Factory Functions
@@ -525,7 +591,7 @@ are never stored. See the privacy note in `docs/guides/view-tracking-privacy.md`
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
+| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp, experience phone/website). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
 
 Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid }`. `eventId` is required
 for `TICKET_CLICK` / `EVENT_IMPRESSION` and forbidden for the rest. A listing that does not exist or
@@ -541,6 +607,20 @@ Rows live in `entity_interactions`, never in `entity_views`.
 | `GET` | `/api/v1/protected/views/posts?window=7d\|30d` | `POST_VIEW_ALL` | `[{ entityId, unique, total }]` for requested post ids |
 | `GET` | `/api/v1/protected/views/events?window=7d\|30d` | `EVENT_VIEW_ALL` | `[{ entityId, unique, total }]` for requested event ids |
 | `GET` | `/api/v1/protected/views/:entityType/:entityId/traffic-stats?window=7d\|30d\|90d` | See below | Umami-backed traffic stats for one owned listing (see below) |
+
+### Contact and favorite metrics (HOS-2187, HOS-920)
+
+| Method | Path | Gate | Response |
+|--------|------|------|---------|
+| `GET` | `/api/v1/protected/accommodations/{id}/stats?window=1d\|7d\|30d\|90d` | `view_advanced_stats` (listing access, `READ_OWN`) | `{ window, engagement }`: contact attempts per channel with a daily series, current saves and distinct savers in the window |
+| `GET` | `/api/v1/protected/experiences/{id}/stats?window=...` | same | same shape |
+| `GET` | `/api/v1/protected/venues/{id}/stats?window=7d\|30d\|90d` | same (HOS-2261) | its legacy fields plus the same `engagement` block, additively |
+| `POST` | `/api/v1/protected/host-trades/{id}/contact-click` | `HOST_TRADE_VIEW` | Always **202** `{ accepted: true }`; one count per account, provider and 30-minute bucket; the provider's own taps and inactive providers count zero |
+| `GET` | `/api/v1/protected/host-trades/mine/contact-stats` | row ownership (`owner_user_id`) | `{ total, measuredSince }` lifetime-to-date; 404 when the caller owns no provider listing |
+
+A day before counting began is `null` in a daily series, never `0`; `measuredSince` is when the
+metric was first recorded. Foreign listings answer 404. The MCP `get_listing_stats` tool reads the
+same service (`ListingEngagementService`), so panel and assistant agree for the same window.
 
 The three view-count reads above are cached by the global cache middleware. Unique-visitor counts are **approximate** (cookieless
 dedup — see privacy note). The `window` query param is required (`7d` or `30d`).
@@ -560,6 +640,75 @@ for accommodations only, the contact funnel. Source: `apps/api/src/routes/views/
 - **Umami failure, timeout or missing config:** 200 with `available: false` and empty arrays. Umami is never surfaced as an error.
 - **Response fields:** `window`, `available`, `referrers` (includes the computed `(direct)` and `(internal)` rows), `countries`, `devices`, and `contactFunnel` (accommodations only, `null` otherwise).
 - **Cache:** responses are cached for 1 hour.
+
+---
+
+## Listing Translation Routes (HOS-2658)
+
+One route shape, mounted on the protected tier of each listing vertical (`accommodations`,
+`venues`, `experiences`). Built once in `src/routes/listing-translations/listing-translation-routes.ts`;
+each vertical names its `VerticalEnum` member literally (one-vertical guard, G2).
+
+| Method | Path | Access | What it does |
+|---|---|---|---|
+| `GET` | `/api/v1/protected/{vertical}/{id}/translations` | `READ_OWN` | The per-pair state projection: `en`/`pt` value and state (`auto`, `manual`, `stale`, `pending`, `noQuota`, `noEntitlement`, `noSource`) of every translatable field, plus the owner's AI status. |
+| `PUT` | `/api/v1/protected/{vertical}/{id}/translations` | `EDIT` | Writes one `(field, locale)` pair by hand. It becomes MANUAL and stores the hash of the current Spanish. Never needs `ai_translate`. An empty value is a valid manual edit. |
+| `POST` | `/api/v1/protected/{vertical}/{id}/translations/ai` | `EDIT` + AI gate | Regenerates the requested locales of one field from the current Spanish. The pairs return to AUTOMATIC even when they were MANUAL. Answers 200 with the updated state. |
+
+- **Fields** are per vertical (`LISTING_TRANSLATION_FIELDS` in `@repo/schemas`): `name`,
+  `summary`, `description`, `richDescription`, plus `entryNote` on venues only.
+- **`richDescription`** is premium: a write naming it demands `can_use_rich_description`
+  through `listingAccess.capabilities` (403 `ENTITLEMENT_REQUIRED`), and the GET omits the
+  field when the plan lacks the key.
+- **Errors**: 401 without a session; 400 `VALIDATION_ERROR` for a non-UUID id, `locale: 'es'`,
+  a field outside the vertical's list or a value over the field max; 404 for a listing of
+  somebody else (never 403); on the AI route, 403 `ENTITLEMENT_REQUIRED`
+  (`details.entitlementKey = 'ai_translate'`), 403 `LIMIT_REACHED`
+  (`details = { limitKey, currentCount, maxAllowed }`, plus one `quota_exceeded` `ai_usage`
+  row), 400 `VALIDATION_ERROR` with `details.reason = 'NO_SOURCE_TEXT'` (also the top-level
+  `error.reason`; public with debug errors off, see `error-contract.md`) when the
+  Spanish is empty, and 502 `PROVIDER_ERROR` when every provider call failed.
+- **Metering**: the AI route and the on-save run bill the listing OWNER on the listing's
+  vertical (`ai_usage.user_id = ownerId`, feature `translate`).
+- The owner PATCH routes no longer accept `*I18n` translation keys (AC-22); translations
+  change only through these routes or the on-save run.
+- The legacy `POST /api/v1/protected/ai/translate` now answers the gate's 403
+  (`ENTITLEMENT_REQUIRED` / `LIMIT_REACHED`) instead of a 500 (AC-32), and the admin
+  `POST /api/v1/admin/ai/translate` and `/override` accept `venue` and `experience`.
+
+## AI Quota Balance Route and Period (HOS-2674)
+
+| Method | Path | Access | What it does |
+|---|---|---|---|
+| `GET` | `/api/v1/protected/users/me/ai-usage?scope=tourist\|owner` | session, `READ_OWN` | The current user's monthly AI quota balances and when they renew. Never cached (`Cache-Control: private, no-store`). |
+
+- **`scope=tourist`** returns `tourist.chat` (ONE balance across `chat`, `chat_venue` and
+  `chat_experience`, keyed by consumer, against `max_ai_chat_consumer_per_month`) and
+  `tourist.search` (`search`, keyed by user, against `max_ai_search_per_month`).
+- **`scope=owner`** returns `owner[]`: one `{ vertical, limitKey, balance }` per vertical
+  (`accommodation`, `venue`, `experience`) where the user holds `ai_chat`. A vertical
+  without the entitlement is absent from the array.
+- **Balance shape** (`AiQuotaBalanceSchema`): `{ kind: 'unlimited', used }` or
+  `{ kind: 'metered', used, limit, remaining }` with `remaining = max(0, limit - used)`, so
+  `used > limit` (the transition month after the unified balance) never yields a negative.
+- **Same source as the gates.** `readAiQuotaBalances` (`src/services/ai-quota-balance.ts`)
+  calls `getMonthlyCallCount`, the effective-set limit read and `TOURIST_CHAT_QUOTA_FEATURES`
+  that `chat.ts` uses, so the counter says `remaining 0` exactly when the gate refuses (a
+  real-DB test pins it). The owner gate stays per vertical and runs BEFORE the tourist gate:
+  an owner refusal never touches the tourist balance.
+- **Errors**: 401 without a session or for a guest actor; 400 `VALIDATION_ERROR` for a
+  missing or unknown `scope`; 500 `INTERNAL_ERROR` without echoing the cause. There is no 404:
+  the resource is always "me".
+- **The period is the Argentina calendar month** for EVERY monthly AI window (tourist and
+  owner quotas, the operator cost ceiling, admin usage reports): `getQuotaMonthRange` in
+  `@repo/ai-core`, `America/Argentina/Buenos_Aires` (fixed UTC-3), resetting on the 1st at
+  00:00 local (03:00Z). `period.resetsAt` is that instant. A guard test forbids deriving a UTC
+  month in AI code (`test/guards/ai-quota-month-argentina.guard.test.ts`).
+- **Owner refusal message.** When the OWNER's quota blocks a listing chat, the pre-stream
+  `403 LIMIT_REACHED` carries `message: 'accommodations.aiChat.ownerLimitReached'` (a
+  translatable key, shared by the three verticals) with `details.limitKey` the vertical's
+  owner limit key. The tourist refusal keeps `accommodations.aiChat.consumerLimitReached`,
+  now with the unified `currentCount`.
 
 ---
 
@@ -596,6 +745,7 @@ Reviews have their own admin sub-router mounted at
 | `PUT` | `/api/v1/protected/venues/{id}/faqs/{faqId}` | `VENUE_EDIT_OWN` | Update existing FAQ |
 | `DELETE` | `/api/v1/protected/venues/{id}/faqs/{faqId}` | Auth only | Removal always allowed |
 | `PUT` | `/api/v1/protected/venues/{id}/faqs/reorder` | `VENUE_EDIT_OWN` | Bulk displayOrder update |
+| `GET` | `/api/v1/protected/venues/{id}/photo-allowance` | none (`listingAccess` READ_OWN: ownership is the gate) | HOS-2495: the photo cap step 7 enforces (`ListingPhotoAllowanceSchema`): `LIMITED` / `UNLIMITED` / `NONE` with `used`, `hiddenCount`, `coverAllowed` and a `breakdown` that adds up to the cap or is `null`. An owner without coverage gets `status: 'NONE'`, never a 403; a foreign listing answers **404**. The shared web photo editor reads it. |
 | `POST` | `/api/v1/protected/venues/{venueId}/reviews` | Auth only | Review starts in PENDING state; one per user per listing enforced |
 
 ### Admin tier
@@ -664,6 +814,7 @@ Reviews have their own admin sub-router mounted at
 | `PUT` | `/api/v1/protected/experiences/{id}/faqs/{faqId}` | `EXPERIENCE_EDIT_OWN` | Update existing FAQ |
 | `DELETE` | `/api/v1/protected/experiences/{id}/faqs/{faqId}` | Auth only | Removal always allowed |
 | `PUT` | `/api/v1/protected/experiences/{id}/faqs/reorder` | `EXPERIENCE_EDIT_OWN` | Bulk displayOrder update |
+| `GET` | `/api/v1/protected/experiences/{id}/photo-allowance` | none (`listingAccess` READ_OWN: ownership is the gate) | HOS-2495: the photo cap step 7 enforces (`ListingPhotoAllowanceSchema`): `LIMITED` / `UNLIMITED` / `NONE` with `used`, `hiddenCount`, `coverAllowed` and a `breakdown` that adds up to the cap or is `null`. An owner without coverage gets `status: 'NONE'`, never a 403; a foreign listing answers **404**. The shared web photo editor reads it. |
 | `POST` | `/api/v1/protected/experiences/{experienceId}/reviews` | Auth only | Review starts in PENDING state; one per user per listing enforced |
 
 ### Admin tier
@@ -1106,6 +1257,7 @@ remove a connection while the feature is switched off.
 | `DELETE` | `/api/v1/protected/ai-connections?clientId=<encoded>` | Session | Deletes the caller's consent, refresh tokens and stored access tokens for that client. 204 on success, 404 when the caller has no such connection, 400 without `clientId`. The id is a query parameter, not a path segment: CIMD client ids are URLs and a `%2F` in a path is rejected by some proxies. Audits `mcp.connection.revoked`. |
 | `POST` | `/api/v1/protected/ai-connections/reset-review` | Session | Body `{ action: 'revoke_previous' \| 'keep' }`. Answers the post-password-reset question: `revoke_previous` disconnects exactly the connections made before the reset (a client connected after it is untouched) and audits each as `mcp.connection.revoked` with `reason: PASSWORD_RESET_REVIEW`; `keep` revokes nothing. Both clear the question. 200 with `{ action, revokedClientIds }`. 409 `ALREADY_EXISTS` with `reason: NO_PENDING_RESET_REVIEW` when there is nothing to answer, which is also what a repeated call gets (nothing changes), 400 for a bad body. |
 | `GET` | `/api/v1/protected/ai-connections/activity` | Session | The caller's assistant history (HOS-2348): what their assistants did, newest first, from the shared `McpActivityService` reader with the scope forced to `own`. Query `page`, `pageSize` (≤ 20), `clientId`, `outcome`, `includeReads` (default `false`: writes only), `fromDate`, `toDate`, `locale` (`es`, `en` or `pt`; the page language the target links are built in; absent = `es`). Any other param (`userId`, `actorId`, `scope`, `limit`) is a 400. Items are strict-allowlisted: a listing name and link only while the caller still owns it. |
+| `GET` | `/api/v1/protected/ai-connections/access` | Session | Whether the AI assistant tools answer the caller (HOS-2184 T-041): `{ hasAccess, vertical? }` (`vertical` only when refused: the plans page to link to), decided by the same `resolveAiAssistantAccess` the MCP gate runs (the `ai_assistant_access` entitlement of any owner vertical; an account with no plan in any of them is not gated). 503 `SERVICE_UNAVAILABLE` when a read failed and nothing granted it, never a `false`. |
 
 - **404, never 403.** A client the caller has not connected answers 404, whether it
   is unknown or connected only by someone else. The response never confirms that
@@ -1120,6 +1272,72 @@ remove a connection while the feature is switched off.
   no migration; the key is absent from the web and admin PATCH schemas, which are strict).
   Nothing is disconnected automatically: the web asks on the next page load and the user
   answers. The marker never throws into the reset itself.
+
+## WhatsApp assistant routes (HOS-2185)
+
+The WhatsApp assistant lets a linked owner talk to the Hospeda tools from chat. The
+full design, quotas and runbook are in [whatsapp-assistant.md](whatsapp-assistant.md);
+this section is the route reference. The three route groups live in
+`apps/api/src/routes/whatsapp-assistant/` (protected, admin) and
+`apps/api/src/routes/webhooks/whatsapp.ts`.
+
+**Feature flag.** `HOSPEDA_WHATSAPP_ASSISTANT_ENABLED` (default `false`) switches
+the assistant off. While it is off, every protected route answers **404 `NOT_FOUND`**
+as if it did not exist, after the session check (a guest still gets 401 and so never
+learns whether the feature is on). The webhook handshake and the admin cost report
+are NOT behind the flag.
+
+### Protected tier (session required, own link only)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `POST` | `/api/v1/protected/whatsapp-assistant/link-code` | Session | Issues a single-use `HOS-XXXX-XXXX` code valid 15 minutes and invalidates any earlier pending code of the caller. Answers `{ code, expiresAt, waMeUrl }`; `waMeUrl` opens the chat with the code prefilled and is `null` when `HOSPEDA_WHATSAPP_DISPLAY_PHONE` is not configured (the code is still issued). 409 `ALREADY_EXISTS` (`reason: WHATSAPP_ALREADY_LINKED`) when the caller already has an active link. Rate limit 10 requests/min. |
+| `GET` | `/api/v1/protected/whatsapp-assistant/link` | Session | `{ linked, phoneMasked, linkedAt, hasAccess, addonAvailable, usage }`. The number is always masked, never full. `usage` is `{ count, limit }` for the Argentina calendar month (`limit` may be `'unlimited'`). Access and usage come from the plan, not from the link. Rate limit 120 requests/min. |
+| `DELETE` | `/api/v1/protected/whatsapp-assistant/link` | Session | Revokes the active link (`revoked_at` is set, the row is kept as history) so the assistant stops answering that number and both the user and the number may link again. 204 on success, 404 `NOT_FOUND` when there is no active link. Rate limit 30 requests/min. |
+
+### Admin tier
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/whatsapp-assistant/cost-report` | `AI_SETTINGS_MANAGE` | Staff pilot cost report (spec 6.7, G-6). Query: `month` (`YYYY-MM`, Argentina calendar month, required), `metaMessagePriceMicroUsd` (optional integer, price of ONE delivered service message in micro-USD), `page` and `pageSize`. See below. |
+
+`AI_SETTINGS_MANAGE` is the permission that already covers the AI usage reports, so no
+permission was added. The route is a plain admin route (not `createAdminListRoute`)
+because the response carries a `summary` next to `items` and `pagination`.
+
+Response `data`:
+
+- `items`: one row per person ordered by interactions, then LLM cost (both descending),
+  then `userId`. A row holds `userId`, `name`, `email`, `interactions` (answered
+  messages, never model steps), `llmCalls`, `llmCostMicroUsd` (the sum over the
+  `whatsapp_assistant_step` rows), `deliveredServiceMessages`, `metaCostMicroUsd`,
+  `llmCostPerInteractionMicroUsd` and `totalCostPerInteractionMicroUsd`. Money is always
+  an integer micro-USD.
+- `name` and `email` come from ONE batched users read for the rows of the page (never
+  one read per row). A row with `userId: null` (the anonymised bucket of deleted
+  users), a user that no longer exists and a soft-deleted user carry `null` for both:
+  no personal data.
+- `pagination`: the usual page metadata over the full row set.
+- `summary`: `{ month, totalDeliveredServiceMessages, metaCostIsUpperBound: true,
+  metaCostNote }`. `totalDeliveredServiceMessages` is the month's delivered or read
+  service messages over the WHOLE number (every person plus messages with no linked
+  user), not the page. It exists so staff can discount Meta's free service-message
+  tier by hand.
+
+The Meta price is a query parameter on purpose (G7, spec OQ-4): it is never stored or
+hard-coded. Without it every Meta cost column is `null` and the counts are still
+reported. Meta cost is an **upper bound**: it prices every delivered message and does
+NOT subtract the free tier, which Meta applies per phone number, not per person.
+
+### Webhook (no session, signature-gated)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/webhooks/whatsapp` | Verify token | Meta handshake. Echoes `hub.challenge` with 200 only when `hub.mode` is `subscribe` and `hub.verify_token` equals `HOSPEDA_WHATSAPP_VERIFY_TOKEN` (constant-time compare); anything else is 403. Works while the assistant flag is off, so Meta can subscribe before the switch is flipped. |
+| `POST` | `/api/v1/webhooks/whatsapp` | `X-Hub-Signature-256` | Signed delivery. The RAW body is read first and the HMAC is verified over those exact bytes with `HOSPEDA_WHATSAPP_APP_SECRET`. App secret unset answers **500**, a missing or bad signature **401**; in both cases nothing is stored. A verified body is ingested idempotently on `wamid` and answers 200 `{ received: true }`; a storage failure answers 500 so Meta redelivers. With the flag off the body is acknowledged with 200 and nothing is parsed or stored. A body that does not parse is logged (no content) and swallowed so Meta does not retry it forever. |
+
+Ingestion hands the ids of the newly inserted rows to fire-and-forget processing; the
+`whatsapp-inbound-recovery` cron (see [cron-system.md](cron-system.md)) is the backstop.
 
 ## Anti-Patterns
 

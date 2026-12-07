@@ -40,6 +40,7 @@ import {
     checkCanUpdate,
     checkCanView
 } from './partner.permissions';
+import { resolveDiscardedPartnerLogoUrls } from './partner-logo-orphans';
 
 /**
  * The column a partner listing is owned through.
@@ -498,6 +499,41 @@ export class PartnerService extends BaseCrudService<
     }
 
     /**
+     * Whether the calling account owns a LIVE partner listing (HOS-2551): one
+     * that is neither revoked nor soft-deleted. `/auth/me` reports it as
+     * `ownsPartner` so the web can show the partner menu shortcut and sidebar
+     * entry without a second round trip.
+     *
+     * Same ownership rule as {@link getOwn} (auth-only, scoped to the actor's
+     * own id, an anonymous actor owns nothing), but a cheap one-row existence
+     * probe instead of a hydrated read. A revoked partner does NOT count: its
+     * page still answers through `getOwn`, but it no longer gets a nav entry.
+     *
+     * @param actor - The actor.
+     * @param ctx - Optional service execution context.
+     * @returns `{ owns }`.
+     */
+    public async ownsActivePartner(
+        actor: Actor,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ owns: boolean }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'ownsActivePartner',
+            input: { actor },
+            schema: z.object({}),
+            ctx,
+            execute: async (_validatedInput, a) => {
+                const ownerUserId = resolvePartnerOwnerUserId(a);
+                if (ownerUserId === null) {
+                    return { owns: false };
+                }
+                const owns = await this.model.existsActiveForOwner({ ownerUserId, tx: ctx?.tx });
+                return { owns };
+            }
+        });
+    }
+
+    /**
      * The partner listing owned by the calling account, or null (HOS-278 D3).
      *
      * Auth-only by design, exactly like its `host_trades` sibling: an approved
@@ -692,7 +728,7 @@ export class PartnerService extends BaseCrudService<
         actor: Actor,
         input: PartnerOwnerUpdate,
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ partner: Partner }>> {
+    ): Promise<ServiceOutput<{ partner: Partner; discardedLogoUrls: readonly string[] }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'updateOwn',
             input: { actor, ...input },
@@ -760,7 +796,12 @@ export class PartnerService extends BaseCrudService<
                     );
                 }
 
-                return { partner: updated };
+                // Decision 16: a replaced pending logo is named for deletion.
+                const discardedLogoUrls = resolveDiscardedPartnerLogoUrls({
+                    before: existing,
+                    after: updated
+                });
+                return { partner: updated, discardedLogoUrls };
             }
         });
     }
@@ -791,7 +832,7 @@ export class PartnerService extends BaseCrudService<
             readonly note?: string;
         },
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ partner: Partner }>> {
+    ): Promise<ServiceOutput<{ partner: Partner; discardedLogoUrls: readonly string[] }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'reviewContent',
             input: { actor, ...input },
@@ -865,7 +906,12 @@ export class PartnerService extends BaseCrudService<
                     );
                 }
 
-                return { partner: updated };
+                // Decision 16: the replaced live logo, or the rejected one.
+                const discardedLogoUrls = resolveDiscardedPartnerLogoUrls({
+                    before: existing,
+                    after: updated
+                });
+                return { partner: updated, discardedLogoUrls };
             }
         });
     }

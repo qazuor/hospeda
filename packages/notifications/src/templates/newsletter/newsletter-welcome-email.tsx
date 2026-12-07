@@ -1,6 +1,5 @@
-import { Section, Text } from '@react-email/components';
-import { EmailLayout } from '@repo/email';
-import { Button } from '../components/button.js';
+import { Link, Text } from '@react-email/components';
+import { Button, Callout, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 
 /**
@@ -13,6 +12,12 @@ export interface NewsletterWelcomeEmailProps {
     baseUrl: string;
     /** Optional WhatsApp channel invite URL — renders the CTA when present */
     waChannelUrl?: string;
+    /**
+     * Public one-click unsubscribe URL. Its presence marks the GUEST variant (subscriber
+     * without an account): the account-only copy and the "Mi cuenta" button are replaced
+     * by this link. Absent means the subscriber has an account.
+     */
+    unsubscribeUrl?: string;
     /** When true, prefixes subject and shows a test banner */
     isTest?: boolean;
 }
@@ -28,6 +33,7 @@ export function NewsletterWelcomeEmail({
     firstName,
     baseUrl,
     waChannelUrl,
+    unsubscribeUrl,
     isTest = false
 }: NewsletterWelcomeEmailProps) {
     const previewText = isTest
@@ -36,13 +42,16 @@ export function NewsletterWelcomeEmail({
     const greetingName = firstName?.trim() ? firstName.trim() : null;
 
     return (
-        <EmailLayout previewText={previewText}>
+        <EmailLayout
+            footerLink="none"
+            previewText={previewText}
+        >
             {isTest && (
-                <Section style={styles.testBanner}>
+                <Callout tone="warning">
                     <Text style={styles.testBannerText}>
                         [PRUEBA] Este es un envío de prueba. La suscripción no fue activada.
                     </Text>
-                </Section>
+                </Callout>
             )}
 
             <Heading>¡Listo, ya estás suscripto!</Heading>
@@ -55,14 +64,18 @@ export function NewsletterWelcomeEmail({
                 Concepción del Uruguay y el Litoral argentino.
             </Text>
 
-            <Text style={styles.paragraph}>
-                Podés gestionar tus preferencias de comunicación en cualquier momento desde tu
-                cuenta.
-            </Text>
+            {unsubscribeUrl ? null : (
+                <>
+                    <Text style={styles.paragraph}>
+                        Podés gestionar tus preferencias de comunicación en cualquier momento desde
+                        tu cuenta.
+                    </Text>
 
-            <Section style={styles.buttonContainer}>
-                <Button href={`${baseUrl}/es/mi-cuenta/newsletter/`}>Ver mis preferencias</Button>
-            </Section>
+                    <Button href={`${baseUrl}/es/mi-cuenta/newsletter/`}>
+                        Ver mis preferencias
+                    </Button>
+                </>
+            )}
 
             {waChannelUrl && (
                 <>
@@ -71,35 +84,38 @@ export function NewsletterWelcomeEmail({
                         WhatsApp para recibir las novedades en tu celular.
                     </Text>
 
-                    <Section style={styles.buttonContainer}>
-                        <Button
-                            href={waChannelUrl}
-                            variant="secondary"
-                        >
-                            Unirme al canal de WhatsApp
-                        </Button>
-                    </Section>
+                    <Button
+                        href={waChannelUrl}
+                        variant="secondary"
+                    >
+                        Unirme al canal de WhatsApp
+                    </Button>
                 </>
             )}
 
-            <Text style={styles.footerNote}>
-                Si en algún momento no querés recibir más correos, vas a poder darte de baja desde
-                el pie de cada newsletter.
-            </Text>
+            {unsubscribeUrl ? (
+                <Text style={styles.footerNote}>
+                    Si en algún momento no querés recibirlo más, podés darte de baja desde este
+                    link.{' '}
+                    <Link
+                        href={unsubscribeUrl}
+                        style={styles.unsubscribeLink}
+                    >
+                        Darme de baja
+                    </Link>
+                </Text>
+            ) : (
+                <Text style={styles.footerNote}>
+                    Si en algún momento no querés recibir más correos, vas a poder darte de baja
+                    desde el pie de cada newsletter.
+                </Text>
+            )}
         </EmailLayout>
     );
 }
 
 const styles = {
-    testBanner: {
-        backgroundColor: '#fef3c7',
-        border: '1px solid #f59e0b',
-        borderRadius: '6px',
-        padding: '12px 16px',
-        margin: '0 0 24px'
-    },
     testBannerText: {
-        color: '#92400e',
         fontSize: '14px',
         fontWeight: '600',
         margin: 0,
@@ -117,9 +133,9 @@ const styles = {
         lineHeight: '24px',
         margin: '0 0 16px'
     },
-    buttonContainer: {
-        margin: '24px 0',
-        textAlign: 'center' as const
+    unsubscribeLink: {
+        color: '#3b82f6',
+        textDecoration: 'underline'
     },
     footerNote: {
         color: '#64748b',

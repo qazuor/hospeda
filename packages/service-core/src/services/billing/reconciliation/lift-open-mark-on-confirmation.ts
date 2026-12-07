@@ -10,11 +10,17 @@ import { liftReconciliationMark } from './lift-reconciliation-mark.service.js';
 /** Outcome of trying to lift the open mark of one reason after a transition is confirmed. */
 export type LiftOpenMarkOnConfirmationOutcome = 'LIFTED' | 'NONE' | 'SKIPPED_UNRESOLVED_PAYMENTS';
 
+/**
+ * Reasons an automatic lift may close. `CONTRACARGO` is excluded (HOS-2780 D-6): lifting it needs
+ * an explicit outcome (upheld or reversed) that only a person can know, so it is left for an admin.
+ */
+export type AutoLiftableMarkReason = Exclude<ReconciliationMarkReason, 'CONTRACARGO'>;
+
 /** Input for an in-transaction lift of the open mark of one subscription reason. */
 export interface LiftOpenMarkOnConfirmationInput {
     readonly tx: DrizzleClient;
     readonly subscriptionId: string;
-    readonly reason: ReconciliationMarkReason;
+    readonly reason: AutoLiftableMarkReason;
     readonly now: Date;
 }
 
@@ -46,6 +52,9 @@ export async function liftOpenMarkOnConfirmation(
         tx: input.tx
     });
     if (!mark) return { outcome: 'NONE' };
+    // Defence for an untyped caller: a chargeback mark is never lifted without a person's outcome
+    // (HOS-2780 D-6), and the confirmed transition must not fail because of it.
+    if (mark.reason === 'CONTRACARGO') return { outcome: 'NONE' };
     try {
         await liftReconciliationMark(
             {

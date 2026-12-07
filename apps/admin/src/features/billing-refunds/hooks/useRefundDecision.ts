@@ -6,8 +6,9 @@
  */
 
 import type { RefundConfirmationResponse, RefundDeclineResponse } from '@repo/schemas';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
+import { SUBSCRIPTION_OPEN_REFUNDS_QUERY_PREFIX } from '../../billing-revocation/hooks/useSubscriptionOpenRefunds';
 
 /**
  * Builds the path of one action 13 decision.
@@ -26,8 +27,20 @@ export function buildRefundDecisionPath({
 }
 
 /**
+ * Refreshes what a refund decision can change: the reconciliation lists (a settled refund can open
+ * the lift of its mark) and the open refunds of every subscription screen, where a confirmed or
+ * declined refund must stop showing as open (HOS-2786).
+ */
+async function invalidateAfterDecision(queryClient: QueryClient): Promise<void> {
+    await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['billing-reconciliation'] }),
+        queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_OPEN_REFUNDS_QUERY_PREFIX })
+    ]);
+}
+
+/**
  * Confirms a requested refund so it is sent to the provider, then refreshes the reconciliation
- * lists (a settled refund can open the lift of its mark).
+ * lists and the open refunds of subscriptions.
  *
  * @returns A TanStack Query mutation taking the refund id.
  */
@@ -46,7 +59,7 @@ export function useConfirmRefundMutation() {
             });
             return response.data.data;
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['billing-reconciliation'] })
+        onSuccess: () => invalidateAfterDecision(queryClient)
     });
 }
 
@@ -71,6 +84,6 @@ export function useDeclineRefundMutation() {
             });
             return response.data.data;
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['billing-reconciliation'] })
+        onSuccess: () => invalidateAfterDecision(queryClient)
     });
 }

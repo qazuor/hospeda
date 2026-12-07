@@ -156,14 +156,14 @@ describe('reconciliation zero-call query model', () => {
             const validSucc = await sub(tx, 'ACTIVE', a, { succeedsId: validPred.id });
             await tx
                 .update(subscriptions)
-                .set({ succeededById: validSucc.id })
+                .set({ succeededById: validSucc.id, succeededAt: new Date() })
                 .where(eq(subscriptions.id, validPred.id));
             ids.push((await grant(tx, validPred.id, 2)).id);
             const closedPred = await sub(tx, 'CANCELLED', a);
             const closedSucc = await sub(tx, 'ACTIVE', a, { succeedsId: closedPred.id });
             await tx
                 .update(subscriptions)
-                .set({ succeededById: closedSucc.id })
+                .set({ succeededById: closedSucc.id, succeededAt: new Date() })
                 .where(eq(subscriptions.id, closedPred.id));
             await grant(tx, closedPred.id, 1, true);
             await grant(tx, validPred.id, null);
@@ -172,7 +172,7 @@ describe('reconciliation zero-call query model', () => {
                 const succ = await sub(tx, status, a, { succeedsId: pred.id });
                 await tx
                     .update(subscriptions)
-                    .set({ succeededById: succ.id })
+                    .set({ succeededById: succ.id, succeededAt: new Date() })
                     .where(eq(subscriptions.id, pred.id));
                 await grant(tx, pred.id, 1);
             }
@@ -219,7 +219,7 @@ describe('reconciliation zero-call query model', () => {
             });
             await tx
                 .update(subscriptions)
-                .set({ status: 'CANCELLED', succeededById: closedSucc.id })
+                .set({ status: 'CANCELLED', succeededById: closedSucc.id, succeededAt: new Date() })
                 .where(eq(subscriptions.id, withClosedSuccessor.id));
             expected.push(withClosedSuccessor.id);
             const livePreds: string[] = [];

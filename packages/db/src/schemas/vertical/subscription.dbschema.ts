@@ -117,6 +117,12 @@ export const subscriptions = pgTable(
         succeedsId: uuid('succeeds_id').references((): AnyPgColumn => subscriptions.id),
         /** sucedida_por */
         succeededById: uuid('succeeded_by_id').references((): AnyPgColumn => subscriptions.id),
+        /**
+         * The instant S18 closed the succession, written by `linkClosedPredecessor` in the same
+         * UPDATE as `succeeded_by_id` and, like it, never cleared (HOS-2780 D-14). Rows closed
+         * before migration 0265 carry their `updated_at` at migration time: an approximate date.
+         */
+        succeededAt: timestamp('succeeded_at', { withTimezone: true }),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
         lastSweptAt: timestamp('last_swept_at', { withTimezone: true })
@@ -141,6 +147,10 @@ export const subscriptions = pgTable(
         successionExclusive: check(
             'ck_subscription_succession_exclusive',
             sql`NOT (${t.succeedsId} IS NOT NULL AND ${t.succeededById} IS NOT NULL)`
+        ),
+        succeededPair: check(
+            'ck_subscription_succeeded_pair',
+            sql`(${t.succeededById} IS NULL) = (${t.succeededAt} IS NULL)`
         ),
         tombstoneCancelled: check(
             'ck_subscription_tombstone_cancelled',

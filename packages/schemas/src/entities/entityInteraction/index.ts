@@ -3,3 +3,4 @@
  * (taps a phone, the map, a ticket link, WhatsApp...). Append-only telemetry.
  */
 export * from './entityInteraction.schema.js';
+export * from './listing-engagement.schema.js';

@@ -1,0 +1,63 @@
+---
+/**
+ * @file mi-cuenta/perfil/index.astro
+ * @description «Mi perfil» hub (HOS-2756 section 6.4): Mis datos, Ayuda, Descubrí
+ * más, the admin panel link for staff, and a full-width «Cerrar sesión» row.
+ * Rows come from the nav model, so the gating is the sidebar's, never a copy.
+ * @route /{lang}/mi-cuenta/perfil/
+ * @rendering SSR
+ */
+
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import AccountHubList from '@/components/account/AccountHubList.astro';
+import { PageHeader } from '@/components/account/ui';
+import { SignOutRow } from '@/components/account/SignOutRow.client';
+import { buildProfileHubSections } from '@/lib/account/hub-pages';
+import { resolveHubNavModel } from '@/lib/account/hub-nav-model';
+import { getAdminUrl } from '@/lib/env';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+import styles from '@/components/account/AccountHub.module.css';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const user = Astro.locals.user;
+if (!user) {
+	return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+const { t } = createTranslations(locale);
+const title = t('account.pages.profile.title');
+const description = t('account.pages.profile.description');
+
+const navModel = await resolveHubNavModel({
+	user,
+	cookieHeader: Astro.request.headers.get('cookie') ?? undefined,
+	activeSection: 'perfil',
+});
+const sections = buildProfileHubSections({
+	navModel,
+	locale,
+	permissions: user.permissions ?? [],
+	adminPanelUrl: getAdminUrl(),
+});
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection="perfil">
+	<PageHeader title={title} description={description} locale={locale} />
+	<div class={styles.hub} data-account-hub="profile">
+		{
+			sections.map((section) => (
+				<AccountHubList
+					locale={locale}
+					rows={section.rows}
+					sectionId={section.id}
+					userId={user.id}
+					title={section.titleKey ? t(section.titleKey) : undefined}
+					helpId="section:account.profile-hub"
+				/>
+			))
+		}
+		<SignOutRow locale={locale} client:idle />
+	</div>
+</AccountLayout>

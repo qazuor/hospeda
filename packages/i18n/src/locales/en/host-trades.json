@@ -7,12 +7,35 @@
             "retry": "Retry"
         }
     },
+    "detail": {
+        "dataTitle": "Provider details",
+        "benefitTitle": "Benefit for hosts",
+        "schedule": "Opening hours",
+        "contact": "Contact",
+        "contactDialogTitle": "Contact {{name}}",
+        "contactDialogDescription": "This is the contact information the provider entered.",
+        "channel": {
+            "phone": "Call",
+            "whatsapp": "Write on WhatsApp",
+            "email": "Send an email",
+            "web": "Open the link"
+        },
+        "notFound": {
+            "title": "We could not find this provider",
+            "body": "The link may be out of date or the provider may no longer be listed. Go back to the directory to see who is available."
+        }
+    },
     "filter": {
-        "all": "All"
+        "all": "All",
+        "label": "Filter by category",
+        "clear": "Clear filters"
     },
     "emptyState": {
         "noAccommodations": "You need at least one registered accommodation to see this directory.",
-        "noTrades": "No providers available for your destinations yet."
+        "noTrades": "No providers available for your destinations yet.",
+        "filteredTitle": "No provider in those categories",
+        "titleNoTrades": "There are no providers yet",
+        "titleNoAccommodations": "Register a listing first"
     },
     "accessDenied": {
         "title": "This section is exclusive to hosts",
@@ -36,6 +59,7 @@
         }
     },
     "registerUsage": {
+        "backToProvider": "Back to the provider listing",
         "title": "Record benefit use",
         "subtitle": "Record that you used {{name}}'s benefit. We'll ask them to confirm it.",
         "subtitleFallback": "Record the use of a benefit from the provider directory.",
@@ -52,7 +76,8 @@
             },
             "submit": "Record the use",
             "submitting": "Recording…",
-            "footnote": "We'll ask {{name}} to confirm. Until they do, the record stays pending."
+            "footnote": "We'll ask {{name}} to confirm. Until they do, the record stays pending.",
+            "title": "Record the use"
         },
         "errors": {
             "dateRequired": "Pick the day of the service.",
@@ -83,13 +108,16 @@
         "subtitle": "Confirm the usages providers record, and review your history.",
         "pending": {
             "title": "Waiting for your confirmation",
-            "empty": "You have no usages waiting to be confirmed."
+            "empty": "You have no usages waiting to be confirmed.",
+            "countLabel": "Waiting for your confirmation: {{count}}",
+            "emptyDescription": "When a provider records a service for your listing, you will be able to confirm it here."
         },
         "history": {
             "title": "History",
             "empty": "No usages recorded yet.",
             "loadMore": "Show more",
-            "filterLabel": "Filter by status"
+            "filterLabel": "Filter by status",
+            "emptyDescription": "The uses you confirm or reject are kept in this history."
         },
         "filters": {
             "ALL": "All",
@@ -256,7 +284,7 @@
             "title": "Your QR code",
             "help": "Print it or show it on your phone. The host scans it with their camera and records the usage themselves: you do not need to ask for details or record it yourself.",
             "alt": "QR code leading to the page for recording a usage of your benefit",
-            "encodes": "Leads to: {{url}}",
+            "targetLabel": "QR code destination",
             "download": "Download the QR",
             "downloaded": "Done, we downloaded it as SVG."
         }

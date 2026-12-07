@@ -8,6 +8,7 @@
  */
 import { createRouter } from '../../../utils/create-app';
 import { ownerAccommodationLocationRoutes } from '../../listing-location/index';
+import { ownerAccommodationTranslationRoutes } from '../../listing-translations/index';
 import { protectedAccommodationReviewRoutes } from '../reviews/protected/index.js';
 import { addFaqRoute } from './addFaq';
 import { protectedAddFeaturedMediaRoute } from './addFeaturedMedia';
@@ -17,6 +18,11 @@ import { protectedBatchOccupancyRoute } from './batchOccupancy';
 import { protectedCalendarConnectGoogleRoute } from './calendarConnectGoogle';
 import { protectedCalendarConnectIcalRoute } from './calendarConnectIcal';
 import { protectedCalendarDisconnectRoute } from './calendarDisconnect';
+import {
+    protectedCalendarExportIssueRoute,
+    protectedCalendarExportRevokeRoute,
+    protectedCalendarExportStatusRoute
+} from './calendarExport';
 import { protectedCalendarGoogleCallbackRoute } from './calendarGoogleCallback';
 import { protectedCalendarSyncRoute } from './calendarSync';
 import { protectedCalendarSyncStatusRoute } from './calendarSyncStatus';
@@ -24,10 +30,12 @@ import { compareAccommodationsRoute } from './compare';
 import { protectedGetContactRoute } from './contact';
 import { protectedCreateAccommodationRoute } from './create';
 import { protectedCreateAccommodationDraftRoute } from './createDraft';
+import { protectedAccommodationEngagementStatsRoute } from './engagementStats';
 import { protectedGetOwnAccommodationByIdRoute } from './getById';
 import { getFaqsRoute } from './getFaqs';
 import { protectedGetMediaRoute } from './getMedia';
 import { protectedGetOccupancyRoute } from './getOccupancy';
+import { protectedGetAccommodationPhotoAllowanceRoute } from './getPhotoAllowance';
 import { protectedGetWhatsAppRoute } from './getWhatsApp';
 import { hostFavoritesBreakdownRoute } from './hostFavoritesBreakdown';
 import { hostMarketComparisonRoute } from './hostMarketComparison';
@@ -73,6 +81,10 @@ ownershipRoutes.route('/', protectedAccommodationSupportEditsRoute);
 ownershipRoutes.route('/', protectedAccommodationReportFixedRoute);
 // POST /:id/location-exception-request - owner asks for an address exception (HOS-2192)
 ownershipRoutes.route('/', ownerAccommodationLocationRoutes.requestException);
+// GET/PUT /:id/translations + POST /:id/translations/ai - owner translations (HOS-2658)
+ownershipRoutes.route('/', ownerAccommodationTranslationRoutes.get);
+ownershipRoutes.route('/', ownerAccommodationTranslationRoutes.putManual);
+ownershipRoutes.route('/', ownerAccommodationTranslationRoutes.postAi);
 // POST /:id/publish - Transition DRAFT (or INACTIVE) → ACTIVE (HOS-110)
 ownershipRoutes.route('/', protectedPublishAccommodationRoute);
 
@@ -92,6 +104,10 @@ app.route('/', protectedListOwnAccommodationsRoute);
 // CRITICAL: registered BEFORE GET /:id so "compare" is not captured as a UUID param.
 app.route('/', compareAccommodationsRoute);
 
+// GET /:id/stats - Contact attempts and favorites for the owner (HOS-2187). Two
+// segments, so it never collides with GET /:id.
+app.route('/', protectedAccommodationEngagementStatsRoute);
+
 // GET /:id/qr-sheet - Printable QR sheet for the door (HOS-982). Two segments,
 // so it never collides with GET /:id; registered ahead of it for the same
 // defensive reason as the media routes below.
@@ -100,6 +116,7 @@ app.route('/', protectedGetAccommodationQrCodeRoute);
 
 // GET /:id/sections - Section and trait availability for the owner (HOS-1809)
 app.route('/', protectedGetAccommodationSectionStatesRoute);
+app.route('/', protectedGetAccommodationPhotoAllowanceRoute);
 
 // GET /:id - Get own accommodation by ID (ownership check in handler)
 app.route('/', protectedGetOwnAccommodationByIdRoute);
@@ -154,6 +171,11 @@ app.route('/', protectedCalendarGoogleCallbackRoute);
 app.route('/', protectedCalendarConnectGoogleRoute);
 app.route('/', protectedCalendarConnectIcalRoute);
 app.route('/', protectedCalendarSyncRoute);
+// iCal export management (HOS-2588). Registered BEFORE the disconnect route:
+// DELETE /:id/calendar-sync/export must not be resolved as a `{provider}` param.
+app.route('/', protectedCalendarExportStatusRoute);
+app.route('/', protectedCalendarExportIssueRoute);
+app.route('/', protectedCalendarExportRevokeRoute);
 app.route('/', protectedCalendarSyncStatusRoute);
 app.route('/', protectedCalendarDisconnectRoute);
 

@@ -14,11 +14,13 @@ import { rateLimitMiddleware } from '../middlewares/rate-limit';
 import { requestContextMiddleware } from '../middlewares/request-context';
 import { createErrorHandler, responseFormattingMiddleware } from '../middlewares/response';
 import { responseValidatorMiddleware } from '../middlewares/response-validator';
+import { sandboxAccountGuard } from '../middlewares/sandbox-account-guard';
 import { originVerificationMiddleware, securityHeadersMiddleware } from '../middlewares/security';
 import { sentryMiddleware } from '../middlewares/sentry';
 import { trafficClassMiddleware } from '../middlewares/traffic-class';
 import { validationMiddleware } from '../middlewares/validation';
 import { visitorIdMiddleware } from '../middlewares/visitor-id';
+import { whatsappReadNoStore } from '../middlewares/whatsapp-read-guards';
 import type { AppBindings, AppMiddleware, AppOpenAPI } from '../types';
 import { transformZodError } from './zod-error-transformer';
 
@@ -114,6 +116,9 @@ export function createApp() {
 
     // Early stage: Request setup and logging
     app.use(wrapMiddleware(requestId()))
+        // HOS-2709: every answer of a listing WhatsApp read is private, no-store, including
+        // the 401/403/429 produced by the middleware below, so it wraps the whole chain.
+        .use(wrapMiddleware(whatsappReadNoStore()))
         // Establish per-request AsyncLocalStorage scope immediately after requestId
         // so every downstream handler (including shared packages) can call
         // getRequestContext() without access to Hono's Context.
@@ -160,8 +165,12 @@ export function createApp() {
         app.use(wrapMiddleware(lazyMockAuthMiddleware));
     }
 
-    // Authentication and authorization
-    app.use(wrapMiddleware(authMiddleware())).use(wrapMiddleware(actorMiddleware()));
+    // Authentication and authorization. The sandbox guard (HOS-2184) runs right
+    // after the actor exists: account state is step 2 of the error contract,
+    // before any route permission, input shape or existence check.
+    app.use(wrapMiddleware(authMiddleware()))
+        .use(wrapMiddleware(actorMiddleware()))
+        .use(wrapMiddleware(sandboxAccountGuard()));
 
     app.notFound(notFound);
 

@@ -658,6 +658,7 @@
                 "SERVICE_LISTING_PLAN": "Service Listing Plan",
                 "NEWSLETTER_CAMPAIGN": "Newsletter Campaign",
                 "NEWSLETTER_SUBSCRIBER": "Newsletter Subscriber",
+                "DIRECT_EMAIL": "Direct Email",
                 "NOTIFICATION": "Notification",
                 "SERVICE_ORDER": "Service Order",
                 "PROFESSIONAL_SERVICE": "Professional Service",
@@ -1233,10 +1234,33 @@
             "ratingDistribution": "Rating Distribution",
             "detailedNote": "Detailed review listings will be available in a future update. Currently showing aggregated review statistics only.",
             "detailedNoteLabel": "Note:",
-            "respondTitle": "Respond to Reviews",
-            "respondProPremium": "Responding to reviews is available on Pro and Premium plans",
-            "respondUpgrade": "Upgrade your plan to publicly respond to your guests' reviews.",
-            "respondComingSoon": "The review response feature will be available soon."
+            "replies": {
+                "title": "Owner replies",
+                "help": "Review and moderate the replies owners posted on this accommodation's reviews.",
+                "filterLabel": "Moderation state",
+                "filterAll": "All",
+                "filterPending": "Pending moderation",
+                "filterApproved": "Approved",
+                "filterRejected": "Rejected",
+                "empty": "No owner replies match this filter.",
+                "loadError": "Could not load the owner replies.",
+                "moderateError": "Could not save the moderation decision.",
+                "anonymousReviewer": "Anonymous guest",
+                "noReviewText": "Review without text",
+                "reasonLabel": "Reason",
+                "reasonAria": "Moderation reason (optional)",
+                "reasonPlaceholder": "Optional reason",
+                "approve": "Approve",
+                "reject": "Reject",
+                "statePending": "Pending",
+                "stateApproved": "Approved",
+                "stateRejected": "Rejected",
+                "pagination": {
+                    "previous": "Previous",
+                    "next": "Next",
+                    "status": "Page {{page}} of {{total}}"
+                }
+            }
         },
         "gallery": {
             "noImages": "No images available for this accommodation.",
@@ -1797,6 +1821,9 @@
                 "makeCover": "Make cover"
             }
         },
+        "notices": {
+            "pendingApproval": "The photo was added and is pending approval. It will not appear on the public listing until it is approved."
+        },
         "errors": {
             "loadFailed": "Could not load the gallery. Please try again.",
             "addFailed": "Could not add the photo. Please try again.",
@@ -2251,6 +2278,13 @@
         "description": "Preview of every email the platform sends, rendered on the server with sample data. Nothing is sent.",
         "searchLabel": "Search emails",
         "searchPlaceholder": "Search by name, key or id",
+        "audienceFilterLabel": "Recipient",
+        "staffBadge": "Staff",
+        "audiences": {
+            "all": "All",
+            "user": "Users",
+            "staff": "Staff"
+        },
         "domainFilterLabel": "Filter by domain",
         "clearFilters": "Clear filters",
         "count": "{{shown}} of {{total}}",

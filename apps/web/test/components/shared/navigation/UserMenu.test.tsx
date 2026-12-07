@@ -3,7 +3,9 @@
  * @description Tests the rebuilt navbar user menu with role-aware items.
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     UserMenuProps,
@@ -34,7 +36,8 @@ vi.mock('../../../../src/lib/analytics/umami-client', () => ({
 // doesn't interfere with the /auth/me fetch assertions in this suite.
 
 vi.mock('../../../../src/lib/env', () => ({
-    getApiUrl: () => 'https://api.test'
+    getApiUrl: () => 'https://api.test',
+    isLoggingEnabled: () => false
 }));
 
 const MOCK_USER: UserMenuUser = {
@@ -148,23 +151,47 @@ describe('UserMenu — authenticated render', () => {
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });
 
-    it('shows the curated always-on items (identity "Mi cuenta" link, Favoritos, Suscripción — HOS-131 §6.4)', () => {
-        renderMenu();
+    it('a pure tourist sees four ordered quick links, preferences and sign-out', async () => {
+        renderMenu({});
+        await waitFor(() => expect(global.fetch).toHaveBeenCalled());
         open();
-        expect(screen.getByRole('menuitem', { name: /^mi cuenta$/i })).toBeInTheDocument();
-        expect(screen.getByRole('menuitem', { name: /^favoritos$/i })).toBeInTheDocument();
-        expect(screen.getByRole('menuitem', { name: /^suscripción$/i })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: /^inicio$/i })).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/'
+        );
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
+            'Inicio',
+            'Editar perfil',
+            'Favoritos',
+            'Mi suscripción',
+            'Cerrar sesión'
+        ]);
+        expect(screen.queryByText('Administración')).not.toBeInTheDocument();
+        const row = screen.getByText('Preferencias').parentElement;
+        expect(row).not.toBeNull();
+        if (!row) throw new Error('Missing preferences row');
+        expect(within(row).getByRole('group', { name: 'Cambiar idioma' })).toBeInTheDocument();
+        expect(within(row).getByRole('group', { name: 'Tema' })).toBeInTheDocument();
+        expect(screen.queryByText('Idioma')).not.toBeInTheDocument();
+        expect(screen.queryByText('Tema')).not.toBeInTheDocument();
+
+        // jsdom does not lay out CSS modules. Pin the space for both control groups.
+        const css = readFileSync(
+            resolve(__dirname, '../../../../src/components/shared/navigation/UserMenu.module.css'),
+            'utf8'
+        );
+        expect(css).toMatch(
+            /\.menu\s*\{[^}]*\bwidth: min\(24rem, calc\(100vw - var\(--space-8\)\)\);/
+        );
     });
 
-    it('does NOT show non-curated sidebar-only items (messages, reviews, newsletter, preferences)', () => {
+    it('keeps preferences, newsletter and AI assistants in the full account menu only', async () => {
         renderMenu();
+        await waitFor(() => expect(global.fetch).toHaveBeenCalled());
         open();
-        expect(screen.queryByRole('menuitem', { name: /mis consultas/i })).not.toBeInTheDocument();
-        expect(screen.queryByRole('menuitem', { name: /mis reseñas/i })).not.toBeInTheDocument();
-        expect(
-            screen.queryByRole('menuitem', { name: /boletín de novedades/i })
-        ).not.toBeInTheDocument();
-        expect(screen.queryByRole('menuitem', { name: /preferencias/i })).not.toBeInTheDocument();
+        for (const name of [/^preferencias$/i, /boletín de novedades/i, /asistentes de ia/i]) {
+            expect(screen.queryByRole('menuitem', { name })).not.toBeInTheDocument();
+        }
     });
 });
 
@@ -178,7 +205,7 @@ describe('UserMenu — permission-gated items', () => {
         sessionStorage.clear();
     });
 
-    it('hides the business shortcut (Panel del anfitrión) while permissions are loading', () => {
+    it('hides every «Administrar …» shortcut while permissions are loading', () => {
         global.fetch = vi.fn(
             () =>
                 new Promise(() => {
@@ -187,20 +214,86 @@ describe('UserMenu — permission-gated items', () => {
         ) as unknown as typeof fetch;
         renderMenu();
         open();
+        expect(screen.queryByText('Administración')).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('menuitem', { name: /panel del anfitrión/i })
+            screen.queryByRole('menuitem', { name: /administrar alojamientos/i })
         ).not.toBeInTheDocument();
-        expect(screen.queryByRole('menuitem', { name: /mi comercio/i })).not.toBeInTheDocument();
     });
 
-    it('shows the "Panel del anfitrión" business shortcut for users with accommodation.create permission', async () => {
+    it('lists one «Administrar …» shortcut per vertical under «Administración» (HOS-2551)', async () => {
         sessionStorage.setItem(
             AUTH_ME_CACHE_KEY,
             JSON.stringify({
                 isAuthenticated: true,
                 user: { id: 'user-1', name: 'Carlos', email: 'c@e.com' },
-                permissions: ['accommodation.create'],
-                roles: ['USER', 'HOST'],
+                permissions: [
+                    'accommodation.create',
+                    'venue.editOwn',
+                    'experience.editOwn',
+                    'post.create'
+                ],
+                roles: ['USER', 'HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER', 'EDITOR'],
+                ownsHostTradeListing: true,
+                cachedAt: Date.now()
+            })
+        );
+        renderMenu();
+        await waitFor(() => {
+            open();
+            expect(screen.getByRole('group', { name: 'Administración' })).toBeInTheDocument();
+        });
+        const group = screen.getByRole('group', { name: 'Administración' });
+        expect(
+            screen
+                .getAllByRole('menuitem')
+                .slice(0, 4)
+                .map((item) => item.textContent?.trim())
+        ).toEqual(['Inicio', 'Editar perfil', 'Favoritos', 'Mi suscripción']);
+        const links = [...group.querySelectorAll('a')].map((link) => [
+            link.textContent?.trim(),
+            link.getAttribute('href')
+        ]);
+        expect(links).toEqual([
+            ['Administrar alojamientos', '/es/mi-cuenta/host-dashboard/'],
+            ['Administrar Comer y salir', '/es/mi-cuenta/comercio/?vertical=venue'],
+            ['Administrar experiencias', '/es/mi-cuenta/comercio/?vertical=experience'],
+            ['Administrar contenido editorial', '/es/mi-cuenta/publicaciones/'],
+            ['Administrar ficha de proveedor', '/es/mi-cuenta/proveedor/']
+        ]);
+    });
+
+    it('shows «Administrar ficha de aliado» when the cache says the account owns a partner (HOS-2551)', async () => {
+        sessionStorage.setItem(
+            AUTH_ME_CACHE_KEY,
+            JSON.stringify({
+                isAuthenticated: true,
+                user: { id: 'user-1', name: 'Carlos', email: 'c@e.com' },
+                permissions: [],
+                roles: ['USER'],
+                ownsPartner: true,
+                cachedAt: Date.now()
+            })
+        );
+        renderMenu();
+        // Open ONCE: `open()` toggles, so clicking it inside a retry loop can
+        // stall instead of failing when the shortcut is missing.
+        open();
+        const group = await screen.findByRole('group', { name: 'Administración' });
+        const links = [...group.querySelectorAll('a')].map((link) => [
+            link.textContent?.trim(),
+            link.getAttribute('href')
+        ]);
+        expect(links).toEqual([['Administrar ficha de aliado', '/es/mi-cuenta/partner/']]);
+    });
+
+    it('shows only «Administrar experiencias» for an experience-only owner', async () => {
+        sessionStorage.setItem(
+            AUTH_ME_CACHE_KEY,
+            JSON.stringify({
+                isAuthenticated: true,
+                user: { id: 'user-1', name: 'Carlos', email: 'c@e.com' },
+                permissions: ['experience.editOwn'],
+                roles: ['USER', 'EXPERIENCE_OWNER'],
                 cachedAt: Date.now()
             })
         );
@@ -208,56 +301,15 @@ describe('UserMenu — permission-gated items', () => {
         await waitFor(() => {
             open();
             expect(
-                screen.getByRole('menuitem', { name: /panel del anfitrión/i })
+                screen.getByRole('menuitem', { name: /administrar experiencias/i })
             ).toBeInTheDocument();
-            expect(
-                screen.queryByRole('menuitem', { name: /mi comercio/i })
-            ).not.toBeInTheDocument();
         });
-    });
-
-    it('shows the "Mi comercio" business shortcut for users with only venue.editOwn permission', async () => {
-        sessionStorage.setItem(
-            AUTH_ME_CACHE_KEY,
-            JSON.stringify({
-                isAuthenticated: true,
-                user: { id: 'user-1', name: 'Carlos', email: 'c@e.com' },
-                permissions: ['venue.editOwn'],
-                roles: ['USER', 'VENUE_OWNER'],
-                cachedAt: Date.now()
-            })
-        );
-        renderMenu();
-        await waitFor(() => {
-            open();
-            expect(screen.getByRole('menuitem', { name: /mi comercio/i })).toBeInTheDocument();
-            expect(
-                screen.queryByRole('menuitem', { name: /panel del anfitrión/i })
-            ).not.toBeInTheDocument();
-        });
-    });
-
-    it('prioritizes "Panel del anfitrión" over "Mi comercio" when the user has both business permissions', async () => {
-        sessionStorage.setItem(
-            AUTH_ME_CACHE_KEY,
-            JSON.stringify({
-                isAuthenticated: true,
-                user: { id: 'user-1', name: 'Carlos', email: 'c@e.com' },
-                permissions: ['accommodation.create', 'venue.editOwn'],
-                roles: ['USER', 'HOST', 'VENUE_OWNER'],
-                cachedAt: Date.now()
-            })
-        );
-        renderMenu();
-        await waitFor(() => {
-            open();
-            expect(
-                screen.getByRole('menuitem', { name: /panel del anfitrión/i })
-            ).toBeInTheDocument();
-            expect(
-                screen.queryByRole('menuitem', { name: /mi comercio/i })
-            ).not.toBeInTheDocument();
-        });
+        expect(
+            screen.queryByRole('menuitem', { name: /administrar comer y salir/i })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('menuitem', { name: /administrar alojamientos/i })
+        ).not.toBeInTheDocument();
     });
 
     it('shows "Modo anfitrión" for HOST users (access.panelAdmin without access.apiAdmin)', async () => {
@@ -370,7 +422,7 @@ describe('UserMenu — TTL guard (rate-limit fix)', () => {
             JSON.stringify({
                 isAuthenticated: true,
                 user: { id: 'u1', name: 'Cached User', email: 'cached@example.com' },
-                permissions: ['accommodation.create'],
+                permissions: ['accommodation.create', 'access.panelAdmin'],
                 roles: ['USER', 'HOST'],
                 cachedAt: Date.now()
             })
@@ -383,17 +435,18 @@ describe('UserMenu — TTL guard (rate-limit fix)', () => {
             initialUser: { id: 'u1', name: 'Cached User', email: 'cached@example.com' }
         });
 
-        // Permission-gated item (business shortcut) should appear from the
+        // Permission-gated item (the admin-panel link) should appear from the
         // cached permissions without waiting for any network call.
         const trigger = screen.getByRole('button', { name: /abrir menú de cuenta/i });
         fireEvent.click(trigger);
         await waitFor(() => {
-            expect(
-                screen.getByRole('menuitem', { name: /panel del anfitrión/i })
-            ).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', { name: /modo anfitrión/i })).toBeInTheDocument();
         });
 
-        expect(fetchMock).not.toHaveBeenCalled();
+        // The rate-limit guard is about the auth round-trip: no /auth/me call.
+        // Opening the menu may load the tourist plan line (HOS-2649).
+        const authCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/auth/me'));
+        expect(authCalls).toHaveLength(0);
     });
 
     it('fetches (ignores cache) when a fresh GUEST cache contradicts an authenticated SSR user', async () => {

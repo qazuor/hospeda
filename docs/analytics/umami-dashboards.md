@@ -18,7 +18,7 @@ Every funnel step and goal is validated against `AnalyticsEventSchemas`; a name 
 
 ## Boards
 
-Six `website` boards, one per former PostHog dashboard. Board names are the natural keys used by the setup script.
+Seven `website` boards: one per former PostHog dashboard, plus `Attribution` (HOS-2359). Board names are the natural keys used by the setup script.
 
 Component legend:
 
@@ -38,6 +38,7 @@ Component legend:
 | `03 Owners` | Onboarding to publication | Events metrics bar; events chart; events table (top 20); Goal: Alojamientos publicados; Funnel: Owner adquisición → publicación |
 | `04 Suscripciones` | Checkout, activation, charges, trials | Events metrics bar; events chart; events table (top 20); Goals: Suscripciones activadas, Pagos exitosos, Trials convertidos a pago; Funnel: Suscripción |
 | `05 Calidad` | Failures affecting conversion | Events chart (includes `*_failed` and `billing_charge_declined`); events table (top 20); Funnels: Owner adquisición → publicación, Contacto (3 pasos) |
+| `Attribution` | Where visits come from (HOS-2359) | Tables: UTM source, UTM medium, UTM campaign, UTM content; Goals: Registros completados, Contactos completados |
 
 The events table (`MetricsTable`, `type: event`) is the replacement for per-event trend tiles: it lists every event with its count. It is not filtered per board, so a board's title names the events it is meant for.
 
@@ -69,6 +70,17 @@ Six goals on a single catalog event. **A goal is the share of visitors that fire
 | `Goal · Suscripciones activadas` | `billing_subscription_activated` |
 | `Goal · Pagos exitosos` | `billing_charge_succeeded` |
 | `Goal · Trials convertidos a pago` | `trial_converted` |
+
+## Attribution reports (HOS-2359)
+
+Two saved `attribution` reports, first click, on a conversion event. Umami 3.5.0 has no board component for attribution (HOS-2359 M-3), so they are **not on the `Attribution` board**: open them from **Umami → Reports** on the WEB website. Source: `scripts/umami/attribution-definitions.ts`.
+
+| Report (name) | Parameters |
+| --- | --- |
+| `Atribución · Registros completados` | `{ model: 'first-click', type: 'event', step: 'sign_up_completed' }` |
+| `Atribución · Contactos completados` | `{ model: 'first-click', type: 'event', step: 'contact_owner_completed' }` |
+
+The UTM values these boards and reports read come from one closed vocabulary (`withUtm()` in `@repo/analytics`, HOS-2359 OD-4): `utm_source` is the channel (`email`, `whatsapp`, `facebook`, `x`, `telegram`, `share`, `copy`, `qr`, ...), `utm_medium` the kind (`transactional`, `campaign`, `share`, `print`, `direct-outreach`, `profile`) and `utm_campaign` the template, entity type or presentation.
 
 ## Segments and cohorts
 
@@ -114,6 +126,29 @@ Cohorts (visitors that fired the event within the window):
 | `Activaron una suscripción (90 días)` | `billing_subscription_activated` | 90day |
 | `Empezaron un trial (90 días)` | `trial_started` | 90day |
 
+## QR campaigns panel (HOS-2679)
+
+Each distinct `utm_campaign` on the QR codes' destinations is a campaign. The admin
+lists them in **Platform → QR codes → Campañas**, with how many live codes carry each one.
+
+**The panel only links to Umami.** It creates nothing there and the API never calls
+Umami for it. There is no «Crear en Umami» button, and the reason is the role scope:
+Umami 3.5 has no role that can create segments without also being able to reset or
+delete the website, so the owner chose not to give the API such a key (measured details
+in [the runbook](../runbooks/umami.md#qr-campaigns-panel-a-link-not-a-create-button)).
+
+- **«Ver en Umami»** opens the WEB website with the ad-hoc URL filter
+  `?utmCampaign=eq.<campaign>`. No segment is needed. The link is built by the API from
+  `HOSPEDA_UMAMI_URL` and `HOSPEDA_UMAMI_WEBSITE_ID_WEB`; without either, the row says
+  the link is missing because Umami is not configured on the API.
+- **Counts come from our database** (live codes per `utm_campaign`), not from Umami.
+- **Commas are not supported.** Umami 3.5 splits an `eq` value on `,` into a list
+  (measured on 3.5.0: `utmCampaign=eq.a,b` counted `a`, `b` and `a,b` together). A
+  campaign with a comma gets no link and the panel says why. Rename it. A dot is fine:
+  Umami splits the operator on the first dot only.
+- **Segments are out of scope for the panel.** To segment a campaign, create the segment
+  in Umami by hand, or add it to `segment-definitions.ts` and run `pnpm umami:setup`.
+
 ## Session recorder config
 
 `pnpm umami:setup` also manages the recorder config of the WEB website (HOS-2347): replays
@@ -136,6 +171,25 @@ selector `[data-umami-block]`. The privacy rules around it are in
   `/platform/critical`; while it is off, the web never loads `recorder.js`.
 - Umami has no retention setting for recordings and never deletes them. See the privacy doc.
 
+## Email opens
+
+Email opens are **not** measured with a pixel (HOS-2583). Brevo proxies every image through
+its image cache (`img-cache.net`), fetches a pixel once with its own User-Agent (Umami drops
+it as a bot) and caches it for 48 hours ignoring `no-store`, so no open ever reached Umami.
+
+Opens come from Brevo's `opened` webhook instead (`apps/api/src/routes/webhooks/brevo.ts`):
+
+- The Brevo transport tags every transactional send with `template:<email catalog key>`.
+  Brevo echoes the `tags` array of the send in every transactional webhook event.
+- On `opened`, the api sends a server-side `email-open` event to Umami with `kind`
+  (`transactional` or `newsletter`) and `template_key` (transactional) or `campaign` (the
+  campaign slug, newsletter). See `docs/analytics/event-catalog.md`.
+- An open with no `template:` tag, or naming a key that is not in the email catalog, is
+  logged and not reported; it never fails the webhook batch.
+- The Brevo webhook must have the **opened** event enabled in the Brevo dashboard.
+- `pnpm umami:setup` creates no pixels. The pixels HOS-2359 created (`email-*`,
+  `newsletter-*`) stay in Umami until someone deletes them there by hand.
+
 ## Re-running the script
 
 `pnpm umami:setup` is safe to run as often as you like.
@@ -151,7 +205,7 @@ selector `[data-umami-block]`. The privacy rules around it are in
 ## Creating and updating them
 
 ```bash
-pnpm umami:setup            # create or update funnels, goals, boards, segments, cohorts and the recorder config
+pnpm umami:setup            # create or update funnels, goals, boards, segments, cohorts, the recorder config
 pnpm umami:setup --dry-run  # print what would change, write nothing
 ```
 
@@ -161,7 +215,7 @@ Behavior:
 - Order matters: reports first, boards second. `Funnel` and `Goal` components store the saved report id, so `buildBoardDefinitions` receives the `name -> id` map and throws `UNRESOLVED_REPORT` on a missing name.
 - Run it against staging first, then production, with the Umami credentials of that environment (login token or an `umami_...` API key, sent as a bearer credential).
 - Segments and cohorts run after boards (boards do not reference them). They are matched by `websiteId` + `type` + `name`.
-- The recorder config runs last, after segments. It reads the WEB website and posts only on a difference.
+- The recorder config runs after segments. It reads the WEB website and posts only on a difference.
 - Renaming a board, report, segment or cohort creates a new one; the old one has to be deleted by hand (see "Re-running the script").
 
 ## PostHog → Umami gap list

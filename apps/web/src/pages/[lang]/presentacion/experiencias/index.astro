@@ -14,7 +14,7 @@
  * the table has no price rows and the prose points to the pricing page instead. The tiers are
  * called "planes" in the copy (owner decision 2026-10-31, same word on the three vertical pages), never "escalones" or "niveles".
  *
- * SIX CLAIMS ARE AHEAD OF THE CODE. OWNER DECISION (2026-09-05): the page goes first and the
+ * FIVE CLAIMS ARE AHEAD OF THE CODE. OWNER DECISION (2026-09-05): the page goes first and the
  * issues follow. They are written in the present tense, without hedging, ON PURPOSE — do NOT
  * "correct" any of them back to today's behaviour. Shipping the issue is what closes the gap:
  *  1. THE 30-DAY TRIAL — masthead factsheet, step 03, closing paragraph. Listing has no trial
@@ -24,19 +24,20 @@
  *     marketing already promises the 30 days, so the page agrees with the site, not with the code.
  *  2. AI TRANSLATION TO ENGLISH AND PORTUGUESE — "Qué podés mostrar". Venue and experience listings have the
  *     FOUR multilang columns but no AI path; the owner types every locale by hand. HOS-1192.
- *  3. STATISTICS BY DAY — "Qué podés mostrar" and "Para ser justos". The daily-series route exists;
- *     the venue/experience widget plots only uniques and totals over a 7d/30d window. HOS-1193.
- *  4. THE PHOTO LADDER 15 / 30 / 50 — the tier table. Today all three tiers get a flat 30
+ *  3. THE PHOTO LADDER 15 / 30 / 50 — the tier table. Today all three tiers get a flat 30
  *     (`MAX_PHOTOS_PER_EXPERIENCE`); HOS-1108, numbers fixed by the owner in a comment on it on
  *     2026-09-05. Note that 50 also implies raising the per-entity ceiling from 30.
- *  5. THAT YOU CAN MOVE DOWN A PLAN — the tier table's closing line. The plan-change route
+ *  4. THAT YOU CAN MOVE DOWN A PLAN — the tier table's closing line. The plan-change route
  *     answers 422 on a downgrade today (HOS-1122); the change is about to land.
- *  6. ANNUAL PRICING ("pagás diez meses y tenés doce") — the paragraph above the tier table.
+ *  5. ANNUAL PRICING ("pagás diez meses y tenés doce") — the paragraph above the tier table.
  *     **MOSTLY SHIPPED by HOS-1285.** The catalogue carries an annual figure per tier, the seed
  *     writes the `'year'` `billing_prices` row, and the checkout accepts
  *     `billingInterval: 'annual'` and resolves that row. What is NOT shipped is the
  *     owner-facing PICKER: the old picker was retired with the old billing flow, so
  *     nothing in the web app sends the field yet. True about the price, still ahead about the gesture.
+ *
+ * Listing view copy is limited to 7- and 30-day totals until HOS-1193 ships;
+ * restore the daily views copy once the owner dashboard shows the series.
  *
  * TWO PIECES OF COPY ARE FROZEN BY TESTS. Both were rewritten away once already, on 2026-09-05.
  *  - THE CONTACT PARAGRAPHS, in "Hoy no se vende el cupo por acá" (title qualified with "hoy" on
@@ -96,12 +97,13 @@ import HospedinFigure from '@/components/presentacion/HospedinFigure.astro';
 import PresentationBrandBar from '@/components/presentacion/PresentationBrandBar.astro';
 import PresentationFooter from '@/components/presentacion/PresentationFooter.astro';
 import PlanTabs from '@/components/presentacion/PlanTabs.astro';
+import InheritedTravelerOffer from '@/components/presentacion/InheritedTravelerOffer.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
 import { buildUrl } from '@/lib/urls';
 
-import { CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
+import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
 const locale = Astro.locals.locale as SupportedLocale;
@@ -116,15 +118,13 @@ const ctaUrlText = ctaHref;
 // re-editing prose.
 const brandPhone = getBrandPhoneLocalDisplay();
 
-// --- Edge cacheability (HOS-369 W2-2) ---
-// No session and no API call: the content is hardcoded copy, so it only
-// changes on deploy. Same class and tag as the `/funcionalidades/` brochure.
+// The inherited offer reads the public tourist catalog without a session.
 applyCacheHeaders({
 	locals: Astro.locals,
 	headers: Astro.response.headers,
 	cacheable: true,
-	cacheClass: 'static',
-	tags: [CACHE_TAG_SITE_CONFIG]
+	cacheClass: 'pricing',
+	tags: [CACHE_TAG_PRICING]
 });
 
 const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/experiencias/`;
@@ -275,11 +275,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       </div>
     </PlanTabs>
     <p class="subhead"><strong>En los tres planes</strong> entran: editar toda tu ficha cuando quieras, publicarla vos mismo y las estadísticas de visitas. Se cambia de plan desde tu cuenta, para arriba y también para abajo, sin llamar a nadie.</p>
-    <div class="notice">
-      <h3>Además, sos turista VIP en Hospeda 100% bonificado.</h3>
-      <p>Hospeda tiene una <strong>cuenta paga para viajeros</strong>: favoritos y alertas de precio sin límite, comparador, historial de búsquedas, recomendaciones, ofertas exclusivas y &mdash;lo más útil&mdash; <strong>ver el WhatsApp de los anfitriones</strong>.</p>
-      <p><strong>Con cualquiera de los tres planes eso viene incluido.</strong> No es un descuento ni una promoción: el plan trae adentro el paquete completo de turista VIP. Cuando salís vos a recorrer la zona, usás el sitio con todo desbloqueado.</p>
-    </div>
+    <InheritedTravelerOffer locale={locale} />
   </section>
 
   <section>
@@ -308,7 +304,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&rarr;</span><span><strong>Aparición en el newsletter o en las redes de Hospeda.</strong> Tu experiencia en un envío nuestro o en una publicación de nuestras redes.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Sesión de fotos profesional.</strong> Un fotógrafo te visita y las fotos quedan cargadas en tu ficha. <em>Por única vez.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Kit de QR impresos.</strong> Stickers o afiches con el QR de tu ficha. <em>Por única vez.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes.</em></span></li>
+      <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes calendario.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Página propia.</strong> Una página completa tuya, independiente del portal.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Estadísticas avanzadas.</strong> Más detalle de quién mira tu ficha y de dónde llega.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA.</strong> Contesta las consultas que te llegan por WhatsApp.</span></li>
@@ -339,7 +335,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/exp
       <li><span class="tick">&check;</span><span><strong>Preguntas frecuentes propias</strong>, para todo lo que no entra en los campos: si van chicos, si se puede pagar en el momento, si hay baños en el lugar. De cada una decidís dos cosas: si se ve en la ficha, y si el asistente de inteligencia artificial la puede usar para contestar.</span></li>
       <li><span class="tick">&check;</span><span><strong>Tu ficha en español, inglés y portugués.</strong> Escribís en castellano y la inteligencia artificial la traduce. El turista brasileño te lee en portugués sin que vos hagas nada.</span></li>
       <li><span class="tick">&check;</span><span><strong>Reseñas</strong>, que deja cualquier persona con cuenta en Hospeda, una por persona. Ninguna se publica sola: las revisamos antes de que aparezcan.</span></li>
-      <li><span class="tick">&check;</span><span><strong>Tus números</strong>: cuántas veces vieron tu ficha, día por día, y cuánta gente distinta llegó.</span></li>
+      <li><span class="tick">&check;</span><span>Consultá los totales de visitas y visitantes únicos de tu ficha en los últimos 7 y 30 días.</span></li>
     </ul>
     <p class="subhead">Tu ficha vive en <strong>https://hospeda.com.ar/es/experiencias/tu-experiencia</strong>, entra en el listado con buscador y filtros por ciudad y por tipo, y está escrita para que Google la muestre como <strong>atracción turística</strong> de la zona. Estas son las categorías entre las que elegís:</p>
     <div class="chips">

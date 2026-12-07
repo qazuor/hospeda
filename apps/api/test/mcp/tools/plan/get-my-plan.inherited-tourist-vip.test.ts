@@ -151,7 +151,7 @@ describe('get_my_plan inherited Tourist VIP (HOS-2398)', () => {
         // Assert
         expect(result.items.map((item) => item.vertical)).toEqual(['accommodation']);
         expect(result.items[0]?.includes?.entitlements).toContain(
-            'Consultas sobre el alojamiento con IA'
+            'Consultas sobre tu ficha con IA'
         );
         expect(result.inheritedTouristVip).toEqual({
             note: EXPECTED_BLOCK.note,
@@ -160,7 +160,7 @@ describe('get_my_plan inherited Tourist VIP (HOS-2398)', () => {
         });
         expect(result.inheritedTouristVip?.entitlements).toHaveLength(2);
         expect(result.inheritedTouristVip?.entitlements).not.toContain(
-            'Consultas sobre el alojamiento con IA'
+            'Consultas sobre tu ficha con IA'
         );
     });
 
@@ -178,7 +178,7 @@ describe('get_my_plan inherited Tourist VIP (HOS-2398)', () => {
         // Assert
         expect(after.inheritedTouristVip).toEqual(before.inheritedTouristVip);
         expect([...(after.items[0]?.includes?.entitlements ?? [])].sort()).toEqual(
-            ['Consultas sobre el alojamiento con IA', 'Estadísticas básicas'].sort()
+            ['Consultas sobre tu ficha con IA', 'Estadísticas básicas'].sort()
         );
     });
 
@@ -194,7 +194,7 @@ describe('get_my_plan inherited Tourist VIP (HOS-2398)', () => {
         expect(result.items[0]?.includes?.entitlements).toEqual(
             expect.arrayContaining([
                 'Estadísticas básicas',
-                'Consultas sobre el alojamiento con IA',
+                'Consultas sobre tu ficha con IA',
                 'Soporte VIP',
                 'Acceso a promociones VIP'
             ])

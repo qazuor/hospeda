@@ -4,7 +4,10 @@
  * catalog (HOS-2519 §8). Pure functions, no React.
  */
 
-import type { EmailCatalogDomain, EmailPreviewEntrySummary } from '@repo/schemas';
+import type { EmailAudience, EmailCatalogDomain, EmailPreviewEntrySummary } from '@repo/schemas';
+
+/** Audience filter value: one audience, or `'all'` for no audience filtering. */
+export type EmailAudienceFilter = 'all' | EmailAudience;
 
 /**
  * Lowercases and strips diacritics so "Renovación" matches "renov".
@@ -23,17 +26,22 @@ export function normalizeSearchText({ text }: { readonly text: string }): string
 /** Input of {@link filterEmailCatalog}. */
 export interface FilterEmailCatalogInput {
     readonly entries: readonly EmailPreviewEntrySummary[];
-    /** Free text matched against name, key and id (case- and accent-insensitive). */
+    /**
+     * Free text matched against name, key, id and every scenario subject (case- and
+     * accent-insensitive).
+     */
     readonly search: string;
     /** Selected domains; empty means every domain. */
     readonly domains: readonly EmailCatalogDomain[];
+    /** Audience to keep; `'all'` keeps every audience. */
+    readonly audience: EmailAudienceFilter;
 }
 
 /**
- * Filters the catalog by the search text and the selected domains, keeping
- * catalog order.
+ * Filters the catalog by audience, the search text and the selected domains,
+ * keeping catalog order.
  *
- * @param input - Entries, search text and selected domains.
+ * @param input - Entries, search text, selected domains and audience.
  * @returns The matching entries.
  */
 export function filterEmailCatalog(
@@ -42,13 +50,20 @@ export function filterEmailCatalog(
     const needle = normalizeSearchText({ text: input.search });
     const domainSet = new Set(input.domains);
     return input.entries.filter((entry) => {
+        if (input.audience !== 'all' && entry.audience !== input.audience) {
+            return false;
+        }
         if (domainSet.size > 0 && !domainSet.has(entry.domain)) {
             return false;
         }
         if (!needle) {
             return true;
         }
-        return [entry.name, entry.key, entry.id].some((field) =>
+        // HOS-2580 §H: the subject is what the reader saw in the inbox, so it is searchable too.
+        const subjects = entry.scenarios.flatMap((scenario) =>
+            scenario.subject ? [scenario.subject] : []
+        );
+        return [entry.name, entry.key, entry.id, ...subjects].some((field) =>
             normalizeSearchText({ text: field }).includes(needle)
         );
     });

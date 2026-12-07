@@ -4,7 +4,7 @@
  * delete flow (inline confirm → api call → refresh), and error state.
  */
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,19 +12,38 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockOwnerPromotionList = vi.fn();
 const mockOwnerPromotionRemove = vi.fn();
 const mockGetEffectiveSet = vi.fn();
+const mockOwnerPromotionPause = vi.fn();
 
 vi.mock('@/lib/api/endpoints-protected', () => ({
     get ownerPromotionApi() {
         return {
             list: mockOwnerPromotionList,
-            remove: mockOwnerPromotionRemove
+            remove: mockOwnerPromotionRemove,
+            pause: mockOwnerPromotionPause
         };
     }
 }));
 vi.mock('@/lib/entitlements-cache', () => ({ getEntitlementsCached: () => mockGetEffectiveSet() }));
 
 // Import AFTER mock setup
-import { PromotionList } from '../../../src/components/host/PromotionList.client';
+import {
+    PromotionList as PromotionListComponent,
+    type PromotionListProps
+} from '../../../src/components/host/PromotionList.client';
+
+/** Existing fixtures model full operation authority; individual regression cases override it. */
+function PromotionList(
+    props: Omit<PromotionListProps, 'canCreate' | 'canEdit'> &
+        Partial<Pick<PromotionListProps, 'canCreate' | 'canEdit'>>
+) {
+    return (
+        <PromotionListComponent
+            canCreate={true}
+            canEdit={true}
+            {...props}
+        />
+    );
+}
 
 afterEach(() => {
     vi.clearAllMocks();
@@ -91,26 +110,86 @@ function makeListResponse(items: (typeof mockPromo1)[]) {
 // ---------------------------------------------------------------------------
 
 describe('TEST:B13a:25 PromotionList effective-set gate', () => {
-    beforeEach(() =>
+    it('does not expose create or edit controls to a viewer even with an open plan', async () => {
         mockGetEffectiveSet.mockResolvedValue({
             entitlements: { create_promotions: 1 },
             limits: {},
             failed: false
-        })
-    );
+        });
+        mockOwnerPromotionList.mockResolvedValue(makeListResponse([mockPromo1]));
+        const { container } = render(
+            <PromotionList
+                locale="en"
+                canCreate={false}
+                canEdit={false}
+            />
+        );
+        await screen.findByText(mockPromo1.title);
+        await waitFor(() => expect(mockGetEffectiveSet).toHaveBeenCalled());
+        expect(container.querySelector('a[href$="/nueva/"]')).toBeNull();
+        expect(container.querySelector('a[href$="/editar/"]')).toBeNull();
+    });
+    it.each([
+        { canCreate: false, canEdit: true },
+        { canCreate: true, canEdit: false }
+    ])('separates independent promotion operation facts %j', async ({ canCreate, canEdit }) => {
+        mockOwnerPromotionList.mockResolvedValue(makeListResponse([mockPromo1]));
+        const { container } = render(
+            <PromotionList
+                locale="en"
+                canCreate={canCreate}
+                canEdit={canEdit}
+            />
+        );
+        await screen.findByText(mockPromo1.title);
+        await waitFor(() =>
+            expect(Boolean(container.querySelector('a[href$="/nueva/"]'))).toBe(canCreate)
+        );
+        expect(Boolean(container.querySelector('a[href$="/editar/"]'))).toBe(canEdit);
+    });
+    // Braces matter: a function returned from beforeEach runs as its teardown.
+    beforeEach(() => {
+        mockGetEffectiveSet.mockResolvedValue({
+            entitlements: { create_promotions: 1 },
+            limits: {},
+            failed: false
+        });
+    });
     it('shows the CTA with the key', async () => {
         mockOwnerPromotionList.mockResolvedValue(makeListResponse([]));
         render(<PromotionList locale="es" />);
-        expect(await screen.findByRole('link', { name: 'Nueva promoción' })).toBeInTheDocument();
+        expect(await screen.findByRole('link', { name: 'Agregar promoción' })).toBeInTheDocument();
     });
-    it('fails closed on missing capability and failed read', async () => {
+    it('a failed entitlement read does not lock: the empty state and «Agregar» stay (like PromotionForm)', async () => {
         mockGetEffectiveSet.mockResolvedValue({ entitlements: {}, limits: {}, failed: true });
         mockOwnerPromotionList.mockResolvedValue(makeListResponse([]));
         render(<PromotionList locale="es" />);
-        expect(await screen.findByText('Tu plan no incluye promociones.')).toBeInTheDocument();
-        await waitFor(() =>
-            expect(screen.queryByRole('link', { name: 'Nueva promoción' })).not.toBeInTheDocument()
+        expect(await screen.findByRole('link', { name: 'Agregar promoción' })).toBeInTheDocument();
+        expect(screen.getByText(/todavía no tenés ninguna promoción/i)).toBeInTheDocument();
+        expect(screen.queryByText('Tu plan no incluye promociones.')).not.toBeInTheDocument();
+        expect(document.querySelector('[data-reason="plan"]')).toBeNull();
+    });
+    it('while the entitlement read is pending, never flashes the LockedState', async () => {
+        let settle: (value: unknown) => void = () => {};
+        mockGetEffectiveSet.mockReturnValue(
+            new Promise((resolve) => {
+                settle = resolve;
+            })
         );
+        mockOwnerPromotionList.mockResolvedValue(makeListResponse([]));
+        render(<PromotionList locale="es" />);
+        await waitFor(() => expect(mockOwnerPromotionList).toHaveBeenCalled());
+        // Let the list response settle while the entitlement read stays pending.
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(screen.queryByText('Tu plan no incluye promociones.')).not.toBeInTheDocument();
+        expect(document.querySelector('[data-reason="plan"]')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Agregar promoción' })).not.toBeInTheDocument();
+        await act(async () => {
+            settle({ entitlements: {}, limits: {}, failed: false });
+        });
+        expect(await screen.findByText('Tu plan no incluye promociones.')).toBeInTheDocument();
     });
     it('shows the upgrade banner and omits the empty-state CTA without the key', async () => {
         mockGetEffectiveSet.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
@@ -118,7 +197,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
         render(<PromotionList locale="es" />);
         expect(await screen.findByText('Tu plan no incluye promociones.')).toBeInTheDocument();
         expect(screen.queryByText(/creá tu primera oferta/i)).not.toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: 'Nueva promoción' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Agregar promoción' })).not.toBeInTheDocument();
     });
     it('renders loading skeleton on mount while data is pending', () => {
         mockOwnerPromotionList.mockReturnValue(new Promise(() => {})); // never resolves
@@ -172,7 +251,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
         expect(screen.getByText(/borrador/i)).toBeInTheDocument();
     });
 
-    it('renders the "Nueva promoción" link', async () => {
+    it('renders the "Agregar promoción" link', async () => {
         mockOwnerPromotionList.mockResolvedValue(makeListResponse([]));
 
         render(<PromotionList locale="es" />);
@@ -199,7 +278,7 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
 
         // Confirm row should appear with confirm text
         expect(
-            screen.getByText(/¿Eliminar esta promoción\? Esta acción no se puede deshacer\./i)
+            screen.getByText(/La promoción dejará de estar disponible para los turistas/i)
         ).toBeInTheDocument();
     });
 
@@ -333,5 +412,157 @@ describe('TEST:B13a:25 PromotionList effective-set gate', () => {
             .filter((el) => el.getAttribute('href')?.includes('promociones/nueva'));
         expect(createLinks.length).toBe(1);
         expect(screen.queryByText(/tu plan no incluye promociones/i)).not.toBeInTheDocument();
+    });
+
+    // ---------------------------------------------------------------------------
+    // HOS-2440 / HOS-2505: the list used to ask for one default page and drop
+    // the rest. It now asks for an explicit page and links every page.
+    // ---------------------------------------------------------------------------
+
+    it('HOS-2440: requests explicit pages and paginates when there are more than 50 promotions', async () => {
+        const user = userEvent.setup();
+        mockOwnerPromotionList.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [mockPromo1],
+                pagination: {
+                    page: 1,
+                    pageSize: 20,
+                    total: 55,
+                    totalPages: 3,
+                    hasNextPage: true,
+                    hasPreviousPage: false
+                }
+            }
+        });
+
+        render(<PromotionList locale="es" />);
+
+        await screen.findByText('Descuento de verano');
+        expect(mockOwnerPromotionList).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
+        const pageThree = screen.getByRole('button', { name: 'Página 3' });
+        await user.click(pageThree);
+        await waitFor(() =>
+            expect(mockOwnerPromotionList).toHaveBeenLastCalledWith({ page: 3, pageSize: 20 })
+        );
+    });
+
+    it('deleting the last item of the last page clamps to the new last page', async () => {
+        const user = userEvent.setup();
+        const paged = (items: (typeof mockPromo1)[], page: number, totalPages: number) => ({
+            ok: true as const,
+            data: {
+                items,
+                pagination: {
+                    page,
+                    pageSize: 20,
+                    total: items.length,
+                    totalPages,
+                    hasNextPage: page < totalPages,
+                    hasPreviousPage: page > 1
+                }
+            }
+        });
+        mockOwnerPromotionList.mockImplementation(({ page }: { page: number }) =>
+            Promise.resolve(page === 1 ? paged([mockPromo2], 1, 2) : paged([mockPromo1], 2, 2))
+        );
+        mockOwnerPromotionRemove.mockResolvedValue({ ok: true, data: { success: true } });
+
+        render(<PromotionList locale="es" />);
+        await screen.findByText('Noche extra gratis');
+        await user.click(screen.getByRole('button', { name: 'Página 2' }));
+        await screen.findByText('Descuento de verano');
+
+        // After the delete, page 2 no longer exists.
+        mockOwnerPromotionList.mockImplementation(({ page }: { page: number }) =>
+            Promise.resolve(page === 1 ? paged([mockPromo2], 1, 1) : paged([], 2, 1))
+        );
+        await user.click(screen.getByRole('button', { name: /eliminar «descuento de verano»/i }));
+        const confirmBtns = screen.getAllByRole('button', { name: /eliminar/i });
+        await user.click(confirmBtns[confirmBtns.length - 1]);
+
+        expect(await screen.findByText('Noche extra gratis')).toBeInTheDocument();
+        expect(mockOwnerPromotionList).toHaveBeenLastCalledWith({ page: 1, pageSize: 20 });
+        expect(screen.queryByText(/todavía no tenés ninguna promoción/i)).not.toBeInTheDocument();
+    });
+
+    it('HOS-2505: without the plan and with no promotions, shows a LockedState naming the catalog plans', async () => {
+        mockGetEffectiveSet.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
+        mockOwnerPromotionList.mockResolvedValue(makeListResponse([]));
+
+        render(
+            <PromotionList
+                locale="es"
+                lockPlanNames={['Plan Catálogo']}
+            />
+        );
+
+        expect(await screen.findByText('Plan Catálogo')).toBeInTheDocument();
+        expect(document.querySelector('[data-reason="plan"]')).not.toBeNull();
+        expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
+    });
+});
+
+describe('owner decision 18: locked promotions are view + pause only', () => {
+    beforeEach(() => {
+        mockGetEffectiveSet.mockResolvedValue({ entitlements: {}, limits: {}, failed: false });
+        mockOwnerPromotionList.mockResolvedValue(makeListResponse([mockPromo1, mockPromo2]));
+    });
+
+    it('shows «Editar» disabled, explains why, and offers no edit link', async () => {
+        render(<PromotionList locale="es" />);
+
+        const edit = await screen.findByRole('button', { name: /editar «descuento de verano»/i });
+        expect(edit).toBeDisabled();
+        expect(screen.queryByRole('link', { name: /editar/i })).not.toBeInTheDocument();
+        expect(
+            screen.getByText(/podés ver y pausar tus promociones, pero no crearlas ni editarlas/i)
+        ).toBeInTheDocument();
+    });
+
+    it('offers «Pausar» only on an active promotion and pauses through the API', async () => {
+        // Arrange
+        mockOwnerPromotionPause.mockResolvedValue({ ok: true, data: {} });
+        const user = userEvent.setup();
+        render(<PromotionList locale="es" />);
+
+        // Act
+        const pause = await screen.findByRole('button', { name: /pausar «descuento de verano»/i });
+        expect(screen.queryByRole('button', { name: /pausar «noche extra gratis»/i })).toBeNull();
+        await user.click(pause);
+
+        // Assert
+        await waitFor(() =>
+            expect(mockOwnerPromotionPause).toHaveBeenCalledWith({ id: 'promo-uuid-1' })
+        );
+        await waitFor(() => expect(mockOwnerPromotionList).toHaveBeenCalledTimes(2));
+    });
+
+    it('says so when the pause fails', async () => {
+        mockOwnerPromotionPause.mockResolvedValue({ ok: false, error: { status: 500 } });
+        const user = userEvent.setup();
+        render(<PromotionList locale="es" />);
+
+        await user.click(
+            await screen.findByRole('button', { name: /pausar «descuento de verano»/i })
+        );
+
+        expect(
+            await screen.findByText('No pudimos pausar la promoción. Probá de nuevo.')
+        ).toBeInTheDocument();
+    });
+
+    it('with the key, keeps the edit link and offers no pause', async () => {
+        mockGetEffectiveSet.mockResolvedValue({
+            entitlements: { create_promotions: 1 },
+            limits: {},
+            failed: false
+        });
+        render(<PromotionList locale="es" />);
+
+        expect(
+            await screen.findByRole('link', { name: /editar «descuento de verano»/i })
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /pausar/i })).toBeNull();
     });
 });

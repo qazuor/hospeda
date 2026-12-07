@@ -122,3 +122,228 @@ export const PRODUCTION_PLAN_NEXT_VERSION_TOURIST_KEY_REMOVALS = [
 /** One owner plan published without the tourist keys (HOS-2398, migration 0188). */
 export type NextVersionTouristKeyRemoval =
     (typeof PRODUCTION_PLAN_NEXT_VERSION_TOURIST_KEY_REMOVALS)[number];
+
+/**
+ * HOS-2589 D-4 (owner decision, 2026-11-24): every sellable accommodation and venue
+ * owner plan may publish «Solo VIP» promotions on day one. Read by data-migration
+ * 0191, which grants the key to EVERY version of these plans through the bounded
+ * additive-grant lane, so live subscribers (pinned to their version) receive it too.
+ * Restricting it later is a catalog edit: publish a version without the key.
+ */
+export const PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_GRANTS = [
+    { vertical: 'accommodation', slug: 'owner-basico' },
+    { vertical: 'accommodation', slug: 'owner-pro' },
+    { vertical: 'accommodation', slug: 'owner-premium' },
+    { vertical: 'venue', slug: 'venue-basico' },
+    { vertical: 'venue', slug: 'venue-pro' },
+    { vertical: 'venue', slug: 'venue-premium' }
+] as const;
+
+/**
+ * HOS-2589 M-4 (owner decision, 2026-11-24): how many «para todos» promotions a
+ * non-VIP tourist sees in full per page. A limit row on the TOURIST floor plan, read
+ * by data-migration 0191; code reads it from the effective set, never from here.
+ */
+export const PRODUCTION_PLAN_FREE_VISIBLE_PROMOTIONS_LIMIT = {
+    vertical: 'tourist',
+    slug: 'floor',
+    limit: { key: 'max_free_visible_promotions', value: 3 }
+} as const;
+
+/** HOS-2495: gallery limits granted to every version of the six commercial listing plans. */
+export const PRODUCTION_PLAN_LISTING_PHOTO_LIMIT_GRANTS = [
+    { vertical: 'venue', slug: 'venue-basico', limit: { key: 'max_photos_per_venue', value: 15 } },
+    { vertical: 'venue', slug: 'venue-pro', limit: { key: 'max_photos_per_venue', value: 30 } },
+    { vertical: 'venue', slug: 'venue-premium', limit: { key: 'max_photos_per_venue', value: 50 } },
+    {
+        vertical: 'experience',
+        slug: 'experience-basico',
+        limit: { key: 'max_photos_per_experience', value: 15 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-pro',
+        limit: { key: 'max_photos_per_experience', value: 30 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-premium',
+        limit: { key: 'max_photos_per_experience', value: 50 }
+    }
+] as const;
+
+/**
+ * HOS-2184 G-6 (owner decision, 2026-11-25): every plan of the accommodation, venue
+ * and experience verticals grants the AI assistant connector (MCP) on day one: the
+ * three sellable plans and the pre-trial plan of each. Read by data-migration 0193,
+ * which grants the global `ai_assistant_access` key to EVERY version of these plans
+ * through the bounded additive-grant lane, so live subscribers (pinned to their
+ * version) receive it too.
+ *
+ * Deliberately absent: the `floor` plans (an owner whose paid plan or trial ended
+ * gets the «not included in your plan» answer), the `trial` plans (the trial derives
+ * its entitlements from Premium, `trial-ratchet.ts`), and the tourist and partner
+ * verticals. Restricting it later is a catalog edit: publish a version without it.
+ */
+export const PRODUCTION_PLAN_AI_ASSISTANT_ACCESS_GRANTS = [
+    { vertical: 'accommodation', slug: 'owner-basico' },
+    { vertical: 'accommodation', slug: 'owner-pro' },
+    { vertical: 'accommodation', slug: 'owner-premium' },
+    { vertical: 'accommodation', slug: 'pre-trial' },
+    { vertical: 'venue', slug: 'venue-basico' },
+    { vertical: 'venue', slug: 'venue-pro' },
+    { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'venue', slug: 'pre-trial' },
+    { vertical: 'experience', slug: 'experience-basico' },
+    { vertical: 'experience', slug: 'experience-pro' },
+    { vertical: 'experience', slug: 'experience-premium' },
+    { vertical: 'experience', slug: 'pre-trial' }
+] as const;
+
+/**
+ * HOS-2658 (owner decision, 2026-11-26): AI translation on venue and experience
+ * plans, same values as accommodation (`0144_production_plan_catalog.sql`). Read
+ * by data-migration 0195, which grants `ai_translate` (plan and trial quota) and
+ * `max_ai_translate_per_month` to EVERY version of these plans through the bounded
+ * additive-grant lane, so live subscribers (pinned to their version) receive it
+ * too. A version that already holds a key is left untouched.
+ */
+export const PRODUCTION_PLAN_AI_TRANSLATE_GRANTS = [
+    {
+        vertical: 'venue',
+        slug: 'venue-basico',
+        entitlement: { key: 'ai_translate', planQuota: 200, trialQuota: 200 },
+        limit: { key: 'max_ai_translate_per_month', value: 200 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'venue-pro',
+        entitlement: { key: 'ai_translate', planQuota: 1000, trialQuota: 200 },
+        limit: { key: 'max_ai_translate_per_month', value: 1000 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'venue-premium',
+        entitlement: { key: 'ai_translate', planQuota: 5000, trialQuota: 200 },
+        limit: { key: 'max_ai_translate_per_month', value: 5000 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-basico',
+        entitlement: { key: 'ai_translate', planQuota: 200, trialQuota: 200 },
+        limit: { key: 'max_ai_translate_per_month', value: 200 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-pro',
+        entitlement: { key: 'ai_translate', planQuota: 1000, trialQuota: 200 },
+        limit: { key: 'max_ai_translate_per_month', value: 1000 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-premium',
+        entitlement: { key: 'ai_translate', planQuota: 5000, trialQuota: 200 },
+        limit: { key: 'max_ai_translate_per_month', value: 5000 }
+    }
+] as const;
+
+/**
+ * HOS-2180 (owner decision PM-641 of 2026-11-13): the venue and experience Pro and
+ * Premium plans feature listings on day one. Read by data-migration 0194, which
+ * grants the global `featured_listing` key to EVERY version of these plans through
+ * the bounded additive-grant lane, so live subscribers (pinned to their version)
+ * receive it too.
+ *
+ * The accommodation plans already carry it in the 0144 baseline. Deliberately
+ * absent: the trial plans, because PM-627 says TRIAL never features listings.
+ * Restricting it later is a catalog edit: publish a version without the key.
+ */
+export const PRODUCTION_PLAN_FEATURED_LISTING_GRANTS = [
+    { vertical: 'venue', slug: 'venue-pro' },
+    { vertical: 'venue', slug: 'venue-premium' },
+    { vertical: 'experience', slug: 'experience-pro' },
+    { vertical: 'experience', slug: 'experience-premium' }
+] as const;
+
+/**
+ * HOS-2185 T-041 (owner decision, 2026-12-05): the Premium plan of the accommodation,
+ * venue and experience verticals carries the WhatsApp assistant: the global
+ * `whatsapp_assistant_access` key plus 300 interactions per month. The value is
+ * catalog data, adjustable later without code.
+ *
+ * Read by data-migration 0202, which grants both keys to EVERY version of these
+ * plans through the bounded additive-grant lane, so live subscribers (pinned to
+ * their version) receive them too. The pilot cohort is narrowed in the WhatsApp gate
+ * by `HOSPEDA_WHATSAPP_PILOT_USER_IDS` (T-046), not here. Deliberately absent: Basico and Pro, the `trial` and `pre-trial` plans
+ * and the `floor` plans.
+ */
+export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
+    {
+        vertical: 'accommodation',
+        slug: 'owner-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'venue-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'experience-premium',
+        entitlement: { key: 'whatsapp_assistant_access' },
+        limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
+    }
+] as const;
+
+/**
+ * HOS-2783 (owner decision, 2026-12-06): the trial plan of the accommodation, venue and
+ * experience verticals carries `max_whatsapp_interactions_per_trial = 50` as an override
+ * (DEC-TRIAL-001's second override). The key counts over the whole trial
+ * (`trial_period`), never per month. With trials in three verticals a person has 150.
+ * The value is catalog data, adjustable later without code (G7).
+ *
+ * Read by data-migration 0207, which inserts it into EVERY version of these trial plans:
+ * the floor of a running trial points at an older trial-plan version
+ * (`floorTrialPlanVersionId`) and the ratchet compares against it. Deliberately absent:
+ * `tourist` and `partner` (no listings, no override list) and every sellable plan.
+ */
+export const PRODUCTION_PLAN_WHATSAPP_TRIAL_LIMITS = [
+    {
+        vertical: 'accommodation',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    },
+    {
+        vertical: 'venue',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    },
+    {
+        vertical: 'experience',
+        slug: 'trial',
+        limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
+    }
+] as const;
+
+/**
+ * HOS-2709 (owner decision, 2026-11-29): reading a listing's WhatsApp number is open to
+ * any signed-in account, so it stops being a paid perk. The two legacy WhatsApp
+ * entitlement keys come off the marketed Tourist VIP version. Read by data-migration
+ * 0205, which publishes a new Tourist VIP version without them.
+ *
+ * The key DEFINITIONS stay (`CAN_CONTACT_WHATSAPP_DISPLAY` and `_DIRECT`, historic
+ * versions and live subscriptions still reference them); no code reads them to decide
+ * contact access any more.
+ */
+export const TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS = [
+    'can_contact_whatsapp_display',
+    'can_contact_whatsapp_direct'
+] as const;
+
+/** HOS-2709: the marketed plan that publishes a version without the retired WhatsApp keys. */
+export const PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS = [
+    { vertical: 'tourist', slug: 'tourist-vip' }
+] as const;

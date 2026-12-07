@@ -1,7 +1,7 @@
 /** Pure URL, rejection, vertical, and date helpers for the signup checkout. */
 import {
     type BillingCycle,
-    isManualPaymentOnlyVertical,
+    isSelfServiceCardCheckout,
     PROVIDER_TRANSIENT_REJECTION_REASONS,
     SignupNoticeResponseSchema,
     type StartSubscriptionRejectionReason,
@@ -9,7 +9,7 @@ import {
     type VerticalEnum
 } from '@repo/schemas';
 import { MARKET_TIMEZONE } from '@repo/utils';
-import { getPlanName } from '@/lib/billing/plan-name';
+import { getPlanDisplayName } from '@/lib/billing/plan-name';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrlWithParams } from '@/lib/urls';
@@ -27,13 +27,16 @@ export function resolveDeclaredPayerEmail({
 /** Localized plan name for the checkout; falls back to the stored name when the notice has no slug. */
 export function resolveSignupPlanName({
     plan,
+    vertical,
     t
 }: {
     readonly plan: Pick<SignupPlanSummary, 'name' | 'slug'>;
+    /** Vertical of the plan; the tourist plan reads as "Turista VIP" (HOS-2752). */
+    readonly vertical?: string | null;
     readonly t: (key: string, fallback?: string) => string;
 }): string {
     if (!plan.slug) return plan.name;
-    return getPlanName({ plan: { slug: plan.slug, name: plan.name }, t });
+    return getPlanDisplayName({ plan: { slug: plan.slug, name: plan.name }, vertical, t });
 }
 
 /** Trial state rendered before an explicit signup confirmation. */
@@ -175,14 +178,17 @@ export function resolveSignupTouristVipNotice({
     return { kind: 'CANCELLED_ON_RETURN' };
 }
 
-/** Whether a readable signup notice identifies a vertical that uses manual payment. */
+/** Whether a readable signup notice identifies a plan the public checkout does not sell (the team's). */
 export function resolveSignupManualPaymentOnly({ result }: { readonly result: unknown }): boolean {
     if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
         return false;
     }
     if (!('data' in result)) return false;
     const parsed = SignupNoticeResponseSchema.safeParse(result.data);
-    return parsed.success && isManualPaymentOnlyVertical({ vertical: parsed.data.vertical });
+    return (
+        parsed.success &&
+        !isSelfServiceCardCheckout({ paymentMethods: parsed.data.paymentMethods ?? ['CARD'] })
+    );
 }
 
 /** Query parameter that identifies the billing option selected for signup. */
@@ -249,6 +255,11 @@ const REJECTION_BY_REASON: Record<
         retryable: false,
         showPlansLink: false
     },
+    PLAN_ALREADY_GRANTED: {
+        messageKey: 'billing.checkout.signup.rejection.planAlreadyGranted',
+        retryable: false,
+        showPlansLink: false
+    },
     CREATION_NOT_APPLIED: {
         messageKey: 'billing.checkout.signup.rejection.generic',
         retryable: true,
@@ -259,8 +270,8 @@ const REJECTION_BY_REASON: Record<
         retryable: true,
         showPlansLink: false
     },
-    PARTNER_MANUAL_ONLY: {
-        messageKey: 'billing.checkout.signup.rejection.partnerManualOnly',
+    PLAN_NOT_SELF_SERVICE: {
+        messageKey: 'billing.checkout.signup.rejection.planNotSelfService',
         retryable: false,
         showPlansLink: false
     },

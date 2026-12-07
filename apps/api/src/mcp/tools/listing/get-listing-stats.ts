@@ -23,12 +23,26 @@
  *
  * Review titles and texts are written by third parties, so they are returned
  * inside the untrusted-data envelope (spec §6.6).
+ *
+ * The `plan` block (HOS-2184 phase B, T-035, AC-16) is the `get_my_plan` item
+ * of the listing's vertical, from the shared reader (`plan/my-plan-block.ts`),
+ * behind `BILLING_VIEW_OWN` like `get_my_plan`: without it the block is left
+ * out, never a refusal. A failed plan read never fails the stats.
  */
 
-import { EntityTypeEnum, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
+import {
+    EntityTypeEnum,
+    type ListingEngagement,
+    PermissionEnum,
+    ServiceErrorCode,
+    VerticalEnum
+} from '@repo/schemas';
 import { entityViewService, type HostViewDailySeriesOutputItem } from '@repo/service-core';
 import { z } from 'zod';
-import { defineTool, type ToolHandlerResult } from '../tool-definition';
+import { getClock } from '../../../utils/clock';
+import { readSubscriptionBlock } from '../plan/my-plan-block';
+import type { MyPlanItem } from '../plan/my-plan-types';
+import { defineTool, type ToolContext, type ToolHandlerResult } from '../tool-definition';
 import { UNTRUSTED_DATA_NOTICE, wrapUntrustedText } from '../untrusted-data';
 import { type OwnListingRow, readOwnListingRow } from './get-listing';
 import {
@@ -36,7 +50,11 @@ import {
     readAccommodationStatsExtras
 } from './get-listing-stats.accommodation';
 import { listingRefusalLink, readListingRef } from './listing-refusal-actions';
-import { type ListingToolVertical, ListingToolVerticalSchema } from './listing-services';
+import {
+    type ListingToolVertical,
+    ListingToolVerticalSchema,
+    listingToolEngagementService
+} from './listing-services';
 import { readLatestListingReviews } from './listing-stats-readers';
 import {
     hasAdvancedStatsEntitlement,
@@ -44,11 +62,14 @@ import {
     NO_STATS_ENTITLEMENT_REASON
 } from './stats-entitlement';
 
-/** Periods offered for views. The panel offers 7d and 30d; 90d has no comparison. */
-export const LISTING_STATS_PERIODS = ['7d', '30d', '90d'] as const;
+/**
+ * Periods offered. The panel offers 7d and 30d; 90d has no views comparison.
+ * `1d` (HOS-2187) is today only, in Argentina calendar days.
+ */
+export const LISTING_STATS_PERIODS = ['1d', '7d', '30d', '90d'] as const;
 
 /** Days in each period. */
-export const LISTING_STATS_PERIOD_DAYS = { '7d': 7, '30d': 30, '90d': 90 } as const;
+export const LISTING_STATS_PERIOD_DAYS = { '1d': 1, '7d': 7, '30d': 30, '90d': 90 } as const;
 
 /** Latest reviews returned with the stats. */
 export const LISTING_STATS_LATEST_REVIEWS = 3;
@@ -64,7 +85,7 @@ export const GetListingStatsInputSchema = z
             .enum(LISTING_STATS_PERIODS)
             .default('30d')
             .describe(
-                'Length of the views period: the last 7, 30 or 90 days, today included. Defaults to 30d. 90d has no previous-period comparison.'
+                'Length of the period: the last 1 (today), 7, 30 or 90 days, today included. Defaults to 30d. 90d has no previous-period comparison.'
             )
     })
     .strict();
@@ -138,6 +159,69 @@ export interface ListingStats {
     readonly reviews: ListingReviewsStats;
     /** Accommodation-only metrics. Absent for venues and experiences. */
     readonly accommodation?: AccommodationStatsExtras;
+    /**
+     * The owner's plan in the listing's vertical (HOS-2184 AC-16): exactly the
+     * `get_my_plan` item (status, expiry dates, what it includes), `null` when the
+     * owner has no plan there. Absent without `BILLING_VIEW_OWN`, the permission
+     * `get_my_plan` requires, and when it could not be read (then named in
+     * {@link omitted}).
+     */
+    readonly plan?: MyPlanItem | null;
+    /**
+     * Contact attempts per channel and favorites for the period (HOS-2187), the
+     * same figures the owner panel shows for the same window. Present for all
+     * three verticals, only with the plan's advanced stats (otherwise left out
+     * and `omitted.engagement` says why). A `null` day is "not measured yet",
+     * not zero.
+     */
+    readonly engagement?: ListingEngagement;
+    /** Blocks left out and why. Absent when nothing was left out. */
+    readonly omitted?: Readonly<{
+        readonly plan?: 'unavailable';
+        readonly engagement?: 'not_in_plan';
+    }>;
+}
+
+/** The `plan` part of the result: the vertical's item, or the omission. */
+async function readPlanPart(input: {
+    readonly userId: string;
+    readonly vertical: ListingToolVertical;
+    readonly locale: ToolContext['locale'];
+}): Promise<Pick<ListingStats, 'plan' | 'omitted'>> {
+    const block = await readSubscriptionBlock({
+        userId: input.userId,
+        locale: input.locale,
+        now: getClock().clock.now(),
+        verticals: [input.vertical],
+        tool: 'get_listing_stats'
+    });
+    if (block.unavailable) {
+        return { omitted: { plan: 'unavailable' } };
+    }
+    return { plan: block.subscription?.[input.vertical] ?? null };
+}
+
+/**
+ * The `engagement` part: the shared owner reader, or the omission when the plan
+ * has no advanced stats.
+ */
+async function readEngagementPart(input: {
+    readonly ownerUserId: string;
+    readonly vertical: ListingToolVertical;
+    readonly listingId: string;
+    readonly period: (typeof LISTING_STATS_PERIODS)[number];
+    readonly included: boolean;
+}): Promise<Pick<ListingStats, 'engagement'> & { readonly omitted?: ListingStats['omitted'] }> {
+    if (!input.included) {
+        return { omitted: { engagement: 'not_in_plan' } };
+    }
+    const engagement = await listingToolEngagementService.getForOwner({
+        ownerUserId: input.ownerUserId,
+        vertical: input.vertical,
+        listingId: input.listingId,
+        window: input.period
+    });
+    return { engagement };
 }
 
 /** `reason` of the refusal when the plan has no stats; its Spanish text is below. */
@@ -225,6 +309,15 @@ async function readReviews(input: {
     };
 }
 
+/** Merges the `omitted` notes of the independent parts into one object (absent when empty). */
+function mergeOmitted(parts: {
+    readonly plan: ListingStats['omitted'] | undefined;
+    readonly engagement: ListingStats['omitted'] | undefined;
+}): Pick<ListingStats, 'omitted'> {
+    const merged = { ...parts.plan, ...parts.engagement };
+    return Object.keys(merged).length > 0 ? { omitted: merged } : {};
+}
+
 /**
  * `get_listing_stats`: read-only, available to an unverified email exactly as
  * the HTTP get-own routes are (`READ_OWN`).
@@ -232,7 +325,7 @@ async function readReviews(input: {
 export const getListingStatsTool = defineTool({
     name: 'get_listing_stats',
     title: 'Estadísticas de la publicación',
-    description: `Reads the statistics of one listing the connected Hospeda user owns. Returns "views": visits in the chosen period (last 7, 30 or 90 days, today included, Argentina calendar days; a visitor returning within 30 minutes counts once) next to the previous period of the same length, with the change and the percent change (percent is null when the previous period had no views). For 90d there is NO comparison: views are only kept for 120 days, so "comparison" is "unavailable_beyond_retention" and previous, change and changePercent are null. Returns "reviews": approved review count and average rating, ALL TIME and not tied to the period (average is null when there are no reviews), plus the latest reviews with title, comment and rating. Requires the plan's basic stats; without it the call is refused with "Tu plan no incluye estadísticas". Works for accommodations, venues and experiences. For accommodations only it also returns "accommodation": "favorites" (users who currently saved it, not tied to the period; only with the plan's advanced stats, otherwise left out and "omitted": {"favorites": "not_in_plan"} says why), "inquiriesThisListing" (inquiries THIS accommodation received in the selected period) and "allMyAccommodations" (scope all_my_accommodations: inquiries per calendar month, this month and the previous one, plus reply rate in percent and average minutes to the first reply, all time; these cover ALL the owner's accommodations, never present them as this listing's). Inquiries figures are omitted if the user may not read inquiries. Venues and experiences have no "accommodation" block at all. Metrics that do not exist for a vertical are omitted, never reported as zero. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`,
+    description: `Reads the statistics of one listing the connected Hospeda user owns. Returns "views": visits in the chosen period (last 1, 7, 30 or 90 days, today included, Argentina calendar days; a visitor returning within 30 minutes counts once) next to the previous period of the same length, with the change and the percent change (percent is null when the previous period had no views). For 90d there is NO comparison: views are only kept for 120 days, so "comparison" is "unavailable_beyond_retention" and previous, change and changePercent are null. Returns "reviews": approved review count and average rating, ALL TIME and not tied to the period (average is null when there are no reviews), plus the latest reviews with title, comment and rating. Requires the plan's basic stats; without it the call is refused with "Tu plan no incluye estadísticas". Works for accommodations, venues and experiences. For accommodations only it also returns "accommodation": "favorites" (users who currently saved it, not tied to the period; only with the plan's advanced stats, otherwise left out and "omitted": {"favorites": "not_in_plan"} says why), "inquiriesThisListing" (inquiries THIS accommodation received in the selected period) and "allMyAccommodations" (scope all_my_accommodations: inquiries per calendar month, this month and the previous one, plus reply rate in percent and average minutes to the first reply, all time; these cover ALL the owner's accommodations, never present them as this listing's). Inquiries figures are omitted if the user may not read inquiries. Venues and experiences have no "accommodation" block at all. For ALL three verticals it also returns "engagement" (only with the plan's advanced stats; otherwise left out and "omitted": {"engagement": "not_in_plan"} says why): "clicks" = contact attempts for the chosen period, i.e. taps on the listing's phone, website, WhatsApp (and, for venues, map, Instagram and tickets) with a total, a per-channel breakdown and a per-day series; "favorites" = "activeSaves" (users who have it saved right now) and "periodSaves" (distinct users who saved it in the period, even if they un-saved later). These are the same numbers the owner panel shows for the same period. Clicks are taps, NOT proof that someone contacted the listing; do not present them as leads or conversations. A day with null total was not measured yet (it is NOT zero), and "measuredSince" says when counting began for that metric (null: nothing recorded yet). Returns "plan" (only when the user may see their billing): the user's plan in the listing's vertical, the same item get_my_plan returns (plan name, status, nextChargeAt, serviceEndsAt, graceEndsAt, trialDaysLeft, coverageEndsAt and "includes", what the plan includes); null means the user has no plan in that vertical. If the plan could not be read, "plan" is absent and "omitted" says {"plan": "unavailable"}. Metrics that do not exist for a vertical are omitted, never reported as zero. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and listingId from list_my_listings. ${UNTRUSTED_DATA_NOTICE}`,
     inputSchema: GetListingStatsInputSchema,
     isWrite: false,
     emailUnverifiedOperation: 'READ_OWN',
@@ -246,7 +339,7 @@ export const getListingStatsTool = defineTool({
             ? { destination: { kind: 'plans', vertical: ref.vertical } }
             : listingRefusalLink({ error, ref });
     },
-    handler: async ({ actor, input }): Promise<ToolHandlerResult<ListingStats>> => {
+    handler: async ({ actor, input, context }): Promise<ToolHandlerResult<ListingStats>> => {
         const { vertical, listingId, period } = input;
 
         // The same capability the HTTP stats routes require of this vertical.
@@ -266,10 +359,11 @@ export const getListingStatsTool = defineTool({
         const { row } = admitted;
 
         const isAccommodation = vertical === VerticalEnum.ACCOMMODATION;
-        // Favorites need the advanced capability, as `hostFavoritesBreakdown` does.
-        const includeFavorites =
-            isAccommodation && (await hasAdvancedStatsEntitlement({ userId: actor.id, vertical }));
-        const [viewsResult, reviews, extras] = await Promise.all([
+        // Favorites and contact attempts need the advanced capability, as
+        // `hostFavoritesBreakdown` and the `/{id}/stats` routes do.
+        const hasAdvanced = await hasAdvancedStatsEntitlement({ userId: actor.id, vertical });
+        const includeFavorites = isAccommodation && hasAdvanced;
+        const [viewsResult, reviews, extras, planPart, engagementPart] = await Promise.all([
             entityViewService.getDailySeriesComparisonForOwnListing({
                 actor,
                 entityType: ENTITY_TYPE_FOR[vertical],
@@ -285,7 +379,17 @@ export const getListingStatsTool = defineTool({
                       windowDays: LISTING_STATS_PERIOD_DAYS[period],
                       includeFavorites
                   })
-                : undefined
+                : undefined,
+            actor.permissions.includes(PermissionEnum.BILLING_VIEW_OWN)
+                ? readPlanPart({ userId: actor.id, vertical, locale: context.locale })
+                : undefined,
+            readEngagementPart({
+                ownerUserId: actor.id,
+                vertical,
+                listingId: row.id,
+                period,
+                included: hasAdvanced
+            })
         ]);
         if (viewsResult.error) {
             return { error: viewsResult.error };
@@ -302,7 +406,10 @@ export const getListingStatsTool = defineTool({
                 period,
                 views: toViewsStats(viewsResult.data),
                 reviews,
-                ...(extras?.extras ? { accommodation: extras.extras } : {})
+                ...(extras?.extras ? { accommodation: extras.extras } : {}),
+                ...(engagementPart.engagement ? { engagement: engagementPart.engagement } : {}),
+                ...planPart,
+                ...mergeOmitted({ plan: planPart?.omitted, engagement: engagementPart.omitted })
             }
         };
     }

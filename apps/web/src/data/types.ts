@@ -224,6 +224,10 @@ export interface AccommodationCardData {
      * API response did not enrich it.
      */
     readonly hasAiChat?: boolean;
+    /** HOS-2589 D-6: at least one active «Para todos» promotion («Promo» badge). */
+    readonly hasFreePromotion?: boolean;
+    /** HOS-2589 D-6: at least one active «Solo VIP» promotion («VIP» badge). */
+    readonly hasVipPromotion?: boolean;
 }
 
 /**
@@ -354,6 +358,8 @@ export type EventDatePrecision = 'EXACT' | 'MONTH';
  * Event date range nested inside {@link EventCardData}.
  */
 export interface EventDateRange {
+    /** Whether the source specifies a date without a start time. */
+    readonly isAllDay?: boolean;
     /** ISO 8601 start date-time string. */
     readonly start: string;
     /** Optional ISO 8601 end date-time string. */
@@ -608,14 +614,15 @@ export interface DetailFaq {
 }
 
 /**
- * Type alias used by OwnerCard.astro.
+ * Type alias used by HostSection.astro.
  * Mirrors the `owner` field of {@link AccommodationDetailData}.
  */
 export interface AccommodationOwnerData {
     readonly id: string;
     readonly name: string;
     readonly image: string | null;
-    readonly createdAt: string;
+    /** `null` when the API sent no join date: the UI then omits «Anfitrión desde». */
+    readonly createdAt: string | null;
 }
 
 /**
@@ -795,12 +802,7 @@ export interface AccommodationDetailData {
      * `socialNetworks`, per owner decision). Absent when neither is set.
      */
     readonly socialNetworks?: AccommodationSocialNetworks;
-    readonly owner: {
-        readonly id: string;
-        readonly name: string;
-        readonly image: string | null;
-        readonly createdAt: string;
-    };
+    readonly owner: AccommodationOwnerData;
     readonly amenities: readonly DetailAmenity[];
     readonly features: readonly DetailFeature[];
     readonly faqs: readonly DetailFaq[];
@@ -1097,6 +1099,11 @@ export interface VenueCardData {
     readonly destinationId: string;
     /** Human-readable name of the destination (derived from API join). */
     readonly destinationName: string;
+    /**
+     * Slug of the destination (API join), used to link the header location line
+     * to `/{lang}/destinos/{slug}/` (HOS-2579). Absent when the join carried none.
+     */
+    readonly destinationSlug?: string | null;
     /** Price tier enum value (`'BUDGET'` | `'MID'` | `'HIGH'` | `'PREMIUM'`). Null when not set. */
     readonly priceRange: string | null;
     /** Average star rating (0–5). */
@@ -1267,10 +1274,12 @@ export interface VenueContactInfo {
     readonly website?: string | null;
 }
 
-/** WhatsApp button state of a venue's public payload (HOS-2256). */
-export type VenueWhatsappState =
-    | { readonly mode: 'PUBLIC'; readonly number: string }
-    | { readonly mode: 'LOGGED_IN_ONLY' };
+/**
+ * WhatsApp button state of a venue's or an experience's public payload
+ * (HOS-2256, HOS-2709). A number-free marker: the number is never in the public
+ * payload, a signed-in visitor reads it from a protected endpoint.
+ */
+export type VenueWhatsappState = { readonly mode: 'LOGGED_IN_ONLY' };
 
 export interface VenueDetailData extends VenueCardData {
     /** Structured postal address (HOS-2189). Null when the owner has not set one. */
@@ -1286,10 +1295,9 @@ export interface VenueDetailData extends VenueCardData {
      */
     readonly contactInfo?: VenueContactInfo | null;
     /**
-     * State of the WhatsApp button (HOS-2256), derived by the API from the
-     * owner's choice. The number is present ONLY for `PUBLIC`;
-     * `LOGGED_IN_ONLY` never carries it (an island asks a protected endpoint).
-     * `null` when the venue shows no button.
+     * State of the WhatsApp button (HOS-2256, HOS-2709), derived by the API
+     * from the stored number. It never carries the number (an island asks a
+     * protected endpoint). `null` when the venue shows no button.
      */
     readonly whatsapp?: VenueWhatsappState | null;
     /** External URL for the establishment's menu. Null when not provided. */
@@ -1491,6 +1499,11 @@ export interface ExperienceCardData {
     /** Human-readable name of the destination (derived from API join). */
     readonly destinationName: string;
     /**
+     * Slug of the destination (API join), used to link the header location line
+     * to `/{lang}/destinos/{slug}/` (HOS-2579). Absent when the join carried none.
+     */
+    readonly destinationSlug?: string | null;
+    /**
      * Base price in centavos (integer). Divide by 100 for display.
      * `null` when `isPriceOnRequest` is true (HOS-1943: no price is stored).
      */
@@ -1553,6 +1566,11 @@ export interface ExperienceDetailData extends ExperienceCardData {
      * practice. See {@link ExperienceContactInfo} and HOS-363.
      */
     readonly contactInfo: ExperienceContactInfo | null;
+    /**
+     * Number-free WhatsApp marker (HOS-2709): present when the owner configured a
+     * number. Signed-in visitors read the number from a protected endpoint.
+     */
+    readonly whatsapp?: VenueWhatsappState | null;
     /** Social network links provided by the owner. */
     readonly socialNetworks: ExperienceSocialNetworks | null;
     /**

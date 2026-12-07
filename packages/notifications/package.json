@@ -23,6 +23,7 @@
     },
     "dependencies": {
         "@react-email/components": "^1.0.12",
+        "@repo/analytics": "workspace:*",
         "@repo/config": "workspace:*",
         "@repo/db": "workspace:*",
         "@repo/email": "workspace:*",

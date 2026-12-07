@@ -1,0 +1,252 @@
+/**
+ * Bot copy for the WhatsApp assistant (HOS-2185 spec 8). Rioplatense Spanish
+ * (voseo), short. Tasks that need more copy add their own constants here.
+ *
+ * @module whatsapp/copy
+ */
+
+/** Fixed texts the bot sends without calling the model. */
+export const WHATSAPP_COPY = {
+    /** Reply to an image, audio, sticker or any other non-text message. */
+    nonText: 'Por ahora solo puedo leer texto. Escribime tu consulta y te ayudo.',
+    /** Reply when something failed on our side while handling a message. */
+    internalFailure: 'Uy, tuve un problema de mi lado. Probá de nuevo en un ratito.',
+    /** The injection guard blocked the message: nothing reached the model. */
+    messageBlocked:
+        'No puedo ayudarte con ese mensaje. Contame qué necesitás de tus alojamientos en Hospeda y lo vemos.',
+    /** One apology after the retry cap, when the message could not be answered. */
+    apology: 'Perdoná, no pude responder tu mensaje. ¿Me lo mandás de nuevo?',
+    /** Confirmation after a link code bound the sender's number (spec 6.4 step 3). */
+    linkConfirmed:
+        '¡Listo! Vinculé este número con tu cuenta de Hospeda. Ya podés escribirme tus consultas.',
+    /** The code was unknown, expired or already used. */
+    linkInvalidCode:
+        'Ese código no es válido o ya venció. Generá uno nuevo desde tu panel de Hospeda y mandámelo de nuevo.',
+    /** The account or the number already has an active link. */
+    linkConflict:
+        'No pude vincular este número: tu cuenta o este número ya están vinculados. Si querés cambiarlo, desvinculá primero desde tu panel de Hospeda.',
+    /** Sent once per window when a sender tried too many codes. */
+    linkTooManyAttempts:
+        'Probaste demasiados códigos. Esperá una hora y generá uno nuevo desde tu panel de Hospeda.',
+    /** Title of the confirm button of a write preview (Meta limit: 20 characters). */
+    confirmSendTitle: 'Enviar',
+    /** Title of the cancel button of a write preview (Meta limit: 20 characters). */
+    confirmCancelTitle: 'Cancelar',
+    /** Closing question of every write preview. */
+    confirmQuestion: '¿Lo confirmás?',
+    /** Closing question of a preview whose exact text was sent in the message above it. */
+    confirmExactTextQuestion:
+        '¿Lo confirmás? Si tocás Enviar, se manda exactamente el texto de arriba, sin cambios.',
+    /** Closing question of a preview whose new values go in their own messages. */
+    confirmExactValuesQuestion:
+        '¿Lo confirmás? Si tocás Enviar, se guarda exactamente lo que está en los mensajes de arriba, sin cambios.',
+    /** The write was refused before any preview: its target cannot be shown in WhatsApp. */
+    previewRefused:
+        'Esto no lo puedo confirmar desde WhatsApp porque no puedo mostrarte con claridad sobre qué se aplica. No se hizo nada: hacelo desde tu panel de Hospeda.',
+    /** Body of the buttons message that follows a preview too long to be its body. */
+    confirmButtonsPrompt: 'Tocá Enviar para confirmar o Cancelar para descartarlo.',
+    /** The buttons could not be delivered, so the pending action was discarded. */
+    confirmNotDelivered:
+        'No pude mandarte la confirmación, así que no se hizo nada. Pedímelo de nuevo en un ratito.',
+    /** Enviar / Cancelar tapped on an expired, already resolved, unknown or foreign action (spec 6.6). */
+    expiredAction: 'Esa acción venció, pedímela de nuevo.',
+    /** Enviar was tapped and the action ran. */
+    actionSent: 'Listo, ya está hecho.',
+    /** Cancelar was tapped. */
+    actionCancelled: 'Listo, lo descarté. No se hizo nada.',
+    /** Enviar was tapped but the action could not run for a reason with no copy of its own. */
+    actionNotDone: 'No pude hacerlo, así que no se hizo nada. Pedímelo de nuevo en un ratito.',
+    /** The reply was refused by the content rules when it was sent (moderation runs again on send). */
+    contentBlocked:
+        'No se envió: el mensaje tiene contenido que Hospeda no permite (por ejemplo palabras o links bloqueados). Escribilo de nuevo sin eso y pedímelo otra vez.'
+} as const;
+
+/**
+ * Reply to a number with no active link (spec 6.4 step 5): explains how to link
+ * and points at the panel.
+ *
+ * @param input - `panelUrl`: absolute URL of the assistant panel page.
+ * @returns The reply text.
+ */
+export function buildUnlinkedNotice(input: { readonly panelUrl: string }): string {
+    return `Hola, soy el asistente de Hospeda. Para usarme tenés que vincular este número con tu cuenta: entrá a ${input.panelUrl}, tocá "Vincular" y mandame el código que te muestro.`;
+}
+
+/**
+ * The messages of a preview whose outgoing text must reach the owner unchanged
+ * (spec 6.6, 8): the frame, then the EXACT text alone in its own message, then
+ * the closing question that goes with the buttons. The text is never quoted
+ * inside the frame, so nothing in it can close a quote or imitate the frame.
+ *
+ * @param input - `frameLines` (already sanitized), the literal `exactText` and the closing `question`.
+ * @returns The messages, in the order they are sent: frame, exact text, question.
+ */
+export function buildExactTextPreviewParts(input: {
+    readonly frameLines: readonly string[];
+    readonly exactText: string;
+    readonly question: string;
+}): readonly string[] {
+    return [input.frameLines.join('\n'), input.exactText, input.question];
+}
+
+/**
+ * The messages of a preview with several values that must reach the owner
+ * unchanged: the frame (which only points at them), each value alone in its own
+ * message, in the order the frame announces, then the closing question.
+ *
+ * @param input - The sanitized `head`, the literal `exactTexts` and the closing `question`.
+ * @returns The messages, in the order they are sent: frame, each text, question.
+ */
+export function buildExactValuesPreviewParts(input: {
+    readonly head: string;
+    readonly exactTexts: readonly string[];
+    readonly question: string;
+}): readonly string[] {
+    return [input.head, ...input.exactTexts, input.question];
+}
+
+/**
+ * Preview of a reply to a guest inquiry (spec 6.6, 8): three messages. The
+ * frame names the listing, the date the inquiry was opened and the guest's
+ * first name; the owner's text follows verbatim in its own message.
+ *
+ * @param input - Sanitized `listingName` (`null` when the listing no longer exists), `guestFirstName`
+ *   (`''` when unknown), `receivedAt` and the owner's literal `text`.
+ * @returns The messages to send before the buttons, in order.
+ */
+export function buildReplyInquiryPreview(input: {
+    readonly listingName: string | null;
+    readonly guestFirstName: string;
+    readonly receivedAt: string;
+    readonly text: string;
+}): readonly string[] {
+    const where = input.listingName ? ` de "${input.listingName}"` : '';
+    const guest = input.guestFirstName
+        ? `del huésped ${input.guestFirstName}`
+        : 'de un huésped sin nombre';
+    return buildExactTextPreviewParts({
+        frameLines: [
+            `Respuesta a una consulta${where}.`,
+            `Consulta del ${input.receivedAt}, ${guest}.`,
+            'El mensaje que sigue es el texto exacto que va a recibir:'
+        ],
+        exactText: input.text,
+        question: WHATSAPP_COPY.confirmExactTextQuestion
+    });
+}
+
+/**
+ * The head of a write preview (spec 6.6, 8): the action, the listing it
+ * affects when known, and one line per change. Every dynamic value must
+ * already be sanitized.
+ *
+ * @param input - Tool `title`, optional `listingName` and the `lines` that show the new values.
+ * @returns The preview without its closing question.
+ */
+export function buildWritePreviewHead(input: {
+    readonly title: string;
+    readonly listingName: string | null;
+    readonly lines: readonly string[];
+}): string {
+    const where = input.listingName ? ` en "${input.listingName}"` : '';
+    const body = input.lines.map((line) => `• ${line}`).join('\n');
+    return `${input.title}${where}:\n${body}`;
+}
+
+/**
+ * Preview of any other write (spec 6.6, 8): {@link buildWritePreviewHead} plus
+ * the closing question.
+ *
+ * @param input - Tool `title`, optional `listingName` and the `lines` that show the new values.
+ * @returns The preview shown before the Enviar / Cancelar buttons.
+ */
+export function buildWritePreviewText(input: {
+    readonly title: string;
+    readonly listingName: string | null;
+    readonly lines: readonly string[];
+}): string {
+    return `${buildWritePreviewHead(input)}\n\n${WHATSAPP_COPY.confirmQuestion}`;
+}
+
+/**
+ * Reply to a linked user whose plan has no WhatsApp assistant (spec 6.5 step 3,
+ * AC-14). Sent at most once per window.
+ *
+ * @param input - `plansUrl`: absolute URL of the plans page.
+ * @returns The reply text.
+ */
+export function buildNotInPlanNotice(input: { readonly plansUrl: string }): string {
+    return `El asistente por WhatsApp no está incluido en tu plan actual. Podés ver los planes que lo incluyen acá: ${input.plansUrl}`;
+}
+
+/**
+ * Warning sent once per month when the interaction being answered reaches 80%
+ * of the monthly limit (spec 6.7, AC-15).
+ *
+ * @param input - `used`: interactions used including this one. `limit`: the monthly limit.
+ * @returns The warning text.
+ */
+export function buildQuotaWarningNotice(input: {
+    readonly used: number;
+    readonly limit: number;
+}): string {
+    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de este mes. Cuando llegues al límite no te voy a poder responder hasta el mes que viene.`;
+}
+
+/**
+ * Cut-off sent once per month when the monthly limit is exhausted (spec 6.7,
+ * AC-15). Suggests the panel or the MCP (HOS-2184), which are not metered here.
+ *
+ * @param input - `panelUrl`: absolute URL of the assistant panel page.
+ * @returns The cut-off text.
+ */
+export function buildQuotaCutOffNotice(input: { readonly panelUrl: string }): string {
+    return `Llegaste al límite de consultas de WhatsApp de este mes, así que hasta el mes que viene no te voy a poder responder por acá. Mientras tanto podés seguir gestionando todo desde tu panel (${input.panelUrl}) o conectando tu asistente de IA por MCP.`;
+}
+
+/**
+ * Cut-off sent once per trial window when the trial's WhatsApp limit is
+ * exhausted (HOS-2783 spec 6.7, decision ex P-3). Links to the plans that
+ * include the assistant.
+ *
+ * @param input - `plansUrl`: plans page of the vertical whose trial ends first.
+ *   `panelUrl`: absolute URL of the assistant panel page.
+ * @returns The cut-off text.
+ */
+export function buildTrialQuotaCutOffNotice(input: {
+    readonly plansUrl: string;
+    readonly panelUrl: string;
+}): string {
+    return `Llegaste al límite de consultas de WhatsApp de tu prueba. Para seguir usando el asistente, mirá los planes que lo incluyen: ${input.plansUrl}. Mientras tanto podés gestionar todo desde tu panel (${input.panelUrl}).`;
+}
+
+/**
+ * Warning sent once per trial window when the interaction being answered reaches
+ * 80% of the trial's WhatsApp limit (HOS-2783 spec 6.7). No breakdown: the panel
+ * has it.
+ *
+ * @param input - `used`: interactions used including this one. `limit`: the trial limit.
+ * @returns The warning text.
+ */
+export function buildTrialQuotaWarningNotice(input: {
+    readonly used: number;
+    readonly limit: number;
+}): string {
+    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de tu prueba.`;
+}
+
+/**
+ * Warning sent once per period when a person with BOTH a trial and a monthly
+ * quota reaches 80% of the total (HOS-2783 spec 6.7). Says how many are left in
+ * total; the per-term breakdown lives in the panel.
+ *
+ * @param input - `used` (including this one), `limit` (total) and `remaining`.
+ * @returns The warning text.
+ */
+export function buildMixedQuotaWarningNotice(input: {
+    readonly used: number;
+    readonly limit: number;
+    readonly remaining: number;
+}): string {
+    return `Ojo: ya usaste ${input.used} de tus ${input.limit} consultas de WhatsApp. Te quedan ${input.remaining}.`;
+}

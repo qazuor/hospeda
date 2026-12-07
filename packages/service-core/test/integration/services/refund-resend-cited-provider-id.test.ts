@@ -62,6 +62,7 @@ async function panelSettledRefund(input: {
         reason: 'OTHER',
         status: 'EXECUTED',
         executedVia: 'EXTERNAL',
+        executedAt: new Date(),
         externalChannel: 'PROVIDER_PANEL',
         externalRef: input.externalRef
     });

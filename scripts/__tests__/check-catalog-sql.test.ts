@@ -29,6 +29,14 @@ const MIGRATION_0202 = path.join(
     REPO_ROOT,
     'packages/db/src/migrations/0202_hos_2105_faq_draft_catalog.sql'
 );
+const MIGRATION_0251 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0251_hos2589_promotion_catalog_keys.sql'
+);
+const MIGRATION_0252 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0252_hos2184_ai_assistant_access_catalog.sql'
+);
 
 const NEW_KEY: CatalogKeyDefinition = {
     key: 'zz_new_capability',
@@ -36,7 +44,8 @@ const NEW_KEY: CatalogKeyDefinition = {
     scope: 'vertical',
     aggregationStrategy: 'MAX',
     enforcementStrategy: 'NONE',
-    keyClass: 'COMMERCIAL'
+    keyClass: 'COMMERCIAL',
+    countingWindow: null
 };
 
 const tempDirs: string[] = [];
@@ -55,29 +64,71 @@ function migrationsDir({ files }: { readonly files: Readonly<Record<string, stri
 }
 
 /** A green history: the original catalog, the later activation key, and an unrelated migration. */
+const MIGRATION_0268 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0268_hos2185_whatsapp_catalog_keys.sql'
+);
+
+const MIGRATION_0273 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0273_hos2783_counting_window.sql'
+);
+const SQL_0273 = readFileSync(MIGRATION_0273, 'utf8');
+
 const GREEN = {
     '0001_unrelated.sql': 'CREATE TABLE "x" ("id" integer);\n',
     '0129_gorgeous_storm.sql': readFileSync(MIGRATION_0129, 'utf8'),
     '0140_misty_captain_britain.sql': readFileSync(MIGRATION_0140, 'utf8'),
-    '0202_hos_2105_faq_draft_catalog.sql': readFileSync(MIGRATION_0202, 'utf8')
+    '0202_hos_2105_faq_draft_catalog.sql': readFileSync(MIGRATION_0202, 'utf8'),
+    '0251_hos2589_promotion_catalog_keys.sql': readFileSync(MIGRATION_0251, 'utf8'),
+    '0252_hos2184_ai_assistant_access_catalog.sql': readFileSync(MIGRATION_0252, 'utf8'),
+    '0268_hos2185_whatsapp_catalog_keys.sql': readFileSync(MIGRATION_0268, 'utf8'),
+    '0273_hos2783_counting_window.sql': SQL_0273,
+    '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
+        path.join(
+            REPO_ROOT,
+            'packages/db/src/migrations/0254_hos2495_listing_photo_keys_and_packs.sql'
+        ),
+        'utf8'
+    )
 };
 
 describe('scripts/generate-catalog-sql.ts', () => {
     it('reproduces the original INSERT statements of 0129_gorgeous_storm.sql byte for byte', () => {
         const migration = readFileSync(MIGRATION_0129, 'utf8');
         const compared = migration.slice(migration.indexOf('INSERT INTO'));
-        // These keys were added later in 0202; the original 0129 INSERT stays frozen.
+        // Later keys do not change the original 0129 INSERT.
         const originalKeys = buildCatalogKeyLoad({
             definitions: CATALOG_KEY_DEFINITIONS.filter(
                 (d) =>
-                    !['activate_trial', 'ai_faq_draft', 'max_ai_faq_draft_per_month'].includes(
-                        d.key
-                    )
+                    ![
+                        'activate_trial',
+                        'ai_faq_draft',
+                        'max_ai_faq_draft_per_month',
+                        // HOS-2589 (0251).
+                        'vip_only_promotions',
+                        'max_free_visible_promotions',
+                        // HOS-2184 (0252).
+                        'ai_assistant_access',
+                        // HOS-2185 (0268).
+                        'whatsapp_assistant_access',
+                        'max_whatsapp_interactions_per_month',
+                        'max_photos_per_venue',
+                        'max_photos_per_experience',
+                        // HOS-2783 (0273).
+                        'max_whatsapp_interactions_per_trial'
+                    ].includes(d.key)
             )
         });
+        // 0129 predates the counting_window column (HOS-2783): render its six columns.
+        const sixColumns = {
+            ...originalKeys,
+            columns: originalKeys.columns.slice(0, 6),
+            rows: originalKeys.rows.map((row) => row.slice(0, 6))
+        };
 
         expect(
-            `${renderInsert({ load: buildVerticalLoad() })}\n--> statement-breakpoint\n${renderInsert({ load: originalKeys })}\n`
+            `${renderInsert({ load: buildVerticalLoad() })}\n--> statement-breakpoint\n${renderInsert({ load: sixColumns })}\n`
         ).toBe(compared);
     });
 
@@ -188,7 +239,7 @@ describe('TEST:V1:5 — GUARD:G18', () => {
                 files: {
                     ...GREEN,
                     '0131_patch.sql':
-                        "UPDATE \"catalog_key\" SET key_class = 'BASE' WHERE key = 'ai_chat';\n"
+                        "UPDATE \"catalog_key\" SET key_class = 'BASE' WHERE key IN ('ai_chat');\n"
                 }
             }),
             loads: [buildCatalogKeyLoad()]
@@ -198,6 +249,34 @@ describe('TEST:V1:5 — GUARD:G18', () => {
         expect(result.output).toContain(
             '0131_patch.sql: a statement writes "catalog_key" in a shape G18 cannot fold'
         );
+    });
+
+    it('HOS-2196 skips an UPDATE that assigns only columns the load does not compare, and stays red on a compared one', () => {
+        const green = run({
+            migrationsDir: migrationsDir({
+                files: {
+                    ...GREEN,
+                    '0131_patch.sql':
+                        'UPDATE "catalog_key" SET "payment_methods" = ARRAY[\'CARD\', \'MANUAL\']::text[] WHERE "scope" = \'global\';\n'
+                }
+            }),
+            loads: [buildCatalogKeyLoad()]
+        });
+        const red = run({
+            migrationsDir: migrationsDir({
+                files: {
+                    ...GREEN,
+                    '0131_patch.sql':
+                        'UPDATE "catalog_key" SET "payment_methods" = \'x\', "key_class" = \'BASE\' WHERE "scope" = \'global\';\n'
+                }
+            }),
+            loads: [buildCatalogKeyLoad()]
+        });
+
+        expect(green.exitCode).toBe(0);
+        expect(red.exitCode).toBe(1);
+        // HOS-2783: a single-equality WHERE is folded, so the red is the value diff.
+        expect(red.output).toContain('key_class is "COMMERCIAL" in code, "BASE" in SQL');
     });
 
     it('is red when two migrations insert the same key', () => {
@@ -231,5 +310,106 @@ describe('TEST:V1:5 — GUARD:G18', () => {
         });
 
         expect(statements).toEqual(['INSERT INTO "t" ("a") VALUES (\'x;y\')']);
+    });
+});
+
+/** GREEN without 0273's backfill UPDATE (the rest of the file intact). */
+function withoutBackfill(): Record<string, string> {
+    const sql = SQL_0273.replace(
+        /UPDATE "catalog_key" SET "counting_window" = 'calendar_month' WHERE "kind" = 'limit';/,
+        ''
+    );
+    expect(sql).not.toBe(SQL_0273);
+    return { ...GREEN, '0273_hos2783_counting_window.sql': sql };
+}
+
+describe('HOS-2783 — G18 folds the single-equality UPDATE and nothing wider', () => {
+    it('is green over the real history, backfill included (positive control)', () => {
+        const result = run({
+            migrationsDir: migrationsDir({ files: GREEN }),
+            loads: [buildCatalogKeyLoad()]
+        });
+
+        expect(result.exitCode).toBe(0);
+    });
+
+    it('AC-3: is red without the backfill, naming catalog_key, a limit key and counting_window', () => {
+        const result = run({
+            migrationsDir: migrationsDir({ files: withoutBackfill() }),
+            loads: [buildCatalogKeyLoad()]
+        });
+
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain('FAIL load catalog_key (the entitlement/limit key table)');
+        expect(result.output).toContain(
+            'key \'max_accommodations\' differs from 0129_gorgeous_storm.sql: counting_window is "calendar_month" in code, null in SQL'
+        );
+    });
+
+    it('AC-4: fails closed on a compound WHERE over counting_window', () => {
+        const result = run({
+            migrationsDir: migrationsDir({
+                files: {
+                    ...withoutBackfill(),
+                    '0275_patch.sql':
+                        'UPDATE "catalog_key" SET "counting_window" = \'calendar_month\' WHERE "kind" = \'limit\' AND "scope" = \'vertical\';\n'
+                }
+            }),
+            loads: [buildCatalogKeyLoad()]
+        });
+
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(
+            '0275_patch.sql: a statement writes "catalog_key" in a shape G18 cannot fold'
+        );
+    });
+
+    it('fails closed on an UPDATE of a compared column without WHERE', () => {
+        const result = run({
+            migrationsDir: migrationsDir({
+                files: {
+                    ...withoutBackfill(),
+                    '0275_patch.sql':
+                        'UPDATE "catalog_key" SET "counting_window" = \'calendar_month\';\n'
+                }
+            }),
+            loads: [buildCatalogKeyLoad()]
+        });
+
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain('cannot fold');
+    });
+
+    it('is red when an entitlement row ends up with a non-null counting_window', () => {
+        const result = run({
+            migrationsDir: migrationsDir({
+                files: {
+                    ...GREEN,
+                    '0275_patch.sql':
+                        'UPDATE "catalog_key" SET "counting_window" = \'calendar_month\' WHERE "kind" = \'entitlement\';\n'
+                }
+            }),
+            loads: [buildCatalogKeyLoad()]
+        });
+
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(
+            'key \'publish_venue\' differs from 0129_gorgeous_storm.sql: counting_window is null in code, "calendar_month" in SQL'
+        );
+    });
+
+    it('applies the fold only to rows inserted BEFORE the UPDATE', () => {
+        const result = run({
+            migrationsDir: migrationsDir({
+                files: {
+                    ...GREEN,
+                    '0001_unrelated.sql':
+                        'UPDATE "catalog_key" SET "counting_window" = \'trial_period\' WHERE "kind" = \'limit\';\n'
+                }
+            }),
+            loads: [buildCatalogKeyLoad()]
+        });
+
+        expect(result.exitCode).toBe(0);
     });
 });

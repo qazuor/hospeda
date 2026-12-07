@@ -47,7 +47,8 @@ export const OUTBOX_LAST_ERROR_MARKERS = {
     RETRIES_EXHAUSTED: 'undeliverable:retries_exhausted',
     ACCOUNT_DELETED: 'suppressed:account_deleted',
     OPT_OUT: 'suppressed:opt_out',
-    DAILY_CAP: 'suppressed:daily_cap'
+    DAILY_CAP: 'suppressed:daily_cap',
+    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
 } as const;
 
 /**
@@ -337,7 +338,8 @@ const SUPPRESSION_MARKER = {
     hard_bounce: OUTBOX_LAST_ERROR_MARKERS.HARD_BOUNCE,
     account_deleted: OUTBOX_LAST_ERROR_MARKERS.ACCOUNT_DELETED,
     opt_out: OUTBOX_LAST_ERROR_MARKERS.OPT_OUT,
-    daily_cap: OUTBOX_LAST_ERROR_MARKERS.DAILY_CAP
+    daily_cap: OUTBOX_LAST_ERROR_MARKERS.DAILY_CAP,
+    recipient_not_allowlisted: OUTBOX_LAST_ERROR_MARKERS.RECIPIENT_NOT_ALLOWLISTED
 } as const;
 
 /** Fails a suppressed row without counting an attempt, records it, and escalates when asked. */
@@ -384,6 +386,7 @@ async function sendRow(input: {
     const { deps, row, owner, now, emailClass } = input.ctx;
     let subject = row.template;
     let messageId: string;
+    let skipped = false;
     try {
         const mail = await deps.render({ row });
         subject = mail.subject;
@@ -391,15 +394,35 @@ async function sendRow(input: {
             to: row.recipientEmail,
             subject: mail.subject,
             react: mail.react,
+            attribution: {
+                medium: 'transactional',
+                templateKey: `outbox.${row.template}`
+            },
             tags: [
                 { name: 'notification_type', value: row.template },
                 { name: 'category', value: emailClass },
                 { name: 'source', value: 'email_outbox' }
             ]
         });
-        messageId = result.messageId;
+        if (result.skipped) {
+            // HOS-2751: the allowlist refused the recipient. A handled outcome: close the row
+            // like any suppression (no attempt counted, no retry, no escalation).
+            skipped = true;
+            messageId = '';
+        } else {
+            messageId = result.messageId;
+        }
     } catch (error) {
         return handleSendFailure({ ctx: input.ctx, subject, error });
+    }
+
+    if (skipped) {
+        const escalated = await suppressRow({
+            ctx: input.ctx,
+            cause: 'recipient_not_allowlisted',
+            escalate: false
+        });
+        return { outcome: 'suppressed', escalated };
     }
 
     const marked = await deps.outbox.markSent({ id: row.id, owner, providerMessageId: messageId });

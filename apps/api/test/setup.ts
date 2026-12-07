@@ -259,9 +259,12 @@ vi.mock('@repo/service-core', async (importOriginal) => {
     const { PostService, TagService, PostTagService, PostSponsorService, ServiceError } =
         await import('./helpers/mocks/content-services');
 
-    const { AccommodationService, AmenityService, AccommodationReviewService } = await import(
-        './helpers/mocks/accommodation-services'
-    );
+    const {
+        AccommodationService,
+        AmenityService,
+        AccommodationReviewService,
+        AccommodationReviewReplyService
+    } = await import('./helpers/mocks/accommodation-services');
 
     const { DestinationService, DestinationReviewService, AttractionService, FeatureService } =
         await import('./helpers/mocks/destination-services');
@@ -340,6 +343,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         AccommodationService,
         AmenityService,
         AccommodationReviewService,
+        AccommodationReviewReplyService,
         DestinationService,
         DestinationReviewService,
         AttractionService,
@@ -396,6 +400,32 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         isOwnerCategorySubscription: vi.fn().mockResolvedValue(true)
     };
 });
+
+// The AI assistant plan gate (HOS-2184 T-040) reads three effective sets on
+// EVERY MCP tool call. Suites that drive the binder test their tool, not the
+// gate, so it lets every call through by default. The gate's own suites
+// (`test/mcp/access/`, `test/lib/mcp/bind-tool.ai-gate.test.ts`) read the real
+// module with `vi.importActual` or mock it again in their own file. A plain
+// function, not `vi.fn`: a suite's `vi.resetAllMocks()` must not turn it off.
+vi.mock('../src/mcp/access/ai-assistant-access', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../src/mcp/access/ai-assistant-access')>()),
+    resolveAiAssistantAccess: async () => ({ kind: 'NOT_GATED', hasAccess: true })
+}));
+
+// The sandbox flag (HOS-2184) is read from `users` on every actor build, and
+// the global `@repo/db` mock answers that read with no row, which the reader
+// treats as an outage (503). Suites that build a real actor test roles and
+// permissions, not the flag, so it answers "not a sandbox" by default. Both
+// exports are replaced: `resolveSandboxAccountFlag` calls the reader inside its
+// own module, where a mock of the reader alone would not reach. The flag's own
+// suites (`test/lib/sandbox-account.test.ts`) read the real module with
+// `vi.importActual`. Plain functions, not `vi.fn`: `vi.resetAllMocks()` must
+// not turn them off.
+vi.mock('../src/lib/sandbox-account', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../src/lib/sandbox-account')>()),
+    readSandboxAccountFlag: async () => false,
+    resolveSandboxAccountFlag: async () => false
+}));
 
 // Global test cleanup
 afterAll(async () => {

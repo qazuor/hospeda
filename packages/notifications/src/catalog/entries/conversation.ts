@@ -6,13 +6,14 @@
  */
 
 import {
+    buildConversationAccessLinkSubject,
     buildConversationNewMessageSubject,
     buildConversationTokenDay15Subject,
     buildConversationTokenDay25Subject,
-    CONVERSATION_ACCESS_LINK_SUBJECT,
     CONVERSATION_VERIFY_SUBJECT
 } from '../../templates/conversation/subjects.js';
 import {
+    ConversationAccessLink,
     ConversationNewMessage,
     ConversationNewMessageAnon,
     ConversationTokenExpiringDay15,
@@ -123,6 +124,7 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'verify',
         name: 'Verificación de email del huésped',
         domain: 'conversation',
+        audience: 'user',
         scenarios: [{ id: 'default', label: 'Huésped anónimo', input: VERIFY_SAMPLE }],
         render: ({ scenario }) => ({
             subject: CONVERSATION_VERIFY_SUBJECT,
@@ -140,6 +142,7 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'access-link',
         name: 'Enlace de acceso a la conversación',
         domain: 'conversation',
+        audience: 'user',
         scenarios: [
             {
                 id: 'default',
@@ -151,10 +154,10 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
             }
         ],
         render: ({ scenario }) => ({
-            subject: CONVERSATION_ACCESS_LINK_SUBJECT,
-            react: ConversationVerify({
+            subject: buildConversationAccessLinkSubject({ locale: scenario.locale }),
+            react: ConversationAccessLink({
                 accommodationName: scenario.accommodationName,
-                verificationUrl: scenario.url,
+                accessUrl: scenario.url,
                 guestName: scenario.guestName,
                 locale: scenario.locale
             }),
@@ -166,8 +169,9 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'new-message',
         name: 'Nuevo mensaje (usuario registrado)',
         domain: 'conversation',
+        audience: 'user',
         scenarios: newMessageScenarios(
-            `${SAMPLE_SITE_URL}/es/mensajes/00000000-0000-4000-8000-0000000000c1`
+            `${SAMPLE_SITE_URL}/es/mi-cuenta/consultas-propietario/00000000-0000-4000-8000-0000000000c1/`
         ),
         render: ({ scenario }) => ({
             subject: buildConversationNewMessageSubject({
@@ -182,7 +186,8 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'new-message-anon',
         name: 'Nuevo mensaje (huésped anónimo)',
         domain: 'conversation',
-        scenarios: newMessageScenarios(`${SAMPLE_SITE_URL}/guest/messages/token-de-ejemplo-789`),
+        audience: 'user',
+        scenarios: newMessageScenarios(`${SAMPLE_SITE_URL}/es/guest/messages/request-access/`),
         render: ({ scenario }) => ({
             subject: buildConversationNewMessageSubject({
                 accommodationName: scenario.accommodationName
@@ -196,6 +201,7 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'token-expiring-day15',
         name: 'Enlace de acceso vence en 15 días',
         domain: 'conversation',
+        audience: 'user',
         scenarios: [{ id: 'default', label: 'Huésped anónimo', input: TOKEN_SAMPLE }],
         render: ({ scenario }) => ({
             subject: buildConversationTokenDay15Subject({
@@ -210,6 +216,7 @@ export const CONVERSATION_ENTRIES: readonly EmailCatalogEntry[] = [
         id: 'token-expiring-day25',
         name: 'Último aviso: enlace de acceso vence en 5 días',
         domain: 'conversation',
+        audience: 'user',
         scenarios: [{ id: 'default', label: 'Huésped anónimo', input: TOKEN_SAMPLE }],
         render: ({ scenario }) => ({
             subject: buildConversationTokenDay25Subject({

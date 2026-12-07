@@ -68,6 +68,8 @@ import type { TranslationFn } from '@/lib/i18n';
  * endpoint returns — not `LimitDefinition[]`.
  */
 export interface PricingPlan {
+    /** Catalog plan id, matched against a permanent grant (HOS-2665). */
+    readonly id?: string;
     readonly planVersionId?: string;
     readonly billingOptions?: { readonly monthly: string; readonly annual: string | null };
     readonly slug: string;
@@ -219,7 +221,7 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
     const annualHintTemplate = t('pricing.annualHint', 'Pagando por año ahorrás {percent}%');
     const seeAllTemplate = t('pricing.seeAll', 'Ver todo lo que incluye ({count} más)');
     const selectAriaTemplate = t('pricing.select.aria', 'Seleccionar el plan {plan}');
-    const freeLabel = t('pricing.free', 'Gratis');
+    const freeLabel = t('pricing.noCost');
 
     const deltas = computePlanDeltas({ plans });
 
@@ -306,7 +308,11 @@ export function buildPricingCardViews(input: BuildPricingCardViewsInput): Pricin
                   {
                       kind: 'feature' as const,
                       id: 'group-tourist-vip',
-                      label: t('pricing.group.touristVip')
+                      label: touristVipBenefits?.badgeName
+                          ? t('pricing.group.touristPlan', undefined, {
+                                plan: touristVipBenefits.badgeName
+                            })
+                          : t('pricing.group.touristVip')
                   }
               ]
             : [];

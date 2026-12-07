@@ -13,14 +13,10 @@ import {
 import type { TrialSeriesEmailProps } from '../../templates/trial/trial-series-shared.js';
 import { NotificationType } from '../../types/notification.types.js';
 import { getSubject } from '../../utils/subject-builder.js';
+import { PLANS_PRICING_SLUG } from './account-listing-paths.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 
-const PRICING_SLUG: Readonly<Record<string, string>> = {
-    accommodation: 'anfitriones',
-    venue: 'comer-y-salir',
-    experience: 'experiencias',
-    tourist: 'turistas'
-};
+const PRICING_SLUG = PLANS_PRICING_SLUG;
 
 /** Crea renderers tipados para los hitos de las campañas del trial. */
 export function createTrialCampaignRenderers(input: {

@@ -1,5 +1,7 @@
 {
     "common": {
+        "rememberedPayerEmail": "Vamos usar {{email}}, o e-mail da conta do Mercado Pago com a qual você pagou da última vez. Se o Mercado Pago disser que o seu e-mail não confere, você entrou com outra conta: troque de conta no Mercado Pago ou informe aqui o e-mail da conta que quer usar.",
+        "rememberedPayerEmailChange": "Usar outro e-mail",
         "retry": "Tentar novamente",
         "cancel": "Cancelar",
         "close": "Fechar",
@@ -242,6 +244,15 @@
             "title": "Confirme sua assinatura",
             "intro": "Você vai autorizar o pagamento no Mercado Pago.",
             "planSummary": "{{plan}} · {{amount}} {{cycle}}",
+            "back": "Voltar",
+            "summary": {
+                "touristCategory": "turista",
+                "title": "Resumo da assinatura",
+                "plan": "Plano",
+                "vertical": "Categoria",
+                "period": "Período de cobrança",
+                "total": "Total por período"
+            },
             "promo": {
                 "limited_one": "Com o código {{code}}: {{amount}} {{cycle}} por {{count}} cobrança (depois {{listAmount}}).",
                 "limited_other": "Com o código {{code}}: {{amount}} {{cycle}} por {{count}} cobranças (depois {{listAmount}}).",
@@ -257,7 +268,7 @@
             "submitting": "Preparando o pagamento…",
             "payerEmail": {
                 "label": "Qual email você usa para entrar no Mercado Pago?",
-                "hint": "É o e-mail com o qual você vai pagar no Mercado Pago. Já preenchemos com o e-mail da sua conta Hospeda; altere apenas se você usa outro no Mercado Pago. Se não coincidir, o pagamento será recusado e nada será cobrado.",
+                "hint": "Este é o e-mail da sua conta do Mercado Pago. Se você pagar com outra conta, altere aqui: se não coincidir, o pagamento será recusado.",
                 "invalid": "Informe um e-mail válido."
             },
             "pending": {
@@ -271,12 +282,13 @@
                 "previousAttemptClosing": "Estamos encerrando sua tentativa anterior. Tente novamente em alguns minutos.",
                 "previousAttemptInProgress": "Ainda estamos preparando sua tentativa anterior com o Mercado Pago. Tente novamente em alguns minutos.",
                 "touristVipInherited": "Seu plano atual já inclui os benefícios do Turista VIP",
+                "planAlreadyGranted": "Você já tem este plano cedido sem vencimento: não é preciso pagar por ele",
                 "commitmentTaken": "Você já tem uma assinatura em andamento nesta categoria.",
                 "generic": "Não foi possível iniciar sua assinatura. Tente novamente em alguns minutos.",
                 "providerRejected": "O Mercado Pago não aceitou os dados do pagamento. Confira se o e-mail é o da sua conta do Mercado Pago e tente de novo.",
                 "providerBusy": "O Mercado Pago está com muita demanda neste momento. Aguarde um minuto e tente de novo.",
                 "providerUnavailable": "O provedor de pagamentos não respondeu. Tente novamente em alguns minutos.",
-                "partnerManualOnly": "A assinatura de parceiros não é contratada por aqui. Nossa equipe entrará em contato para combinar o pagamento e a ativação."
+                "planNotSelfService": "A assinatura de parceiros não é contratada por aqui. Nossa equipe entrará em contato para combinar o pagamento e a ativação."
             },
             "trialNotice": {
                 "running_one": "Você está no período de teste: resta {{days}} dia, até {{date}}.",
@@ -313,7 +325,7 @@
             },
             "stillProcessing": {
                 "title": "Ainda não temos a confirmação",
-                "body": "Ainda não vemos o pagamento. Se você já o concluiu, pode levar alguns minutos para aparecer. Se não o concluiu, pode retomá-lo pelo checkout.",
+                "body": "Ainda não vemos o pagamento. Se você já o concluiu, pode levar alguns minutos para aparecer. Se não o concluiu, pode concluir o pagamento no Mercado Pago.",
                 "refresh": "Verificar de novo"
             },
             "rejected": {
@@ -335,6 +347,7 @@
         }
     },
     "limit": {
+        "addonCta": "Ampliar com {{name}} ({{price}})",
         "max_favorites": {
             "title": "Você atingiu o limite de favoritos",
             "message_one": "Você já salvou {{currentCount}} de {{maxAllowed}} favorito no seu plano. Faça um upgrade para salvar mais.",
@@ -348,8 +361,8 @@
             "cta": "Ver minha assinatura",
             "atLimitPanel": {
                 "title": "Você atingiu o limite do seu plano",
-                "body_one": "Você está usando {{currentCount}} de {{maxAllowed}} propriedade. Para publicar outra, faça upgrade do seu plano.",
-                "body_other": "Você está usando {{currentCount}} de {{maxAllowed}} propriedades. Para publicar outra, faça upgrade do seu plano.",
+                "body_one": "Você tem {{currentCount}} de {{maxAllowed}} propriedade publicada. Rascunhos não contam para esse limite. Mude de plano para publicar outra.",
+                "body_other": "Você tem {{currentCount}} de {{maxAllowed}} propriedades publicadas. Rascunhos não contam para esse limite. Mude de plano para publicar outra.",
                 "primaryCta": "Ver minha assinatura",
                 "secondaryCta": "Ver minhas propriedades"
             }
@@ -361,8 +374,8 @@
             "cta": "Ver minha assinatura",
             "atLimitPanel": {
                 "title": "Você atingiu o limite do seu plano",
-                "body_one": "Você está usando {{currentCount}} de {{maxAllowed}} ficha de Comer e sair. Faça um upgrade do plano para publicar outra.",
-                "body_other": "Você está usando {{currentCount}} de {{maxAllowed}} fichas de Comer e sair. Faça um upgrade do plano para publicar outra.",
+                "body_one": "Você tem {{currentCount}} de {{maxAllowed}} ficha de Comer e sair publicada. Rascunhos não contam para esse limite. Mude de plano para publicar outra.",
+                "body_other": "Você tem {{currentCount}} de {{maxAllowed}} fichas de Comer e sair publicadas. Rascunhos não contam para esse limite. Mude de plano para publicar outra.",
                 "primaryCta": "Ver minha assinatura",
                 "secondaryCta": "Ver minhas fichas"
             }
@@ -374,11 +387,23 @@
             "cta": "Ver minha assinatura",
             "atLimitPanel": {
                 "title": "Você atingiu o limite do seu plano",
-                "body_one": "Você está usando {{currentCount}} de {{maxAllowed}} experiência. Faça um upgrade do plano para publicar outra.",
-                "body_other": "Você está usando {{currentCount}} de {{maxAllowed}} experiências. Faça um upgrade do plano para publicar outra.",
+                "body_one": "Você tem {{currentCount}} de {{maxAllowed}} experiência publicada. Rascunhos não contam para esse limite. Mude de plano para publicar outra.",
+                "body_other": "Você tem {{currentCount}} de {{maxAllowed}} experiências publicadas. Rascunhos não contam para esse limite. Mude de plano para publicar outra.",
                 "primaryCta": "Ver minha assinatura",
                 "secondaryCta": "Ver minhas experiências"
             }
+        },
+        "max_photos_per_venue": {
+            "title": "Você atingiu o limite de fotos do seu estabelecimento",
+            "message_one": "Você enviou {{currentCount}} de {{maxAllowed}} foto permitida. Adicione um pacote para enviar mais.",
+            "message_other": "Você enviou {{currentCount}} de {{maxAllowed}} fotos permitidas. Adicione um pacote para enviar mais.",
+            "cta": "Ver pacotes de fotos"
+        },
+        "max_photos_per_experience": {
+            "title": "Você atingiu o limite de fotos da sua experiência",
+            "message_one": "Você enviou {{currentCount}} de {{maxAllowed}} foto permitida. Adicione um pacote para enviar mais.",
+            "message_other": "Você enviou {{currentCount}} de {{maxAllowed}} fotos permitidas. Adicione um pacote para enviar mais.",
+            "cta": "Ver pacotes de fotos"
         },
         "max_photos_per_accommodation": {
             "title": "Você atingiu o limite de fotos",
@@ -452,7 +477,16 @@
             "title": "Você atingiu o limite de galerias privadas ativas"
         },
         "max_ai_faq_draft_per_month": {
-            "title": "Limite mensal de rascunhos de FAQ com IA atingido"
+            "title": "Limite de rascunhos de FAQ com IA atingido neste mês calendário"
+        },
+        "max_whatsapp_interactions_per_month": {
+            "title": "Limite de interações no WhatsApp atingido neste mês calendário"
+        },
+        "max_whatsapp_interactions_per_trial": {
+            "title": "Limite de interações no WhatsApp atingido no seu teste"
+        },
+        "max_free_visible_promotions": {
+            "title": "Limite de promoções visíveis atingido"
         }
     },
     "limits": {
@@ -540,7 +574,7 @@
         },
         "tourist-vip": {
             "name": "VIP",
-            "description": "Suporte VIP, promoções exclusivas e contato direto por WhatsApp com as hospedagens."
+            "description": "Suporte VIP e promoções exclusivas."
         },
         "venue-basico": {
             "name": "Básico",
@@ -614,7 +648,7 @@
         "can_view_search_history": "Ver histórico de buscas",
         "can_view_recommendations": "Recomendações personalizadas",
         "ai_text_improve": "Melhoria de textos com IA",
-        "ai_chat": "Consultas sobre a acomodação com IA",
+        "ai_chat": "Consultas sobre seu anúncio com IA",
         "ai_search": "Busca inteligente",
         "multi_property_management": "Gestão de múltiplas propriedades",
         "consolidated_analytics": "Análises consolidadas",
@@ -634,7 +668,10 @@
         "recover_own_listing": "Ver, exportar, reativar ou excluir suas fichas",
         "subscribe_to_plan": "Assinar um plano",
         "activate_trial": "Ativar o período de teste",
-        "ai_faq_draft": "Rascunhos de respostas para perguntas frequentes com IA"
+        "ai_faq_draft": "Rascunhos de respostas para perguntas frequentes com IA",
+        "vip_only_promotions": "Promoções «Só VIP»",
+        "ai_assistant_access": "Assistente de IA (ChatGPT, Claude)",
+        "whatsapp_assistant_access": "Assistente no WhatsApp"
     },
     "entitlementByAudience": {
         "venue": {
@@ -677,8 +714,6 @@
             "compare": "Comparar hospedagens",
             "searchHistory": "Histórico de buscas",
             "alertsOffers": "Alertas e ofertas",
-            "whatsappDisplay": "Contato por WhatsApp",
-            "whatsappDirect": "WhatsApp direto com o anfitrião",
             "aiSearch": "Busca inteligente com IA",
             "aiChat": "Consultas com IA sobre a hospedagem",
             "publish": "Hospedagens publicadas",
@@ -727,8 +762,6 @@
             "compare": "Compare características e preços de várias acomodações ao mesmo tempo.",
             "searchHistory": "Acesse rapidamente suas buscas anteriores na plataforma.",
             "alertsOffers": "Receba alertas quando surgirem ofertas em acomodações de seu interesse.",
-            "whatsappDisplay": "Exibe o número de WhatsApp do proprietário na publicação.",
-            "whatsappDirect": "Inicie uma conversa de WhatsApp com o proprietário pelo Hospeda.",
             "aiSearch": "Descreva o que procura em linguagem natural e a IA encontra opções.",
             "aiChat": "Faça perguntas sobre a acomodação e receba respostas imediatas.",
             "publish": "Quantidade de acomodações que você pode ter publicadas simultaneamente.",
@@ -746,10 +779,10 @@
             "featured": "Sua acomodação aparece em posições de destaque nos resultados de busca.",
             "branding": "Personalize a aparência da sua publicação com sua identidade visual.",
             "verificationBadge": "Um selo oficial indicando que a Hospeda verificou a sua propriedade.",
-            "aiTextImprove": "Quantidade mensal de melhorias de texto com IA para sua publicação.",
-            "aiTranslate": "Quantidade mensal de traduções automáticas com IA para seu conteúdo.",
-            "aiImport": "Quantidade mensal de importações de dados com IA de outras plataformas.",
-            "aiChatOwner": "Quantidade mensal de consultas à IA disponíveis para o proprietário.",
+            "aiTextImprove": "Quantidade de melhorias de texto com IA para sua publicação, por mês calendário.",
+            "aiTranslate": "Quantidade de traduções automáticas com IA para seu conteúdo, por mês calendário.",
+            "aiImport": "Quantidade de importações de dados com IA de outras plataformas, por mês calendário.",
+            "aiChatOwner": "Quantidade de consultas à IA disponíveis para o proprietário, por mês calendário.",
             "aiSupport": "Assistente com IA para resolver dúvidas sobre a plataforma em tempo real.",
             "menuQrScanMetrics": "Um QR de mesa que abre seu cardápio, com um painel de escaneamentos: total, por dia, e por dispositivo e idioma.",
             "maxVenues": "Quantidade de estabelecimentos que você pode ter publicados ao mesmo tempo.",
@@ -767,11 +800,11 @@
             "experienceDirections": "Indique como chegar ao ponto de encontro para que ninguém se perca.",
             "experienceCertificate": "Emita um certificado para quem participou da sua experiência.",
             "listingPdf": "Baixe a ficha da sua publicação em PDF para compartilhar ou imprimir.",
-            "aiChatListing": "Quantidade mensal de consultas à IA disponíveis para a sua publicação."
+            "aiChatListing": "Quantidade de consultas à IA disponíveis para a sua publicação, por mês calendário."
         },
         "note": {
-            "aiSearch": "Para usuários registrados",
-            "aiChatTourist": "Disponível em acomodações que o habilitaram",
+            "aiSearch": "Para usuários registrados. Por mês calendário.",
+            "aiChatTourist": "Total por mês calendário entre as hospedagens, locais e experiências que o habilitaram",
             "aiChatOwner": "Você o habilita para seus hóspedes",
             "aiSupportAddon": "Disponível como complemento",
             "featuredAddon": "Também disponível como complemento em qualquer plano"
@@ -781,6 +814,8 @@
             "max_venues": "Fichas de Comer e sair publicadas",
             "max_experiences": "Experiências publicadas",
             "max_photos_per_accommodation": "Fotos por hospedagem",
+            "max_photos_per_venue": "Fotos por estabelecimento",
+            "max_photos_per_experience": "Fotos por experiência",
             "max_active_promotions": "Promoções ativas",
             "max_favorites": "Favoritos",
             "max_properties": "Propriedades do complexo",
@@ -799,39 +834,55 @@
             "max_search_history_entries": "Entradas do histórico de buscas",
             "max_collections": "Coleções de favoritos",
             "max_active_private_galleries": "Galerias privadas ativas",
-            "max_ai_faq_draft_per_month": "Rascunhos de respostas com IA por mês"
+            "max_ai_faq_draft_per_month": "Rascunhos de respostas com IA por mês",
+            "max_free_visible_promotions": "Promoções visíveis no plano gratuito",
+            "max_whatsapp_interactions_per_month": "Interações no WhatsApp por mês",
+            "max_whatsapp_interactions_per_trial": "Interações no WhatsApp durante o teste"
         },
         "lineMark": "Para estabelecimentos do segmento {{rubro}}"
     },
     "limitHelp": {
         "max_accommodations": "Quantas hospedagens você pode ter publicadas ao mesmo tempo. Ao chegar ao limite, precisa despublicar uma ou mudar para um plano maior para somar outra.",
         "max_photos_per_accommodation": "Quantas fotos você pode enviar para cada hospedagem. Ao chegar ao limite, precisa apagar uma para enviar outra.",
+        "max_photos_per_venue": "Quantas fotos você pode enviar para a galeria de cada estabelecimento. A foto de capa não conta.",
+        "max_photos_per_experience": "Quantas fotos você pode enviar para a galeria de cada experiência. A foto de capa não conta.",
         "max_active_promotions": "Quantas promoções você pode ter ativas ao mesmo tempo. Ao chegar ao limite, precisa encerrar uma para lançar outra.",
         "max_favorites": "Quantas hospedagens você pode salvar como favoritas. Ao chegar ao limite, precisa tirar uma para salvar outra.",
         "max_properties": "Quantas propriedades você pode administrar dentro de um complexo. Ao chegar ao limite, precisa de um plano maior para somar outra.",
         "max_staff_accounts": "Quantas contas da sua equipe podem administrar o complexo. Ao chegar ao limite, precisa remover uma para convidar outra pessoa.",
         "max_active_alerts": "Quantos alertas de preço você pode manter ativos ao mesmo tempo. Ao chegar ao limite, precisa desativar um para criar outro.",
         "max_compare_items": "Quantas hospedagens você pode comparar em uma mesma tela. Ao chegar ao limite, precisa tirar uma para adicionar outra.",
-        "max_ai_text_improve_per_month": "Quantas vezes por mês você pode pedir à IA que melhore seus textos. A cota é renovada no início de cada mês.",
-        "max_ai_chat_per_month": "Quantas perguntas por mês a IA pode responder sobre suas hospedagens. Ao esgotar, volta a ficar disponível no mês seguinte.",
-        "max_ai_chat_consumer_per_month": "Quantas perguntas você pode fazer por mês ao assistente de IA. Ao esgotar, a cota é renovada no mês seguinte.",
-        "max_ai_chat_venue_per_month": "Quantas perguntas por mês a IA pode responder sobre seu estabelecimento. Ao esgotar, volta a ficar disponível no mês seguinte.",
-        "max_ai_chat_experience_per_month": "Quantas perguntas por mês a IA pode responder sobre sua experiência. Ao esgotar, volta a ficar disponível no mês seguinte.",
-        "max_ai_search_per_month": "Quantas buscas com IA você pode fazer por mês. Ao esgotar, segue usando a busca tradicional até o mês seguinte.",
-        "max_ai_support_per_month": "Quantas perguntas por mês você pode fazer ao assistente de suporte com IA. A cota é renovada no início de cada mês.",
-        "max_ai_translate_per_month": "Quantas traduções automáticas do seu conteúdo você pode pedir por mês. A cota é renovada no início de cada mês.",
-        "max_ai_accommodation_import_per_month": "Quantas hospedagens você pode importar por mês de outra plataforma com ajuda da IA. A cota é renovada no início de cada mês.",
+        "max_ai_text_improve_per_month": "Quantas vezes por mês você pode pedir à IA que melhore seus textos. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_per_month": "Quantas perguntas por mês a IA pode responder sobre suas hospedagens. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_consumer_per_month": "Quantas perguntas você pode fazer por mês ao assistente de IA. É um total compartilhado entre hospedagens, locais e experiências. Ao esgotar, a cota renova com o novo mês. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_venue_per_month": "Quantas perguntas por mês a IA pode responder sobre seu estabelecimento. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_chat_experience_per_month": "Quantas perguntas por mês a IA pode responder sobre sua experiência. Ao esgotar, o chat volta a ficar disponível quando a cota renova. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_search_per_month": "Quantas buscas com IA você pode fazer por mês. Ao esgotar, segue usando a busca tradicional até a cota renovar. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_support_per_month": "Quantas perguntas por mês você pode fazer ao assistente de suporte com IA. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_translate_per_month": "Quantas traduções automáticas do seu conteúdo você pode pedir por mês. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_ai_accommodation_import_per_month": "Quantas hospedagens você pode importar por mês de outra plataforma com ajuda da IA. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
         "max_search_history_entries": "Quantas buscas anteriores ficam salvas no seu histórico. Acima do limite, as mais antigas são apagadas.",
         "max_collections": "Quantas listas de favoritos você pode ter criadas. Ao chegar ao limite, precisa apagar uma para criar outra.",
         "max_venues": "Quantos estabelecimentos você pode ter publicados ao mesmo tempo. Ao chegar ao limite, precisa de um plano maior para somar outro.",
         "max_experiences": "Quantas experiências você pode ter publicadas ao mesmo tempo. Ao chegar ao limite, precisa de um plano maior para somar outra.",
         "max_active_private_galleries": "Quantas galerias privadas você pode manter vivas ao mesmo tempo. Cada galeria expira sozinha quando o prazo termina e é apagada, então as vagas voltam à medida que vencem.",
-        "max_ai_faq_draft_per_month": "Quantos rascunhos de resposta você pode gerar com IA por mês para as perguntas das suas fichas. A cota é renovada no início de cada mês."
+        "max_ai_faq_draft_per_month": "Quantos rascunhos de resposta você pode gerar com IA por mês para as perguntas das suas fichas. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
+        "max_free_visible_promotions": "Quantas promoções «para todos» um turista do plano gratuito vê completas por página. As demais aparecem desfocadas, com um convite para virar VIP.",
+        "max_whatsapp_interactions_per_month": "Quantas interações você pode ter por mês com o assistente do WhatsApp. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do primeiro uso.",
+        "max_whatsapp_interactions_per_trial": "Quantas interações você pode ter com o assistente do WhatsApp durante todo o seu teste grátis dessa vertical. Não renova quando começa um novo mês: dura o mesmo que o teste, mesmo que ele seja estendido."
     },
     "addon": {
         "extra-accommodations-5": {
             "name": "Pacote de acomodações extras (+5)",
             "description": "Adiciona 5 acomodações a mais ao seu plano. Renova todo mês."
+        },
+        "extra-photos-venue-20": {
+            "name": "Pacote de fotos para estabelecimentos (+20)",
+            "description": "Adiciona 20 fotos à galeria de cada estabelecimento. Renovação mensal."
+        },
+        "extra-photos-experience-20": {
+            "name": "Pacote de fotos para experiências (+20)",
+            "description": "Adiciona 20 fotos à galeria de cada experiência. Renovação mensal."
         },
         "extra-photos-20": {
             "name": "Pacote de fotos extras (+20 fotos)",
@@ -868,10 +919,30 @@
         "visibility-boost-experience-30d": {
             "name": "Impulso de visibilidade — Experiência (30 dias)",
             "description": "Sua experiência aparece em destaque nos resultados de busca por 30 dias."
+        },
+        "whatsapp-assistant": {
+            "name": "Assistente de WhatsApp",
+            "description": "Use o assistente da Hospeda pelo WhatsApp: consulte seus anúncios e gerencie-os pelo chat."
         }
     },
     "addonPurchase": {
+        "addSectionTitle": "Adicionar complementos",
+        "verticalTitle": "Complementos de {{vertical}}",
+        "filterCategory": "Filtrar complementos por categoria",
+        "allCategories": "Todos",
+        "category": {
+            "visibility": "Visibilidade",
+            "listings": "Anúncios",
+            "media": "Fotos e mídia",
+            "other": "Outros"
+        },
+        "group": { "packs": "Pacotes recorrentes", "boosts": "Impulsos e extras para anúncios" },
         "title": "Comprar complementos",
+        "noSubscription": {
+            "title": "Antes você precisa assinar um plano",
+            "description": "Os complementos se somam a um plano. Escolha seu plano e depois volte para comprar os complementos.",
+            "viewPlans": "Ver planos"
+        },
         "chooseOffer": "Escolha um complemento",
         "back": "Voltar",
         "noOffers": "Não há complementos disponíveis.",
@@ -881,6 +952,9 @@
         "noSubscriptions": "Não há assinaturas disponíveis para este complemento.",
         "noSubscriptionsBody": "Os complementos são adicionados a um plano pago ativo. Se você ainda está no teste grátis ou não tem plano, escolha um e volte aqui para adicioná-lo.",
         "noSubscriptionsCta": "Ver planos",
+        "noSubscriptionsInactiveBody": "Você tem uma assinatura para este complemento, mas ela não está ativa agora. Quando voltar a ficar ativa, você poderá adicioná-lo.",
+        "noSubscriptionsInactiveCta": "Ver minha assinatura",
+        "summaryDestination": "Destino: {{name}}",
         "summary": "Confirmar complemento",
         "freeUnderGrant": "Grátis pelo seu benefício",
         "days_one": "{{count}} dia",
@@ -890,7 +964,7 @@
         "chooseFree": "Escolher grátis",
         "payerEmailLabel": "E-mail do pagador",
         "payerEmailInvalid": "Digite um e-mail válido do pagador.",
-        "payerEmailHint": "É o e-mail com o qual você vai pagar no Mercado Pago. Você o declara; o provedor não o confirma.",
+        "payerEmailHint": "Este é o e-mail da sua conta do Mercado Pago. Se você pagar com outra conta, altere aqui: se não coincidir, o pagamento será recusado.",
         "confirmPurchase": "Confirmar compra",
         "oneTimeSummary": "Pagamento único: cobrado uma só vez e sem renovação.",
         "instantMethodsOnly": "Você paga no Mercado Pago com cartão de crédito, débito ou saldo em conta. Pagamentos em dinheiro não são aceitos.",
@@ -904,6 +978,16 @@
         "waitingPaymentMail": "Ainda não temos a confirmação do Mercado Pago. Avisaremos você por e-mail quando for creditado.",
         "active": "Ativo",
         "closed": "A compra terminou sem ativação.",
+        "returnActions": {
+            "retry": "Tentar o pagamento de novo",
+            "useOtherEmail": "Usar outro e-mail",
+            "otherEmailConfirm": "Continuar com este e-mail",
+            "startNew": "Começar uma nova compra",
+            "alreadyPaid": "O Mercado Pago já registrou seu pagamento. Estamos ativando: em alguns minutos você vai vê-lo ativo, não é preciso pagar de novo.",
+            "stillPreparing": "O Mercado Pago ainda está preparando o pagamento. Tente de novo em alguns minutos.",
+            "backToStore": "Voltar à loja",
+            "addAnother": "Adicionar outro complemento"
+        },
         "pageExpired": "A página de pagamento expirou sem um pagamento aprovado. Você pode comprar de novo.",
         "paymentNotConfirmed": "Não conseguimos confirmar o pagamento deste complemento. Se quiser, compre de novo.",
         "paused": {
@@ -925,18 +1009,28 @@
             "annual": "Anual"
         },
         "recurringAddons": {
-            "title": "Seus destaques recorrentes",
-            "loading": "Carregando destaques recorrentes…",
-            "empty": "Você não tem destaques recorrentes ativos.",
-            "loadError": "Não foi possível carregar seus destaques recorrentes.",
+            "title": "Seus complementos ativos",
+            "loading": "Carregando complementos ativos…",
+            "empty": "Você não tem complementos ativos.",
+            "viewSubscriptions": "Ver assinaturas e complementos",
+            "emptyPurchaseBelow": "Você pode adicionar complementos logo abaixo.",
+            "emptyNeedsActiveSubscription": "Para adicionar complementos, sua assinatura precisa estar ativa.",
+            "viewSubscription": "Ver minha assinatura",
+            "loadError": "Não foi possível carregar seus complementos ativos.",
             "invalidListing": "O anúncio informado é inválido.",
             "noListing": "Sem anúncio associado",
             "withdraw": "Cancelar",
-            "confirmText": "Ao confirmar, a cobrança é interrompida e o destaque é desligado hoje. Não há reembolso. O provedor pode enviar um email de cancelamento.",
+            "confirmText": "Ao confirmar, a cobrança é interrompida e o complemento é desativado hoje. Não há reembolso. O provedor pode enviar um e-mail de cancelamento.",
             "confirm": "Confirmar cancelamento",
             "cancel": "Voltar",
-            "withdrawn": "O destaque foi cancelado.",
-            "withdrawError": "Não foi possível cancelar o destaque."
+            "withdrawn": "O complemento foi cancelado.",
+            "withdrawError": "Não foi possível cancelar o complemento."
+        },
+        "steps": {
+            "label": "Etapas da compra",
+            "offer": "Complemento",
+            "target": "Destino",
+            "confirm": "Confirmar"
         }
     }
 }

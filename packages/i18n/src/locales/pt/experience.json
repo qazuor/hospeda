@@ -1,5 +1,9 @@
 {
     "aiChat": {
+        "guestIntro": "Pergunte à IA o que quiser saber sobre esta experiência.",
+        "guestExample1": "O que preciso levar?",
+        "guestExample2": "É indicada para crianças?",
+        "guestExample3": "Quanto tempo dura?",
         "fabLabel": "Perguntar à IA sobre esta experiência",
         "headerDisclaimer": "As respostas são geradas por IA e podem conter erros. Confirme sempre as informações com o prestador.",
         "panelLabel": "Chat com IA — Perguntas sobre a experiência",
@@ -86,7 +90,10 @@
             "title": "O que levar"
         },
         "whatsapp": "Consultar via WhatsApp",
-        "whatsappMessage": "Olá, tenho interesse em mais informações sobre {{name}}"
+        "whatsappMessage": "Olá, tenho interesse em mais informações sobre {{name}}",
+        "policies": {
+            "title": "Antes de partir"
+        }
     },
     "type": {
         "CAR_RENTAL": "Aluguel de carros",
@@ -136,15 +143,23 @@
             "title": "Benefícios para sua experiência",
             "item1": {
                 "title": "Visibilidade regional",
-                "desc": "Apareça onde milhares de viajantes procuram experiências em Concepción del Uruguay e no litoral entrerriano."
+                "desc": "Apareça onde milhares de viajantes procuram experiências no litoral entrerriano."
             },
             "item2": {
                 "title": "Publique em minutos",
                 "desc": "Carregue fotos, descrição e horários em um painel simples. Edite quando quiser."
             },
             "item3": {
-                "title": "Preço fixo, sem comissões",
-                "desc": "Você paga um valor mensal fixo. Nenhuma reserva ou consulta gera comissão extra."
+                "title": "Sem comissão por consulta",
+                "desc": "Você paga seu plano (mensal ou anual) e pronto. Nenhuma consulta gera comissão extra."
+            },
+            "item4": {
+                "title": "Veja como você está indo",
+                "desc": "Estatísticas de visitas da sua ficha, de acordo com o seu plano."
+            },
+            "item5": {
+                "title": "Um certificado para quem participou",
+                "desc": "Se o seu plano incluir, você pode emitir um certificado para quem fez a experiência."
             }
         },
         "howItWorks": {
@@ -174,7 +189,7 @@
             "trial_other": "{{count}} dias de teste grátis",
             "feature1": "1 ficha de experiência publicada",
             "feature2": "Presença no catálogo do Hospeda",
-            "feature3": "Sem comissão por reserva ou consulta",
+            "feature3": "Sem comissão por consulta",
             "cta": "Começar agora",
             "unavailable": "Não conseguimos carregar o preço agora. Tente novamente mais tarde."
         },
@@ -182,9 +197,9 @@
             "tagline": "Tire suas dúvidas",
             "title": "Perguntas frequentes",
             "q1": "Quanto custa publicar minha experiência no Hospeda?",
-            "a1_one": "Um pagamento mensal fixo, com {{count}} dia de teste grátis. Sem comissão por reserva ou consulta.",
-            "a1_other": "Um pagamento mensal fixo, com {{count}} dias de teste grátis. Sem comissão por reserva ou consulta.",
-            "a1NoTrial": "Um pagamento mensal fixo. Sem comissão por reserva ou consulta.",
+            "a1_one": "Você paga seu plano (mensal ou anual), com {{count}} dia de teste grátis. Sem comissão por consulta.",
+            "a1_other": "Você paga seu plano (mensal ou anual), com {{count}} dias de teste grátis. Sem comissão por consulta.",
+            "a1NoTrial": "Você paga seu plano (mensal ou anual). Sem comissão por consulta.",
             "q2": "Existe algum compromisso de permanência?",
             "a2": "Não. Você pode cancelar sua assinatura quando quiser pela sua conta.",
             "q3": "Quantas fichas posso publicar?",

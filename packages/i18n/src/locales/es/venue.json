@@ -1,5 +1,9 @@
 {
     "aiChat": {
+        "guestIntro": "Preguntale a la IA lo que quieras saber de este local.",
+        "guestExample1": "¿Tienen opciones sin gluten?",
+        "guestExample2": "¿Hay mesas al aire libre?",
+        "guestExample3": "¿Hasta qué hora atienden?",
         "fabLabel": "Preguntarle a la IA sobre este local",
         "headerDisclaimer": "Las respuestas son generadas por IA y pueden contener errores. Verificá siempre la información con el local.",
         "panelLabel": "Chat con IA — Preguntas sobre el local",
@@ -21,7 +25,7 @@
         "results_one": "{{count}} establecimiento encontrado",
         "results_other": "{{count}} establecimientos encontrados",
         "search": "Búsqueda por texto",
-        "searchPlaceholder": "Buscar por nombre o descripción...",
+        "searchPlaceholder": "Buscar local",
         "destination": "Destino",
         "type": "Tipo de establecimiento",
         "priceRange": "Rango de precio",
@@ -48,7 +52,6 @@
         "opensAt": "Abre a las {{time}}",
         "featured": "Destacado",
         "promo": "Promo",
-        "promoVip": "Promo VIP",
         "promoNow": "Ahora"
     },
     "detail": {
@@ -84,6 +87,7 @@
             "messageTemplate": "Hola, vi tu ficha de {{name}} en Hospeda y quería consultarte algo."
         },
         "menuCarta": {
+            "viewExternal": "Ver carta (sitio externo)",
             "title": "Carta",
             "attachmentImage": "Carta en imagen",
             "attachmentPdf": "Carta en PDF",
@@ -175,7 +179,8 @@
                 "everyDay": "Todos los días",
                 "now": "Ahora"
             }
-        }
+        },
+        "priceRangeLabel": "Rango de precios"
     },
     "types": {
         "RESTAURANT": "Restaurante",
@@ -206,8 +211,16 @@
                 "desc": "Cargá fotos, carta o barra y horarios desde un panel simple. Editá cuando quieras."
             },
             "item3": {
-                "title": "Precio fijo, sin comisiones",
-                "desc": "Pagás un monto mensual fijo. Ninguna reserva ni consulta te cobra comisión aparte."
+                "title": "Sin comisión por consulta",
+                "desc": "Pagás tu plan (mensual o anual) y listo. Ninguna consulta te cobra comisión aparte."
+            },
+            "item4": {
+                "title": "Promociones y menú del día",
+                "desc": "Publicá promociones, el menú del día y eventos de tu local, según tu plan."
+            },
+            "item5": {
+                "title": "Carta con código QR",
+                "desc": "Armá tu carta en Hospeda y compartila con un QR. Con los planes que lo incluyen, ves cuántas veces la escanearon."
             }
         },
         "howItWorks": {
@@ -237,7 +250,7 @@
             "trial_other": "{{count}} días de prueba gratis en tu primera suscripción",
             "feature1": "1 ficha de Comer y salir publicada",
             "feature2": "Presencia en el catálogo de Hospeda",
-            "feature3": "Sin comisión por reserva ni consulta",
+            "feature3": "Sin comisión por consulta",
             "cta": "Empezar ahora",
             "unavailable": "No pudimos cargar el precio en este momento. Volvé a intentar más tarde."
         },
@@ -245,9 +258,9 @@
             "tagline": "Resolvé tus dudas",
             "title": "Preguntas frecuentes",
             "q1": "¿Cuánto cuesta publicar mi local en Hospeda?",
-            "a1_one": "Un pago fijo mensual, con {{count}} día de prueba gratis en tu primera suscripción. Sin comisión por reserva ni consulta.",
-            "a1_other": "Un pago fijo mensual, con {{count}} días de prueba gratis en tu primera suscripción. Sin comisión por reserva ni consulta.",
-            "a1NoTrial": "Un pago fijo mensual. Sin comisión por reserva ni consulta.",
+            "a1_one": "Pagás tu plan (mensual o anual), con {{count}} día de prueba gratis en tu primera suscripción. Sin comisión por consulta.",
+            "a1_other": "Pagás tu plan (mensual o anual), con {{count}} días de prueba gratis en tu primera suscripción. Sin comisión por consulta.",
+            "a1NoTrial": "Pagás tu plan (mensual o anual). Sin comisión por consulta.",
             "q2": "¿Hay algún compromiso de permanencia?",
             "a2": "No. Podés cancelar tu suscripción cuando quieras desde tu cuenta.",
             "q3": "¿Cuántas fichas puedo publicar?",
@@ -320,9 +333,9 @@
                 "saving": "Guardando…",
                 "saved": "Carta guardada.",
                 "saveError": "No se pudo guardar la carta.",
-                "linkSave": "Guardar enlace",
-                "linkSaved": "Enlace guardado.",
                 "linkSaveError": "No se pudo guardar el enlace.",
+                "savedMenuNotLink": "Se guardó la carta, pero no el enlace al menú. Probá guardar de nuevo.",
+                "savedLinkNotMenu": "Se guardó el enlace al menú, pero no la carta. Probá guardar de nuevo.",
                 "locked": "Tu carta completa está disponible desde el plan {{plan}}.",
                 "lockedNoPlan": "Tu carta completa está disponible en un plan pago.",
                 "lockedPreTrial": "La carta se habilita cuando publiques tu ficha.",
@@ -349,7 +362,20 @@
                 "translationLocked": "Traducir la carta está disponible desde el plan {{plan}}. Podés borrar las traducciones y guardar la carta en español.",
                 "translationLockedNoPlan": "Traducir la carta está disponible en un plan pago. Podés borrar las traducciones y guardar la carta en español.",
                 "translationLockedHint": "Disponible desde el plan {{plan}}. Borrá el inglés y el portugués para guardar la carta en español.",
-                "translationLockedHintNoPlan": "Disponible en un plan pago. Borrá el inglés y el portugués para guardar la carta en español."
+                "translationLockedHintNoPlan": "Disponible en un plan pago. Borrá el inglés y el portugués para guardar la carta en español.",
+                "removeSectionConfirm": {
+                    "title": "Quitar sección",
+                    "message": "¿Quitar esta sección y todos sus platos de la carta?",
+                    "confirm": "Quitar sección"
+                },
+                "removeItemConfirm": {
+                    "title": "Quitar plato",
+                    "message": "¿Quitar este plato de la carta?",
+                    "confirm": "Quitar plato"
+                },
+                "itemPriceHint": "En pesos. Vacío es «a consultar».",
+                "newItem": "Nuevo plato",
+                "itemsOf": "Platos de {{section}}"
             },
             "dailySpecials": {
                 "title": "Menú del día",
@@ -421,7 +447,8 @@
                 "saveError": "No se pudo guardar la agenda.",
                 "locked": "Mantener una agenda de eventos está disponible desde el plan {{plan}}.",
                 "lockedNoPlan": "Mantener una agenda de eventos está disponible en un plan pago.",
-                "lockedPreTrial": "La agenda de eventos se habilita cuando publiques tu ficha."
+                "lockedPreTrial": "La agenda de eventos se habilita cuando publiques tu ficha.",
+                "recurrence": "Cuándo pasa"
             },
             "lockedSection": {
                 "vaciar": "Vaciar",
@@ -438,11 +465,13 @@
                 "fileUnavailable": "No se puede abrir este archivo."
             },
             "promotionsManager": {
+                "cardAudience": "Para quién",
+                "cardWhen": "Cuándo",
                 "title": "Promociones",
                 "empty": "Todavía no cargaste promociones.",
                 "count": "Promociones activas: {{count}} / {{max}}",
                 "unlimitedCount": "Promociones activas: {{count}} · sin tope",
-                "create": "Nueva promoción",
+                "create": "Agregar promoción",
                 "actions": {
                     "delete": "Borrar",
                     "edit": "Editar",
@@ -477,7 +506,8 @@
                     "draft": "Borrador"
                 },
                 "limitReached": "Alcanzaste el tope. El plan {{plan}} permite más promociones.",
-                "limitReachedNoPlan": "Alcanzaste el tope de promociones de tu plan."
+                "limitReachedNoPlan": "Alcanzaste el tope de promociones de tu plan.",
+                "lockedExisting": "Con tu plan actual podés ver y pausar tus promociones, pero no crearlas ni editarlas."
             }
         }
     },

@@ -1,6 +1,7 @@
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import type { DrizzleClient } from '../../types.ts';
+import { dbLogger } from '../../utils/logger.ts';
 import { domainEventModel } from '../domain-event/domain-event.model.ts';
 
 /** The three verticals backed by listing tables. */
@@ -54,6 +55,37 @@ function listingRow(row: Record<string, unknown>): PublicationListing {
         createdAt: new Date(String(row.createdAt)),
         inactiveSince: new Date(String(row.inactiveSince))
     };
+}
+
+/** Reason logged when the sandbox-owner clause refuses a publication (HOS-2184). */
+export const SANDBOX_OWNER_PUBLICATION_REFUSED = 'SANDBOX_OWNER';
+
+/**
+ * After a refused move into PUBLISHED, logs at warn when the owner is a
+ * sandbox (demo) account (HOS-2184). The return value stays `false`, which
+ * callers (coverage reconciler, moderation lift) read as a lost race; the log
+ * is what tells an operator it was the sandbox clause. Runs only on a refused
+ * PUBLISHED transition, so the extra read costs nothing on the normal path.
+ */
+async function warnIfSandboxOwnerRefused(input: {
+    readonly tx: DrizzleClient;
+    readonly vertical: ListingVertical;
+    readonly listingId: string;
+}): Promise<void> {
+    const t = table(input.vertical);
+    const result = await input.tx.execute(sql<{ sandbox: boolean }>`
+        SELECT owner.is_sandbox_account AS sandbox
+        FROM ${t} AS listing JOIN users AS owner ON owner.id = listing.owner_id
+        WHERE listing.id = ${input.listingId}`);
+    if (result.rows[0]?.sandbox !== true) return;
+    dbLogger.warn(
+        {
+            vertical: input.vertical,
+            listingId: input.listingId,
+            reason: SANDBOX_OWNER_PUBLICATION_REFUSED
+        },
+        'setPublicationStatus refused PUBLISHED: the listing owner is a sandbox account'
+    );
 }
 
 /** Transaction-bound persistence for PB1, PB2, PB3 and PB6. */
@@ -289,12 +321,35 @@ export const listingPublicationModel = {
                            OR ${t}.location_exception_key IS DISTINCT FROM ${t}.location_key)
                   )`
                 : sql``;
+        // HOS-2184: a listing owned by a sandbox (demo) account never becomes
+        // public, whatever path asks (owner publish, coverage restoration,
+        // moderation lift, an admin). Same contract as the one-address rule
+        // above: the row is not moved and the caller reads "state changed".
+        // The caller-facing refusal is `ListingPublicationService.publish`;
+        // this clause is the backstop no caller can route around, because this
+        // is the only writer of `publication_status`.
+        const sandboxOwner =
+            args.to === PublicationStatusEnum.PUBLISHED
+                ? sql`AND NOT EXISTS (
+                    SELECT 1 FROM users AS sandbox_owner
+                    WHERE sandbox_owner.id = ${t}.owner_id
+                      AND sandbox_owner.is_sandbox_account = true
+                  )`
+                : sql``;
         const result = await args.tx.execute(sql<{ id: string }>`
             UPDATE ${t}
             SET publication_status = ${args.to} ${clock} ${deletion}
             WHERE id = ${args.listingId} AND publication_status = ${args.from}
-              AND deleted_at IS NULL ${conflict} RETURNING id`);
-        return result.rows.length === 1;
+              AND deleted_at IS NULL ${conflict} ${sandboxOwner} RETURNING id`);
+        if (result.rows.length === 1) return true;
+        if (args.to === PublicationStatusEnum.PUBLISHED) {
+            await warnIfSandboxOwnerRefused({
+                tx: args.tx,
+                vertical: args.vertical,
+                listingId: args.listingId
+            });
+        }
+        return false;
     },
 
     /** Stamps a coverage fact without changing publication status. */

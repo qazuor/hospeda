@@ -22,7 +22,7 @@
             "count": "500+",
             "rating": "4.8/5",
             "ratingOf": "de 500+",
-            "subtext": "viajeros que ya encontraron su lugar"
+            "subtext": "promedio de reseñas"
         }
     },
     "search": {
@@ -30,7 +30,7 @@
     },
     "featuredAccommodations": {
         "title": "Alojamientos destacados",
-        "description": "Los mejores lugares para hospedarte en la costa del río Uruguay, seleccionados por nuestros usuarios. ",
+        "description": "Lugares para hospedarte, elegidos para vos en la costa del río Uruguay.",
         "accentSubtitle": "Lo mejor del Litoral",
         "emptyState": "No hay alojamientos disponibles en este momento",
         "emptyAction": "Ver todos los alojamientos",
@@ -43,7 +43,10 @@
             "new": "Nuevo",
             "featured": "Destacado",
             "aiChat": "Chat IA",
-            "verified": "Verificado"
+            "verified": "Verificado",
+            "verifiedHint": "Hospeda verificó los datos de este alojamiento.",
+            "aiChatHint": "Preguntale a la IA sobre este alojamiento y recibí respuestas al instante.",
+            "photosHint": "Abrí la ficha para ver la galería completa."
         },
         "price": {
             "from": "Desde",
@@ -95,12 +98,11 @@
     "statistics": {
         "title": "Nuestros números",
         "accentSubtitle": "Estadísticas",
-        "subtitle": "La comunidad de turismo más grande del Litoral",
-        "accommodations": "Alojamientos verificados",
+        "subtitle": "Lo que hoy podés encontrar en Hospeda",
+        "accommodations": "Alojamientos publicados",
         "destinations": "Destinos en Entre Ríos",
         "reviews": "Reseñas de viajeros",
-        "posts": "Tipos de experiencias",
-        "experience": "Turistas conectados",
+        "posts": "Notas de viaje",
         "events": "Eventos y actividades"
     },
     "categoryTiles": {
@@ -160,18 +162,10 @@
     "about": {
         "accentSubtitle": "Acerca de nosotros",
         "title": "Los mejores alojamientos e información para tus vacaciones",
-        "description": "Desde 2022, conectamos viajeros con los mejores alojamientos de Concepción del Uruguay y el litoral entrerriano. Nuestro equipo trabaja para que descubras los rincones más auténticos de la región, con información actualizada y experiencias verificadas por nuestra comunidad.",
+        "description": "Desde 2026, conectamos viajeros con los mejores alojamientos del litoral entrerriano. Nuestro equipo trabaja para que descubras los rincones más auténticos de la región, con información actualizada y reseñas moderadas.",
         "experienceBadge": "Descubrí el Litoral",
         "primaryPhotoAlt": "Alojamientos y paisajes del Litoral argentino",
         "travelerPhotoAlt": "Viajeros disfrutando del Litoral entrerriano",
-        "feature1": {
-            "title": "Alojamientos verificados y seguros",
-            "description": "Todos los alojamientos de la plataforma son verificados para garantizar una experiencia de calidad."
-        },
-        "feature2": {
-            "title": "Disponibilidad en tiempo real",
-            "description": "Consultá disponibilidad y reservá al instante, sin intermediarios ni llamadas telefónicas."
-        },
         "cta": "Conocé más sobre nosotros"
     },
     "ownerCta": {
@@ -189,7 +183,7 @@
         },
         "feature3": {
             "title": "Sin comisiones ocultas",
-            "description": "Planes claros con precio fijo mensual. Sin porcentaje por reserva ni sorpresas en la facturación"
+            "description": "Pagás tu plan (mensual o anual) y listo. Sin comisión por consulta ni sorpresas en la facturación"
         },
         "feature4": {
             "title": "Sincronización con Google Calendar",
@@ -203,13 +197,11 @@
         "title": "Empresas e instituciones que confían y apoyan"
     },
     "page": {
-        "title": "Inicio",
-        "description": "Descubre alojamientos unicos en Concepcion del Uruguay y el Litoral argentino. Hoteles, cabanas, departamentos y mas."
+        "title": "Inicio"
     },
     "heroCarousel": {
         "accentSubtitle": "Descubri el Litoral",
         "headline": "Tu aventura empieza en la costa del Uruguay",
-        "subheadline": "Encontra alojamientos unicos en Concepcion del Uruguay y la region del Litoral argentino",
         "statsDestinations": "destinos",
         "statsAccommodations": "alojamientos",
         "phrases": {
@@ -281,6 +273,7 @@
         "destinationSearchLabel": "Buscar entre los destinos",
         "destinationSearchPlaceholder": "Buscá un destino",
         "featuredDestinationLabel": "Destino destacado",
+        "popularDestinations": "Destinos populares",
         "noDestinationsMatch": "No hay destinos que coincidan con tu búsqueda",
         "noTypesMatch": "No hay tipos que coincidan con tu búsqueda",
         "typeSearchLabel": "Buscar entre los tipos de alojamiento",

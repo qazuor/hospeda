@@ -1,0 +1,19 @@
+{
+    "id": "5eb18f63-d072-43c4-8f65-0718293a4b56",
+    "seq": 18453,
+    "type": "trial.started",
+    "version": 1,
+    "occurredAt": "2026-12-03T09:00:00.000Z",
+    "emittedAt": "2026-12-03T09:00:51.010Z",
+    "historical": false,
+    "naturalKey": "trial.started:e5f60718-293a-4b4c-9d5e-6f708192a3b4",
+    "subject": {
+        "userId": "a3e1c2d4-5b6f-4a7e-8c9d-0e1f2a3b4c5d",
+        "vertical": "accommodation"
+    },
+    "data": {
+        "trialId": "e5f60718-293a-4b4c-9d5e-6f708192a3b4",
+        "startedAt": "2026-12-03T09:00:00.000Z",
+        "endsAt": "2027-01-02T09:00:00.000Z"
+    }
+}

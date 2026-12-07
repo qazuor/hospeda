@@ -1,5 +1,10 @@
 import { render } from '@react-email/render';
-import type { ReactElement } from 'react';
+import { createElement, type ReactElement } from 'react';
+import { applyEmailAttribution, type EmailAttribution } from './attribution.js';
+import {
+    EmailLayoutContext,
+    type EmailLayoutContextValue
+} from './templates/email-layout-context.js';
 
 /**
  * Input of {@link renderEmailBodies}.
@@ -7,6 +12,16 @@ import type { ReactElement } from 'react';
 export interface RenderEmailBodiesInput {
     /** React Email element to serialize. */
     readonly react: ReactElement;
+    /**
+     * Who the email is attributed to (HOS-2359). Required on purpose: every caller
+     * must decide which template or campaign it is, and whether it counts an open.
+     */
+    readonly attribution: EmailAttribution;
+    /**
+     * Per-send data for the user layout (HOS-2565 PR-4): the declared illustration and
+     * help articles, and the recipient's verticals. Omitted: an empty context.
+     */
+    readonly layout?: EmailLayoutContextValue;
 }
 
 /**
@@ -29,20 +44,32 @@ export interface RenderedEmailBodies {
  * `sendEmail`, the notifications transport and the admin email preview all
  * call it, so a preview shows the bytes an inbox receives (HOS-2519 D4).
  *
+ * Attribution (UTMs on links to our web domain) is applied here through
+ * {@link applyEmailAttribution} (HOS-2359). There is no open pixel (HOS-2583).
+ *
  * @param input - The element to render.
  * @returns The HTML and plain-text bodies.
  *
  * @example
  * ```ts
  * const { html, text } = await renderEmailBodies({
- *     react: VerifyEmailTemplate({ name, verificationUrl })
+ *     react: VerifyEmailTemplate({ name, verificationUrl }),
+ *     attribution: { medium: 'transactional', templateKey: 'auth.verify-email' }
  * });
  * ```
  */
 export async function renderEmailBodies(
     input: RenderEmailBodiesInput
 ): Promise<RenderedEmailBodies> {
-    const html = await render(input.react);
-    const text = await render(input.react, { plainText: true });
+    const element = input.layout
+        ? createElement(EmailLayoutContext.Provider, { value: input.layout }, input.react)
+        : input.react;
+    const rawHtml = await render(element);
+    const rawText = await render(element, { plainText: true });
+    const { html, text = rawText } = applyEmailAttribution({
+        html: rawHtml,
+        text: rawText,
+        attribution: input.attribution
+    });
     return { html, text };
 }

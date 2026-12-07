@@ -17,8 +17,11 @@
  * absence).
  */
 
+import { PermissionEnum } from '@repo/schemas';
 import type { AstroGlobal } from 'astro';
 import type { DestinationOption } from '@/components/listing/destination-option';
+import { canAccessPublisherArea, publisherDenyRedirect } from '@/lib/account/publisher-access';
+import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
 import { destinationsApi } from '@/lib/api/endpoints';
 import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { AmenityData } from '@/lib/api/types';
@@ -34,13 +37,15 @@ import {
     type ListingSectionStates
 } from '@/lib/editor/listing-editor-registry';
 import { isListingEditorVertical } from '@/lib/editor/listing-editor-sections';
+import type { EditorViewer } from '@/lib/editor/resolve-editor-page';
 import type { SupportedLocale } from '@/lib/i18n';
+import { ownerListPath } from '@/lib/listing/owner-list-vertical';
 import {
     fetchOwnerListingDetail,
     type ListingDetail,
     type VenueOrExperience
 } from '@/lib/listing/owner-listings';
-import { hasListingNavAccess } from '@/lib/nav-gating';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
 import { buildUrl } from '@/lib/urls';
 
 /** Extra payloads a page can ask the resolver to load. */
@@ -75,6 +80,12 @@ export type ListingEditorPageResolution =
            * the two apart (HOS-166 judgment-day).
            */
           readonly destinationsLoadFailed: boolean;
+          /**
+           * The signed-in viewer, so a page never reads `Astro.locals.user`
+           * itself (HOS-2756 AC-31). `ownsListing` is `false` for staff editing
+           * someone else's listing.
+           */
+          readonly viewer: EditorViewer;
       };
 
 /**
@@ -98,34 +109,44 @@ export async function resolveListingEditorPage({
 
     const user = astro.locals.user;
     if (!user) {
-        return { redirect: astro.redirect(buildUrl({ locale, path: 'auth/signin' })) };
-    }
-
-    // HOS-296: gate through the shared `nav-gating` predicate over the role SET,
-    // so a VENUE_OWNER who is ALSO a HOST keeps venue/experience access (AC-1).
-    if (!hasListingNavAccess({ roles: user.roles })) {
-        return { redirect: astro.redirect(buildUrl({ locale, path: 'mi-cuenta' })) };
+        return {
+            redirect: astro.redirect(
+                buildLoginRedirect({ locale, currentUrl: astro.url.pathname + astro.url.search })
+            )
+        };
     }
 
     const verticalParam = astro.params.vertical;
     const listingId = astro.params.id;
     if (!isListingEditorVertical(verticalParam) || !listingId) {
-        return { redirect: new Response(null, { status: 404 }) };
+        return {
+            redirect: await astro.rewrite(buildAccountNotFoundTarget({ locale, back: 'listings' }))
+        };
     }
     const vertical = verticalParam;
+    if (!canAccessPublisherArea({ area: vertical, permissions: user.permissions })) {
+        return { redirect: astro.redirect(publisherDenyRedirect({ locale })) };
+    }
 
     const cookieHeader = astro.request.headers.get('cookie') ?? undefined;
     const detail = await fetchOwnerListingDetail({ vertical, id: listingId, cookieHeader });
 
     // Defensive UX gate: the protected getById does not enforce ownership, so a
-    // non-owner (and non-staff) is bounced back to their listing index. The
+    // non-owner (and non-staff) gets the in-layout 404 (HOS-2556), identical to a
+    // missing id. The
     // write path (updateOwn) is the hard gate.
     // HOS-296: staff check over the role SET — an admin who also holds
     // VENUE_OWNER is still staff here.
-    const isStaff = user.roles.includes('ADMIN') || user.roles.includes('SUPER_ADMIN');
+    const editAllPermission = {
+        venue: PermissionEnum.VENUE_EDIT_ALL,
+        experience: PermissionEnum.EXPERIENCE_EDIT_ALL
+    }[vertical];
+    const isStaff = user.permissions.includes(editAllPermission);
     const ownsListing = detail !== null && detail.ownerId === user.id;
     if (!detail || (!ownsListing && !isStaff)) {
-        return { redirect: astro.redirect(buildUrl({ locale, path: 'mi-cuenta/comercio' })) };
+        return {
+            redirect: await astro.rewrite(buildAccountNotFoundTarget({ locale, back: 'listings' }))
+        };
     }
 
     // Leaf 5.1 (DEC-FAC-033): the registry is derived from the catalog filtered
@@ -141,7 +162,7 @@ export async function resolveListingEditorPage({
             error: buildListingEditorErrorResponse({
                 locale,
                 retryHref: astro.url.pathname,
-                backHref: buildUrl({ locale, path: 'mi-cuenta/comercio' })
+                backHref: buildUrl({ locale, path: ownerListPath({ vertical }) })
             })
         };
     }
@@ -181,6 +202,7 @@ export async function resolveListingEditorPage({
         destinations: destinationsResult?.ok
             ? destinationsResult.data.items.map((item) => ({ id: item.id, name: item.name }))
             : [],
-        destinationsLoadFailed: destinationsResult !== null && !destinationsResult.ok
+        destinationsLoadFailed: destinationsResult !== null && !destinationsResult.ok,
+        viewer: { id: user.id, permissions: user.permissions, ownsListing }
     };
 }

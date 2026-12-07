@@ -143,18 +143,6 @@ export const TOURIST_EXPERIENCE_ROWS: readonly RowConfig[] = [
         id: 'alertsOffers',
         labelKey: 'billing.comparison.row.alertsOffers',
         cell: { kind: 'entitlement', key: EntitlementKeyEnum.PRICE_ALERTS },
-        status: 'upcoming'
-    },
-    {
-        id: 'whatsappDisplay',
-        labelKey: 'billing.comparison.row.whatsappDisplay',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DISPLAY },
-        status: 'available'
-    },
-    {
-        id: 'whatsappDirect',
-        labelKey: 'billing.comparison.row.whatsappDirect',
-        cell: { kind: 'entitlement', key: EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DIRECT },
         status: 'available'
     }
 ];

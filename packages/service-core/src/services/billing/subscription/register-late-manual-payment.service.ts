@@ -12,7 +12,13 @@ import {
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { BILLING_CYCLE_MONTHS, PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    BILLING_CYCLE_MONTHS,
+    PermissionEnum,
+    type RegisterLateManualPaymentRejection,
+    RoleEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
@@ -21,10 +27,18 @@ import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { unwiredCoverageNotices } from '../payment/payment-ports';
+import { buildManualReceiptSnapshot, takeReceiptSnapshot } from '../payment/receipt-snapshot';
 import { resumeComplementsS33 } from './complement-resume-s33';
+import {
+    type LateManualPaymentPresence,
+    type LateManualPaymentReturnPorts,
+    readLateManualPaymentReturn
+} from './late-manual-payment-return-facts';
+import type { S7SideEffects } from './late-manual-payment-return-plan';
 import { checkLatePaymentConditions } from './late-payment-conditions';
 import {
     claimManualPaymentPeriod,
+    type ManualPaymentPeriodCase,
     previewManualPaymentPeriod
 } from './manual-payment-reimputation';
 import type { ReactivateSuspendedPorts } from './reactivate-suspended.service';
@@ -51,23 +65,13 @@ const inputSchema = z.strictObject({
     proofRef: z.string().min(1).optional()
 });
 
-/** Stable reasons returned by MP4. */
-export const REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS = [
-    'SUBSCRIPTION_NOT_FOUND',
-    'MANUAL_PAYMENT_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'MANUAL_PAYMENT_NOT_MANUAL',
-    'MANUAL_PAYMENT_NOT_DECLARED_UNPAID',
-    'MANUAL_PAYMENT_NOT_SUSPENDED',
-    'MANUAL_PAYMENT_CONDITION_FAILED',
-    'MANUAL_PAYMENT_COVERAGE_CONFLICT',
-    'RETAINED_PAYMENT',
-    'LOST_RACE'
-] as const;
-
-/** One MP4 rejection. */
-export type RegisterLateManualPaymentRejection =
-    (typeof REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS)[number];
+export type { RegisterLateManualPaymentRejection } from '@repo/schemas';
+/**
+ * Stable reasons returned by MP4. The tuple and its type live in `@repo/schemas`
+ * (single source of truth) and are re-exported here so existing consumers keep
+ * importing them from `@repo/service-core`.
+ */
+export { REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS } from '@repo/schemas';
 
 /** Optional post-commit integrations for the S7 return. */
 export interface RegisterLateManualPaymentPorts {
@@ -168,18 +172,38 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Ch
     };
 }
 
-/** Read-only MP4 preview with the registration's business rejections and injected clock. */
-export async function previewLateManualPaymentRegistration(
-    input: Input,
-    ports: Pick<RegisterLateManualPaymentPorts, 'clock'>
-): Promise<{
+/** The MP4 confirmation (B13a fila 10-bis, HOS-1640). */
+export interface LateManualPaymentRegistrationPreview {
     readonly subscriptionId: string;
     readonly manualPaymentId: string;
+    /** The installment's own period start. */
     readonly periodStart: Date;
+    /** The period the payment moves to when reimputed, or null. */
     readonly reimputedPeriodStart: Date | null;
     readonly nextChargeAt: Date;
     readonly effect: 'S7' | 'S19';
-}> {
+    /** Which of the three period answers applies. */
+    readonly periodCase: ManualPaymentPeriodCase;
+    /** True when the next installment is already due at the preview instant. */
+    readonly nextChargeOverdue: boolean;
+    readonly vertical: string | null;
+    /** What comes back per vertical; null under S19 (the succession close decides). */
+    readonly presence: LateManualPaymentPresence | null;
+    /** The other three S7 effects; null under S19. */
+    readonly s7Effects: S7SideEffects | null;
+}
+
+/**
+ * Read-only MP4 preview with the registration's business rejections and injected clock.
+ * It runs MP4's own checks and period choice, then reads what the S7 return would
+ * bring back through the same selectors the real path uses (HOS-1640).
+ */
+export async function previewLateManualPaymentRegistration(
+    input: Input,
+    ports: Pick<RegisterLateManualPaymentPorts, 'clock'> & {
+        readonly returnPorts?: LateManualPaymentReturnPorts;
+    }
+): Promise<LateManualPaymentRegistrationPreview> {
     const parsed = inputSchema.parse(input);
     const now = ports.clock.now();
     return getDb().transaction(async (tx) => {
@@ -196,13 +220,29 @@ export async function previewLateManualPaymentRegistration(
             now,
             ...(effect === 'S19' ? { periodAt: checked.installment.periodStart } : {})
         });
+        const subject = {
+            id: checked.subscription.id,
+            userId: checked.subscription.userId,
+            vertical: checked.subscription.vertical,
+            planVersionId: checked.subscription.planVersionId
+        };
+        const returnPorts = ports.returnPorts ?? {};
+        const returned =
+            effect === 'S7'
+                ? await readLateManualPaymentReturn({ tx, subject, now, ports: returnPorts })
+                : null;
         return {
             subscriptionId: checked.subscription.id,
             manualPaymentId: checked.installment.id,
             periodStart: checked.installment.periodStart,
             reimputedPeriodStart: period.reimputedFrom ? period.periodStart : null,
             nextChargeAt: period.nextChargeAt,
-            effect
+            effect,
+            periodCase: period.periodCase,
+            nextChargeOverdue: period.nextChargeAt.getTime() <= now.getTime(),
+            vertical: checked.subscription.vertical,
+            presence: returned?.presence ?? null,
+            s7Effects: returned?.s7Effects ?? null
         };
     });
 }
@@ -266,11 +306,25 @@ export async function registerLateManualPayment(
                 tx
             });
         const { payer } = await readReceiptPayer({ tx, userId: subscription.userId });
+        // HOS-2687: priced at the installment's ORIGINAL period (what was owed), covering
+        // the period actually claimed (re-imputed or not).
+        const snapshot = await takeReceiptSnapshot({
+            tx,
+            context: { manualPaymentId: installment.id },
+            build: (savepoint) =>
+                buildManualReceiptSnapshot({
+                    tx: savepoint,
+                    subscription,
+                    priceAt: installment.periodStart,
+                    periodStart: period.periodStart
+                })
+        });
         const receipt = await issueReceipt({
             tx,
             source: { kind: 'MANUAL_PAYMENT', manualPaymentId: installment.id },
             payer,
-            issuedAt: now
+            issuedAt: now,
+            snapshot
         });
         if ('retainedForS19' in conditions) {
             await retainPaymentForSuccession({

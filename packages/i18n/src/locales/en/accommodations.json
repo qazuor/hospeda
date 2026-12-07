@@ -11,14 +11,16 @@
         },
         "mode": {
             "toggleLabel": "Compare accommodations",
-            "activeLabel": "Comparing",
+            "activeLabel": "Exit comparison",
             "on": "Comparison mode on",
             "off": "Comparison mode off",
             "bannerHint": "Choose the accommodations you want to compare"
         },
         "gate": {
             "authMessage": "Sign in to compare accommodations.",
-            "upsellMessage": "Your plan does not include accommodation comparison.",
+            "upsellMessage": "Compare accommodations side by side.",
+            "benefit_one": "Compare up to {{count}} accommodation side by side with {{plan}}.",
+            "benefit_other": "Compare up to {{count}} accommodations side by side with {{plan}}.",
             "upsellCta": "View plans"
         },
         "toast": {
@@ -28,7 +30,9 @@
         },
         "upsell": {
             "title": "Accommodation comparison",
-            "message": "Comparing accommodations is available on the Plus and VIP plans.",
+            "message_one": "Accommodation comparison is available on the {{plans}} plan.",
+            "message_other": "Accommodation comparison is available on the {{plans}} plans.",
+            "messageNoPlans": "Accommodation comparison is not included in your current plan.",
             "cta": "View plans"
         },
         "limit": {
@@ -62,6 +66,7 @@
             "count_other": "Comparing {{count}} accommodations"
         },
         "empty": {
+            "suggestions": "Suggested accommodations to compare",
             "title": "No accommodations to compare",
             "message": "Add accommodations from the listing to see them side by side.",
             "cta": "Browse accommodations"
@@ -245,7 +250,7 @@
         "checkOutPlaceholder": "Check-out",
         "minCapacity": "Minimum capacity",
         "search": "Search by text",
-        "searchPlaceholder": "Search by name or description...",
+        "searchPlaceholder": "Name or description",
         "features": "Features",
         "includeNoPrice": "Include without price",
         "includeNoReviews": "Include without rating",
@@ -301,7 +306,7 @@
         "typeDetails": {
             "hotel": {
                 "name": "Hotels",
-                "description": "Discover the best hotels in Concepción del Uruguay and the Argentine Litoral region. Comfort and quality services for your stay.",
+                "description": "Discover the best hotels in the Entre Ríos Litoral. Comfort and quality services for your stay.",
                 "pageTitle": "Accommodations - Hotels"
             },
             "hostel": {
@@ -346,7 +351,7 @@
         "types": {
             "APARTMENT": {
                 "name": "Apartments",
-                "description": "Fully equipped apartments in Concepción del Uruguay and the Entre Ríos Litoral, ideal for short and long stays with the comfort of feeling at home.",
+                "description": "Fully equipped apartments in the Entre Ríos Litoral, ideal for short and long stays with the comfort of feeling at home.",
                 "pageTitle": "Apartments for Rent"
             },
             "HOUSE": {
@@ -356,7 +361,7 @@
             },
             "COUNTRY_HOUSE": {
                 "name": "Country Houses",
-                "description": "Country houses with gardens and pools on the outskirts of Concepción del Uruguay, perfect for unwinding surrounded by nature.",
+                "description": "Country houses with gardens and pools on the outskirts of the cities of Entre Ríos, perfect for unwinding surrounded by nature.",
                 "pageTitle": "Country Houses"
             },
             "CABIN": {
@@ -366,7 +371,7 @@
             },
             "HOTEL": {
                 "name": "Hotels",
-                "description": "The best hotels in Concepción del Uruguay and the Argentine Litoral region, with comfort and quality services for your stay.",
+                "description": "The best hotels in the Entre Ríos Litoral, with comfort and quality services for your stay.",
                 "pageTitle": "Hotels"
             },
             "HOSTEL": {
@@ -381,7 +386,7 @@
             },
             "ROOM": {
                 "name": "Rooms",
-                "description": "Private rooms for rent in Concepción del Uruguay, a practical and affordable option for your stay.",
+                "description": "Private rooms for rent in the Entre Ríos Litoral, a practical and affordable option for your stay.",
                 "pageTitle": "Rooms for Rent"
             },
             "MOTEL": {
@@ -396,7 +401,7 @@
             },
             "APART_HOTEL": {
                 "name": "Apart Hotels",
-                "description": "Apart hotels combining the comfort of an apartment with hotel-style services, in Concepción del Uruguay and the region.",
+                "description": "Apart hotels combining the comfort of an apartment with hotel-style services, in the Entre Ríos Litoral.",
                 "pageTitle": "Apart Hotels"
             },
             "ESTANCIA": {
@@ -406,13 +411,11 @@
             },
             "BED_AND_BREAKFAST": {
                 "name": "Bed & Breakfast",
-                "description": "Bed & Breakfast stays with warmth and local hospitality in Concepción del Uruguay and the Argentine Litoral.",
+                "description": "Bed & Breakfast stays with warmth and local hospitality in the Entre Ríos Litoral.",
                 "pageTitle": "Bed & Breakfast"
             }
         },
         "labels": {
-            "breadcrumbHome": "Home",
-            "breadcrumbAccommodations": "Accommodations",
             "emptyTitle": "No {{type}} accommodations available"
         }
     },
@@ -429,19 +432,75 @@
         "clearFilters": "Clear filters"
     },
     "detail": {
+        "descriptionToggle": {
+            "more": "Read more",
+            "less": "Read less"
+        },
+        "sectionTabs": {
+            "label": "Listing sections",
+            "photos": "Photos",
+            "details": "Details",
+            "amenities": "Amenities",
+            "location": "Location",
+            "reviews": "Reviews",
+            "host": "Host",
+            "hours": "Hours",
+            "contact": "Contact",
+            "offers": "What it offers",
+            "labelVenue": "Venue sections",
+            "labelExperience": "Experience sections"
+        },
         "listingContact": {
             "bar": {
+                "dockMenu": "Menu",
+                "dockChat": "Chat",
+                "dockSave": "Save",
+                "dockShare": "Share",
+                "dockCompare": "Compare",
+                "actions": {
+                    "inquire": "Send an inquiry",
+                    "viewMenu": "View menu",
+                    "whatsapp": "Message on WhatsApp",
+                    "call": "Call",
+                    "favoriteAdd": "Save to favorites",
+                    "favoriteRemove": "Remove from favorites",
+                    "share": "Share",
+                    "compareAdd": "Add to comparison",
+                    "compareRemove": "Remove from comparison"
+                },
                 "inquire": "Inquire",
                 "contact": "Contact",
                 "viewMenu": "View menu",
                 "priceOnRequest": "Ask for pricing"
             },
             "panel": {
-                "title": "Contact {{name}}",
-                "shortcuts": { "whatsapp": "WhatsApp", "phone": "Call", "email": "Email" },
+                "title": "Contact the host: {{name}}",
+                "shortcuts": {
+                    "whatsapp": "WhatsApp",
+                    "phone": "Call",
+                    "email": "Email"
+                },
                 "trust": "Your inquiry goes directly to the host. No commission."
             },
-            "fields": { "checkIn": "Check-in", "checkOut": "Check-out", "guests": "Guests" },
+            "channels": {
+                "title": "Contact",
+                "website": "Website",
+                "social": "Social media"
+            },
+            "fields": {
+                "checkIn": "Check-in",
+                "checkOut": "Check-out",
+                "guests": "Guests"
+            },
+            "placeholders": {
+                "checkIn": "Choose check-in",
+                "checkOut": "Choose check-out",
+                "guests": "Number of guests"
+            },
+            "card": {
+                "direct": "Or contact directly",
+                "existingConversation": "You already have a conversation with this host."
+            },
             "errors": {
                 "checkOutAfterCheckIn": "Check-out must be after check-in",
                 "invalidDate": "Enter a valid date.",
@@ -458,13 +517,29 @@
                 "withGuests": "Hello, is it available {{guests}}?",
                 "withDatesAndGuests": "Hello, is it available {{dates}} {{guests}}?"
             },
-            "summary": { "title": "Price and contact", "hostSince": "Host since {{date}}" },
+            "summary": {
+                "title": "Price and contact",
+                "fromPrice": "From {{amount}}",
+                "priceOnRequest": "Price on request",
+                "requestPrice": "Request a price",
+                "writeEmail": "Send an email",
+                "requestByEmail": "Ask for the price by email.",
+                "hostReply": "The host will reply with the price."
+            },
             "units": {
                 "perNight": "/night",
                 "perDay": "/day",
                 "perHour": "/hour",
                 "perPerson": "/person",
                 "perGroup": "/group"
+            },
+            "social": {
+                "website": "Website",
+                "instagram": "Instagram",
+                "facebook": "Facebook",
+                "twitter": "X (Twitter)",
+                "youtube": "YouTube",
+                "tiktok": "TikTok"
             }
         },
         "home": "Home",
@@ -481,8 +556,10 @@
             "cta": "Contact via WhatsApp",
             "messageTemplate": "Hi, I'm interested in more information about {{name}}",
             "numberLabel": "Host's WhatsApp",
-            "upsellText": "Subscribe to Plus to see the host's WhatsApp.",
-            "upsellCta": "View plans"
+            "compactGate": "View the host's WhatsApp",
+            "previewLabel": "Message to send",
+            "signInText": "Sign in to see the host's WhatsApp and message them.",
+            "signInCta": "Sign in"
         },
         "contact": {
             "title": "Contact",
@@ -491,14 +568,15 @@
             "emailAriaLabel": "Email the accommodation",
             "websiteAriaLabel": "Visit the accommodation's website",
             "facebookAriaLabel": "Accommodation's Facebook",
-            "instagramAriaLabel": "Accommodation's Instagram"
+            "instagramAriaLabel": "Accommodation's Instagram",
+            "fallbackNotice": "Sending an inquiry from here needs JavaScript. In the meantime, contact the accommodation directly:",
+            "fallbackNoChannels": "Sending an inquiry from here needs JavaScript. Reload the page to try again."
         },
         "share": "Share",
         "checkIn": "Check-in",
         "checkOut": "Check-out",
         "stars": "stars",
         "reviewsLabel": "reviews",
-        "bookNow": "Book now",
         "quickFacts": {
             "scrollLabel": "Accommodation facts",
             "capacity": "Capacity",
@@ -519,8 +597,10 @@
             "nights_other": "{{count}} nights"
         },
         "gallery": {
-            "viewAll": "View all photos",
+            "viewAll": "See the photos on one page",
             "moreOverlay": "+{{count}} more",
+            "viewAllCount_one": "See the photo",
+            "viewAllCount_other": "See all {{count}} photos",
             "viewFullscreen": "View photo {n} fullscreen",
             "backToAccommodation": "← Back to accommodation",
             "photosSubpage": "Photos"
@@ -539,6 +619,7 @@
             "feesHeading": "Additional costs",
             "discountsHeading": "Discounts",
             "consult": "Inquire",
+            "consultContext": "Ask the host directly about the price.",
             "included": "included",
             "optional": "optional",
             "perNightFlag": "per night",
@@ -575,6 +656,8 @@
             }
         },
         "reviewsDetail": {
+            "anonymous": "Anonymous",
+            "stripLabel": "Featured reviews",
             "noReviews": "No reviews yet",
             "viewAll_one": "View the {{count}} review",
             "viewAll_other": "View all {{count}} reviews",
@@ -595,7 +678,14 @@
                 "error": "Could not load reviews",
                 "retry": "Retry",
                 "loading": "Loading reviews…"
-            }
+            },
+            "hostReply": "Reply from the host",
+            "hostReplyEdited": "edited"
+        },
+        "host": {
+            "title": "Your host",
+            "since": "Host since {date}",
+            "languages": "Speaks {languages}"
         },
         "owner": {
             "memberSince": "Member since {date}",
@@ -610,19 +700,21 @@
             "title": "Amenities",
             "viewAll_one": "View the {{count}} amenity",
             "viewAll_other": "View all {{count}} amenities",
-            "collapse": "View less",
+            "close": "Close",
             "additionalCost": "(additional cost)"
         },
         "features": {
-            "title": "Features"
+            "title": "Features",
+            "viewAll_one": "View the {{count}} feature",
+            "viewAll_other": "View all {{count}} features",
+            "close": "Close"
         },
         "faqsDetail": {
             "title": "Frequently asked questions",
             "generalCategory": "General"
         },
         "locationDetail": {
-            "title": "Location",
-            "mapPlaceholder": "Map coming soon"
+            "title": "Location"
         },
         "nearbyPoi": {
             "title": "What's nearby"
@@ -636,7 +728,6 @@
             "nextSlide": "Next slide"
         },
         "badges": {
-            "scrollLabel": "Accommodation badges",
             "new": "New",
             "featured": "Featured",
             "verified": "Verified"
@@ -655,13 +746,34 @@
         "priceAlert": {
             "create": "Alert me for price drops",
             "creating": "Creating...",
-            "createSuccess": "Alert created",
+            "createSuccess": "Alert created. We’ll email you if the price drop reaches your threshold.",
+            "gateTitle": "Price alerts",
+            "gateBenefit": "Get notified when the price drops with the {{plan}} plan.",
+            "confirmCreate": "Create alert",
+            "targetPercent": "Price drop (%)",
+            "defaultThreshold": "Alert active: we'll notify you when the price drops, with no threshold you chose.",
+            "activeThreshold": "Alert active for a {{threshold}}% price drop.",
+            "activeThresholdPrice": "We'll notify you if it drops {{percent}}% or more (to {{price}} or less).",
+            "modeLabel": "How do you want to set the alert",
+            "modePercent": "Percentage drop",
+            "modePrice": "Target price",
+            "targetPrice": "Target price (ARS)",
+            "currentPrice": "Current price: {{price}}",
+            "previewPrice": "We'll notify you if it drops to {{price}} or less",
+            "previewEquivalent": "Equivalent to a {{percent}}% drop",
+            "errorPercent": "Enter a whole percentage between 1 and 100.",
+            "errorPriceInvalid": "Enter a price greater than zero.",
+            "errorPriceNotBelow": "The target price must be below the current price ({{price}}).",
+            "errorPriceTooClose": "The minimum drop is 1%: enter a price of {{price}} or less.",
+            "activeDate": "Created on {{date}}.",
             "createError": "Couldn't create the alert",
             "cancel": "Cancel alert",
             "cancelling": "Cancelling...",
             "cancelSuccess": "Alert cancelled",
             "cancelError": "Couldn't cancel the alert",
             "locked": "Alert me for price drops",
+            "lockedHint": "Available with Tourist VIP",
+            "vipOnly": "Only for VIP tourists",
             "maxReached": "Alert limit reached",
             "signInTitle": "Price alerts",
             "signInHint": "You need an account for us to tell you when the price drops.",
@@ -1025,7 +1137,6 @@
     },
     "emptySuggestion": {
         "viewMap": "View on map",
-        "popular": "Most saved",
         "allDestinations": "Explore destinations"
     },
     "typeChips": {
@@ -1050,7 +1161,22 @@
         "pets": "Pet-friendly"
     },
     "aiChat": {
+        "guestIntro": "Ask the AI anything you want to know about this accommodation.",
+        "guestExample1": "Are pets allowed?",
+        "guestExample2": "Is there a pool and parking?",
+        "guestExample3": "How does check-in work?",
+        "guestExamplesLead": "For example:",
+        "guestFree": "It is free with your account.",
+        "guestMonthlyQuota_one": "Create a free account and ask up to {{count}} question per calendar month, across all accommodations, venues and experiences. It renews on the 1st of each month.",
+        "guestMonthlyQuota_other": "Create a free account and ask up to {{count}} questions per calendar month, across all accommodations, venues and experiences. It renews on the 1st of each month.",
+        "monthlyAllowance_one": "Your plan includes {{count}} question per calendar month.",
+        "monthlyAllowance_other": "Your plan includes {{count}} questions per calendar month.",
+        "noticeLabel": "About AI and your privacy",
+        "greeting": "Hi! What would you like to know?",
+        "guestSignUp": "Create a free account",
+        "guestSignIn": "Sign in",
         "fabLabel": "Ask AI about this accommodation",
+        "dockLabel": "AI",
         "panelLabel": "AI Chat — Accommodation Questions",
         "headerDisclaimer": "Responses are AI-generated and may contain errors. Always verify information with the accommodation.",
         "readNotice": "The host can read the questions you ask in this chat. Do not share personal data.",
@@ -1066,8 +1192,19 @@
         "unavailable": "AI chat is not available for this accommodation",
         "expand": "Expand panel",
         "collapse": "Collapse panel",
-        "consumerLimitReached": "You've reached your monthly AI chat limit. Upgrade your plan for more access.",
+        "consumerLimitReached": "You've reached your AI chat limit for this calendar month. It renews on the 1st of each month. Upgrade your plan for more access.",
         "consumerLimitUpgradeCta": "View plans",
+        "balance_one": "You have {{remaining}} of {{limit}} AI questions left this month",
+        "balance_other": "You have {{remaining}} of {{limit}} AI questions left this month",
+        "balanceResets": "Renews on {{date}} (calendar month, Argentina time)",
+        "balanceAtLimit_one": "You used your AI question for this month. It renews on {{date}}.",
+        "balanceAtLimit_other": "You used all {{limit}} of your AI questions for this month. They renew on {{date}}.",
+        "balanceNone": "Your current plan does not include AI questions.",
+        "balanceUpsell": "With {{plan}} you get more questions each calendar month.",
+        "balanceUpsellCta": "See {{plan}}",
+        "ownerLimitReached": "This listing has reached its AI question limit for this month. You can write to the owner directly using Inquire.",
+        "ownerLimitConsultCta": "Inquire",
+        "ownerLimitReachedNoConsult": "This listing has reached its AI question limit for this month.",
         "error": {
             "EMPTY_ANSWER": "We couldn't generate an answer. Please try again in a moment."
         }

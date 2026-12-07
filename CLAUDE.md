@@ -202,6 +202,7 @@ sobre otro merge-base. Detalle completo en
 - Test files live in `test/` directories alongside or within `src/`
 - `.only()` and hard-coded `.skip()` are **forbidden** in committed code — CI will fail
 - Use `it.skipIf(condition)` for legitimate conditional test skipping
+- **Never run a full package suite locally.** Use `pnpm test:changed` or one file/directory; see [docs/guides/test-performance.md](docs/guides/test-performance.md)
 
 ### Billing and verticals (HOS-1352)
 
@@ -322,6 +323,13 @@ root.
   schema does not map it (`mercadopago-payment-provider.ts:92-119`). A payment read's
   `payer.email` is not mapped either, so do not build anything on a "confirmed" email
   from the provider.
+- **A first charge names no preapproval since 2026-12-01 (HOS-2748, lie M15).**
+  A `regular_payment` comes with `metadata: {}` and no `point_of_interaction`;
+  renewals still carry both. The adapter links a charge by the OR of every source
+  (metadata, POI, then our subscription id in `external_reference` confirmed by the
+  preapproval's `/authorized_payments`), and `subscription_authorized_payment`
+  notices decode to the charge they name. Never drop a source: MP changed it once
+  without notice.
 - **MercadoPago sends `null` for absent fields.** One example is
   `summarized.charged_quantity` on a never-charged preapproval. Read schemas wrap such
   fields in `nullAsAbsent` (`mercadopago-null-as-absent.ts`, HOS-1724).
@@ -334,8 +342,8 @@ root.
   (`frequency_type: 'months'`; anything else is rejected on read). MercadoPago rejects
   `years`.
 - **`charge` is deliberately unsupported by the adapter.** Recurring charges run on
-  MercadoPago's schedule. `decodeNotice` accepts only `subscription_preapproval` and
-  `payment` (`packages/payments/README.md`).
+  MercadoPago's schedule. `decodeNotice` accepts only `subscription_preapproval`,
+  `payment` and `subscription_authorized_payment` (`packages/payments/README.md`).
 
 #### Crons
 
@@ -1086,7 +1094,7 @@ branch `spec/SPEC-<NNN>-<slug>`) hasta que cierren o se migren.
 
 ### Operar el worktree (levantar / bajar la app)
 
-Para correr la app en un worktree (los 3 servers con puertos + DB aislados), **NO levantes los servers ni armes la DB a mano** — usá los comandos del skill `worktree` (vive en `~/.claude/skills/worktree/`, manejado por `.claude/project.config.json`). Guía completa: [`docs/guides/worktree-dev-environments.md`](docs/guides/worktree-dev-environments.md).
+Para correr la app en un worktree (los 3 servers con puertos + DB aislados), **NO levantes los servers ni armes la DB a mano** — usá los comandos del skill `worktree` (vive en `~/.claude/skills/worktree/`, manejado por `.claude/project.config.json`). Los scripts que corren de verdad son los del repo, en `scripts/worktree/`: `hops` los usa directo y los del skill les delegan. Un arreglo a esos scripts va acá, por PR; tocar la copia del skill no cambia nada en este repo. Guía completa: [`docs/guides/worktree-dev-environments.md`](docs/guides/worktree-dev-environments.md).
 
 Dos pares simétricos:
 

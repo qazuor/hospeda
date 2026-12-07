@@ -8,13 +8,18 @@
  */
 
 import { LocationForm } from '@/components/host/editor/forms/LocationForm.client';
+import editorStyles from '@/components/account/editor-fields/EditorFields.module.css';
 import { LocationExceptionPanel } from '@/components/listing/LocationExceptionPanel.client';
 import LocationDuplicateNotice from '@/components/listing/LocationDuplicateNotice.astro';
 import EditorSectionLayout from '@/layouts/EditorSectionLayout.astro';
 import { resolveEditorPage } from '@/lib/editor/resolve-editor-page';
 import { createTranslations } from '@/lib/i18n';
 
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+
 export const prerender = false;
+const denied = guardPublisherArea({ astro: Astro, area: 'accommodationEdit' });
+if (denied) return denied;
 
 const resolution = await resolveEditorPage({
 	astro: Astro,
@@ -41,6 +46,7 @@ const showDuplicateWarning =
 	hasTranslations={data.translations !== null}
 	title={t('host.properties.editor.section.location', 'Ubicación')}
 >
+	<div class={editorStyles.stack}>
 	<LocationDuplicateNotice locale={locale} show={showDuplicateWarning} />
 	<LocationExceptionPanel
 		locale={locale}
@@ -56,4 +62,5 @@ const showDuplicateWarning =
 		initialData={data.accommodation}
 		client:load
 	/>
+	</div>
 </EditorSectionLayout>

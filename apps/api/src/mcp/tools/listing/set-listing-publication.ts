@@ -11,7 +11,7 @@
  *
  * | action | current state | runs | route's listing access |
  * |---|---|---|---|
- * | pause | `PUBLISHED` | `unpublish` (PB6 → `DRAFT`) | `EDIT` |
+ * | pause | `PUBLISHED` | `unpublish` (PB6 → `DRAFT`) | `UNPUBLISH` |
  * | pause | any other | nothing (already not public) | — |
  * | resume | `DRAFT`, `UNPUBLISHED_BY_BILLING` | `publish` (PB1 → `PUBLISHED`) | `PUBLISH` |
  * | resume | `ARCHIVED` | `reactivate` (PB8 → `DRAFT`) | `REACTIVATE` |
@@ -105,11 +105,11 @@ export type ListingPublicationStep = 'UNPUBLISH' | 'PUBLISH' | 'REACTIVATE';
 
 /**
  * Per step, the `listingAccess.operation` its three routes declare
- * (`unpublish.ts` → `EDIT`, `publish.ts` → `PUBLISH`, `reactivate.ts` →
+ * (`unpublish.ts` → `UNPUBLISH`, `publish.ts` → `PUBLISH`, `reactivate.ts` →
  * `REACTIVATE`; identical across verticals).
  */
 export const PUBLICATION_STEP_OPERATION = {
-    UNPUBLISH: 'EDIT',
+    UNPUBLISH: 'UNPUBLISH',
     PUBLISH: 'PUBLISH',
     REACTIVATE: 'REACTIVATE'
 } as const satisfies Record<ListingPublicationStep, ListingAccessWithSections['operation']>;
@@ -290,7 +290,7 @@ function summarize(input: {
 
 /**
  * `set_listing_publication`: a write that can hide a listing (`pause`), so it
- * is destructive for the client. Not idempotent: `resume` on an archived
+ * is destructive for the client, and open-world because publishing or pausing\n * puts the listing on or takes it off the public site. Not idempotent: `resume` on an archived
  * listing first returns it to draft, and repeating it then publishes it.
  *
  * The name is a literal because the help-coverage guard (b4) reads it from this
@@ -303,7 +303,7 @@ export const setListingPublicationTool = defineTool({
         "Pauses or resumes one listing the connected Hospeda user owns. pause hides a published listing from the public site (it becomes a draft); pausing a listing that is not online changes nothing. resume puts a draft listing, or one paused for lack of payment, back online; resuming a listing that is already online changes nothing. Putting a listing online is two steps: the first resume publishes nothing and answers a preview with a confirmationToken; tell the user it will become public and, only after they explicitly approve, call again with the same vertical, id and action plus the confirmationToken (some apps instead show the user their own confirmation form: then there is no token, and it goes online only if the user confirms there). Never confirm on the user's behalf. pause runs in one step. An archived listing returns to draft on the first resume (one step) and goes online on a second one. Going online needs an active plan or the free trial and a free slot in the plan; when Hospeda refuses, the answer explains why. A listing that does not exist or belongs to someone else is reported as not found. Take vertical and id from list_my_listings. Answers with the state before and after and the public URL when the listing is online.",
     inputSchema: SetListingPublicationInputSchema,
     isWrite: true,
-    hints: { destructiveHint: true, idempotentHint: false },
+    hints: { destructiveHint: true, idempotentHint: false, openWorldHint: true },
     confirmation: { elicitation: true },
     reasonMessages: SET_LISTING_PUBLICATION_REASON_MESSAGES,
     refusalAction: ({ error, input }) => {

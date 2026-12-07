@@ -1,30 +1,39 @@
 {
-    "title": "About Us",
-    "description": "Learn about our story, mission, and the team behind Hospeda. We've been connecting travelers with unique accommodations since 2020.",
+    "title": "About us",
+    "description": "Learn about Hospeda's story, mission and vision. A team from Concepción del Uruguay showing where to sleep, eat, go out and what to do in the Litoral.",
     "hero": {
         "heading": "About Us",
-        "subheading": "Connecting travelers with unique accommodation experiences since 2020",
+        "subheading": "Connecting travelers with unique accommodation experiences since 2026",
         "title": "Connecting travelers with the Litoral",
         "tagline": "Our story",
-        "subtitle": "Hospeda was born with the mission of showcasing the tourism riches of Concepción del Uruguay and the Entre Ríos Litoral."
+        "subtitle": "Hospeda was born so that anyone visiting the Entre Ríos Litoral can easily find where to stay, where to eat and go out, and what to do. And so that people who work in tourism in the region are easy to find."
     },
     "story": {
-        "title": "Our Story",
-        "paragraph1": "Hospeda was born from a shared passion for travel and hospitality. Founded in 2020, our platform connects travelers from around the world with unique accommodations and authentic experiences.",
-        "paragraph2": "We believe every trip should be a memorable adventure, and that where you stay plays a key role in that experience. That's why we work tirelessly to offer a wide variety of accommodation options to suit every taste and budget."
+        "title": "How it started",
+        "paragraph1": "Hospeda was born in 2026 in Concepción del Uruguay, from something we saw all the time: people visiting the area had no single place to find everything. To know where to sleep, where to eat or what to do, you had to jump between social networks, groups and word-of-mouth tips. And on the other side, many accommodations, venues and guides in the region didn't show up anywhere, or only on big platforms that keep a commission on every booking.",
+        "founder": {
+            "name": "Leandro",
+            "rest": ", who created and runs Hospeda, knows both sides of that problem. For several years he has rented out his own accommodation to tourists, and he has been a full stack web developer for more than two decades. That's why we know first-hand what the sector goes through, and we have the technical knowledge to solve it, both for travelers and for the people who provide their services."
+        },
+        "paragraph3": "That's how we built Hospeda: a guide made from here, by people who know the area, so visitors find what they're looking for and people who work in tourism can show themselves without paying a commission on every inquiry.",
+        "list": {
+            "title": "What we've added along the way",
+            "item1": "We started with a few accommodations in Concepción del Uruguay.",
+            "item2": "We added Eat & drink, for bars, restaurants and nightlife.",
+            "item3": "Then came experiences: tours, excursions and guided activities.",
+            "today": {
+                "title": "Today:",
+                "item1": "Listings can have an AI assistant that answers questions about the place.",
+                "item2": "You can search by typing what you want, in your own words, with AI search.",
+                "item3": "Owners can manage their listing from an AI assistant, such as Claude or ChatGPT, through our MCP connection. Coming soon, from WhatsApp too."
+            }
+        },
+        "closing": "We keep growing with the people of the region."
     },
     "mission": {
-        "title": "Mission & Vision",
-        "tagline": "Our mission",
-        "text": "We connect property owners of tourist accommodations with travelers looking for authentic experiences in the Entre Ríos Litoral, Argentina. No hidden fees, with simple tools to manage your property.",
-        "mission": {
-            "title": "Our Mission",
-            "content": "To foster authentic connections between travelers and hosts, creating unique accommodation experiences that enrich the lives of both."
-        },
-        "vision": {
-            "title": "Our Vision",
-            "content": "To be the leading platform for alternative accommodations, promoting sustainable tourism and genuine cultural experiences."
-        }
+        "title": "Mission",
+        "tagline": "What we do",
+        "text": "Making Litoral tourism easy to find and easy to publish. We give travelers a place to discover accommodations, places to eat and go out, and local experiences. We give people who work in tourism simple tools to show what they offer."
     },
     "values": {
         "title": "Our Values",
@@ -56,14 +65,37 @@
         }
     },
     "region": {
-        "title": "Concepción del Uruguay",
-        "tagline": "Our home",
-        "text": "Located on the banks of the Uruguay River, Concepción del Uruguay is a city rich in history, nature, and food. The historic capital of Entre Ríos, it offers beaches, hot springs, carnivals, and a vibrant cultural life."
+        "tagline": "Where we are",
+        "title": "The Entre Ríos Litoral",
+        "intro": "Hospeda covers the cities along the Uruguay River coast and the center and south of Entre Ríos. That's more than twenty destinations, each with its own thing:",
+        "items": {
+            "termas": {
+                "label": "Hot springs",
+                "text": "Federación, Colón, Concordia, Chajarí, Villa Elisa, San José, Concepción del Uruguay and Gualeguaychú."
+            },
+            "riverBeaches": {
+                "label": "River beaches",
+                "text": "Colón, Concepción del Uruguay, Gualeguaychú and San José."
+            },
+            "carnivals": {
+                "label": "Carnivals",
+                "text": "Gualeguaychú, with the Carnaval del País, Concepción del Uruguay and Gualeguay."
+            },
+            "nature": {
+                "label": "Nature",
+                "text": "El Palmar National Park, near Ubajay, and the Entre Ríos Delta, in Ibicuy and Villa Paranacito."
+            },
+            "history": {
+                "label": "History",
+                "text": "the Palacio San José, in Caseros; the colonization towns of San José and Villa Elisa; the former meatpacking plant in Pueblo Liebig; and Concepción del Uruguay, the historic capital of the province."
+            }
+        },
+        "cta": "See all destinations"
     },
     "cta": {
         "title": "Discover the Litoral",
         "tagline": "Ready to explore?",
-        "button": "View accommodations"
+        "button": "Explore the Litoral"
     },
     "team": {
         "title": "Our Team",
@@ -90,10 +122,6 @@
                 "title": "Community",
                 "text": "We strengthen the local social fabric by supporting tourism ventures and generating economic opportunities."
             },
-            "quality": {
-                "title": "Quality",
-                "text": "We are committed to offering verified accommodations with high standards of comfort and service."
-            },
             "sustainability": {
                 "title": "Sustainability",
                 "text": "We encourage responsible tourism practices that preserve the natural and cultural heritage of the region."
@@ -105,5 +133,10 @@
         "ctaTitle": "Let's Connect and Grow Together",
         "ctaText": "Have questions or want to be part of our accommodation network? We'd love to meet you and work together to strengthen tourism in the region.",
         "ctaButton": "Contact Us"
+    },
+    "vision": {
+        "tagline": "Where we're heading",
+        "title": "Our vision",
+        "text": "To be the reference guide to the Entre Ríos Litoral, made with the people who live here, so that more and more visitors choose to stay, eat and go out in the region."
     }
 }

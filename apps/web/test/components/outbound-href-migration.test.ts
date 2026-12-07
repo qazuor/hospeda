@@ -75,19 +75,41 @@ const MIGRATED: readonly MigratedLink[] = [
         ]
     },
     {
-        file: 'components/experience/ExperienceInfo.astro',
-        renders: ['const href = resolveSafeExternalUrl(', 'href={href}'],
-        neverRenders: ['href={url}']
+        // HOS-2579 §6.4: the venue and experience social rows (the second one
+        // used to live in `ExperienceInfo.astro`), the venue menu link and the
+        // accommodation website/Facebook/Instagram are built in ONE module.
+        file: 'lib/listing-contact/listing-contact-block.ts',
+        renders: [
+            'const href = resolveSafeExternalUrl(input.socialNetworks?.[key] ?? undefined)',
+            'const websiteHref = resolveSafeExternalUrl(contactInfo?.website)',
+            'const facebookHref = resolveSafeExternalUrl(socialNetworks?.facebook)',
+            'const instagramHref = resolveSafeExternalUrl(socialNetworks?.instagram)',
+            'return [{ href, ariaLabel: label'
+        ],
+        neverRenders: [
+            'menuLink:',
+            'href: url',
+            'href: contactInfo.website',
+            'href: socialNetworks.'
+        ]
     },
     {
-        file: 'components/venue/VenueContactBlock.astro',
+        // CARD-052 H-1: the single menu CTA now uses the shared contact mode, not the contact block.
+        file: 'lib/listing-contact/listing-channels.ts',
         renders: [
-            'const menuHref = resolveSafeExternalUrl(menuUrl)',
-            'const href = resolveSafeExternalUrl(socialNetworks?.[key])',
-            'href={menuHref}',
-            'href={href}'
+            'const href = resolveSafeExternalUrl(menuUrl)',
+            "if (href) return { kind: 'menu', href }"
         ],
-        neverRenders: ['href={menuUrl}', 'href={url}']
+        neverRenders: ['href: menuUrl']
+    },
+    {
+        file: 'pages/[lang]/comer-y-salir/[slug].astro',
+        renders: [
+            'const contactMode = resolveVenueContactMode({',
+            'href: contactMode.href',
+            "'accommodations.detail.listingContact.bar.viewMenu'"
+        ],
+        neverRenders: ['href: venue.menuUrl', 'href={venue.menuUrl}']
     },
     {
         file: 'components/account/PartnerMentionsSection.astro',
@@ -113,7 +135,7 @@ const MIGRATED: readonly MigratedLink[] = [
     {
         // Not in the original report — found by the guard's "one scheme
         // allow-list" prong, which flagged its local `startsWith('https://')`.
-        file: 'components/host/host-trades/TradeCard.tsx',
+        file: 'components/host/host-trades/resolve-contact-href.ts',
         renders: ['resolveSafeExternalUrl(trimmed)'],
         neverRenders: ["trimmed.startsWith('https://')"]
     },

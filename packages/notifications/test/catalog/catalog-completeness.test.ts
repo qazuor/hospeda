@@ -9,7 +9,7 @@ import { NOTIFICATION_TYPES_WITH_TEMPLATE } from '../../src/services/notificatio
 import { NotificationType } from '../../src/types/notification.types';
 
 /**
- * The six `NotificationType` values without a notification template, and the
+ * The seven `NotificationType` values without a notification template, and the
  * catalog entry that covers each instead. Frozen on purpose: a new enum value
  * must get a `notification.*` entry or be added here with its real path.
  */
@@ -17,6 +17,7 @@ const NOTIFICATION_TYPES_COVERED_ELSEWHERE: Readonly<Record<string, string>> = O
     [NotificationType.TRIAL_ENDING_2D]: 'outbox.trial_ending_2d',
     [NotificationType.TRIAL_ENDING_TODAY]: 'outbox.trial_ending_today',
     [NotificationType.TRIAL_WIN_BACK_15D]: 'outbox.trial_win_back_15d',
+    [NotificationType.AI_CHAT_QUOTA_THRESHOLD]: 'outbox.ai_chat_quota_threshold',
     [NotificationType.NEWSLETTER_VERIFICATION]: 'newsletter.verify',
     [NotificationType.NEWSLETTER_WELCOME]: 'newsletter.welcome',
     [NotificationType.NEWSLETTER_CAMPAIGN]: 'newsletter.campaign'
@@ -46,11 +47,11 @@ describe('email catalog completeness', () => {
         }
     });
 
-    it('has exactly the 49 notification entries renderNotificationEmail supports', () => {
+    it('has exactly the 48 notification entries renderNotificationEmail supports', () => {
         const ids = EMAIL_CATALOG.filter((entry) => entry.sendPath === 'notification').map(
             (entry) => entry.id
         );
-        expect(ids).toHaveLength(49);
+        expect(ids).toHaveLength(48);
         expect(new Set(ids)).toEqual(new Set(NOTIFICATION_TYPES_WITH_TEMPLATE));
     });
 
@@ -58,17 +59,14 @@ describe('email catalog completeness', () => {
         ['auth', 2],
         ['conversation', 6],
         ['alert-digest', 1],
-        ['newsletter', 3],
-        ['outbox', 64]
+        ['newsletter', 4],
+        ['outbox', 66]
     ] as const)('has %s entries: %i', (sendPath, count) => {
         expect(EMAIL_CATALOG.filter((entry) => entry.sendPath === sendPath)).toHaveLength(count);
     });
 
-    it('marks only the newsletter verify and welcome entries as not wired', () => {
-        expect(EMAIL_CATALOG.filter((entry) => !entry.wired).map((entry) => entry.key)).toEqual([
-            'newsletter.verify',
-            'newsletter.welcome'
-        ]);
+    it('marks every entry as wired (the newsletter dispatcher sends verify and welcome, HOS-2603)', () => {
+        expect(EMAIL_CATALOG.filter((entry) => !entry.wired).map((entry) => entry.key)).toEqual([]);
     });
 });
 

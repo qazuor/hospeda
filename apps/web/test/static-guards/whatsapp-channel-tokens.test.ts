@@ -108,9 +108,13 @@ const BARE_TOKEN_PREFIX = 'channel-whatsapp';
 const OWNING_FILES: readonly string[] = [
     'components/accommodation/WhatsAppContact.module.css',
     'components/listing/contact/ListingContactActions.module.css',
+    // HOS-2579: the icon-only action bar. Inked in `ListingActionBarButtons.test.tsx`.
+    'components/listing/contact/ListingActionBarWhatsapp.module.css',
     'components/newsletter/WhatsAppCTA.module.css',
     // HOS-2256: the venue WhatsApp button. Inked in `VenueWhatsAppButton.test.tsx`.
-    'components/venue/VenueWhatsAppButton.module.css'
+    'components/venue/VenueWhatsAppButton.module.css',
+    // HOS-2655: the FAQ help-band WhatsApp button. Inked in `test/pages/hos2655-audit.test.ts`.
+    'pages/[lang]/preguntas-frecuentes/faq-whatsapp-button.css'
 ];
 
 /**
@@ -123,6 +127,12 @@ const EXPECTED_REFERENCES: Readonly<Record<string, Readonly<Record<string, numbe
     'components/listing/contact/ListingContactActions.module.css': {
         '--channel-whatsapp': 1,
         '--channel-whatsapp-foreground': 1,
+        '--channel-whatsapp-hover': 1
+    },
+    // HOS-2607: a logo-only badge, inked white under the logotype exemption.
+    'components/listing/contact/ListingActionBarWhatsapp.module.css': {
+        '--channel-whatsapp': 1,
+        '--channel-whatsapp-logo': 1,
         '--channel-whatsapp-hover': 1
     },
     'components/accommodation/WhatsAppContact.module.css': {
@@ -141,6 +151,9 @@ const EXPECTED_REFERENCES: Readonly<Record<string, Readonly<Record<string, numbe
         '--channel-whatsapp': 1,
         '--channel-whatsapp-foreground': 1,
         '--channel-whatsapp-hover': 1
+    },
+    'pages/[lang]/preguntas-frecuentes/faq-whatsapp-button.css': {
+        '--channel-whatsapp-text': 2
     }
 };
 

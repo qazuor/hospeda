@@ -6,6 +6,7 @@
 import type { MiddlewareHandler } from 'hono';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
+import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /**
  * The routes that answer a deliberate "ask again" 503 with `Retry-After` (HOS-1976): the card
@@ -24,8 +25,8 @@ const isDeferralRoute = (path: string): boolean =>
 export const loggerMiddleware: MiddlewareHandler = async (c, next) => {
     const startTime = Date.now();
     const method = c.req.method;
-    const url = c.req.url;
-    // const path = c.req.path; // Available for future use
+    // HOS-2754: a webhook secret can travel in the path; never log it raw.
+    const url = redactSecretPaths({ value: c.req.url });
 
     if (env.API_LOG_LEVEL === 'debug') {
         apiLogger.debug(`🔍 Incoming request: ${method} ${url}`);

@@ -161,4 +161,26 @@ describe('redactSensitiveData', () => {
             expect(elapsedMs).toBeLessThan(2000);
         });
     });
+    describe('Date values (HOS-2895)', () => {
+        it('serializes a Date as an ISO string instead of an empty object', () => {
+            // Arrange
+            const at = new Date('2026-12-07T10:00:00.000Z');
+            // Act
+            const result = redactSensitiveData({ from: at, nested: { to: [at] } });
+            // Assert
+            expect(result).toEqual({
+                from: '2026-12-07T10:00:00.000Z',
+                nested: { to: ['2026-12-07T10:00:00.000Z'] }
+            });
+        });
+
+        it('serializes an invalid Date as null without throwing', () => {
+            // Arrange
+            const invalid = new Date('not-a-date');
+            // Act
+            const result = redactSensitiveData({ at: invalid });
+            // Assert
+            expect(result).toEqual({ at: null });
+        });
+    });
 });

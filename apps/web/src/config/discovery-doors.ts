@@ -19,7 +19,11 @@ import {
 } from '@repo/icons';
 import { PermissionEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
-import { PUBLISH_PAGE_PATH_BY_VERTICAL } from '@/lib/publish/publish-page-paths';
+import { ownerListPath } from '@/lib/listing/owner-list-vertical';
+import {
+    ACCOUNT_PUBLISH_HUB_PATH,
+    PUBLISH_PAGE_PATH_BY_VERTICAL
+} from '@/lib/publish/publish-page-paths';
 
 /**
  * A single acquirable option inside a `DiscoveryDoor` hub page (spec §6.2/§6.3).
@@ -116,12 +120,6 @@ export interface DiscoveryDoor {
     readonly icon: ComponentType<IconProps>;
     /** Acquirable options shown on the hub page. */
     readonly options: readonly DiscoveryDoorOption[];
-    /**
-     * i18n key for the stateful "Sumá otra alianza" variant (spec §6.2),
-     * shown once the user holds ≥1 partner-door option. Declared for future
-     * use only — see the TODO on `ACCOUNT_DISCOVERY_DOORS` below.
-     */
-    readonly statefulI18nKey?: string;
 }
 
 /**
@@ -137,7 +135,11 @@ export const ACCOUNT_DISCOVERY_DOORS: readonly DiscoveryDoor[] = [
         i18nKey: 'account.doors.publish.title',
         subtitleI18nKey: 'account.doors.publish.subtitle',
         kind: 'listing',
-        href: 'mi-cuenta/publica',
+        // HOS-2764: the sidebar «Publicar» opens the publish hub, the same three
+        // options as the header's «Publicar» (`PUBLISH_CTA_OPTIONS`). It used to
+        // point at `/planes/`, which put a sales wall in front of someone who
+        // only wanted to publish; the hub offers the plans as a secondary link.
+        href: ACCOUNT_PUBLISH_HUB_PATH,
         icon: BuildingIcon,
         options: [
             {
@@ -161,12 +163,12 @@ export const ACCOUNT_DISCOVERY_DOORS: readonly DiscoveryDoor[] = [
                 // to that page, and the repoint was mechanically correct. The
                 // result was a "Publicar" button that sold to you instead.
                 //
-                // `manageHref` below stays `mi-cuenta/comercio`: this href is
+                // `manageHref` below is the venue list (HOS-2559): this href is
                 // where you go to publish, that one is where you go once you do.
                 href: PUBLISH_PAGE_PATH_BY_VERTICAL.venue,
                 ctaI18nKey: 'account.doors.publish.options.venue.cta',
                 acquiredPermission: PermissionEnum.VENUE_EDIT_OWN,
-                manageHref: 'mi-cuenta/comercio'
+                manageHref: ownerListPath({ vertical: 'venue' })
             },
             {
                 id: 'experience',
@@ -178,7 +180,7 @@ export const ACCOUNT_DISCOVERY_DOORS: readonly DiscoveryDoor[] = [
                 href: PUBLISH_PAGE_PATH_BY_VERTICAL.experience,
                 ctaI18nKey: 'account.doors.publish.options.experience.cta',
                 acquiredPermission: PermissionEnum.EXPERIENCE_EDIT_OWN,
-                manageHref: 'mi-cuenta/comercio'
+                manageHref: ownerListPath({ vertical: 'experience' })
             }
         ]
     },
@@ -186,14 +188,6 @@ export const ACCOUNT_DISCOVERY_DOORS: readonly DiscoveryDoor[] = [
         id: 'partner',
         i18nKey: 'account.doors.partner.title',
         subtitleI18nKey: 'account.doors.partner.subtitle',
-        // RESOLVED (HOS-134 D-4): the two `editor*` options below are the
-        // acquired-capable ones that drive the stateful label — once a user
-        // holds `POST_CREATE` or `EVENT_CREATE` (the editor role),
-        // `resolveDoorLabelKey` (`src/lib/nav-gating.ts`) switches this door's
-        // rendered title from `i18nKey` to `statefulI18nKey` ("Sumá otra
-        // alianza"). Split into two by HOS-374 OQ-5; before that it was a
-        // single `editor` option.
-        statefulI18nKey: 'account.doors.partner.titleStateful',
         kind: 'partner',
         href: 'mi-cuenta/aliados',
         icon: UsersIcon,

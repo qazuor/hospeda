@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    EmailAudienceSchema,
     EmailCatalogDomainSchema,
     EmailPreviewEntrySummarySchema,
     EmailPreviewListResponseSchema,
@@ -14,8 +15,11 @@ const entry = {
     sendPath: 'outbox',
     name: 'Aviso de renovación',
     domain: 'billing',
+    audience: 'user',
     wired: true,
-    scenarios: [{ id: 'monthly', label: 'Mensual' }]
+    scenarios: [
+        { id: 'monthly', label: 'Mensual', locale: 'es', subject: 'Tu plan se renueva pronto' }
+    ]
 } as const;
 
 describe('HOS-2519 email preview schemas', () => {
@@ -48,6 +52,31 @@ describe('HOS-2519 email preview schemas', () => {
         ).toBe(false);
     });
 
+    it('accepts user and staff audiences and rejects a missing or unknown one', () => {
+        expect(EmailAudienceSchema.options).toEqual(['user', 'staff']);
+        expect(
+            EmailPreviewEntrySummarySchema.safeParse({ ...entry, audience: 'staff' }).success
+        ).toBe(true);
+        expect(
+            EmailPreviewEntrySummarySchema.safeParse({ ...entry, audience: 'admin' }).success
+        ).toBe(false);
+        const { audience: _audience, ...withoutAudience } = entry;
+        expect(EmailPreviewEntrySummarySchema.safeParse(withoutAudience).success).toBe(false);
+    });
+
+    it('HOS-2580 §H requires each scenario subject as a string or null', () => {
+        const withSubject = (subject: unknown) => ({
+            ...entry,
+            scenarios: [{ id: 'monthly', label: 'Mensual', locale: 'es', subject }]
+        });
+        expect(EmailPreviewEntrySummarySchema.safeParse(withSubject('Asunto')).success).toBe(true);
+        expect(EmailPreviewEntrySummarySchema.safeParse(withSubject(null)).success).toBe(true);
+        expect(EmailPreviewEntrySummarySchema.safeParse(withSubject(undefined)).success).toBe(
+            false
+        );
+        expect(EmailPreviewEntrySummarySchema.safeParse(withSubject(7)).success).toBe(false);
+    });
+
     it('requires both query params within their length limits', () => {
         expect(EmailPreviewRenderQuerySchema.safeParse({ key: 'a', scenarioId: 'b' }).success).toBe(
             true
@@ -63,6 +92,24 @@ describe('HOS-2519 email preview schemas', () => {
         expect(
             EmailPreviewRenderQuerySchema.safeParse({ key: 'k', scenarioId: 's'.repeat(101) })
                 .success
+        ).toBe(false);
+    });
+
+    it('requires each scenario to declare a locale of es, en or pt (HOS-2565 D14)', () => {
+        // Arrange
+        const withLocale = (locale: unknown) => ({
+            ...entry,
+            scenarios: [{ id: 'monthly', label: 'Mensual', locale, subject: null }]
+        });
+
+        // Act + Assert
+        expect(EmailPreviewEntrySummarySchema.safeParse(withLocale('pt')).success).toBe(true);
+        expect(EmailPreviewEntrySummarySchema.safeParse(withLocale('fr')).success).toBe(false);
+        expect(
+            EmailPreviewEntrySummarySchema.safeParse({
+                ...entry,
+                scenarios: [{ id: 'monthly', label: 'Mensual' }]
+            }).success
         ).toBe(false);
     });
 

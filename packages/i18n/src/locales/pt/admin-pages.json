@@ -658,6 +658,7 @@
                 "SERVICE_LISTING_PLAN": "Plano de Anúncio de Serviço",
                 "NEWSLETTER_CAMPAIGN": "Campanha de Newsletter",
                 "NEWSLETTER_SUBSCRIBER": "Assinante de Newsletter",
+                "DIRECT_EMAIL": "E-mail direto",
                 "NOTIFICATION": "Notificação",
                 "SERVICE_ORDER": "Pedido de Serviço",
                 "PROFESSIONAL_SERVICE": "Serviço Profissional",
@@ -1233,10 +1234,33 @@
             "ratingDistribution": "Distribuição de Classificações",
             "detailedNote": "Listagens detalhadas de avaliações estarão disponíveis em uma atualização futura. Atualmente mostrando apenas estatísticas agregadas.",
             "detailedNoteLabel": "Nota:",
-            "respondTitle": "Responder Avaliações",
-            "respondProPremium": "Responder avaliações está disponível nos planos Pro e Premium",
-            "respondUpgrade": "Atualize seu plano para responder publicamente às avaliações dos seus hóspedes.",
-            "respondComingSoon": "O recurso de resposta a avaliações estará disponível em breve."
+            "replies": {
+                "title": "Respostas do proprietário",
+                "help": "Revise e modere as respostas que o proprietário publicou nas avaliações desta acomodação.",
+                "filterLabel": "Estado de moderação",
+                "filterAll": "Todas as respostas",
+                "filterPending": "Pendentes de moderação",
+                "filterApproved": "Aprovadas",
+                "filterRejected": "Rejeitadas",
+                "empty": "Nenhuma resposta do proprietário corresponde a este filtro.",
+                "loadError": "Não foi possível carregar as respostas do proprietário.",
+                "moderateError": "Não foi possível salvar a decisão de moderação.",
+                "anonymousReviewer": "Hóspede anônimo",
+                "noReviewText": "Avaliação sem texto",
+                "reasonLabel": "Motivo",
+                "reasonAria": "Motivo da moderação (opcional)",
+                "reasonPlaceholder": "Motivo (opcional)",
+                "approve": "Aprovar",
+                "reject": "Rejeitar",
+                "statePending": "Pendente",
+                "stateApproved": "Aprovada",
+                "stateRejected": "Rejeitada",
+                "pagination": {
+                    "previous": "Anterior",
+                    "next": "Próxima",
+                    "status": "Página {{page}} de {{total}}"
+                }
+            }
         },
         "gallery": {
             "noImages": "Nenhuma imagem disponível para esta acomodação.",
@@ -1797,6 +1821,9 @@
                 "makeCover": "Definir como capa"
             }
         },
+        "notices": {
+            "pendingApproval": "A foto foi adicionada e está pendente de aprovação. Ela não aparecerá na ficha pública até ser aprovada."
+        },
         "errors": {
             "loadFailed": "Não foi possível carregar a galeria. Tente novamente.",
             "addFailed": "Não foi possível adicionar a foto. Tente novamente.",
@@ -2251,6 +2278,13 @@
         "description": "Pré-visualização de cada e-mail que a plataforma envia, renderizado no servidor com dados de exemplo. Nada é enviado.",
         "searchLabel": "Buscar e-mails",
         "searchPlaceholder": "Buscar por nome, chave ou id",
+        "audienceFilterLabel": "Destinatário",
+        "staffBadge": "Equipe",
+        "audiences": {
+            "all": "Todos",
+            "user": "Usuários",
+            "staff": "Equipe"
+        },
         "domainFilterLabel": "Filtrar por domínio",
         "clearFilters": "Limpar filtros",
         "count": "{{shown}} de {{total}}",

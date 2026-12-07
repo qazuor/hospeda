@@ -14,10 +14,10 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { CountPill } from '@/components/account/ui';
 import { hostTradesApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import styles from './BenefitUsagesPanel.module.css';
 
 /**
  * Announced on `window` when a usage is confirmed, rejected or un-rejected.
@@ -27,9 +27,6 @@ import styles from './BenefitUsagesPanel.module.css';
  * reload. Exported so both sides name the same string.
  */
 export const BENEFIT_USAGES_UPDATED_EVENT = 'hospeda:benefit-usages-updated';
-
-/** Above this the glyph is capped; the label still carries the real number. */
-const GLYPH_CAP = 99;
 
 interface BenefitUsagesCountPillProps {
     readonly locale: SupportedLocale;
@@ -46,21 +43,29 @@ export function BenefitUsagesCountPill({ locale }: BenefitUsagesCountPillProps) 
     const { tPlural } = createTranslations(locale);
     const [count, setCount] = useState(0);
 
-    const readCount = useCallback(async () => {
+    const readCount = useCallback(async ({ isActive }: { readonly isActive: () => boolean }) => {
         const result = await hostTradesApi.countPendingUsages();
+        // A read that resolves after unmount is dropped: updating state then
+        // reaches into a torn-down environment (HOS-2634).
+        if (!isActive()) return;
         // A failed read renders nothing rather than a zero: claiming "nothing
         // pending" to a host who has three is worse than showing no badge.
         setCount(result.ok ? result.data.count : 0);
     }, []);
 
     useEffect(() => {
-        void readCount();
+        let active = true;
+        const isActive = () => active;
+        void readCount({ isActive });
 
         const onResolved = () => {
-            void readCount();
+            void readCount({ isActive });
         };
         window.addEventListener(BENEFIT_USAGES_UPDATED_EVENT, onResolved);
-        return () => window.removeEventListener(BENEFIT_USAGES_UPDATED_EVENT, onResolved);
+        return () => {
+            active = false;
+            window.removeEventListener(BENEFIT_USAGES_UPDATED_EVENT, onResolved);
+        };
     }, [readCount]);
 
     if (count <= 0) {
@@ -76,12 +81,10 @@ export function BenefitUsagesCountPill({ locale }: BenefitUsagesCountPillProps) 
     });
 
     return (
-        <span
-            aria-label={label}
-            className={styles.countPill}
-            role="status"
-        >
-            {count > GLYPH_CAP ? `${GLYPH_CAP}+` : count}
-        </span>
+        <CountPill
+            count={count}
+            label={label}
+            variant="solid"
+        />
     );
 }

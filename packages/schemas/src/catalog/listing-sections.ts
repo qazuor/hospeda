@@ -79,9 +79,10 @@ export const LISTING_SECTIONS = {
             id: 'contact',
             vertical: 'venue',
             common: true,
-            // HOS-2256: `whatsappVisibility` is the owner's choice (writable);
-            // `whatsapp` is the derived public block (read-only, number only
-            // for PUBLIC). Both travel with the contact section.
+            // HOS-2709: `whatsappVisibility` is the LEGACY owner choice. It stays
+            // writable so an old client does not 4xx, but the service normalizes
+            // every write to LOGGED_IN_ONLY and no reader consults it. `whatsapp`
+            // is the derived public block (read-only, number-free marker).
             fields: ['contactInfo', 'socialNetworks', 'whatsappVisibility'],
             readOnlyFields: ['whatsapp'],
             order: 7,
@@ -170,13 +171,7 @@ export const LISTING_SECTIONS = {
             id: 'translations',
             vertical: 'venue',
             common: true,
-            fields: [
-                'nameI18n',
-                'summaryI18n',
-                'descriptionI18n',
-                'richDescriptionI18n',
-                'translationMeta'
-            ],
+            fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
             order: 14,
             group: 'management'
         }
@@ -285,13 +280,7 @@ export const LISTING_SECTIONS = {
             id: 'translations',
             vertical: 'experience',
             common: true,
-            fields: [
-                'nameI18n',
-                'summaryI18n',
-                'descriptionI18n',
-                'richDescriptionI18n',
-                'translationMeta'
-            ],
+            fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
             order: 10,
             group: 'management'
         }
@@ -415,13 +404,7 @@ export const LISTING_SECTIONS = {
             id: 'translations',
             vertical: 'accommodation',
             common: true,
-            fields: [
-                'nameI18n',
-                'summaryI18n',
-                'descriptionI18n',
-                'richDescriptionI18n',
-                'translationMeta'
-            ],
+            fields: ['nameI18n', 'summaryI18n', 'descriptionI18n', 'richDescriptionI18n'],
             order: 10,
             group: 'management'
         },

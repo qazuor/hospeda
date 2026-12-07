@@ -370,12 +370,12 @@ describe('HOS-2101 — AI listing questions (real DB)', () => {
         const counts = async () => ({
             owner: await getMonthlyCallCount({
                 userId: seeded.ownerId,
-                feature: 'chat',
+                features: ['chat'],
                 now: new Date()
             }),
             consumer: await getMonthlyCallCount({
                 userId: touristId,
-                feature: 'chat',
+                features: ['chat'],
                 now: new Date(),
                 keyedBy: 'consumer'
             })

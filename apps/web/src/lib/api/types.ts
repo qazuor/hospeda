@@ -122,8 +122,14 @@ export interface HostDashboardData {
     readonly planInfo: {
         readonly name: string;
         readonly status: string;
+        /** Exact subscription status (`ACTIVE`, `GRACE_PERIOD`, ...), `null` from an older API. */
+        readonly subscriptionStatus: string | null;
+        /** ISO end of service for a scheduled cancellation. */
+        readonly serviceEndsAt: string | null;
         readonly isTrial: boolean;
     } | null;
+    /** `true` when the API could not read the plan, so `planInfo: null` is "unknown" (HOS-2543). */
+    readonly planUnavailable: boolean;
     readonly unreadCount: number;
     readonly quickActions: ReadonlyArray<{
         readonly label: string;
@@ -236,6 +242,8 @@ export interface AccommodationEditData {
     readonly slug: string;
     /** The listing's publication state (`PublicationStatusEnum`, HOS-1641). */
     readonly publicationStatus: string;
+    /** Owner's user id; lets the editor tell the owner from staff. Empty when absent. */
+    readonly ownerId: string;
     readonly name: string;
     readonly summary: string;
     readonly description: string;
@@ -400,6 +408,12 @@ export interface AccommodationMediaItem {
     readonly width?: number;
     readonly height?: number;
     readonly isFeatured: boolean;
+    /**
+     * Moderation state of the row (`APPROVED`, `PENDING`, `REJECTED`). Absent on
+     * an SSR placeholder. Only an approved photo takes a public gallery slot, so
+     * the over-cap marking reads it (HOS-2495).
+     */
+    readonly moderationState?: string;
 }
 
 /**
@@ -475,7 +489,11 @@ export interface I18nFieldValues {
 }
 
 /**
- * Translation data for the host-facing TranslationPanel.
+ * Translation data of an accommodation editor page.
+ *
+ * HOS-2658: the read-only TranslationPanel that used to render it is gone (the
+ * shared ListingTranslationsSection reads the translations endpoint instead);
+ * the translations page still uses this to decide whether it redirects to the hub.
  *
  * Carries the raw i18n content for each translatable field so the panel can
  * determine which locales already have content and which are missing without
@@ -500,8 +518,8 @@ export interface AccommodationTranslationData {
 }
 
 /**
- * One translatable field's state, as the TranslationPanel needs to reason about
- * it (BETA-199).
+ * One translatable field's state, as the accommodation editor reasons about it
+ * (BETA-199).
  *
  * The i18n values alone are not enough to decide whether a field is missing a
  * translation. An accommodation that was never translated has NO `*I18n` content
@@ -556,6 +574,8 @@ export interface OwnerPromotionData {
     readonly currentRedemptions: number;
     readonly lifecycleState: OwnerPromotionLifecycleState;
     readonly touristAudience: OwnerPromotionTouristAudience;
+    /** HOS-2589 D-8: when the «Solo VIP» pause stopped it (the plan lost the key); else null. */
+    readonly vipPausedAt?: string | null;
     readonly createdAt: string;
     readonly updatedAt: string;
 }
@@ -609,9 +629,9 @@ export interface OwnerPromotionUpdateInput {
 export type EditorContentModerationState = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 /**
- * The author's own publish switch. Independent of `moderationState` — see
- * `EditableContentCard.astro` for why the two must never be collapsed into
- * one "draft/published" boolean (HOS-374 §7.6.1).
+ * The author's own publish switch. Independent of `moderationState`: the two
+ * must never be collapsed into one "draft/published" boolean (HOS-374 §7.6.1;
+ * `PublicationSection` renders them as separate statuses).
  */
 export type EditorContentVisibility = 'PUBLIC' | 'PRIVATE' | 'RESTRICTED';
 

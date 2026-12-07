@@ -52,6 +52,7 @@ import {
     type MediaAttribution,
     toRenderableImageUrl
 } from '../media';
+import { resolvePromotionBadges } from '../promotions/promotion-badges';
 import {
     type I18nTextLike,
     resolveI18nText,
@@ -311,6 +312,18 @@ function extractRelationItems(
  * @param item - Raw accommodation object from the API
  * @returns Typed AccommodationCardData for the card component
  */
+/** HOS-2589 D-6: the list's promotion presence flags, only when present. */
+function promotionBadgeFlags(item: Record<string, unknown>): {
+    readonly hasFreePromotion?: boolean;
+    readonly hasVipPromotion?: boolean;
+} {
+    const { free, vip } = resolvePromotionBadges(item);
+    return {
+        ...(free ? { hasFreePromotion: true } : {}),
+        ...(vip ? { hasVipPromotion: true } : {})
+    };
+}
+
 export function toAccommodationCardProps({
     item,
     locale = 'es'
@@ -404,7 +417,8 @@ export function toAccommodationCardProps({
         bookmarkCount: item.bookmarkCount === undefined ? undefined : Number(item.bookmarkCount),
         // F1: owner-level AI_CHAT entitlement, surfaced by the public list
         // endpoint. Absent on responses that don't enrich it.
-        hasAiChat: item.hasAiChat === undefined ? undefined : Boolean(item.hasAiChat)
+        hasAiChat: item.hasAiChat === undefined ? undefined : Boolean(item.hasAiChat),
+        ...promotionBadgeFlags(item)
     };
 }
 
@@ -683,7 +697,9 @@ export function toEventCardProps({
         fallback: '/assets/images/placeholder-event.svg'
     });
 
-    const dateObj = item.date as { start?: string; end?: string; precision?: string } | undefined;
+    const dateObj = item.date as
+        | { start?: string; end?: string; precision?: string; isAllDay?: boolean }
+        | undefined;
     const locationObj = item.location as Record<string, unknown> | undefined;
     const organizerObj = item.organizer as Record<string, unknown> | undefined;
     const { cityName, cityPath, cityDestinationSlug } = deriveCityFields(locationObj);
@@ -722,7 +738,10 @@ export function toEventCardProps({
                   ? String(item.endDate)
                   : undefined,
             // HOS-280: precision is nested at item.date.precision.
-            precision: dateObj?.precision === 'MONTH' ? 'MONTH' : 'EXACT'
+            precision: dateObj?.precision === 'MONTH' ? 'MONTH' : 'EXACT',
+            ...(dateObj?.isAllDay === true || (dateObj?.isAllDay == null && item.isAllDay === true)
+                ? { isAllDay: true }
+                : {})
         },
         isFeatured: Boolean(item.isFeatured),
         location: locationObj
@@ -1117,9 +1136,11 @@ export function toAccommodationDetailPageProps({
         socialNetworks,
         owner: {
             id: String(ownerObj?.id || ''),
-            name: String(ownerObj?.name || 'Unknown'),
+            // HOS-2520 AC-2.5: never invent host data. A missing owner stays empty
+            // (the page then renders no host section) instead of «Unknown» / today.
+            name: ownerObj?.name ? String(ownerObj.name) : '',
             image: ownerObj?.image ? String(ownerObj.image) : null,
-            createdAt: ownerObj?.createdAt ? String(ownerObj.createdAt) : new Date().toISOString()
+            createdAt: ownerObj?.createdAt ? String(ownerObj.createdAt) : null
         },
         // SPEC-018: extract displayWeight from either the join row or the
         // nested entity (API shape varies), then order DESC so the detail
@@ -1360,12 +1381,16 @@ export function transformHostDashboard({
             ? {
                   name: String(plan.name ?? ''),
                   status: String(plan.status ?? ''),
+                  subscriptionStatus:
+                      typeof plan.subscriptionStatus === 'string' ? plan.subscriptionStatus : null,
+                  serviceEndsAt: typeof plan.serviceEndsAt === 'string' ? plan.serviceEndsAt : null,
                   isTrial: Boolean(plan.isTrial)
               }
             : null,
+        planUnavailable: item.planUnavailable === true,
         unreadCount: Number(item.unreadConversations ?? 0),
         quickActions: [
-            { label: 'Mis propiedades', href: 'mi-cuenta/propiedades', icon: 'building' },
+            { label: 'Mis alojamientos', href: 'mi-cuenta/propiedades', icon: 'building' },
             { label: 'Promociones', href: 'mi-cuenta/promociones', icon: 'megaphone' },
             { label: 'Mensajes', href: 'mi-cuenta/consultas', icon: 'chat-dots' },
             { label: 'Suscripción', href: 'mi-cuenta/suscripcion', icon: 'credit-card' }
@@ -1937,6 +1962,7 @@ export function transformAccommodationEdit({
         id: String(item.id ?? ''),
         slug: String(item.slug ?? ''),
         publicationStatus: String(item.publicationStatus ?? 'DRAFT'),
+        ownerId: String(item.ownerId ?? ''),
         name: String(item.name ?? ''),
         summary: String(item.summary ?? ''),
         description: String(item.description ?? ''),
@@ -2264,9 +2290,8 @@ function extractFieldStatus(rawI18n: unknown, rawPlain: unknown): TranslatableFi
 /**
  * Extracts translation status data from a raw accommodation API response.
  *
- * Returns an {@link AccommodationTranslationData} object that the host-facing
- * TranslationPanel uses to determine which locales already have content and
- * which ones are missing — WITHOUT touching or polluting
+ * Returns an {@link AccommodationTranslationData} object that the accommodation
+ * translations page uses (HOS-2658: only to decide its redirect to the hub) — WITHOUT touching or polluting
  * {@link AccommodationEditData}, which exclusively drives the PATCH diff.
  *
  * BETA-199: `richDescription` is the premium pair, so the protected GET omits BOTH
@@ -2343,6 +2368,7 @@ export function transformOwnerPromotion({
         touristAudience: String(
             item.touristAudience ?? 'plus'
         ) as import('./types').OwnerPromotionTouristAudience,
+        vipPausedAt: item.vipPausedAt == null ? null : String(item.vipPausedAt),
         createdAt: String(item.createdAt ?? ''),
         updatedAt: String(item.updatedAt ?? '')
     };
@@ -2699,7 +2725,14 @@ export function toVenueCardProps({
     });
 
     // Resolve destination name from API join (destinationId is the FK)
-    const destinationObj = item.destination as { name?: unknown; nameI18n?: unknown } | undefined;
+    const destinationObj = item.destination as
+        | { name?: unknown; nameI18n?: unknown; slug?: unknown }
+        | undefined;
+    // HOS-2579: the header links the location line to the destination page.
+    const destinationSlug =
+        typeof destinationObj?.slug === 'string' && destinationObj.slug.trim() !== ''
+            ? destinationObj.slug
+            : null;
     const destinationName = destinationObj
         ? resolveI18nText(
               (destinationObj.nameI18n as I18nTextLike | string) ?? destinationObj.name ?? '',
@@ -2731,6 +2764,7 @@ export function toVenueCardProps({
         featuredImage,
         destinationId: String(item.destinationId || ''),
         destinationName,
+        destinationSlug,
         priceRange: item.priceRange == null ? null : String(item.priceRange),
         averageRating: Number(item.averageRating ?? 0),
         reviewsCount: Number(item.reviewsCount ?? 0),
@@ -2985,17 +3019,20 @@ function toVenueDetailLocation(raw: unknown): VenueDetailLocation | null {
 }
 
 /**
- * Reads the public WhatsApp block of a venue (HOS-2256). Fail-closed: anything
- * that is not exactly one of the two documented shapes is "no button", and the
- * number is kept only for `PUBLIC`, so a malformed payload can never turn a
- * `LOGGED_IN_ONLY` block into a published number.
+ * Reads the public WhatsApp block of a venue or an experience (HOS-2256,
+ * HOS-2709). Fail-closed: anything that is not an object with a documented mode
+ * is "no button". The number is NEVER read, even from a historic `PUBLIC` block
+ * served by an old cached payload: that block only says "there is a button", so
+ * a stale payload can never put a number in the HTML.
  */
 function parseVenueWhatsapp(raw: unknown): VenueWhatsappState | null {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
     if (obj.mode === 'LOGGED_IN_ONLY') return { mode: 'LOGGED_IN_ONLY' };
+    // A historic `PUBLIC` block (a stale cached payload) still means "a button
+    // exists", but its number is dropped here and never reaches a prop.
     if (obj.mode === 'PUBLIC' && typeof obj.number === 'string' && obj.number.trim()) {
-        return { mode: 'PUBLIC', number: obj.number.trim() };
+        return { mode: 'LOGGED_IN_ONLY' };
     }
     return null;
 }
@@ -3187,7 +3224,14 @@ export function toExperienceCardProps({
         fallback: '/assets/images/placeholder-experience.svg'
     });
 
-    const destinationObj = item.destination as { name?: unknown; nameI18n?: unknown } | undefined;
+    const destinationObj = item.destination as
+        | { name?: unknown; nameI18n?: unknown; slug?: unknown }
+        | undefined;
+    // HOS-2579: the header links the location line to the destination page.
+    const destinationSlug =
+        typeof destinationObj?.slug === 'string' && destinationObj.slug.trim() !== ''
+            ? destinationObj.slug
+            : null;
     const destinationName = destinationObj
         ? resolveI18nText(
               (destinationObj.nameI18n as I18nTextLike | string) ?? destinationObj.name ?? '',
@@ -3212,6 +3256,7 @@ export function toExperienceCardProps({
         featuredImage,
         destinationId: String(item.destinationId || ''),
         destinationName,
+        destinationSlug,
         // HOS-1943: a price "a consultar" is null. Keep it null instead of
         // inventing a 0 that reads as "$0" downstream.
         priceFrom: item.priceFrom == null ? null : Number(item.priceFrom),
@@ -3312,6 +3357,7 @@ export function toExperienceDetailPageProps({
         ),
         richDescription: item.richDescription == null ? null : String(item.richDescription),
         contactInfo: normalizeExperienceContactInfo(item.contactInfo),
+        whatsapp: parseVenueWhatsapp(item.whatsapp),
         socialNetworks: normalizeExperienceSocialNetworks(item.socialNetworks),
         // HOS-1048. A blank/whitespace string collapses to `null` so the view
         // has ONE "nothing to show" value to test: a listing whose meeting point

@@ -238,6 +238,16 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
 
+        // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
+        PermissionEnum.DIRECT_EMAIL_VIEW,
+        PermissionEnum.DIRECT_EMAIL_SEND,
+        PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
+
+        // INTEGRATION CLIENTS: outbound integrations such as the CRM (HOS-2780).
+        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0203.
+        PermissionEnum.INTEGRATION_CLIENT_VIEW,
+        PermissionEnum.INTEGRATION_CLIENT_MANAGE,
+
         PermissionEnum.SEO_MANAGE,
 
         // ACCESS: All permissions
@@ -708,6 +718,16 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
         PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
         PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
+
+        // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
+        PermissionEnum.DIRECT_EMAIL_VIEW,
+        PermissionEnum.DIRECT_EMAIL_SEND,
+        PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
+
+        // INTEGRATION CLIENTS: outbound integrations such as the CRM (HOS-2780).
+        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0203.
+        PermissionEnum.INTEGRATION_CLIENT_VIEW,
+        PermissionEnum.INTEGRATION_CLIENT_MANAGE,
 
         PermissionEnum.SEO_MANAGE,
 

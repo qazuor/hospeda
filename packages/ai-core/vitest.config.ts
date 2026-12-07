@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 export default defineConfig({
     resolve: {
@@ -13,7 +14,8 @@ export default defineConfig({
         // (SPEC-188 / fix/api-testtimeout-coldimport).
         testTimeout: 30000,
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         include: ['test/**/*.test.ts'],
         coverage: {
             provider: 'v8',

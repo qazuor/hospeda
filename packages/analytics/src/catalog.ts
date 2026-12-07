@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { BillingAnalyticsEventSchemas } from './catalog-billing.js';
+import { AiAnalyticsEventSchemas } from './catalog-ai.js';
+import { AddonAnalyticsEventSchemas, BillingAnalyticsEventSchemas } from './catalog-billing.js';
 
 const idSchema = z.string().min(1);
 const slugSchema = z.string().min(1);
@@ -12,7 +13,8 @@ export const ContactOriginSchema = z.enum([
     'summary',
     'sidebar',
     'contact_block',
-    'gallery'
+    'gallery',
+    'tabs'
 ]);
 const nullableStringSchema = z.string().min(1).nullable().optional();
 const nullableNumberSchema = z.number().finite().nullable().optional();
@@ -82,6 +84,7 @@ export const AnalyticsEvents = {
     searchPerformed: 'search_performed',
     listingInternalEntry: 'listing_internal_entry',
     listingContactClicked: 'listing_contact_clicked',
+    listingShared: 'listing_shared',
     contactOwnerStarted: 'contact_owner_started',
     contactOwnerCompleted: 'contact_owner_completed',
     contactOwnerFailed: 'contact_owner_failed',
@@ -94,6 +97,8 @@ export const AnalyticsEvents = {
     accommodationImportCompleted: 'accommodation_import_completed',
     accommodationImportFailed: 'accommodation_import_failed',
     accommodationPublished: 'accommodation_published',
+    /** Hyphenated on purpose: this is the name the owner fixed in HOS-2583. */
+    emailOpen: 'email-open',
     billingCheckoutStarted: 'billing_checkout_started',
     billingCheckoutAbandoned: 'billing_checkout_abandoned',
     billingSubscriptionActivated: 'billing_subscription_activated',
@@ -105,6 +110,13 @@ export const AnalyticsEvents = {
     billingSubscriptionRecovered: 'billing_subscription_recovered',
     billingCancelScheduled: 'billing_cancel_scheduled',
     billingSubscriptionCancelled: 'billing_subscription_cancelled',
+    addonCheckoutStarted: 'addon_checkout_started',
+    addonCheckoutAbandoned: 'addon_checkout_abandoned',
+    addonActivated: 'addon_activated',
+    addonChargeSucceeded: 'addon_charge_succeeded',
+    addonChargeDeclined: 'addon_charge_declined',
+    addonCancelled: 'addon_cancelled',
+    addonGrantedFree: 'addon_granted_free',
     trialStarted: 'trial_started',
     trialConverted: 'trial_converted',
     trialExpired: 'trial_expired',
@@ -129,6 +141,8 @@ export const AnalyticsEvents = {
     adminWhatsNewModalClosed: 'admin_whats_new_modal_closed',
     aiChatOpened: 'ai_chat_opened',
     aiChatCapReached: 'ai_chat_cap_reached',
+    aiQuotaCounterUpsellClicked: 'ai_quota_counter_upsell_clicked',
+    aiChatOwnerLimitConsultClicked: 'ai_chat_owner_limit_consult_clicked',
     aiChatMessageSent: 'ai_chat_message_sent',
     aiChatModerationBlocked: 'ai_chat_moderation_blocked',
     aiChatResponseCompleted: 'ai_chat_response_completed',
@@ -207,6 +221,17 @@ export const AnalyticsEventSchemas = {
         channel: z.enum(['whatsapp', 'phone', 'email', 'website', 'menu', 'social', 'form_open']),
         origin: ContactOriginSchema,
         is_whatsapp_entitled: z.boolean().optional(),
+        locale: localeSchema
+    }),
+    /*
+     * A visitor shared a listing detail page (HOS-2579 §6.10.4). `method` is how:
+     * the native share sheet, the copy-link action or a network intent link.
+     */
+    [AnalyticsEvents.listingShared]: z.object({
+        listing_id: idSchema,
+        vertical: z.enum(['accommodation', 'experience', 'venue']),
+        origin: ContactOriginSchema,
+        method: z.enum(['native', 'copy', 'network']),
         locale: localeSchema
     }),
     [AnalyticsEvents.contactOwnerStarted]: z
@@ -297,7 +322,19 @@ export const AnalyticsEventSchemas = {
         is_first_publication: z.boolean().nullable().optional(),
         owner_id: idSchema.optional()
     }),
+    /**
+     * An email was opened, as reported by Brevo's `opened` webhook (HOS-2583). Brevo's
+     * image proxy hides opens from any pixel of ours, so this is the only open signal.
+     * `template_key` names the catalog template of a transactional mail; `campaign` is
+     * the slug of a newsletter. Neither carries the recipient.
+     */
+    [AnalyticsEvents.emailOpen]: z.object({
+        campaign: z.string().min(1).max(100).optional(),
+        kind: z.enum(['transactional', 'newsletter']),
+        template_key: z.string().min(1).max(100).optional()
+    }),
     ...BillingAnalyticsEventSchemas,
+    ...AddonAnalyticsEventSchemas,
     [AnalyticsEvents.newsletterSubscribed]: z.object({
         is_authenticated: z.boolean().optional(),
         locale: localeSchema,
@@ -306,12 +343,16 @@ export const AnalyticsEventSchemas = {
     [AnalyticsEvents.favoriteAdded]: z.object({
         assigned_collection: z.boolean().optional(),
         entity_id: idSchema,
-        entity_type: z.string().min(1)
+        entity_type: z.string().min(1),
+        /** Surface the toggle was tapped on (HOS-2579, additive). */
+        origin: ContactOriginSchema.optional()
     }),
     [AnalyticsEvents.favoriteRemoved]: z.object({
         assigned_collection: z.boolean().optional(),
         entity_id: idSchema,
-        entity_type: z.string().min(1)
+        entity_type: z.string().min(1),
+        /** Surface the toggle was tapped on (HOS-2579, additive). */
+        origin: ContactOriginSchema.optional()
     }),
     [AnalyticsEvents.reviewSubmitted]: z.object({
         accommodation_id: idSchema,
@@ -400,54 +441,7 @@ export const AnalyticsEventSchemas = {
     [AnalyticsEvents.adminWhatsNewModalClosed]: z.object({
         entry_count: countSchema
     }),
-    [AnalyticsEvents.aiChatOpened]: z.object({
-        accommodation_id: idSchema,
-        locale: localeSchema,
-        messages_count: countSchema.optional()
-    }),
-    [AnalyticsEvents.aiChatCapReached]: z.object({
-        accommodation_id: idSchema,
-        locale: localeSchema,
-        messages_count: countSchema.optional()
-    }),
-    [AnalyticsEvents.aiChatMessageSent]: z.object({
-        accommodation_id: idSchema,
-        conversation_id: idSchema.nullable().optional(),
-        locale: localeSchema,
-        messages_count: countSchema.optional()
-    }),
-    [AnalyticsEvents.aiChatModerationBlocked]: z.object({
-        accommodation_id: idSchema,
-        conversation_id: idSchema.nullable().optional(),
-        locale: localeSchema
-    }),
-    [AnalyticsEvents.aiChatResponseCompleted]: z.object({
-        accommodation_id: idSchema,
-        completion_tokens: countSchema.optional(),
-        locale: localeSchema,
-        model: nullableStringSchema,
-        prompt_tokens: countSchema.optional(),
-        provider: nullableStringSchema
-    }),
-    [AnalyticsEvents.aiFallback]: z.object({
-        feature: z.string().min(1),
-        from_provider: z.string().min(1),
-        to_provider: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiCallExhausted]: z.object({
-        feature: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiKillSwitchHit]: z.object({
-        feature: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiModerationBlocked]: z.object({
-        direction: z.string().min(1),
-        feature: z.string().min(1)
-    }),
-    [AnalyticsEvents.aiFeatureUsed]: z.object({
-        feature: z.string().min(1),
-        provider: nullableStringSchema
-    })
+    ...AiAnalyticsEventSchemas
 } as const;
 
 export type AnalyticsEventName = keyof typeof AnalyticsEventSchemas;

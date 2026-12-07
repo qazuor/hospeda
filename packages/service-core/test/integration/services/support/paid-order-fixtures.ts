@@ -19,6 +19,7 @@ import {
 import { getServiceTestDb } from '../helpers.js';
 import { reconciliationDeadlineValues } from '../reconciliation-sweep-fixtures.js';
 import { seedOrphanOwner, seedOrphanProduct } from './addon-orphan-fixtures.js';
+import { liftedMarkColumns } from './lifted-mark-columns';
 
 const DAY_MS = 86_400_000;
 const seeded: { instanceId: string; ownerId: string }[] = [];
@@ -89,7 +90,7 @@ export async function retirePaidOrderFixtures(): Promise<void> {
     for (const { instanceId, ownerId } of entries)
         await db
             .update(reconciliationMarks)
-            .set({ liftedAt: new Date(), liftedBy: ownerId })
+            .set(liftedMarkColumns({ liftedAt: new Date(), liftedBy: ownerId }))
             .where(
                 and(
                     eq(reconciliationMarks.addonInstanceId, instanceId),

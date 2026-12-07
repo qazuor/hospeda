@@ -17,6 +17,7 @@ import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ZodIssue, ZodTypeAny } from 'zod';
 import { PARTNER_APPLICATION_WAIT_ACTIVE } from '../services/partner-application/partner-application-errors';
+import { NO_SOURCE_TEXT_REASON } from '../services/translation/listing-translation-errors';
 import {
     buildConstraintViolationResponse,
     buildUniqueViolationErrorPayload
@@ -26,6 +27,7 @@ import { env } from './env';
 import { resolveErrorCodeForStatus } from './http-error-codes';
 import { resolveHttpStatusLogLevel } from './http-status-log-level';
 import { apiLogger } from './logger';
+import { redactSecretPaths } from './redact-secret-path';
 import { RefinedBodyValidationError } from './refined-body';
 import { maskServerErrorPayload } from './server-error-masking';
 
@@ -245,7 +247,7 @@ const logStripFailure = (issues: readonly ZodIssue[], c?: Context): void => {
             summary,
             issuesJson,
             method: c?.req.method,
-            path: c?.req.path,
+            path: c ? redactSecretPaths({ value: c.req.path }) : undefined,
             requestId: (c?.get('requestId') as string | undefined) ?? 'unknown'
         },
         'Response schema stripping failed',
@@ -386,7 +388,7 @@ const dropInvalidItems = (items: unknown[], responseSchema: ZodTypeAny, c?: Cont
             summary,
             issuesJson: JSON.stringify(firstIssues).slice(0, STRIP_FAIL_ISSUES_MAX_BYTES),
             method: c?.req.method,
-            path: c?.req.path,
+            path: c ? redactSecretPaths({ value: c.req.path }) : undefined,
             requestId: (c?.get('requestId') as string | undefined) ?? 'unknown'
         },
         kept.length === 0
@@ -528,7 +530,8 @@ const logRouteError = (
  * Provides consistent error handling across all endpoints. `error.details` is
  * debug-only except for the narrow public contract cases: the codes in
  * {@link PUBLIC_DETAILS_ERROR_CODES}, the `SECTION_ABSENT`, `DUPLICATE_LOCATION` and
- * `PARTNER_APPLICATION_WAIT_ACTIVE` (the public form shows its `reapplyAfter` date) reasons, and the
+ * `PARTNER_APPLICATION_WAIT_ACTIVE` (the public form shows its `reapplyAfter` date) reasons, the
+ * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
  * form needs to render the cause of the rejection in production. The
  * business-line case is gated on the propagated top-level `reason` alone; the
@@ -667,9 +670,12 @@ export const handleRouteError = (error: unknown, c: Context) => {
             case ServiceErrorCode.NO_CONFIRMED_USAGE:
             case ServiceErrorCode.SELF_REVIEW_FORBIDDEN:
             case ServiceErrorCode.SELF_USAGE_FORBIDDEN:
+            // Sandbox (demo) account refused a write (HOS-2184)
+            case ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY:
                 statusCode = 403;
                 break;
             case ServiceErrorCode.PROVIDER_REVOKED:
+            case ServiceErrorCode.PRICE_ALERT_NO_PRICE:
                 statusCode = 422;
                 break;
             default:
@@ -718,7 +724,9 @@ export const handleRouteError = (error: unknown, c: Context) => {
                     error.reason === DUPLICATE_LOCATION_REASON ||
                     error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||
                     error.reason === BUSINESS_LINES_INVALID_REASON ||
-                    error.reason === PARTNER_APPLICATION_WAIT_ACTIVE
+                    error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
+                    (error.code === ServiceErrorCode.VALIDATION_ERROR &&
+                        error.reason === NO_SOURCE_TEXT_REASON)
                         ? error.details
                         : undefined
             }
@@ -908,6 +916,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 [ServiceErrorCode.SELF_USAGE_FORBIDDEN]: 403,
                 [ServiceErrorCode.REVIEW_ALREADY_EXISTS]: 409,
                 [ServiceErrorCode.PROVIDER_REVOKED]: 422,
+                [ServiceErrorCode.PRICE_ALERT_NO_PRICE]: 422,
                 [ServiceErrorCode.FAQ_DRAFT_NOT_ELIGIBLE]: 409,
                 // Admin-paused self-service signups (platform_settings['billing.paidSignupsFreeze'], HOS-1749)
                 [ServiceErrorCode.NEW_PAID_SIGNUPS_FROZEN]: 409,
@@ -915,7 +924,9 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 // Provider trade catalog: deleting a group/category still in use (HOS-919)
                 [ServiceErrorCode.CATEGORY_IN_USE]: 409,
                 // Partner type catalog: deactivating/deleting a type partners still use (HOS-2336)
-                [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409
+                [ServiceErrorCode.PARTNER_TYPE_IN_USE]: 409,
+                // Sandbox (demo) account refused a write (HOS-2184)
+                [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
             };
 
             const statusCode = statusCodeMap[code] ?? 500;

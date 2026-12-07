@@ -57,6 +57,13 @@
             "spec": ".specs/HOS-2105-ai-questions-dismiss-and-paging/spec.md:435-455"
         },
         {
+            "file": "apps/api/src/whatsapp/agent/write-preview-builders.ts",
+            "symbol": "lines",
+            "count": 2,
+            "category": "ai-context",
+            "spec": ".specs/HOS-2185-whatsapp-assistant/spec.md:312-317"
+        },
+        {
             "file": "apps/api/src/routes/experience/protected/sectionStates.ts",
             "symbol": "protectedGetExperienceSectionStatesRoute",
             "count": 1,
@@ -211,20 +218,6 @@
             "spec": ".hoja/notas.md:5"
         },
         {
-            "file": "apps/web/src/components/listing/ListingCreateForm.client.tsx",
-            "symbol": "ListingCreateForm",
-            "count": 1,
-            "category": "create-form",
-            "spec": ".hoja/notas.md:5"
-        },
-        {
-            "file": "apps/web/src/components/listing/ListingCreateForm.client.tsx",
-            "symbol": "handleSubmit",
-            "count": 1,
-            "category": "create-form",
-            "spec": ".hoja/notas.md:5"
-        },
-        {
             "file": "apps/web/src/components/listing/editor/BasicInfoSection.client.tsx",
             "symbol": "BasicInfoSection",
             "count": 1,
@@ -232,7 +225,7 @@
             "spec": ".hoja/notas.md:5"
         },
         {
-            "file": "apps/web/src/components/listing/ListingEditor.client.tsx",
+            "file": "apps/web/src/components/listing/editor/listing-patch-payload.ts",
             "symbol": "buildPatchPayload",
             "count": 4,
             "category": "editor",

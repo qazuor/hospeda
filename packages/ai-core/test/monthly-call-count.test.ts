@@ -50,7 +50,7 @@ describe('getMonthlyCallCount', () => {
             const now = new Date('2026-06-15T10:30:00Z');
 
             // Act
-            const result = await getMonthlyCallCount({ userId: USER_ID, feature: FEATURE, now });
+            const result = await getMonthlyCallCount({ userId: USER_ID, features: [FEATURE], now });
 
             // Assert
             expect(result).toBe(7);
@@ -62,13 +62,13 @@ describe('getMonthlyCallCount', () => {
             const now = new Date('2026-06-15T10:30:00Z');
 
             // Act
-            await getMonthlyCallCount({ userId: USER_ID, feature: FEATURE, now });
+            await getMonthlyCallCount({ userId: USER_ID, features: [FEATURE], now });
 
             // Assert: storage layer is called with the correct status filter
             expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
                 expect.objectContaining({
                     userId: USER_ID,
-                    feature: FEATURE,
+                    features: [FEATURE],
                     statuses: ['success', 'fallback']
                 })
             );
@@ -80,7 +80,7 @@ describe('getMonthlyCallCount', () => {
             mockCountAiUsageForUserFeatureMonth.mockResolvedValue(0);
             await getMonthlyCallCount({
                 userId: USER_ID,
-                feature: FEATURE,
+                features: [FEATURE],
                 now: new Date('2026-11-09T00:00:00Z')
             });
             expect(mockCountAiUsageForUserFeatureMonth.mock.calls[0]?.[0]).not.toHaveProperty(
@@ -92,13 +92,17 @@ describe('getMonthlyCallCount', () => {
             mockCountAiUsageForUserFeatureMonth.mockResolvedValue(2);
             const result = await getMonthlyCallCount({
                 userId: USER_ID,
-                feature: 'chat',
+                features: ['chat'],
                 now: new Date('2026-11-09T00:00:00Z'),
                 keyedBy: 'consumer'
             });
             expect(result).toBe(2);
             expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
-                expect.objectContaining({ userId: USER_ID, feature: 'chat', keyedBy: 'consumer' })
+                expect.objectContaining({
+                    userId: USER_ID,
+                    features: ['chat'],
+                    keyedBy: 'consumer'
+                })
             );
         });
     });
@@ -110,62 +114,102 @@ describe('getMonthlyCallCount', () => {
             const now = new Date('2026-06-01T00:00:00Z');
 
             // Act
-            const result = await getMonthlyCallCount({ userId: USER_ID, feature: FEATURE, now });
+            const result = await getMonthlyCallCount({ userId: USER_ID, features: [FEATURE], now });
 
             // Assert
             expect(result).toBe(0);
         });
     });
 
-    describe('UTC month boundary resolution', () => {
-        it('should derive the correct month window for June 2026', async () => {
+    describe('Argentina month boundary resolution (HOS-2674 D-2)', () => {
+        it('should derive the June 2026 window (AC-1.5)', async () => {
             // Arrange
             mockCountAiUsageForUserFeatureMonth.mockResolvedValue(0);
             const now = new Date('2026-06-15T12:00:00Z');
 
             // Act
-            await getMonthlyCallCount({ userId: USER_ID, feature: FEATURE, now });
+            await getMonthlyCallCount({ userId: USER_ID, features: [FEATURE], now });
 
-            // Assert: the window passed to storage is June 2026
+            // Assert: the exact instants passed to storage
             expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    monthStart: new Date('2026-06-01T00:00:00.000Z'),
-                    monthEnd: new Date('2026-07-01T00:00:00.000Z')
+                    monthStart: new Date('2026-06-01T03:00:00.000Z'),
+                    monthEnd: new Date('2026-07-01T03:00:00.000Z')
                 })
             );
         });
 
-        it('should handle December (year rollover) correctly', async () => {
+        it('should roll December over to January (AC-1.4)', async () => {
             // Arrange
             mockCountAiUsageForUserFeatureMonth.mockResolvedValue(0);
-            const now = new Date('2026-12-20T00:00:00Z');
+            const now = new Date('2027-01-01T01:00:00Z');
 
             // Act
-            await getMonthlyCallCount({ userId: USER_ID, feature: FEATURE, now });
+            await getMonthlyCallCount({ userId: USER_ID, features: [FEATURE], now });
 
-            // Assert: monthEnd should be January 2027, not December 2026
+            // Assert: the exact instants passed to storage
             expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    monthStart: new Date('2026-12-01T00:00:00.000Z'),
-                    monthEnd: new Date('2027-01-01T00:00:00.000Z')
+                    monthStart: new Date('2026-12-01T03:00:00.000Z'),
+                    monthEnd: new Date('2027-01-01T03:00:00.000Z')
                 })
             );
         });
 
-        it('should derive month from UTC (not local time) of now', async () => {
-            // Arrange: choose a UTC timestamp at the end-of-month boundary
+        it('should still be November at 2026-11-30T23:45-03:00 (AC-1.1)', async () => {
+            // Arrange
             mockCountAiUsageForUserFeatureMonth.mockResolvedValue(0);
-            // 2026-06-30T23:59:59Z is still June UTC
-            const now = new Date('2026-06-30T23:59:59Z');
+            const now = new Date('2026-12-01T02:45:00Z');
 
             // Act
-            await getMonthlyCallCount({ userId: USER_ID, feature: FEATURE, now });
+            await getMonthlyCallCount({ userId: USER_ID, features: [FEATURE], now });
 
-            // Assert: still June 2026 window (not July)
+            // Assert: the exact instants passed to storage
             expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    monthStart: new Date('2026-06-01T00:00:00.000Z'),
-                    monthEnd: new Date('2026-07-01T00:00:00.000Z')
+                    monthStart: new Date('2026-11-01T03:00:00.000Z'),
+                    monthEnd: new Date('2026-12-01T03:00:00.000Z')
+                })
+            );
+        });
+
+        it('should be December at 2026-12-01T00:30-03:00 (AC-1.2)', async () => {
+            // Arrange
+            mockCountAiUsageForUserFeatureMonth.mockResolvedValue(0);
+            const now = new Date('2026-12-01T03:30:00Z');
+
+            // Act
+            await getMonthlyCallCount({ userId: USER_ID, features: [FEATURE], now });
+
+            // Assert: the exact instants passed to storage
+            expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    monthStart: new Date('2026-12-01T03:00:00.000Z')
+                })
+            );
+        });
+    });
+
+    describe('multiple features (HOS-2674 D-1)', () => {
+        it('should forward the whole features list to storage', async () => {
+            // Arrange
+            mockCountAiUsageForUserFeatureMonth.mockResolvedValue(9);
+            const now = new Date('2026-06-15T00:00:00Z');
+
+            // Act
+            const result = await getMonthlyCallCount({
+                userId: USER_ID,
+                features: ['chat', 'chat_venue', 'chat_experience'],
+                keyedBy: 'consumer',
+                now
+            });
+
+            // Assert
+            expect(result).toBe(9);
+            expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    features: ['chat', 'chat_venue', 'chat_experience'],
+                    keyedBy: 'consumer'
                 })
             );
         });
@@ -178,13 +222,13 @@ describe('getMonthlyCallCount', () => {
             const now = new Date('2026-06-15T00:00:00Z');
 
             // Act
-            await getMonthlyCallCount({ userId: 'specific-user-id', feature: 'chat', now });
+            await getMonthlyCallCount({ userId: 'specific-user-id', features: ['chat'], now });
 
             // Assert
             expect(mockCountAiUsageForUserFeatureMonth).toHaveBeenCalledWith(
                 expect.objectContaining({
                     userId: 'specific-user-id',
-                    feature: 'chat'
+                    features: ['chat']
                 })
             );
         });

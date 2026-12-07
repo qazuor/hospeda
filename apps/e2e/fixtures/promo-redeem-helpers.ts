@@ -26,6 +26,11 @@ export async function redeemPromoCode({
         'data-hydrated',
         'true'
     );
+    // The form sits in a Disclosure that starts closed (HOS-2694): open it first, once.
+    const details = island.locator('details');
+    if (!(await details.evaluate((element: HTMLDetailsElement) => element.open))) {
+        await details.locator('summary').click();
+    }
     await island.getByLabel('Código promocional').fill(code);
     await island.getByRole('button', { name: 'Canjear código' }).click();
     return { island };

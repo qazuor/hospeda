@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RecurringAddonWithdrawal } from '../../../../src/components/billing/recurring-addons/RecurringAddonWithdrawal.client';
 
@@ -47,10 +47,10 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
         );
         expect(listRecurringAddons).toHaveBeenCalledWith({ listingId });
         fireEvent.click(screen.getByTestId(`recurring-addon-withdraw-${instanceId}`));
-        expect(screen.getByTestId('recurring-addon-withdraw-confirm')).toHaveTextContent(
+        expect(screen.getByTestId('recurring-addon-withdraw-confirm-text')).toHaveTextContent(
             'se corta el cobro'
         );
-        expect(screen.getByTestId('recurring-addon-withdraw-confirm')).toHaveTextContent(
+        expect(screen.getByTestId('recurring-addon-withdraw-confirm-text')).toHaveTextContent(
             'No hay reembolso'
         );
         const confirmButton = screen.getByRole('button', { name: 'Confirmar baja' });
@@ -62,6 +62,31 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
         );
         expect(screen.getByTestId('recurring-addon-withdrawn')).toHaveTextContent('dado de baja');
         expect(document.activeElement).toBe(screen.getByTestId('recurring-addon-withdrawn'));
+    });
+
+    it('HOS-2668 renders the confirmation text in the title column, not in the auto-width actions column', async () => {
+        // Arrange
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [item] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={listingId}
+            />
+        );
+        const title = await screen.findByTestId(`recurring-addon-${instanceId}`);
+
+        // Act
+        fireEvent.click(screen.getByTestId(`recurring-addon-withdraw-${instanceId}`));
+
+        // Assert: the long paragraph inside the `auto` actions column widened it
+        // until the `minmax(0, 1fr)` title column collapsed to one letter per line.
+        const text = screen.getByTestId('recurring-addon-withdraw-confirm-text');
+        expect(text).toHaveTextContent('se corta el cobro');
+        const titleBody = title.closest('p')?.parentElement;
+        expect(titleBody?.contains(text)).toBe(true);
+        const actions = screen.getByTestId('recurring-addon-withdraw-confirm');
+        expect(actions).not.toHaveTextContent('se corta el cobro');
+        expect(within(actions).getAllByRole('button')).toHaveLength(2);
     });
 
     it('restores focus to the withdrawal button when cancelling', async () => {
@@ -81,6 +106,39 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
         expect(document.activeElement).toBe(
             screen.getByTestId(`recurring-addon-withdraw-${instanceId}`)
         );
+    });
+
+    it.each([
+        ['es', 'la ficha asociada fue eliminada'],
+        ['en', 'its listing was deleted'],
+        ['pt', 'o anúncio associado foi excluído']
+    ] as const)('HOS-2128 translates ADDON_LISTING_SOFT_DELETED in %s, not the raw API text', async (locale, expected) => {
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [item] } });
+        withdrawAddon.mockResolvedValue({
+            ok: false,
+            error: {
+                status: 409,
+                code: 'ALREADY_EXISTS',
+                reason: 'ADDON_LISTING_SOFT_DELETED',
+                message: 'An addon targets a deleted listing; nothing was cancelled'
+            }
+        });
+        render(
+            <RecurringAddonWithdrawal
+                locale={locale}
+                listingId={listingId}
+            />
+        );
+        fireEvent.click(await screen.findByTestId(`recurring-addon-withdraw-${instanceId}`));
+        fireEvent.click(
+            within(screen.getByTestId('recurring-addon-withdraw-confirm')).getAllByRole(
+                'button'
+            )[0] as HTMLElement
+        );
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(expected);
+        expect(alert).not.toHaveTextContent('An addon targets');
+        expect(screen.getByTestId(`recurring-addon-${instanceId}`)).toBeInTheDocument();
     });
 
     it('shows a 409 response text without removing the row', async () => {
@@ -129,10 +187,73 @@ describe('TEST:B13b:1 AC:B13b:1 — la baja ofrecida cancela el destaque recurre
                 listingId={null}
             />
         );
-        expect(
-            await screen.findByText('No tenés destaques recurrentes activos.')
-        ).toBeInTheDocument();
+        expect(await screen.findByText('No tenés complementos activos.')).toBeInTheDocument();
         expect(screen.queryAllByTestId(/^recurring-addon-/)).toHaveLength(0);
+        expect(
+            screen.getByRole('link', { name: 'Ver suscripciones y complementos' })
+        ).toHaveAttribute('href', '/es/mi-cuenta/suscripcion/');
+    });
+
+    it('HOS-2698 points the empty state at the purchase below instead of «Suscripción»', async () => {
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                purchaseBelow
+            />
+        );
+        expect(await screen.findByText('No tenés complementos activos.')).toBeInTheDocument();
+        expect(screen.getByText('Podés agregar complementos acá abajo.')).toBeInTheDocument();
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('HOS-2698 says the subscription must be active, with a CTA that matches, when nothing is eligible', async () => {
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+                needsActiveSubscription
+            />
+        );
+        expect(
+            await screen.findByText(
+                'Para agregar complementos, tu suscripción tiene que estar activa.'
+            )
+        ).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ver mi suscripción' })).toHaveAttribute(
+            'href',
+            '/es/mi-cuenta/suscripcion/'
+        );
+        expect(screen.queryByText('Ver suscripciones y complementos')).toBeNull();
+    });
+
+    it('summarizes only active rows using the kit list and secondary withdrawal action', async () => {
+        listRecurringAddons.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    item,
+                    {
+                        ...item,
+                        addonInstanceId: '123e4567-e89b-42d3-a456-426614174009',
+                        status: 'PENDING_AUTHORIZATION'
+                    }
+                ]
+            }
+        });
+        render(
+            <RecurringAddonWithdrawal
+                locale="es"
+                listingId={null}
+            />
+        );
+        const list = await screen.findByRole('list', { name: 'Tus complementos activos' });
+        expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+        expect(within(list).getByTestId(`recurring-addon-withdraw-${instanceId}`)).toHaveClass(
+            'secondary'
+        );
     });
 });
 

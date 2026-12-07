@@ -6,9 +6,12 @@
  * @route /{lang}/mi-cuenta/asistentes-ia/historial/
  * @rendering SSR
  *
- * Session-blind: the server renders the same shell for every user. The list
- * is fetched by the `AiActivityHistory` island in the browser, and the API
- * only ever returns the session user's rows. The API's portal route map links
+ * The server reads the session for ONE thing: the HOS-2562 gate. Only a real
+ * client (a person with a business vertical) may open it; anybody else gets
+ * the in-layout 404 (`no-encontrado`), like the assistants page. Past that
+ * gate the shell is the same for every client. The list is fetched by the
+ * `AiActivityHistory` island in the browser, and the API only ever returns
+ * the session user's rows. The API's portal route map links
  * here as `aiAssistantsHistory` (`check-portal-routes`).
  *
  * Hydration: `client:load`, not `client:idle` / `client:visible`. The list is
@@ -21,15 +24,32 @@
  */
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import AccountPageHeader from '@/components/account/AccountPageHeader.astro';
+import { Alert, PageHeader } from '@/components/account/ui';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { AiAssistantsTabs } from '@/components/account/AiAssistantsTabs';
 import { AiActivityHistory } from '@/components/account/AiActivityHistory.client';
 import { buildLoginRedirect } from '@/lib/auth-redirect';
 import { getApiUrl } from '@/lib/env';
 import { createTranslations } from '@/lib/i18n';
+import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
+import { getAccountSectionLabel } from '@/lib/account-nav-model';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
+import { canUseAiAssistants } from '@/lib/ai-assistants-access';
 
 const locale: SupportedLocale = Astro.locals.locale;
+const user = Astro.locals.user;
+
+if (!user) {
+	return Astro.redirect(
+		buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }),
+	);
+}
+
+if (!canUseAiAssistants({ user })) {
+	return Astro.rewrite(buildAccountNotFoundTarget({ locale }));
+}
 
 const { t } = createTranslations(locale);
 const title = t('account.aiAssistants.activity.title', 'Historial de tus asistentes');
@@ -45,17 +65,22 @@ const signinUrl = buildLoginRedirect({
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection="asistentes-ia">
-	<AccountPageHeader title={title} description={description} />
+	<PageHeader title={title} description={description} locale={locale} breadcrumbs={buildAccountBreadcrumbs({
+		t,
+		parents: [{ label: getAccountSectionLabel({ t, section: 'asistentes-ia' }), path: 'mi-cuenta/asistentes-ia' }],
+		current: title
+	})}>
+		<PageHelpLink slot="help" locale={locale} />
+	</PageHeader>
 
-	<p class="ai-history__intro">
+	<AiAssistantsTabs locale={locale} current="history" />
+
+	<Alert tone="info" locale={locale}>
 		{t(
 			'account.aiAssistants.activity.intro',
 			'Guardamos lo que hicieron tus asistentes durante los últimos 12 meses. Nunca guardamos el texto de tus mensajes ni de tus respuestas.',
 		)}
-	</p>
-	<a class="ai-history__back" href={assistantsUrl}>
-		{t('account.aiAssistants.activity.backLink', 'Volver a mis asistentes')}
-	</a>
+	</Alert>
 
 	<AiActivityHistory
 		client:load
@@ -65,21 +90,3 @@ const signinUrl = buildLoginRedirect({
 		signinUrl={signinUrl}
 	/>
 </AccountLayout>
-
-<style>
-	.ai-history__intro {
-		margin: 0 0 var(--space-3, 12px);
-		font-family: var(--font-sans);
-		font-size: 0.9375rem;
-		color: var(--core-muted-foreground);
-	}
-
-	.ai-history__back {
-		display: inline-block;
-		margin-bottom: var(--space-6, 24px);
-		font-family: var(--font-sans);
-		font-size: 0.9375rem;
-		color: var(--brand-primary);
-		text-decoration: underline;
-	}
-</style>
