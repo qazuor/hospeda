@@ -4,6 +4,7 @@ import { StatusPill } from '@/components/account/ui/StatusPill';
 import { publicationStatusTone } from '@/lib/billing/addon-account-verticals';
 import type { createTranslations } from '@/lib/i18n';
 import styles from './AddonPurchase.module.css';
+import { renderVerticalIcon } from './vertical-icon';
 
 /** One eligible listing with the vertical that supplied its publication state. */
 export type AddonTarget = ListingNoticesItem & { readonly vertical: string };
@@ -30,6 +31,7 @@ export function AddonTargetPicker(input: {
                 {input.items.map((item) => (
                     <OptionCard
                         key={item.listingId}
+                        icon={renderVerticalIcon({ vertical: item.vertical })}
                         data-testid={`addon-target-${item.listingId}`}
                         data-publication-status={item.publicationStatus}
                         disabled={input.isActive?.(item) === true}

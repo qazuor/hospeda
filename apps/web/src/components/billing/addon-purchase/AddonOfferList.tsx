@@ -93,13 +93,15 @@ export function AddonOfferList(input: {
                                         onClick={() => {
                                             if (!active) input.onSelect(offer);
                                         }}
+                                        icon={
+                                            <Icon
+                                                size={20}
+                                                aria-hidden={true}
+                                            />
+                                        }
                                         title={
                                             <span className={styles.offerHeading}>
                                                 <span className={styles.category}>
-                                                    <Icon
-                                                        size={20}
-                                                        aria-hidden={true}
-                                                    />
                                                     {input.t(
                                                         `billing.addonPurchase.category.${offerCategory}`
                                                     )}
@@ -110,7 +112,7 @@ export function AddonOfferList(input: {
                                             </span>
                                         }
                                         description={description || undefined}
-                                        meta={
+                                        footer={
                                             <span className={styles.offerPrice}>
                                                 {formatPrice({
                                                     amount: offer.price / 100,
