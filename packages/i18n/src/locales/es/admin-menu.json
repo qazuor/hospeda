@@ -81,7 +81,8 @@
         "permanentGrants": "Grants permanentes",
         "subscriptionPause": "Pausa",
         "subscriptionPlanChange": "Cambio de plan",
-        "subscriptionCourtesy": "Cortesía"
+        "subscriptionCourtesy": "Cortesía",
+        "subscriptionRefunds": "Reembolsos"
     },
     "notifications": "Notificaciones",
     "access": {

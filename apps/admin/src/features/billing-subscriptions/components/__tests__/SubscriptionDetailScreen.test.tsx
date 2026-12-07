@@ -145,16 +145,30 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
         };
     });
 
-    it('shows the five action links when the user holds every action permission', () => {
-        permissions.current = [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT, ...ACTION_PERMISSIONS];
+    it('shows all six action links when the user holds every action permission', () => {
+        permissions.current = [
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
+            PermissionEnum.BILLING_SETTLE_EXTERNAL,
+            ...ACTION_PERMISSIONS
+        ];
         renderScreen();
         expect(actionHrefs()).toEqual([
             `/billing/subscriptions/${ID}/cancellation`,
             `/billing/subscriptions/${ID}/revocation`,
             `/billing/subscriptions/${ID}/pause`,
             `/billing/subscriptions/${ID}/plan-change`,
-            `/billing/subscriptions/${ID}/courtesy`
+            `/billing/subscriptions/${ID}/courtesy`,
+            `/billing/subscriptions/${ID}/refunds`
         ]);
+    });
+
+    it('shows only the refunds link with the external settlement permission (HOS-2929)', () => {
+        permissions.current = [
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
+            PermissionEnum.BILLING_SETTLE_EXTERNAL
+        ];
+        renderScreen();
+        expect(actionHrefs()).toEqual([`/billing/subscriptions/${ID}/refunds`]);
     });
 
     it('shows only the pause link with the pause permission', () => {

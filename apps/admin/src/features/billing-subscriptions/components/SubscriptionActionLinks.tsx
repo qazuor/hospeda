@@ -6,7 +6,7 @@ import { useUserPermissions } from '@/hooks/use-user-permissions';
 
 type ActionLink = {
     /** Stable key used for the i18n label and the test id. */
-    readonly key: 'cancellation' | 'revocation' | 'pause' | 'plan-change' | 'courtesy';
+    readonly key: 'cancellation' | 'revocation' | 'pause' | 'plan-change' | 'courtesy' | 'refunds';
     /** Permission that reveals this link. */
     readonly permission: PermissionEnum;
     /** TanStack Router target for the action page. */
@@ -15,7 +15,8 @@ type ActionLink = {
         | '/billing/subscriptions/$subscriptionId/revocation'
         | '/billing/subscriptions/$subscriptionId/pause'
         | '/billing/subscriptions/$subscriptionId/plan-change'
-        | '/billing/subscriptions/$subscriptionId/courtesy';
+        | '/billing/subscriptions/$subscriptionId/courtesy'
+        | '/billing/subscriptions/$subscriptionId/refunds';
 };
 
 const ACTION_LINKS: readonly ActionLink[] = [
@@ -43,6 +44,11 @@ const ACTION_LINKS: readonly ActionLink[] = [
         key: 'courtesy',
         permission: PermissionEnum.BILLING_GRANT_COMPLIMENTARY,
         to: '/billing/subscriptions/$subscriptionId/courtesy'
+    },
+    {
+        key: 'refunds',
+        permission: PermissionEnum.BILLING_SETTLE_EXTERNAL,
+        to: '/billing/subscriptions/$subscriptionId/refunds'
     }
 ];
 
@@ -51,11 +57,12 @@ const ACTION_LABEL_KEYS: Readonly<Record<ActionLink['key'], TranslationKey>> = {
     revocation: 'admin-billing.subscriptionAdmin.actions.revocation',
     pause: 'admin-billing.subscriptionAdmin.actions.pause',
     'plan-change': 'admin-billing.subscriptionAdmin.actions.planChange',
-    courtesy: 'admin-billing.subscriptionAdmin.actions.courtesy'
+    courtesy: 'admin-billing.subscriptionAdmin.actions.courtesy',
+    refunds: 'admin-billing.subscriptionAdmin.actions.refunds'
 };
 
 /**
- * Renders the five subscription action links, one per permission the current
+ * Renders the subscription action links, one per permission the current
  * user actually holds. The subscription state never hides a link (Q4): each
  * action screen explains its own eligibility. When no action permission is
  * present, a short notice is shown instead of an empty list.

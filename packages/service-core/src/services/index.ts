@@ -248,6 +248,7 @@ export * from './billing/refund/list-proposed-refunds.service.js';
 export * from './billing/refund/list-stuck-refunds.service.js';
 export * from './billing/refund/refund-machine.js';
 export * from './billing/refund/refund-retry-claim.js';
+export { REFUNDABLE_PAYMENT_STATUSES } from './billing/refund/refund-source.js';
 export * from './billing/refund/refund-window.js';
 export * from './billing/refund/request-refund.service.js';
 export * from './billing/refund/resend-refund-call.service.js';

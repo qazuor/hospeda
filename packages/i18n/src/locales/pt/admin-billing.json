@@ -2878,6 +2878,7 @@
             "pause": "Pausar",
             "planChange": "Alterar plano",
             "courtesy": "Cortesia temporária",
+            "refunds": "Devoluções",
             "noPermissions": "Você não tem permissão para operar esta assinatura."
         },
         "lateManualPayment": {
@@ -2953,5 +2954,27 @@
                 "generic": "Não foi possível concluir a ação."
             }
         }
+    },
+    "subscriptionRefunds": {
+        "title": "Reembolsos da assinatura",
+        "intro": "Pagamentos desta assinatura. Se um pagamento foi devolvido fora do sistema (por exemplo pelo painel do MercadoPago), registre-o aqui com a ação 14 sem esperar a conciliação noturna.",
+        "loading": "Lendo os pagamentos…",
+        "loadError": "Não foi possível carregar os pagamentos da assinatura.",
+        "empty": "Esta assinatura não tem pagamentos.",
+        "noPermission": "Você não tem permissão para ver os pagamentos desta assinatura.",
+        "amount": "Valor: {{amount}}",
+        "refunded": "Já devolvido: {{amount}}",
+        "factAt": "Data: {{date}}",
+        "statuses": {
+            "PENDING": "Pendente",
+            "SUCCEEDED": "Pago",
+            "FAILED": "Falhou",
+            "PARTIALLY_REFUNDED": "Devolvido parcialmente",
+            "REFUNDED": "Devolvido",
+            "CHARGED_BACK": "Estornado"
+        },
+        "notSettleable": "Este pagamento não admite registrar um reembolso: está no estado «{{status}}».",
+        "settleNoPermission": "Você não tem permissão para registrar reembolsos feitos fora do sistema.",
+        "settled": "Reembolso {{refundId}} registrado com status {{status}}."
     }
 }

@@ -81,5 +81,6 @@ export const breadcrumbSegmentLabels: Readonly<Record<string, string>> = {
     revocation: 'admin-menu.billing.subscriptionRevocation',
     pause: 'admin-menu.billing.subscriptionPause',
     'plan-change': 'admin-menu.billing.subscriptionPlanChange',
-    courtesy: 'admin-menu.billing.subscriptionCourtesy'
+    courtesy: 'admin-menu.billing.subscriptionCourtesy',
+    refunds: 'admin-menu.billing.subscriptionRefunds'
 };
