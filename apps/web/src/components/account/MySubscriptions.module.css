@@ -19,8 +19,10 @@
 }
 
 /* The card footer (HOS-2892): the action row and the promo disclosure, set apart
-   from the notices by a hairline in the nested-card border tone. Every child is an
-   island, so a footer with none (no action offered in this state) is not drawn. */
+   from the notices by a hairline in the nested-card border tone. It is hidden
+   when it holds no control: an island can stay in the DOM while rendering
+   nothing (SubscriptionCancel without a preview, PlanChangeOffer without an
+   option), so the test is for real content, not for an island. */
 .footer {
     display: flex;
     flex-wrap: wrap;
@@ -31,7 +33,7 @@
     border-block-start: 1px solid var(--subcard-border, var(--border));
 }
 
-.footer:not(:has(:global(astro-island))) {
+.footer:not(:has(button, a, details)) {
     display: none;
 }
 

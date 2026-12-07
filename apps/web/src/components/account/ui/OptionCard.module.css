@@ -96,5 +96,17 @@
 }
 
 .root:disabled .footer {
+    border-block-start-color: var(--border);
+    color: var(--core-muted-foreground);
+}
+
+/* A disabled card drops the brand everywhere, the icon tile included, so it
+   never reads as more available than its muted text says. */
+.root:disabled {
+    border-color: var(--border);
+}
+
+.root:disabled [data-kit-icon-tile] {
+    border-color: var(--border);
     color: var(--core-muted-foreground);
 }

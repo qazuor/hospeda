@@ -69,6 +69,22 @@ describe('nested-card tint recipe', () => {
         expect(hover).toMatch(/border-color: var\(--focus-ring\);/u);
         expect(hover).toMatch(/background-color: var\(--subcard-bg-hover, var\(--core-card\)\);/u);
     });
+
+    it('drops the brand from a disabled option card, its icon tile included', () => {
+        const css = read('components/account/ui/OptionCard.module.css');
+        expect(css).toMatch(/\.root:disabled \{[^}]*border-color: var\(--border\);/u);
+        expect(css).toMatch(
+            /\.root:disabled \[data-kit-icon-tile\] \{[^}]*color: var\(--core-muted-foreground\);/u
+        );
+    });
+
+    it('hides an empty subscription footer by its controls, not by the presence of an island', () => {
+        // An island that renders null (SubscriptionCancel without a preview) stays in the
+        // DOM, so keying the rule on astro-island drew an empty hairline.
+        const css = read('components/account/MySubscriptions.module.css');
+        expect(css).toContain('.footer:not(:has(button, a, details)) {');
+        expect(css).not.toMatch(/\.footer:not\(:has\([^)]*astro-island/u);
+    });
 });
 
 describe('IconTile', () => {
