@@ -38,6 +38,12 @@ function makeTree({ files }: { readonly files: Readonly<Record<string, string>> 
 const GREEN: Readonly<Record<string, string>> = {
     [`${SERVICE}/insert-integration-events.ts`]:
         'export const w = (tx, rows) => tx.insert(integrationEvents).values(rows);\nexport const d = (tx) => tx.delete(integrationFacts);\n',
+    [`${SERVICE}/backfill-integration-events.ts`]:
+        'export const b = (tx, rows) => writeIntegrationEventRows({ tx, rows });\n',
+    [`${SERVICE}/pseudonymise-integration-data.ts`]:
+        'export const p = (tx) => tx.update(integrationEvents).set({ data: {} });\n',
+    [`${SERVICE}/delete-expired-integration-events.ts`]:
+        'export const r = (tx) => tx.execute(sql`DELETE FROM integration_event WHERE id IN (1)`);\n',
     'packages/db/src/models/integration/fact.ts':
         "export const r = (db) => db.select().from(integrationFacts);\nexport const s = sql`SELECT nextval('integration_event_seq')`;\n",
     'apps/api/src/cron/relay.ts':
@@ -122,11 +128,29 @@ describe('AC-20 broken on purpose', () => {
         expect(exitCode).toBe(1);
     });
 
-    it('allows an event delete elsewhere in the integration service (retention)', () => {
-        const { exitCode } = guardOver({
-            [`${SERVICE}/retention.ts`]: 'export const x = (tx) => tx.delete(integrationEvents);\n'
+    it.each([
+        ['an event update', 'tx.update(integrationEvents).set({})', 'update integration_event'],
+        ['an event delete', 'tx.delete(integrationEvents)', 'delete integration_event']
+    ])('is red on %s in another file of the integration service', (_name, code, expected) => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/backfill-integration-events.ts`]: `export const x = (tx) => ${code};\n`
         });
-        expect(exitCode).toBe(0);
+        expect(output).toContain(`${SERVICE}/backfill-integration-events.ts:1  ${expected}`);
+        expect(exitCode).toBe(1);
+    });
+
+    it('is red when the retention file updates or the pseudonymisation file deletes', () => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/delete-expired-integration-events.ts`]:
+                'export const x = sql`UPDATE integration_event SET data = 1`;\n',
+            [`${SERVICE}/pseudonymise-integration-data.ts`]:
+                'export const y = (tx) => tx.delete(integrationEvents);\n'
+        });
+        expect(output).toContain(
+            'delete-expired-integration-events.ts:1  update integration_event'
+        );
+        expect(output).toContain('pseudonymise-integration-data.ts:1  delete integration_event');
+        expect(exitCode).toBe(1);
     });
 
     it.each([
@@ -177,9 +201,9 @@ describe('AC-20 broken on purpose', () => {
     });
 
     it('fails loud when the integration service folder is gone', () => {
-        const files = { ...GREEN };
-        delete (files as Record<string, string>)[`${SERVICE}/insert-integration-events.ts`];
-        delete (files as Record<string, string>)[`${SERVICE}/mark.ts`];
+        const files = Object.fromEntries(
+            Object.entries(GREEN).filter(([file]) => !file.startsWith(`${SERVICE}/`))
+        );
         const { exitCode, output } = run({ root: makeTree({ files }) });
         expect(output).toContain('ERROR:');
         expect(exitCode).toBe(1);

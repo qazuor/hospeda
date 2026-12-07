@@ -7,9 +7,11 @@
  *   `packages/service-core/src/services/integration/insert-integration-events.ts`,
  *   whose writers run under the relay advisory lock and assign
  *   `seq = nextval(...)`. Any other writer would break the guarantee that `seq`
- *   never goes back below a served value (D-1). UPDATE and DELETE (retention,
- *   pseudonymisation) are allowed only in the integration service folder, and the
- *   append-only trigger gates them further.
+ *   never goes back below a served value (D-1). The historical backfill (PR 5) writes
+ *   through the same file (`writeIntegrationEventRows`, under the same lock), never
+ *   on its own. An event UPDATE is allowed ONLY in the pseudonymisation file and an
+ *   event DELETE ONLY in the retention file (PR 5); the append-only trigger gates
+ *   both further (their session flags).
  * - `integration_fact` is inserted ONLY by the capture trigger (D-2,
  *   `packages/db/src/migrations/extras/061-*.sql`); no TypeScript inserts into it.
  *   The integration service deletes the facts it translated and marks failed ones
@@ -29,9 +31,10 @@
  *   `public.`-qualified, never `integration_event_seq`) or by an interpolated
  *   `${integrationEvents}` / `${integrationFacts}`.
  *
- * An event INSERT is allowed only in the writer file; event updates and deletes,
- * and fact deletes and updates, inside the integration service folder; a fact
- * update also in the fact model file; a fact insert nowhere.
+ * An event INSERT is allowed only in the writer file, an event UPDATE only in the
+ * pseudonymisation file, an event DELETE only in the retention file; fact deletes and
+ * updates inside the integration service folder; a fact update also in the fact model
+ * file; a fact insert nowhere.
  *
  * NOT seen, on purpose: a table name built at runtime, a write through a variable
  * holding the table object, and SQL files (the capture trigger IS the fact writer).
@@ -63,6 +66,19 @@ export const INTEGRATION_SERVICE_DIR = 'packages/service-core/src/services/integ
 
 /** The ONLY file allowed to INSERT into `integration_event` (it holds the lock and `nextval`). */
 export const INTEGRATION_EVENT_WRITER_FILE = `${INTEGRATION_SERVICE_DIR}insert-integration-events.ts`;
+
+/** The ONLY file allowed to UPDATE `integration_event` (the `data` of a closed account). */
+export const INTEGRATION_EVENT_PSEUDONYMISE_FILE = `${INTEGRATION_SERVICE_DIR}pseudonymise-integration-data.ts`;
+
+/** The ONLY file allowed to DELETE from `integration_event` (the 400-day retention). */
+export const INTEGRATION_EVENT_RETENTION_FILE = `${INTEGRATION_SERVICE_DIR}delete-expired-integration-events.ts`;
+
+/** The only file allowed each verb on `integration_event`. */
+const EVENT_WRITER_BY_VERB: Readonly<Record<'insert' | 'update' | 'delete', string>> = {
+    insert: INTEGRATION_EVENT_WRITER_FILE,
+    update: INTEGRATION_EVENT_PSEUDONYMISE_FILE,
+    delete: INTEGRATION_EVENT_RETENTION_FILE
+};
 
 /** The model whose `requeueFailedFacts` clears a fact's failure mark (UPDATE only). */
 export const INTEGRATION_FACT_MODEL_FILE =
@@ -110,7 +126,7 @@ function verbOf(match: RegExpExecArray): Verb {
 function isAllowed(args: { readonly file: string; readonly table: Table; readonly verb: Verb }) {
     const inService = args.file.startsWith(INTEGRATION_SERVICE_DIR);
     if (args.table === 'integration_event') {
-        return args.verb === 'insert' ? args.file === INTEGRATION_EVENT_WRITER_FILE : inService;
+        return args.file === EVENT_WRITER_BY_VERB[args.verb];
     }
     if (args.verb === 'insert') return false;
     if (inService) return true;
@@ -187,8 +203,9 @@ export function run(args: { readonly root?: string } = {}): {
     );
     if (writes.length > 0) {
         lines.push(
-            `FAIL: ${writes.length} forbidden outbox write(s). integration_event is written only through ` +
-                `insertIntegrationEvents (${INTEGRATION_SERVICE_DIR}); integration_fact is inserted only by the ` +
+            `FAIL: ${writes.length} forbidden outbox write(s). integration_event is inserted only by ` +
+                `${INTEGRATION_EVENT_WRITER_FILE}, updated only by ${INTEGRATION_EVENT_PSEUDONYMISE_FILE} and ` +
+                `deleted only by ${INTEGRATION_EVENT_RETENTION_FILE}; integration_fact is inserted only by the ` +
                 'capture trigger, deleted and marked failed only by the translate step, and requeued only by ' +
                 `${INTEGRATION_FACT_MODEL_FILE}.`
         );
