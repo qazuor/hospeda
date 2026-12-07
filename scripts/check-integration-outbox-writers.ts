@@ -30,16 +30,19 @@
  * - or a raw SQL write: `INSERT INTO`, `UPDATE [ONLY]`, `DELETE FROM [ONLY]`,
  *   `MERGE INTO` or `TRUNCATE [TABLE] [ONLY]` followed by `integration_event` /
  *   `integration_fact` (optionally quoted or `public.`-qualified, never
- *   `integration_event_seq`) or by an interpolated `${integrationEvents}` /
- *   `${integrationFacts}` (namespace allowed).
+ *   `integration_event_seq`), by an interpolated `${integrationEvents}` /
+ *   `${integrationFacts}` (namespace allowed) or by an interpolated identifier helper
+ *   naming the table as a literal (`${sql.identifier('integration_event')}`, any
+ *   receiver, any quote).
  *
  * An event INSERT is allowed only in the writer file, an event UPDATE only in the
  * pseudonymisation file, an event DELETE only in the retention file; fact deletes and
  * updates inside the integration service folder; a fact update also in the fact model
  * file; a fact insert nowhere. A MERGE or a TRUNCATE of either table is allowed nowhere.
  *
- * NOT seen, on purpose: a table name built at runtime, a write through a variable
- * holding the table object, a TRUNCATE naming the table after another one
+ * NOT seen, on purpose: a table name built at runtime (including
+ * `sql.identifier(name)` over a variable), a write through a variable holding the
+ * table object, a TRUNCATE naming the table after another one
  * (`TRUNCATE a, integration_event`), and SQL files (the capture trigger IS the fact
  * writer).
  *
@@ -109,10 +112,13 @@ function writePattern(table: Table): RegExp {
     // `schema.integrationEvents` reaches the same table object as the bare import.
     const id = `(?:[\\w$]+\\.)*${IDENTIFIER[table]}`;
     const sqlName = `(?:"?public"?\\.)?"?${table}(?![\\w])"?`;
+    // `${sql.identifier('integration_event')}`: the name as a string literal handed to an
+    // identifier helper (any receiver), never `integration_event_seq`.
+    const identifierCall = `\\$\\{\\s*(?:[\\w$]+\\.)*identifier\\(\\s*['"\`]${table}['"\`]\\s*\\)\\s*\\}`;
     const sqlVerb =
         'INSERT\\s+INTO|UPDATE(?:\\s+ONLY)?|DELETE\\s+FROM(?:\\s+ONLY)?|MERGE\\s+INTO|TRUNCATE(?:\\s+TABLE)?(?:\\s+ONLY)?';
     return new RegExp(
-        `\\.(insert|update|delete)\\(\\s*${id}\\b|\\b(${sqlVerb})\\s+(?:${sqlName}|\\$\\{\\s*${id}\\s*\\})`,
+        `\\.(insert|update|delete)\\(\\s*${id}\\b|\\b(${sqlVerb})\\s+(?:${sqlName}|\\$\\{\\s*${id}\\s*\\}|${identifierCall})`,
         'gi'
     );
 }

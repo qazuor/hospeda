@@ -62,6 +62,16 @@ describe('AC-20 on the branch', () => {
         expect(exitCode).toBe(0);
     });
 
+    it('is green on an identifier helper naming another table', () => {
+        const { exitCode, output } = guardOver({
+            'apps/api/src/other.ts':
+                // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+                "export const x = sql`UPDATE ${sql.identifier('integration_event_archive')} SET a = 1`;\nexport const y = sql`SELECT nextval(${sql.identifier('integration_event_seq')})`;\n"
+        });
+        expect(output).toContain('OK:');
+        expect(exitCode).toBe(0);
+    });
+
     it('is green over a tree where only the service writes', () => {
         const { exitCode, output } = guardOver();
         expect(output).toContain('OK:');
@@ -150,6 +160,24 @@ describe('AC-20 broken on purpose', () => {
             'a MERGE INTO the facts',
             "q('MERGE INTO integration_fact f USING x ON true WHEN MATCHED THEN DELETE')",
             'merge integration_fact'
+        ],
+        [
+            'an event insert through sql.identifier',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            "sql`INSERT INTO ${sql.identifier('integration_event')} (seq) VALUES (1)`",
+            'insert integration_event'
+        ],
+        [
+            'a fact update through a double-quoted identifier helper',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            'sql`UPDATE ${ sql.identifier("integration_fact") } SET op = 1`',
+            'update integration_fact'
+        ],
+        [
+            'an event delete through a bare identifier helper',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            "sql`DELETE FROM ${identifier('integration_event')}`",
+            'delete integration_event'
         ]
     ])('is red on %s in another package', (_name, code, expected) => {
         const { exitCode, output } = guardOver({
