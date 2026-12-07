@@ -2,6 +2,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/errors';
 import { BackfillControl } from '../components/BackfillControl';
 import { DeliveriesPanel } from '../components/DeliveriesPanel';
 import { CLIENT_ID, renderWithClient, translate } from './test-helpers';
@@ -121,19 +122,22 @@ describe('HOS-2780 BackfillControl', () => {
         inserted: 8,
         skipped: 2,
         quarantined: 0,
+        deferred: 3,
         byType: [{ type: 'user.created', inserted: 8, skipped: 2 }],
         failures: []
     });
+    const RUN_ID = '44444444-4444-4444-8444-444444444444';
 
     beforeEach(() => {
         fetchApi.mockReset();
-        fetchApi.mockImplementation(async ({ body }: { body: { dryRun: boolean } }) => ({
-            status: 200,
-            data: { success: true, data: report(body.dryRun) }
-        }));
+        fetchApi.mockImplementation(async ({ body }: { body: { dryRun: boolean } }) =>
+            body.dryRun
+                ? { status: 200, data: { success: true, data: report(true) } }
+                : { status: 202, data: { success: true, data: { started: true, runId: RUN_ID } } }
+        );
     });
 
-    it('runs a dry run first and only runs the real backfill after the confirm', async () => {
+    it('runs a dry run first and only starts the real backfill after the confirm', async () => {
         state.permissions = MANAGE;
         renderWithClient(<BackfillControl clientId={CLIENT_ID} />);
 
@@ -143,17 +147,39 @@ describe('HOS-2780 BackfillControl', () => {
         expect(fetchApi).toHaveBeenCalledTimes(1);
         expect(fetchApi.mock.calls[0]?.[0]).toMatchObject({ body: { dryRun: true } });
         expect(screen.getAllByTestId('integration-backfill-type-row')).toHaveLength(1);
+        expect(screen.getByTestId('integration-backfill-dry-run').textContent).toContain(
+            translate('admin-integrations.backfill.deferred', { count: 3 })
+        );
 
         fireEvent.click(screen.getByTestId('integration-backfill-confirm'));
-        const result = await screen.findByTestId('integration-backfill-result');
+        const started = await screen.findByTestId('integration-backfill-started');
 
         expect(fetchApi).toHaveBeenCalledTimes(2);
         expect(fetchApi.mock.calls[1]?.[0]).toMatchObject({
             path: `/api/v1/admin/integrations/clients/${CLIENT_ID}/backfill`,
             body: { dryRun: false }
         });
-        expect(result.textContent).toContain('Se insertaron 8 eventos y se omitieron 2');
+        expect(started.textContent).toContain(translate('admin-integrations.backfill.startedBody'));
+        expect(started.textContent).toContain('registro de auditoría');
+        expect(screen.queryByTestId('integration-backfill-dry-run')).toBeNull();
         expect(screen.queryByTestId('integration-backfill-confirm')).toBeNull();
+    });
+
+    it('says a run is already going on when the API answers 409', async () => {
+        state.permissions = MANAGE;
+        fetchApi.mockImplementation(async ({ body }: { body: { dryRun: boolean } }) => {
+            if (body.dryRun) return { status: 200, data: { success: true, data: report(true) } };
+            throw new ApiError('An integrations backfill is already running', { status: 409 });
+        });
+        renderWithClient(<BackfillControl clientId={CLIENT_ID} />);
+
+        fireEvent.click(screen.getByTestId('integration-backfill-button'));
+        await screen.findByTestId('integration-backfill-dry-run');
+        fireEvent.click(screen.getByTestId('integration-backfill-confirm'));
+        const alert = await screen.findByRole('alert');
+
+        expect(alert.textContent).toBe(translate('admin-integrations.backfill.alreadyRunning'));
+        expect(screen.queryByTestId('integration-backfill-started')).toBeNull();
     });
 
     it('is hidden without INTEGRATION_CLIENT_MANAGE', () => {

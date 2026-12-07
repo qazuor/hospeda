@@ -154,13 +154,15 @@
             "inserted": "To insert",
             "skipped": "Already existing"
         },
-        "resultTitle": "Result",
-        "resultSummary": "{{inserted}} events were inserted and {{skipped}} were skipped.",
+        "startedTitle": "Historical load started",
+        "startedBody": "The load goes on in the background on the server. Its result (events inserted, skipped and rows with errors per type) will be in the audit log when it ends.",
         "quarantined": "{{count}} events were stored in quarantine.",
         "failures": "{{count}} rows could not be translated.",
+        "deferred": "{{count}} rows have a change waiting to be translated: the live relay emits them, not the load.",
         "confirm": "Confirm and run",
         "executing": "Running...",
         "error": "The historical load could not be run.",
+        "alreadyRunning": "A historical load is already running. Wait for it to end and check the audit log.",
         "approximateDates": "Dates of rows older than migrations 0265 and 0266 are approximate."
     }
 }

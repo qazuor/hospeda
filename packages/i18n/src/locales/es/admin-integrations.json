@@ -154,13 +154,15 @@
             "inserted": "A insertar",
             "skipped": "Ya existentes"
         },
-        "resultTitle": "Resultado",
-        "resultSummary": "Se insertaron {{inserted}} eventos y se omitieron {{skipped}}.",
+        "startedTitle": "Carga histórica iniciada",
+        "startedBody": "La carga sigue en segundo plano en el servidor. El resultado (eventos insertados, omitidos y filas con error por tipo) quedará en el registro de auditoría cuando termine.",
         "quarantined": "{{count}} eventos quedaron en cuarentena.",
         "failures": "{{count}} filas no se pudieron traducir.",
+        "deferred": "{{count}} filas tienen un cambio pendiente de traducir: las emite el relay en vivo, no la carga.",
         "confirm": "Confirmar y ejecutar",
         "executing": "Ejecutando...",
         "error": "No se pudo ejecutar la carga histórica.",
+        "alreadyRunning": "Ya hay una carga histórica en curso. Esperá a que termine y revisá el registro de auditoría.",
         "approximateDates": "Las fechas de filas anteriores a las migraciones 0265 y 0266 son aproximadas."
     }
 }

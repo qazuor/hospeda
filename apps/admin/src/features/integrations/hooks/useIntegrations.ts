@@ -9,7 +9,7 @@ import { fetchApi } from '@/lib/api/client';
 import type {
     ClientListData,
     PagedData,
-    WireBackfillReport,
+    WireBackfillResponse,
     WireClient,
     WireDelivery,
     WireQuarantinedEvent,
@@ -124,7 +124,10 @@ export function useRotateIntegrationCredential() {
     });
 }
 
-/** Runs the historical backfill of a client, as a dry run or for real. */
+/**
+ * Runs the historical backfill of a client. A dry run answers its report; a real run
+ * answers `{ started, runId }` at once and goes on in the background of the API.
+ */
 export function useIntegrationBackfill() {
     const queryClient = useQueryClient();
     return useMutation({
@@ -135,8 +138,8 @@ export function useIntegrationBackfill() {
         }: {
             readonly id: string;
             readonly dryRun: boolean;
-        }): Promise<WireBackfillReport> => {
-            const response = await fetchApi<{ data: WireBackfillReport }>({
+        }): Promise<WireBackfillResponse> => {
+            const response = await fetchApi<{ data: WireBackfillResponse }>({
                 path: `${BASE}/clients/${id}/backfill`,
                 method: 'POST',
                 body: { dryRun }

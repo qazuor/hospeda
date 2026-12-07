@@ -11,6 +11,7 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { useTranslations } from '@/hooks/use-translations';
+import { isApiError } from '@/lib/errors';
 import { adminLogger } from '@/utils/logger';
 import { useIntegrationBackfill } from '../hooks/useIntegrations';
 import type { WireBackfillReport } from '../types';
@@ -23,30 +24,44 @@ export type BackfillControlProps = {
 /**
  * "Carga histórica" button and dialog (spec 7.11, section 9). Clicking runs a
  * dry run first and shows the counts per type; only the explicit confirm runs
- * the real backfill, whose inserted/skipped totals replace the preview.
- * MANAGE only.
+ * the real backfill. The real run goes on in the background of the API (202), so
+ * the dialog says it started and that its result will be in the audit log; a
+ * run already going on (409) is reported as such. MANAGE only.
  */
 export function BackfillControl({ clientId }: BackfillControlProps) {
     const { t } = useTranslations();
     const mutation = useIntegrationBackfill();
     const [open, setOpen] = useState(false);
     const [report, setReport] = useState<WireBackfillReport | null>(null);
+    const [started, setStarted] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const run = async (dryRun: boolean) => {
         setError(null);
         try {
-            setReport(await mutation.mutateAsync({ id: clientId, dryRun }));
+            const response = await mutation.mutateAsync({ id: clientId, dryRun });
+            if ('started' in response) setStarted(true);
+            else setReport(response);
         } catch (backfillError) {
             adminLogger.error('[BackfillControl] backfill failed', {
                 error: backfillError instanceof Error ? backfillError.message : 'unknown'
             });
-            setError(t('admin-integrations.backfill.error'));
+            setError(
+                isApiError(backfillError) && backfillError.status === 409
+                    ? t('admin-integrations.backfill.alreadyRunning')
+                    : t('admin-integrations.backfill.error')
+            );
         }
     };
 
-    const openAndPreview = () => {
+    const reset = () => {
         setReport(null);
+        setStarted(false);
+        setError(null);
+    };
+
+    const openAndPreview = () => {
+        reset();
         setOpen(true);
         void run(true);
     };
@@ -63,10 +78,7 @@ export function BackfillControl({ clientId }: BackfillControlProps) {
             <Dialog
                 open={open}
                 onOpenChange={(next) => {
-                    if (!next) {
-                        setReport(null);
-                        setError(null);
-                    }
+                    if (!next) reset();
                     setOpen(next);
                 }}
             >
@@ -91,7 +103,21 @@ export function BackfillControl({ clientId }: BackfillControlProps) {
                             {error}
                         </p>
                     ) : null}
-                    {report ? <BackfillReportView report={report} /> : null}
+                    {started ? (
+                        <div
+                            className="space-y-2"
+                            data-testid="integration-backfill-started"
+                        >
+                            <h3 className="font-medium">
+                                {t('admin-integrations.backfill.startedTitle')}
+                            </h3>
+                            <p className="text-sm">
+                                {t('admin-integrations.backfill.startedBody')}
+                            </p>
+                        </div>
+                    ) : report ? (
+                        <BackfillReportView report={report} />
+                    ) : null}
                     <DialogFooter>
                         <Button
                             variant="outline"
@@ -99,7 +125,7 @@ export function BackfillControl({ clientId }: BackfillControlProps) {
                         >
                             {t('admin-integrations.common.close')}
                         </Button>
-                        {report?.dryRun ? (
+                        {report?.dryRun && !started ? (
                             <Button
                                 data-testid="integration-backfill-confirm"
                                 disabled={mutation.isPending}
@@ -117,27 +143,20 @@ export function BackfillControl({ clientId }: BackfillControlProps) {
     );
 }
 
+/** The dry-run report: counts per type, quarantined, failed and deferred rows. */
 function BackfillReportView({ report }: { readonly report: WireBackfillReport }) {
     const { t } = useTranslations();
     return (
         <div
             className="space-y-3"
-            data-testid={
-                report.dryRun ? 'integration-backfill-dry-run' : 'integration-backfill-result'
-            }
+            data-testid="integration-backfill-dry-run"
         >
-            <h3 className="font-medium">
-                {report.dryRun
-                    ? t('admin-integrations.backfill.dryRunTitle')
-                    : t('admin-integrations.backfill.resultTitle')}
-            </h3>
+            <h3 className="font-medium">{t('admin-integrations.backfill.dryRunTitle')}</h3>
             <p className="text-sm">
-                {t(
-                    report.dryRun
-                        ? 'admin-integrations.backfill.dryRunSummary'
-                        : 'admin-integrations.backfill.resultSummary',
-                    { inserted: report.inserted, skipped: report.skipped }
-                )}
+                {t('admin-integrations.backfill.dryRunSummary', {
+                    inserted: report.inserted,
+                    skipped: report.skipped
+                })}
             </p>
             {report.byType.length > 0 ? (
                 <table className="w-full text-left text-sm">
@@ -177,6 +196,11 @@ function BackfillReportView({ report }: { readonly report: WireBackfillReport })
             {report.failures.length > 0 ? (
                 <p className="text-sm">
                     {t('admin-integrations.backfill.failures', { count: report.failures.length })}
+                </p>
+            ) : null}
+            {report.deferred > 0 ? (
+                <p className="text-sm">
+                    {t('admin-integrations.backfill.deferred', { count: report.deferred })}
                 </p>
             ) : null}
             <p className="text-muted-foreground text-xs">

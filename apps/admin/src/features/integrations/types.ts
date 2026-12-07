@@ -1,5 +1,6 @@
 import type {
     IntegrationBackfillReport,
+    IntegrationBackfillStarted,
     IntegrationClient,
     IntegrationClientListItem,
     IntegrationClientReveal,
@@ -35,8 +36,14 @@ export type WireQuarantinedEvent = Wire<IntegrationQuarantinedEvent>;
 /** The one-time reveal of a creation or rotation. */
 export type WireReveal = Omit<IntegrationClientReveal, 'client'> & { readonly client: WireClient };
 
-/** Backfill report (no dates). */
+/** Backfill report (no dates): the answer of a dry run. */
 export type WireBackfillReport = IntegrationBackfillReport;
+
+/** A real backfill started in the background of the API (HTTP 202). */
+export type WireBackfillStarted = IntegrationBackfillStarted;
+
+/** What the backfill route answers: a dry-run report, or a started real run. */
+export type WireBackfillResponse = WireBackfillReport | WireBackfillStarted;
 
 /** Body of the client list. */
 export type ClientListData = {
