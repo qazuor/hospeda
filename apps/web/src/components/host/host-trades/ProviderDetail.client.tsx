@@ -19,6 +19,7 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { createT } from '@/lib/i18n';
 import { ProviderContactButton } from './ProviderContactButton';
 import styles from './ProviderDetail.module.css';
+import { providerContactClickHandlers } from './record-provider-contact-click';
 import { resolveProviderContact } from './resolve-provider-contact';
 import { TradeCategoryBadges } from './TradeCategoryBadges';
 
@@ -27,7 +28,7 @@ export interface ProviderDetailProps {
     /** The provider as the directory detail endpoint returns it. */
     readonly provider: Pick<
         DirectoryProvider,
-        'name' | 'categories' | 'contact' | 'benefit' | 'is24h' | 'scheduleText'
+        'id' | 'name' | 'categories' | 'contact' | 'benefit' | 'is24h' | 'scheduleText'
     >;
     /** Page locale. */
     readonly locale: SupportedLocale;
@@ -70,6 +71,7 @@ export function ProviderDetail({ provider, locale, registerUsageHref }: Provider
                     href={contact.href}
                     external={contact.channel === 'web' || contact.channel === 'whatsapp'}
                     locale={locale}
+                    {...providerContactClickHandlers({ providerId: provider.id })}
                 >
                     {contact.display}
                 </TextLink>
@@ -84,6 +86,7 @@ export function ProviderDetail({ provider, locale, registerUsageHref }: Provider
                 helpId="section:hosttrade.datos"
                 actions={
                     <ProviderContactButton
+                        providerId={provider.id}
                         name={provider.name}
                         contact={provider.contact}
                         locale={locale}

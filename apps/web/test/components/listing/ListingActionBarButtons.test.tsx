@@ -420,11 +420,12 @@ describe('ListingActionBarButtons: render rules', () => {
         expect(menu).not.toHaveAttribute('data-interaction-kind');
     });
 
-    it('owner counters: accommodation and experience calls carry no venue interaction kind', () => {
+    it('owner counters: every vertical marks its call link as a PHONE_CLICK (HOS-2187)', () => {
         for (const props of [accommodation, experience]) {
             const { unmount } = render(<ListingActionBarButtons {...props} />);
-            expect(screen.getByRole('link', { name: 'Llamar' })).not.toHaveAttribute(
-                'data-interaction-kind'
+            expect(screen.getByRole('link', { name: 'Llamar' })).toHaveAttribute(
+                'data-interaction-kind',
+                'PHONE_CLICK'
             );
             unmount();
         }

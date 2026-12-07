@@ -64,6 +64,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'r_entity_tag', fk: 'entity_id' },
         { table: 'qr_codes', fk: 'entity_id' },
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
         { table: 'owner_promotions', fk: 'accommodation_id' },
         // HOS-2270: no FK on the polymorphic pair, so it is deleted by type and id.
         // Release N keeps the legacy column above; release N+1 drops it.
@@ -83,6 +85,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         // HOS-2256: the interaction summaries go with the content, like the view
         // rollups. The raw `entity_interactions` rows are left to their TTL cron.
         { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
+        // HOS-2187: favorite-activity summaries, same rule.
+        { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
         { table: 'venue_menu_items', fk: 'venue_id' },
         { table: 'venue_menu_sections', fk: 'venue_id' },
         { table: 'venue_daily_specials', fk: 'venue_id' },
@@ -97,6 +101,8 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'r_entity_tag', fk: 'entity_id' },
         { table: 'qr_codes', fk: 'entity_id' },
         { table: 'entity_view_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_interaction_monthly_rollups', fk: 'entity_id' },
+        { table: 'entity_favorite_activity_monthly_rollups', fk: 'entity_id' },
         { table: 'experience_certificates', fk: 'experience_id' }
     ]
 };

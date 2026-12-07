@@ -87,3 +87,29 @@ export class TransactionRollbackError extends Error {
         Object.setPrototypeOf(this, TransactionRollbackError.prototype);
     }
 }
+
+/**
+ * Reduces a driver error to a message that is safe to log and rethrow for
+ * telemetry writes (HOS-2187).
+ *
+ * Drizzle's "Failed query" error embeds the statement AND its bound parameters,
+ * which for `entity_interactions` / `entity_favorite_activity` are the visitor
+ * hash or the pseudonymous account key. Those must reach neither the logs nor
+ * Sentry, so only the SQLSTATE code survives (Postgres puts it on the error or on
+ * its `cause`).
+ *
+ * @param error - Whatever the driver or Drizzle threw.
+ * @returns An Error carrying a value-free message plus the SQLSTATE when known.
+ */
+export function toSafeDbError(error: unknown): Error {
+    const candidates = [error, (error as { cause?: unknown } | null)?.cause];
+    let code: string | undefined;
+    for (const candidate of candidates) {
+        const value = (candidate as { code?: unknown } | null | undefined)?.code;
+        if (typeof value === 'string' && /^[0-9A-Z]{5}$/.test(value)) {
+            code = value;
+            break;
+        }
+    }
+    return new Error(`database operation failed${code ? ` (SQLSTATE ${code})` : ''}`);
+}

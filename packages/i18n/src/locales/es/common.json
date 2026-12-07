@@ -19,6 +19,7 @@
     },
     "apply": "Aplicar",
     "window": {
+        "1d": "Hoy",
         "7d": "7 días",
         "30d": "30 días",
         "90d": "90 días",

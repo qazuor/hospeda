@@ -42,13 +42,43 @@ describe('EntityInteractionCaptureBodySchema', () => {
         expect(r.error?.issues[0]?.message).toBe('zodError.entityInteraction.eventId.forbidden');
     });
 
-    it('rejects entity types other than VENUE', () => {
+    it.each([
+        ['ACCOMMODATION', 'PHONE_CLICK'],
+        ['ACCOMMODATION', 'WEBSITE_CLICK'],
+        ['ACCOMMODATION', 'WHATSAPP_CLICK'],
+        ['EXPERIENCE', 'PHONE_CLICK'],
+        ['EXPERIENCE', 'WEBSITE_CLICK']
+    ])('accepts %s + %s (HOS-2187)', (entityType, kind) => {
+        expect(
+            EntityInteractionCaptureBodySchema.safeParse({ entityType, entityId: ID, kind }).success
+        ).toBe(true);
+    });
+
+    it.each([
+        ['ACCOMMODATION', 'MAP_CLICK'],
+        ['ACCOMMODATION', 'TICKET_CLICK'],
+        ['EXPERIENCE', 'WHATSAPP_CLICK'],
+        ['EXPERIENCE', 'INSTAGRAM_CLICK'],
+        ['VENUE', 'PROVIDER_CONTACT_CLICK'],
+        ['ACCOMMODATION', 'PROVIDER_CONTACT_CLICK']
+    ])('rejects the invalid pair %s + %s', (entityType, kind) => {
         const r = EntityInteractionCaptureBodySchema.safeParse({
-            entityType: 'ACCOMMODATION',
+            entityType,
             entityId: ID,
-            kind: 'PHONE_CLICK'
+            kind
         });
         expect(r.success).toBe(false);
+    });
+
+    it('rejects HOST_TRADE and other entity types: provider taps are not public (HOS-920)', () => {
+        for (const entityType of ['HOST_TRADE', 'DESTINATION', 'POST']) {
+            const r = EntityInteractionCaptureBodySchema.safeParse({
+                entityType,
+                entityId: ID,
+                kind: 'PHONE_CLICK'
+            });
+            expect(r.success).toBe(false);
+        }
     });
 
     it('rejects a non-uuid entityId and a non-uuid eventId', () => {

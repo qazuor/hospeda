@@ -3011,6 +3011,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/stats"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/support-edits"
         },
         {
@@ -3535,6 +3539,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/stats"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/experiences/:id/support-edits"
         },
         {
@@ -3614,6 +3622,10 @@
             "path": "/api/v1/protected/host-trades"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/protected/host-trades/:id/contact-click"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/host-trades/:id/my-review"
         },
@@ -3640,6 +3652,10 @@
         {
             "method": "PATCH",
             "path": "/api/v1/protected/host-trades/mine"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/host-trades/mine/contact-stats"
         },
         {
             "method": "GET",
@@ -4084,6 +4100,10 @@
         {
             "method": "PUT",
             "path": "/api/v1/protected/venues/:id/daily-specials"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/engagement"
         },
         {
             "method": "GET",
