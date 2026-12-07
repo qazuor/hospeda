@@ -2092,7 +2092,8 @@
             },
             "failed": {
                 "notice": "MP rechazó la devolución {{refundId}} el {{at}}: {{message}}. Detalle: {{detail}}. No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
-                "noMessage": "Mercado Pago rechazó la devolución (sin detalle registrado).",
+                "noticeUnrecorded": "MP rechazó la devolución {{refundId}} el {{at}}: Mercado Pago rechazó la devolución (sin detalle registrado). No se reintenta sola: devolvela desde el panel de Mercado Pago o por transferencia y asentala acá.",
+                "noMessage": "Mercado Pago rechazó la devolución (sin detalle registrado)",
                 "noDetail": "sin detalle adicional"
             }
         }
