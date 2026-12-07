@@ -25,6 +25,7 @@ vi.mock('ai', () => ({
 vi.mock('@ai-sdk/openai', () => ({ createOpenAI: sdk.createOpenAI }));
 
 import type { AiToolDefinition, RunAgentRequest } from '../src/index.js';
+import { WRAP_UP_INSTRUCTION } from '../src/providers/run-sdk-agent.js';
 import { OpenAiAdapter } from '../src/providers/vercel-openai.adapter.js';
 
 const STOP_MARKER = { kind: 'step-count-marker' } as const;
@@ -144,8 +145,76 @@ describe('OpenAiAdapter.runAgent', () => {
         // Act
         const result = await adapter.runAgent(buildRequest());
 
-        // Assert
+        // Assert: the wrap-up pass also came back empty, so the cap is still reported
+        expect(sdk.generateText).toHaveBeenCalledTimes(2);
+        expect(result.text).toBe('');
         expect(result.finishReason).toBe('max-steps');
+    });
+
+    describe('wrap-up pass (HOS-2903)', () => {
+        const emptyAfterTools = {
+            text: '',
+            finishReason: 'tool-calls',
+            steps: [
+                { finishReason: 'tool-calls', usage: USAGE, content: [toolResult('a', 'l-1')] }
+            ],
+            response: {
+                messages: [
+                    { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'a' }] },
+                    { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'a' }] },
+                    { role: 'assistant', content: [{ type: 'text', text: '  ' }] }
+                ]
+            }
+        };
+
+        it('asks for one more step without tools when the loop ended with no text', async () => {
+            // Arrange
+            sdk.generateText.mockResolvedValueOnce(emptyAfterTools).mockResolvedValueOnce({
+                text: 'Para salir primero, completá tu ficha.',
+                finishReason: 'stop',
+                steps: [{ finishReason: 'stop', usage: USAGE, content: [] }]
+            });
+            const adapter = new OpenAiAdapter({ apiKey: 'k' });
+
+            // Act
+            const result = await adapter.runAgent(buildRequest());
+
+            // Assert
+            expect(result.text).toBe('Para salir primero, completá tu ficha.');
+            expect(result.steps).toHaveLength(2);
+            expect(result.finishReason).toBe('stop');
+            const second = sdk.generateText.mock.calls[1]?.[0];
+            expect(second.toolChoice).toBe('none');
+            expect(second.system).toBe('You are the Hospeda assistant.');
+            const roles = second.messages.map((m: { role: string }) => m.role);
+            // user turn, tool call, tool result, wrap-up user message; the blank assistant is dropped
+            expect(roles).toEqual(['user', 'assistant', 'tool', 'user']);
+            expect(second.messages.at(-1).content).toBe(WRAP_UP_INSTRUCTION);
+        });
+
+        it('does not run it when the model already answered', async () => {
+            // Arrange
+            const adapter = new OpenAiAdapter({ apiKey: 'k' });
+
+            // Act
+            await adapter.runAgent(buildRequest());
+
+            // Assert
+            expect(sdk.generateText).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not run it when the stop predicate says the loop must end', async () => {
+            // Arrange
+            sdk.generateText.mockResolvedValue(emptyAfterTools);
+            const adapter = new OpenAiAdapter({ apiKey: 'k' });
+
+            // Act
+            const result = await adapter.runAgent(buildRequest({ shouldStop: async () => true }));
+
+            // Assert
+            expect(sdk.generateText).toHaveBeenCalledTimes(1);
+            expect(result.text).toBe('');
+        });
     });
 
     it('wires onStep to onStepFinish and shouldStop to a stop condition', async () => {
