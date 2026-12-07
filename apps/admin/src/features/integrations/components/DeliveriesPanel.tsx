@@ -23,7 +23,7 @@ const PAGE_SIZE = 25;
 
 /** Requeue mutation plus its success/failure toast (counts only, no payload). */
 function useRunRequeue() {
-    const { t } = useTranslations();
+    const { t, tPlural } = useTranslations();
     const { addToast } = useToast();
     const requeue = useRequeueIntegrationDeliveries();
 
@@ -31,7 +31,7 @@ function useRunRequeue() {
         try {
             const result = await requeue.mutateAsync(target);
             addToast({
-                message: t('admin-integrations.deliveries.requeued', { count: result.requeued }),
+                message: tPlural('admin-integrations.deliveries.requeued', result.requeued),
                 variant: 'success'
             });
         } catch (error) {

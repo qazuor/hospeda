@@ -31,10 +31,14 @@
         "oldestFact": "Hecho sin traducir más antiguo",
         "oldestFactNone": "No hay hechos pendientes de traducir.",
         "age": {
-            "seconds": "{{count}} segundos",
-            "minutes": "{{count}} minutos",
-            "hours": "{{count}} horas",
-            "days": "{{count}} días"
+            "seconds_one": "{{count}} segundo",
+            "seconds_other": "{{count}} segundos",
+            "minutes_one": "{{count}} minuto",
+            "minutes_other": "{{count}} minutos",
+            "hours_one": "{{count}} hora",
+            "hours_other": "{{count}} horas",
+            "days_one": "{{count}} día",
+            "days_other": "{{count}} días"
         },
         "columns": {
             "name": "Nombre",
@@ -128,7 +132,8 @@
         "requeue": "Reencolar",
         "requeueAllFailed": "Reencolar todas las fallidas",
         "requeueAllDead": "Reencolar todas las muertas",
-        "requeued": "Se reencolaron {{count}} entregas.",
+        "requeued_one": "Se reencoló {{count}} entrega.",
+        "requeued_other": "Se reencolaron {{count}} entregas.",
         "requeueError": "No se pudo reencolar."
     },
     "quarantine": {
@@ -148,7 +153,7 @@
         "description": "Genera los eventos históricos de este cliente a partir de los datos actuales. Primero se muestra una simulación.",
         "running": "Calculando simulación...",
         "dryRunTitle": "Simulación",
-        "dryRunSummary": "{{inserted}} eventos se insertarían y {{skipped}} ya existen.",
+        "dryRunSummary": "Eventos a insertar: {{inserted}}. Ya existentes: {{skipped}}.",
         "columns": {
             "type": "Tipo",
             "inserted": "A insertar",
@@ -156,9 +161,10 @@
         },
         "startedTitle": "Carga histórica iniciada",
         "startedBody": "La carga sigue en segundo plano en el servidor. El resultado (eventos insertados, omitidos y filas con error por tipo) quedará en el registro de auditoría cuando termine.",
-        "quarantined": "{{count}} eventos quedaron en cuarentena.",
-        "failures": "{{count}} filas no se pudieron traducir.",
-        "deferred": "{{count}} filas tienen un cambio pendiente de traducir: las emite el relay en vivo, no la carga.",
+        "quarantined_one": "{{count}} evento quedó en cuarentena.",
+        "quarantined_other": "{{count}} eventos quedaron en cuarentena.",
+        "failures": "Filas que no se pudieron traducir: {{count}}.",
+        "deferred": "Filas con un cambio pendiente de traducir (las emite el relay en vivo, no la carga): {{count}}.",
         "confirm": "Confirmar y ejecutar",
         "executing": "Ejecutando...",
         "error": "No se pudo ejecutar la carga histórica.",

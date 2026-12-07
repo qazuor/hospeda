@@ -31,10 +31,14 @@
         "oldestFact": "Oldest untranslated fact",
         "oldestFactNone": "No facts are waiting to be translated.",
         "age": {
-            "seconds": "{{count}} seconds",
-            "minutes": "{{count}} minutes",
-            "hours": "{{count}} hours",
-            "days": "{{count}} days"
+            "seconds_one": "{{count}} second",
+            "seconds_other": "{{count}} seconds",
+            "minutes_one": "{{count}} minute",
+            "minutes_other": "{{count}} minutes",
+            "hours_one": "{{count}} hour",
+            "hours_other": "{{count}} hours",
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days"
         },
         "columns": {
             "name": "Name",
@@ -128,7 +132,8 @@
         "requeue": "Requeue",
         "requeueAllFailed": "Requeue all failed",
         "requeueAllDead": "Requeue all dead",
-        "requeued": "{{count}} deliveries were requeued.",
+        "requeued_one": "{{count}} delivery was requeued.",
+        "requeued_other": "{{count}} deliveries were requeued.",
         "requeueError": "The deliveries could not be requeued."
     },
     "quarantine": {
@@ -148,7 +153,7 @@
         "description": "Generates this client's historical events from the current data. A dry run is shown first.",
         "running": "Computing dry run...",
         "dryRunTitle": "Dry run",
-        "dryRunSummary": "{{inserted}} events would be inserted and {{skipped}} already exist.",
+        "dryRunSummary": "Events to insert: {{inserted}}. Already present: {{skipped}}.",
         "columns": {
             "type": "Type",
             "inserted": "To insert",
@@ -156,9 +161,10 @@
         },
         "startedTitle": "Historical load started",
         "startedBody": "The load goes on in the background on the server. Its result (events inserted, skipped and rows with errors per type) will be in the audit log when it ends.",
-        "quarantined": "{{count}} events were stored in quarantine.",
-        "failures": "{{count}} rows could not be translated.",
-        "deferred": "{{count}} rows have a change waiting to be translated: the live relay emits them, not the load.",
+        "quarantined_one": "{{count}} event was stored in quarantine.",
+        "quarantined_other": "{{count}} events were stored in quarantine.",
+        "failures": "Rows that could not be translated: {{count}}.",
+        "deferred": "Rows with a change waiting to be translated (the live relay emits them, not the load): {{count}}.",
         "confirm": "Confirm and run",
         "executing": "Running...",
         "error": "The historical load could not be run.",

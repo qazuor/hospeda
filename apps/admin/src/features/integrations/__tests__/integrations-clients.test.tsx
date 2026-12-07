@@ -3,7 +3,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientsPanel } from '../components/ClientsPanel';
-import { clientListItem, renderWithClient, translate } from './test-helpers';
+import { clientListItem, renderWithClient, translate, translatePlural } from './test-helpers';
 
 const state = vi.hoisted(() => ({ permissions: [] as string[] }));
 const fetchApi = vi.hoisted(() => vi.fn());
@@ -11,7 +11,7 @@ vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => state.permissions }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
 vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ locale: 'es-AR', t: translate })
+    useTranslations: () => ({ locale: 'es-AR', t: translate, tPlural: translatePlural })
 }));
 vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 vi.mock('@tanstack/react-router', () => ({
@@ -41,6 +41,23 @@ describe('HOS-2780 ClientsPanel', () => {
         expect(within(row).getByTestId('integration-count-dead').textContent).toBe('2');
         expect(within(row).getByText('crm')).toBeTruthy();
         expect(screen.getByTestId('integration-oldest-fact').textContent).toContain('2 horas');
+    });
+
+    it('uses the singular unit when the oldest fact is exactly one hour old', async () => {
+        state.permissions = [PermissionEnum.INTEGRATION_CLIENT_VIEW];
+        fetchApi.mockResolvedValue({
+            status: 200,
+            data: {
+                success: true,
+                data: { items: [clientListItem], oldestUntranslatedFactAgeSeconds: 3600 }
+            }
+        });
+        renderWithClient(<ClientsPanel />);
+        await screen.findByTestId('integration-clients-table-row');
+
+        const age = screen.getByTestId('integration-oldest-fact').textContent;
+        expect(age).toContain('1 hora');
+        expect(age).not.toContain('1 horas');
     });
 
     it('hides the new client button without INTEGRATION_CLIENT_MANAGE', async () => {

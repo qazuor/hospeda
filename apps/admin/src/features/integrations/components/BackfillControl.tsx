@@ -166,7 +166,7 @@ function backfillErrorMessage(input: {
 
 /** The dry-run report: counts per type, quarantined, failed and deferred rows. */
 function BackfillReportView({ report }: { readonly report: WireBackfillReport }) {
-    const { t } = useTranslations();
+    const { t, tPlural } = useTranslations();
     return (
         <div
             className="space-y-3"
@@ -211,7 +211,7 @@ function BackfillReportView({ report }: { readonly report: WireBackfillReport })
             ) : null}
             {report.quarantined > 0 ? (
                 <p className="text-sm">
-                    {t('admin-integrations.backfill.quarantined', { count: report.quarantined })}
+                    {tPlural('admin-integrations.backfill.quarantined', report.quarantined)}
                 </p>
             ) : null}
             {report.failures.length > 0 ? (

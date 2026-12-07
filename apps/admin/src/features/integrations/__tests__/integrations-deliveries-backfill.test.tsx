@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
 import { BackfillControl } from '../components/BackfillControl';
 import { DeliveriesPanel } from '../components/DeliveriesPanel';
-import { CLIENT_ID, renderWithClient, translate } from './test-helpers';
+import { CLIENT_ID, renderWithClient, translate, translatePlural } from './test-helpers';
 
 const state = vi.hoisted(() => ({ permissions: [] as string[] }));
 const fetchApi = vi.hoisted(() => vi.fn());
@@ -13,7 +13,7 @@ vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: () => state.permissions }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
 vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ locale: 'es-AR', t: translate })
+    useTranslations: () => ({ locale: 'es-AR', t: translate, tPlural: translatePlural })
 }));
 vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast: vi.fn() }) }));
 
@@ -153,7 +153,7 @@ describe('HOS-2780 BackfillControl', () => {
         expect(fetchApi.mock.calls[0]?.[0]).toMatchObject({ body: { dryRun: true } });
         expect(screen.getAllByTestId('integration-backfill-type-row')).toHaveLength(1);
         expect(screen.getByTestId('integration-backfill-dry-run').textContent).toContain(
-            translate('admin-integrations.backfill.deferred', { count: 3 })
+            'Filas con un cambio pendiente de traducir (las emite el relay en vivo, no la carga): 3.'
         );
 
         fireEvent.click(screen.getByTestId('integration-backfill-confirm'));
@@ -168,6 +168,26 @@ describe('HOS-2780 BackfillControl', () => {
         expect(started.textContent).toContain('registro de auditoría');
         expect(screen.queryByTestId('integration-backfill-dry-run')).toBeNull();
         expect(screen.queryByTestId('integration-backfill-confirm')).toBeNull();
+    });
+
+    it('uses the singular form when exactly one event is quarantined', async () => {
+        state.permissions = MANAGE;
+        fetchApi.mockResolvedValue({
+            status: 200,
+            data: { success: true, data: { ...report(true), quarantined: 1 } }
+        });
+        renderWithClient(
+            <BackfillControl
+                clientId={CLIENT_ID}
+                clientSlug="crm"
+            />
+        );
+
+        fireEvent.click(screen.getByTestId('integration-backfill-button'));
+        const dryRun = await screen.findByTestId('integration-backfill-dry-run');
+
+        expect(dryRun.textContent).toContain('1 evento quedó en cuarentena.');
+        expect(dryRun.textContent).not.toContain('1 eventos');
     });
 
     it('says a run is already going on when the API answers 409', async () => {

@@ -1,3 +1,4 @@
+import { pluralize } from '@repo/i18n';
 import es from '@repo/i18n/locales/es/admin-integrations.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
@@ -20,6 +21,15 @@ export function translate(key: string, params?: Record<string, unknown>): string
         (result, [name, replacement]) => result.replaceAll(`{{${name}}}`, String(replacement)),
         template
     );
+}
+
+/** Resolves the `_one`/`_other` form of an `admin-integrations.*` key, like the real `tPlural`. */
+export function translatePlural(
+    key: string,
+    count: number,
+    params?: Record<string, unknown>
+): string {
+    return pluralize({ t: translate, key, count, params });
 }
 
 /** Renders inside a fresh QueryClient and returns it so a test can inspect the caches. */

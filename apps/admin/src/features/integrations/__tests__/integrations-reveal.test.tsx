@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RotateCredentialDialog } from '../components/RotateCredentialDialog';
 import { type RevealedCredentials, SecretRevealDialog } from '../components/SecretRevealDialog';
-import { CLIENT_ID, renderWithClient, translate } from './test-helpers';
+import { CLIENT_ID, renderWithClient, translate, translatePlural } from './test-helpers';
 
 const fetchApi = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-translations', () => ({
-    useTranslations: () => ({ locale: 'es-AR', t: translate })
+    useTranslations: () => ({ locale: 'es-AR', t: translate, tPlural: translatePlural })
 }));
 
 const SECRET = 'fixture-signing-value-0001';

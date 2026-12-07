@@ -19,7 +19,7 @@ import { type RevealedCredentials, SecretRevealDialog } from './SecretRevealDial
  * the create button (MANAGE only).
  */
 export function ClientsPanel() {
-    const { t } = useTranslations();
+    const { t, tPlural } = useTranslations();
     const query = useIntegrationClients();
     const [creating, setCreating] = useState(false);
     // Plaintext credentials live ONLY here, until the dialog closes.
@@ -125,9 +125,10 @@ export function ClientsPanel() {
                     </span>
                     {query.data
                         ? agePiece
-                            ? t(`admin-integrations.clients.age.${agePiece.unit}`, {
-                                  count: agePiece.count
-                              })
+                            ? tPlural(
+                                  `admin-integrations.clients.age.${agePiece.unit}`,
+                                  agePiece.count
+                              )
                             : t('admin-integrations.clients.oldestFactNone')
                         : '-'}
                 </p>
