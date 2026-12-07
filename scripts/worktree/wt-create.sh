@@ -46,18 +46,14 @@ fi
 echo "Creating worktree at: $WTPATH"
 echo "  branch: $BRANCH  (cut from: $BASE)"
 git -C "$ROOT" fetch origin "$BASE" --quiet 2>/dev/null || true
-# Prefer the local base branch when it exists: the operational checkout may
-# contain reviewed local commits that are intentionally not pushed yet. Fall
-# back to origin/$BASE only when no local base ref is available.
-if git -C "$ROOT" show-ref --verify --quiet "refs/heads/$BASE"; then
-  START="$BASE"
-elif git -C "$ROOT" show-ref --verify --quiet "refs/remotes/origin/$BASE"; then
-  START="origin/$BASE"
-else
+# Local $BASE wins only when it contains origin/$BASE (reviewed local commits
+# not pushed yet); a stale local branch falls back to origin. See wt_pick_start_ref.
+START="$(wt_pick_start_ref "$ROOT" "$BASE")" || {
   echo "ERROR: base branch '$BASE' is not available locally or in origin." >&2
-  echo "       Activate it first, or use --base staging for an urgent bypass." >&2
+  echo "       Fetch it first, or pass another base as the third argument." >&2
   exit 1
-fi
+}
+echo "  start ref: $START"
 
 # A qz adapter must travel with the base branch. Without this check the
 # worktree can be created successfully but every qz command inside it is
