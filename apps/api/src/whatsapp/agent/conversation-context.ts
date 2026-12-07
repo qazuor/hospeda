@@ -26,6 +26,20 @@ import type { ButtonReplyOutcome } from './confirmation-resolver';
 /** Marker that tells a system note apart from something the user typed. */
 export const SYSTEM_NOTE_PREFIX = '[Aviso del sistema]';
 
+/**
+ * Defangs the system-note marker in text the user typed (HOS-2903). A `user`
+ * history row is the owner's own words, so one that opens with the marker must
+ * never read as a system note: a leading quote mark makes it visibly different
+ * while keeping the words.
+ *
+ * @param input - `text`: what the user typed (or a stored `user` row).
+ * @returns The text, unchanged unless it starts with the marker.
+ */
+export function neutralizeSystemMarker(input: { readonly text: string }): string {
+    const trimmed = input.text.trimStart();
+    return trimmed.startsWith(SYSTEM_NOTE_PREFIX) ? `"${trimmed}"` : input.text;
+}
+
 /** Most pending actions listed in the prompt; the rest are counted. */
 export const MAX_PENDING_LISTED = 5;
 

@@ -58,7 +58,8 @@ import type { ButtonReplyResult } from './confirmation-resolver';
 import {
     buildButtonOutcomeNote,
     buildPendingContext,
-    buildQuotaNoticeNote
+    buildQuotaNoticeNote,
+    neutralizeSystemMarker
 } from './conversation-context';
 import {
     type ConversationHandlerDeps,
@@ -223,7 +224,13 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     const messages: AiMessage[] = [
         ...stored.messages
             .filter((message) => message.content.length > 0)
-            .map((message) => ({ role: message.role, content: message.content })),
+            .map((message) => ({
+                role: message.role,
+                content:
+                    message.role === 'user'
+                        ? neutralizeSystemMarker({ text: message.content })
+                        : message.content
+            })),
         { role: 'user', content: text }
     ];
     const tools = deps.buildTools({
@@ -307,7 +314,7 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
 /** A text message: gate, agent, answer, history, count (spec 6.5 steps 3-6). */
 async function handleText(turn: Turn): Promise<void> {
     const { deps, inbound, userId } = turn;
-    const text = inbound.body?.trim() ?? '';
+    const text = neutralizeSystemMarker({ text: inbound.body?.trim() ?? '' });
     if (text.length === 0) {
         await sendBestEffort({ turn, kind: 'non_text', text: WHATSAPP_COPY.nonText });
         return;
