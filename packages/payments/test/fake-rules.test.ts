@@ -73,14 +73,15 @@ async function approvedCharge(): Promise<string> {
 }
 
 describe('TEST:B1:14 the list of rules and measured behaviour', () => {
-    it('holds sixteen rows, RP1 to RP12 and RP17 to RP20: ten rules and six measured behaviours', () => {
+    it('holds seventeen rows, RP1 to RP12 and RP17 to RP21: eleven rules and six measured behaviours', () => {
         // RP13..RP16 were retired with the order path (HOS-2179 T-7); their ids are not reused.
         expect(FAKE_RULES.map((row) => row.id)).toEqual([
             ...Array.from({ length: 12 }, (_, i) => `RP${i + 1}`),
             'RP17',
             'RP18',
             'RP19',
-            'RP20'
+            'RP20',
+            'RP21'
         ]);
         expect(FAKE_RULES.filter((row) => row.kind === 'rule').map((row) => row.id)).toEqual([
             'RP1',
@@ -92,7 +93,8 @@ describe('TEST:B1:14 the list of rules and measured behaviour', () => {
             'RP17',
             'RP18',
             'RP19',
-            'RP20'
+            'RP20',
+            'RP21'
         ]);
         expect(
             FAKE_RULES.filter((row) => row.kind === 'measuredBehaviour').map((row) => row.id)

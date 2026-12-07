@@ -76,6 +76,11 @@ const CHECKOUT_URL = 'https://www.mercadopago.com.ar/subscriptions/checkout?prea
 const WINDOW_OPEN = new Date('2026-11-19T18:00:00.000Z');
 const WINDOW_CLOSED = new Date('2026-11-19T11:00:00.000Z');
 const APPLIED = { authorizationId: 'pre-1', applied: true, checkoutUrl: CHECKOUT_URL };
+const OPTION_ID = '5b0f2a4e-9c1d-4e7a-8f3b-2d6c1a9e7b40';
+const REJECTED = { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' };
+const REJECTED_EMAIL = { ...REJECTED, refusal: 'PAYER_EMAIL_NOT_ACCEPTED' };
+const REJECTED_NOT_CREATED = { ...REJECTED, refusal: 'NOT_CREATED' };
+const THROTTLED = { outcome: 'THROTTLED_BY_PROVIDER', code: 'RATE_LIMITED' };
 
 /** A live commitment as the pending-attempt read returns it; every part can be overridden. */
 function commitmentWith(
@@ -84,6 +89,7 @@ function commitmentWith(
         readonly paymentMethod?: string;
         readonly key?: { readonly completedAt: Date | null; readonly result: unknown } | null;
         readonly providerLink?: { readonly providerId: string } | null;
+        readonly declaredPayerEmail?: string | null;
     } = {}
 ): LiveCommitment {
     const key = overrides.key === undefined ? { completedAt: NOW, result: APPLIED } : overrides.key;
@@ -92,7 +98,12 @@ function commitmentWith(
             id: 'sub-1',
             class: 'PRINCIPAL',
             status: overrides.status ?? 'PENDING_AUTHORIZATION',
-            paymentMethod: overrides.paymentMethod ?? 'CARD'
+            paymentMethod: overrides.paymentMethod ?? 'CARD',
+            billingOptionId: OPTION_ID,
+            declaredPayerEmail:
+                overrides.declaredPayerEmail === undefined
+                    ? 'payer@example.test'
+                    : overrides.declaredPayerEmail
         },
         idempotencyKey: key ? { key: 'k', ...key } : null,
         providerLink:
@@ -165,26 +176,76 @@ describe('buildPendingAuthorization (HOS-2714)', () => {
         }
     });
 
-    it('is unavailable and not cancellable after a rejected creation with no provider link', () => {
+    it('HOS-2728: says why a refused creation failed and lets the person cancel it', () => {
+        // Arrange: the provider refused the payer email (RP21) and nothing exists there
+        const commitment = commitmentWith({
+            key: { completedAt: NOW, result: REJECTED_EMAIL },
+            providerLink: null
+        });
+
         // Act
         const block = buildPendingAuthorization({
-            commitment: commitmentWith({
-                key: {
-                    completedAt: NOW,
-                    result: { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' }
-                },
-                providerLink: null
-            }),
+            commitment,
             windowEndsAt: WINDOW_OPEN,
             now: NOW
         });
 
         // Assert
-        expect(block).toMatchObject({
+        expect(block).toEqual({
             state: 'unavailable',
-            cancellable: false,
-            checkoutUrl: null
+            cancellable: true,
+            checkoutUrl: null,
+            windowEndsAt: WINDOW_OPEN.toISOString(),
+            rejection: {
+                cause: 'PAYER_EMAIL_NOT_ACCEPTED',
+                payerEmail: 'payer@example.test',
+                billingOptionId: OPTION_ID
+            }
         });
+    });
+
+    it('HOS-2728: reads an unmeasured refusal or a throttle as CREATION_FAILED, never as the email', () => {
+        for (const [result, cancellable] of [
+            [REJECTED, false],
+            [THROTTLED, false],
+            [REJECTED_NOT_CREATED, true]
+        ] as const) {
+            // Act
+            const block = buildPendingAuthorization({
+                commitment: commitmentWith({
+                    key: { completedAt: NOW, result },
+                    providerLink: null,
+                    declaredPayerEmail: null
+                }),
+                windowEndsAt: WINDOW_OPEN,
+                now: NOW
+            });
+
+            // Assert
+            expect(block.rejection).toEqual({
+                cause: 'CREATION_FAILED',
+                payerEmail: null,
+                billingOptionId: OPTION_ID
+            });
+            // Only a measured refusal is a definitive "nothing created" S40 may abandon alone.
+            expect(block.cancellable).toBe(cancellable);
+        }
+    });
+
+    it('HOS-2728: offers no retry once the window has closed', () => {
+        // Act
+        const block = buildPendingAuthorization({
+            commitment: commitmentWith({
+                key: { completedAt: NOW, result: REJECTED_EMAIL },
+                providerLink: null
+            }),
+            windowEndsAt: WINDOW_CLOSED,
+            now: NOW
+        });
+
+        // Assert
+        expect(block.state).toBe('expired');
+        expect(block.rejection).toBeUndefined();
     });
 
     it('is unavailable (cancellable) for an unapplied creation, a manual row or a missing window', () => {
@@ -250,6 +311,54 @@ describe('resolvePendingAttemptCancellability (the predicate S40 runs)', () => {
                 refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS'
             });
         }
+    });
+
+    it('HOS-2728: cancels a creation refused with a measured answer, since nothing exists there', () => {
+        for (const result of [REJECTED_EMAIL, REJECTED_NOT_CREATED]) {
+            expect(
+                resolvePendingAttemptCancellability({
+                    commitment: commitmentWith({
+                        key: { completedAt: NOW, result },
+                        providerLink: null
+                    })
+                })
+            ).toEqual({ cancellable: true, providerLink: null });
+        }
+    });
+
+    it('HOS-2728: refuses an ambiguous refusal (unmeasured 4xx such as 409, or a 429) without a link', () => {
+        for (const result of [REJECTED, THROTTLED]) {
+            expect(
+                resolvePendingAttemptCancellability({
+                    commitment: commitmentWith({
+                        key: { completedAt: NOW, result },
+                        providerLink: null
+                    })
+                })
+            ).toEqual({ cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        }
+    });
+
+    it('HOS-2728 review: a measured refusal after an earlier ambiguous one is not cancellable', () => {
+        // Arrange: the newest key is RP21, but an earlier creation on the row answered a 409
+        const commitment = commitmentWith({
+            key: { completedAt: NOW, result: { ...REJECTED_EMAIL, ambiguousEarlier: true } },
+            providerLink: null,
+            declaredPayerEmail: 'payer@example.test'
+        });
+
+        // Act
+        const gate = resolvePendingAttemptCancellability({ commitment });
+        const block = buildPendingAuthorization({
+            commitment,
+            windowEndsAt: WINDOW_OPEN,
+            now: NOW
+        });
+
+        // Assert: S40 and the card read the same state; the cause still names the email
+        expect(gate).toEqual({ cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' });
+        expect(block.cancellable).toBe(false);
+        expect(block.rejection?.cause).toBe('PAYER_EMAIL_NOT_ACCEPTED');
     });
 
     it('returns the provider link when it is cancellable', () => {

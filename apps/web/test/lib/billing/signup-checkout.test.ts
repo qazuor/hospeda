@@ -65,8 +65,7 @@ describe('signup checkout helpers — B3 UI (B3.md:1045-1053)', () => {
             false,
             false
         ],
-        ['CREATION_NOT_APPLIED', 'billing.checkout.signup.rejection.generic', true, false],
-        ['PROVIDER_REJECTED', 'billing.checkout.signup.rejection.providerRejected', true, false]
+        ['CREATION_NOT_APPLIED', 'billing.checkout.signup.rejection.generic', true, false]
     ] as const)('maps %s to its localized rejection policy', (reason, messageKey, retryable, showPlansLink) => {
         expect(
             resolveSignupRejection({
@@ -94,6 +93,38 @@ describe('signup checkout helpers — B3 UI (B3.md:1045-1053)', () => {
             showPlansLink: false
         });
         expect(rejection.messageKey).not.toContain(error.message ?? 'Raw API English');
+    });
+
+    it('TEST:2728:7 sends the measured email refusal back to the email field', () => {
+        expect(
+            resolveSignupRejection({
+                error: {
+                    status: 422,
+                    reason: 'PROVIDER_REJECTED',
+                    details: { cause: 'PAYER_EMAIL_NOT_ACCEPTED' }
+                }
+            })
+        ).toEqual({
+            reason: 'PROVIDER_REJECTED',
+            messageKey: 'billing.checkout.signup.rejection.payerEmailNotAccepted',
+            retryable: true,
+            showPlansLink: false,
+            cause: 'PAYER_EMAIL_NOT_ACCEPTED'
+        });
+    });
+
+    it.each([
+        { status: 422, reason: 'PROVIDER_REJECTED', details: { cause: 'CREATION_FAILED' } },
+        { status: 422, reason: 'PROVIDER_REJECTED', details: { cause: 'SOMETHING_NEW' } },
+        { status: 422, reason: 'PROVIDER_REJECTED' }
+    ])('TEST:2728:7 reads any other provider refusal as a generic creation failure', (error) => {
+        expect(resolveSignupRejection({ error })).toEqual({
+            reason: 'PROVIDER_REJECTED',
+            messageKey: 'billing.checkout.signup.rejection.providerRejected',
+            retryable: true,
+            showPlansLink: false,
+            cause: 'CREATION_FAILED'
+        });
     });
 
     it('keeps a provider rejection generic when the HTTP status is a server error', () => {
