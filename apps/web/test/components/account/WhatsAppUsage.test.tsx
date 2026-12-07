@@ -215,14 +215,25 @@ describe('WhatsAppUsage — HOS-2783 breakdown', () => {
         expect(screen.queryByRole('link', { name: 'Ver planes' })).toBeNull();
     });
 
-    it("keeps today's panel for a response without the HOS-2783 fields", () => {
+    it('warns at 80% of a monthly quota with the monthly copy and no title or breakdown', () => {
         // Act
-        const { container } = renderUsage({ count: 40, limit: 50 });
+        const { container } = renderUsage({
+            count: 40,
+            limit: 50,
+            remaining: 10,
+            period: { kind: 'calendar_month', endsAt: MONTH_END },
+            terms: [
+                monthly(
+                    10,
+                    [{ sourceKind: 'PLAN', vertical: 'venue', name: 'Básico', limit: 50 }],
+                    50
+                )
+            ]
+        });
 
         // Assert
-        expect(container.textContent).toContain('40 de 50 interacciones este mes');
-        expect(container.textContent).toContain(
-            'Ya usaste el 80% de tus interacciones de este mes.'
+        expect(container.textContent).toBe(
+            '40 de 50 interacciones este mesAtención: Ya usaste el 80% de tus interacciones de este mes.'
         );
     });
 });

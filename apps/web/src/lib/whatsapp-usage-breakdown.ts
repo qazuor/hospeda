@@ -109,9 +109,11 @@ function partOf(input: {
 /**
  * Decides the panel's wording for one usage payload.
  *
- * Without `period` (an API older than HOS-2783) or with a monthly quota from a
- * single source, it is exactly today's panel: "n de limit interacciones este
- * mes" and the monthly warnings, no breakdown (AC-29).
+ * A monthly quota from a single source (and a `null` period, which only comes
+ * without access) reads exactly as today's panel: "n de limit interacciones
+ * este mes" and the monthly warnings, no breakdown (AC-29). `remaining`,
+ * `period` and `terms` are required by the contract (HOS-2783 Q2), so there is
+ * no wording for a payload without them.
  *
  * @param input - The usage, the locale and the translator.
  * @returns What to render.
@@ -125,7 +127,7 @@ export function describeWhatsAppUsage(input: {
     const base = 'account.aiAssistants.whatsapp.usage';
     const { count, limit } = usage;
 
-    if (limit === 'unlimited') {
+    if (limit === 'unlimited' || usage.remaining === 'unlimited') {
         return {
             title: null,
             countLine: t(`${base}.unlimited`, 'Interacciones ilimitadas'),
@@ -135,12 +137,11 @@ export function describeWhatsAppUsage(input: {
         };
     }
 
-    const remaining = typeof usage.remaining === 'number' ? usage.remaining : limit - count;
+    const { remaining, terms } = usage;
     const used = limit - Math.max(0, remaining);
     const limitReached = limit > 0 && remaining <= 0;
     const nearLimit = !limitReached && limit > 0 && used / limit >= NEAR_LIMIT_RATIO;
     const kind = usage.period?.kind ?? 'calendar_month';
-    const terms = usage.terms ?? [];
 
     const countLine =
         kind === 'calendar_month' || !usage.period
