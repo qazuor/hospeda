@@ -62,24 +62,4 @@ if [ -n "$STAGED_CLAUDE_FILES" ]; then
   done
 fi
 
-# 4. Sync TODO comments with GitHub
-echo "📝 Syncing TODO comments with GitHub..."
-
-# Capture currently staged files before sync (exclude deleted files)
-STAGED_FILES_BEFORE=$(git diff --cached --name-only --diff-filter=ACMR)
-
-if pnpm --filter=@repo/github-workflow run hook:pre-commit 2>/dev/null; then
-  echo "✅ TODO sync completed successfully"
-  # Re-add only the files that were originally staged and still exist
-  if [ -n "$STAGED_FILES_BEFORE" ]; then
-    for file in $STAGED_FILES_BEFORE; do
-      if [ -f "$file" ]; then
-        git add "$file"
-      fi
-    done
-  fi
-else
-  echo "⚠️  TODO sync failed or not configured - continuing with commit"
-fi
-
 echo "✅ Pre-commit checks complete"
