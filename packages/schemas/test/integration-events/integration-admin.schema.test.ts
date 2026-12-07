@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     IntegrationBackfillInputSchema,
+    IntegrationBackfillResponseSchema,
     IntegrationClientListItemSchema,
     RequeueIntegrationDeliveriesInputSchema
 } from '../../src/integration/index.js';
@@ -44,6 +45,39 @@ describe('IntegrationBackfillInputSchema', () => {
         expect(IntegrationBackfillInputSchema.safeParse({ since: '2026-01-01' }).success).toBe(
             false
         );
+    });
+});
+
+describe('IntegrationBackfillResponseSchema', () => {
+    const report = {
+        clientId: ID,
+        dryRun: true,
+        facts: 3,
+        inserted: 2,
+        skipped: 1,
+        quarantined: 0,
+        deferred: 1,
+        byType: [{ type: 'user.created', inserted: 2, skipped: 1 }],
+        failures: []
+    };
+
+    it('accepts a dry-run report and a started background run', () => {
+        expect(IntegrationBackfillResponseSchema.safeParse(report).success).toBe(true);
+        expect(
+            IntegrationBackfillResponseSchema.safeParse({ started: true, runId: ID }).success
+        ).toBe(true);
+    });
+
+    it('refuses a report without deferred, a started run without a uuid, and a mix', () => {
+        const { deferred: _deferred, ...withoutDeferred } = report;
+        expect(IntegrationBackfillResponseSchema.safeParse(withoutDeferred).success).toBe(false);
+        expect(
+            IntegrationBackfillResponseSchema.safeParse({ started: true, runId: 'x' }).success
+        ).toBe(false);
+        expect(
+            IntegrationBackfillResponseSchema.safeParse({ started: true, runId: ID, ...report })
+                .success
+        ).toBe(false);
     });
 });
 

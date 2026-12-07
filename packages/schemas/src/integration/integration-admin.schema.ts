@@ -172,7 +172,8 @@ export type IntegrationBackfillFailure = z.infer<typeof IntegrationBackfillFailu
 /**
  * Report of a historical backfill (spec 7.11). With `dryRun` nothing is written:
  * `inserted` counts the events that WOULD be inserted. `skipped` events already
- * existed (same natural key, written live or by an earlier backfill).
+ * existed (same natural key, written live or by an earlier backfill). `deferred` rows
+ * still had a captured change pending or failed: the live relay emits them.
  */
 export const IntegrationBackfillReportSchema = z
     .object({
@@ -184,6 +185,8 @@ export const IntegrationBackfillReportSchema = z
         skipped: z.number().int().nonnegative(),
         /** Inserted events stored quarantined (invalid payload or oversized). */
         quarantined: z.number().int().nonnegative(),
+        /** Rows left to the live relay because a captured change was still pending or failed. */
+        deferred: z.number().int().nonnegative(),
         byType: z.array(IntegrationBackfillTypeCountSchema),
         failures: z.array(IntegrationBackfillFailureSchema)
     })
@@ -191,3 +194,30 @@ export const IntegrationBackfillReportSchema = z
 
 /** A backfill report. */
 export type IntegrationBackfillReport = z.infer<typeof IntegrationBackfillReportSchema>;
+
+/**
+ * Answer of a REAL backfill run from the admin route (HTTP 202): the run goes on in the
+ * background of the API process, and its report is written to the audit log when it
+ * ends. `runId` names that run in the logs and the audit entry.
+ */
+export const IntegrationBackfillStartedSchema = z
+    .object({
+        started: z.literal(true),
+        runId: z.string().uuid()
+    })
+    .strict();
+
+/** A started background backfill. */
+export type IntegrationBackfillStarted = z.infer<typeof IntegrationBackfillStartedSchema>;
+
+/**
+ * Body of `POST /api/v1/admin/integrations/clients/:id/backfill`: the report of a dry run
+ * (HTTP 200), or the started run of a real one (HTTP 202).
+ */
+export const IntegrationBackfillResponseSchema = z.union([
+    IntegrationBackfillReportSchema,
+    IntegrationBackfillStartedSchema
+]);
+
+/** The backfill route's answer. */
+export type IntegrationBackfillResponse = z.infer<typeof IntegrationBackfillResponseSchema>;
