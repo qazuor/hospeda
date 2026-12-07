@@ -106,6 +106,19 @@ describe('parseLinkCode', () => {
     });
 
     it.each([
+        ['perdon me equivoque, el codigo es hos-k7pm-3qxd', SAMPLE],
+        ['mi codigo es HOS-K7PM-3QXD gracias', SAMPLE],
+        ['el codigo es hos k7pm 3qxd.', SAMPLE],
+        ['hos-k7pm-3qxd, repito: hos k7pm 3qxd', SAMPLE]
+    ])('should find a single code embedded in a sentence: %j', (text, code) => {
+        expect(parseLinkCode({ text })).toEqual({ code });
+    });
+
+    it('should refuse a message carrying two different codes', () => {
+        expect(parseLinkCode({ text: 'HOS-K7PM-3QXD o HOS-ABCD-EFGH?' })).toEqual({ code: null });
+    });
+
+    it.each([
         'hola',
         '',
         'HOS-482913',
@@ -113,8 +126,12 @@ describe('parseLinkCode', () => {
         'HOS-K7PM-3QXDA',
         'HOS-K7PM-3QX0',
         'HOS-K7PM-3QXI',
-        'mi codigo es HOS-K7PM-3QXD gracias',
-        'K7PM3QXD'
+        'K7PM3QXD',
+        'hos suky 2h5s2',
+        'xhos-k7pm-3qxd',
+        'photos tenemos varias casas',
+        'HOS-K7PM-3QXD y HOS-ABCD-EFGH',
+        'HOS-K7PM 3QX0'
     ])('should return null for non-code text: %j', (text) => {
         expect(parseLinkCode({ text })).toEqual({ code: null });
     });
