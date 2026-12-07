@@ -163,6 +163,8 @@
         "executing": "Ejecutando...",
         "error": "No se pudo ejecutar la carga histórica.",
         "alreadyRunning": "Ya hay una carga histórica en curso. Esperá a que termine y revisá el registro de auditoría.",
-        "approximateDates": "Las fechas de filas anteriores a las migraciones 0265 y 0266 son aproximadas."
+        "approximateDates": "Las fechas de filas anteriores a las migraciones 0265 y 0266 son aproximadas.",
+        "dryRunUpperBound": "La simulación no descuenta los cambios que el relay tiene pendientes: la carga real puede insertar menos eventos.",
+        "tooLargeForPanel": "Hay demasiadas filas para simular desde el panel. Corré la simulación en el servidor con: {{command}}"
     }
 }

@@ -163,6 +163,8 @@
         "executing": "Running...",
         "error": "The historical load could not be run.",
         "alreadyRunning": "A historical load is already running. Wait for it to end and check the audit log.",
-        "approximateDates": "Dates of rows older than migrations 0265 and 0266 are approximate."
+        "approximateDates": "Dates of rows older than migrations 0265 and 0266 are approximate.",
+        "dryRunUpperBound": "The simulation does not subtract the changes the relay still has pending: the real run may insert fewer events.",
+        "tooLargeForPanel": "There are too many rows to simulate from the panel. Run the simulation on the server with: {{command}}"
     }
 }
