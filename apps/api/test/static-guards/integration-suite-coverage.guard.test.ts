@@ -65,7 +65,7 @@ describe('API integration suite coverage (HOS-1891)', () => {
             readonly scripts: Readonly<Record<string, string>>;
         };
         expect(manifest.scripts['test:integration']).toBe(
-            'vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --config vitest.config.integration.ts'
+            'vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --config vitest.config.integration.ts'
         );
     });
 
@@ -85,15 +85,18 @@ describe('API integration suite coverage (HOS-1891)', () => {
         expect(shards.map((shard) => shard.index).sort((a, b) => a - b)).toEqual(
             Array.from({ length: total }, (_, index) => index + 1)
         );
-        // HOS-2802 T-1.2: the shard reaches vitest through `VITEST_SHARD` (a `--`
-        // passthrough would change every build hash), so the API step sets the
-        // variable from the matrix and passes no `--shard`.
-        expect(ci).toContain('pnpm turbo run test:integration --filter=hospeda-api -- ');
-        expect(ci).not.toMatch(/turbo run test\S*[^\n]*--shard/);
+        // HOS-2802 T-1.2: the shard and the reporters reach vitest through
+        // `VITEST_SHARD` / `VITEST_ARGS` (a `--` passthrough would change every build
+        // hash), so the API step sets both and its turbo command has no ` -- `.
+        expect(ci).toContain('pnpm turbo run test:integration --filter=hospeda-api 2>&1');
+        expect(ci).not.toMatch(/turbo run test\S*[^\n]* -- /);
         const apiStep = ci.slice(ci.indexOf('- name: Run API integration tests'));
         expect(apiStep.slice(0, apiStep.indexOf('\n      # ')).replace(/\r/g, '')).toContain(
             // biome-ignore lint/suspicious/noTemplateCurlyInString: a literal GitHub Actions expression, not a JS template.
             'VITEST_SHARD: ${{ matrix.shard }}'
+        );
+        expect(apiStep.slice(0, apiStep.indexOf('\n      # '))).toContain(
+            'VITEST_ARGS: --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json'
         );
         expect(ci).toContain(
             'pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
