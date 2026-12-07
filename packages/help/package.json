@@ -30,7 +30,7 @@
         "generate": "tsx src/generator/cli.ts",
         "export": "tsx src/export/cli.ts",
         "typecheck": "tsc --noEmit --project ./tsconfig.json",
-        "test": "vitest run --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --passWithNoTests",
         "test:watch": "vitest",
         "lint": "biome check .",
         "format": "biome format --write .",

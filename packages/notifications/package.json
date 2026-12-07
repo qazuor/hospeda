@@ -17,9 +17,9 @@
         "format": "biome format --write .",
         "check": "biome check --write .",
         "clean": "rm -rf node_modules && rm -rf dist",
-        "test": "vitest run --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --passWithNoTests",
         "test:watch": "vitest --passWithNoTests",
-        "test:coverage": "vitest run --coverage --passWithNoTests"
+        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --coverage --passWithNoTests"
     },
     "dependencies": {
         "@react-email/components": "^1.0.12",

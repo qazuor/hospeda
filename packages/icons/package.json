@@ -23,9 +23,9 @@
     "scripts": {
         "build": "tsup",
         "dev": "echo 'Dev mode uses tsconfig paths (no build)'",
-        "test": "vitest run --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --passWithNoTests",
         "test:watch": "vitest",
-        "test:coverage": "vitest run --coverage --passWithNoTests",
+        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --coverage --passWithNoTests",
         "typecheck": "tsc --noEmit",
         "lint": "biome check .",
         "format": "biome format --write .",

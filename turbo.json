@@ -90,13 +90,14 @@
             "env": [
                 "HOSPEDA_TEST_DATABASE_URL",
                 "HOSPEDA_TEST_REDIS_URL",
-                "HOSPEDA_SEED_INTEGRATION_DB_NAME"
+                "HOSPEDA_SEED_INTEGRATION_DB_NAME",
+                "VITEST_SHARD"
             ]
         },
         "test:integration:coverage": {
             "dependsOn": ["^build"],
             "cache": false,
-            "env": ["HOSPEDA_TEST_DATABASE_URL", "HOSPEDA_TEST_REDIS_URL"]
+            "env": ["HOSPEDA_TEST_DATABASE_URL", "HOSPEDA_TEST_REDIS_URL", "VITEST_SHARD"]
         }
     },
     "concurrency": "10"
