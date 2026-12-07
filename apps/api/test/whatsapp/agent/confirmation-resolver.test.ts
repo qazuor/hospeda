@@ -47,6 +47,7 @@ describe('resolveButtonReply', () => {
             });
             expect(result).toEqual({
                 outcome: 'sent',
+                previewText: 'preview',
                 kind: 'reply',
                 text: WHATSAPP_COPY.actionSent
             });
@@ -136,6 +137,7 @@ describe('resolveButtonReply', () => {
             // Assert
             expect(result).toEqual({
                 outcome: 'expired',
+                previewText: 'preview',
                 kind: 'expired_action',
                 text: WHATSAPP_COPY.expiredAction
             });
@@ -160,6 +162,7 @@ describe('resolveButtonReply', () => {
             // Assert
             expect(result).toEqual({
                 outcome: 'failed',
+                previewText: 'preview',
                 kind: 'reply',
                 text: WHATSAPP_COPY.contentBlocked
             });
@@ -185,6 +188,7 @@ describe('resolveButtonReply', () => {
             // Assert
             expect(result).toEqual({
                 outcome: 'failed',
+                previewText: 'preview',
                 kind: 'reply',
                 text: WHATSAPP_COPY.actionNotDone
             });

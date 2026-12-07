@@ -94,6 +94,12 @@ export interface HarnessOptions {
     /** HOS-2783: makes the attribution port throw (it must not, but the handler survives). */
     readonly attributeError?: Error;
     readonly appendError?: Error;
+    /** HOS-2901: previews still awaiting a tap. Default: none. */
+    readonly pending?: readonly { readonly toolName: string; readonly previewText: string }[];
+    /** HOS-2901: makes the pending-previews read throw. */
+    readonly pendingError?: Error;
+    /** HOS-2902: makes the history note write throw. */
+    readonly noteError?: Error;
 }
 
 /** Builds the deps, with spies and an ordered call log. */
@@ -104,6 +110,7 @@ export function makeHarness(options: HarnessOptions = {}) {
     const sent: Array<{ kind: string; text: string; toE164: string; userId: string | null }> = [];
     const requests: AiServiceRunAgentRequest[] = [];
     const appended: Array<Parameters<ConversationHandlerDeps['history']['appendTurn']>[0]> = [];
+    const notes: Array<{ conversationId: string; text: string }> = [];
     const toolHandler = vi.fn();
     let sendIndex = 0;
 
@@ -210,8 +217,17 @@ export function makeHarness(options: HarnessOptions = {}) {
                 calls.push('append');
                 if (options.appendError) throw options.appendError;
                 appended.push(input);
+            }),
+            appendNote: vi.fn(async (input) => {
+                calls.push('note');
+                if (options.noteError) throw options.noteError;
+                notes.push(input);
             })
         },
+        listPendingPreviews: vi.fn(async () => {
+            if (options.pendingError) throw options.pendingError;
+            return options.pending ?? [];
+        }),
         buildTools: (input) => buildAgentTools({ ...input, definitions: [statsTool] }),
         metering: {
             recordUsage,
@@ -227,6 +243,7 @@ export function makeHarness(options: HarnessOptions = {}) {
         sent,
         requests,
         appended,
+        notes,
         toolHandler,
         runAgent,
         getAiService,

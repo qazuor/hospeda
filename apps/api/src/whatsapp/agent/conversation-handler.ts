@@ -53,6 +53,8 @@ import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/ph
 import { WHATSAPP_COPY } from '../copy';
 import type { ConversationPort } from '../processing/inbound-processor';
 import { buildWhatsAppToolContext } from './channel-context';
+import type { ButtonReplyResult } from './confirmation-resolver';
+import { buildButtonOutcomeNote, buildPendingContext } from './conversation-context';
 import {
     type ConversationHandlerDeps,
     errorText,
@@ -95,6 +97,60 @@ async function handleButton(turn: Turn): Promise<void> {
     });
     // The action already ran: a failed send must not trigger a second resolve.
     await sendBestEffort({ turn, kind: result.kind, text: result.text });
+    await recordButtonOutcome({ turn, result });
+}
+
+/**
+ * Stores the tap in the history so the next turn knows it happened (HOS-2902).
+ * Best effort: the button already ran, so a failure here is logged only.
+ */
+async function recordButtonOutcome(input: {
+    readonly turn: Turn;
+    readonly result: ButtonReplyResult;
+}): Promise<void> {
+    const { turn, result } = input;
+    try {
+        const { conversationId } = await turn.deps.history.getOrCreateConversation({
+            userId: turn.userId
+        });
+        await turn.deps.history.appendNote({
+            conversationId,
+            text: buildButtonOutcomeNote({
+                outcome: result.outcome,
+                previewText: result.previewText
+            })
+        });
+    } catch (error) {
+        apiLogger.warn({
+            message: 'WhatsApp button outcome not stored in the history',
+            inboundId: turn.inbound.id,
+            error: errorText(error)
+        });
+    }
+}
+
+/**
+ * The system prompt plus, while previews wait for a tap, the block that tells
+ * the model so (HOS-2901). A failed read degrades to the plain prompt.
+ */
+async function systemWithPendingContext(turn: Turn): Promise<string> {
+    const { deps } = turn;
+    const system = await deps.resolveSystemPrompt();
+    try {
+        const pending = await deps.listPendingPreviews({
+            userId: turn.userId,
+            now: deps.now()
+        });
+        const context = buildPendingContext({ pending });
+        return context.length > 0 ? `${system}\n\n${context}` : system;
+    } catch (error) {
+        apiLogger.warn({
+            message: 'WhatsApp pending previews could not be read; prompt left plain',
+            inboundId: turn.inbound.id,
+            error: errorText(error)
+        });
+        return system;
+    }
 }
 
 /** Maps the run's tool calls to what the history stores (never raw tool output). */
@@ -162,7 +218,7 @@ async function runAgentTurn(input: { readonly turn: Turn; readonly text: string 
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-        const system = await deps.resolveSystemPrompt();
+        const system = await systemWithPendingContext(turn);
         const aiService = await deps.getAiService();
         const running = aiService.runAgent({
             feature: WHATSAPP_STEP_FEATURE,

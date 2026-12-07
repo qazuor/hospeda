@@ -14,7 +14,11 @@ import {
     recordAiUsage,
     resolveSystemPrompt
 } from '@repo/ai-core';
-import { whatsappOutboundMessageModel, whatsappQuotaConsumptionModel } from '@repo/db';
+import {
+    whatsappOutboundMessageModel,
+    whatsappPendingActionModel,
+    whatsappQuotaConsumptionModel
+} from '@repo/db';
 import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
 import { buildActorForUser } from '../../middlewares/actor';
 import { createAiCostThresholdAlertHook } from '../../services/ai-cost-alert.service';
@@ -31,7 +35,12 @@ import {
     createConversationPort,
     WHATSAPP_INTERACTION_FEATURE
 } from './conversation-handler';
-import { appendTurn, getOrCreateConversation, loadRecentMessages } from './history-store';
+import {
+    appendNote,
+    appendTurn,
+    getOrCreateConversation,
+    loadRecentMessages
+} from './history-store';
 import { buildAgentTools } from './tool-adapter';
 
 /**
@@ -83,7 +92,11 @@ export function createDefaultConversationDeps(input: {
             });
             return composeSystemPrompt({ content, rules });
         },
-        history: { getOrCreateConversation, loadRecentMessages, appendTurn },
+        history: { getOrCreateConversation, loadRecentMessages, appendTurn, appendNote },
+        listPendingPreviews: async ({ userId, now }) => {
+            const rows = await whatsappPendingActionModel.listActiveByUser({ userId, now });
+            return rows.map((row) => ({ toolName: row.toolName, previewText: row.previewText }));
+        },
         buildTools: buildAgentTools,
         metering: {
             recordUsage: recordAiUsage,
