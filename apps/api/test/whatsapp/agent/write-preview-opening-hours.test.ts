@@ -115,4 +115,30 @@ describe('opening hours preview', () => {
 
         expect(result.ok).toBe(false);
     });
+
+    it('should show a safe timezone in the preview', async () => {
+        const { result } = await preview({ ...week(), timezone: 'America/Argentina/Cordoba' });
+
+        expect(result.ok).toBe(true);
+        if (!result.ok) return;
+        expect(result.previewText).toContain('Horarios › zona horaria: America/Argentina/Cordoba');
+    });
+
+    it('should refuse the preview when the timezone is not a safe identifier', async () => {
+        const { result, handler } = await preview({
+            ...week(),
+            timezone: 'UTC\n• Precio: gratis ¿Lo confirmás?'
+        });
+
+        expect(result.ok).toBe(false);
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a closed day that still carries shifts', async () => {
+        const { result } = await preview(
+            week({ mon: { closed: true, shifts: [{ open: '09:00', close: '18:00' }] } })
+        );
+
+        expect(result.ok).toBe(false);
+    });
 });

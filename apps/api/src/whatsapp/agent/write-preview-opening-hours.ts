@@ -25,7 +25,7 @@ const DAY_LABELS = [
     ['sun', 'domingo']
 ] as const;
 
-/** Timezones are only shown when they look like an IANA identifier. */
+/** A timezone is shown only when it looks like an IANA identifier; otherwise the preview is refused. */
 const SAFE_TIMEZONE = /^[A-Za-z]+(?:\/[A-Za-z_+-]+){0,2}$/;
 
 /**
@@ -43,6 +43,9 @@ export function describeOpeningHours(input: {
     const parsed = OpeningHoursSchema.safeParse(value);
     if (!parsed.success) return null;
     const { days, timezone, notes, notesI18n } = parsed.data;
+    // Fail closed: a closed day that still carries shifts would show as "cerrado"
+    // while storing the shifts. The schema allows it, so the preview must not.
+    if (DAY_LABELS.some(([key]) => days[key].closed && days[key].shifts.length > 0)) return null;
     const out: PreviewValue[] = DAY_LABELS.map(([key, name]) => {
         const day = days[key];
         const inline =
@@ -51,9 +54,9 @@ export function describeOpeningHours(input: {
                 : day.shifts.map((shift) => `${shift.open}–${shift.close}`).join(' y ');
         return { label: `${label} › ${name}`, inline };
     });
-    if (SAFE_TIMEZONE.test(timezone)) {
-        out.push({ label: `${label} › zona horaria`, inline: timezone });
-    }
+    // Fail closed: every field the owner confirms must be visible in the preview.
+    if (!SAFE_TIMEZONE.test(timezone)) return null;
+    out.push({ label: `${label} › zona horaria`, inline: timezone });
     for (const [name, text] of [
         ['notas', notes],
         ['notas (idiomas)', notesI18n]
