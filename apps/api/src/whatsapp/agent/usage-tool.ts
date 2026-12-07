@@ -73,12 +73,15 @@ export interface WhatsAppUsageToolOutput {
     readonly note: string;
 }
 
-const USAGE_NOTE =
+const ACCESS_NOTE =
     'Counts exclude the message you are answering now (it is counted once your answer is sent). ' +
     'An interaction is one owner message that got an answer; this lookup is not an extra one. ' +
     'A free_trial is a one-off allowance with its own end date, not a monthly plan limit. ' +
     'periodLastDay is when the period ends, NOT a charge date. ' +
     'Reaching the limit never charges anything: the assistant just stops answering on WhatsApp until the period renews or a plan that includes it is chosen, and the owner can keep using the panel.';
+
+const NO_ACCESS_NOTE =
+    'The account has no WhatsApp assistant access right now (no plan, trial or add-on includes it), so there is no allowance to report. Do not quote figures or dates. Reaching a limit never charges anything; the owner can see the plans that include the assistant in the panel.';
 
 /**
  * The last day a window counts, as the owner reads it. The window end is
@@ -122,7 +125,7 @@ export function buildWhatsAppUsageToolOutput(input: {
             lastDay: formatLastDay({ endsAt: term.windowEndsAt }),
             sources: term.sources.flatMap((source) => (source.name ? [source.name] : []))
         })),
-        note: USAGE_NOTE
+        note: hasAccess ? ACCESS_NOTE : NO_ACCESS_NOTE
     };
 }
 

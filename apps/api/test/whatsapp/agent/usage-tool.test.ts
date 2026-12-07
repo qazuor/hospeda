@@ -117,6 +117,103 @@ describe('get_whatsapp_usage tool', () => {
         expect(output).toMatchObject({ status: 'error', code: 'SERVICE_UNAVAILABLE' });
     });
 
+    it('reports a trial and a monthly plan together as two terms', async () => {
+        // Arrange
+        const mixed = {
+            count: 45,
+            limit: 450,
+            remaining: 405,
+            period: { kind: 'mixed', endsAt: '2027-01-01T03:00:00.000Z' },
+            terms: [
+                TRIAL_USAGE.terms[0],
+                {
+                    id: 'monthly',
+                    kind: 'monthly',
+                    limit: 400,
+                    used: 5,
+                    remaining: 395,
+                    windowEndsAt: '2027-01-01T03:00:00.000Z',
+                    sources: []
+                }
+            ]
+        } as WhatsAppUsage;
+
+        // Act
+        const { output } = await run(reader(mixed));
+
+        // Assert
+        expect(output).toMatchObject({
+            periodType: 'trial_and_monthly_plan',
+            used: 45,
+            remaining: 405,
+            terms: [
+                { type: 'free_trial', lastDay: '06/01/2027' },
+                { type: 'monthly_plan', lastDay: '31/12/2026' }
+            ]
+        });
+    });
+
+    it('passes an unlimited allowance through as unlimited', async () => {
+        // Arrange
+        const unlimited = {
+            count: 7,
+            limit: 'unlimited',
+            remaining: 'unlimited',
+            period: null,
+            terms: []
+        } as unknown as WhatsAppUsage;
+
+        // Act
+        const { output } = await run(reader(unlimited));
+
+        // Assert
+        expect(output).toMatchObject({
+            limit: 'unlimited',
+            remaining: 'unlimited',
+            periodType: null,
+            periodLastDay: null
+        });
+    });
+
+    it('reports remaining 0 when the allowance is exhausted', async () => {
+        // Arrange
+        const exhausted = {
+            ...TRIAL_USAGE,
+            count: 50,
+            remaining: 0,
+            terms: [{ ...TRIAL_USAGE.terms[0], used: 50, remaining: 0 }]
+        } as WhatsAppUsage;
+
+        // Act
+        const { output } = await run(reader(exhausted));
+
+        // Assert
+        expect(output).toMatchObject({
+            used: 50,
+            remaining: 0,
+            terms: [{ type: 'free_trial', remaining: 0 }]
+        });
+    });
+
+    it('says the account has no access, and quotes nothing, when hasAccess is false', async () => {
+        // Arrange
+        const noAccess: ReadWhatsAppUsage = vi.fn(async () => ({
+            hasAccess: false,
+            addonAvailable: true,
+            usage: { count: 0, limit: 0, remaining: 0, period: null, terms: [] } as never
+        }));
+
+        // Act
+        const { output } = await run(noAccess);
+
+        // Assert
+        const note = (output as { note: string }).note;
+        expect(output).toMatchObject({ hasAccess: false, periodType: null });
+        expect(note).toContain('no WhatsApp assistant access');
+        expect(note).not.toContain('free_trial is a one-off');
+        expect(note).not.toContain('periodLastDay');
+    });
+
     it('is offered by buildAgentTools next to the registry tools, bound to the actor', async () => {
         // Arrange
         const actor = {
