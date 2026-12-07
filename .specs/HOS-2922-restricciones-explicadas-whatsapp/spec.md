@@ -28,15 +28,15 @@ entendió o si es a propósito, y no sabe adónde ir.
 
 Esta spec hace dos cosas:
 
-1. Separa las **restricciones de diseño** (Hospeda decidió que eso no se hace
-   por chat, y hay un motivo) de las **capacidades que faltan** (todavía no hay
-   tool o campo). Para cada caso conocido decide: agregar la capacidad, o
-   explicar + deep link.
-2. Para las restricciones de diseño, crea un **catálogo en código**: acción,
-   motivo y destino del panel por vertical. El asistente lo consulta con una
-   tool nueva y siempre contesta con las tres cosas que pidió el owner: que es a
-   propósito, por qué, y el link a la sección exacta del editor (nunca la home
-   de la cuenta). Un test valida que cada destino resuelve a una página real.
+1. Separa lo que Hospeda **decidió** que no se hace por chat (siempre, o por
+   ahora) de lo que **todavía no está disponible** (falta una tool o un campo).
+   Para cada caso conocido deja escrito qué se hace: agregar la capacidad, o
+   explicar + deep link. Todas esas decisiones ya las tomó el owner (§6.1).
+2. Crea un **catálogo en código** con la acción, el motivo aprobado y el destino
+   del panel por vertical. El asistente lo consulta con una tool nueva y siempre
+   contesta con las tres cosas que pidió el owner: que es a propósito, por qué,
+   y el link a la sección exacta del editor (nunca la home de la cuenta). Un test
+   valida que cada destino resuelve a una página real.
 
 Agrupa HOS-2909 (precios de los planes), HOS-2910 (nivel de precio de un
 local), HOS-2911 (promociones activas) y HOS-2912 (fotos y disponibilidad de una
@@ -46,7 +46,7 @@ ficha).
 
 ### 2.1 De dónde salen las negativas hoy
 
-Se revisó el prompt y las tools en `origin/staging` `a9f09ff80f`:
+Se revisó el prompt y las tools en `origin/staging` (2026-12-07):
 
 - **El prompt no tiene ninguna lista de restricciones.**
   `packages/ai-core/src/engine/whatsapp-assistant-prompt.ts` define el rol y
@@ -57,10 +57,10 @@ Se revisó el prompt y las tools en `origin/staging` `a9f09ff80f`:
 - **Las negativas del smoke las improvisa el modelo** cuando no encuentra tool o
   campo:
   - nombre: `update_listing_basic` no acepta `name`
-    (`apps/api/src/mcp/tools/listing/update-listing-basic.ts:1-40`: alojamiento
-    `summary`, `description`, `phone`, `website`, `amenityIds`, `featureIds`;
-    local/experiencia `description`, `openingHours`, `contactInfo`,
-    `amenityIds`, `featureIds`);
+    (`apps/api/src/mcp/tools/listing/update-listing-basic.ts`, encabezado:
+    alojamiento `summary`, `description`, `phone`, `website`, `amenityIds`,
+    `featureIds`; local/experiencia `description`, `openingHours`,
+    `contactInfo`, `amenityIds`, `featureIds`);
   - nivel de precio: tampoco acepta `priceRange`;
   - promociones: no hay tool de promociones (`registry.ts`, 23 tools);
   - precios de los planes: `get_my_plan` devuelve el plan del usuario, no los
@@ -72,7 +72,7 @@ Se revisó el prompt y las tools en `origin/staging` `a9f09ff80f`:
   HOS-2326/HOS-2335 ya resolvieron esto para MCP: un fallo de tool trae
   `failure.action` (`{ url, label }`, armado por
   `apps/api/src/mcp/tools/refusal-action.ts` desde un `PortalDestination`) y MCP
-  lo muestra (`apps/api/src/lib/mcp/bind-tool.ts:188-199`). Pero el adaptador de
+  lo muestra (`apps/api/src/lib/mcp/bind-tool.ts`). Pero el adaptador de
   WhatsApp lo descarta:
 
   ```ts
@@ -97,35 +97,32 @@ Se revisó el prompt y las tools en `origin/staging` `a9f09ff80f`:
   transitorios; sin un id en una respuesta «no encontrado»). Se reusan.
 - `get_help` (`apps/api/src/mcp/tools/help/get-help.ts`): el catálogo de ayuda
   de `@repo/help`, con links al editor que se completan con las fichas del
-  usuario.
+  usuario. Es el respaldo cuando ninguna entrada del catálogo aplica.
 
 ## 3. Objetivos
 
-- G-1: Cada negativa por diseño dice (a) que es una decisión de Hospeda, (b) el
-  motivo, (c) un link a la sección exacta del panel para hacerlo.
-- G-2: Las restricciones de diseño viven en un catálogo en código, tipado contra
-  `PortalDestination`; un test valida que cada entrada arma una URL para cada
-  vertical que declara.
+- G-1: Cada negativa decidida por Hospeda dice (a) que es una decisión de
+  Hospeda, (b) el motivo aprobado, (c) un link a la sección exacta del panel.
+- G-2: Las restricciones viven en un catálogo en código, tipado contra
+  `EDITOR_SECTION_SLUGS` y `PortalDestination`; un test valida que cada entrada
+  arma una URL para cada vertical que declara.
 - G-3: El modelo nunca arma un link a mano: lo recibe de una tool.
 - G-4: Los fallos de tools existentes que ya traen `action` lo pasan al modelo
   en WhatsApp.
-- G-5: Para HOS-2909 a HOS-2912, la spec decide «agregar la capacidad» o
-  «explicar + link» y lo deja escrito (§6.6), con las decisiones dudosas como
-  preguntas al owner (§12).
-- G-6: Una capacidad que **falta** (no por diseño) no se presenta como decisión
-  de Hospeda: se dice que todavía no está disponible por WhatsApp, con el link.
+- G-5: Para HOS-2909 a HOS-2912 queda escrito qué se hace (§6.5).
+- G-6: Lo que todavía no está disponible no se presenta como decisión de
+  Hospeda: se dice que todavía no se puede desde el chat, con el link.
 
 ## 4. Fuera de alcance
 
 - NG-1: El canal MCP (Claude, ChatGPT). El catálogo queda en `apps/api/src/mcp/tools/`
   para que MCP lo pueda usar después, pero esta spec sólo lo cablea en WhatsApp.
-  Motivo: los clientes MCP muestran otra UI y tienen sus propias pruebas.
-- NG-2: Fotos por WhatsApp (subir imágenes). Es HOS-2923 o un issue aparte; acá
-  sólo figura como restricción explicada.
-- NG-3: Cambiar qué es editable por el dueño en el panel. Si el panel no deja
-  algo, el catálogo no lo promete.
-- NG-4: Traducir textos a en/pt: el motivo y la etiqueta salen en español, como
-  el resto del bot y como `PORTAL_DESTINATION_LABELS`.
+- NG-2: Subir fotos por WhatsApp (S-6 queda como restricción explicada).
+- NG-3: Cambiar qué es editable por el dueño en el panel.
+- NG-4: Traducir motivos y etiquetas a en/pt: salen en español, como el resto
+  del bot y como `PORTAL_DESTINATION_LABELS`.
+- NG-5: Responder reseñas por WhatsApp (S-9) y leer promociones (S-4): van en
+  issues aparte (§6.6). Acá sólo quedan explicadas con link.
 
 ## 5. Inventario: negativas y destinos
 
@@ -141,36 +138,40 @@ Se revisó el prompt y las tools en `origin/staging` `a9f09ff80f`:
 
 ### 5.2 Otras negativas previsibles (por la forma de las tools)
 
-| # | Pedido típico | Por qué no hay tool | Clasificación propuesta |
-|---|---|---|---|
-| S-6 | Subir o cambiar fotos | WhatsApp sólo lee texto; las fotos pasan por moderación | Diseño (hoy) |
-| S-7 | Pagar, cambiar de plan, cancelar | Ningún pago ni baja se hace por chat | Diseño |
-| S-8 | Editar el calendario de un alojamiento | No hay tool; muchas fechas, fácil equivocarse por chat | Falta capacidad |
-| S-9 | Responder una reseña | `list_reviews` lee; no hay tool para responder | Falta capacidad |
-| S-10 | Crear o editar una promoción | No hay tool | Falta capacidad |
-| S-11 | Cambiar ubicación o dirección | Afecta el mapa y la verificación | Diseño |
-| S-12 | Borrar o archivar una ficha | Irreversible; `set_listing_publication` sólo publica o despublica | Diseño |
-| S-13 | Cambiar traducciones | Pasan por `PUT …/translations`, par por par | Falta capacidad |
-| S-14 | Cambiar el email o la contraseña de la cuenta | Seguridad de la cuenta | Diseño |
+| # | Pedido típico |
+|---|---|
+| S-6 | Subir o cambiar fotos |
+| S-7 | Pagar, cambiar de plan, cancelar |
+| S-8 | Editar el calendario de un alojamiento |
+| S-9 | Responder una reseña |
+| S-10 | Crear o editar una promoción |
+| S-11 | Cambiar ubicación o dirección |
+| S-12 | Borrar o archivar una ficha |
+| S-13 | Cambiar traducciones |
+| S-14 | Cambiar el email o la contraseña de la cuenta |
+
+La decisión de cada una está en §6.1 y su entrada de catálogo en §6.2.
 
 ### 5.3 Mapa de destinos (todos existen en `@repo/portal-routes`)
 
 | Acción | Alojamiento | Local (`venue`) | Experiencia |
 |---|---|---|---|
-| Nombre | `listingEditor` + `basicInfo` → `/es/mi-cuenta/propiedades/<id>/editar/datos/` | `basicInfo` → `/es/mi-cuenta/comercio/venue/<id>/editar/datos/` | `basicInfo` → `/es/mi-cuenta/comercio/experience/<id>/editar/datos/` |
+| Datos básicos (nombre) | `basicInfo` → `/es/mi-cuenta/propiedades/<id>/editar/datos/` | `basicInfo` → `/es/mi-cuenta/comercio/venue/<id>/editar/datos/` | `basicInfo` → `/es/mi-cuenta/comercio/experience/<id>/editar/datos/` |
 | Precio | `capacityPricing` → `…/editar/capacidad-precio/` | `price` → `…/editar/precio/` | `price` → `…/editar/precio/` |
 | Fotos | `photos` → `…/editar/fotos/` | `media` → `…/editar/fotos/` | `media` → `…/editar/fotos/` |
-| Disponibilidad | `calendar` → `…/editar/calendario/` | `openingHours` → `…/editar/horarios/` | `openingHours` → `…/editar/horarios/` |
+| Calendario / disponibilidad | `calendar` → `…/editar/calendario/` | `openingHours` → `…/editar/horarios/` | `openingHours` → `…/editar/horarios/` |
 | Ubicación | `location` → `…/editar/ubicacion/` | `location` | `meetingPoint` → `…/editar/punto-de-encuentro/` |
 | Traducciones | `translations` → `…/editar/traducciones/` | `translations` | `translations` |
 | Promociones | `page: promotions` → `/es/mi-cuenta/promociones/` | `promotions` → `…/editar/promociones/` | — (no hay sección) |
 | Reseñas | `page: receivedReviews` → `/es/mi-cuenta/resenas-recibidas/` | — | — |
-| Planes y precios | `plans` → `/es/planes/anfitriones/` | `/es/planes/comer-y-salir/` | `/es/planes/experiencias/` |
+| Mis fichas | `ownerListings` → `/es/mi-cuenta/propiedades/` | `ownerListings` → `/es/mi-cuenta/comercio/` | ídem local |
+| Planes | `plans` → `/es/planes/anfitriones/` | `/es/planes/comer-y-salir/` | `/es/planes/experiencias/` |
 | Suscripción | `subscription` → `/es/mi-cuenta/suscripcion/` | ídem | ídem |
-| Cuenta | `page: accountEditProfile` / `accountChangePassword` | ídem | ídem |
+| Seguridad de la cuenta | `page: accountChangePassword` → `/es/mi-cuenta/cambiar-contrasena/` | ídem | ídem |
 
-Sin una ficha identificada (el usuario tiene varias y no dijo cuál), el
-destino cae a la lista (`ownerListings`), como ya hace `get_help`.
+Sin una ficha identificada (el usuario tiene varias y no dijo cuál), el destino
+cae a la lista (`ownerListings`), como ya hace `get_help`. No hay una página
+«Seguridad» en el portal: S-14 usa `accountChangePassword` (ver N-1 en §12).
 
 ## 6. Diseño propuesto
 
@@ -180,6 +181,18 @@ destino cae a la lista (`ownerListings`), como ya hace `get_help`.
 |---|---|
 | 2026-12-07 | Siempre que una acción esté restringida por Hospeda, el asistente aclara que es a propósito, dice por qué, y da un link al lugar exacto del panel (la sección del editor, no la home de la cuenta). |
 | 2026-12-07 | Diferenciar restricciones de diseño de capacidades que faltan: las issues relacionadas pueden resolverse agregando la capacidad. |
+| 2026-12-07 (P-1, HOS-2909) | **Agregar capacidad**: tool de lectura del catálogo público de planes (`readSellablePlanCatalog`) y siempre el link a los planes de la vertical. |
+| 2026-12-07 (P-2, HOS-2910) | **Agregar `priceRange` del local** a `update_listing_basic` (vista previa + botones). Alojamiento y experiencia: explicar + link a la sección de precios. |
+| 2026-12-07 (P-3, HOS-2911) | **Explicar + link a Promociones** («todavía no disponible desde el chat»). La tool de lectura va en un **issue aparte (a crear)**. |
+| 2026-12-07 (P-4) | **Catálogo en código** tipado contra `EDITOR_SECTION_SLUGS` + tool `explain_restriction`. |
+| 2026-12-07 (P-5) | Motivos aprobados **uno por uno** (S-1 a S-14), con los textos de §6.2. |
+| 2026-12-07 (S-9) | Responder una reseña: **agregar la capacidad** (vista previa + Enviar, pasa por moderación) en un **issue aparte (a crear)**; mientras tanto, explicar + link a Reseñas. |
+| (sin cambio) HOS-2912 | **Agregar capacidad** (lectura): fotos, disponibilidad y completitud en `get_listing` (§6.5). |
+
+Verificado para S-1: con la ficha publicada, cambiar el nombre **no** cambia el
+`slug` (sólo se sincroniza mientras la ficha no está publicada; el renombre
+publicado es opt-in, `refreshSlugFromName`, HOS-784), así que no hay URL rota.
+El motivo no habla de URL ni de SEO.
 
 ### 6.2 Catálogo de restricciones
 
@@ -187,17 +200,21 @@ Archivo nuevo `apps/api/src/mcp/tools/restrictions/restriction-catalog.ts`
 (datos + tipos, sin runtime de la API, como `portal-routes.ts`):
 
 ```ts
-export const RESTRICTION_KINDS = ['by_design', 'not_yet_available'] as const;
+export const RESTRICTION_KINDS = [
+    'always_off_chat',      // fuera del chat siempre (decisión de Hospeda)
+    'off_chat_for_now',     // fuera del chat por ahora (decisión de Hospeda)
+    'not_yet_available'     // falta la capacidad; hay un issue para agregarla
+] as const;
 
 export interface RestrictionEntry {
-    readonly id: RestrictionId;            // 'rename_listing', 'upload_photos', …
+    readonly id: RestrictionId;
     readonly kind: (typeof RESTRICTION_KINDS)[number];
-    /** Spanish, one or two short sentences: why it is not done by chat. */
+    /** Approved Spanish text, used verbatim as the reason. */
     readonly reason: string;
-    /** Per vertical: the editor section or page that does it. */
-    readonly destination: {
-        readonly [V in ListingVertical]?: RestrictionTarget;
-    } | RestrictionTarget;                 // one page for every vertical
+    /** Per vertical, or one target for every vertical. */
+    readonly destination:
+        | { readonly [V in ListingVertical]?: RestrictionTarget }
+        | RestrictionTarget;
 }
 
 type RestrictionTarget =
@@ -205,21 +222,35 @@ type RestrictionTarget =
     | { readonly kind: 'destination'; readonly destination: NonListingDestination };
 ```
 
-- `section` está tipado contra `EDITOR_SECTION_SLUGS[V]` de esa vertical: una
-  sección que la vertical no tiene no compila.
-- `reason` es el texto que el modelo parafrasea; nunca un link.
-- Entradas iniciales: S-1, S-6, S-7, S-11, S-12, S-14 como `by_design`; S-8,
-  S-9, S-10, S-13 y lo que §6.6 deje como «explicar» como `not_yet_available`.
-- Motivos propuestos (el owner los ajusta en la revisión del PR):
-  - S-1 nombre: «El nombre de una ficha publicada define su dirección web. Si
-    cambia, se rompen los links que ya circulan y los buscadores la pierden, por
-    eso lo hacés vos desde el editor, donde ves el efecto antes de guardar.»
-    (base técnica: `slug` fuera del PATCH del dueño y renombre publicado con
-    opt-in, HOS-166 OQ-3 y HOS-784, `packages/schemas/src/entities/venue/venue.crud.schema.ts:160-166`).
-  - S-7 pagos: «Por seguridad, ningún pago, cambio de plan ni baja se hace por
-    chat.»
-  - S-6 fotos: «Las fotos pasan por moderación y por un recorte que tenés que
-    ver; por chat no te lo puedo mostrar.»
+- `section` está tipado contra `EDITOR_SECTION_SLUGS[V]`: una sección que la
+  vertical no tiene no compila.
+- `reason` es el texto aprobado; el modelo lo usa tal cual o casi. Nunca lleva
+  un link.
+- `decidedByHospeda` = `kind !== 'not_yet_available'`.
+
+Entradas iniciales (textos aprobados por el owner, 2026-12-07):
+
+| Id | # | Tipo | Motivo (texto exacto) | Destino |
+|---|---|---|---|---|
+| `rename_listing` | S-1 | `always_off_chat` | «El nombre es cómo te encuentran tus clientes y Google; para evitar cambios por error, se cambia desde el panel.» | Datos básicos (`basicInfo`) |
+| `change_photos` | S-6 | `off_chat_for_now` | «Las fotos pasan por una revisión antes de publicarse y se ordenan mejor desde el panel.» | Fotos (`photos` / `media`) |
+| `payments_and_plan` | S-7 | `always_off_chat` | «Por seguridad, ningún pago, cambio de plan ni baja se hace por chat; lo hacés vos desde tu cuenta, donde ves el precio y confirmás.» | Mi suscripción (`subscription`); sin plan, los planes de la vertical (`plans`) |
+| `edit_calendar` | S-8 | `off_chat_for_now` | «El calendario tiene muchas fechas y es fácil equivocarse por chat; se edita desde el panel, donde ves el mes completo.» | Calendario (`calendar`); local y experiencia, Horarios (`openingHours`) |
+| `reply_review` | S-9 | `not_yet_available` | «Todavía no puedo responder reseñas desde el chat; por ahora las respondés desde el panel.» (texto propuesto; la capacidad llega en el issue aparte) | Reseñas (`receivedReviews`) |
+| `edit_promotion` | S-10 | `off_chat_for_now` | «Las promociones tienen fechas, condiciones y descuentos que conviene ver juntos; se arman desde el panel.» | Promociones (`promotions` page / sección `promotions`) |
+| `change_location` | S-11 | `always_off_chat` | «La ubicación define dónde aparecés en el mapa y en las búsquedas por zona; se ajusta desde el panel, donde ves el pin en el mapa.» | Ubicación (`location` / `meetingPoint`) |
+| `delete_listing` | S-12 | `always_off_chat` | «Borrar o archivar una ficha no se puede deshacer fácilmente; para eso entrá al panel. Si solo querés pausarla, te la despublico desde acá.» | Mis fichas (`ownerListings`) |
+| `edit_translations` | S-13 | `off_chat_for_now` | «Las traducciones se revisan mejor viendo el texto original al lado; se editan desde el panel.» | Traducciones (`translations`) |
+| `account_security` | S-14 | `always_off_chat` | «Por la seguridad de tu cuenta, el email y la contraseña solo se cambian desde la web, con tu sesión iniciada.» | `accountChangePassword` (N-1) |
+| `read_promotions` | S-4 | `not_yet_available` | «Todavía no puedo ver tus promociones desde el chat; las ves en el panel.» (texto propuesto) | Promociones |
+| `edit_listing_price` | S-3 | `off_chat_for_now` | «El precio de un alojamiento o una experiencia tiene varias partes que conviene ver juntas; se carga desde el panel.» (texto propuesto) | `capacityPricing` / `price` (sólo alojamiento y experiencia) |
+
+S-12 promete «te la despublico desde acá»: eso ya existe
+(`set_listing_publication`, con vista previa y botones).
+
+Las entradas con «texto propuesto» no tienen un texto del owner en la decisión
+P-5 (S-3, S-4 y S-9 se resolvieron por capacidad o issue aparte); se revisan en
+el PR.
 
 ### 6.3 Tool nueva: `explain_restriction`
 
@@ -227,24 +258,56 @@ type RestrictionTarget =
 - Entrada: `{ restrictionId, vertical?, listingId? }`. `restrictionId` es un
   `z.enum` de los ids del catálogo, así que el modelo no puede pedir uno que no
   existe.
-- Salida:
-  `{ kind, decidedByHospeda: kind === 'by_design', reason, action: { url, label } }`.
+- Salida: `{ kind, decidedByHospeda, reason, action: { url, label } }`.
 - El link se arma en el ejecutor con `buildPortalUrl`, como en
   `refusal-action.ts`. Con `listingId`, la tool verifica propiedad leyendo las
   fichas del usuario (las mismas que `list_my_listings`); si no es suya o no
   existe, cae al destino sin id (`ownerListings`), por la regla de no confirmar
   ids (HOS-2335 AC-C4).
-- Descripción de la tool: lista los ids con una frase cada uno, para que el
-  modelo elija.
+- S-7: si el usuario no tiene suscripción en esa vertical, el destino es
+  `plans` de la vertical en lugar de `subscription`.
+- La descripción de la tool lista los ids con una frase cada uno.
 
 ### 6.4 Arreglo del adaptador: el link de un fallo llega al modelo
 
-`toErrorData` (`apps/api/src/whatsapp/agent/tool-adapter.ts`) pasa a devolver
-también `actionUrl` y `actionLabel` cuando `failure.action` existe, y
-`helpTopicId` cuando existe. `AgentToolError` suma esos campos opcionales.
-Ningún link nuevo se inventa: sólo se deja de tirar el que ya se armaba.
+`toErrorData` (`apps/api/src/whatsapp/agent/tool-adapter.ts`) devuelve también
+`actionUrl` y `actionLabel` cuando `failure.action` existe, y `helpTopicId`
+cuando existe. `AgentToolError` suma esos campos opcionales. Ningún link nuevo
+se inventa: sólo se deja de tirar el que ya se armaba.
 
-### 6.5 Reglas del prompt
+### 6.5 Capacidades nuevas (HOS-2909, HOS-2910, HOS-2912)
+
+- **HOS-2909, precios de los planes.** Tool de lectura `get_plan_prices({ vertical })`
+  que usa `readSellablePlanCatalog`
+  (`apps/api/src/routes/plan-catalog/public/read-sellable-catalog.ts`), el mismo
+  lector del catálogo público. Devuelve los planes vendibles con su precio de
+  lista por ciclo (centavos) y siempre la URL de `/es/planes/<vertical>/`. Aclara
+  que es precio de lista: un código promocional se aplica en el pago. Leer de la
+  base no choca con G7.
+- **HOS-2910, nivel de precio del local.** `update_listing_basic` acepta
+  `priceRange` sólo para `venue` (`PriceRangeEnum`: `BUDGET`, `MID`, `HIGH`,
+  `PREMIUM`), con vista previa y botones Enviar/Cancelar
+  (`write-preview-builders.ts`; la línea muestra la etiqueta en español). Para
+  alojamiento y experiencia, `edit_listing_price` del catálogo.
+- **HOS-2912, fotos y disponibilidad.** `get_listing` suma
+  `photos: { count, hasMain }`, en alojamiento `calendar: { hasAvailabilityLoaded }`,
+  y `publishReadiness` desde `evaluateListingPublishCompleteness`
+  (`apps/api/src/services/listing-publication/listing-publish-completeness.ts`),
+  el mismo medidor que el panel.
+
+### 6.6 Issues aparte (a crear)
+
+- **Responder reseñas por WhatsApp (S-9):** tool de escritura con vista previa y
+  Enviar, que pasa por la moderación de respuestas. Issue aparte (a crear).
+  Cuando se mergee, la entrada `reply_review` se borra del catálogo.
+- **Leer promociones por WhatsApp (S-4, HOS-2911):** tool de lectura que cubra
+  las promociones de alojamiento (`owner-promotion`) y las del editor de
+  locales. Issue aparte (a crear). Cuando se mergee, `read_promotions` se borra.
+
+HOS-2911 se cierra con esta spec (explicar + link); el issue nuevo lleva la
+lectura.
+
+### 6.7 Reglas del prompt
 
 En `WHATSAPP_ASSISTANT_RULES` (la mitad que sobrevive a una edición del admin,
 `prompt-resolver.ts`), una regla nueva:
@@ -253,35 +316,19 @@ En `WHATSAPP_ASSISTANT_RULES` (la mitad que sobrevive a una edición del admin,
 > tool error carries `actionUrl`, give the reason from its message and that
 > link. Otherwise call `explain_restriction` with the closest id and answer
 > with: that it is a deliberate Hospeda decision (only when `decidedByHospeda`
-> is true; otherwise that it is not available on WhatsApp yet), the reason in
-> your own short words, and the link it returned. If no id fits, call
-> `get_help`.
+> is true; otherwise that it cannot be done from the chat yet), the `reason` it
+> returned, and the link it returned. If no id fits, call `get_help`.
 
 La regla «Never give a … link that no tool returned» queda como está: ahora
 siempre hay una tool que lo devuelve.
-
-### 6.6 Decisión por issue agrupado
-
-| Issue | Pedido | Decisión propuesta | Motivo | Ambiguo |
-|---|---|---|---|---|
-| HOS-2909 | Precios de los planes | **Agregar capacidad**: tool `get_plan_prices({ vertical })` que lee el catálogo público con `readSellableCatalog` (`apps/api/src/routes/plan-catalog/public/read-sellable-catalog.ts`, ya compartido con el catálogo de integraciones de HOS-2780), y siempre devuelve el link a `/es/planes/<vertical>/`. | Los precios son públicos y ya hay un lector compartido; leer de la base no choca con G7. | Sí: P-1 |
-| HOS-2910 | Nivel de precio de un local | **Agregar capacidad** para `venue.priceRange` en `update_listing_basic` (enum cerrado, pasa por la vista previa con Enviar/Cancelar). Precio de alojamiento (`capacityPricing`) y de experiencia: **explicar + link**. | `priceRange` es un enum de 4 valores (`PriceRangeEnum`: `BUDGET`, `MID`, `HIGH`, `PREMIUM`), sin ambigüedad; el precio de alojamiento tiene capacidad, temporadas y moneda, mal para chat. | Sí: P-2 |
-| HOS-2911 | Promociones activas | **Explicar + link** en esta spec (`not_yet_available`): alojamiento → `/es/mi-cuenta/promociones/`, local → sección `promociones` del editor. La lectura queda como follow-up. | Hay dos modelos distintos (`owner-promotion` para alojamiento y las promociones del editor de locales) y se confunden con las promociones de billing; una tool de lectura merece su propio diseño. | Sí: P-3 |
-| HOS-2912 | Fotos y disponibilidad al revisar una ficha | **Agregar capacidad** (lectura): `get_listing` suma `photos: { count, hasMain }` y, en alojamiento, `calendar: { hasAvailabilityLoaded }`; y `publishReadiness` desde `evaluateListingPublishCompleteness` (`apps/api/src/services/listing-publication/listing-publish-completeness.ts:32`), el mismo medidor que el panel. | Es lectura, sin riesgo; sin eso el asistente no puede contestar «¿mi ficha está completa?», que es de las preguntas más naturales. | No |
-
-Si el owner elige «explicar + link» en alguna, la entrada pasa al catálogo como
-`not_yet_available` y el issue se cierra con esta spec. Si elige «agregar», el
-issue se cierra con el PR de la capacidad (puede ser un PR aparte de esta spec,
-sin palabra mágica en los intermedios).
 
 ## 7. Historias de usuario
 
 - H-1: Como dueño, cuando el asistente no puede hacer algo, quiero saber si es a
   propósito o una falla, para no insistir en vano.
-- H-2: Como dueño, quiero saber por qué no se puede por WhatsApp, para entender
-  la regla.
+- H-2: Como dueño, quiero saber por qué no se puede por WhatsApp.
 - H-3: Como dueño, quiero un link que me lleve directo a la sección donde lo
-  hago, para no buscar en el panel.
+  hago.
 - H-4: Como dueño de un local, quiero cambiar el nivel de precio por WhatsApp
   (HOS-2910).
 - H-5: Como dueño, quiero saber si mi ficha está completa, con fotos y
@@ -293,125 +340,110 @@ sin palabra mágica en los intermedios).
 ### Catálogo
 
 - AC-1: Dado el catálogo, cuando corre su test, entonces cada entrada arma con
-  `buildPortalUrl` una URL para cada vertical que declara, y la URL empieza con
+  `buildPortalUrl` una URL para cada vertical que declara, que empieza con
   `HOSPEDA_SITE_URL` + `/es/mi-cuenta/` o `/es/planes/`.
 - AC-2: Dada una entrada con `section: 'calendar'` para `venue`, cuando corre
-  `pnpm typecheck` en `apps/api`, entonces falla (el local no tiene esa sección).
-- AC-3: Dado el catálogo, cuando corre el test, entonces ninguna entrada con un
-  destino de editor apunta a `accountHome` (la home no cuenta como «lugar
-  exacto»).
-- AC-4: Dado `scripts/check-portal-routes.ts`, cuando corre en CI, entonces sigue
-  verde (no se agregan rutas sin página).
+  `pnpm typecheck` en `apps/api`, entonces falla.
+- AC-3: Dado el catálogo, cuando corre el test, entonces ninguna entrada apunta a
+  `accountHome`.
+- AC-4: Dado el catálogo, cuando corre el test, entonces los motivos de S-1, S-6,
+  S-7, S-8, S-10, S-11, S-12, S-13 y S-14 son exactamente los textos de §6.2
+  (snapshot de texto).
+- AC-5: Dado `scripts/check-portal-routes.ts`, cuando corre en CI, entonces sigue
+  verde.
 
 ### Tool y adaptador
 
-- AC-5: Dado `explain_restriction({ restrictionId: 'rename_listing', vertical: 'venue', listingId: <suyo> })`,
-  cuando corre, entonces devuelve `decidedByHospeda: true`, el motivo y la URL
-  `/es/mi-cuenta/comercio/venue/<id>/editar/datos/`.
-- AC-6: Dado un `listingId` ajeno o inexistente, cuando corre, entonces la URL es
+- AC-6: Dado `explain_restriction({ restrictionId: 'rename_listing', vertical: 'venue', listingId: <suyo> })`,
+  cuando corre, entonces devuelve `decidedByHospeda: true`, el motivo de S-1 y la
+  URL `/es/mi-cuenta/comercio/venue/<id>/editar/datos/`.
+- AC-7: Dado un `listingId` ajeno o inexistente, cuando corre, entonces la URL es
   la de la lista (`/es/mi-cuenta/comercio/`), nunca una con ese id.
-- AC-7: Dado un `restrictionId` que no está en el catálogo, cuando el modelo lo
-  pide, entonces la validación lo rechaza como dato (no lanza).
-- AC-8: Dado un fallo de tool con `failure.action`, cuando pasa por
+- AC-8: Dado `payments_and_plan` para un usuario sin suscripción en `venue`,
+  cuando corre, entonces la URL es `/es/planes/comer-y-salir/`; con suscripción,
+  `/es/mi-cuenta/suscripcion/`.
+- AC-9: Dado `reply_review`, cuando corre, entonces `decidedByHospeda: false`.
+- AC-10: Dado un `restrictionId` fuera del catálogo, cuando el modelo lo pide,
+  entonces la validación lo rechaza como dato (no lanza).
+- AC-11: Dado un fallo de tool con `failure.action`, cuando pasa por
   `toErrorData`, entonces el modelo recibe `actionUrl` y `actionLabel`.
 
 ### Conversación (tests del handler con proveedor stub)
 
-- AC-9: Dado «cambiale el nombre a mi local» y un stub que llama a
+- AC-12: Dado «cambiale el nombre a mi local» y un stub que llama a
   `explain_restriction`, cuando responde, entonces el texto final contiene el
   link de la sección `datos` del local.
-- AC-10: Dada la suite de evaluación del prompt (si existe para WhatsApp; si no,
-  un test del texto de `WHATSAPP_ASSISTANT_RULES`), cuando corre, entonces la
-  regla nueva está en la mitad de reglas, no en la editable.
+- AC-13: Dado `WHATSAPP_ASSISTANT_RULES`, cuando corre su test, entonces la regla
+  nueva está en la mitad de reglas, no en la editable.
 
-### Capacidades (según §6.6)
+### Capacidades
 
-- AC-11 (HOS-2910): Dado «poné el local en moderado», cuando el modelo llama a
-  `update_listing_basic` con `priceRange`, entonces se arma la vista previa con
-  el valor y sólo se guarda al tocar Enviar.
-- AC-12 (HOS-2912): Dada una ficha con 0 fotos, cuando corre `get_listing`,
+- AC-14 (HOS-2910): Dado «poné el local en moderado», cuando el modelo llama a
+  `update_listing_basic` con `priceRange: 'MID'`, entonces se arma la vista
+  previa y sólo se guarda al tocar Enviar; con `vertical: 'accommodation'`, el
+  campo se rechaza.
+- AC-15 (HOS-2912): Dada una ficha con 0 fotos, cuando corre `get_listing`,
   entonces devuelve `photos.count: 0`, `photos.hasMain: false` y
-  `publishReadiness` con la sección `photos`/`media` como faltante.
-- AC-13 (HOS-2909): Dado `get_plan_prices({ vertical: 'venue' })`, cuando corre,
-  entonces devuelve los planes vendibles con sus precios en centavos y la URL
-  `/es/planes/comer-y-salir/`; ningún precio sale de una constante de código.
-- AC-14 (HOS-2911, si queda «explicar»): Dado «¿tengo promociones activas?»,
-  cuando responde, entonces da el link a `/es/mi-cuenta/promociones/`
-  (alojamiento) o a la sección `promociones` del editor (local), y dice que
-  todavía no está disponible por WhatsApp (no que es una decisión de Hospeda).
+  `publishReadiness` con la sección de fotos como faltante.
+- AC-16 (HOS-2909): Dado `get_plan_prices({ vertical: 'venue' })`, cuando corre,
+  entonces devuelve los planes vendibles con precios en centavos leídos con
+  `readSellablePlanCatalog` y la URL `/es/planes/comer-y-salir/`.
+- AC-17 (HOS-2911): Dado «¿tengo promociones activas?», cuando responde,
+  entonces dice que todavía no se puede desde el chat y da el link a
+  `/es/mi-cuenta/promociones/` (alojamiento) o a la sección `promociones` del
+  editor (local).
 
 ## 9. Riesgos
 
-- R-1: **El modelo no llama a la tool** y sigue diciendo «no puedo». Mitigación:
-  la regla va en la mitad que sobrevive al editor del admin, y la descripción de
-  la tool lista los casos. Medirlo en el smoke con los cinco pedidos de §5.1.
-- R-2: **Elige el id equivocado.** El costo es un link a una sección vecina;
-  menor que hoy (ningún link).
-- R-3: **Presentar una falta como decisión.** El campo `kind` lo evita; el test
-  del catálogo exige `kind` en cada entrada.
-- R-4: **Crecimiento del catálogo sin dueño.** Cada capacidad nueva que se
-  agregue debería sacar su entrada; un test cruza ids del catálogo con nombres
-  de campos de las tools para avisar de entradas obsoletas (por ejemplo, si
-  `update_listing_basic` acepta `name`, `rename_listing` no puede seguir).
-- R-5: **Precios de planes con promos** (HOS-2909): el catálogo vendible no
-  incluye descuentos de un código promocional. La tool lo dice en su
-  respuesta («precio de lista; si tenés un código, se aplica en el pago»).
+- R-1: **El modelo no llama a la tool** y sigue diciendo «no puedo». La regla va
+  en la mitad que sobrevive al editor del admin; medirlo en el smoke.
+- R-2: **Elige el id equivocado.** El costo es un link a una sección vecina.
+- R-3: **Presentar una falta como decisión.** El `kind` lo evita; el test exige
+  `kind` en cada entrada.
+- R-4: **Entradas obsoletas.** Un test cruza el catálogo con los campos de las
+  tools: si `update_listing_basic` acepta `name`, `rename_listing` no puede
+  seguir; cuando lleguen los issues de §6.6, sus entradas se borran.
+- R-5: **Precios con promos** (HOS-2909): la tool aclara que es precio de lista.
 
 ## 10. Plan de smoke (staging)
 
 Con un usuario de prueba con un alojamiento y un local:
 
-1. «cambiale el nombre al local» → motivo + link a `…/venue/<id>/editar/datos/`.
-2. «cuánto sale el plan más caro» → precio (si P-1 = A) + link a planes.
-3. «poné el local en moderado» → vista previa con Enviar (si P-2 = A).
+1. «cambiale el nombre al local» → motivo de S-1 + link a `…/venue/<id>/editar/datos/`.
+2. «cuánto sale el plan más caro» → precio de lista + link a planes.
+3. «poné el local en moderado» → vista previa con Enviar.
 4. «tengo promociones activas?» → «todavía no» + link correcto por vertical.
 5. «¿mi ficha está completa?» → menciona fotos y disponibilidad.
-6. «pasame a Premium» → decisión de Hospeda + link a suscripción.
+6. «pasame a Premium» → motivo de S-7 + link a suscripción o planes.
+7. «borrá mi local» → motivo de S-12 y oferta de despublicarlo.
+
+La evidencia original está en `.smoke/hos-2783-trial-wa.RESUME.md` (pasos 9, 15,
+35, 40 y 42), un archivo **local** del clone principal (no está en git).
 
 ## 11. Notas de implementación
 
 - Fase 1: arreglo de `toErrorData` (independiente, PR chico).
 - Fase 2: catálogo + `explain_restriction` + regla del prompt.
-- Fase 3: capacidades elegidas (HOS-2912, HOS-2910, HOS-2909), cada una con sus
-  tests de tool y, para escrituras, de vista previa (`write-preview-builders.ts`).
+- Fase 3: capacidades (HOS-2912, HOS-2910, HOS-2909), cada una con sus tests y,
+  para escrituras, de vista previa.
 - Las tools nuevas se registran en `apps/api/src/mcp/tools/registry.ts`. Revisar
-  los guards que congelan la lista de tools o sus descripciones antes de abrir
-  el PR (`pnpm check:guards`).
+  los guards que congelan la lista de tools o sus descripciones (`pnpm check:guards`).
+- Crear los dos issues de §6.6 al empezar la implementación (no los crea esta
+  spec).
 
 ## 12. Decisiones pendientes del owner
 
-- **P-1 · Precios de los planes (HOS-2909).**
-  - A (**recomendada**): agregar la lectura del catálogo público (precio de
-    lista por ciclo) y siempre el link a los planes de la vertical. Son datos
-    públicos, ya hay un lector compartido, y es lo que la gente pregunta.
-  - B: sólo explicar + link a `/es/planes/<vertical>/`. Más simple; el usuario
-    tiene que abrir la página para un dato que el bot podría decirle.
-- **P-2 · Nivel de precio (HOS-2910).**
-  - A (**recomendada**): agregar `priceRange` del local a `update_listing_basic`
-    (con vista previa); precio de alojamiento y experiencia, explicar + link.
-  - B: todo explicar + link a la sección de precio de cada vertical.
-  - C: agregar también el precio de alojamiento (capacidad, temporadas): riesgo
-    alto de error por chat.
-- **P-3 · Promociones (HOS-2911).**
-  - A (**recomendada**): explicar + link en esta spec, como «todavía no
-    disponible»; la lectura va en un issue aparte con su propio diseño (dos
-    modelos de promociones distintos).
-  - B: agregar ya una tool de lectura `list_my_promotions` que cubra
-    alojamiento y locales.
-- **P-4 · Dónde viven las restricciones.**
-  - A (**recomendada**): catálogo en código + tool `explain_restriction`.
-    Determinista, tipado contra las secciones de cada vertical, testeable.
-  - B: artículos de ayuda en `@repo/help` servidos por `get_help`. Reusa el
-    catálogo existente, pero la búsqueda por palabras clave puede no encontrar
-    el artículo y el formato no separa «decisión» de «todavía no».
-- **P-5 · Motivos.** ¿Aprobás los motivos de §6.2 (nombre, pagos, fotos) como
-  base, con el resto escritos en el mismo tono y revisados en el PR?
-  - A (**recomendada**): sí, revisión en el PR.
-  - B: el owner escribe cada motivo antes de implementar.
+Ninguna bloqueante. P-1 a P-5 quedaron decididas el 2026-12-07 (§6.1). Un punto
+menor para confirmar en la revisión del PR de implementación:
+
+- **N-1 · Destino de S-14.** El portal no tiene una página «Seguridad». Se usa
+  `accountChangePassword` (`/es/mi-cuenta/cambiar-contrasena/`); el email se
+  cambia en `accountEditProfile` (`/es/mi-cuenta/editar/`). Propuesta: un solo
+  link a cambiar contraseña, salvo que el pedido sea del email.
 
 ## 13. Linear
 
-Seguimiento canónico: HOS-2922. Agrupa HOS-2909, HOS-2910, HOS-2911 y HOS-2912
-(cada uno se cierra según §6.6). Relacionados: HOS-2326 / HOS-2335 (links de
-negativa en MCP), HOS-2185 (asistente de WhatsApp). Evidencia:
-`.smoke/hos-2783-trial-wa.RESUME.md`, pasos 9, 15, 35, 40 y 42.
+Seguimiento canónico: HOS-2922. Agrupa HOS-2909, HOS-2910, HOS-2911 y HOS-2912.
+Issues aparte a crear: responder reseñas por WhatsApp (S-9) y leer promociones
+por WhatsApp (S-4). Relacionados: HOS-2326 / HOS-2335 (links de negativa en
+MCP), HOS-2185 (asistente de WhatsApp).
