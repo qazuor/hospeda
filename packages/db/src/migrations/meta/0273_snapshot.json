@@ -1,6 +1,6 @@
 {
-  "id": "9d5ca887-73b2-4c78-85db-22d4ae726fda",
-  "prevId": "fbdd6fdd-2cc0-4aea-8299-1a13f3446f46",
+  "id": "fb9a5b75-c27a-4c25-bd6f-2210a3cbac68",
+  "prevId": "79caad2e-4d35-45a1-98f0-b46b35ba7118",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1779,6 +1779,151 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.accommodation_calendar_export": {
+      "name": "accommodation_calendar_export",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "accommodation_id": {
+          "name": "accommodation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "rotated_at": {
+          "name": "rotated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "accommodationCalendarExport_accommodationId_uq": {
+          "name": "accommodationCalendarExport_accommodationId_uq",
+          "columns": [
+            {
+              "expression": "accommodation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "accommodationCalendarExport_tokenDigest_uq": {
+          "name": "accommodationCalendarExport_tokenDigest_uq",
+          "columns": [
+            {
+              "expression": "token_digest",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "accommodationCalendarExport_ownerId_idx": {
+          "name": "accommodationCalendarExport_ownerId_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "accommodation_calendar_export_accommodation_id_accommodations_id_fk": {
+          "name": "accommodation_calendar_export_accommodation_id_accommodations_id_fk",
+          "tableFrom": "accommodation_calendar_export",
+          "tableTo": "accommodations",
+          "columnsFrom": [
+            "accommodation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "accommodation_calendar_export_owner_id_users_id_fk": {
+          "name": "accommodation_calendar_export_owner_id_users_id_fk",
+          "tableFrom": "accommodation_calendar_export",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -37924,12 +38069,6 @@
         "inbound_id": {
           "name": "inbound_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quota_key": {
-          "name": "quota_key",
-          "type": "varchar(255)",
           "primaryKey": false,
           "notNull": false
         },

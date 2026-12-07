@@ -1,5 +1,5 @@
 {
-  "id": "fbdd6fdd-2cc0-4aea-8299-1a13f3446f46",
+  "id": "79caad2e-4d35-45a1-98f0-b46b35ba7118",
   "prevId": "e271a1fd-fc1a-4a11-86a1-b4194485841d",
   "version": "7",
   "dialect": "postgresql",
@@ -1779,6 +1779,151 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.accommodation_calendar_export": {
+      "name": "accommodation_calendar_export",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "accommodation_id": {
+          "name": "accommodation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "rotated_at": {
+          "name": "rotated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "accommodationCalendarExport_accommodationId_uq": {
+          "name": "accommodationCalendarExport_accommodationId_uq",
+          "columns": [
+            {
+              "expression": "accommodation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "accommodationCalendarExport_tokenDigest_uq": {
+          "name": "accommodationCalendarExport_tokenDigest_uq",
+          "columns": [
+            {
+              "expression": "token_digest",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "accommodationCalendarExport_ownerId_idx": {
+          "name": "accommodationCalendarExport_ownerId_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "accommodation_calendar_export_accommodation_id_accommodations_id_fk": {
+          "name": "accommodation_calendar_export_accommodation_id_accommodations_id_fk",
+          "tableFrom": "accommodation_calendar_export",
+          "tableTo": "accommodations",
+          "columnsFrom": [
+            "accommodation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "accommodation_calendar_export_owner_id_users_id_fk": {
+          "name": "accommodation_calendar_export_owner_id_users_id_fk",
+          "tableFrom": "accommodation_calendar_export",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -32412,12 +32557,6 @@
           "type": "varchar(16)",
           "primaryKey": false,
           "notNull": true
-        },
-        "counting_window": {
-          "name": "counting_window",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -32445,10 +32584,6 @@
         "ck_catalog_key_class": {
           "name": "ck_catalog_key_class",
           "value": "\"catalog_key\".\"key_class\" IN ('COMMERCIAL', 'BASE')"
-        },
-        "ck_catalog_key_counting_window": {
-          "name": "ck_catalog_key_counting_window",
-          "value": "(\"catalog_key\".\"kind\" = 'limit' AND \"catalog_key\".\"counting_window\" IS NOT NULL AND \"catalog_key\".\"counting_window\" IN ('calendar_month', 'trial_period')) OR (\"catalog_key\".\"kind\" = 'entitlement' AND \"catalog_key\".\"counting_window\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -38160,186 +38295,6 @@
         "whatsapp_pending_action_resolution_check": {
           "name": "whatsapp_pending_action_resolution_check",
           "value": "\"whatsapp_pending_action\".\"resolution\" IS NULL OR \"whatsapp_pending_action\".\"resolution\" IN ('sent', 'cancelled', 'failed')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.whatsapp_quota_consumption": {
-      "name": "whatsapp_quota_consumption",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ai_usage_id": {
-          "name": "ai_usage_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "inbound_message_id": {
-          "name": "inbound_message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "term_kind": {
-          "name": "term_kind",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vertical": {
-          "name": "vertical",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "window_start": {
-          "name": "window_start",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "window_end": {
-          "name": "window_end",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "whatsapp_quota_consumption_user_term_created_idx": {
-          "name": "whatsapp_quota_consumption_user_term_created_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "term_kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "vertical",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "whatsapp_quota_consumption_user_id_users_id_fk": {
-          "name": "whatsapp_quota_consumption_user_id_users_id_fk",
-          "tableFrom": "whatsapp_quota_consumption",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "whatsapp_quota_consumption_ai_usage_id_ai_usage_id_fk": {
-          "name": "whatsapp_quota_consumption_ai_usage_id_ai_usage_id_fk",
-          "tableFrom": "whatsapp_quota_consumption",
-          "tableTo": "ai_usage",
-          "columnsFrom": [
-            "ai_usage_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "whatsapp_quota_consumption_inbound_message_id_whatsapp_inbound_message_id_fk": {
-          "name": "whatsapp_quota_consumption_inbound_message_id_whatsapp_inbound_message_id_fk",
-          "tableFrom": "whatsapp_quota_consumption",
-          "tableTo": "whatsapp_inbound_message",
-          "columnsFrom": [
-            "inbound_message_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "whatsapp_quota_consumption_vertical_vertical_id_fk": {
-          "name": "whatsapp_quota_consumption_vertical_vertical_id_fk",
-          "tableFrom": "whatsapp_quota_consumption",
-          "tableTo": "vertical",
-          "columnsFrom": [
-            "vertical"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "whatsapp_quota_consumption_ai_usage_id_unique": {
-          "name": "whatsapp_quota_consumption_ai_usage_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "ai_usage_id"
-          ]
-        },
-        "whatsapp_quota_consumption_inbound_message_id_unique": {
-          "name": "whatsapp_quota_consumption_inbound_message_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "inbound_message_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "whatsapp_quota_consumption_term_kind_check": {
-          "name": "whatsapp_quota_consumption_term_kind_check",
-          "value": "\"whatsapp_quota_consumption\".\"term_kind\" IN ('trial', 'monthly')"
-        },
-        "whatsapp_quota_consumption_vertical_check": {
-          "name": "whatsapp_quota_consumption_vertical_check",
-          "value": "(\"whatsapp_quota_consumption\".\"term_kind\" = 'trial') = (\"whatsapp_quota_consumption\".\"vertical\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false

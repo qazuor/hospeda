@@ -1,0 +1,93 @@
+{
+    "numTotalTests": 16,
+    "success": false,
+    "testResults": [
+        {
+            "name": "/home/runner/work/h/h/apps/api/test/routes/slow.test.ts",
+            "status": "passed",
+            "startTime": 1000,
+            "endTime": 5200,
+            "assertionResults": [
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                },
+                {
+                    "status": "passed"
+                }
+            ]
+        },
+        {
+            "name": "/home/runner/work/h/h/apps/api/test/routes/broken.test.ts",
+            "status": "failed",
+            "startTime": 1000,
+            "endTime": 1900,
+            "assertionResults": [
+                {
+                    "status": "failed",
+                    "failureMessages": [
+                        "AssertionError: token=FAKE_FIXTURE_TOKEN\n    at /home/runner/work/h/h/apps/api/test/x.ts:1:1"
+                    ]
+                },
+                {
+                    "status": "failed",
+                    "failureMessages": [
+                        "AssertionError: token=FAKE_FIXTURE_TOKEN\n    at /home/runner/work/h/h/apps/api/test/x.ts:1:1"
+                    ]
+                },
+                {
+                    "status": "failed",
+                    "failureMessages": [
+                        "AssertionError: token=FAKE_FIXTURE_TOKEN\n    at /home/runner/work/h/h/apps/api/test/x.ts:1:1"
+                    ]
+                }
+            ],
+            "message": "Error: connect failed postgresql://user:FAKE_FIXTURE_PASSWORD@db/x",
+            "console": [
+                {
+                    "content": "HOSPEDA_BETTER_AUTH_SECRET=FAKE_FIXTURE_AUTH_VALUE"
+                }
+            ]
+        },
+        {
+            "name": "/home/runner/work/h/h/apps/api/test/fast, odd.test.ts",
+            "status": "passed",
+            "startTime": 1000,
+            "endTime": 1050,
+            "assertionResults": [
+                {
+                    "status": "passed"
+                }
+            ]
+        }
+    ]
+}

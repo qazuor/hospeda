@@ -486,7 +486,7 @@ el gate ya acepta para los avisos (`whatsapp-assistant-gate.ts:21-22`).
   ejemplo `trial:venue@2026-11-10T03:00:00.000Z|monthly@2026-12-01T03:00:00.000Z`).
   Cada aviso de cupo guarda esa clave en
   `whatsapp_outbound_message.quota_key` (columna nueva, nullable, migración
-  `0273`), y `wasSent` cuenta sólo los avisos con la misma clave dentro de
+  `0274`), y `wasSent` cuenta sólo los avisos con la misma clave dentro de
   `[period.from, period.to)`. Una extensión de la prueba conserva el inicio y,
   con él, la clave; un mes nuevo, otra prueba o un plan pago la cambian. Los
   avisos enviados antes de la migración no tienen clave y pueden repetirse una

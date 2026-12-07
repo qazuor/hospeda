@@ -16,7 +16,7 @@
  * version may be inserted, nothing existing is changed. Idempotent: a version that
  * already holds the key is skipped. `contentOnly`: no baseline writes these rows, so a
  * fresh database runs it for real. The key reaches `catalog_key` through the versioned
- * migration `0272_hos2783_counting_window.sql`, which `db:migrate` applies before
+ * migration `0273_hos2783_counting_window.sql`, which `db:migrate` applies before
  * `db:seed:migrate` (G3, G18).
  */
 import { sql } from '@repo/db';

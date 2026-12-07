@@ -69,11 +69,11 @@ const MIGRATION_0268 = path.join(
     'packages/db/src/migrations/0268_hos2185_whatsapp_catalog_keys.sql'
 );
 
-const MIGRATION_0272 = path.join(
+const MIGRATION_0273 = path.join(
     REPO_ROOT,
-    'packages/db/src/migrations/0272_hos2783_counting_window.sql'
+    'packages/db/src/migrations/0273_hos2783_counting_window.sql'
 );
-const SQL_0272 = readFileSync(MIGRATION_0272, 'utf8');
+const SQL_0273 = readFileSync(MIGRATION_0273, 'utf8');
 
 const GREEN = {
     '0001_unrelated.sql': 'CREATE TABLE "x" ("id" integer);\n',
@@ -83,7 +83,7 @@ const GREEN = {
     '0251_hos2589_promotion_catalog_keys.sql': readFileSync(MIGRATION_0251, 'utf8'),
     '0252_hos2184_ai_assistant_access_catalog.sql': readFileSync(MIGRATION_0252, 'utf8'),
     '0268_hos2185_whatsapp_catalog_keys.sql': readFileSync(MIGRATION_0268, 'utf8'),
-    '0272_hos2783_counting_window.sql': SQL_0272,
+    '0273_hos2783_counting_window.sql': SQL_0273,
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,
@@ -115,7 +115,7 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'max_whatsapp_interactions_per_month',
                         'max_photos_per_venue',
                         'max_photos_per_experience',
-                        // HOS-2783 (0272).
+                        // HOS-2783 (0273).
                         'max_whatsapp_interactions_per_trial'
                     ].includes(d.key)
             )
@@ -313,14 +313,14 @@ describe('TEST:V1:5 — GUARD:G18', () => {
     });
 });
 
-/** GREEN without 0272's backfill UPDATE (the rest of the file intact). */
+/** GREEN without 0273's backfill UPDATE (the rest of the file intact). */
 function withoutBackfill(): Record<string, string> {
-    const sql = SQL_0272.replace(
+    const sql = SQL_0273.replace(
         /UPDATE "catalog_key" SET "counting_window" = 'calendar_month' WHERE "kind" = 'limit';/,
         ''
     );
-    expect(sql).not.toBe(SQL_0272);
-    return { ...GREEN, '0272_hos2783_counting_window.sql': sql };
+    expect(sql).not.toBe(SQL_0273);
+    return { ...GREEN, '0273_hos2783_counting_window.sql': sql };
 }
 
 describe('HOS-2783 — G18 folds the single-equality UPDATE and nothing wider', () => {
@@ -351,7 +351,7 @@ describe('HOS-2783 — G18 folds the single-equality UPDATE and nothing wider', 
             migrationsDir: migrationsDir({
                 files: {
                     ...withoutBackfill(),
-                    '0273_patch.sql':
+                    '0275_patch.sql':
                         'UPDATE "catalog_key" SET "counting_window" = \'calendar_month\' WHERE "kind" = \'limit\' AND "scope" = \'vertical\';\n'
                 }
             }),
@@ -360,7 +360,7 @@ describe('HOS-2783 — G18 folds the single-equality UPDATE and nothing wider', 
 
         expect(result.exitCode).toBe(1);
         expect(result.output).toContain(
-            '0273_patch.sql: a statement writes "catalog_key" in a shape G18 cannot fold'
+            '0275_patch.sql: a statement writes "catalog_key" in a shape G18 cannot fold'
         );
     });
 
@@ -369,7 +369,7 @@ describe('HOS-2783 — G18 folds the single-equality UPDATE and nothing wider', 
             migrationsDir: migrationsDir({
                 files: {
                     ...withoutBackfill(),
-                    '0273_patch.sql':
+                    '0275_patch.sql':
                         'UPDATE "catalog_key" SET "counting_window" = \'calendar_month\';\n'
                 }
             }),
@@ -385,7 +385,7 @@ describe('HOS-2783 — G18 folds the single-equality UPDATE and nothing wider', 
             migrationsDir: migrationsDir({
                 files: {
                     ...GREEN,
-                    '0273_patch.sql':
+                    '0275_patch.sql':
                         'UPDATE "catalog_key" SET "counting_window" = \'calendar_month\' WHERE "kind" = \'entitlement\';\n'
                 }
             }),

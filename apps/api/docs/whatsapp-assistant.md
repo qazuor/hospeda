@@ -277,12 +277,12 @@ Gate order (`gate/whatsapp-assistant-gate.ts`):
 **Notice deduplication.** The notice period has a `key`: the ids and window starts of
 the terms that formed it (for example
 `trial:venue@2026-11-10T03:00:00.000Z|monthly@2026-12-01T03:00:00.000Z`). Each quota
-notice stores it in `whatsapp_outbound_message.quota_key` (migration `0273`), and the
+notice stores it in `whatsapp_outbound_message.quota_key` (migration `0274`), and the
 gate counts only notices with the same key inside the period's range. A new month, a
 new trial, or a paid plan arriving after a trial changes the key, so its notices go
 out even when the new period started before the earlier ones. A trial extension keeps
 the key. Failed sends do not count, so a notice that never left is retried. Notices
-sent before migration `0273` have no key and may repeat once. Two concurrent messages
+sent before migration `0274` have no key and may repeat once. Two concurrent messages
 of one user can both send the same notice; this is accepted.
 
 The panel (`gate/whatsapp-usage-status.ts`) reads the same resolver. Its `count` is

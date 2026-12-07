@@ -22,7 +22,9 @@ import {
     type PreTrialDraftLimitsPort,
     readEffectiveSet,
     readListingAccessFacts,
+    rehydrateEffectiveSet,
     resolveEffectiveLimitBreakdown,
+    resolveEffectiveSet,
     resolveLimitSources,
     resolvePreTrialDraftLimits
 } from '@repo/verticals';
@@ -44,6 +46,8 @@ export interface ListingAccessPorts {
      */
     readonly billing: BillingForVerticals & Pick<CoverageNoticeRegistry, 'emitCoverageChanged'>;
     readonly effectiveSet: EffectiveSetPort;
+    /** Reads current coverage and capabilities without a cached authorization snapshot. */
+    readonly freshEffectiveSet: EffectiveSetPort;
     /**
      * Read-only trial and BASE reader the effective set resolves with. Exposed so
      * the WhatsApp quota reads the trial window (`startedAt`/`endsAt`) from the
@@ -113,6 +117,17 @@ export function getListingAccessPorts(): ListingAccessPorts {
             userId,
             vertical,
             cache
+        });
+    const freshEffectiveSet: EffectiveSetPort = async ({ userId, vertical }) =>
+        rehydrateEffectiveSet({
+            version: 1,
+            ...(await resolveEffectiveSet({
+                reader: planCatalogModel,
+                billing,
+                trials: reader,
+                userId,
+                vertical
+            }))
         });
     const trialPlans = buildTrialStartReader({ client: getDb() });
     const preTrialDraftLimits: PreTrialDraftLimitsPort = ({ userId, vertical }) =>
@@ -184,6 +199,7 @@ export function getListingAccessPorts(): ListingAccessPorts {
     ports = {
         billing,
         effectiveSet,
+        freshEffectiveSet,
         trials: reader,
         preTrialDraftLimits,
         limitBreakdown,
