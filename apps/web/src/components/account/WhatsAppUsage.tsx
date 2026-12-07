@@ -1,18 +1,18 @@
 /**
  * @file WhatsAppUsage.tsx
- * @description Monthly usage line and limit warnings of the WhatsApp assistant
- * section (HOS-2185 T-055). Renders nothing when the plan has no access.
+ * @description Usage line, per-term breakdown and limit warnings of the WhatsApp
+ * assistant section (HOS-2185 T-055; HOS-2783 spec 6.8). Renders nothing when
+ * the plan has no access. The wording lives in `describeWhatsAppUsage`.
  */
 
 import type { WhatsAppLinkStatusResponse } from '@repo/schemas';
 import { useMemo } from 'react';
 import { Alert } from '@/components/account/ui';
+import { buildAiAssistantPlansUrl } from '@/lib/ai-assistants';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { describeWhatsAppUsage } from '@/lib/whatsapp-usage-breakdown';
 import styles from './WhatsAppAssistantSection.module.css';
-
-/** Share of the monthly limit from which the panel warns the owner. */
-const NEAR_LIMIT_RATIO = 0.8;
 
 /** Props of {@link WhatsAppUsage}. */
 export interface WhatsAppUsageProps {
@@ -23,7 +23,8 @@ export interface WhatsAppUsageProps {
 }
 
 /**
- * Usage this month (n / limit or unlimited) plus the 80% and limit-reached warnings.
+ * Usage (n / limit or unlimited), the "Te quedan N: ..." breakdown when there is
+ * more than one quota or a trial, and the 80% and limit-reached warnings.
  *
  * @param props - See {@link WhatsAppUsageProps}.
  */
@@ -31,41 +32,31 @@ export function WhatsAppUsage({ locale, status }: WhatsAppUsageProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     if (!status.hasAccess) return null;
 
-    const { limit, count } = status.usage;
-    const numericLimit = typeof limit === 'number' ? limit : 0;
-    const limitReached = numericLimit > 0 && count >= numericLimit;
-    const nearLimit = !limitReached && numericLimit > 0 && count / numericLimit >= NEAR_LIMIT_RATIO;
+    const view = describeWhatsAppUsage({ usage: status.usage, locale, t });
 
     return (
         <>
-            <p className={styles.usage}>
-                {limit === 'unlimited'
-                    ? t('account.aiAssistants.whatsapp.usage.unlimited', 'Interacciones ilimitadas')
-                    : t(
-                          'account.aiAssistants.whatsapp.usage.count',
-                          '{{count}} de {{limit}} interacciones este mes',
-                          { count, limit }
-                      )}
-            </p>
-            {nearLimit && (
+            {view.title && <p className={styles.usage}>{view.title}</p>}
+            <p className={styles.usage}>{view.countLine}</p>
+            {view.breakdown && <p className={styles.usage}>{view.breakdown}</p>}
+            {view.warning && (
                 <Alert
                     tone="warning"
                     locale={locale}
                 >
-                    {t(
-                        'account.aiAssistants.whatsapp.usage.nearLimit',
-                        'Ya usaste el 80% de tus interacciones de este mes.'
-                    )}
-                </Alert>
-            )}
-            {limitReached && (
-                <Alert
-                    tone="warning"
-                    locale={locale}
-                >
-                    {t(
-                        'account.aiAssistants.whatsapp.usage.limitReached',
-                        'Llegaste al límite de interacciones de este mes.'
+                    {view.warning}
+                    {view.plansVertical && (
+                        <>
+                            {' '}
+                            <a
+                                href={buildAiAssistantPlansUrl({
+                                    locale,
+                                    vertical: view.plansVertical
+                                })}
+                            >
+                                {t('account.aiAssistants.whatsapp.usage.seePlans', 'Ver planes')}
+                            </a>
+                        </>
                     )}
                 </Alert>
             )}

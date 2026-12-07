@@ -90,10 +90,12 @@ describe('AccountShell.astro', () => {
         expect(base).not.toMatch(/\.bar\s*{[^}]*display: block;/);
     });
 
-    it('caps the form and reading templates with their layout tokens', () => {
-        expect(shellCss).toContain('data-template="form"');
-        expect(shellCss).toContain('var(--form-max)');
-        expect(shellCss).toContain('var(--reading-max)');
+    it('lets every template fill the content column (HOS-2892)', () => {
+        // The form and reading templates used to stop at 720px / 640px and left
+        // half of a wide screen empty.
+        expect(shellCss).not.toContain('var(--form-max)');
+        expect(shellCss).not.toContain('var(--reading-max)');
+        expect(shellCss).not.toMatch(/\[data-template="[^"]+"\][^{]*{[^}]*max-inline-size/);
     });
 
     it('never puts an auto inline margin on the content column itself (HOS-2601)', () => {

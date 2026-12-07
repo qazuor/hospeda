@@ -29,6 +29,7 @@ import {
     hostTradeStatsReconcileJob,
     hostTradeUsageExpiryJob,
     hostTradeUsageReminderJob,
+    integrationEventRetentionJob,
     integrationRelayJob,
     leadIntakeBackstopJob,
     listingCoverageReconcilerJob,
@@ -108,6 +109,8 @@ export const cronJobs: CronJobDefinition[] = [
     emailOutboxSenderJob,
     // HOS-2780: the outbound integrations relay (translate step only in PR 1).
     integrationRelayJob,
+    // HOS-2780 PR 5: the 400-day retention of integration events.
+    integrationEventRetentionJob,
     cronRunPurgeJob,
     appLogPurgeJob,
     hostTradeStatsReconcileJob,

@@ -6,8 +6,8 @@
     gap: var(--space-3);
     padding: var(--space-4);
     min-inline-size: 0;
-    background-color: var(--core-card);
-    border: 1px solid var(--border);
+    background-color: var(--subcard-bg, var(--core-card));
+    border: 1px solid var(--subcard-border, var(--border));
     border-radius: var(--radius-surface);
     color: var(--core-foreground);
 }

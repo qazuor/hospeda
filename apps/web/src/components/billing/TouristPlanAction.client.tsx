@@ -128,10 +128,7 @@ export function TouristPlanAction({
               )
             : null;
     const benefitPlan = state === 'paid' ? current : paid;
-    const benefitLinks = [
-        { key: 'vip_promotions_access', path: 'promociones' },
-        { key: 'can_contact_whatsapp_direct', path: 'alojamientos' }
-    ].filter(
+    const benefitLinks = [{ key: 'vip_promotions_access', path: 'promociones' }].filter(
         ({ key }) =>
             benefitPlan &&
             resolvePaidBenefit({

@@ -77,6 +77,7 @@ import {
     protectedBillingSubscriptionRoutes
 } from './billing-subscription/index.js';
 import { publicGetReceiptPdfByTokenRoute } from './billing-subscription/public/receipt-by-token.js';
+import { publicCalendarExportRoutes } from './calendar-export/public/index.js';
 import { protectedCommentRoutes } from './comment';
 import { contactRoutes } from './contact';
 import { adminContentModerationRoutes } from './content-moderation/admin';
@@ -132,7 +133,11 @@ import { protectedHostOnboardingRoutes } from './host-onboarding';
 import { adminHostTradeRoutes, protectedHostTradeRoutes } from './host-trade';
 import { adminHostTradeCategoryRoutes, publicHostTradeCategoryRoutes } from './host-trade-category';
 import { adminHostTradeCategoryGroupRoutes } from './host-trade-category-group';
-import { adminIntegrationClientRoutes } from './integration-client/admin';
+import {
+    adminIntegrationClientRoutes,
+    adminIntegrationDeliveryRoutes,
+    adminIntegrationEventRoutes
+} from './integration-client/admin';
 import { integrationCatalogRoute, integrationEventsRoute } from './integration-machine';
 import {
     mercadoLibreAuthorizeRoute,
@@ -808,6 +813,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/integrations/catalog', integrationCatalogRoute);
         // HOS-2780: admin management of integration clients (INTEGRATION_CLIENT_*).
         app.route('/api/v1/admin/integrations/clients', adminIntegrationClientRoutes);
+        app.route('/api/v1/admin/integrations/deliveries', adminIntegrationDeliveryRoutes);
+        app.route('/api/v1/admin/integrations/events', adminIntegrationEventRoutes);
 
         // Feature flags admin (FEATURE_FLAG_MANAGE permission — SUPER_ADMIN only)
         app.route('/api/v1/admin/feature-flags', adminFeatureFlagRoutes);
@@ -874,6 +881,10 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // HOS-2765: the emailed «Ver recibo» link opens one receipt PDF with its token
         // (X-Receipt-Token header), without a session.
         app.route('/api/v1/public/billing-subscription', publicGetReceiptPdfByTokenRoute);
+
+        // HOS-2588: secret iCal feed of an accommodation's manual blocks (token in the path,
+        // redacted from every log sink; every miss answers one non-cacheable 404).
+        app.route('/api/v1/public/calendar-exports', publicCalendarExportRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
         // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and

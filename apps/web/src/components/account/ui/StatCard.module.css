@@ -38,8 +38,8 @@
     min-inline-size: 0;
     min-block-size: calc(var(--space-10) * 3.75);
     padding: var(--space-4);
-    background-color: var(--core-card);
-    border: 1px solid var(--border);
+    background-color: var(--subcard-bg, var(--core-card));
+    border: 1px solid var(--subcard-border, var(--border));
     border-radius: var(--radius-surface);
     color: var(--core-foreground);
 }

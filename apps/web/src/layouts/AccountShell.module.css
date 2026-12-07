@@ -47,23 +47,11 @@
     margin-block-end: 0;
 }
 
-/* No auto inline margin on .content itself (HOS-2601). From 64rem it is a grid
-   item, and an auto margin turns a grid item's width into fit-content; with
-   inline-size containment its content counts as zero wide, so the column
-   collapsed to its padding. Without the margin it stretches to the track and
-   max-inline-size caps it at the start edge, the same result as in block flow. */
-.content[data-template="form"] > :first-child {
-    max-inline-size: var(--form-max);
-    margin-inline-end: auto;
-}
-
-.content[data-template="form"] {
-    max-inline-size: var(--form-max);
-}
-
-.content[data-template="reading"] {
-    max-inline-size: var(--reading-max);
-}
+/* Every template fills the content column (HOS-2892): the owner wants no
+   screen of the panel to stop short of the full width, so `form` and
+   `reading` no longer cap it. Never an auto inline margin on .content itself
+   (HOS-2601): from 64rem it is a grid item with inline-size containment, and
+   an auto margin collapses it to its padding. */
 
 @media (min-width: 48rem) {
     .content {

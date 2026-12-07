@@ -55,6 +55,15 @@ export const PENDING_AUTHORIZATION_STATES = [
 
 /** A principal subscription shown on the owner's billing page. */
 export const OwnSubscriptionsResponseSchema = z.object({
+    /** Effective permanent-grant coverage: one entry per live anchor. */
+    permanentGrants: z
+        .array(
+            z.object({
+                vertical: z.string(),
+                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true })
+            })
+        )
+        .optional(),
     subscriptions: z.array(
         z.object({
             id: z.string().uuid(),

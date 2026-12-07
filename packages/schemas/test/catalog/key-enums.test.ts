@@ -41,7 +41,8 @@ describe('TEST:1626:1 catalog key enums', () => {
             scope: 'vertical',
             aggregationStrategy: 'SUM',
             enforcementStrategy: 'ARCHIVE',
-            keyClass: 'COMMERCIAL'
+            keyClass: 'COMMERCIAL',
+            countingWindow: 'calendar_month'
         };
 
         const definition = getCatalogKey({ key });

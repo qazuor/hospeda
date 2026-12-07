@@ -197,3 +197,7 @@ tools/.claude/.log/
 
 # Cutover run manifests (ids only; deleted when the cutover ends)
 scripts/cutover/out/
+
+# Per-file vitest JSON reports written by CI (HOS-2801 T-0.1). Test fixtures keep theirs.
+.vitest-report/
+!scripts/__tests__/fixtures/**/.vitest-report/

@@ -51,7 +51,7 @@ import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
 import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
 import FaqAccordion from '@/components/accommodation/FaqAccordion.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
-import { VenueInteractionTracker } from '@/components/analytics/VenueInteractionTracker.client';
+import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { venueApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { toVenueDetailPageProps } from '@/lib/api/transforms';
@@ -727,8 +727,9 @@ const headerProps = buildVenueHeader({
         <!-- Taps on phone, map, web, Instagram, ticket and WhatsApp (HOS-2256).
              The `.astro` components only carry `data-interaction-kind`; this
              island does the listening, so the page stays session-blind. -->
-        <VenueInteractionTracker
+        <ListingInteractionTracker
             client:idle
+            entityType="VENUE"
             entityId={venue.id}
         />
     </div>
@@ -760,7 +761,7 @@ const headerProps = buildVenueHeader({
         price={null}
         primary={barPrimary}
         hasWhatsapp={false}
-        venueWhatsapp={venueWhatsApp ?? null}
+        whatsapp={venueWhatsApp ?? null}
         phoneHref={barPhoneHref}
         shareUrl={`${siteOrigin}${Astro.url.pathname}`}
         panelId={contactPanelId}

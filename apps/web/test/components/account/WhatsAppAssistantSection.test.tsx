@@ -24,6 +24,32 @@ import {
 } from '../../../src/components/account/WhatsAppAssistantSection.helpers';
 
 const NOW = new Date('2026-12-05T12:00:00.000Z');
+const MONTH_END = '2027-01-01T03:00:00.000Z';
+
+/** A complete monthly usage payload (every contract field is required, HOS-2783). */
+function monthlyUsage(count: number, limit: number) {
+    const remaining = Math.max(0, limit - count);
+    return {
+        count,
+        limit,
+        remaining,
+        period: { kind: 'calendar_month', endsAt: MONTH_END },
+        terms: [
+            {
+                id: 'monthly',
+                kind: 'monthly',
+                limit,
+                used: count,
+                remaining,
+                windowEndsAt: MONTH_END,
+                sources: []
+            }
+        ]
+    };
+}
+
+/** The usage payload without access. */
+const NO_ACCESS_USAGE = { count: 0, limit: 0, remaining: 0, period: null, terms: [] };
 const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
 function statusData(overrides: Record<string, unknown> = {}) {
@@ -33,7 +59,7 @@ function statusData(overrides: Record<string, unknown> = {}) {
         linkedAt: null,
         hasAccess: true,
         addonAvailable: false,
-        usage: { count: 3, limit: 50 },
+        usage: monthlyUsage(3, 50),
         ...overrides
     };
 }
@@ -235,7 +261,16 @@ describe('WhatsAppAssistantSection', () => {
 
     it('shows the linked state with the masked phone, date and usage', async () => {
         api.getLinkStatus.mockResolvedValue(
-            ok({ ...LINKED, usage: { count: 7, limit: 'unlimited' } })
+            ok({
+                ...LINKED,
+                usage: {
+                    count: 7,
+                    limit: 'unlimited',
+                    remaining: 'unlimited',
+                    period: null,
+                    terms: []
+                }
+            })
         );
         await renderSection();
         expect(screen.getByText('Vinculado al número +54 ••• 3456')).toBeTruthy();
@@ -296,7 +331,7 @@ describe('WhatsAppAssistantSection', () => {
                 statusData({
                     hasAccess: false,
                     addonAvailable: true,
-                    usage: { count: 0, limit: 0 }
+                    usage: NO_ACCESS_USAGE
                 })
             )
         );
@@ -312,7 +347,7 @@ describe('WhatsAppAssistantSection', () => {
                 statusData({
                     hasAccess: false,
                     addonAvailable: false,
-                    usage: { count: 0, limit: 0 }
+                    usage: NO_ACCESS_USAGE
                 })
             )
         );
@@ -322,14 +357,14 @@ describe('WhatsAppAssistantSection', () => {
     });
 
     it('warns at 80% of the limit and when it is reached', async () => {
-        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: { count: 40, limit: 50 } })));
+        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: monthlyUsage(40, 50) })));
         await renderSection();
         expect(screen.getByText('Ya usaste el 80% de tus interacciones de este mes.')).toBeTruthy();
         expect(screen.queryByText('Llegaste al límite de interacciones de este mes.')).toBeNull();
     });
 
     it('says the limit is reached when usage equals it', async () => {
-        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: { count: 50, limit: 50 } })));
+        api.getLinkStatus.mockResolvedValue(ok(statusData({ usage: monthlyUsage(50, 50) })));
         await renderSection();
         expect(screen.getByText('Llegaste al límite de interacciones de este mes.')).toBeTruthy();
         expect(screen.queryByText('Ya usaste el 80% de tus interacciones de este mes.')).toBeNull();

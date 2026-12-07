@@ -31,7 +31,8 @@ const mocks = vi.hoisted(() => ({
     loadFacts: vi.fn(),
     coverage: vi.fn(),
     service: vi.fn(),
-    qr: vi.fn()
+    qr: vi.fn(),
+    engagement: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
@@ -55,6 +56,10 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
         getHostMonthlyInquiries = mocks.service;
         getHostResponseRate = mocks.service;
         getUnreadCount = mocks.service;
+    },
+    // HOS-2187: the venue stats route also reads the engagement block.
+    ListingEngagementService: class {
+        getForOwner = mocks.engagement;
     },
     VenueService: class {
         static ENTITY_NAME = 'venue';
@@ -254,6 +259,11 @@ async function request(
 }
 
 beforeEach(() => {
+    mocks.engagement.mockResolvedValue({
+        window: '30d',
+        clicks: { measuredSince: null, total: 0, byKind: {}, daily: [] },
+        favorites: { measuredSince: null, activeSaves: 0, periodSaves: 0, daily: [] }
+    });
     vi.clearAllMocks();
     mocks.effectiveSet.mockImplementation(
         async ({ userId, vertical }: { userId: string; vertical: VerticalEnum }) => {

@@ -737,7 +737,20 @@
                 "count": "{{count}} de {{limit}} interações neste mês",
                 "unlimited": "Interações ilimitadas",
                 "nearLimit": "Você já usou 80% das suas interações deste mês.",
-                "limitReached": "Você atingiu o limite de interações deste mês."
+                "limitReached": "Você atingiu o limite de interações deste mês.",
+                "titleTrial": "Uso do seu teste",
+                "titleMixed": "Seu uso do WhatsApp",
+                "countUntil": "{{count}} de {{limit}} interações até {{date}}",
+                "remainingBreakdown": "Restam {{remaining}}: {{parts}}",
+                "partTrial": "{{n}} do teste de {{vertical}}",
+                "partSingleSource": "{{n}} provenientes de {{name}}",
+                "partManySources": "{{n}} dos seus planos ({{names}})",
+                "partUnnamed": "{{n}} de um benefício",
+                "nearLimitTrial": "Você já usou 80% das interações do seu teste.",
+                "limitReachedTrial": "Você atingiu o limite de interações do seu teste.",
+                "nearLimitMixed": "Você já usou 80% das suas interações.",
+                "limitReachedMixed": "Você atingiu o limite das suas interações.",
+                "seePlans": "Ver planos"
             },
             "notInPlan": {
                 "title": "Seu plano não inclui o assistente pelo WhatsApp",
@@ -893,6 +906,7 @@
                 "courtesyForfeit": "Você tem meses de presente até {{date}}. Se pausar, perderá o tempo restante e ele não voltará.",
                 "courtesyConfirmation": "Ao confirmar a pausa, seus meses de presente terminam hoje e você perde o tempo restante.",
                 "listing": "Seu anúncio sai do site público hoje e volta sozinho quando você retomar, se o plano tiver espaço. Em pausa, ele não é arquivado nem excluído, e você não recebe avisos de retenção. Na volta, esses prazos recomeçam do zero.",
+                "tourist": "A pausa suspende o suporte VIP e o acesso a promoções VIP. Esses benefícios voltam quando você retomar a assinatura.",
                 "addonsVertical": "Os complementos recorrentes desta vertical pausam pelos mesmos meses e voltam com o plano:",
                 "addonPauses": "{{name}} pausa porque não resta outra vertical compatível ativa.",
                 "addonContinues": "{{name}} continua ativo porque resta outra vertical compatível.",
@@ -1067,13 +1081,23 @@
             "price": "{{amount}} {{cycle}}",
             "nextCharge": "Próxima cobrança: {{date}}, no valor de {{amount}}.",
             "nextChargeDiscounted": "Próximo pagamento: {{amount}} em {{date}}, com o seu desconto.",
+            "nextChargeReloadHint": "O desconto foi aplicado. Recarregue a página para ver o valor atualizado.",
             "listPrice": "Preço normal: {{amount}} {{cycle}}",
+            "facts": {
+                "price": "Preço",
+                "listPrice": "Preço normal",
+                "nextCharge": "Próxima cobrança",
+                "nextChargeDiscounted": "Próximo pagamento, com o seu desconto",
+                "nextChargeValue": "{{date}}, no valor de {{amount}}",
+                "serviceEnds": "Serviço até"
+            },
             "help": {
                 "title": "Precisa de ajuda?",
                 "body": "Se algo nesta página não ficou claro, escreva para nós no WhatsApp e ajudamos você.",
                 "whatsapp": "Escrever pelo WhatsApp"
             },
-            "emptyDescription": "Escolha um plano para publicar e gerenciar seus anúncios."
+            "emptyDescription": "Escolha um plano para publicar e gerenciar seus anúncios.",
+            "granted": "Bonificado pela Hospeda"
         },
         "cancel": {
             "open": "Cancelar assinatura",
@@ -1116,6 +1140,8 @@
             "subscriptionTitle": "Você tem um código promocional?",
             "trialSectionTitle": "Você tem um período de teste ativo?",
             "label": "Código promocional",
+            "empty": "Digite um código promocional para resgatá-lo.",
+            "invalid": "Confira se o código está completo e se corresponde ao que você recebeu.",
             "submit": "Resgatar código",
             "pending": "Resgatando…",
             "error": "Não foi possível resgatar o código. Tente novamente.",
@@ -2204,7 +2230,8 @@
             "ficha": "Minha ficha",
             "usos": "Usos",
             "valoraciones": "Avaliações",
-            "qr": "Meu QR"
+            "qr": "Meu QR",
+            "estadisticas": "Estatísticas"
         },
         "suspended": {
             "noReason": "Suspendemos temporariamente o registro de usos a partir da sua ficha."
@@ -2212,6 +2239,13 @@
         "kit": {
             "pendingCount": "Usos aguardando sua resposta: {{count}}",
             "reviewsCount": "Avaliações recebidas: {{count}}"
+        },
+        "stats": {
+            "total": "tentativas de contato",
+            "note": "Conta as vezes que um anfitrião tocou no seu telefone, WhatsApp, site ou e-mail a partir do diretório. Não garante que a pessoa tenha entrado em contato, e abrir a janela de contato não conta. Se o mesmo anfitrião tocar várias vezes em meia hora, conta uma.",
+            "measuredSince": "Medimos desde {{date}}.",
+            "empty": "Ninguém tocou no seu contato a partir do diretório ainda.",
+            "error": "Não conseguimos carregar as estatísticas. Tente novamente mais tarde."
         }
     },
     "partner": {
@@ -2743,13 +2777,7 @@
             "whatsapp": "WhatsApp",
             "email": "E-mail",
             "website": "Site",
-            "whatsappVisibility": {
-                "legend": "Quem vê o botão do WhatsApp",
-                "PUBLIC": "Todas as pessoas",
-                "LOGGED_IN_ONLY": "Só pessoas com sessão iniciada",
-                "publicWarning": "Seu número vai ficar visível na página e qualquer pessoa pode copiá-lo, inclusive programas automáticos.",
-                "loggedInHint": "O número não aparece na página: só quem iniciou sessão consegue vê-lo."
-            }
+            "whatsappHint": "Qualquer pessoa com sessão iniciada pode ver este número e escrever para você. Quem não iniciou sessão não o vê. Apague o número para deixar de mostrá-lo."
         },
         "social": {
             "title": "Redes sociais",

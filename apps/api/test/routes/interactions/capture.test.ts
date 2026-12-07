@@ -78,6 +78,19 @@ describe('POST /api/v1/public/interactions (HOS-2256)', () => {
         });
     });
 
+    it.each([
+        ['ACCOMMODATION', 'WHATSAPP_CLICK'],
+        ['ACCOMMODATION', 'WEBSITE_CLICK'],
+        ['EXPERIENCE', 'PHONE_CLICK']
+    ])('forwards a %s %s tap to the service (HOS-2187)', async (entityType, kind) => {
+        const res = await post(app, { entityType, entityId: VENUE_ID, kind });
+
+        expect(res.status).toBe(202);
+        expect(mockCapture).toHaveBeenCalledWith(
+            expect.objectContaining({ entityType, entityId: VENUE_ID, kind, actorUserId: null })
+        );
+    });
+
     it('never passes a userId to the visitor hash (AC-2)', async () => {
         await post(app, { entityType: 'VENUE', entityId: VENUE_ID, kind: 'MAP_CLICK' });
 
@@ -105,7 +118,16 @@ describe('POST /api/v1/public/interactions (HOS-2256)', () => {
         ['PHONE_CLICK with eventId', { kind: 'PHONE_CLICK', eventId: EVENT_ID }],
         ['unknown kind', { kind: 'NOPE' }],
         ['non-uuid entityId', { kind: 'PHONE_CLICK', entityId: 'abc' }],
-        ['entityType other than VENUE', { kind: 'PHONE_CLICK', entityType: 'ACCOMMODATION' }]
+        ['entityType outside the public beacon', { kind: 'PHONE_CLICK', entityType: 'HOST_TRADE' }],
+        [
+            'a kind the vertical does not offer (accommodation map)',
+            { kind: 'MAP_CLICK', entityType: 'ACCOMMODATION' }
+        ],
+        [
+            'a kind the vertical does not offer (experience WhatsApp)',
+            { kind: 'WHATSAPP_CLICK', entityType: 'EXPERIENCE' }
+        ],
+        ['the provider-only kind on a listing', { kind: 'PROVIDER_CONTACT_CLICK' }]
     ])('answers 400 VALIDATION_ERROR and does not call the service: %s (AC-5)', async (_n, patch) => {
         const res = await post(app, {
             entityType: 'VENUE',

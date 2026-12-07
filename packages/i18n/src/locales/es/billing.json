@@ -246,6 +246,7 @@
             "planSummary": "{{plan}} · {{amount}} {{cycle}}",
             "back": "Volver",
             "summary": {
+                "touristCategory": "turista",
                 "title": "Resumen de la suscripción",
                 "plan": "Plan",
                 "vertical": "Categoría",
@@ -485,6 +486,9 @@
         "max_whatsapp_interactions_per_month": {
             "title": "Alcanzaste el límite de interacciones de WhatsApp de este mes calendario"
         },
+        "max_whatsapp_interactions_per_trial": {
+            "title": "Alcanzaste el límite de interacciones de WhatsApp de tu prueba"
+        },
         "max_free_visible_promotions": {
             "title": "Límite de promociones visibles alcanzado"
         }
@@ -574,7 +578,7 @@
         },
         "tourist-vip": {
             "name": "VIP",
-            "description": "Soporte VIP, promociones exclusivas y contacto directo por WhatsApp con los alojamientos."
+            "description": "Soporte VIP y promociones exclusivas."
         },
         "venue-basico": {
             "name": "Básico",
@@ -648,7 +652,7 @@
         "can_view_search_history": "Ver historial de búsquedas",
         "can_view_recommendations": "Recomendaciones personalizadas",
         "ai_text_improve": "Mejora de textos con IA",
-        "ai_chat": "Consultas sobre el alojamiento con IA",
+        "ai_chat": "Consultas sobre tu ficha con IA",
         "ai_search": "Búsqueda inteligente",
         "multi_property_management": "Gestión de múltiples propiedades",
         "consolidated_analytics": "Analíticas consolidadas",
@@ -714,8 +718,6 @@
             "compare": "Comparar alojamientos",
             "searchHistory": "Historial de búsquedas",
             "alertsOffers": "Alertas y ofertas",
-            "whatsappDisplay": "Contacto por WhatsApp",
-            "whatsappDirect": "WhatsApp directo con el propietario",
             "aiSearch": "Búsqueda inteligente con IA",
             "aiChat": "Consultas con IA sobre el alojamiento",
             "publish": "Alojamientos publicados",
@@ -764,8 +766,6 @@
             "compare": "Compará características y precios de varios alojamientos al mismo tiempo.",
             "searchHistory": "Accedé rápidamente a tus búsquedas anteriores en la plataforma.",
             "alertsOffers": "Recibí notificaciones cuando hay ofertas en alojamientos que te interesan.",
-            "whatsappDisplay": "Muestra el número de WhatsApp del propietario en la publicación.",
-            "whatsappDirect": "Iniciá una conversación de WhatsApp con el propietario desde Hospeda.",
             "aiSearch": "Buscá alojamientos escribiendo lo que necesitás en lenguaje natural.",
             "aiChat": "Hacé preguntas sobre el alojamiento y recibí respuestas al instante.",
             "publish": "Cantidad de alojamientos que podés tener publicados de forma simultánea.",
@@ -840,7 +840,8 @@
             "max_active_private_galleries": "Galerías privadas activas",
             "max_ai_faq_draft_per_month": "Borradores de respuesta con IA por mes",
             "max_free_visible_promotions": "Promociones visibles en el plan gratis",
-            "max_whatsapp_interactions_per_month": "Interacciones por WhatsApp por mes"
+            "max_whatsapp_interactions_per_month": "Interacciones por WhatsApp por mes",
+            "max_whatsapp_interactions_per_trial": "Interacciones por WhatsApp en la prueba"
         },
         "lineMark": "Para locales del rubro {{rubro}}"
     },
@@ -871,7 +872,8 @@
         "max_active_private_galleries": "Cuántas galerías privadas podés tener vivas al mismo tiempo. Cada galería caduca sola al cumplirse su plazo y se borra, así que los lugares se liberan a medida que vencen.",
         "max_ai_faq_draft_per_month": "Cuántos borradores de respuesta podés generar con IA por mes para las preguntas de tus fichas. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
         "max_free_visible_promotions": "Cuántas promociones «para todos» ve completas por página un turista con el plan gratis. Las demás le aparecen borrosas, con una invitación a hacerse VIP.",
-        "max_whatsapp_interactions_per_month": "Cuántas interacciones podés tener por mes con el asistente de WhatsApp. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso."
+        "max_whatsapp_interactions_per_month": "Cuántas interacciones podés tener por mes con el asistente de WhatsApp. Es por mes calendario: se renueva el 1 de cada mes a las 00:00 (hora de Argentina), no desde que contrataste ni desde tu primer uso.",
+        "max_whatsapp_interactions_per_trial": "Cuántas interacciones podés tener con el asistente de WhatsApp durante toda tu prueba gratis de esa vertical. No se renueva al empezar el mes: dura lo que dura la prueba, incluso si se extiende."
     },
     "addon": {
         "extra-accommodations-5": {

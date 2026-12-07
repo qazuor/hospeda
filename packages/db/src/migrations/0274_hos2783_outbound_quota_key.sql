@@ -1,0 +1,1 @@
+ALTER TABLE "whatsapp_outbound_message" ADD COLUMN "quota_key" varchar(255);

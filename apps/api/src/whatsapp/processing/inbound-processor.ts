@@ -87,6 +87,8 @@ export interface InboundProcessorDeps {
         readonly inboundId: string;
         readonly kind: OutboundKind;
         readonly text: string;
+        /** HOS-2783: the quota-set identity of a quota notice (`quota_key`). */
+        readonly quotaKey?: string;
     }) => Promise<SendReplyResult>;
     readonly linking: LinkingPort;
     readonly conversation: ConversationPort;
@@ -105,7 +107,8 @@ const buildDefaultDeps = (): InboundProcessorDeps => {
             toE164: input.toE164,
             kind: input.kind,
             inboundId: input.inboundId,
-            content: { type: 'text', body: input.text }
+            content: { type: 'text', body: input.text },
+            ...(input.quotaKey ? { quotaKey: input.quotaKey } : {})
         });
         return result.ok ? { ok: true } : { ok: false, code: result.error.code };
     };

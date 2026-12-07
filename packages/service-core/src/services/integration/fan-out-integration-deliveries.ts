@@ -15,7 +15,7 @@ import { INTEGRATION_FAN_OUT_WINDOW_SIZE } from './integration-relay.constants';
 export interface FanOutIntegrationDeliveriesInput {
     /** The clock `next_attempt_at` is read from. */
     readonly clock: { readonly now: () => Date };
-    /** Events considered per client per run at most. */
+    /** Pushable (live, not quarantined) events considered per client per run at most. */
     readonly windowSize?: number;
     /** The transaction to run in; without one the step opens its own. */
     readonly tx?: DrizzleClient;
@@ -41,7 +41,9 @@ export interface FanOutIntegrationDeliveriesResult {
  * writer is in flight and no event with a lower `seq` can still commit (D-1), reads
  * the highest `seq` and, for every live active client whose fan-out cursor is behind
  * it:
- * 1. takes the window `(cursor, min(cursor + windowSize events, max seq)]`;
+ * 1. takes the window `(cursor, min(cursor + windowSize pushable events, max seq)]`.
+ *    Only live, non-quarantined events count toward the size (`findWindowEndSeq`), so a
+ *    large historical backfill is crossed in one run and never delays live push;
  * 2. when the client has a webhook, creates one pending delivery per event of the
  *    window whose type it subscribes to, never for a historical or quarantined event
  *    (AC-15); the `(client_id, event_id)` UNIQUE makes a replay harmless;

@@ -22,7 +22,7 @@ export const props: ListingContactPanelProps = {
         onRequest: false
     },
     hasWhatsapp: false,
-    whatsappPlansHref: '/es/planes/turistas/precios/',
+    whatsappSignInHref: '/es/auth/signin/?returnUrl=%2Fes%2Falojamientos%2Fcasa%2F',
     locale: 'es',
     capacity: 4
 };

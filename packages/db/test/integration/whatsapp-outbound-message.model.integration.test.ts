@@ -161,6 +161,45 @@ describe('WhatsappOutboundMessageModel', () => {
         expect(outOfRange).toBe(0);
     });
 
+    it('HOS-2783: countByKindInRange with a quotaKey counts only the notices of that quota-term set', async () => {
+        // Arrange
+        const user = await seedUser();
+        const trialKey = 'trial:accommodation@2026-11-10T03:00:00.000Z';
+        const monthKey = 'monthly@2026-12-01T03:00:00.000Z';
+        const stored = await seedOutbound({
+            userId: user.id,
+            kind: 'quota_cut_off',
+            quotaKey: trialKey
+        });
+        await seedOutbound({ userId: user.id, kind: 'quota_cut_off' });
+        const range = { from: new Date(Date.now() - 60_000), to: new Date(Date.now() + 60_000) };
+
+        // Act
+        const sameSet = await outbound.countByKindInRange({
+            userId: user.id,
+            kind: 'quota_cut_off',
+            quotaKey: trialKey,
+            ...range
+        });
+        const otherSet = await outbound.countByKindInRange({
+            userId: user.id,
+            kind: 'quota_cut_off',
+            quotaKey: monthKey,
+            ...range
+        });
+        const anySet = await outbound.countByKindInRange({
+            userId: user.id,
+            kind: 'quota_cut_off',
+            ...range
+        });
+
+        // Assert
+        expect(stored.quotaKey).toBe(trialKey);
+        expect(sameSet).toBe(1);
+        expect(otherSet).toBe(0);
+        expect(anySet).toBe(2);
+    });
+
     it('countDeliveredByUser counts only delivered and read messages per user inside a half-open range', async () => {
         // Arrange
         const user = await seedUser();

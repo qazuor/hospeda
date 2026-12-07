@@ -338,7 +338,7 @@ export function SignupCheckout({
                                                   date: formatSignupWindowEnd({
                                                       iso: touristVipNotice.paidUntil,
                                                       locale
-                                                  })
+                                                  }).replace(/\.$/, '')
                                               }
                                           )
                                         : t(TOURIST_VIP_NOTICE_KEY[touristVipNotice.kind])}

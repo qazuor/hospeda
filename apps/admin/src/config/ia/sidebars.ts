@@ -943,6 +943,17 @@ const plataformaSidebar: SidebarInput = {
                 }
             ]
         },
+        { type: 'separator', id: 'sep-integrations' },
+        // HOS-2780: outbound integration clients (CRM). Menu gate === route gate.
+        {
+            type: 'link',
+            id: 'integrations',
+            label: { es: 'Integraciones', en: 'Integrations', pt: 'Integrações' },
+            icon: 'WebhookIcon',
+            route: '/platform/integrations',
+            permissions: ['INTEGRATION_CLIENT_VIEW'],
+            onMissing: 'hide'
+        },
         { type: 'separator', id: 'sep-host-trades' },
         {
             type: 'link',

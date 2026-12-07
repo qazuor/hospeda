@@ -216,6 +216,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:804"
     },
     {
+        "table": "accommodation_calendar_export",
+        "specTable": "accommodation_calendar_export",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (the feed answers 404 once the listing is archived or purged)",
+        "spec": ".specs/HOS-2588-ical-export/spec.md"
+    },
+    {
         "table": "owner_promotions",
         "specTable": "owner_promotions",
         "hangsBy": "fk",
@@ -278,6 +286,22 @@
         "owner": "listing owner",
         "inPurged": "deleted with the content",
         "spec": ".specs/HOS-2256-venue-interactions-tracking/spec.md:190"
+    },
+    {
+        "table": "entity_favorite_activity_monthly_rollups",
+        "specTable": "entity_favorite_activity_monthly_rollups",
+        "hangsBy": "entity_type",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content",
+        "spec": ".specs/HOS-2187-contact-click-metrics/spec.md:70"
+    },
+    {
+        "table": "entity_favorite_activity",
+        "specTable": "entity_favorite_activity",
+        "hangsBy": "entity_type",
+        "owner": "another record",
+        "inPurged": "untouched",
+        "spec": ".specs/HOS-2187-contact-click-metrics/spec.md:70"
     },
     {
         "table": "entity_views",

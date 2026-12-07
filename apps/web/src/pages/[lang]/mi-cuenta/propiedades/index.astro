@@ -58,6 +58,7 @@ import {
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { PageLoadError } from '@/components/account/PageLoadError.client';
 import PropertyCard from '@/components/host/PropertyCard.astro';
+import { ListingEngagementPanel } from '@/components/listing/engagement/ListingEngagementPanel.client';
 import OwnerListingsByState from '@/components/account/OwnerListingsByState.astro';
 import { bucketOwnerListings, type OwnerListingBucket } from '@/lib/listing/owner-listing-buckets';
 import { AddIcon, BuildingIcon } from '@repo/icons';
@@ -369,6 +370,15 @@ const needsPlanCta = t('host.properties.list.needsPlanBanner.cta', 'Elegir plan 
                 />
             ))}
         </OwnerListingsByState>
+        {/* HOS-2187: contact attempts and favorites. A client island, so the page
+            stays session-blind; the plan gate is the API's (`view_advanced_stats`). */}
+        <ListingEngagementPanel
+            client:visible
+            locale={locale}
+            vertical="accommodation"
+            listings={properties.map((property) => ({ id: property.id, name: property.name }))}
+            pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.owner}
+        />
         {pageState.totalPages > 1 && (
             <Pagination
                 locale={locale}

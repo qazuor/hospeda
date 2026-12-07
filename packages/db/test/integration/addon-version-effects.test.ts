@@ -42,7 +42,9 @@ describe('addon version effects (support for TEST:V3:9)', () => {
                         scope: 'vertical',
                         aggregationStrategy: 'SUM',
                         enforcementStrategy: 'NONE',
-                        keyClass: 'COMMERCIAL'
+                        keyClass: 'COMMERCIAL',
+                        // HOS-2783: a limit key declares its counting window.
+                        countingWindow: 'calendar_month'
                     }
                 ]);
                 const [addon] = await tx

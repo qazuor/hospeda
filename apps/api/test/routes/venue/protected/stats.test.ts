@@ -4,15 +4,24 @@ import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types.js';
 
-const { mockGetStatsForVenue, mockLoadFacts } = vi.hoisted(() => ({
+const { mockGetStatsForVenue, mockLoadFacts, mockGetEngagement } = vi.hoisted(() => ({
     mockGetStatsForVenue: vi.fn(),
-    mockLoadFacts: vi.fn()
+    mockLoadFacts: vi.fn(),
+    mockGetEngagement: vi.fn()
 }));
+const ENGAGEMENT = {
+    window: '90d',
+    clicks: { measuredSince: null, total: 0, byKind: {}, daily: [] },
+    favorites: { measuredSince: null, activeSaves: 4, periodSaves: 2, daily: [] }
+};
 let granted = true;
 
 vi.mock('@repo/service-core', async (importActual) => ({
     ...(await importActual<typeof import('@repo/service-core')>()),
-    entityViewService: { getStatsForVenue: mockGetStatsForVenue }
+    entityViewService: { getStatsForVenue: mockGetStatsForVenue },
+    ListingEngagementService: vi.fn().mockImplementation(function () {
+        return { getForOwner: mockGetEngagement };
+    })
 }));
 vi.mock('../../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
@@ -54,6 +63,7 @@ function buildApp(actorId = OWNER_ID): Hono<AppBindings> {
 beforeEach(() => {
     vi.clearAllMocks();
     granted = true;
+    mockGetEngagement.mockResolvedValue(ENGAGEMENT);
     mockLoadFacts.mockImplementation(async ({ listingId }: { listingId: string }) => ({
         facts:
             listingId === VENUE_ID
@@ -91,6 +101,22 @@ describe('GET /{id}/stats (HOS-2261)', () => {
         );
     });
 
+    it('adds the engagement block for the same window and keeps the legacy fields (HOS-2187)', async () => {
+        const response = await buildApp().request(`/${VENUE_ID}/stats?window=90d`);
+
+        const data = (await response.json()).data;
+        expect(mockGetEngagement).toHaveBeenCalledWith({
+            ownerUserId: OWNER_ID,
+            vertical: 'venue',
+            listingId: VENUE_ID,
+            window: '90d'
+        });
+        expect(data.engagement.favorites).toMatchObject({ activeSaves: 4, periodSaves: 2 });
+        // Additive: the HOS-2261 fields are untouched.
+        expect(data.clicks.byKind.PHONE_CLICK).toEqual({ unique: 1, total: 1 });
+        expect(data.clickRate).toBe(0.5);
+    });
+
     it('rejects an owner without view_advanced_stats in the venue vertical', async () => {
         granted = false;
         const response = await buildApp().request(`/${VENUE_ID}/stats`);
@@ -100,6 +126,7 @@ describe('GET /{id}/stats (HOS-2261)', () => {
             details: { entitlementKey: 'view_advanced_stats' }
         });
         expect(mockGetStatsForVenue).not.toHaveBeenCalled();
+        expect(mockGetEngagement).not.toHaveBeenCalled();
     });
 
     it('returns the same 404 for a foreign and missing venue, and 400 for an invalid id', async () => {

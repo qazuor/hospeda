@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { UNLIMITED_LIMIT_VALUE, VerticalEnum } from '@repo/schemas';
+import { TrialStatusEnum, UNLIMITED_LIMIT_VALUE, VerticalEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     evaluateWhatsAppGate,
@@ -8,6 +8,7 @@ import {
 
 const ENTITLEMENT = 'whatsapp_assistant_access';
 const LIMIT = 'max_whatsapp_interactions_per_month';
+const TRIAL_LIMIT = 'max_whatsapp_interactions_per_trial';
 const USER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const PLANS_URL = 'https://hospeda.test/es/planes/anfitriones/';
@@ -17,8 +18,15 @@ const DEC_5 = new Date('2026-12-05T15:00:00Z');
 interface SentNotice {
     readonly userId: string;
     readonly kind: string;
+    /** HOS-2783: the quota set the notice was sent for (`quota_key`). */
+    readonly quotaKey?: string;
     readonly createdAt: Date;
 }
+
+/** Quota-set keys (HOS-2783): the Argentina month starts at 03:00Z. */
+const DEC_KEY = 'monthly@2026-12-01T03:00:00.000Z';
+const NOV_KEY = 'monthly@2026-11-01T03:00:00.000Z';
+const TRIAL_KEY = 'trial:accommodation@2026-11-10T03:00:00.000Z';
 
 /** Builds fake ports: one vertical (accommodation) with the given access and limit. */
 function makeGate(args: {
@@ -27,6 +35,13 @@ function makeGate(args: {
     readonly count?: number;
     readonly pilot?: readonly string[] | undefined;
     readonly sent?: SentNotice[];
+    /** HOS-2783: an accommodation trial with the trial key, and its used count. */
+    readonly trial?: {
+        readonly limit: number;
+        readonly used: number;
+        readonly startedAt: Date;
+        readonly endsAt: Date;
+    };
 }) {
     const sent = args.sent ?? [];
     const claimed = new Set<string>();
@@ -37,25 +52,45 @@ function makeGate(args: {
                 get: ({ key }: { key: string }) => (key === ENTITLEMENT && has ? 1 : undefined)
             },
             limits: {
-                get: ({ key }: { key: string }) =>
-                    key === LIMIT && has ? (args.limit ?? 100) : undefined
+                get: ({ key }: { key: string }) => {
+                    if (!has) return undefined;
+                    if (key === LIMIT) return args.trial ? args.limit : (args.limit ?? 100);
+                    if (key === TRIAL_LIMIT) return args.trial?.limit;
+                    return undefined;
+                }
             }
         } as never;
     });
     const countByKindInRange = vi.fn(
-        async (input: { userId: string; kind: string; from: Date; to: Date }) =>
+        async (input: { userId: string; kind: string; from: Date; to: Date; quotaKey?: string }) =>
             sent.filter(
                 (row) =>
                     row.userId === input.userId &&
                     row.kind === input.kind &&
+                    (input.quotaKey === undefined || row.quotaKey === input.quotaKey) &&
                     row.createdAt >= input.from &&
                     row.createdAt < input.to
             ).length
     );
-    const getMonthlyCallCount = vi.fn(async () => args.count ?? 0);
+    const countMonthlyAttributed = vi.fn(async () => args.count ?? 0);
+    const countTrialAttributed = vi.fn(async () => args.trial?.used ?? 0);
+    const findTrial = vi.fn(async () =>
+        args.trial
+            ? ({
+                  status: TrialStatusEnum.TRIAL_ACTIVE,
+                  trialPlanId: 'plan-trial',
+                  startedAt: args.trial.startedAt,
+                  endsAt: args.trial.endsAt
+              } as never)
+            : null
+    );
+    const plansUrl = vi.fn((input?: { vertical?: string }) =>
+        input?.vertical === 'venue' ? 'https://hospeda.test/es/planes/comer-y-salir/' : PLANS_URL
+    );
     const deps: WhatsAppGateDeps = {
         effectiveSet,
-        getMonthlyCallCount,
+        trials: { findTrial },
+        consumption: { countMonthlyAttributed, countTrialAttributed },
         outbound: { countByKindInRange } as never,
         notInPlanWindow: {
             claim: async ({ subject }) => {
@@ -68,10 +103,10 @@ function makeGate(args: {
             }
         },
         pilotUserIds: () => args.pilot,
-        plansUrl: () => PLANS_URL,
+        plansUrl,
         panelUrl: () => PANEL_URL
     };
-    return { deps, sent, effectiveSet, countByKindInRange, getMonthlyCallCount };
+    return { deps, sent, effectiveSet, countByKindInRange, countMonthlyAttributed, plansUrl };
 }
 
 const run = (gate: ReturnType<typeof makeGate>, now: Date = DEC_5, userId = USER) =>
@@ -83,7 +118,7 @@ describe('evaluateWhatsAppGate: access (AC-14)', () => {
 
         const result = await run(gate);
 
-        expect(result).toEqual({ decision: 'allow' });
+        expect(result).toMatchObject({ decision: 'allow' });
     });
 
     it('answers not-in-plan once, with the plans link, when there is no access', async () => {
@@ -138,7 +173,7 @@ describe('evaluateWhatsAppGate: 80% warning', () => {
     it('does not warn on the interaction before 80%', async () => {
         const gate = makeGate({ limit: 100, count: 78 });
 
-        expect(await run(gate)).toEqual({ decision: 'allow' });
+        expect(await run(gate)).toMatchObject({ decision: 'allow' });
     });
 
     it('warns exactly when the interaction reaches 80% (count + 1 = 80 of 100)', async () => {
@@ -158,10 +193,11 @@ describe('evaluateWhatsAppGate: 80% warning', () => {
         gate.sent.push({
             userId: USER,
             kind: 'quota_warning_80',
+            quotaKey: DEC_KEY,
             createdAt: new Date('2026-12-02T12:00:00Z')
         });
 
-        expect(await run(gate)).toEqual({ decision: 'allow' });
+        expect(await run(gate)).toMatchObject({ decision: 'allow' });
     });
 
     it('still warns when the last interaction is the one that crosses 80% (limit 5, 4th)', async () => {
@@ -177,10 +213,11 @@ describe('evaluateWhatsAppGate: cut-off (AC-15)', () => {
         gate.sent.push({
             userId: USER,
             kind: 'quota_warning_80',
+            quotaKey: DEC_KEY,
             createdAt: new Date('2026-12-02T12:00:00Z')
         });
 
-        expect(await run(gate)).toEqual({ decision: 'allow' });
+        expect(await run(gate)).toMatchObject({ decision: 'allow' });
     });
 
     it('sends one cut-off at count = limit, suggesting the panel', async () => {
@@ -200,6 +237,7 @@ describe('evaluateWhatsAppGate: cut-off (AC-15)', () => {
         gate.sent.push({
             userId: USER,
             kind: 'quota_cut_off',
+            quotaKey: DEC_KEY,
             createdAt: new Date('2026-12-04T12:00:00Z')
         });
 
@@ -215,8 +253,18 @@ describe('evaluateWhatsAppGate: cut-off (AC-15)', () => {
     it('resets on a new Argentina month: counter and notices (AC-15)', async () => {
         const gate = makeGate({ limit: 100, count: 0 });
         gate.sent.push(
-            { userId: USER, kind: 'quota_cut_off', createdAt: new Date('2026-11-30T20:00:00Z') },
-            { userId: USER, kind: 'quota_warning_80', createdAt: new Date('2026-11-20T20:00:00Z') }
+            {
+                userId: USER,
+                kind: 'quota_cut_off',
+                quotaKey: NOV_KEY,
+                createdAt: new Date('2026-11-30T20:00:00Z')
+            },
+            {
+                userId: USER,
+                kind: 'quota_warning_80',
+                quotaKey: NOV_KEY,
+                createdAt: new Date('2026-11-20T20:00:00Z')
+            }
         );
         // 2026-12-01T03:00Z is the first instant of December in Argentina.
         const december = new Date('2026-12-01T03:00:00Z');
@@ -227,7 +275,7 @@ describe('evaluateWhatsAppGate: cut-off (AC-15)', () => {
         const gateOver = makeGate({ limit: 100, count: 100, sent: gate.sent });
         const cutAgain = await run(gateOver, december);
 
-        expect(fresh).toEqual({ decision: 'allow' });
+        expect(fresh).toMatchObject({ decision: 'allow' });
         expect(warned.decision).toBe('allow_with_warning');
         expect(cutAgain.decision).toBe('deny_limit');
     });
@@ -237,6 +285,7 @@ describe('evaluateWhatsAppGate: cut-off (AC-15)', () => {
         gate.sent.push({
             userId: USER,
             kind: 'quota_cut_off',
+            quotaKey: NOV_KEY,
             createdAt: new Date('2026-11-15T12:00:00Z')
         });
 
@@ -252,7 +301,7 @@ describe('evaluateWhatsAppGate: unlimited', () => {
 
         const result = await run(gate);
 
-        expect(result).toEqual({ decision: 'allow' });
+        expect(result).toMatchObject({ decision: 'allow' });
         expect(gate.countByKindInRange).not.toHaveBeenCalled();
     });
 });
@@ -286,7 +335,7 @@ describe('evaluateWhatsAppGate: pilot allowlist', () => {
 
         expect(result).toEqual({ decision: 'silent', reason: 'not_in_pilot' });
         expect(gate.effectiveSet).not.toHaveBeenCalled();
-        expect(gate.getMonthlyCallCount).not.toHaveBeenCalled();
+        expect(gate.countMonthlyAttributed).not.toHaveBeenCalled();
     });
 
     it('never admits a listed user WITHOUT the entitlement (it only narrows)', async () => {
@@ -298,6 +347,332 @@ describe('evaluateWhatsAppGate: pilot allowlist', () => {
     });
 });
 
+const TRIAL_FROM = new Date('2026-11-10T03:00:00Z');
+const TRIAL_TO = new Date('2026-12-10T03:00:00Z');
+
+describe('evaluateWhatsAppGate: trial window (HOS-2783)', () => {
+    it('AC-11: answers the 50th trial interaction on Dec 2 (Dec 1 resets nothing) and hands back the terms', async () => {
+        const gate = makeGate({
+            trial: { limit: 50, used: 49, startedAt: TRIAL_FROM, endsAt: TRIAL_TO }
+        });
+        gate.sent.push({
+            userId: USER,
+            kind: 'quota_warning_80',
+            quotaKey: TRIAL_KEY,
+            createdAt: new Date('2026-11-25T12:00:00Z')
+        });
+
+        const result = await run(gate, new Date('2026-12-02T12:00:00Z'));
+
+        expect(result.decision).toBe('allow');
+        if (result.decision !== 'allow') return;
+        expect(result.terms.map((term) => term.id)).toEqual(['trial:accommodation', 'monthly']);
+    });
+
+    it('AC-11/AC-23: cuts off at 50 of 50 with the trial copy and the plans link of the trial vertical', async () => {
+        const gate = makeGate({
+            trial: { limit: 50, used: 50, startedAt: TRIAL_FROM, endsAt: TRIAL_TO }
+        });
+
+        const result = await run(gate, new Date('2026-12-02T12:00:00Z'));
+
+        expect(result.decision).toBe('deny_limit');
+        if (result.decision !== 'deny_limit') return;
+        expect(result.notice.kind).toBe('quota_cut_off');
+        expect(result.notice.text).toContain(PLANS_URL);
+        expect(result.notice.text).toContain('prueba');
+        expect(gate.plansUrl).toHaveBeenCalledWith({ vertical: VerticalEnum.ACCOMMODATION });
+    });
+
+    it('AC-23: the trial cut-off goes out once per trial window, across the month boundary', async () => {
+        const gate = makeGate({
+            trial: { limit: 50, used: 50, startedAt: TRIAL_FROM, endsAt: TRIAL_TO }
+        });
+        gate.sent.push({
+            userId: USER,
+            kind: 'quota_cut_off',
+            quotaKey: TRIAL_KEY,
+            createdAt: new Date('2026-11-28T12:00:00Z')
+        });
+
+        expect(await run(gate, new Date('2026-12-02T12:00:00Z'))).toEqual({
+            decision: 'silent',
+            reason: 'limit_repeat'
+        });
+    });
+
+    it('AC-12: after an extension with 50 used, no answer and no second cut-off', async () => {
+        const gate = makeGate({
+            trial: {
+                limit: 50,
+                used: 50,
+                startedAt: TRIAL_FROM,
+                endsAt: new Date('2026-12-20T03:00:00Z')
+            }
+        });
+        gate.sent.push({
+            userId: USER,
+            kind: 'quota_cut_off',
+            quotaKey: TRIAL_KEY,
+            createdAt: new Date('2026-12-03T12:00:00Z')
+        });
+
+        expect(await run(gate, new Date('2026-12-06T12:00:00Z'))).toEqual({
+            decision: 'silent',
+            reason: 'limit_repeat'
+        });
+    });
+
+    it('AC-22: warns with the trial copy at interaction 40 of 50, and not again at 41', async () => {
+        const at40 = makeGate({
+            trial: { limit: 50, used: 39, startedAt: TRIAL_FROM, endsAt: TRIAL_TO }
+        });
+
+        const warned = await run(at40, new Date('2026-12-02T12:00:00Z'));
+
+        expect(warned.decision).toBe('allow_with_warning');
+        if (warned.decision !== 'allow_with_warning') return;
+        expect(warned.notice.kind).toBe('quota_warning_80');
+        expect(warned.notice.text).toContain('40 de las 50');
+        expect(warned.notice.text).toContain('prueba');
+
+        const at41 = makeGate({
+            trial: { limit: 50, used: 40, startedAt: TRIAL_FROM, endsAt: TRIAL_TO },
+            sent: [
+                {
+                    userId: USER,
+                    kind: 'quota_warning_80',
+                    quotaKey: TRIAL_KEY,
+                    createdAt: new Date('2026-11-20T12:00:00Z')
+                }
+            ]
+        });
+        expect((await run(at41, new Date('2026-12-02T12:00:00Z'))).decision).toBe('allow');
+    });
+
+    it('warns again when a new term moves period.from (a month-only warning before the trial began)', async () => {
+        // Paid monthly 100 + trial from Dec 10: the period starts at Dec 10, so a
+        // warning sent on Dec 5 belongs to another period.
+        const gate = makeGate({
+            limit: 100,
+            count: 79,
+            trial: {
+                limit: 50,
+                used: 41,
+                startedAt: new Date('2026-12-10T03:00:00Z'),
+                endsAt: new Date('2027-01-09T03:00:00Z')
+            },
+            sent: [
+                {
+                    userId: USER,
+                    kind: 'quota_warning_80',
+                    quotaKey: DEC_KEY,
+                    createdAt: new Date('2026-12-05T12:00:00Z')
+                }
+            ]
+        });
+
+        const result = await run(gate, new Date('2026-12-12T12:00:00Z'));
+
+        // limit 150, remaining 9 + 21 = 30 → used 121 of 150 ≥ 80%
+        expect(result.decision).toBe('allow_with_warning');
+        if (result.decision !== 'allow_with_warning') return;
+        expect(result.notice.text).toContain('Te quedan 29');
+    });
+});
+
+describe('evaluateWhatsAppGate: notices deduplicated per quota set (HOS-2783 spec 6.7)', () => {
+    it('trial then paid month: the trial notices never silence the monthly warning and cut-off', async () => {
+        // Arrange: trial notices on Dec 2 and Dec 4 lie inside the December range.
+        const sent: SentNotice[] = [
+            {
+                userId: USER,
+                kind: 'quota_warning_80',
+                quotaKey: TRIAL_KEY,
+                createdAt: new Date('2026-12-02T12:00:00Z')
+            },
+            {
+                userId: USER,
+                kind: 'quota_cut_off',
+                quotaKey: TRIAL_KEY,
+                createdAt: new Date('2026-12-04T12:00:00Z')
+            }
+        ];
+        const at80 = makeGate({ limit: 300, count: 239, sent });
+        const atLimit = makeGate({ limit: 300, count: 300, sent });
+        const now = new Date('2026-12-20T12:00:00Z');
+
+        // Act
+        const warned = await run(at80, now);
+        const cut = await run(atLimit, now);
+
+        // Assert
+        expect(warned).toMatchObject({
+            decision: 'allow_with_warning',
+            notice: { kind: 'quota_warning_80', quotaKey: DEC_KEY }
+        });
+        expect(cut).toEqual({
+            decision: 'deny_limit',
+            notice: {
+                kind: 'quota_cut_off',
+                text: expect.stringContaining('mes que viene'),
+                quotaKey: DEC_KEY
+            }
+        });
+    });
+
+    it('trial then paid month: silent once the monthly cut-off of that month was sent', async () => {
+        const gate = makeGate({
+            limit: 300,
+            count: 300,
+            sent: [
+                {
+                    userId: USER,
+                    kind: 'quota_cut_off',
+                    quotaKey: DEC_KEY,
+                    createdAt: new Date('2026-12-18T12:00:00Z')
+                }
+            ]
+        });
+
+        expect(await run(gate, new Date('2026-12-20T12:00:00Z'))).toEqual({
+            decision: 'silent',
+            reason: 'limit_repeat'
+        });
+    });
+
+    it('month then trial: a month-only warning inside the new range does not silence the mixed warning', async () => {
+        // Arrange: the trial starts on Dec 1 04:00, so the Dec 2 warning is inside the mixed range.
+        const trialFrom = new Date('2026-12-01T04:00:00Z');
+        const gate = makeGate({
+            limit: 100,
+            count: 85,
+            trial: {
+                limit: 50,
+                used: 40,
+                startedAt: trialFrom,
+                endsAt: new Date('2026-12-31T04:00:00Z')
+            },
+            sent: [
+                {
+                    userId: USER,
+                    kind: 'quota_warning_80',
+                    quotaKey: DEC_KEY,
+                    createdAt: new Date('2026-12-02T12:00:00Z')
+                }
+            ]
+        });
+
+        // Act
+        const result = await run(gate, new Date('2026-12-05T12:00:00Z'));
+
+        // Assert: limit 150, remaining 15 + 10 = 25, used 126 of 150.
+        expect(result).toMatchObject({
+            decision: 'allow_with_warning',
+            notice: {
+                kind: 'quota_warning_80',
+                quotaKey: `trial:accommodation@${trialFrom.toISOString()}|${DEC_KEY}`
+            }
+        });
+    });
+
+    it('mixed after trial: trial-alone notices never silence the notices of trial plus month', async () => {
+        // Arrange: trial notices on Dec 1 and Dec 2 lie inside the mixed range (from Dec 1).
+        const sent: SentNotice[] = [
+            {
+                userId: USER,
+                kind: 'quota_warning_80',
+                quotaKey: TRIAL_KEY,
+                createdAt: new Date('2026-12-01T12:00:00Z')
+            },
+            {
+                userId: USER,
+                kind: 'quota_cut_off',
+                quotaKey: TRIAL_KEY,
+                createdAt: new Date('2026-12-02T12:00:00Z')
+            }
+        ];
+        const trial = { limit: 50, used: 50, startedAt: TRIAL_FROM, endsAt: TRIAL_TO };
+        const mixedKey = `${TRIAL_KEY}|${DEC_KEY}`;
+        const now = new Date('2026-12-08T12:00:00Z');
+
+        // Act
+        const warned = await run(makeGate({ limit: 100, count: 75, trial, sent }), now);
+        const cut = await run(makeGate({ limit: 100, count: 100, trial, sent }), now);
+
+        // Assert
+        expect(warned).toMatchObject({
+            decision: 'allow_with_warning',
+            notice: { kind: 'quota_warning_80', quotaKey: mixedKey }
+        });
+        expect(cut).toMatchObject({
+            decision: 'deny_limit',
+            notice: { kind: 'quota_cut_off', quotaKey: mixedKey }
+        });
+    });
+});
+
+describe('evaluateWhatsAppGate: trial past endsAt before the expiry cron (AC-13)', () => {
+    const expiredTrial = {
+        limit: 50,
+        used: 12,
+        startedAt: TRIAL_FROM,
+        endsAt: new Date('2026-12-01T03:00:00Z')
+    };
+    const expiredKey = `expired:trial:accommodation@${TRIAL_FROM.toISOString()}`;
+
+    it('cuts off with the trial copy and the plans link, never "until next month"', async () => {
+        const gate = makeGate({ trial: expiredTrial });
+
+        const result = await run(gate, DEC_5);
+
+        expect(result).toEqual({
+            decision: 'deny_limit',
+            notice: {
+                kind: 'quota_cut_off',
+                text: expect.stringContaining(PLANS_URL),
+                quotaKey: expiredKey
+            }
+        });
+        if (result.decision !== 'deny_limit') return;
+        expect(result.notice.text).toContain('prueba');
+        expect(result.notice.text).not.toContain('mes que viene');
+        expect(gate.plansUrl).toHaveBeenCalledWith({ vertical: VerticalEnum.ACCOMMODATION });
+    });
+
+    it('sends that cut-off once per trial window, then stays silent', async () => {
+        const gate = makeGate({
+            trial: expiredTrial,
+            sent: [
+                {
+                    userId: USER,
+                    kind: 'quota_cut_off',
+                    quotaKey: expiredKey,
+                    createdAt: new Date('2026-12-02T12:00:00Z')
+                }
+            ]
+        });
+
+        expect(await run(gate, DEC_5)).toEqual({ decision: 'silent', reason: 'limit_repeat' });
+    });
+
+    it('a monthly cut-off already sent does not silence the expired-trial cut-off', async () => {
+        const gate = makeGate({
+            trial: expiredTrial,
+            sent: [
+                {
+                    userId: USER,
+                    kind: 'quota_cut_off',
+                    quotaKey: DEC_KEY,
+                    createdAt: new Date('2026-12-02T12:00:00Z')
+                }
+            ]
+        });
+
+        expect((await run(gate, DEC_5)).decision).toBe('deny_limit');
+    });
+});
+
 describe('whatsapp-assistant-gate source', () => {
     it('never writes an ai_usage row: notices are not interactions', () => {
         const source = readFileSync(
@@ -305,6 +680,6 @@ describe('whatsapp-assistant-gate source', () => {
             'utf8'
         );
 
-        expect(source).not.toMatch(/recordAiUsage|enforceAiQuota/);
+        expect(source).not.toMatch(/recordAiUsage|enforceAiQuota|insertAttribution/);
     });
 });

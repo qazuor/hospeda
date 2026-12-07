@@ -9,14 +9,13 @@
  * visible label and the editor's field id.
  */
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
     type ContactChannel,
     ListingContactSection,
     type ListingContactSectionProps
 } from '@/components/account/editor-fields/ListingContactSection';
-import { buildFieldId } from '@/lib/forms/build-field-id';
 
 const SUFFIXES = { phone: 'number', landlinePhone: 'number', whatsapp: 'number' } as const;
 
@@ -141,7 +140,7 @@ describe('ListingContactSection', () => {
         expect(website.onChange).toHaveBeenCalledWith('https://x.com');
     });
 
-    it('renders no WhatsApp, visibility or website control unless passed', () => {
+    it('renders no WhatsApp or website control unless passed', () => {
         renderSection();
 
         expect(screen.queryByLabelText('WhatsApp')).toBeNull();
@@ -158,40 +157,15 @@ describe('ListingContactSection', () => {
         }
     });
 
-    describe('WhatsApp visibility (HOS-2256, HOS-2557)', () => {
-        const visibility = (value = '') => ({
-            name: 'whatsappVisibility',
-            value,
-            onChange: vi.fn()
-        });
+    describe('WhatsApp (HOS-2709)', () => {
+        it('explains that signed-in visitors see the number and offers no visibility choice', () => {
+            renderSection({ whatsapp: channel('whatsapp') });
 
-        it('opens on the public default while no choice is stored', () => {
-            renderSection({ whatsapp: channel('whatsapp'), whatsappVisibility: visibility() });
-
-            const group = screen.getByRole('group', { name: 'Quién ve el botón de WhatsApp' });
-            expect(within(group).getByRole('radio', { name: 'Todas las personas' })).toBeChecked();
-            expect(group).toHaveTextContent(/cualquiera puede copiarlo/);
-        });
-
-        it('carries the field id on the first radio for focus-on-error', () => {
-            renderSection({ whatsapp: channel('whatsapp'), whatsappVisibility: visibility() });
-
-            expect(screen.getByRole('radio', { name: 'Todas las personas' })).toHaveAttribute(
-                'id',
-                buildFieldId({ prefix: 'acc', name: 'whatsappVisibility' })
+            expect(screen.getByLabelText('WhatsApp')).toHaveAccessibleDescription(
+                /Cualquier persona con sesión iniciada puede ver este número/
             );
-        });
-
-        it('shows the signed-in hint and reports the picked mode', () => {
-            const control = visibility('LOGGED_IN_ONLY');
-            renderSection({ whatsapp: channel('whatsapp'), whatsappVisibility: control });
-
-            const group = screen.getByRole('group', { name: 'Quién ve el botón de WhatsApp' });
-            expect(group).toHaveTextContent(/solo lo ven las personas que iniciaron sesión/);
-            expect(group).not.toHaveTextContent(/cualquiera puede copiarlo/);
-
-            fireEvent.click(within(group).getByRole('radio', { name: 'Todas las personas' }));
-            expect(control.onChange).toHaveBeenCalledWith('PUBLIC');
+            expect(screen.queryByRole('radio')).toBeNull();
+            expect(screen.queryByRole('group', { name: /Quién ve/ })).toBeNull();
         });
     });
 

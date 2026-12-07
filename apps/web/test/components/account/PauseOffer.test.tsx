@@ -60,6 +60,41 @@ afterEach(() => {
 });
 
 describe('TEST:B8b:25 PauseOffer', () => {
+    it.each([
+        [
+            'es',
+            'Pausar suscripción',
+            'el soporte VIP y el acceso a promociones VIP',
+            'Tu ficha sale del sitio público'
+        ],
+        [
+            'en',
+            'Pause subscription',
+            'VIP support and access to VIP promotions',
+            'Your listing leaves the public site'
+        ],
+        [
+            'pt',
+            'Pausar assinatura',
+            'o suporte VIP e o acesso a promoções VIP',
+            'Seu anúncio sai do site público'
+        ]
+    ] as const)('uses the correct notice for each vertical in %s', async (locale, open, tourist, listing) => {
+        for (const vertical of ['tourist', 'accommodation', 'venue', 'experience', 'partner']) {
+            const view = render(
+                <PauseOffer
+                    subscriptionId={id}
+                    locale={locale}
+                    vertical={vertical}
+                />
+            );
+            fireEvent.click(screen.getByRole('button', { name: open }));
+            const panel = await screen.findByTestId('pause-confirmation');
+            expect(panel).toHaveTextContent(vertical === 'tourist' ? tourist : listing);
+            expect(panel).not.toHaveTextContent(vertical === 'tourist' ? listing : tourist);
+            view.unmount();
+        }
+    });
     it('TEST:B9b:8 warns with the courtesy end date and confirms the forfeit with the selected months', async () => {
         fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
             init?.method === 'POST'

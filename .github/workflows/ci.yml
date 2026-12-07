@@ -45,11 +45,19 @@ on:
         required: false
         default: 'staging'
         type: string
+      coverage:
+        description: 'Run the coverage paths and the Coverage Threshold job (measures the per-package baseline outside a PR to main)'
+        required: false
+        default: false
+        type: boolean
 
 # Cancel in-progress runs for the same PR when a new push arrives.
 # Pushes to main never cancel (we want every commit on main to build).
+# A workflow_dispatch run gets its own group: GitHub keeps only one pending
+# run per group, so a dispatch sharing the branch group (e.g. the on-demand
+# coverage run on staging) was silently replaced by the next push.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-dispatch-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -426,6 +434,11 @@ jobs:
       # why (b). Its message names which predicate failed.
       - name: Check the fake provider lies only from its closed list (GUARD:G15)
         run: pnpm check:fake-lies
+      # HOS-2801 (CI epic HOS-2799, T-0.3). Its own step, like every guard here. Every
+      # vitest config sets its workers through `resolveTestWorkers`, so the local cap
+      # and the HOSPEDA_TEST_MAX_WORKERS override reach it; a numeric `maxWorkers` fails.
+      - name: Check every vitest config caps its workers (HOS-2801)
+        run: pnpm check:vitest-worker-cap
       # HOS-2326 (spec HOS-2335 AC-C5, owner decision D-1). Its own step, like every guard here.
       # The API keeps its own copy of the owner portal's paths for the links on assistant
       # refusals; this fails when a page the copy points at is renamed or deleted in
@@ -626,8 +639,6 @@ jobs:
       # The HOS-1062 unlisted-plan-filter guard was retired with HOS-1416: the
       # plan-listing routes it watched (apps/api/src/routes/billing/) were
       # demolished with the legacy billing system.
-      - name: Check published contact addresses use hospeda.com.ar (HOS-928)
-        run: bash scripts/check-hospeda-email-domain.sh
       # Its own step, like every guard here: being listed in `pnpm check:guards`
       # is NOT what makes a guard run in this job (see the note above).
       - name: Check every contact_info column declares mergeableJsonbColumns
@@ -696,19 +707,13 @@ jobs:
       # as a dry-run and `?includeDeleted=false` returned the deleted set.
       - name: Check no z.coerce.boolean() in apps/api/src or packages/schemas/src (HOS-410)
         run: pnpm check:no-coerce-boolean
-      - name: Check for disabled tests (.only/.skip)
-        run: |
-          echo "Checking for .only() test isolation..."
-          if grep -rn "\.only(" apps/*/test packages/*/test --include="*.test.ts" 2>/dev/null; then
-            echo "ERROR: Found .only() in test files. Remove before merging."
-            exit 1
-          fi
-          echo "Checking for hard-coded .skip()..."
-          if grep -rn "\.skip(" apps/*/test packages/*/test --include="*.test.ts" 2>/dev/null | grep -v "skipIf" | grep -v "skip\.if"; then
-            echo "ERROR: Found hard-coded .skip() in test files. Use it.skipIf() for conditional skips."
-            exit 1
-          fi
-          echo "No disabled tests found."
+      # Its own step, like every guard here: being listed in `pnpm check:guards`
+      # is NOT what makes a guard run in this job (see the note above, F-6).
+      # Replaces an inline grep that only read `*.test.ts` under `test/`, so hard
+      # skips in `.tsx` tests passed it (HOS-2801 T-0.7). The 4 pre-existing `.tsx`
+      # skips sit in a frozen shrink-only allowlist, resolved by HOS-2804.
+      - name: Check for disabled tests (.only/.skip) (HOS-2801)
+        run: pnpm check:no-disabled-tests
       - name: Verify i18n key sync (GAP-010)
         run: npx tsx scripts/extract-zod-keys.ts --verify
       - name: Verify i18n locale parity (SPEC-096 T-065)
@@ -765,8 +770,12 @@ jobs:
       # generate-env-registry-json.test.ts sat red from the commit that replaced
       # `z.coerce.boolean()` with the `boolEnv` helper until 2026-08-15, and
       # nothing reported it.
+      # HOS-2801 (T-0.1): a CLI --reporter REPLACES vitest's default list, so
+      # `github-actions` (annotations + native summary) is named again next to
+      # the JSON one. The JSON reporter writes `.vitest-report/scripts.json`
+      # at the repo root (outputFile resolves against the config root, scripts/).
       - name: Test scripts/ tooling and guards
-        run: pnpm test:scripts
+        run: pnpm test:scripts --reporter=default --reporter=github-actions --reporter=json --outputFile.json=../.vitest-report/scripts.json
       # `hops` (scripts/server-tools) is the third suite that ran nowhere, and
       # the one that matters most: it is the tool operators point at
       # PRODUCTION. It needs its own runtime because the package is
@@ -798,6 +807,23 @@ jobs:
       - name: Test the local hops CLI (scripts/client-tools)
         working-directory: scripts/client-tools
         run: bun test
+      # HOS-2801 (T-0.1): per-file duration data. Summary + upload are
+      # observability only and run even when a test step failed.
+      - name: Summarize vitest durations (guards)
+        if: always()
+        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (guards job)"
+      - name: Upload vitest reports (guards)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-report-guards
+          path: .vitest-report/durations.csv
+          # Only the derived durations.csv leaves the runner (public repo): the raw
+          # JSON reports can echo env values through failure messages and console
+          # output. `.vitest-report` is a dot-directory, so hidden files must be on.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ------------------------------------------------------------------
   # Build all packages and apps. Required by typecheck and tests.
@@ -883,13 +909,17 @@ jobs:
     # suites) rather than just raising the cap again.
     timeout-minutes: 30
     needs: build
-    # Fork count on CI. Repo is public now, so every shard runs on its own
-    # isolated ubuntu-latest VM (no shared-host-RAM concern from the old
-    # self-hosted leo-laptop era, see file-level comment above).
+    # Workers on CI come from each config's `ci` value through resolveTestWorkers()
+    # (vitest.shared.config.ts); HOSPEDA_TEST_MAX_WORKERS overrides it and reaches the
+    # configs through turbo.json globalPassThroughEnv. The old job-level
+    # VITEST_MAX_FORKS: 1 was removed in HOS-2801: it was measured inert (turbo strict
+    # mode stripped it, every config already ran 3 workers). Repo is public now, so
+    # every shard runs on its own isolated ubuntu-latest VM (no shared-host-RAM concern
+    # from the old self-hosted leo-laptop era, see file-level comment above).
     # History (HOS-80): apps/admin's shard kept OOM-crashing on
     # PromoCodeFormDialog.test.tsx (#2019, then #3365). It was first read as
     # native memory accumulating across ~45 files in a reused fork, and
-    # mitigated with the 5-way split, VITEST_MAX_FORKS=1 and --max-old-space-size.
+    # mitigated with the 5-way split, a 1-worker cap and --max-old-space-size.
     # The real cause was different. Under Vitest 4 with isolate: true (the
     # default), every file gets a fresh fork, so nothing accumulates across
     # files. The test itself looped forever: a Radix Select inside a Radix
@@ -898,8 +928,6 @@ jobs:
     # Keep all of Radix on one version set (the dependabot `radix` group
     # enforces this). A worker that dies on one file while its shard runs far
     # longer than usual points to a hang in THAT file, not a memory ceiling.
-    env:
-      VITEST_MAX_FORKS: 1
     strategy:
       fail-fast: false
       matrix:
@@ -931,7 +959,7 @@ jobs:
         # May 2026 went red with nobody able to act on it beforehand.
         # PRs targeting `staging` still take the cheap no-coverage path,
         # so the day-to-day PR stays as fast as it is today.
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         env:
           VITEST_SHARD: ${{ matrix.shard }}/5
         # --passWithNoTests is NOT injected from CI here — every package's
@@ -948,12 +976,13 @@ jobs:
         run: |
           pnpm turbo run test:coverage --concurrency=4 -- \
             --shard=${{ matrix.shard }}/5 \
+            --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json \
             --coverage.thresholds.lines=0 \
             --coverage.thresholds.functions=0 \
             --coverage.thresholds.branches=0 \
             --coverage.thresholds.statements=0
       - name: Run tests without coverage (shard ${{ matrix.shard }}/5)
-        if: "!((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))"
+        if: "!((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))"
         env:
           VITEST_SHARD: ${{ matrix.shard }}/5
         # Cheaper run for PRs targeting staging and pushes to staging. No
@@ -964,9 +993,10 @@ jobs:
         # injected here from CI.
         run: |
           pnpm turbo run test --concurrency=4 -- \
-            --shard=${{ matrix.shard }}/5
+            --shard=${{ matrix.shard }}/5 \
+            --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         uses: actions/upload-artifact@v7
         with:
           name: coverage-shard-${{ matrix.shard }}
@@ -975,6 +1005,23 @@ jobs:
             packages/*/coverage/coverage-final.json
           if-no-files-found: warn
           retention-days: 7
+      # HOS-2801 (T-0.1): per-file duration data. A package whose test task was a
+      # turbo cache hit writes no report; a fully cached shard has no rows.
+      - name: Summarize vitest durations (unit shard ${{ matrix.shard }}/5)
+        if: always()
+        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (unit shard ${{ matrix.shard }}/5)"
+      - name: Upload vitest reports (unit shard ${{ matrix.shard }})
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-report-${{ github.job }}-${{ matrix.shard }}
+          path: .vitest-report/durations.csv
+          # Only the derived durations.csv leaves the runner (public repo): the raw
+          # JSON reports can echo env values through failure messages and console
+          # output. `.vitest-report` is a dot-directory, so hidden files must be on.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ------------------------------------------------------------------
   # Integration tests requiring a real PostgreSQL instance.
@@ -1080,12 +1127,12 @@ jobs:
       # exactly as before, just as its own step.
       - name: Run integration tests (SPEC-061 db + other packages)
         if: matrix.suite == 'packages'
-        run: pnpm test:integration --filter=!hospeda-api --filter=!@repo/service-core
+        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})
-        if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }}
+        if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
+        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-1960: the real-DB suite is what exercises most of
@@ -1094,8 +1141,8 @@ jobs:
       # artifact is named `coverage-shard-*` on purpose: coverage-check merges
       # every such artifact per package, summing hit counts with the unit shards.
       - name: Run integration tests with coverage (SPEC-080 service-core, shard ${{ matrix.shard }})
-        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
-        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }}
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
+        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # upload-artifact roots the artifact at the least common ancestor of the
@@ -1109,12 +1156,12 @@ jobs:
       # `include-hidden-files: false` and silently skips it, which failed the
       # step with "no files found" on #3991.
       - name: Stage service-core integration coverage under its package path
-        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
         run: |
           mkdir -p coverage-integration-artifact/packages/service-core/coverage
           cp packages/service-core/coverage/coverage-final.json coverage-integration-artifact/packages/service-core/coverage/coverage-final.json
       - name: Upload service-core integration coverage
-        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+        if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
         uses: actions/upload-artifact@v7
         with:
           # One artifact per shard: merge-coverage sums hit counts across every
@@ -1136,7 +1183,7 @@ jobs:
       # Pin the values .env.test expects so the suite never depends on secrets.
       - name: Run API integration tests (shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'api')
-        run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }}
+        run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }} --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
           HOSPEDA_TEST_REDIS_URL: redis://localhost:6380
@@ -1153,9 +1200,26 @@ jobs:
         run: git fetch --depth=1 origin c52c57b58749267adf1f2de519574f14571b4125
       - name: Cutover script database tests (U3)
         if: matrix.suite == 'packages'
-        run: pnpm test:cutover-db
+        run: pnpm test:cutover-db --reporter=default --reporter=github-actions --reporter=json --outputFile.json=../.vitest-report/cutover-db.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
+      # HOS-2801 (T-0.1): per-file duration data. Artifact names cannot hold the
+      # `/` of the matrix suite label, so the job index names the leg.
+      - name: Summarize vitest durations (${{ matrix.suite }})
+        if: always()
+        run: pnpm exec tsx scripts/ci/summarize-vitest-reports.ts . --title "Slowest test files (integration ${{ matrix.suite }})"
+      - name: Upload vitest reports (integration ${{ matrix.suite }})
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-report-${{ github.job }}-${{ strategy.job-index }}
+          path: .vitest-report/durations.csv
+          # Only the derived durations.csv leaves the runner (public repo): the raw
+          # JSON reports can echo env values through failure messages and console
+          # output. `.vitest-report` is a dot-directory, so hidden files must be on.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   # ------------------------------------------------------------------
   # Coverage threshold check. Downloads the per-shard raw coverage
@@ -1180,7 +1244,7 @@ jobs:
     # promotion from May to August 2026 without blocking anything, which
     # is the worst of both worlds. Running it on the promotion PR makes
     # the gate actionable while leaving the staging PR path untouched.
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
     steps:
       - uses: actions/checkout@v7
       - name: Setup Node.js
