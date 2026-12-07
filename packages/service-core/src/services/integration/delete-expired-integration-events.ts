@@ -81,6 +81,7 @@ async function deleteBatch(input: {
         SELECT d.event_id::text AS event_id, d.status
         FROM integration_delivery d
         WHERE d.event_id IN (${idList})
+        ORDER BY d.id
         FOR UPDATE
     `);
     const live = new Set(
