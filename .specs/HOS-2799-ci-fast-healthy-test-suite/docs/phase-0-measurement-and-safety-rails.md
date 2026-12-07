@@ -412,11 +412,17 @@ unchanged, except for the one-time cache miss and the removed duplicate step.
 
 | Metric | Before | After |
 |---|---|---|
-| Unit shard medians (5 runs) | | |
-| Local S1 peak procs / RSS | | |
-| Local S2 peak procs / RSS | | |
-| Local S3 peak procs / RSS | | |
-| Commit hook wall time (scratch commit, 1 `.ts` file) | | |
+| Unit shard medians (10 green staging pushes, `ci-timings`) | 1.1-1.3 min (p90 5.0-7.9, max 14.8-25.4: turbo cache misses) | |
+| Unit shard medians (10 PR runs, `ci-timings`) | 7.0-12.1 min (p90 19.5-26.9) | |
+| Local S1 peak procs / RSS | 7 procs (4 vitest: main + 3 workers) / 727 MB, 4.2 s | |
+| Local S2 peak procs / RSS | 7 procs / 2012 MB, 32.6 s | |
+| Local S3 peak procs / RSS | 8 procs / 2698 MB, 45.2 s | |
+| Commit hook wall time (scratch commit, 1 `.ts` file) | not measured | |
+
+Local subsets were measured on 2026-12-07 with `scripts/measure-test-rss.sh`, after
+PR #4982 (local cap of 3 workers). `peak_procs` counts the whole process group:
+`/usr/bin/time`, the two `pnpm` processes, the vitest main process and its workers.
+Load average before the runs was 0.7.
 
 ## Deletion ledger
 

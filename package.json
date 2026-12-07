@@ -27,6 +27,7 @@
         "test:watch": "turbo run test:watch --concurrency=4",
         "test:coverage": "turbo run test:coverage --concurrency=4",
         "test:integration": "turbo run test:integration --concurrency=2",
+        "test:changed": "tsx scripts/test-changed.ts",
         "check": "biome check --write .",
         "typecheck": "turbo run typecheck",
         "check:circular": "bash scripts/check-circular-deps.sh",
