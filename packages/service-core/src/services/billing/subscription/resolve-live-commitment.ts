@@ -1,7 +1,8 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import type { LiveCommitment } from '@repo/db';
+import { type LiveCommitment, listCreationResults } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { type CommitmentTakenBy, ServiceErrorCode } from '@repo/schemas';
+import type { AuthorizationRefusal, PaymentProviderError } from '@repo/payments';
+import { type CommitmentTakenBy, ServiceErrorCode, type SignupRejectionCause } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
 import type { StartSubscriptionResult } from './start-subscription.service';
@@ -31,13 +32,46 @@ export function isNotAppliedCreationResult(result: unknown): boolean {
 
 const RejectedCreationResultSchema = z.object({
     outcome: z.literal('REJECTED_BY_PROVIDER'),
-    code: z.literal('REJECTED')
+    code: z.literal('REJECTED'),
+    /**
+     * HOS-2728: the meaning of a MEASURED refusal answer (RP21): `PAYER_EMAIL_NOT_ACCEPTED` with
+     * test credentials, `NOT_CREATED` with production ones. Either one is a definitive "nothing
+     * was created". Absent on rows written before HOS-2728 and on every unmeasured refusal (a
+     * 409, any other 4xx), whose outcome at the provider is not known.
+     */
+    refusal: z
+        .enum([
+            'PAYER_EMAIL_NOT_ACCEPTED',
+            'NOT_CREATED'
+        ] as const satisfies readonly AuthorizationRefusal[])
+        .optional(),
+    /**
+     * HOS-2728: an EARLIER creation on this same row was refused ambiguously (an unmeasured 4xx
+     * such as a 409, or a 429), so something may still exist at the provider under our reference
+     * even though this creation's own refusal is measured. Carried forward on every later
+     * refusal, so it is never forgotten by the newest key.
+     */
+    ambiguousEarlier: z.literal(true).optional(),
+    /**
+     * HOS-2728: the payer email this creation was SENT with. A lookup input for reconciliation
+     * only (the creations sweep searches it, and verifies any hit by id): a correction on a later
+     * retry overwrites the row's declared email, so an unresolved creation keeps its own here.
+     * Never read as the payer's identity.
+     */
+    payerEmail: z.string().min(1).optional()
 });
 
 /** A throttled creation (HOS-1976): refused before processing, not a rejection of the payer. */
 const ThrottledCreationResultSchema = z.object({
     outcome: z.literal('THROTTLED_BY_PROVIDER'),
-    code: z.literal('RATE_LIMITED')
+    code: z.literal('RATE_LIMITED'),
+    /**
+     * HOS-2728: the payer email this creation was SENT with. A lookup input for reconciliation
+     * only (the creations sweep searches it, and verifies any hit by id): a correction on a later
+     * retry overwrites the row's declared email, so an unresolved creation keeps its own here.
+     * Never read as the payer's identity.
+     */
+    payerEmail: z.string().min(1).optional()
 });
 
 const logger = createLogger('resolve-live-commitment');
@@ -54,8 +88,41 @@ export type ThrottledCreationResult = z.infer<typeof ThrottledCreationResultSche
  * treats both the same way: recreate on the same row with a fresh key. Stored in the JSON
  * `result` column, so no schema change is needed.
  */
-export function throttledCreationResult(): ThrottledCreationResult {
-    return { outcome: 'THROTTLED_BY_PROVIDER', code: 'RATE_LIMITED' };
+export function throttledCreationResult(
+    input: { readonly payerEmail?: string } = {}
+): ThrottledCreationResult {
+    return {
+        outcome: 'THROTTLED_BY_PROVIDER',
+        code: 'RATE_LIMITED',
+        ...(input.payerEmail ? { payerEmail: input.payerEmail } : {})
+    };
+}
+
+/**
+ * How one stored creation stands for reconciliation (HOS-2728): `unresolved` when its outcome at
+ * the provider is unknown (still open, an unmeasured rejection or a throttle), with the payer
+ * email it was sent with when that was stored. A measured refusal and an applied creation are
+ * resolved.
+ *
+ * @param input.result - The key's `result` JSON (null while open)
+ * @param input.completedAt - The key's completion time (null while open)
+ * @returns `unresolved` and the stored lookup email, or null when none was stored
+ */
+export function readCreationLookup(input: {
+    readonly result: unknown;
+    readonly completedAt: Date | null;
+}): { readonly unresolved: boolean; readonly payerEmail: string | null } {
+    if (input.completedAt === null) return { unresolved: true, payerEmail: null };
+    const rejected = RejectedCreationResultSchema.safeParse(input.result);
+    if (rejected.success)
+        return {
+            unresolved: rejected.data.refusal === undefined,
+            payerEmail: rejected.data.payerEmail ?? null
+        };
+    const throttled = ThrottledCreationResultSchema.safeParse(input.result);
+    if (throttled.success)
+        return { unresolved: true, payerEmail: throttled.data.payerEmail ?? null };
+    return { unresolved: false, payerEmail: null };
 }
 
 /**
@@ -83,9 +150,120 @@ export function isRejectedCreationResult(result: unknown): boolean {
     return RejectedCreationResultSchema.safeParse(result).success;
 }
 
-/** Builds the stored result for a rejected preapproval creation. */
-export function rejectedCreationResult(): RejectedCreationResult {
-    return { outcome: 'REJECTED_BY_PROVIDER', code: 'REJECTED' };
+/**
+ * Builds the stored result for a rejected preapproval creation.
+ *
+ * @param input.refusal - The measured reason the provider gave (HOS-2728), when it gave one;
+ * omitted, the result is the bare rejection every pre-HOS-2728 row carries
+ * @param input.ambiguousEarlier - An earlier creation on the row was refused ambiguously
+ * @param input.payerEmail - The email the creation was sent with (a reconciliation lookup input)
+ * @returns The result to persist on the creation key
+ */
+export function rejectedCreationResult(
+    input: {
+        readonly refusal?: AuthorizationRefusal;
+        readonly ambiguousEarlier?: boolean;
+        readonly payerEmail?: string;
+    } = {}
+): RejectedCreationResult {
+    return {
+        outcome: 'REJECTED_BY_PROVIDER',
+        code: 'REJECTED',
+        ...(input.refusal === undefined ? {} : { refusal: input.refusal }),
+        ...(input.ambiguousEarlier ? { ambiguousEarlier: true as const } : {}),
+        ...(input.payerEmail ? { payerEmail: input.payerEmail } : {})
+    };
+}
+
+/**
+ * Why a stored creation was refused, as the person is told (HOS-2728).
+ *
+ * Only the measured refusal (RP21) reads as `PAYER_EMAIL_NOT_ACCEPTED`. A bare rejection, an old
+ * row and a throttle read as `CREATION_FAILED`, so nothing claims a cause the provider did not
+ * state. Anything that is not a refusal (applied, unapplied, unparsable) answers `null`.
+ *
+ * @param input.result - The `result` JSON of a `PREAPPROVAL_CREATE` idempotency key
+ * @returns The cause to show, or `null` when the creation was not refused
+ */
+export function readCreationRejectionCause(input: {
+    readonly result: unknown;
+}): SignupRejectionCause | null {
+    const rejected = RejectedCreationResultSchema.safeParse(input.result);
+    if (rejected.success)
+        return rejected.data.refusal === 'PAYER_EMAIL_NOT_ACCEPTED'
+            ? 'PAYER_EMAIL_NOT_ACCEPTED'
+            : 'CREATION_FAILED';
+    return ThrottledCreationResultSchema.safeParse(input.result).success ? 'CREATION_FAILED' : null;
+}
+
+/**
+ * Whether a stored creation was refused with a MEASURED answer AND no earlier creation on the
+ * row was refused ambiguously (HOS-2728): a definitive "the provider holds nothing for this row",
+ * the only refusal that lets S40 abandon the row without the provider.
+ *
+ * @param result - The `result` JSON of a `PREAPPROVAL_CREATE` idempotency key
+ * @returns `true` only for a measured rejection without `ambiguousEarlier`
+ */
+export function isDefinitiveCreationRefusal(result: unknown): boolean {
+    const rejected = RejectedCreationResultSchema.safeParse(result);
+    return (
+        rejected.success &&
+        rejected.data.refusal !== undefined &&
+        rejected.data.ambiguousEarlier !== true
+    );
+}
+
+/**
+ * Whether any creation on the row OTHER than `currentKey` left an unknown outcome at the
+ * provider (HOS-2728): its stored result is not a definitive measured refusal (a 409, a 429,
+ * a bare rejection, or a refusal that already carried `ambiguousEarlier`). Such an outcome is
+ * kept until reconciliation settles the row, so a later measured refusal cannot erase it.
+ *
+ * @param input.subscriptionId - The pending row
+ * @param input.currentKey - The creation being recorded now, excluded from the scan
+ * @returns `true` when an earlier creation's outcome at the provider is unknown
+ */
+export async function hasEarlierAmbiguousCreation(input: {
+    readonly subscriptionId: string;
+    readonly currentKey: string;
+}): Promise<boolean> {
+    const results = await listCreationResults({ subscriptionId: input.subscriptionId });
+    return results.some(
+        (entry) => entry.key !== input.currentKey && !isDefinitiveCreationRefusal(entry.result)
+    );
+}
+
+/**
+ * The result to store for a creation the provider refused before processing (HOS-2728): a
+ * throttle, or a rejection that keeps its measured meaning and carries forward any earlier
+ * ambiguous creation on the same row.
+ *
+ * @param input.error - The provider's refusal (a `REJECTED` or a `RATE_LIMITED`)
+ * @param input.pending - The row and the open creation key being completed
+ * @returns The JSON to store as the key's `result`
+ */
+export async function storedCreationRefusal(input: {
+    readonly error: PaymentProviderError;
+    readonly pending: {
+        readonly subscription: { readonly id: string };
+        readonly idempotencyKey: string;
+    };
+    /** The email the creation was sent with, kept for the creations sweep's lookup. */
+    readonly payerEmail?: string;
+}): Promise<RejectedCreationResult | ThrottledCreationResult> {
+    const { error, pending, payerEmail } = input;
+    if (error.transient?.kind === 'RATE_LIMITED') return throttledCreationResult({ payerEmail });
+    const ambiguousEarlier =
+        error.authorizationRefusal !== undefined &&
+        (await hasEarlierAmbiguousCreation({
+            subscriptionId: pending.subscription.id,
+            currentKey: pending.idempotencyKey
+        }));
+    return rejectedCreationResult({
+        refusal: error.authorizationRefusal,
+        ambiguousEarlier,
+        payerEmail
+    });
 }
 
 /** The stored result of an applied creation, the one shape S1's reuse accepts. */
@@ -129,6 +307,13 @@ export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_A
  * provider: a `PENDING_AUTHORIZATION` PRINCIPAL row (otherwise `COMMITMENT_TAKEN`) that has a
  * provider link and a COMPLETED creation key (otherwise `PREVIOUS_ATTEMPT_IN_PROGRESS`).
  *
+ * HOS-2728: a row with no provider link is cancellable only when its newest creation was refused
+ * with a MEASURED answer (RP21, `refusal` stored): that answer is a definitive "nothing was
+ * created", so there is nothing to read or cancel at the provider (`providerLink: null`). Any
+ * other refusal (an unmeasured 4xx such as a 409, or a 429) is ambiguous: something may exist at
+ * the provider under our reference, so S40 refuses with `PREVIOUS_ATTEMPT_IN_PROGRESS` and the
+ * person retries (S1 recreates on the same row) instead.
+ *
  * One predicate for S40 and for the own-subscriptions read (HOS-2714), so the page never offers
  * a cancellation S40 would refuse on these grounds. It cannot see the one refusal that needs the
  * provider (an authorization that is no longer `pending`/`cancelled`, e.g. a payment already
@@ -140,14 +325,19 @@ export type PendingAttemptCancellationRefusal = 'COMMITMENT_TAKEN' | 'PREVIOUS_A
 export function resolvePendingAttemptCancellability(input: { readonly commitment: LiveCommitment }):
     | {
           readonly cancellable: true;
-          readonly providerLink: NonNullable<LiveCommitment['providerLink']>;
+          /** `null` only for a refused creation, which left nothing at the provider. */
+          readonly providerLink: NonNullable<LiveCommitment['providerLink']> | null;
       }
     | { readonly cancellable: false; readonly refusal: PendingAttemptCancellationRefusal } {
     const { subscription, providerLink, idempotencyKey } = input.commitment;
     if (subscription.status !== 'PENDING_AUTHORIZATION' || subscription.class !== 'PRINCIPAL')
         return { cancellable: false, refusal: 'COMMITMENT_TAKEN' };
-    if (!providerLink || !idempotencyKey || idempotencyKey.completedAt === null)
+    if (!idempotencyKey || idempotencyKey.completedAt === null)
         return { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
+    if (!providerLink)
+        return isDefinitiveCreationRefusal(idempotencyKey.result)
+            ? { cancellable: true, providerLink: null }
+            : { cancellable: false, refusal: 'PREVIOUS_ATTEMPT_IN_PROGRESS' };
     return { cancellable: true, providerLink };
 }
 

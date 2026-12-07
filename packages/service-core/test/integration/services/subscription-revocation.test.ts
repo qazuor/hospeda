@@ -25,8 +25,10 @@ import {
     retireRevocationRows,
     revocationFixture,
     seedRevocationActor,
-    seedSiblingPrincipal
+    seedSiblingPrincipal,
+    subscriptionRow
 } from './support/revocation-fixtures.js';
+import { scheduledChangesOf, seedScheduledChange } from './support/scheduled-change-fixtures.js';
 
 afterEach(retireRevocationRows);
 afterAll(closeServiceTestPool);
@@ -128,6 +130,28 @@ describe('TEST:B5:11 AC:B5:20 AC:B5:21 S36 revokes in one act', () => {
             expect(facts).toHaveLength(0);
         }
     );
+
+    // HOS-2928: every cancel path discards the queued entitlement change; S36 forgot to.
+    for (const origin of ['ACTIVE', 'GRACE_PERIOD', 'CANCEL_SCHEDULED', 'PAUSED'] as const) {
+        it.skipIf(live)(
+            `HOS-2928 from ${origin}: discards the queued scheduled change with the cancellation`,
+            async () => {
+                // Arrange
+                const f = await revocationFixture({ origin });
+                await seedScheduledChange({
+                    subscriptionId: f.subscriptionId,
+                    effectiveAt: f.day(20)
+                });
+                expect(await scheduledChangesOf(f.subscriptionId)).toHaveLength(1);
+                f.at(f.day(5));
+                // Act
+                await revoke(f, await seedRevocationActor());
+                // Assert
+                expect((await subscriptionRow(f.subscriptionId))?.status).toBe('CANCELLED');
+                expect(await scheduledChangesOf(f.subscriptionId)).toHaveLength(0);
+            }
+        );
+    }
 
     for (const origin of ['ACTIVE', 'GRACE_PERIOD', 'CANCEL_SCHEDULED', 'PAUSED'] as const) {
         it.skipIf(live)(

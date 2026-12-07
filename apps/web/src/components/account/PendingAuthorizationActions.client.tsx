@@ -8,9 +8,11 @@
  */
 import { useState } from 'react';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
+import type { PendingAuthorizationRejection } from '@/lib/billing/pending-authorization';
 import { scheduleSubscriptionRefresh } from '@/lib/billing/refresh-subscription-card';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import styles from './PlanChangeOffer.module.css';
+import { RefusedCreationRetry } from './RefusedCreationRetry.client';
 import { Alert, Button, ConfirmDialog, LinkButton } from './ui';
 
 /** Props of {@link PendingAuthorizationActions}. */
@@ -31,6 +33,11 @@ export interface PendingAuthorizationActionsProps {
     readonly startAgainHref: string;
     /** WhatsApp link of the brand line, or null when it is not dialable. */
     readonly whatsappHref: string | null;
+    /**
+     * Why the provider refused the attempt's creation (HOS-2728), only on `unavailable`: the card
+     * then offers the fix in place, and keeps the support line as extra help.
+     */
+    readonly rejection?: PendingAuthorizationRejection | null;
     readonly locale: SupportedLocale;
 }
 
@@ -56,6 +63,7 @@ export function PendingAuthorizationActions({
     planName,
     startAgainHref,
     whatsappHref,
+    rejection = null,
     locale
 }: PendingAuthorizationActionsProps) {
     const { t } = createTranslations(locale);
@@ -167,7 +175,14 @@ export function PendingAuthorizationActions({
                     {t('account.subscription.mine.pendingAuthorization.preparing')}
                 </p>
             )}
-            {view === 'unavailable' && (
+            {view === 'unavailable' && rejection && (
+                <RefusedCreationRetry
+                    rejection={rejection}
+                    cancellable={cancellable}
+                    locale={locale}
+                />
+            )}
+            {view === 'unavailable' && !rejection && (
                 <p data-testid="my-subscription-pending-unavailable">
                     {t(
                         cancellable
@@ -204,7 +219,9 @@ export function PendingAuthorizationActions({
                         {t('account.subscription.mine.pendingAuthorization.cancel')}
                     </Button>
                 )}
-                {!cancellable && view !== 'preparing' && support}
+                {(!cancellable || (view === 'unavailable' && rejection)) &&
+                    view !== 'preparing' &&
+                    support}
             </div>
             {view === 'resumable' && cancellable && (
                 <p data-testid="my-subscription-pending-stuck-hint">

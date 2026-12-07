@@ -115,9 +115,9 @@ describe('evaluateMergeGate', () => {
         expect(result.reason).toContain('main');
     });
 
-    it('should accept the configured develop integration base', () => {
+    it('should accept the configured integration base', () => {
         expect(
-            evaluateMergeGate({ pr: makePr({ baseRefName: 'develop' }), expectedBase: 'develop' })
+            evaluateMergeGate({ pr: makePr({ baseRefName: 'release' }), expectedBase: 'release' })
                 .verdict
         ).toBe('ready');
     });
@@ -126,7 +126,7 @@ describe('evaluateMergeGate', () => {
         // Measured shape of PR #3466: a HOS-1352 leaf whose base is the umbrella.
         const result = evaluateMergeGate({
             pr: makePr({ baseRefName: 'epic/HOS-1352-verticales-billing' }),
-            expectedBase: 'develop'
+            expectedBase: 'staging'
         });
         expect(result.verdict).toBe('ready');
     });

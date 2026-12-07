@@ -127,7 +127,7 @@ export async function runCloseIssue({
     const adapter = await loadProjectAdapter(context.repoRoot);
     const protectedBranches = [
         ...(adapter?.branches?.protected ?? []),
-        ...(adapter?.branches?.promotion ?? ['develop', 'staging', 'main'])
+        ...(adapter?.branches?.promotion ?? ['staging', 'main'])
     ];
     const branch = await git(cwd, ['branch', '--show-current']);
     const issueFlag = argv.indexOf('--issue');

@@ -23,6 +23,11 @@
     border-color: var(--brand-primary);
 }
 
+/* HOS-2767: the "do not cancel if you already paid" line, shown once the check times out. */
+.panel .warning {
+    font-weight: 600;
+}
+
 .action {
     display: inline-flex;
     align-items: center;

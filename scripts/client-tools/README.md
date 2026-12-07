@@ -32,7 +32,7 @@ Hospeda; los prefijos se leen desde `.qz/project.json`.
 | `artifact` | Valida, publica, lista y lee el estado de artifacts locales versionados. |
 | `stats` | Estadísticas del repo: código, tests, deuda, Git, PRs, Linear y disco. |
 | `wt-clean` | Inventaría y limpia worktrees seleccionados, con sus recursos asociados. |
-| `start-issue` | Lee Linear, prepara el worktree desde `develop` y abre Claude, OpenCode o Codex sólo con `--agent`; `--base staging` queda para urgencias explícitas. |
+| `start-issue` | Lee Linear, prepara el worktree desde `staging` y abre Claude, OpenCode o Codex sólo con `--agent`; `--base epic/HOS-N-slug` corta desde una épica paraguas. |
 | `close-issue` | Preflight de cierre: cambios, commits, spec, PR, CI y smoke gates. |
 | `handoff` | Produce un handoff autocontenido con hechos, hallazgos y próximo paso. |
 | `recap` | Resume el estado estático de la sesión/worktree para el agente. |
@@ -43,8 +43,8 @@ Hospeda; los prefijos se leen desde `.qz/project.json`.
 | `test` | Ejecuta tests por categoría o paquete. |
 | `ci` | Consulta el estado del PR y sus checks, con espera opcional. |
 | `merge` | Dictamina si el PR está listo; no hace merge. |
-| `promote` | Planifica la promoción al siguiente eslabón (`develop` → `staging` → `main`); no hace push ni abre PR sin confirmación explícita. |
-| `back-merge` | Planifica un back-merge permitido por el adapter, por defecto `staging` → `develop`; con `--confirm` crea o reutiliza el PR, pero nunca mergea automáticamente. |
+| `promote` | Planifica la promoción al siguiente eslabón (`staging` → `main`); no hace push ni abre PR sin confirmación explícita. |
+| `back-merge` | Planifica un back-merge permitido por el adapter, por defecto `main` → `staging`; con `--confirm` crea o reutiliza el PR, pero nunca mergea automáticamente. |
 | `dependabot-review` | Analiza PRs de Dependabot y los clasifica como cerrar, aplicar como NO-SPEC o convertir en issue. |
 | `env` | Comprueba variables necesarias sin imprimir secretos. |
 | `run` | Busca y ejecuta scripts del repo con argumentos explícitos. |
@@ -61,13 +61,13 @@ Cada uno tiene su propio `--help` con el detalle.
 
 ## Branches de integración
 
-Los issues nuevos parten de `develop` y sus PR normales apuntan allí. La
-promoción prevista es `develop → staging → main`; `staging` se usa para la
-integración solicitada y para escapes urgentes documentados. Para un trabajo
-urgente que deba cortar directamente desde staging:
+Los issues nuevos parten de `staging` y sus PR normales apuntan allí. La
+promoción es `staging → main` y el único back-merge es `main → staging`
+(`develop` está muerta y no forma parte del flujo). El trabajo de varias fases
+usa ramas paraguas `epic/**`; para cortar desde una:
 
 ```bash
-hops start-issue HOS-NNN --base staging
+hops start-issue HOS-NNN --base epic/HOS-N-slug
 ```
 
 La base se resuelve desde `.qz/project.json`; los comandos no inventan una

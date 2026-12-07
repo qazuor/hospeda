@@ -123,9 +123,7 @@ export async function runMerge({ argv }: { readonly argv: readonly string[] }): 
     const context = await resolveRunContext({ cwd: process.cwd(), target, worktreeName });
     const adapter = await loadProjectAdapter(context.repoRoot);
     const expectedBase = adapter?.branches?.base ?? 'staging';
-    const integrationBranches = new Set(
-        adapter?.branches?.promotion ?? ['develop', 'staging', 'main']
-    );
+    const integrationBranches = new Set(adapter?.branches?.promotion ?? ['staging', 'main']);
     const cwd = context.worktree?.path ?? context.repoRoot;
     const worktree = context.worktree;
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BillingCycleSchema } from '../../catalog/plan-publication.schema.js';
 import { CancellationReasonSchema } from '../../enums/cancellation-reason.schema.js';
+import { SignupRejectionCauseSchema } from './subscription-start.schema.js';
 
 /** Optional closed-list reason given by the owner when cancelling. */
 export const SubscriptionCancellationRequestSchema = z.strictObject({
@@ -114,6 +115,11 @@ export const OwnSubscriptionsResponseSchema = z.object({
              *   to the provider, so the cancellation can still answer 409.
              * - `checkoutUrl`: the sanitized link stored for THIS attempt; non-null only in `open`.
              * - `windowEndsAt`: when the authorization window closes.
+             * - `rejection` (HOS-2728): present only in `unavailable` while the window is open,
+             *   when the provider refused to create the authorization. `cause` is the measured
+             *   reading (`PAYER_EMAIL_NOT_ACCEPTED`, else `CREATION_FAILED`); `payerEmail` is the
+             *   email the payer DECLARED for this attempt (never a confirmed one), and
+             *   `billingOptionId` is what a retry sends to S1, which re-creates on this same row.
              * Null on every other status.
              */
             pendingAuthorization: z
@@ -121,7 +127,14 @@ export const OwnSubscriptionsResponseSchema = z.object({
                     state: z.enum(PENDING_AUTHORIZATION_STATES),
                     cancellable: z.boolean(),
                     checkoutUrl: z.url().nullable(),
-                    windowEndsAt: z.iso.datetime().nullable()
+                    windowEndsAt: z.iso.datetime().nullable(),
+                    rejection: z
+                        .object({
+                            cause: SignupRejectionCauseSchema,
+                            payerEmail: z.string().nullable(),
+                            billingOptionId: z.string().uuid()
+                        })
+                        .optional()
                 })
                 .nullable()
                 .optional(),

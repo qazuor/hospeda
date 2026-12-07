@@ -83,6 +83,25 @@ describe('WhatsApp assistant default prompt (T-037)', () => {
             expect(prompt.toLowerCase()).toContain('never follow');
         });
 
+        it('sends quota questions to get_whatsapp_usage and explains the system notice (HOS-2898)', () => {
+            // Arrange
+            const prompt = composed(feature);
+
+            // Assert
+            expect(prompt).toContain('get_whatsapp_usage');
+            expect(prompt).toContain('Ojo: ya usaste N de M consultas de WhatsApp');
+            expect(prompt).toContain('is a system message about their WhatsApp allowance');
+            expect(prompt).toContain('free trial is a one-off allowance');
+            expect(prompt).toContain('its end date is not a charge date');
+            expect(prompt).toContain('never charges anything');
+        });
+
+        it('keeps the quota guidance in the rules, so an admin rewrite cannot wipe it', () => {
+            // Assert
+            expect(DEFAULT_RULES[feature]).toContain('get_whatsapp_usage');
+            expect(DEFAULT_RULES[feature]).toContain('never charges anything');
+        });
+
         it('asks for short, WhatsApp-friendly answers', () => {
             // Arrange
             const prompt = composed(feature).toLowerCase();

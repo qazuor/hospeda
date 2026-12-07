@@ -290,8 +290,9 @@ describe('SignupCheckout — B3 UI (B3.md:1045-1053)', () => {
         render(<SignupCheckout {...props} />);
         fireEvent.click(screen.getByTestId('signup-checkout-confirm'));
         const rejection = await screen.findByTestId('signup-checkout-rejection');
+        // HOS-2728: without a measured cause the copy no longer blames the email.
         expect(rejection).toHaveTextContent(
-            'Mercado Pago no aceptó los datos del pago. Revisá que el email sea el de tu cuenta de Mercado Pago y volvé a intentar.'
+            'Mercado Pago no pudo crear el pago. Probá de nuevo; si vuelve a pasar, escribinos.'
         );
         expect(rejection).not.toHaveTextContent('API English text');
         expect(screen.getByTestId('signup-checkout-retry')).toBeInTheDocument();
