@@ -125,6 +125,9 @@ export async function backfill(input: {
     readonly dryRun?: boolean;
     readonly chunkSize?: number;
     readonly keepFacts?: boolean;
+    /** Pause between committed chunks; 0 unless a case measures it. */
+    readonly chunkPauseMs?: number;
+    readonly sleep?: (ms: number) => Promise<void>;
 }) {
     if (input.tx && !input.keepFacts) {
         await settleFacts({
@@ -137,7 +140,9 @@ export async function backfill(input: {
         dryRun: input.dryRun ?? false,
         restrictTo: input.restrictTo,
         ...(input.tx ? { tx: input.tx } : {}),
-        ...(input.chunkSize ? { chunkSize: input.chunkSize } : {})
+        ...(input.chunkSize ? { chunkSize: input.chunkSize } : {}),
+        chunkPauseMs: input.chunkPauseMs ?? 0,
+        ...(input.sleep ? { sleep: input.sleep } : {})
     });
 }
 

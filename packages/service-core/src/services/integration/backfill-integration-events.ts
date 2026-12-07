@@ -27,7 +27,11 @@ import {
 } from './backfill-integration-translate';
 import {
     countIntegrationDraftsBeforeWindow,
-    planIntegrationBackfillWindows
+    INTEGRATION_BACKFILL_CHUNK_PAUSE_MS,
+    type IntegrationBackfillSleep,
+    planIntegrationBackfillWindows,
+    runIntegrationBackfillChunks,
+    sleepIntegrationBackfill
 } from './backfill-integration-windows';
 import {
     acquireIntegrationRelayLock,
@@ -67,6 +71,15 @@ export interface RunIntegrationBackfillInput<TRead> {
     readonly restrictTo?: IntegrationBackfillRestriction;
     /** Synthetic facts per chunk. Defaults to {@link INTEGRATION_BACKFILL_CHUNK_SIZE}. */
     readonly chunkSize?: number;
+    /**
+     * Milliseconds to wait after a chunk commits, before the next one takes the relay
+     * lock, so the relay and the fan-out (which only TRY the lock) get it in between.
+     * Defaults to {@link INTEGRATION_BACKFILL_CHUNK_PAUSE_MS}. Not applied in a dry run
+     * (no lock taken) nor inside `tx` (the lock is held until `tx` ends anyway).
+     */
+    readonly chunkPauseMs?: number;
+    /** How to wait `chunkPauseMs`. Defaults to a timer; tests inject their own. */
+    readonly sleep?: IntegrationBackfillSleep;
 }
 
 /** Inserted and skipped events of one type. */
@@ -345,8 +358,14 @@ async function runChunk<TRead>(input: {
  *
  * Plans windows of about `chunkSize` synthetic facts over their instants, ascending,
  * and runs each window as ONE chunk in its own transaction (all of them in `tx` when
- * given), so the relay, the fan-out and an account closure take the lock between
- * chunks. Each chunk:
+ * given). Between two committed chunks of a real run it waits `chunkPauseMs` (500 ms
+ * by default) with the lock released: the relay's translate step and the fan-out only
+ * TRY the lock (`pg_try_advisory_xact_lock`) and skip their tick while a chunk holds
+ * it, so without the gap back-to-back chunks would stall live push for the whole run.
+ * A relay tick that starts during the gap takes the lock and the next chunk waits for
+ * it; one that starts while a chunk runs skips that tick. An account closure waits for
+ * the lock, so it runs at the latest after the chunk in progress. Inside `tx` the lock
+ * is held until `tx` ends: nothing else gets it during the run. Each chunk:
  * 1. unless `dryRun`, takes the relay advisory lock, WAITING for it, and holds it until
  *    the chunk commits: every `seq` it assigns is above every committed one, so `seq`
  *    keeps growing across chunks;
@@ -373,7 +392,7 @@ async function runChunk<TRead>(input: {
  * `historical`, and the fan-out never creates a delivery for them (spec 7.6, AC-15).
  *
  * @param input - The translators, `dryRun`, and an optional transaction, clock,
- *   restriction and chunk size.
+ *   restriction, chunk size, pause between chunks and sleep.
  * @returns Counts per type, quarantined and deferred counts and the rows that could not be translated.
  */
 export async function runIntegrationBackfill<TRead>(
@@ -398,11 +417,17 @@ export async function runIntegrationBackfill<TRead>(
         skipped: 0,
         quarantined: 0
     };
-    for (const window of windows) {
-        const chunk = (tx: DrizzleClient) => runChunk({ run: input, tx, window, state, now });
-        if (input.tx) await chunk(input.tx);
-        else await getDb().transaction(chunk);
-    }
+    const pauses = !input.dryRun && !input.tx;
+    await runIntegrationBackfillChunks({
+        windows,
+        pauseMs: pauses ? (input.chunkPauseMs ?? INTEGRATION_BACKFILL_CHUNK_PAUSE_MS) : 0,
+        sleep: input.sleep ?? sleepIntegrationBackfill,
+        runChunk: async (window) => {
+            const chunk = (tx: DrizzleClient) => runChunk({ run: input, tx, window, state, now });
+            if (input.tx) await chunk(input.tx);
+            else await getDb().transaction(chunk);
+        }
+    });
     return {
         dryRun: input.dryRun,
         facts: state.facts,

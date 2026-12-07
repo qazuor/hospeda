@@ -4,8 +4,12 @@
  * A real backfill can take minutes. Run inside the HTTP request it would outlive
  * Cloudflare's 100-second limit (the browser gets a 524 and the report is lost), so the
  * admin route starts it here and answers 202 at once. The run itself is chunked
- * (`runIntegrationBackfill`): it releases the relay lock between chunks, so the relay,
- * the fan-out and account closures go on meanwhile.
+ * (`runIntegrationBackfill`): each chunk holds the relay lock until it commits, then
+ * the run waits 500 ms with the lock released before the next chunk takes it. The
+ * relay's translate step and the fan-out only TRY the lock, so they skip any tick that
+ * starts while a chunk runs and get the lock in the gap between chunks; live push
+ * slows down during the run but does not stop. An account closure waits for the lock,
+ * so it runs at the latest after the chunk in progress.
  *
  * One run at a time PER PROCESS, guarded by an in-memory flag: a second start while one
  * runs is refused (the route answers 409). The flag does not cross processes or

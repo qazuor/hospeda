@@ -15,7 +15,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, integrationDeliveries, integrationEvents, integrationFacts, sql } from '@repo/db';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     fanOutIntegrationDeliveries,
     translateIntegrationFacts
@@ -263,5 +263,40 @@ describe('AC-19: backfill and live translation never duplicate', () => {
         expect(report.byType).not.toContainEqual(
             expect.objectContaining({ type: 'subscription.status_changed', inserted: 1 })
         );
+    });
+});
+
+describe('AC-19: the backfill yields the relay lock between chunks', () => {
+    it('waits the pause after each committed chunk but the last, and never in a dry run', async () => {
+        // Arrange: two users a day apart, one fact per chunk: two chunks.
+        const ids = [await commitUser(), await commitUser()];
+        await getServiceTestPool().query(
+            `UPDATE users SET created_at = CASE id WHEN $1::uuid THEN '2025-01-01T00:00:00Z'::timestamptz
+                 ELSE '2025-01-02T00:00:00Z'::timestamptz END WHERE id = ANY($2::uuid[])`,
+            [ids[0], ids]
+        );
+        const sleep = vi.fn(async (_ms: number) => undefined);
+
+        // Act
+        const dry = await backfill({
+            restrictTo: { users: ids },
+            chunkSize: 1,
+            dryRun: true,
+            chunkPauseMs: 7,
+            sleep
+        });
+        const sleptInDryRun = sleep.mock.calls.length;
+        const real = await backfill({
+            restrictTo: { users: ids },
+            chunkSize: 1,
+            chunkPauseMs: 7,
+            sleep
+        });
+
+        // Assert
+        expect(dry.chunks).toBe(2);
+        expect(sleptInDryRun).toBe(0);
+        expect(real.chunks).toBe(2);
+        expect(sleep.mock.calls).toEqual([[7]]);
     });
 });

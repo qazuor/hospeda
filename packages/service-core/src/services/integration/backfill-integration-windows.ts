@@ -4,9 +4,26 @@ import type { IntegrationBackfillWindow } from './backfill-integration-facts';
 /**
  * Chunk planning and pacing of the historical backfill (HOS-2780 spec 7.11, AC-19).
  *
- * Pure helpers of `runIntegrationBackfill`: the windows it reads one per transaction
- * and the check that no draft lands before the window being written.
+ * Helpers of `runIntegrationBackfill`: the windows it reads one per transaction, the
+ * loop that runs them with a pause between chunks, and the check that no draft lands
+ * before the window being written.
  */
+
+/**
+ * Pause after each committed chunk before the next one takes the relay lock, by
+ * default. The chunk takes the lock WAITING for it (`pg_advisory_xact_lock`), while the
+ * relay's translate step and the fan-out only TRY it (`pg_try_advisory_xact_lock`) and
+ * skip their tick when it is busy. Back-to-back chunks would win the lock every time
+ * and stall live push for the whole run; the pause leaves a gap for the relay cron.
+ */
+export const INTEGRATION_BACKFILL_CHUNK_PAUSE_MS = 500;
+
+/** Waits `ms` milliseconds. */
+export type IntegrationBackfillSleep = (ms: number) => Promise<void>;
+
+/** The production sleep: a timer. */
+export const sleepIntegrationBackfill: IntegrationBackfillSleep = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * The chunk windows over the synthetic facts' instants: about `chunkSize` facts each,
@@ -36,6 +53,26 @@ export function planIntegrationBackfillWindows(input: {
     }
     windows.push(from ? { from } : {});
     return windows;
+}
+
+/**
+ * Runs `runChunk` once per window, in order, awaiting each, and sleeps `pauseMs` between
+ * two chunks (never before the first nor after the last). A pause of 0 or less sleeps
+ * not at all.
+ *
+ * @param input - `{ windows, runChunk, pauseMs, sleep }`.
+ * @returns Resolves once every chunk has run; rejects with the first chunk's error.
+ */
+export async function runIntegrationBackfillChunks(input: {
+    readonly windows: readonly IntegrationBackfillWindow[];
+    readonly runChunk: (window: IntegrationBackfillWindow) => Promise<void>;
+    readonly pauseMs: number;
+    readonly sleep: IntegrationBackfillSleep;
+}): Promise<void> {
+    for (const [index, window] of input.windows.entries()) {
+        if (index > 0 && input.pauseMs > 0) await input.sleep(input.pauseMs);
+        await input.runChunk(window);
+    }
 }
 
 /**
