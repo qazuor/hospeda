@@ -8,9 +8,18 @@
  */
 
 import { VerticalEnum } from '@repo/schemas';
-import { createListingEngagementRoute } from '../../listing-engagement/engagement-stats';
+import { createProtectedRoute } from '../../../utils/route-factory';
+import {
+    ENGAGEMENT_CAPABILITIES,
+    engagementRouteBase
+} from '../../listing-engagement/engagement-stats';
 
-export const protectedExperienceEngagementStatsRoute = createListingEngagementRoute({
-    vertical: VerticalEnum.EXPERIENCE,
-    tag: 'Experience'
+export const protectedExperienceEngagementStatsRoute = createProtectedRoute({
+    ...engagementRouteBase({ vertical: VerticalEnum.EXPERIENCE, tag: 'Experience' }),
+    listingAccess: {
+        vertical: VerticalEnum.EXPERIENCE,
+        operation: 'READ_OWN',
+        idParam: 'id',
+        capabilities: [...ENGAGEMENT_CAPABILITIES]
+    }
 });

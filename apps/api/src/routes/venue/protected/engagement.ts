@@ -10,10 +10,22 @@
  */
 
 import { VerticalEnum } from '@repo/schemas';
-import { createListingEngagementRoute } from '../../listing-engagement/engagement-stats';
+import { createProtectedRoute } from '../../../utils/route-factory';
+import {
+    ENGAGEMENT_CAPABILITIES,
+    engagementRouteBase
+} from '../../listing-engagement/engagement-stats';
 
-export const protectedVenueEngagementRoute = createListingEngagementRoute({
-    vertical: VerticalEnum.VENUE,
-    tag: 'Venue',
-    path: '/{id}/engagement'
+export const protectedVenueEngagementRoute = createProtectedRoute({
+    ...engagementRouteBase({
+        vertical: VerticalEnum.VENUE,
+        tag: 'Venue',
+        path: '/{id}/engagement'
+    }),
+    listingAccess: {
+        vertical: VerticalEnum.VENUE,
+        operation: 'READ_OWN',
+        idParam: 'id',
+        capabilities: [...ENGAGEMENT_CAPABILITIES]
+    }
 });

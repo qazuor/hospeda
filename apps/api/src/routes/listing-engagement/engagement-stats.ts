@@ -10,8 +10,9 @@
  *
  * (The venue route `GET /venues/{id}/stats` predates this and keeps its legacy
  * fields; the owner panel reads the venue's contact and favorite numbers from
- * `/engagement`, the same reader as the other verticals and the MCP tool.) One factory so the three verticals
- * cannot drift: same capability, same reader, same window rules.
+ * `/engagement`, the same reader as the other verticals and the MCP tool.)
+ * One shared base so the three verticals cannot drift: same capability, same
+ * reader, same window rules.
  *
  * Gate: `view_advanced_stats` of the listing's vertical, like the venue route
  * and the MCP tool. Capture itself never depends on the owner's plan, so a plan
@@ -32,46 +33,41 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../utils/actor';
 import { apiLogger } from '../../utils/logger';
-import { createProtectedRoute } from '../../utils/route-factory';
 
 const engagementService = new ListingEngagementService({ logger: apiLogger });
 
-/** Verticals this factory serves. */
+/** Verticals the shared reader serves. */
 type EngagementRouteVertical =
     | typeof VerticalEnum.ACCOMMODATION
     | typeof VerticalEnum.EXPERIENCE
     | typeof VerticalEnum.VENUE;
 
 /**
- * Builds `GET /{id}/stats` for one vertical.
+ * Everything of an engagement route EXCEPT its `listingAccess`.
  *
- * @param input.vertical - Vertical of the listing.
+ * `listingAccess.vertical` must be written as a literal `VerticalEnum.X` at each
+ * route (the G2 guard `check-vertical-context` refuses a computed vertical), so
+ * the per-vertical files declare it and spread this for the rest. One definition
+ * of the contract, three literal access declarations.
+ *
+ * @param input.vertical - Vertical the handler reads the engagement of.
  * @param input.tag - OpenAPI tag of the vertical's router.
- * @returns The protected route definition.
+ * @param input.path - Route path. `/{id}/stats` by default; the venue serves it at
+ *   `/{id}/engagement` because its `/{id}/stats` is the older HOS-2261 route.
  */
-export function createListingEngagementRoute(input: {
+export function engagementRouteBase(input: {
     readonly vertical: EngagementRouteVertical;
     readonly tag: string;
-    /**
-     * Route path. Defaults to `/{id}/stats`; the venue serves it at `/{id}/engagement`
-     * because `/{id}/stats` is its older (HOS-2261) route.
-     */
     readonly path?: '/{id}/stats' | '/{id}/engagement';
 }) {
-    return createProtectedRoute({
+    return {
         method: 'get',
         emailUnverifiedOperation: 'READ_OWN',
         path: input.path ?? '/{id}/stats',
-        listingAccess: {
-            vertical: input.vertical,
-            operation: 'READ_OWN',
-            idParam: 'id',
-            capabilities: ['view_advanced_stats']
-        },
         summary: 'Get contact and favorite metrics for one listing',
         description:
             'Returns contact attempts per channel (with a daily breakdown) and favorites (current saves plus period activity) for one owned listing over a rolling window. Contact counts are taps, not proof of contact. Days before measurement began are null, not zero.',
-        tags: [input.tag],
+        tags: [input.tag] as string[],
         requestParams: {
             id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' })
         },
@@ -98,5 +94,8 @@ export function createListingEngagementRoute(input: {
         options: {
             customRateLimit: { requests: 30, windowMs: 60_000 }
         }
-    });
+    } as const;
 }
+
+/** Capability every engagement route requires of its vertical. */
+export const ENGAGEMENT_CAPABILITIES = ['view_advanced_stats'] as const;

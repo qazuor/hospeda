@@ -629,7 +629,7 @@
             "measuredSince": "Medimos desde {{date}}.",
             "notMeasuredYet": "Ainda não medimos isto.",
             "unmeasured": "não medido",
-            "favoritesTitle": "Favoritos",
+            "favoritesTitle": "Salvos como favoritos",
             "activeSaves": "salvos agora",
             "periodSaves": "pessoas que o salvaram no período",
             "periodSavesHelp": "Conta cada pessoa uma vez, mesmo que depois a tenha removido dos favoritos."

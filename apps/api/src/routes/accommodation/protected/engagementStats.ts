@@ -8,9 +8,18 @@
  */
 
 import { VerticalEnum } from '@repo/schemas';
-import { createListingEngagementRoute } from '../../listing-engagement/engagement-stats';
+import { createProtectedRoute } from '../../../utils/route-factory';
+import {
+    ENGAGEMENT_CAPABILITIES,
+    engagementRouteBase
+} from '../../listing-engagement/engagement-stats';
 
-export const protectedAccommodationEngagementStatsRoute = createListingEngagementRoute({
-    vertical: VerticalEnum.ACCOMMODATION,
-    tag: 'Accommodations'
+export const protectedAccommodationEngagementStatsRoute = createProtectedRoute({
+    ...engagementRouteBase({ vertical: VerticalEnum.ACCOMMODATION, tag: 'Accommodations' }),
+    listingAccess: {
+        vertical: VerticalEnum.ACCOMMODATION,
+        operation: 'READ_OWN',
+        idParam: 'id',
+        capabilities: [...ENGAGEMENT_CAPABILITIES]
+    }
 });
