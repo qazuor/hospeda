@@ -1,6 +1,7 @@
 import path from 'node:path';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 /**
  * Vitest configuration for `packages/service-core` integration tests
@@ -28,7 +29,8 @@ export default defineConfig({
         globals: false,
         environment: 'node',
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 2, configPath: import.meta.filename })
+            .workers,
         include: ['test/integration/services/**/*.test.ts'],
         setupFiles: [path.resolve(__dirname, 'test/integration/services/sweep-serial-setup.ts')],
         globalSetup: [path.resolve(__dirname, 'test/integration/services/global-setup.ts')],

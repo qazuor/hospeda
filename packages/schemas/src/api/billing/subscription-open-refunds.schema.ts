@@ -11,7 +11,8 @@ export const SubscriptionOpenRefundSchema = z
         providerRejection: z
             .object({
                 code: z.string().max(64).nullable(),
-                message: z.string().min(1).max(500),
+                /** Null when the rejection reason was never recorded (keys written before it was). */
+                message: z.string().min(1).max(500).nullable(),
                 detail: z.string().max(600).nullable(),
                 rejectedAt: z.string().datetime()
             })
