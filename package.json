@@ -147,6 +147,7 @@
         "db:seed": "pnpm --filter @repo/seed seed --reset --required --example --poi-catalog",
         "db:seed:test-users": "pnpm --filter @repo/seed seed:test-users",
         "db:seed:ready-user": "pnpm --filter @repo/seed seed:ready-user",
+        "integrations:backfill": "pnpm --filter hospeda-api exec tsx scripts/integrations-backfill.ts",
         "db:seed:migrate": "pnpm --filter @repo/seed seed --data-migrate",
         "db:seed:migrate:status": "pnpm --filter @repo/seed seed --data-migrate-status",
         "db:seed:make": "pnpm --filter @repo/seed seed --data-migrate-make",
