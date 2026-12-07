@@ -39,6 +39,17 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 const CODE_PATTERN = /^HOS([A-HJKMNP-Z2-9]{8})$/;
 
+/**
+ * Finds a code inside free text: `HOS` as its own token, then two groups of 4
+ * code characters, each separated by at least one space, dot, underscore or
+ * dash. The separators keep brand words ("hospeda para ...") from matching;
+ * the look-arounds keep it from matching inside a longer word or number, and
+ * reject a third dash-joined group ("HOS-K7PM-3QXD-JKMN"). Only the
+ * whole-message path accepts a code with no separators.
+ */
+const EMBEDDED_CODE_PATTERN =
+    /(?<![A-Z0-9])HOS[\s._-]+([A-HJKMNP-Z2-9]{4})[\s._-]+([A-HJKMNP-Z2-9]{4})(?![A-Z0-9]|[._-][A-HJKMNP-Z2-9]{4}(?![A-Z0-9]))/g;
+
 const formatCode = (body: string): string => `HOS-${body.slice(0, 4)}-${body.slice(4)}`;
 
 /** Ports the service needs from the persistence layer (injectable for tests). */
@@ -92,20 +103,31 @@ const hashCode = (code: string): string => createHash('sha256').update(code).dig
 
 /**
  * Extracts a link code from an inbound text, tolerant to case, spaces, dashes
- * and surrounding punctuation. The whole message must be the code.
+ * and surrounding punctuation. Accepts a message that is only the code, or a
+ * code embedded in a sentence ("perdon, el codigo es hos-k7pm-3qxd") when
+ * exactly one distinct code candidate is present. Two different candidates are
+ * ambiguous and yield `null`, so one message never costs more than one attempt.
  *
  * @param input - `text`: the inbound message body.
- * @returns The canonical `HOS-XXXX-XXXX` code, or `null` when the text is not one.
+ * @returns The canonical `HOS-XXXX-XXXX` code, or `null` when the text has none.
  *
  * @example
  * ```ts
  * parseLinkCode({ text: ' hos k7pm 3qxd ' }); // { code: 'HOS-K7PM-3QXD' }
+ * parseLinkCode({ text: 'el codigo es hos-k7pm-3qxd gracias' }); // { code: 'HOS-K7PM-3QXD' }
  * ```
  */
 export function parseLinkCode(input: { readonly text: string }): { readonly code: string | null } {
-    const compact = input.text.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const match = CODE_PATTERN.exec(compact);
-    return { code: match?.[1] ? formatCode(match[1]) : null };
+    const upper = input.text.toUpperCase();
+    const whole = CODE_PATTERN.exec(upper.replace(/[^A-Z0-9]/g, ''));
+    if (whole?.[1]) return { code: formatCode(whole[1]) };
+
+    const candidates = new Set<string>();
+    for (const match of upper.matchAll(EMBEDDED_CODE_PATTERN)) {
+        candidates.add(formatCode(`${match[1]}${match[2]}`));
+    }
+    const [only] = candidates;
+    return { code: candidates.size === 1 && only ? only : null };
 }
 
 /**
