@@ -1,0 +1,176 @@
+{
+    "title": "Integraciones",
+    "description": "Clientes que reciben los hechos de la plataforma, por push (webhook) o por pull (feed).",
+    "tabs": {
+        "clients": "Clientes",
+        "quarantine": "Eventos en cuarentena",
+        "deliveries": "Entregas",
+        "settings": "Configuración"
+    },
+    "common": {
+        "loading": "Cargando...",
+        "loadError": "No se pudo cargar la información.",
+        "retry": "Reintentar",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pagination": "Paginación",
+        "pageOf": "Página {{page}} de {{totalPages}}",
+        "total": "{{count}} en total",
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "save": "Guardar cambios",
+        "saving": "Guardando...",
+        "back": "Volver a integraciones",
+        "none": "Ninguno",
+        "notFound": "No se encontró el cliente.",
+        "actionError": "No se pudo completar la acción. Probá de nuevo."
+    },
+    "clients": {
+        "newClient": "Nuevo cliente",
+        "empty": "Todavía no hay clientes de integración.",
+        "oldestFact": "Hecho sin traducir más antiguo",
+        "oldestFactNone": "No hay hechos pendientes de traducir.",
+        "age": {
+            "seconds_one": "{{count}} segundo",
+            "seconds_other": "{{count}} segundos",
+            "minutes_one": "{{count}} minuto",
+            "minutes_other": "{{count}} minutos",
+            "hours_one": "{{count}} hora",
+            "hours_other": "{{count}} horas",
+            "days_one": "{{count}} día",
+            "days_other": "{{count}} días"
+        },
+        "columns": {
+            "name": "Nombre",
+            "slug": "Identificador",
+            "active": "Activo",
+            "webhook": "URL del webhook",
+            "types": "Tipos suscriptos",
+            "pending": "Pendientes",
+            "failed": "Fallidas",
+            "dead": "Muertas"
+        },
+        "noWebhook": "Sin push (solo pull)",
+        "allTypes": "Todos los tipos",
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "open": "Ver detalle"
+    },
+    "form": {
+        "createTitle": "Nuevo cliente de integración",
+        "createDescription": "Al crearlo se genera una clave de API y un secreto de firma. Se muestran una sola vez.",
+        "create": "Crear cliente",
+        "creating": "Creando...",
+        "slug": "Identificador",
+        "slugHint": "Minúsculas y guiones, por ejemplo crm.",
+        "name": "Nombre",
+        "webhookUrl": "URL del webhook (opcional)",
+        "webhookUrlHint": "Sin URL el cliente solo consume el feed.",
+        "eventTypes": "Tipos de evento",
+        "scopes": "Permisos de la clave",
+        "active": "Cliente activo",
+        "invalid": "Revisá los datos: hay campos inválidos.",
+        "createError": "No se pudo crear el cliente."
+    },
+    "scopes": {
+        "events:read": "Leer eventos (events:read)",
+        "catalog:read": "Leer catálogo (catalog:read)"
+    },
+    "detail": {
+        "settingsTitle": "Datos del cliente",
+        "saved": "Cambios guardados.",
+        "saveError": "No se pudieron guardar los cambios.",
+        "scopes": "Permisos de la clave",
+        "graceActiveKey": "La clave anterior sigue válida hasta {{date}}.",
+        "graceActiveSecret": "El secreto anterior sigue firmando hasta {{date}}.",
+        "credentialsTitle": "Credenciales",
+        "rotateKey": "Rotar clave",
+        "rotateSecret": "Rotar secreto"
+    },
+    "rotate": {
+        "keyTitle": "Rotar clave de API",
+        "secretTitle": "Rotar secreto de firma",
+        "keyDescription": "Se genera una clave nueva. La anterior sigue funcionando durante el período de gracia.",
+        "secretDescription": "Se genera un secreto nuevo. Durante el período de gracia cada entrega se firma con los dos.",
+        "graceHours": "Período de gracia (horas)",
+        "graceHint": "De 0 a 168 horas. Con 0 el valor anterior deja de servir enseguida.",
+        "confirm": "Rotar",
+        "rotating": "Rotando...",
+        "invalid": "El período de gracia debe ser un entero entre 0 y 168."
+    },
+    "reveal": {
+        "createdTitle": "Cliente creado",
+        "keyTitle": "Nueva clave de API",
+        "secretTitle": "Nuevo secreto de firma",
+        "warning": "Copiá estos valores ahora. No se van a volver a mostrar.",
+        "apiKey": "Clave de API",
+        "signingSecret": "Secreto de firma",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "copyFailed": "No se pudo copiar",
+        "done": "Ya los guardé"
+    },
+    "deliveries": {
+        "filterStatus": "Estado",
+        "allStatuses": "Todos",
+        "status": {
+            "pending": "Pendiente",
+            "delivered": "Entregada",
+            "failed": "Fallida",
+            "dead": "Muerta"
+        },
+        "columns": {
+            "event": "Evento",
+            "status": "Estado",
+            "attempts": "Intentos",
+            "lastHttpStatus": "Último HTTP",
+            "lastError": "Último error",
+            "nextAttempt": "Próximo intento",
+            "actions": "Acciones"
+        },
+        "empty": "No hay entregas para este filtro.",
+        "requeue": "Reencolar",
+        "requeueAllFailed": "Reencolar todas las fallidas",
+        "requeueAllDead": "Reencolar todas las muertas",
+        "requeued_one": "Se reencoló {{count}} entrega.",
+        "requeued_other": "Se reencolaron {{count}} entregas.",
+        "requeueError": "No se pudo reencolar."
+    },
+    "quarantine": {
+        "description": "Eventos que no pasaron la validación del contrato v1. No se sirven ni se envían.",
+        "empty": "No hay eventos en cuarentena.",
+        "columns": {
+            "seq": "Secuencia",
+            "type": "Tipo",
+            "occurredAt": "Ocurrió",
+            "quarantinedAt": "En cuarentena desde",
+            "reason": "Error de validación"
+        }
+    },
+    "backfill": {
+        "button": "Carga histórica",
+        "title": "Carga histórica",
+        "description": "Genera los eventos históricos de este cliente a partir de los datos actuales. Primero se muestra una simulación.",
+        "running": "Calculando simulación...",
+        "dryRunTitle": "Simulación",
+        "dryRunSummary": "Eventos a insertar: {{inserted}}. Ya existentes: {{skipped}}.",
+        "columns": {
+            "type": "Tipo",
+            "inserted": "A insertar",
+            "skipped": "Ya existentes"
+        },
+        "startedTitle": "Carga histórica iniciada",
+        "startedBody": "La carga sigue en segundo plano en el servidor. El resultado (eventos insertados, omitidos y filas con error por tipo) quedará en el registro de auditoría cuando termine.",
+        "quarantined_one": "{{count}} evento quedó en cuarentena.",
+        "quarantined_other": "{{count}} eventos quedaron en cuarentena.",
+        "failures": "Filas que no se pudieron traducir: {{count}}.",
+        "deferred": "Filas con un cambio pendiente de traducir (las emite el relay en vivo, no la carga): {{count}}.",
+        "confirm": "Confirmar y ejecutar",
+        "executing": "Ejecutando...",
+        "error": "No se pudo ejecutar la carga histórica.",
+        "alreadyRunning": "Ya hay una carga histórica en curso. Esperá a que termine y revisá el registro de auditoría.",
+        "approximateDates": "Las fechas de filas anteriores a las migraciones 0265 y 0266 son aproximadas.",
+        "dryRunUpperBound": "La simulación no descuenta los cambios que el relay tiene pendientes: la carga real puede insertar menos eventos.",
+        "tooLargeForPanel": "Hay demasiadas filas para simular desde el panel. Corré la simulación en el servidor con: {{command}}"
+    }
+}

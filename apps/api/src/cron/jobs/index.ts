@@ -38,6 +38,7 @@ export { exchangeRateFetchJob } from './exchange-rate-fetch.job.js';
 export { hostTradeStatsReconcileJob } from './host-trade-stats-reconcile.job.js';
 export { hostTradeUsageExpiryJob } from './host-trade-usage-expiry.job.js';
 export { hostTradeUsageReminderJob } from './host-trade-usage-reminder.job.js';
+export { integrationEventRetentionJob } from './integration-event-retention.job.js';
 export { integrationRelayJob } from './integration-relay.job.js';
 export { leadIntakeBackstopJob } from './lead-intake-backstop.job.js';
 export { listingCoverageReconcilerJob } from './listing-coverage-reconciler.job.js';
