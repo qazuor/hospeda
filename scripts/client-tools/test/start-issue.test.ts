@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import {
     buildSlug,
     deriveBranchType,
@@ -154,7 +155,26 @@ describe('parseStartIssueArgs', () => {
         expect(parseStartIssueArgs({ argv: ['273', '--base', 'staging'] }).baseBranch).toBe(
             'staging'
         );
-        expect(parseStartIssueArgs({ argv: ['273', '--base=develop'] }).baseBranch).toBe('develop');
+        expect(parseStartIssueArgs({ argv: ['273', '--base=release'] }).baseBranch).toBe('release');
+    });
+
+    it('should leave the base unset so the adapter default (staging) applies', () => {
+        expect(parseStartIssueArgs({ argv: ['273'] }).baseBranch).toBeNull();
+    });
+
+    it('should ship an adapter whose base and promotion chain are staging-based', () => {
+        const adapter = JSON.parse(
+            readFileSync(new URL('../../../.qz/project.json', import.meta.url), 'utf8')
+        ) as {
+            branches: {
+                base: string;
+                promotion: string[];
+                backMerge: { from: string; to: string }[];
+            };
+        };
+        expect(adapter.branches.base).toBe('staging');
+        expect(adapter.branches.promotion).toEqual(['staging', 'main']);
+        expect(adapter.branches.backMerge).toEqual([{ from: 'main', to: 'staging' }]);
     });
 
     it('should ignore a second positional that is not a branch type', () => {

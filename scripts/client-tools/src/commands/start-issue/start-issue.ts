@@ -94,7 +94,7 @@ export function renderStartIssueHelp(): string {
     return `
 ${pc.bold('hops start-issue')} — arrancar a laburar un issue de Linear
 
-  ${pc.dim('Lee el issue en Linear, arma el worktree con su branch cortada de develop por defecto,')}
+  ${pc.dim('Lee el issue en Linear, arma el worktree con su branch cortada de staging por defecto,')}
   ${pc.dim('y opcionalmente abre el agente elegido adentro. El nombre de la branch sale del título')}
   ${pc.dim('del issue, igual que el comando /hops-start-issue — para que todos los clientes coincidan.')}
 
@@ -109,8 +109,8 @@ ${pc.bold('Uso')}
                 «/hops-start-issue HOS-N», que flipea el issue a In Progress en
                 Linear y te resume los criterios de aceptación.
   ${pc.bold('--agent')}       Agente a abrir: claude, opencode, codex o gentle-shell. Si falta, no abre ninguno.
-  ${pc.bold('--base')}        Base de la branch. Por default usa la configurada en el adapter (develop);
-                usá «--base staging» para un trabajo urgente directo a staging.
+  ${pc.bold('--base')}        Base de la branch. Por default usa la configurada en el adapter (staging);
+                usá «--base epic/HOS-N-slug» para cortar desde una épica paraguas.
   ${pc.bold('--claude/--opencode/--codex/--gentle-shell')}  Alias directos de --agent; no combines más de uno.
   ${pc.bold('--dry-run')}     Te dice qué branch y qué worktree armaría, y no toca nada.
   ${pc.bold('--help')}        Esta página.
@@ -212,7 +212,7 @@ export async function runStartIssue({
 
     const repoRoot = await resolveRepoRoot({ cwd: process.cwd() });
     const adapter = await loadProjectAdapter(repoRoot);
-    const baseBranch = opts.baseBranch ?? adapter?.branches?.base ?? 'develop';
+    const baseBranch = opts.baseBranch ?? adapter?.branches?.base ?? 'staging';
     const issueId = normalizeIssueId({
         raw: opts.issueArg,
         teamKey: adapter?.issues?.teamKey ?? 'HOS'

@@ -118,7 +118,7 @@ export type DependabotRecommendation = 'close' | 'no-spec' | 'create-issue' | 'b
 export function recommend(
     pr: DependabotPr,
     evidence?: PrEvidence,
-    integrationBranches: ReadonlySet<string> = new Set(['develop', 'staging', 'main'])
+    integrationBranches: ReadonlySet<string> = new Set(['staging', 'main'])
 ): DependabotRecommendation {
     if (pr.isDraft || pr.mergeStateStatus === 'DIRTY') return 'blocked';
     if (!pr.baseRefName || !integrationBranches.has(pr.baseRefName)) return 'blocked';
@@ -157,9 +157,7 @@ export async function runDependabotReview({
         (prAt >= 0 ? argv[prAt + 1] : undefined);
     const context = await resolveRunContext({ cwd: process.cwd(), target: 'local' });
     const adapter = await loadProjectAdapter(context.repoRoot);
-    const integrationBranches = new Set(
-        adapter?.branches?.promotion ?? ['develop', 'staging', 'main']
-    );
+    const integrationBranches = new Set(adapter?.branches?.promotion ?? ['staging', 'main']);
     const result = await gh({
         cwd: context.repoRoot,
         args: [

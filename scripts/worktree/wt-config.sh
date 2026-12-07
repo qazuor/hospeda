@@ -88,6 +88,19 @@ wt_schema_fingerprint() {
     | cut -d' ' -f1
 }
 
+# wt_paths_existing_at_ref <ref> <path>... — print only the paths that exist at
+# <ref>. `git archive <ref> -- <missing>` exits 128 and emits an empty tar, which
+# would silently zero the whole fingerprint when a listed path is deleted.
+wt_paths_existing_at_ref() {
+  local ref="$1" root p
+  shift
+  root="$(wt_root)"
+  for p in "$@"; do
+    git -C "$root" cat-file -e "$ref:$p" 2>/dev/null && printf '%s\n' "$p"
+  done
+  return 0
+}
+
 # wt_schema_fingerprint_ref <git-ref> — same fingerprint, but computed against a
 # git ref instead of a live worktree (used to check "is the shared template
 # stale vs origin/<baseBranch>" before a worktree for that ref even exists).
@@ -99,6 +112,8 @@ wt_schema_fingerprint_ref() {
   [ -f "$cfg" ] || return 0
   mapfile -t paths < <(wt_qz_cfg '.database.schemaFingerprintPaths[]?')
   [ "${#paths[@]}" -eq 0 ] && mapfile -t paths < <(jq -r '.db.schemaFingerprintPaths[]? // empty' "$cfg" 2>/dev/null)
+  [ "${#paths[@]}" -eq 0 ] && return 0
+  mapfile -t paths < <(wt_paths_existing_at_ref "$ref" "${paths[@]}")
   [ "${#paths[@]}" -eq 0 ] && return 0
   tmp="$(mktemp -d)"
   git -C "$root" archive "$ref" -- "${paths[@]}" 2>/dev/null | tar -x -C "$tmp" 2>/dev/null
@@ -141,6 +156,8 @@ wt_template_fingerprint_ref() {
   mapfile -t paths < <(printf '%s' "$ref_cfg" | jq -r '.database.templateFingerprintPaths[]? // empty' 2>/dev/null)
   [ "${#paths[@]}" -eq 0 ] && mapfile -t paths < <(printf '%s' "$ref_cfg" | jq -r '.db.templateFingerprintPaths[]? // empty' 2>/dev/null)
   [ "${#paths[@]}" -eq 0 ] && { wt_schema_fingerprint_ref "$ref"; return; }
+  mapfile -t paths < <(wt_paths_existing_at_ref "$ref" "${paths[@]}")
+  [ "${#paths[@]}" -eq 0 ] && return 0
   tmp="$(mktemp -d)"
   git -C "$root" archive "$ref" -- "${paths[@]}" 2>/dev/null | tar -x -C "$tmp" 2>/dev/null
   fp="$(wt_template_fingerprint "$tmp")"
