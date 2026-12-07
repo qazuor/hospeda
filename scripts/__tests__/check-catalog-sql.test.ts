@@ -74,6 +74,10 @@ const MIGRATION_0273 = path.join(
     'packages/db/src/migrations/0273_hos2783_counting_window.sql'
 );
 const SQL_0273 = readFileSync(MIGRATION_0273, 'utf8');
+const MIGRATION_0277 = path.join(
+    REPO_ROOT,
+    'packages/db/src/migrations/0277_hos2033_video_catalog_key.sql'
+);
 
 const GREEN = {
     '0001_unrelated.sql': 'CREATE TABLE "x" ("id" integer);\n',
@@ -83,6 +87,7 @@ const GREEN = {
     '0251_hos2589_promotion_catalog_keys.sql': readFileSync(MIGRATION_0251, 'utf8'),
     '0252_hos2184_ai_assistant_access_catalog.sql': readFileSync(MIGRATION_0252, 'utf8'),
     '0268_hos2185_whatsapp_catalog_keys.sql': readFileSync(MIGRATION_0268, 'utf8'),
+    '0273_hos2783_counting_window.sql': SQL_0273,
     '0277_hos2033_video_catalog_key.sql': readFileSync(MIGRATION_0277, 'utf8'),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
