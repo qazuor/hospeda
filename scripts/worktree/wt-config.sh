@@ -88,6 +88,34 @@ wt_schema_fingerprint() {
     | cut -d' ' -f1
 }
 
+# wt_pick_start_ref <root> <base> — print the ref a new worktree is cut from.
+# The local <base> wins only when it CONTAINS origin/<base>: that is the one case
+# that justifies it (reviewed local commits not pushed yet). A local branch that
+# is behind or diverged is stale — a checkout nobody pulls (the `hops` one sat
+# 6488 commits behind) — and cutting from it would silently base new work on
+# month-old code, so origin/<base> wins and a warning names the gap.
+# Returns 1 when neither ref exists.
+wt_pick_start_ref() {
+  local root="$1" base="$2" has_local=0 has_origin=0 behind
+  git -C "$root" show-ref --verify --quiet "refs/heads/$base" && has_local=1
+  git -C "$root" show-ref --verify --quiet "refs/remotes/origin/$base" && has_origin=1
+  if [ "$has_local" = 1 ] && [ "$has_origin" = 1 ]; then
+    if git -C "$root" merge-base --is-ancestor "origin/$base" "$base"; then
+      printf '%s\n' "$base"
+    else
+      behind="$(git -C "$root" rev-list --count "$base..origin/$base" 2>/dev/null || echo '?')"
+      echo "WARN: local '$base' is $behind commit(s) behind origin/$base (or diverged); cutting from origin/$base" >&2
+      printf '%s\n' "origin/$base"
+    fi
+  elif [ "$has_local" = 1 ]; then
+    printf '%s\n' "$base"
+  elif [ "$has_origin" = 1 ]; then
+    printf '%s\n' "origin/$base"
+  else
+    return 1
+  fi
+}
+
 # wt_paths_existing_at_ref <ref> <path>... — print only the paths that exist at
 # <ref>. `git archive <ref> -- <missing>` exits 128 and emits an empty tar, which
 # would silently zero the whole fingerprint when a listed path is deleted.
