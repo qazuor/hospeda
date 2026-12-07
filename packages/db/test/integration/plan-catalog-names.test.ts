@@ -2,6 +2,7 @@
  * HOS-2783 spec 6.8: the plan and add-on name lookups the WhatsApp usage panel
  * reads. Read-only over the catalog rows the migrations load.
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setDb } from '../../src/client.ts';
 import { PlanCatalogModel } from '../../src/models/plan-catalog/plan-catalog.model.ts';
@@ -43,18 +44,30 @@ describe('PlanCatalogModel name lookups', () => {
     });
 
     it('names an add-on by add-on version id', async () => {
-        // Arrange
-        const { rows } = await getTestPool().query<{ version_id: string; name: string }>(
-            'SELECT v.id AS version_id, a.name FROM addon_version v JOIN addon a ON a.id = v.addon_id ORDER BY v.id LIMIT 1'
+        // Arrange. The add-on catalog is truncated by any earlier file that calls
+        // withCleanSlate, so this test owns its fixture instead of reading migrated rows.
+        const pool = getTestPool();
+        const slug = `names-${randomUUID()}`;
+        const { rows: addonRows } = await pool.query<{ id: string }>(
+            "INSERT INTO addon (slug, name) VALUES ($1, 'Names fixture') RETURNING id",
+            [slug]
         );
-        const row = rows[0];
-        if (!row) throw new Error('the migrated catalog has no add-on version');
+        const addonId = addonRows[0]?.id;
+        if (!addonId) throw new Error('add-on fixture missing');
+        // addon_version is immutable (no DELETE); the unique slug keeps the row harmless
+        // and the next withCleanSlate discards it.
+        const { rows } = await pool.query<{ id: string }>(
+            "INSERT INTO addon_version (addon_id, validity, validity_days, scope_type) VALUES ($1, 'FIXED_DAYS', 30, 'USER') RETURNING id",
+            [addonId]
+        );
+        const versionId = rows[0]?.id;
+        if (!versionId) throw new Error('add-on version fixture missing');
 
         // Act
-        const byVersion = await model.findAddonNamesByVersionIds({ versionIds: [row.version_id] });
+        const byVersion = await model.findAddonNamesByVersionIds({ versionIds: [versionId] });
 
         // Assert
-        expect([...byVersion]).toEqual([[row.version_id, row.name]]);
+        expect([...byVersion]).toEqual([[versionId, 'Names fixture']]);
     });
 
     it('answers an empty map without querying when no id is asked', async () => {
