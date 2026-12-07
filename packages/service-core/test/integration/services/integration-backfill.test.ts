@@ -20,6 +20,7 @@
 import { type DrizzleClient, sql } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { insertIntegrationEvents } from '../../../src/services/integration';
+import { countIntegrationBackfillSourceRows } from '../../../src/services/integration/backfill-integration-sources';
 import {
     closeServiceTestPool,
     isServiceTestDbAvailable,
@@ -197,6 +198,29 @@ describe('AC-19: dry run counts are an upper bound', () => {
                 expect(real.deferred).toBe(1);
                 expect(real.inserted).toBe(0);
                 expect(dry.inserted).toBeGreaterThanOrEqual(real.inserted);
+            });
+        }
+    );
+});
+
+describe('AC-19: source row count', () => {
+    it.skipIf(!isServiceTestDbAvailable())(
+        'counts one row per synthetic fact the sources yield, without building them',
+        async () => {
+            await withServiceTestTransaction(async (tx) => {
+                // Arrange: two subscriptions (two INSERTs) and one closed succession.
+                const { rootId, successorId } = await seedClosedSuccession(tx);
+
+                // Act
+                const count = await countIntegrationBackfillSourceRows({
+                    tx,
+                    restrictTo: { subscription: [rootId, successorId] }
+                });
+                const none = await countIntegrationBackfillSourceRows({ tx, restrictTo: {} });
+
+                // Assert
+                expect(count).toBe(3);
+                expect(none).toBe(0);
             });
         }
     );

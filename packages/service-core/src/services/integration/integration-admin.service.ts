@@ -10,6 +10,7 @@
  */
 
 import {
+    getDb,
     type IntegrationAdminModel,
     type IntegrationClientModel,
     type IntegrationFactModel,
@@ -37,6 +38,7 @@ import type { Actor } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { runIntegrationBackfill } from './backfill-integration-events';
 import type { IntegrationBackfillRestriction } from './backfill-integration-facts';
+import { countIntegrationBackfillSourceRows } from './backfill-integration-sources';
 import { toIntegrationClientView } from './integration-client.service';
 import {
     createIntegrationTranslatorRegistry,
@@ -279,9 +281,16 @@ async function loadBackfillClient(input: {
 /** A backfill checked and ready to run: what the admin route starts in the background. */
 export interface PreparedIntegrationClientBackfill {
     readonly clientId: string;
+    /** The client's slug, as `pnpm integrations:backfill --client=<slug>` takes it. */
+    readonly clientSlug: string;
     readonly dryRun: boolean;
     /** Runs the backfill (chunked, see `runIntegrationBackfill`) and builds the report. */
     readonly execute: () => Promise<IntegrationBackfillReport>;
+    /**
+     * How many source rows the run would read (`count(*)` per source, nothing built):
+     * what the admin route weighs a synchronous dry run by before running it.
+     */
+    readonly countSourceRows: () => Promise<number>;
 }
 
 /**
@@ -295,7 +304,8 @@ export interface PreparedIntegrationClientBackfill {
  * historical and never pushed; the client pulls them from the feed.
  *
  * @param input - The actor, the client (id or slug), the body (`{ dryRun? }`) and the dependencies.
- * @returns The client id, `dryRun` and the function that runs it.
+ * @returns The client id, `dryRun`, the function that runs it and the one that counts
+ *   its source rows.
  * @throws ServiceError FORBIDDEN, VALIDATION_ERROR, NOT_FOUND.
  */
 export async function prepareIntegrationClientBackfill(input: {
@@ -330,7 +340,18 @@ export async function prepareIntegrationClientBackfill(input: {
             failures: [...result.failures]
         };
     };
-    return { clientId: client.id, dryRun: body.dryRun, execute };
+    const countSourceRows = () =>
+        countIntegrationBackfillSourceRows({
+            tx: getDb(),
+            ...(input.deps.restrictTo ? { restrictTo: input.deps.restrictTo } : {})
+        });
+    return {
+        clientId: client.id,
+        clientSlug: client.slug,
+        dryRun: body.dryRun,
+        execute,
+        countSourceRows
+    };
 }
 
 /**

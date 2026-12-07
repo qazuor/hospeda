@@ -6,8 +6,7 @@ import {
     type IntegrationBackfillFact,
     type IntegrationBackfillRestriction,
     type IntegrationBackfillTable,
-    type IntegrationBackfillWindow,
-    readIntegrationBackfillInstants
+    type IntegrationBackfillWindow
 } from './backfill-integration-facts';
 import {
     drainIntegrationFactsForBackfill,
@@ -15,6 +14,7 @@ import {
     integrationBackfillSourceKey,
     pendingIntegrationSources
 } from './backfill-integration-pending';
+import { readIntegrationBackfillInstants } from './backfill-integration-sources';
 import {
     buildIntegrationStatusBridges,
     isIntegrationStatusBridgeSource
