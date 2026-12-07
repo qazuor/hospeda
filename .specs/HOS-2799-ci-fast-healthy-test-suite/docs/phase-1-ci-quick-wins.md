@@ -298,6 +298,38 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 
 ## Measurements (fill during implementation)
 
+### T-1.2 diagnosis (dry runs, 2026-12-07)
+
+Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
+`b` = `test --dry=json`, `c` = `build --dry=json`.
+
+| Task | a (with `--shard`) | b (no passthrough) | c (`build`) |
+|---|---|---|---|
+| `@repo/schemas#build` | `f940acedf7fa2683` | `5fe65caa300fff61` | `5fe65caa300fff61` |
+| `@repo/utils#build` | `bb79185421faab93` | `f8192d73f6a2da1b` | `f8192d73f6a2da1b` |
+| `@repo/db#build` | `6158f414b5f3f305` | `78a3a804799de1b4` | `78a3a804799de1b4` |
+
+- **Cause: the passthrough reaches `build`.** Between `a` and `b`/`c`, the only field of
+  `@repo/schemas#build` that differs (besides `hash`, `cache` and `dependents`, which
+  follow from it) is `cliArguments`: `["--shard=1/5"]` against `[]`. `inputs`,
+  `environmentVariables`, `hashOfExternalDependencies`, `resolvedTaskDefinition`,
+  `command` and `outputs` are identical, and `globalCacheInputs` (global hash, env,
+  `globalDependencies`) is identical across the three runs. So it is neither env nor
+  `globalDependencies`.
+- `b` and `c` share every build hash, so a shard that runs `turbo run build` with no
+  passthrough hits the hash the Build job stored. Locally `b`/`c` reported
+  `cache.status: HIT`, and `a` reported `MISS`.
+- **Fix applied:** every unit shard and integration leg runs `pnpm turbo run build
+  --concurrency=4` first, then the test task with `--only`.
+
+### T-1.5 note
+
+- No timeout change: `timeout-minutes: 30` stays.
+- `apps/api/vitest.config.integration.ts` `--max-old-space-size=8192` to `4096` is
+  deferred to F5 (once it runs 3 workers). It is not changed here.
+- Typecheck OOM is mitigated by `--concurrency=3` (#4955) and is tracked only through
+  ci-timings.
+
 | Metric | Before (F0) | After |
 |---|---|---|
 | API integration leg medians | | |
