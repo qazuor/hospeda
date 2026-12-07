@@ -1,26 +1,38 @@
-#!/usr/bin/env tsx
-
 /**
  * @file check-vitest-worker-cap.ts
  * @description GUARD (HOS-2801 / HOS-2799 T-0.3): every vitest config sets its
  * worker count through `resolveTestWorkers` from `vitest.shared.config.ts`, so
- * the local safety cap and the `HOSPEDA_TEST_MAX_WORKERS` override apply to it.
+ * the local safety cap and the `HOSPEDA_TEST_MAX_WORKERS` override can reach it.
+ * (An override only applies where the variable reaches the config process; under
+ * turbo that is `turbo.json` `globalPassThroughEnv`.)
  *
- * ## Predicates (per `vitest*.config*.ts` tracked under `apps/`, `packages/`, `scripts/`)
+ * ## Scope
  *
- * (a) A numeric `maxWorkers: <n>` literal fails. It bypasses the cap.
- * (b) A config with neither `resolveTestWorkers(` nor `fileParallelism: false`
- *     fails. Serial configs (`fileParallelism: false`) run one file at a time
- *     and are exempt.
+ * Tracked `vitest*.config*` files (`.ts .mts .cts .js .mjs .cjs`) under `apps/`,
+ * `packages/`, `scripts/` and `infra/`.
  *
- * Comments are stripped before matching, so a docblock that mentions
- * `maxWorkers: 1` is not a violation. The stripper is line-based and does not
- * understand strings, so a `//` inside a string literal hides the rest of that
- * line from the guard. It cannot see a config that builds `maxWorkers` through
- * a differently named helper: such a config fails (b) and must use the helper.
+ * ## Predicates
  *
- * Fewer than {@link MIN_CONFIGS} configs found is an untrustworthy scan and
- * fails closed.
+ * (a) Every `maxWorkers` token must be exactly
+ *     `maxWorkers: resolveTestWorkers(...).workers`. A numeric literal, a string,
+ *     an identifier, arithmetic, a shorthand property or a quoted key all fail.
+ * (b) A config must either contain that helper call or declare
+ *     `fileParallelism: false` as a literal property. Serial configs run one
+ *     file at a time and are exempt.
+ *
+ * ## What it cannot see
+ *
+ * - Comments are stripped with a small scanner that understands quotes and
+ *   template literals but not regex literals, so a `/` regex containing a quote
+ *   or `//` can confuse it.
+ * - `fileParallelism: false` is matched as text, not as a property of the `test`
+ *   block: the same text in another object would also satisfy it.
+ * - A config that never mentions `maxWorkers` but is handed one by `mergeConfig`
+ *   from a base that sets it is judged by its own text (it must still use the helper).
+ * - Configs outside the four roots, and the root `vitest.config.ts`.
+ *
+ * Fewer than {@link MIN_CONFIGS} configs found is an untrustworthy scan and fails
+ * closed. Raise the floor when configs are added; lowering it needs a reason.
  *
  * Exit codes: 0 = clean; 1 = a violation or an untrustworthy scan.
  */
@@ -29,10 +41,11 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const MIN_CONFIGS = 30;
-const CONFIG_FILE = /(?:^|\/)vitest[^/]*\.config[^/]*\.[cm]?ts$/;
-const TEST_FILE = /\.(?:test|spec)\.[cm]?ts$/;
-const SCAN_ROOTS = ['apps/', 'packages/', 'scripts/'] as const;
+/** Number of configs found when this guard was written (40 + the infra Worker). */
+const MIN_CONFIGS = 41;
+const CONFIG_FILE = /(?:^|\/)vitest[^/]*\.config[^/]*\.[cm]?[jt]s$/;
+const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]s$/;
+const SCAN_ROOTS = ['apps/', 'packages/', 'scripts/', 'infra/'] as const;
 
 /** One predicate failure. */
 export interface WorkerCapViolation {
@@ -41,9 +54,67 @@ export interface WorkerCapViolation {
     readonly detail: string;
 }
 
-/** Remove block and line comments. Line-based; see the file header for the limit. */
+/**
+ * Remove block and line comments while keeping string and template literals
+ * intact, so a glob such as `'**\/*.ts'` is not read as a comment opener.
+ * Regex literals are not understood (see the file header).
+ */
 function stripComments({ source }: { readonly source: string }): string {
-    return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    let out = '';
+    let i = 0;
+    while (i < source.length) {
+        const ch = source[i] as string;
+        const next = source[i + 1];
+        if (ch === '/' && next === '/') {
+            while (i < source.length && source[i] !== '\n') i += 1;
+        } else if (ch === '/' && next === '*') {
+            const end = source.indexOf('*/', i + 2);
+            i = end === -1 ? source.length : end + 2;
+        } else if (ch === "'" || ch === '"' || ch === '`') {
+            let j = i + 1;
+            while (j < source.length && source[j] !== ch) j += source[j] === '\\' ? 2 : 1;
+            out += source.slice(i, j + 1);
+            i = j + 1;
+        } else {
+            out += ch;
+            i += 1;
+        }
+    }
+    return out;
+}
+
+/**
+ * Returns the index just after the `)` that closes the `(` at `open`, or -1.
+ */
+function closingParen({ code, open }: { readonly code: string; readonly open: number }): number {
+    let depth = 0;
+    for (let i = open; i < code.length; i += 1) {
+        if (code[i] === '(') depth += 1;
+        else if (code[i] === ')') {
+            depth -= 1;
+            if (depth === 0) return i + 1;
+        }
+    }
+    return -1;
+}
+
+/** Counts `maxWorkers` tokens and how many of them are the exact helper form. */
+function inspectMaxWorkers({ code }: { readonly code: string }): {
+    readonly tokens: number;
+    readonly valid: number;
+} {
+    const tokens = [...code.matchAll(/\bmaxWorkers\b/g)];
+    let valid = 0;
+    for (const token of tokens) {
+        const rest = code.slice((token.index ?? 0) + token[0].length);
+        const head = /^\s*:\s*resolveTestWorkers\s*\(/.exec(rest);
+        if (!head) continue;
+        const open = (token.index ?? 0) + token[0].length + head[0].length - 1;
+        const end = closingParen({ code, open });
+        if (end === -1) continue;
+        if (/^\s*\.workers\s*(?:[,}]|$)/.test(code.slice(end))) valid += 1;
+    }
+    return { tokens: tokens.length, valid };
 }
 
 /**
@@ -61,20 +132,20 @@ export function checkConfigSource({
 }): readonly WorkerCapViolation[] {
     const code = stripComments({ source });
     const violations: WorkerCapViolation[] = [];
-    if (/\bmaxWorkers\s*:\s*\d/.test(code)) {
+    const { tokens, valid } = inspectMaxWorkers({ code });
+    if (tokens > valid) {
         violations.push({
             predicate: 'a',
             file,
-            detail: 'numeric `maxWorkers` literal; use resolveTestWorkers({ ci, local }).workers'
+            detail: '`maxWorkers` must be exactly `resolveTestWorkers({ ci, local }).workers`'
         });
     }
-    const usesHelper = /\bresolveTestWorkers\s*\(/.test(code);
-    const isSerial = /\bfileParallelism\s*:\s*false\b/.test(code);
-    if (!usesHelper && !isSerial) {
+    const isSerial = /\bfileParallelism\s*:\s*false\s*(?:[,}]|$)/m.test(code);
+    if (valid === 0 && !isSerial) {
         violations.push({
             predicate: 'b',
             file,
-            detail: 'neither resolveTestWorkers( nor fileParallelism: false'
+            detail: 'neither `maxWorkers: resolveTestWorkers(...).workers` nor fileParallelism: false'
         });
     }
     return violations;

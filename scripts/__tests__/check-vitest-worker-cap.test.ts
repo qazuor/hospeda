@@ -54,6 +54,35 @@ describe('checkConfigSource', () => {
         const source = '// resolveTestWorkers( ... )\nexport default { test: {} };';
         expect(checkConfigSource({ file: 'a.ts', source }).map((v) => v.predicate)).toEqual(['b']);
     });
+
+    it.each([
+        ['a string', "maxWorkers: '3'"],
+        ['an identifier', 'maxWorkers: workers'],
+        ['arithmetic', 'maxWorkers: resolveTestWorkers({ ci: 3, local: 3 }).workers + 1'],
+        ['the helper without .workers', 'maxWorkers: resolveTestWorkers({ ci: 3, local: 3 })'],
+        ['a different property', 'maxWorkers: resolveTestWorkers({ ci: 3, local: 3 }).source'],
+        ['a shorthand property', 'maxWorkers'],
+        ['a quoted key', "'maxWorkers': resolveTestWorkers({ ci: 3, local: 3 }).workers"],
+        ['a ternary', 'maxWorkers: x ? 1 : resolveTestWorkers({ ci: 3, local: 3 }).workers']
+    ])('fails maxWorkers set as %s', (_label, expr) => {
+        const source = `export default { test: { ${expr} } };`;
+        expect(checkConfigSource({ file: 'a.ts', source }).map((v) => v.predicate)).toContain('a');
+    });
+
+    it('fails a numeric literal on a fileParallelism: false config too', () => {
+        const source = 'export default { test: { fileParallelism: false, maxWorkers: 1 } };';
+        expect(checkConfigSource({ file: 'a.ts', source }).map((v) => v.predicate)).toEqual(['a']);
+    });
+
+    it('does not take fileParallelism: false || x as the literal', () => {
+        const source = 'export default { test: { fileParallelism: false || x } };';
+        expect(checkConfigSource({ file: 'a.ts', source }).map((v) => v.predicate)).toEqual(['b']);
+    });
+
+    it('does not read a glob like **/*.ts as a comment that hides a violation', () => {
+        const source = `export default { test: { exclude: ['**/*.d.ts'], maxWorkers: 3, x: '**/out/**' } };`;
+        expect(checkConfigSource({ file: 'a.ts', source }).map((v) => v.predicate)).toContain('a');
+    });
 });
 
 /** Builds a throwaway git tree with the given files. */
@@ -87,9 +116,40 @@ describe('run', () => {
         expect(result.output).toContain('packages/b/vitest.config.ts');
     });
 
+    it.each([
+        'infra/x/vitest.config.ts',
+        'packages/a/vitest.config.mjs',
+        'packages/a/vitest.integration.config.mts',
+        'packages/a/vitest.config.js'
+    ])('scans %s (a numeric literal there fails)', (file) => {
+        const root = makeTree({ files: { [file]: 'export default { test: { maxWorkers: 2 } };' } });
+        const result = run({ root, minConfigs: 1 });
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(file);
+    });
+
+    it('does not scan test files or configs outside the four roots', () => {
+        const root = makeTree({
+            files: {
+                'packages/a/vitest.config.ts': HELPER_CONFIG,
+                'packages/a/vitest.config.test.ts': 'maxWorkers: 3',
+                'tools/vitest.config.ts': 'maxWorkers: 3'
+            }
+        });
+        expect(run({ root, minConfigs: 1 }).exitCode).toBe(0);
+    });
+
     it('fails closed when it finds fewer configs than the floor', () => {
         const root = makeTree({ files: { 'packages/a/vitest.config.ts': HELPER_CONFIG } });
         expect(run({ root, minConfigs: 5 }).exitCode).toBe(1);
+    });
+
+    it('has a default floor equal to the real config count', () => {
+        const result = run({ root: repoRoot });
+        const count = Number(/OK: (\d+) vitest/.exec(result.output)?.[1]);
+        expect(run({ root: repoRoot, minConfigs: count }).exitCode).toBe(0);
+        expect(run({ root: repoRoot, minConfigs: count + 1 }).exitCode).toBe(1);
+        expect(count).toBe(41);
     });
 
     it('is green on the real repository', () => {
