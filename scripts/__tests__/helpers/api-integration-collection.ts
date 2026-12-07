@@ -59,7 +59,16 @@ export function integrationJobRunsBothSuites({
     readonly runs: readonly string[];
 }): boolean {
     return (
-        runs.some((run) => run.startsWith('pnpm test:integration')) &&
+        // The packages leg passes an explicit `--concurrency=10` (HOS-2801 T-0.4), because
+        // the root `test:integration` script now carries `--concurrency=2` and turbo
+        // rejects the flag twice. So it calls turbo directly instead of the root script.
+        runs.some(
+            (run) =>
+                run.startsWith('pnpm test:integration') ||
+                run.startsWith(
+                    'pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
+                )
+        ) &&
         runs.some((run) => run.startsWith('pnpm turbo run test:integration --filter=hospeda-api'))
     );
 }
