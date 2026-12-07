@@ -20,8 +20,9 @@ import { insertClient, insertDelivery, insertEvents, userDraft } from './integra
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** How long the retention gets to reach the locked delivery before the requeue commits. */
-const LOCK_WAIT_MS = 750;
+/** How long the retention may take to reach the locked delivery before the case fails. */
+const LOCK_WAIT_DEADLINE_MS = 10_000;
+const LOCK_POLL_MS = 25;
 
 const ownedEventIds: string[] = [];
 const ownedClientIds: string[] = [];
@@ -56,6 +57,29 @@ async function commitEvents(count: number) {
     const stored = await insertEvents(getServiceTestDb(), drafts);
     ownedEventIds.push(...stored.ids);
     return stored;
+}
+
+/**
+ * Waits until some backend is blocked by `blockerPid` (`pg_blocking_pids`): the
+ * retention is waiting for the delivery lock the requeue holds. Fails past the deadline
+ * instead of committing early, which would let the case pass without the race.
+ */
+async function waitUntilBlockedBy(blockerPid: number): Promise<void> {
+    const deadline = Date.now() + LOCK_WAIT_DEADLINE_MS;
+    for (;;) {
+        const result = await getServiceTestPool().query<{ n: number }>(
+            `SELECT count(*)::int AS n FROM pg_stat_activity
+             WHERE wait_event_type = 'Lock' AND $1::int = ANY(pg_blocking_pids(pid))`,
+            [blockerPid]
+        );
+        if ((result.rows[0]?.n ?? 0) > 0) return;
+        if (Date.now() > deadline) {
+            throw new Error(
+                `the retention never waited for the requeue's lock (${LOCK_WAIT_DEADLINE_MS}ms)`
+            );
+        }
+        await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS));
+    }
 }
 
 async function countEvents(ids: readonly string[]): Promise<number> {
@@ -99,8 +123,10 @@ describe('AC-23: integration-event retention, committed', () => {
 
         try {
             // Act: the requeue updates the delivery and holds its lock; the retention
-            // starts meanwhile, and the requeue commits once it is waiting.
+            // starts meanwhile, and the requeue commits once the retention is actually
+            // blocked on that lock (polled, never a fixed sleep).
             await requeue.query('BEGIN');
+            const pid = await requeue.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
             await requeue.query(
                 "UPDATE integration_delivery SET status = 'pending', attempts = 0 WHERE id = $1",
                 [deliveryId]
@@ -109,7 +135,7 @@ describe('AC-23: integration-event retention, committed', () => {
                 now: new Date(createdAt.getTime() + 401 * DAY_MS),
                 onlyEventIds: ids
             });
-            await new Promise((resolve) => setTimeout(resolve, LOCK_WAIT_MS));
+            await waitUntilBlockedBy(Number(pid.rows[0]?.pid));
             await requeue.query('COMMIT');
             const result = await retention;
 
