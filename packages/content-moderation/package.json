@@ -20,9 +20,9 @@
         "lint": "biome check .",
         "format": "biome format --write .",
         "check": "biome check --write .",
-        "test": "vitest run --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
-        "test:coverage": "vitest run --passWithNoTests --coverage",
+        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests --coverage",
         "clean": "rm -rf node_modules && rm -rf dist"
     },
     "dependencies": {

@@ -65,7 +65,7 @@ describe('API integration suite coverage (HOS-1891)', () => {
             readonly scripts: Readonly<Record<string, string>>;
         };
         expect(manifest.scripts['test:integration']).toBe(
-            'vitest run --config vitest.config.integration.ts'
+            'vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --config vitest.config.integration.ts'
         );
     });
 
@@ -85,13 +85,36 @@ describe('API integration suite coverage (HOS-1891)', () => {
         expect(shards.map((shard) => shard.index).sort((a, b) => a - b)).toEqual(
             Array.from({ length: total }, (_, index) => index + 1)
         );
-        expect(ci).toContain(
+        // HOS-2802 T-1.2: the shard and the reporters reach vitest through
+        // `VITEST_SHARD` / `VITEST_ARGS` (a `--` passthrough would change every build
+        // hash), so the API step sets both and its turbo command has no ` -- `.
+        expect(ci).toContain('pnpm turbo run test:integration --filter=hospeda-api 2>&1');
+        expect(ci).not.toMatch(/turbo run test\S*[^\n]* -- /);
+        const apiStep = ci.slice(ci.indexOf('- name: Run API integration tests'));
+        expect(apiStep.slice(0, apiStep.indexOf('\n      # ')).replace(/\r/g, '')).toContain(
             // biome-ignore lint/suspicious/noTemplateCurlyInString: a literal GitHub Actions expression, not a JS template.
-            'run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }}'
+            'VITEST_SHARD: ${{ matrix.shard }}'
+        );
+        expect(apiStep.slice(0, apiStep.indexOf('\n      # '))).toContain(
+            'VITEST_ARGS: --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json'
         );
         expect(ci).toContain(
-            'run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
+            'pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
         );
+    });
+
+    it('the three app URLs are pinned in test.env, never in a CI step env (turbo hashes globalEnv)', () => {
+        // HOS-2802 T-1.2: HOSPEDA_{API,SITE,ADMIN}_URL are turbo `globalEnv`, so a value on
+        // the CI step is hashed into every `#build` and the API legs rebuild the monorepo.
+        // `test.env` is applied inside the workers, after turbo hashed.
+        const config = readFileSync(join(API_ROOT, 'vitest.config.integration.ts'), 'utf8');
+        expect(config).toContain("HOSPEDA_API_URL: 'http://localhost:3001'");
+        expect(config).toContain("HOSPEDA_SITE_URL: 'http://localhost:4321'");
+        expect(config).toContain("HOSPEDA_ADMIN_URL: 'http://localhost:3000'");
+        const ci = readFileSync(join(API_ROOT, '../../.github/workflows/ci.yml'), 'utf8');
+        const apiStep = ci.slice(ci.indexOf('- name: Run API integration tests'));
+        const stepBody = apiStep.slice(0, apiStep.indexOf('\n      # '));
+        expect(stepBody).not.toMatch(/HOSPEDA_(API|SITE|ADMIN)_URL/);
     });
 
     it('the exclusion list does not grow and every entry names an issue', () => {

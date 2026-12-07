@@ -439,6 +439,13 @@ jobs:
       # and the HOSPEDA_TEST_MAX_WORKERS override reach it; a numeric `maxWorkers` fails.
       - name: Check every vitest config caps its workers (HOS-2801)
         run: pnpm check:vitest-worker-cap
+      # HOS-2802 (CI epic HOS-2799, T-1.2). Its own step, like every guard here. CI shards
+      # vitest through the VITEST_SHARD env var, never a `-- --shard` passthrough (turbo
+      # hashes passthrough args into every task, `build` included, so each shard rebuilt
+      # the monorepo): every vitest test script expands it, turbo.json passes it, ci.yml
+      # has no passthrough.
+      - name: Check CI shards vitest through VITEST_SHARD (HOS-2802)
+        run: pnpm check:vitest-shard-env
       # HOS-2326 (spec HOS-2335 AC-C5, owner decision D-1). Its own step, like every guard here.
       # The API keeps its own copy of the owner portal's paths for the links on assistant
       # refusals; this fails when a page the copy points at is renamed or deleted in
@@ -948,10 +955,27 @@ jobs:
       # `VITEST_SHARD` is part of the turbo cache key (see turbo.json),
       # so different shards never share a cache entry. That means we no
       # longer need `--force`, which previously invalidated the BUILD
-      # cache too and made every shard re-build the entire monorepo
-      # (~4 min per shard). With `VITEST_SHARD` in the key the build
-      # warm-up from the previous step stays warm and the test step
-      # starts immediately.
+      # cache too.
+      #
+      # HOS-2802 T-1.2: nothing reaches vitest through a `-- <args>` passthrough. turbo
+      # hashes passthrough args into EVERY task of the run, `build` included: the only
+      # field that differed in `--dry=json` was `cliArguments`, and `@repo/schemas#build`
+      # hashed f940aced.. with `--shard=1/5` and 5fe65caa.. without (reporter flags alone
+      # gave 1aef5165..). A shard therefore never matched the hash the Build job stored
+      # in the `build-outputs` artifact and rebuilt the monorepo. The shard goes in
+      # `VITEST_SHARD` and every other vitest flag (reporters, `--outputFile.json`,
+      # coverage thresholds) in `VITEST_ARGS`. Both sit in the `env` of the test tasks
+      # only (turbo.json), so they change the test hash and nothing upstream, and each
+      # package script expands them (`${VITEST_SHARD:+--shard=$VITEST_SHARD}
+      # $VITEST_ARGS`; the latter is unquoted on purpose so sh splits it into flags, so a
+      # flag value must never contain a space). `--only` was rejected: it drops the
+      # upstream build hashes from the test hash, so a remote cache hit could replay a
+      # green run over a broken dependency.
+      #
+      # Each turbo test step (`shell: bash` = pipefail, so a failing suite still fails
+      # the step) tees its log, and a following step warns when any `#build` task
+      # missed the cache (scripts/ci/warn-turbo-build-miss.sh), so a regression of
+      # this fix shows up instead of just a slower job.
       - name: Run tests with coverage (shard ${{ matrix.shard }}/5)
         # HOS-613: also runs on any PR targeting `main` — i.e. the
         # promotion PR. The gate exists to protect `main`, so measuring it
@@ -962,6 +986,8 @@ jobs:
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         env:
           VITEST_SHARD: ${{ matrix.shard }}/5
+          VITEST_ARGS: >-
+            --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0 --coverage.thresholds.statements=0
         # --passWithNoTests is NOT injected from CI here — every package's
         # `test` / `test:coverage` script in its own package.json already
         # includes it. vitest 3.2.4+ rejects duplicated flags with
@@ -973,28 +999,27 @@ jobs:
         # thresholds cannot be met by a single shard. The aggregated
         # threshold check is enforced by the coverage-check job below
         # against the merged coverage from all shards.
+        shell: bash
         run: |
-          pnpm turbo run test:coverage --concurrency=4 -- \
-            --shard=${{ matrix.shard }}/5 \
-            --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json \
-            --coverage.thresholds.lines=0 \
-            --coverage.thresholds.functions=0 \
-            --coverage.thresholds.branches=0 \
-            --coverage.thresholds.statements=0
+          pnpm turbo run test:coverage --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
       - name: Run tests without coverage (shard ${{ matrix.shard }}/5)
         if: "!((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))"
         env:
           VITEST_SHARD: ${{ matrix.shard }}/5
+          VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         # Cheaper run for PRs targeting staging and pushes to staging. No
         # coverage artifact produced, so coverage-check is skipped (and
         # accepted by ci-pass). PRs targeting `main` take the coverage
         # path above instead — see HOS-613.
         # See coverage variant above for why --passWithNoTests is NOT
         # injected here from CI.
+        shell: bash
         run: |
-          pnpm turbo run test --concurrency=4 -- \
-            --shard=${{ matrix.shard }}/5 \
-            --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+          pnpm turbo run test --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
+      # HOS-2802 T-1.2: reads the turbo log the test step tees (whichever of the two ran).
+      - name: Warn when a build task missed the turbo cache (unit shard ${{ matrix.shard }}/5)
+        if: always()
+        run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         uses: actions/upload-artifact@v7
@@ -1113,27 +1138,44 @@ jobs:
       # `drizzle-kit migrate` fails with "out of shared memory", intermittently and
       # worse with every new table. A service container takes no server flags, so
       # the setting is applied with ALTER SYSTEM and a restart.
-      - name: Raise max_locks_per_transaction on the integration Postgres
+      #
+      # The same restart also turns durability off (HOS-2802 T-1.1): fsync,
+      # synchronous_commit and full_page_writes. The container is disposable and dies
+      # with the job, so a crash loses nothing that matters, and the suites stop paying
+      # for WAL flushes on every commit and every migration.
+      - name: Tune the integration Postgres (locks, no durability)
         run: |
-          docker exec ${{ job.services.postgres.id }} psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
-          docker restart ${{ job.services.postgres.id }}
+          PG=${{ job.services.postgres.id }}
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET fsync = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET synchronous_commit = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET full_page_writes = off"
+          docker restart "$PG"
           for i in $(seq 1 30); do
-            docker exec ${{ job.services.postgres.id }} pg_isready -U hospeda_user && break
+            docker exec "$PG" pg_isready -U hospeda_user && break
             sleep 1
           done
-          docker exec ${{ job.services.postgres.id }} psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW fsync" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW synchronous_commit" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW full_page_writes" | grep -qx off
       # service-core is split out of the generic step (HOS-1960) so that on PRs to
       # `main` it can run with coverage instead of twice. Everywhere else it runs
       # exactly as before, just as its own step.
       - name: Run integration tests (SPEC-061 db + other packages)
         if: matrix.suite == 'packages'
-        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        shell: bash
+        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core 2>&1 | tee "$RUNNER_TEMP/turbo.log"
         env:
+          VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
-        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        shell: bash
+        run: pnpm turbo run test:integration --filter=@repo/service-core 2>&1 | tee "$RUNNER_TEMP/turbo.log"
         env:
+          VITEST_SHARD: ${{ matrix.shard }}
+          VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-1960: the real-DB suite is what exercises most of
       # `services/billing/**` (unit alone measures service-core at ~72%), so on
@@ -1142,8 +1184,11 @@ jobs:
       # every such artifact per package, summing hit counts with the unit shards.
       - name: Run integration tests with coverage (SPEC-080 service-core, shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
-        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        shell: bash
+        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core 2>&1 | tee "$RUNNER_TEMP/turbo.log"
         env:
+          VITEST_SHARD: ${{ matrix.shard }}
+          VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # upload-artifact roots the artifact at the least common ancestor of the
       # uploaded paths. A single file therefore lands bare at the artifact
@@ -1180,16 +1225,26 @@ jobs:
       # the auth tests send `origin: http://localhost:4321`. On Dependabot runs
       # the secrets are absent and the workflow-level fallback
       # `https://example.invalid` arrived instead, so every sign-in answered 403.
-      # Pin the values .env.test expects so the suite never depends on secrets.
+      # The suite must not depend on secrets, so the values are pinned. The pin used to
+      # be a step `env:` here. HOS-2802 T-1.2 moved it to `test.env` in
+      # apps/api/vitest.config.integration.ts: a step-level value is part of turbo's
+      # `globalEnv` hash and gave every `#build` a different hash from the Build job, so
+      # the four API legs rebuilt the monorepo. `test.env` applies inside the workers
+      # (before the setup files), after turbo hashed, and still overrides the secrets.
       - name: Run API integration tests (shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'api')
-        run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }} --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        shell: bash
+        run: pnpm turbo run test:integration --filter=hospeda-api 2>&1 | tee "$RUNNER_TEMP/turbo.log"
         env:
+          VITEST_SHARD: ${{ matrix.shard }}
+          VITEST_ARGS: --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
           HOSPEDA_TEST_REDIS_URL: redis://localhost:6380
-          HOSPEDA_API_URL: http://localhost:3001
-          HOSPEDA_SITE_URL: http://localhost:4321
-          HOSPEDA_ADMIN_URL: http://localhost:3000
+      # HOS-2802 T-1.2: reads the turbo log the leg's test step tees (a step that was
+      # skipped leaves no log, and the script then stays silent).
+      - name: Warn when a build task missed the turbo cache (${{ matrix.suite }})
+        if: always()
+        run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
       # U3 (HOS-1426): the cutover script's database tests build the OLD schema from
       # the pre-cutover `main` commit (PRE_CUTOVER_MAIN_SHA in
       # scripts/__tests__/cutover-db/scratch-db.ts; main moved past V6 on 2026-10-30,

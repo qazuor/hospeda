@@ -30,9 +30,9 @@
         "format": "biome format --write .",
         "check": "biome check --write .",
         "clean": "rm -rf node_modules && rm -rf dist",
-        "test": "vitest run --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest --passWithNoTests",
-        "test:coverage": "vitest run --coverage --passWithNoTests"
+        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests"
     },
     "dependencies": {
         "@marsidev/react-turnstile": "^1.5.5",

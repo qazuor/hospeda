@@ -60,7 +60,18 @@ export default defineConfig({
         globals: true,
         environment: 'node',
         env: {
-            NODE_ENV: 'test'
+            NODE_ENV: 'test',
+            // The API builds Better Auth's trustedOrigins from these three, and the auth
+            // tests send `origin: http://localhost:4321`. They are pinned HERE and not
+            // in the CI step env (HOS-2802 T-1.2): all three are in turbo `globalEnv`, so
+            // a value set on the step is hashed into every `#build` and the API legs
+            // rebuilt the monorepo. `test.env` applies inside the workers, after turbo
+            // hashed, and overrides whatever the workflow env (secrets, or the
+            // `https://example.invalid` fallback on Dependabot runs) put there.
+            // Nothing in `global-setup.ts` (main process) reads them.
+            HOSPEDA_API_URL: 'http://localhost:3001',
+            HOSPEDA_SITE_URL: 'http://localhost:4321',
+            HOSPEDA_ADMIN_URL: 'http://localhost:3000'
         },
         setupFiles: [
             './test/e2e/setup/env-setup.ts', // Load env vars FIRST

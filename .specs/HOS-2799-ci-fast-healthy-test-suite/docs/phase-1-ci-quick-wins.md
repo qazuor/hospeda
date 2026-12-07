@@ -76,27 +76,48 @@ docker restart "$PG"   # existing restart + readiness loop
 
 ### T-1.2 One build hash for every shard
 
-1. **Diagnose with no execution.** On a branch, run in CI (or locally; these are dry runs):
-   - `pnpm turbo run test --dry=json -- --shard=1/5 > a.json`
-   - `pnpm turbo run test --dry=json > b.json`
-   - `pnpm turbo run build --dry=json > c.json`
-
-   Compare the `hash` of `@repo/schemas#build` across the three outputs. Record the
-   finding: does passthrough reach `build`, or is the difference something else (env,
-   `globalDependencies`)?
-2. **Fix (independent of the cause).** Split each test step into two steps:
-   - `pnpm turbo run build --concurrency=4`. It restores everything from the
-     `build-outputs` artifact's `.turbo` cache with the same hash as the Build job,
-     and it takes no passthrough.
-   - `pnpm turbo run test --only --concurrency=4 -- --shard=…`. `--only` runs the
-     test tasks without their dependencies.
-
-   Do the same for the coverage variant and for the integration legs
-   (`test:integration --only`).
-3. **Correct the comment** at `ci.yml:920-926`.
-4. **Safety.** If the artifact lacks a dist (Build failed for a package), the build
-   step rebuilds it, which keeps correctness. `--only` never skips a needed build,
-   because the preceding step has already run every build.
+1. **Diagnosis (done, no execution).** See "Implementation notes" below: turbo hashes
+   `--` passthrough args into every task of the run, `build` included, so a sharded
+   run never matched the hash the Build job stored.
+2. **Fix: the shard and every vitest flag travel in env vars, not in args.**
+   - Every `test`, `test:coverage` and `test:integration*` vitest script expands
+     `${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS` (the unsharded integration
+     scripts of db, seed and verticals only `$VITEST_ARGS`). pnpm runs scripts with
+     `sh`; an unset or empty variable adds nothing. `$VITEST_ARGS` is unquoted on
+     purpose so sh splits it into flags, which means no flag value may contain a space
+     (none does today: reporters, `--outputFile.json=...`, `--coverage.thresholds.*=0`).
+   - `turbo.json` lists `VITEST_SHARD` and `VITEST_ARGS` in the `env` of `test`,
+     `test:coverage`, `test:integration` and `test:integration:coverage`. They are part
+     of those tasks' hash and of nothing upstream, and strict env mode no longer
+     strips them.
+   - `ci.yml` has no ` -- ` on any `turbo run test*` command. Each step sets
+     `VITEST_SHARD` from the matrix (sharded steps) and `VITEST_ARGS` (reporters,
+     output file, coverage thresholds) in its `env`. The build `dependsOn` chain is
+     untouched, so the test task's builds get the Build job's hash and restore from the
+     `build-outputs` artifact.
+   - Any other step-level value that is turbo `globalEnv` is hashed into every `#build`
+     too. The API leg's three app URLs used to be pinned on its step, so they now live
+     in the `env` option of the vitest `test` block in
+     `apps/api/vitest.config.integration.ts`, which applies inside the workers.
+3. **Why not `--only` (rejected).** With `--only`, `@repo/service-core#test` has
+   `dependencies: []` and a different hash: the test hash stops including its
+   upstream build hashes. The repo uses the turbo remote cache, so a PR that breaks
+   `packages/schemas/src` and `service-core` tests could take a remote HIT from an
+   earlier green run (false green), and `test:coverage` could replay a stale
+   `coverage/**`.
+4. **Visibility.** Each sharded turbo test step runs under `shell: bash` (pipefail)
+   and tees the turbo log; a following step runs `scripts/ci/warn-turbo-build-miss.sh`,
+   which emits a `::warning::` when any `<pkg>:build: cache miss` line appears. It is
+   never a gate.
+5. **Guard.** `scripts/check-vitest-shard-env.ts` (own Guards step, in `check:guards`)
+   fails when a vitest test script lacks either expansion, when a `turbo run test*`
+   command in `ci.yml` contains ` -- `, or when `turbo.json` loses `VITEST_SHARD` or
+   `VITEST_ARGS` on a test task.
+6. **Resolved: other passthrough flags.** The reporter flags and the coverage
+   thresholds were also `--` passthrough (a `--dry=json` run with only
+   `-- --reporter=default --reporter=json` changed `@repo/schemas#build` to
+   `1aef516...` against `5fe65ca...`). They now travel in `VITEST_ARGS`, so nothing
+   reaches turbo after `--`.
 
 ### T-1.3 Cache `test:integration`
 
@@ -202,8 +223,12 @@ docker restart "$PG"   # existing restart + readiness loop
     guard in T-1.4 prevents new undeclared reads in unit tests.
   - For integration tests, the T-1.3 audit list lives in the phase doc, and F7 extends
     the guard to integration dirs.
-- **R-F1-2. `--only` runs tests against a stale dist**, if the build step were skipped.
-  - Mitigation: the build step always precedes the test step in the same job.
+- **R-F1-2. A sharded test step rebuilds the monorepo or hides a stale build.**
+  - `--only` was rejected for this (it drops upstream hashes from the test hash and
+    risks a false green through the remote cache). The env approach keeps the full
+    `dependsOn` chain, so there is no stale-dist risk.
+  - Mitigation: `check-vitest-shard-env` guard, and the build-miss warning step.
+  - Residual: reporter and coverage-threshold flags are still passthrough (T-1.2 item 6).
 - **R-F1-3. Durability off changes behaviour that tests rely on.**
   - Mitigation: none expected, because durability does not change semantics within a
     live server. Revert is one line.
@@ -213,7 +238,7 @@ docker restart "$PG"   # existing restart + readiness loop
 Revert the individual PR:
 
 - T-1.1 is one CI step;
-- T-1.2 means removing `--only` and the extra build step;
+- T-1.2 means reverting the `VITEST_SHARD` expansion in the package scripts, the `turbo.json` env entries, the `ci.yml` steps and the guard;
 - T-1.3 is `cache: false`;
 - T-1.7 is merging the jobs back.
 
@@ -229,7 +254,7 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 ## PR plan
 
 1. `[HOS-<F1>] ci(integration): run the disposable Postgres without durability` (T-1.1)
-2. `[HOS-<F1>] ci(test): share one build hash across shards with turbo --only` (T-1.2, T-1.5 note)
+2. `[HOS-<F1>] ci(test): share one build hash across shards through VITEST_SHARD` (T-1.2, T-1.5 note)
 3. `[HOS-<F1>] ci(turbo): hash every test input and guard external reads` (T-1.4)
 4. `[HOS-<F1>] ci(turbo): cache test:integration with audited inputs` (T-1.3)
 5. `[HOS-<F1>] ci(guards): split the Guards job in two parallel jobs` (T-1.7)
@@ -241,7 +266,7 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 | ID | Title | Est. | Deps |
 |---|---|---|---|
 | T-1.1 | Postgres durability off in integration legs | S | T-0.1 |
-| T-1.2 | Diagnose and fix the build hash per shard (`--only`) | M | T-0.1 |
+| T-1.2 | Diagnose and fix the build hash per shard (`VITEST_SHARD` env) | M | T-0.1 |
 | T-1.3 | Cache `test:integration` with audited inputs + force valves | M | T-1.2, T-1.4 |
 | T-1.4 | Correct unit `test` inputs + `check-turbo-test-inputs` guard | M | — |
 | T-1.5 | Timeout policy and hand-off of slow files | S | T-1.2 |
@@ -256,7 +281,9 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 
 ### T-1.2
 
-- **Files:** `.github/workflows/ci.yml` (lines 920-967, 1081-1145).
+- **Files:** `.github/workflows/ci.yml`, `turbo.json`, the vitest `package.json` scripts
+  of `apps/*` and `packages/*`, `scripts/ci/warn-turbo-build-miss.sh`,
+  `scripts/check-vitest-shard-env.ts` and its test.
 - **Definition of done:** AC-F1-2, with the dry-run diagnosis posted on the issue.
 - **Verification:**
   - the dry-run commands in Design (no execution);
@@ -307,6 +334,69 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 | Guards wall | | |
 | Setup / post step medians | | |
 | T-1.3 external-input audit list | | |
+
+## Implementation notes
+
+### T-1.2 diagnosis (dry runs, 2026-12-07)
+
+Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
+`b` = `test --dry=json`, `c` = `build --dry=json`.
+
+| Task | a (with `--shard`) | b (no passthrough) | c (`build`) |
+|---|---|---|---|
+| `@repo/schemas#build` | `f940acedf7fa2683` | `5fe65caa300fff61` | `5fe65caa300fff61` |
+| `@repo/utils#build` | `bb79185421faab93` | `f8192d73f6a2da1b` | `f8192d73f6a2da1b` |
+| `@repo/db#build` | `6158f414b5f3f305` | `78a3a804799de1b4` | `78a3a804799de1b4` |
+
+- **Cause: the passthrough reaches `build`.** Between `a` and `b`/`c`, the only field of
+  `@repo/schemas#build` that differs (besides `hash`, `cache` and `dependents`, which
+  follow from it) is `cliArguments`: `["--shard=1/5"]` against `[]`. `inputs`,
+  `environmentVariables`, `hashOfExternalDependencies`, `resolvedTaskDefinition`,
+  `command` and `outputs` are identical, and `globalCacheInputs` (global hash, env,
+  `globalDependencies`) is identical across the three runs. So it is neither env nor
+  `globalDependencies`.
+- `b` and `c` share every build hash, so a shard that runs `turbo run build` with no
+  passthrough hits the hash the Build job stored. Locally `b`/`c` reported
+  `cache.status: HIT`, and `a` reported `MISS`.
+- **Fix applied:** the shard and the flags go through `VITEST_SHARD` and `VITEST_ARGS`
+  (see T-1.2).
+- **First re-measurement was incomplete.** It copied only the `VITEST_*` values of each
+  step. The API leg still failed to match: its step also pinned `HOSPEDA_API_URL`,
+  `HOSPEDA_SITE_URL` and `HOSPEDA_ADMIN_URL`, which are turbo `globalEnv`, so they are
+  hashed into every `#build` (with the old pin `@repo/schemas#build` was `40d283fd...`,
+  without it `8ff14a95...`). The pins moved into the `env` option of the vitest `test`
+  block in `apps/api/vitest.config.integration.ts`, which applies inside the workers
+  after turbo hashed. A probe confirmed it overrides a process value, already at
+  setup-file evaluation, and `global-setup.ts` does not read the three URLs.
+- **Full-env re-measurement.** Each run sets the workflow-level env (the same in the
+  Build job) plus ALL the env of the step, and is compared with a plain
+  `turbo run build --dry=json` (`@repo/schemas#build` = `2912b20aaa66b53f` with the
+  placeholder workflow values used for the run). No step env var is in `globalEnv` or in
+  the build task's `env` any more:
+
+  | Step (full step env) | `#build` tasks | All equal to plain build |
+  |---|---|---|
+  | unit coverage shard (`VITEST_SHARD`, `VITEST_ARGS`) | 35 | yes |
+  | unit shard, no coverage | 35 | yes |
+  | packages leg (`HOSPEDA_TEST_DATABASE_URL`, `VITEST_ARGS`) | 26 | yes |
+  | service-core leg (+ `VITEST_SHARD`) | 15 | yes |
+  | service-core coverage leg | 15 | yes |
+  | API leg (`HOSPEDA_TEST_DATABASE_URL`, `HOSPEDA_TEST_REDIS_URL`, `VITEST_SHARD`, `VITEST_ARGS`) | 25 | yes |
+
+  The hashes moved from the first table because `package.json` scripts are build
+  inputs.
+- **Warning step format.** `scripts/ci/warn-turbo-build-miss.sh` reads turbo's GitHub
+  Actions output, which is grouped (`::group::<pkg>:build` followed by a bare
+  `cache miss, executing <hash>` line). The `<pkg>:build: cache miss` prefix only
+  appears outside Actions. The script handles both and is tested against fixtures.
+
+### T-1.5 note
+
+- No timeout change: `timeout-minutes: 30` stays.
+- `apps/api/vitest.config.integration.ts` `--max-old-space-size=8192` to `4096` is
+  deferred to F5 (once it runs 3 workers). It is not changed here.
+- Typecheck OOM is mitigated by `--concurrency=3` (#4955) and is tracked only through
+  ci-timings.
 
 ## Deletion ledger
 

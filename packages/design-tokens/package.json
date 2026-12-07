@@ -34,7 +34,7 @@
         "extract:web": "tsx ../../scripts/extract-web-tokens.ts",
         "dev": "echo 'Dev mode uses tsconfig paths (no build)'",
         "typecheck": "tsc --noEmit --project ./tsconfig.json",
-        "test": "vitest run --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
         "lint": "biome check .",
         "format": "biome format --write .",

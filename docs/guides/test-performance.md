@@ -227,7 +227,8 @@ for a P3. Re-open if CI shows the Sentry mock underperforms on the runner.
 | `HOSPEDA_TEST_MAX_WORKERS` | unset | shell, or CI step env | Overrides vitest workers per process (integer 1-32). Reaches configs through `turbo.json` `globalPassThroughEnv` |
 | `VITEST_MAX_FORKS` | unset | n/a | Deprecated alias of the above. Dropped by turbo strict env mode, so inert under `turbo run` |
 | `GITHUB_ACTIONS` | set by GitHub | CI runner | Makes `resolveTestWorkers` use the config's `ci` value instead of the local cap |
-| `VITEST_SHARD` | unset | CI step env | Only a turbo cache-key input (listed in `turbo.json`), so shards do not share a cached result. It does not slice anything: the shard is vitest's own `--shard=<n>/5` flag, passed in `ci.yml` |
+| `VITEST_SHARD` | unset | CI step env (`<n>/<total>`) | The shard. Every package `test`/`test:coverage` script and the sharded integration scripts expand it with `${VITEST_SHARD:+--shard=$VITEST_SHARD}`; unset adds nothing. It is in the `env` of the test tasks in `turbo.json`, so it is part of their hash (shards do not share a cached result) and of nothing upstream. CI never passes `--shard` after `--`: turbo hashes passthrough args into every task, `build` included (HOS-2802) |
+| `VITEST_ARGS` | unset | CI step env | Extra vitest flags (reporters, `--outputFile.json=...`, coverage thresholds), expanded unquoted as `$VITEST_ARGS` by the same scripts, so a value must not contain a space. Also in the `env` of the test tasks. Use it instead of `turbo run test -- <flags>`, which would change every `build` hash. `scripts/check-vitest-shard-env.ts` enforces both variables |
 | `--concurrency` | `4` (`test`), `2` (`test:integration`) | root `package.json` scripts | turbo parallel package limit |
 
 ---
