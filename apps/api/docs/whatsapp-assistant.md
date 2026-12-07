@@ -240,7 +240,7 @@ How the quota is computed (`gate/whatsapp-quota-resolver.ts`, pure rules in
     counted over the Argentina calendar month;
   - one **trial** term per vertical whose effective set carries
     `max_whatsapp_interactions_per_trial` (50 on the trial plans, seed data-migration
-    `0204-hos-2783-whatsapp-trial-limit`) while that trial is `TRIAL_ACTIVE` and
+    `0207-hos-2783-whatsapp-trial-limit`) while that trial is `TRIAL_ACTIVE` and
     `now < endsAt`. Its window is `[startedAt, endsAt)`: a month boundary resets
     nothing and an extension keeps what was used.
 - A limit in a vertical without access never counts. Any unlimited term makes the whole

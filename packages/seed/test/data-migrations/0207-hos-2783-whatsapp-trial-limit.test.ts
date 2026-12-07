@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PRODUCTION_PLAN_WHATSAPP_TRIAL_LIMITS } from '../../src/catalog/next-version-entitlements.js';
-import * as migration from '../../src/data-migrations/0204-hos-2783-whatsapp-trial-limit.js';
+import * as migration from '../../src/data-migrations/0207-hos-2783-whatsapp-trial-limit.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 
 function flatten(node: unknown, depth = 0): string {
@@ -34,10 +34,10 @@ function makeCtx(responses: Array<Record<string, number>> = []) {
     return { ctx, statements };
 }
 
-describe('0204-hos-2783-whatsapp-trial-limit', () => {
+describe('0207-hos-2783-whatsapp-trial-limit', () => {
     it('is required, non-destructive and content-only', () => {
         expect(migration.meta).toEqual({
-            name: '0204-hos-2783-whatsapp-trial-limit',
+            name: '0207-hos-2783-whatsapp-trial-limit',
             group: 'required',
             destructive: false,
             contentOnly: true
