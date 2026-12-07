@@ -88,9 +88,10 @@ rows as `deferred`. What that means for the CRM:
 - A later backfill run picks the row up: its `*.created` then arrives with a
   high `seq` and an old `occurredAt`. Order by `seq` to process, use
   `occurredAt` only as the business date.
-- A row whose change FAILED to translate stays deferred until that change is
-  requeued from the admin (quarantine) and translated; only then does a
-  backfill run emit its history.
+- A row whose change FAILED to translate stays deferred until that failed
+  change is requeued (`IntegrationFactModel.requeueFailedFacts`; the admin has
+  no button for it today, and the delivery requeue does not touch it) and
+  translated; only then does a backfill run emit its history.
 
 Ordering guarantee. `seq` follows `occurredAt` within ONE run only. Events of a
 second run (or the live relay's) come after it in `seq`, whatever their
