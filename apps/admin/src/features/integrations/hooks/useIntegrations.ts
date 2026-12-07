@@ -27,8 +27,6 @@ import type {
  * @module features/integrations/hooks/useIntegrations
  */
 
-const BASE = '/api/v1/admin/integrations';
-
 /** Query keys of the integrations section. */
 export const integrationQueryKeys = {
     all: ['integrations'] as const,
@@ -49,7 +47,7 @@ export function useIntegrationClients() {
         queryKey: integrationQueryKeys.clients(),
         queryFn: async (): Promise<ClientListData> => {
             const response = await fetchApi<{ data: ClientListData }>({
-                path: `${BASE}/clients`
+                path: `/api/v1/admin/integrations/clients`
             });
             return response.data.data;
         },
@@ -64,7 +62,7 @@ export function useCreateIntegrationClient() {
         gcTime: 0,
         mutationFn: async (body: CreateIntegrationClientInput): Promise<WireReveal> => {
             const response = await fetchApi<{ data: WireReveal }>({
-                path: `${BASE}/clients`,
+                path: `/api/v1/admin/integrations/clients`,
                 method: 'POST',
                 body
             });
@@ -86,7 +84,7 @@ export function useUpdateIntegrationClient() {
             readonly body: UpdateIntegrationClientInput;
         }): Promise<WireClient> => {
             const response = await fetchApi<{ data: WireClient }>({
-                path: `${BASE}/clients/${id}`,
+                path: `/api/v1/admin/integrations/clients/${id}`,
                 method: 'PATCH',
                 body
             });
@@ -114,7 +112,10 @@ export function useRotateIntegrationCredential() {
             readonly graceHours: number;
         }): Promise<WireReveal> => {
             const response = await fetchApi<{ data: WireReveal }>({
-                path: `${BASE}/clients/${id}/${kind === 'key' ? 'rotate-key' : 'rotate-secret'}`,
+                path:
+                    kind === 'key'
+                        ? `/api/v1/admin/integrations/clients/${id}/rotate-key`
+                        : `/api/v1/admin/integrations/clients/${id}/rotate-secret`,
                 method: 'POST',
                 body: { graceHours }
             });
@@ -140,7 +141,7 @@ export function useIntegrationBackfill() {
             readonly dryRun: boolean;
         }): Promise<WireBackfillResponse> => {
             const response = await fetchApi<{ data: WireBackfillResponse }>({
-                path: `${BASE}/clients/${id}/backfill`,
+                path: `/api/v1/admin/integrations/clients/${id}/backfill`,
                 method: 'POST',
                 body: { dryRun }
             });
@@ -176,7 +177,7 @@ export function useIntegrationDeliveries({
             });
             if (status) params.set('status', status);
             const response = await fetchApi<{ data: PagedData<WireDelivery> }>({
-                path: `${BASE}/deliveries?${params.toString()}`
+                path: `/api/v1/admin/integrations/deliveries?${params.toString()}`
             });
             return response.data.data;
         },
@@ -198,7 +199,7 @@ export function useRequeueIntegrationDeliveries() {
     return useMutation({
         mutationFn: async (target: RequeueTarget): Promise<{ readonly requeued: number }> => {
             const response = await fetchApi<{ data: { requeued: number } }>({
-                path: `${BASE}/deliveries/requeue`,
+                path: `/api/v1/admin/integrations/deliveries/requeue`,
                 method: 'POST',
                 body: target
             });
@@ -223,7 +224,7 @@ export function useQuarantinedIntegrationEvents({
         queryKey: integrationQueryKeys.quarantined(page, pageSize),
         queryFn: async (): Promise<PagedData<WireQuarantinedEvent>> => {
             const response = await fetchApi<{ data: PagedData<WireQuarantinedEvent> }>({
-                path: `${BASE}/events/quarantined?page=${page}&pageSize=${pageSize}`
+                path: `/api/v1/admin/integrations/events/quarantined?page=${page}&pageSize=${pageSize}`
             });
             return response.data.data;
         },
