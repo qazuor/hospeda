@@ -133,7 +133,11 @@ import { protectedHostOnboardingRoutes } from './host-onboarding';
 import { adminHostTradeRoutes, protectedHostTradeRoutes } from './host-trade';
 import { adminHostTradeCategoryRoutes, publicHostTradeCategoryRoutes } from './host-trade-category';
 import { adminHostTradeCategoryGroupRoutes } from './host-trade-category-group';
-import { adminIntegrationClientRoutes } from './integration-client/admin';
+import {
+    adminIntegrationClientRoutes,
+    adminIntegrationDeliveryRoutes,
+    adminIntegrationEventRoutes
+} from './integration-client/admin';
 import { integrationCatalogRoute, integrationEventsRoute } from './integration-machine';
 import {
     mercadoLibreAuthorizeRoute,
@@ -809,6 +813,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/integrations/catalog', integrationCatalogRoute);
         // HOS-2780: admin management of integration clients (INTEGRATION_CLIENT_*).
         app.route('/api/v1/admin/integrations/clients', adminIntegrationClientRoutes);
+        app.route('/api/v1/admin/integrations/deliveries', adminIntegrationDeliveryRoutes);
+        app.route('/api/v1/admin/integrations/events', adminIntegrationEventRoutes);
 
         // Feature flags admin (FEATURE_FLAG_MANAGE permission — SUPER_ADMIN only)
         app.route('/api/v1/admin/feature-flags', adminFeatureFlagRoutes);

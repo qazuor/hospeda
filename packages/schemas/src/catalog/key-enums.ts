@@ -92,5 +92,6 @@ export enum LimitKeyEnum {
     MAX_AI_ACCOMMODATION_IMPORT_PER_MONTH = 'max_ai_accommodation_import_per_month',
     MAX_AI_FAQ_DRAFT_PER_MONTH = 'max_ai_faq_draft_per_month',
     MAX_WHATSAPP_INTERACTIONS_PER_MONTH = 'max_whatsapp_interactions_per_month',
+    MAX_WHATSAPP_INTERACTIONS_PER_TRIAL = 'max_whatsapp_interactions_per_trial',
     MAX_FREE_VISIBLE_PROMOTIONS = 'max_free_visible_promotions'
 }

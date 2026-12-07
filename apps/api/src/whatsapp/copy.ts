@@ -203,3 +203,50 @@ export function buildQuotaWarningNotice(input: {
 export function buildQuotaCutOffNotice(input: { readonly panelUrl: string }): string {
     return `Llegaste al límite de consultas de WhatsApp de este mes, así que hasta el mes que viene no te voy a poder responder por acá. Mientras tanto podés seguir gestionando todo desde tu panel (${input.panelUrl}) o conectando tu asistente de IA por MCP.`;
 }
+
+/**
+ * Cut-off sent once per trial window when the trial's WhatsApp limit is
+ * exhausted (HOS-2783 spec 6.7, decision ex P-3). Links to the plans that
+ * include the assistant.
+ *
+ * @param input - `plansUrl`: plans page of the vertical whose trial ends first.
+ *   `panelUrl`: absolute URL of the assistant panel page.
+ * @returns The cut-off text.
+ */
+export function buildTrialQuotaCutOffNotice(input: {
+    readonly plansUrl: string;
+    readonly panelUrl: string;
+}): string {
+    return `Llegaste al límite de consultas de WhatsApp de tu prueba. Para seguir usando el asistente, mirá los planes que lo incluyen: ${input.plansUrl}. Mientras tanto podés gestionar todo desde tu panel (${input.panelUrl}).`;
+}
+
+/**
+ * Warning sent once per trial window when the interaction being answered reaches
+ * 80% of the trial's WhatsApp limit (HOS-2783 spec 6.7). No breakdown: the panel
+ * has it.
+ *
+ * @param input - `used`: interactions used including this one. `limit`: the trial limit.
+ * @returns The warning text.
+ */
+export function buildTrialQuotaWarningNotice(input: {
+    readonly used: number;
+    readonly limit: number;
+}): string {
+    return `Ojo: ya usaste ${input.used} de las ${input.limit} consultas de WhatsApp de tu prueba.`;
+}
+
+/**
+ * Warning sent once per period when a person with BOTH a trial and a monthly
+ * quota reaches 80% of the total (HOS-2783 spec 6.7). Says how many are left in
+ * total; the per-term breakdown lives in the panel.
+ *
+ * @param input - `used` (including this one), `limit` (total) and `remaining`.
+ * @returns The warning text.
+ */
+export function buildMixedQuotaWarningNotice(input: {
+    readonly used: number;
+    readonly limit: number;
+    readonly remaining: number;
+}): string {
+    return `Ojo: ya usaste ${input.used} de tus ${input.limit} consultas de WhatsApp. Te quedan ${input.remaining}.`;
+}

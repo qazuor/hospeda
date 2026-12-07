@@ -1,5 +1,5 @@
 {
-  "id": "8067edee-f8b8-44dd-9fb5-a49332155bc5",
+  "id": "fb9a5b75-c27a-4c25-bd6f-2210a3cbac68",
   "prevId": "79caad2e-4d35-45a1-98f0-b46b35ba7118",
   "version": "7",
   "dialect": "postgresql",
@@ -9606,210 +9606,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.entity_favorite_activity": {
-      "name": "entity_favorite_activity",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "entity_type": {
-          "name": "entity_type",
-          "type": "entity_type_enum",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity_id": {
-          "name": "entity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account_key": {
-          "name": "account_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "occurred_at": {
-          "name": "occurred_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "entityFavoriteActivity_entity_occurredAt_idx": {
-          "name": "entityFavoriteActivity_entity_occurredAt_idx",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entity_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "occurred_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entityFavoriteActivity_entityType_occurredAt_idx": {
-          "name": "entityFavoriteActivity_entityType_occurredAt_idx",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "occurred_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entityFavoriteActivity_occurredAt_idx": {
-          "name": "entityFavoriteActivity_occurredAt_idx",
-          "columns": [
-            {
-              "expression": "occurred_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.entity_favorite_activity_monthly_rollups": {
-      "name": "entity_favorite_activity_monthly_rollups",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "entity_type": {
-          "name": "entity_type",
-          "type": "entity_type_enum",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity_id": {
-          "name": "entity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "month": {
-          "name": "month",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "distinct_accounts": {
-          "name": "distinct_accounts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_event_at": {
-          "name": "first_event_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "entityFavoriteActivityMonthlyRollups_key_uq": {
-          "name": "entityFavoriteActivityMonthlyRollups_key_uq",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "entity_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "month",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entityFavoriteActivityMonthlyRollups_month_idx": {
-          "name": "entityFavoriteActivityMonthlyRollups_month_idx",
-          "columns": [
-            {
-              "expression": "month",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.entity_interactions": {
       "name": "entity_interactions",
       "schema": "",
@@ -9923,27 +9719,6 @@
           "method": "btree",
           "with": {}
         },
-        "entityInteractions_entityType_occurredAt_idx": {
-          "name": "entityInteractions_entityType_occurredAt_idx",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "occurred_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "entityInteractions_occurredAt_idx": {
           "name": "entityInteractions_occurredAt_idx",
           "columns": [
@@ -10035,18 +9810,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "first_event_at": {
-          "name": "first_event_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "finalized_at": {
-          "name": "finalized_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -10085,21 +9848,6 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "entityInteractionMonthlyRollups_month_idx": {
-          "name": "entityInteractionMonthlyRollups_month_idx",
-          "columns": [
-            {
-              "expression": "month",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -32809,6 +32557,12 @@
           "type": "varchar(16)",
           "primaryKey": false,
           "notNull": true
+        },
+        "counting_window": {
+          "name": "counting_window",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -32836,6 +32590,10 @@
         "ck_catalog_key_class": {
           "name": "ck_catalog_key_class",
           "value": "\"catalog_key\".\"key_class\" IN ('COMMERCIAL', 'BASE')"
+        },
+        "ck_catalog_key_counting_window": {
+          "name": "ck_catalog_key_counting_window",
+          "value": "(\"catalog_key\".\"kind\" = 'limit' AND \"catalog_key\".\"counting_window\" IS NOT NULL AND \"catalog_key\".\"counting_window\" IN ('calendar_month', 'trial_period')) OR (\"catalog_key\".\"kind\" = 'entitlement' AND \"catalog_key\".\"counting_window\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -38550,6 +38308,186 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.whatsapp_quota_consumption": {
+      "name": "whatsapp_quota_consumption",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ai_usage_id": {
+          "name": "ai_usage_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inbound_message_id": {
+          "name": "inbound_message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "term_kind": {
+          "name": "term_kind",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vertical": {
+          "name": "vertical",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_end": {
+          "name": "window_end",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "whatsapp_quota_consumption_user_term_created_idx": {
+          "name": "whatsapp_quota_consumption_user_term_created_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "term_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "vertical",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "whatsapp_quota_consumption_user_id_users_id_fk": {
+          "name": "whatsapp_quota_consumption_user_id_users_id_fk",
+          "tableFrom": "whatsapp_quota_consumption",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "whatsapp_quota_consumption_ai_usage_id_ai_usage_id_fk": {
+          "name": "whatsapp_quota_consumption_ai_usage_id_ai_usage_id_fk",
+          "tableFrom": "whatsapp_quota_consumption",
+          "tableTo": "ai_usage",
+          "columnsFrom": [
+            "ai_usage_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "whatsapp_quota_consumption_inbound_message_id_whatsapp_inbound_message_id_fk": {
+          "name": "whatsapp_quota_consumption_inbound_message_id_whatsapp_inbound_message_id_fk",
+          "tableFrom": "whatsapp_quota_consumption",
+          "tableTo": "whatsapp_inbound_message",
+          "columnsFrom": [
+            "inbound_message_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "whatsapp_quota_consumption_vertical_vertical_id_fk": {
+          "name": "whatsapp_quota_consumption_vertical_vertical_id_fk",
+          "tableFrom": "whatsapp_quota_consumption",
+          "tableTo": "vertical",
+          "columnsFrom": [
+            "vertical"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "whatsapp_quota_consumption_ai_usage_id_unique": {
+          "name": "whatsapp_quota_consumption_ai_usage_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "ai_usage_id"
+          ]
+        },
+        "whatsapp_quota_consumption_inbound_message_id_unique": {
+          "name": "whatsapp_quota_consumption_inbound_message_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "inbound_message_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "whatsapp_quota_consumption_term_kind_check": {
+          "name": "whatsapp_quota_consumption_term_kind_check",
+          "value": "\"whatsapp_quota_consumption\".\"term_kind\" IN ('trial', 'monthly')"
+        },
+        "whatsapp_quota_consumption_vertical_check": {
+          "name": "whatsapp_quota_consumption_vertical_check",
+          "value": "(\"whatsapp_quota_consumption\".\"term_kind\" = 'trial') = (\"whatsapp_quota_consumption\".\"vertical\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -38706,8 +38644,7 @@
         "INSTAGRAM_CLICK",
         "TICKET_CLICK",
         "WHATSAPP_CLICK",
-        "EVENT_IMPRESSION",
-        "PROVIDER_CONTACT_CLICK"
+        "EVENT_IMPRESSION"
       ]
     },
     "public.entity_permission_reason_enum": {

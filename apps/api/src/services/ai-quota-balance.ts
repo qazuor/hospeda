@@ -24,6 +24,7 @@ import {
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { type EffectiveSetPort, isGranted } from '@repo/verticals';
 import {
+    assertCalendarMonthCountingWindow,
     OWNER_CHAT_LIMIT_BY_ENTITY_TYPE,
     TOURIST_CHAT_QUOTA_FEATURES
 } from '../utils/listing-access/ai-quota-catalog';
@@ -111,8 +112,11 @@ export async function readAiQuotaBalances(
 
     if (scope === 'tourist') {
         const effective = await ports.effectiveSet({ userId, vertical: VerticalEnum.TOURIST });
-        const limitOf = (key: string): number =>
-            effective.limits.get({ key, userId, vertical: VerticalEnum.TOURIST }) ?? 0;
+        const limitOf = (key: string): number => {
+            // HOS-2783: these balances count the calendar month.
+            assertCalendarMonthCountingWindow({ key });
+            return effective.limits.get({ key, userId, vertical: VerticalEnum.TOURIST }) ?? 0;
+        };
         const [chatUsed, searchUsed] = await Promise.all([
             ports.count({
                 userId,
@@ -143,6 +147,7 @@ export async function readAiQuotaBalances(
             const effective = await ports.effectiveSet({ userId, vertical });
             if (!isGranted({ effective, key: 'ai_chat', userId, vertical })) return null;
             const limitKey = OWNER_CHAT_LIMIT_BY_ENTITY_TYPE[entityType];
+            assertCalendarMonthCountingWindow({ key: limitKey });
             const used = await ports.count({
                 userId,
                 features: [CHAT_FEATURE_BY_ENTITY_TYPE[entityType]],

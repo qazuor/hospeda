@@ -737,7 +737,20 @@
                 "count": "{{count}} de {{limit}} interações neste mês",
                 "unlimited": "Interações ilimitadas",
                 "nearLimit": "Você já usou 80% das suas interações deste mês.",
-                "limitReached": "Você atingiu o limite de interações deste mês."
+                "limitReached": "Você atingiu o limite de interações deste mês.",
+                "titleTrial": "Uso do seu teste",
+                "titleMixed": "Seu uso do WhatsApp",
+                "countUntil": "{{count}} de {{limit}} interações até {{date}}",
+                "remainingBreakdown": "Restam {{remaining}}: {{parts}}",
+                "partTrial": "{{n}} do teste de {{vertical}}",
+                "partSingleSource": "{{n}} provenientes de {{name}}",
+                "partManySources": "{{n}} dos seus planos ({{names}})",
+                "partUnnamed": "{{n}} de um benefício",
+                "nearLimitTrial": "Você já usou 80% das interações do seu teste.",
+                "limitReachedTrial": "Você atingiu o limite de interações do seu teste.",
+                "nearLimitMixed": "Você já usou 80% das suas interações.",
+                "limitReachedMixed": "Você atingiu o limite das suas interações.",
+                "seePlans": "Ver planos"
             },
             "notInPlan": {
                 "title": "Seu plano não inclui o assistente pelo WhatsApp",

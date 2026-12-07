@@ -31,6 +31,8 @@ export const adminNamespaces = [
     'admin-common',
     // Direct emails module (HOS-2685). Admin-only.
     'admin-direct-email',
+    // Outbound integrations section (HOS-2780). Admin-only.
+    'admin-integrations',
     'admin-entities',
     'admin-filters',
     'admin-tabs',
@@ -51,6 +53,7 @@ import adminDashboardEn from './locales/en/admin-dashboard.json';
 import adminDirectEmailEn from './locales/en/admin-direct-email.json';
 import adminEntitiesEn from './locales/en/admin-entities.json';
 import adminFiltersEn from './locales/en/admin-filters.json';
+import adminIntegrationsEn from './locales/en/admin-integrations.json';
 import adminMenuEn from './locales/en/admin-menu.json';
 import adminNavEn from './locales/en/admin-nav.json';
 import adminNewsletterEn from './locales/en/admin-newsletter.json';
@@ -70,6 +73,7 @@ import adminDashboardEs from './locales/es/admin-dashboard.json';
 import adminDirectEmailEs from './locales/es/admin-direct-email.json';
 import adminEntitiesEs from './locales/es/admin-entities.json';
 import adminFiltersEs from './locales/es/admin-filters.json';
+import adminIntegrationsEs from './locales/es/admin-integrations.json';
 import adminMenuEs from './locales/es/admin-menu.json';
 import adminNavEs from './locales/es/admin-nav.json';
 import adminNewsletterEs from './locales/es/admin-newsletter.json';
@@ -90,6 +94,7 @@ import adminDashboardPt from './locales/pt/admin-dashboard.json';
 import adminDirectEmailPt from './locales/pt/admin-direct-email.json';
 import adminEntitiesPt from './locales/pt/admin-entities.json';
 import adminFiltersPt from './locales/pt/admin-filters.json';
+import adminIntegrationsPt from './locales/pt/admin-integrations.json';
 import adminMenuPt from './locales/pt/admin-menu.json';
 import adminNavPt from './locales/pt/admin-nav.json';
 import adminNewsletterPt from './locales/pt/admin-newsletter.json';
@@ -119,6 +124,7 @@ const rawAdminTranslations = {
         'admin-common': adminCommonEs,
         'admin-entities': adminEntitiesEs,
         'admin-filters': adminFiltersEs,
+        'admin-integrations': adminIntegrationsEs,
         'admin-tabs': adminTabsEs,
         'admin-whats-new': adminWhatsNewEs
     },
@@ -137,6 +143,7 @@ const rawAdminTranslations = {
         'admin-common': adminCommonEn,
         'admin-entities': adminEntitiesEn,
         'admin-filters': adminFiltersEn,
+        'admin-integrations': adminIntegrationsEn,
         'admin-tabs': adminTabsEn,
         'admin-whats-new': adminWhatsNewEn
     },
@@ -155,6 +162,7 @@ const rawAdminTranslations = {
         'admin-common': adminCommonPt,
         'admin-entities': adminEntitiesPt,
         'admin-filters': adminFiltersPt,
+        'admin-integrations': adminIntegrationsPt,
         'admin-tabs': adminTabsPt,
         'admin-whats-new': adminWhatsNewPt
     }

@@ -14,7 +14,7 @@ import {
     recordAiUsage,
     resolveSystemPrompt
 } from '@repo/ai-core';
-import { whatsappOutboundMessageModel } from '@repo/db';
+import { whatsappOutboundMessageModel, whatsappQuotaConsumptionModel } from '@repo/db';
 import { findActiveUserForActor } from '../../middlewares/active-user-lookup';
 import { buildActorForUser } from '../../middlewares/actor';
 import { createAiCostThresholdAlertHook } from '../../services/ai-cost-alert.service';
@@ -23,6 +23,7 @@ import { warnMissingModelRate } from '../../utils/ai-missing-model-rate';
 import { loadModelRateOverrides } from '../../utils/ai-rate-overrides';
 import type { OutboundKind } from '../channel/outbound-sender';
 import { evaluateWhatsAppGate } from '../gate/whatsapp-assistant-gate';
+import { attributeWhatsAppInteraction } from '../gate/whatsapp-quota-attribution';
 import type { ConversationPort, InboundProcessorDeps } from '../processing/inbound-processor';
 import { resolveButtonReply } from './confirmation-resolver';
 import {
@@ -94,7 +95,12 @@ export function createDefaultConversationDeps(input: {
                 }),
             loadRateOverrides: loadModelRateOverrides,
             onMissingRate: warnMissingModelRate
-        }
+        },
+        attributeInteraction: (attribution) =>
+            attributeWhatsAppInteraction({
+                ...attribution,
+                consumption: whatsappQuotaConsumptionModel
+            })
     };
 }
 
