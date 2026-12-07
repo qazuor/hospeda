@@ -2092,6 +2092,7 @@
             },
             "failed": {
                 "notice": "Mercado Pago rejected refund {{refundId}} on {{at}}: {{message}}. Detail: {{detail}}. It will not retry automatically: refund it from the Mercado Pago panel or by bank transfer, then record it here.",
+                "noMessage": "Mercado Pago rejected the refund (no detail recorded).",
                 "noDetail": "no additional detail"
             }
         }

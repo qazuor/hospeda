@@ -92,7 +92,9 @@ function OpenRefundRow({
                             iso: item.providerRejection.rejectedAt,
                             locale
                         }),
-                        message: item.providerRejection.message,
+                        message:
+                            item.providerRejection.message ??
+                            t('admin-billing.subscriptionRevocation.openRefunds.failed.noMessage'),
                         detail:
                             item.providerRejection.detail ??
                             t('admin-billing.subscriptionRevocation.openRefunds.failed.noDetail')
