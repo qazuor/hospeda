@@ -65,7 +65,7 @@ describe('API integration suite coverage (HOS-1891)', () => {
             readonly scripts: Readonly<Record<string, string>>;
         };
         expect(manifest.scripts['test:integration']).toBe(
-            'vitest run --config vitest.config.integration.ts'
+            'vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --config vitest.config.integration.ts'
         );
     });
 
@@ -85,12 +85,18 @@ describe('API integration suite coverage (HOS-1891)', () => {
         expect(shards.map((shard) => shard.index).sort((a, b) => a - b)).toEqual(
             Array.from({ length: total }, (_, index) => index + 1)
         );
-        expect(ci).toContain(
+        // HOS-2802 T-1.2: the shard reaches vitest through `VITEST_SHARD` (a `--`
+        // passthrough would change every build hash), so the API step sets the
+        // variable from the matrix and passes no `--shard`.
+        expect(ci).toContain('pnpm turbo run test:integration --filter=hospeda-api -- ');
+        expect(ci).not.toMatch(/turbo run test\S*[^\n]*--shard/);
+        const apiStep = ci.slice(ci.indexOf('- name: Run API integration tests'));
+        expect(apiStep.slice(0, apiStep.indexOf('\n      # ')).replace(/\r/g, '')).toContain(
             // biome-ignore lint/suspicious/noTemplateCurlyInString: a literal GitHub Actions expression, not a JS template.
-            'run: pnpm turbo run test:integration --only --filter=hospeda-api -- --shard=${{ matrix.shard }}'
+            'VITEST_SHARD: ${{ matrix.shard }}'
         );
         expect(ci).toContain(
-            'run: pnpm turbo run test:integration --only --concurrency=10 --filter=!hospeda-api'
+            'pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
         );
     });
 
