@@ -157,6 +157,15 @@ describe('HOS-2081 CA-2 desde el detalle llega a cada acción para la que tiene 
         ]);
     });
 
+    it('shows only the refunds link with the external settlement permission (HOS-2929)', () => {
+        permissions.current = [
+            PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
+            PermissionEnum.BILLING_SETTLE_EXTERNAL
+        ];
+        renderScreen();
+        expect(actionHrefs()).toEqual([`/billing/subscriptions/${ID}/refunds`]);
+    });
+
     it('shows only the pause link with the pause permission', () => {
         permissions.current = [
             PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,

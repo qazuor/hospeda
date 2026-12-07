@@ -2877,6 +2877,7 @@
             "pause": "Pausar",
             "planChange": "Cambiar plan",
             "courtesy": "Cortesía temporal",
+            "refunds": "Reembolsos",
             "noPermissions": "No tenés permisos para operar esta suscripción."
         },
         "lateManualPayment": {
@@ -2952,5 +2953,27 @@
                 "generic": "No se pudo completar la acción."
             }
         }
+    },
+    "subscriptionRefunds": {
+        "title": "Reembolsos de la suscripción",
+        "intro": "Pagos de esta suscripción. Si un pago se devolvió por fuera del sistema (por ejemplo desde el panel de MercadoPago), asentalo acá con la acción 14 sin esperar a la conciliación nocturna.",
+        "loading": "Leyendo los pagos…",
+        "loadError": "No se pudieron cargar los pagos de la suscripción.",
+        "empty": "Esta suscripción no tiene pagos.",
+        "noPermission": "No tenés permiso para ver los pagos de esta suscripción.",
+        "amount": "Monto: {{amount}}",
+        "refunded": "Ya devuelto: {{amount}}",
+        "factAt": "Fecha: {{date}}",
+        "statuses": {
+            "PENDING": "Pendiente",
+            "SUCCEEDED": "Cobrado",
+            "FAILED": "Fallido",
+            "PARTIALLY_REFUNDED": "Devuelto parcialmente",
+            "REFUNDED": "Devuelto",
+            "CHARGED_BACK": "Contracargo"
+        },
+        "notSettleable": "Este pago no admite asentar un reembolso: está en estado «{{status}}».",
+        "settleNoPermission": "No tenés permiso para asentar reembolsos hechos por fuera del sistema.",
+        "settled": "Reembolso {{refundId}} asentado con estado {{status}}."
     }
 }
