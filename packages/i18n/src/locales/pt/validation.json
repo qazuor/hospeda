@@ -2449,13 +2449,15 @@
             "invalid": "La unidad de precio de la experiencia no es válida"
         },
         "experienceType": {
-            "invalid": "El tipo de experiencia no es válido"
+            "invalid": "El tipo de experiencia no es válido",
+            "required": "Escolha o tipo de experiência"
         },
         "externalPlatform": {
             "invalid": "La plataforma externa no es válida"
         },
         "venueType": {
-            "invalid": "O tipo de estabelecimento não é válido"
+            "invalid": "O tipo de estabelecimento não é válido",
+            "required": "Escolha o tipo de estabelecimento"
         },
         "venueEntryKind": {
             "invalid": "O tipo de entrada não é válido"
