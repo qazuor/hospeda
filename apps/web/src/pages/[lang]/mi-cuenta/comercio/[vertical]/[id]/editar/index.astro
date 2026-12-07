@@ -19,6 +19,7 @@
  */
 
 import ListingHub from '@/components/host/editor/ListingHub.astro';
+import { ListingHubPublish } from '@/components/host/editor/ListingHubPublish.client';
 import { HiddenByBusinessLinesSummary } from '@/components/listing/HiddenByBusinessLinesSummary.client';
 import ListingNotices from '@/components/listing/ListingNotices.astro';
 import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
@@ -36,6 +37,8 @@ import {
 } from '@/lib/listing/locked-section-counts';
 import { loadListingNoticesItem } from '@/lib/listing/listing-notices-loader';
 import { loadSupportEdits } from '@/lib/listing/support-edits';
+import { resolveVerticalPublishAffordance } from '@/lib/listing/listing-publish-affordance';
+import { resolveListingHubPublishOffer } from '@/lib/listing/listing-hub-publish-offer';
 
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
 
@@ -130,6 +133,15 @@ const statuses = resolveListingEditorSectionStatuses({
 
 const completeness = resolveListingEditorCompleteness({ vertical, listing: facts.listing });
 
+// HOS-2919: the same publish action the «Mis locales» card offers. The server's
+// own decision (`subscribe-destination`) gates it; only a draft or a listing
+// taken down for billing pays that read.
+const publishOffer = await resolveListingHubPublishOffer({
+	publicationStatus: detail.publicationStatus,
+	missingSections: completeness.missing,
+	readAffordance: () => resolveVerticalPublishAffordance({ vertical, cookieHeader }),
+});
+
 const hubModel = buildListingHubModel({
 	vertical,
 	locale,
@@ -165,6 +177,18 @@ const hubModel = buildListingHubModel({
 		statuses={statuses}
 		completeness={completeness}
 	>
+		<Fragment slot="meter-action">
+			{publishOffer.kind !== 'none' && (
+				<ListingHubPublish
+					client:load
+					listingId={listingId}
+					vertical={vertical}
+					locale={locale}
+					affordance={publishOffer.affordance}
+					republish={publishOffer.kind === 'republish'}
+				/>
+			)}
+		</Fragment>
 		<Fragment slot="attend">
 			{hasListingNotices && (
 				<div class="listing-hub__notices" data-testid="editor-hub-listing-notices">

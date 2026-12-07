@@ -125,6 +125,7 @@ const blockTitleIds = {
 							statuses={statuses}
 							completeness={completeness}
 						/>
+						<slot name="meter-action" />
 						<ul class={styles.tiles} data-hub-tiles>
 							{model.editListing.tiles.map((tile) => {
 								const Icon = tile.icon;

@@ -46,27 +46,52 @@ export async function resolveListingPublishAffordances({
     ];
 
     const pairs = await Promise.all(
-        verticals.map(async (vertical) => {
-            if (!cookieHeader) return [vertical, UNKNOWN_PUBLISH_AFFORDANCE] as const;
-            try {
-                const result = await api.subscribeDestination({ vertical, cookieHeader });
-                const affordance = resolvePublishAffordance({ result });
-                if (!result.ok) {
-                    webLogger.warn('[comercio] subscribe-destination read failed', {
-                        vertical,
-                        error: result.error
-                    });
-                }
-                return [vertical, affordance] as const;
-            } catch (error) {
-                webLogger.warn('[comercio] subscribe-destination request failed', {
+        verticals.map(
+            async (vertical) =>
+                [
                     vertical,
-                    error: error instanceof Error ? error.message : String(error)
-                });
-                return [vertical, UNKNOWN_PUBLISH_AFFORDANCE] as const;
-            }
-        })
+                    await resolveVerticalPublishAffordance({ vertical, cookieHeader, api })
+                ] as const
+        )
     );
 
     return new Map(pairs);
+}
+
+/**
+ * Reads the server's publish decision for ONE vertical. A missing session or a
+ * failed read always yields the fail-closed affordance, never a throw.
+ *
+ * @param input.vertical - The listing vertical.
+ * @param input.cookieHeader - Authenticated SSR cookie header, if present.
+ * @param input.api - Optional endpoint implementation for isolated tests.
+ * @returns The server-derived affordance, or {@link UNKNOWN_PUBLISH_AFFORDANCE}.
+ */
+export async function resolveVerticalPublishAffordance({
+    vertical,
+    cookieHeader,
+    api = publishApi
+}: {
+    readonly vertical: PublishVerticalSlug;
+    readonly cookieHeader?: string;
+    readonly api?: SubscribeDestinationApi;
+}): Promise<PublishAffordance> {
+    if (!cookieHeader) return UNKNOWN_PUBLISH_AFFORDANCE;
+    try {
+        const result = await api.subscribeDestination({ vertical, cookieHeader });
+        const affordance = resolvePublishAffordance({ result });
+        if (!result.ok) {
+            webLogger.warn('[comercio] subscribe-destination read failed', {
+                vertical,
+                error: result.error
+            });
+        }
+        return affordance;
+    } catch (error) {
+        webLogger.warn('[comercio] subscribe-destination request failed', {
+            vertical,
+            error: error instanceof Error ? error.message : String(error)
+        });
+        return UNKNOWN_PUBLISH_AFFORDANCE;
+    }
 }
