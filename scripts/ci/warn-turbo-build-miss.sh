@@ -3,12 +3,19 @@
 #
 # The test jobs download the `build-outputs` artifact (it carries `.turbo`), so every
 # `build` task must replay from cache. A miss means the test step hashed its builds
-# differently from the Build job (typically a `-- <args>` passthrough, which turbo
-# hashes into every task of the run) and rebuilt the monorepo. The step still passes;
+# differently from the Build job (a `-- <args>` passthrough, or a variable that turbo
+# hashes, such as one in `globalEnv`) and rebuilt the monorepo. The step still passes;
 # this only makes the regression visible instead of silently slow.
 #
-# turbo 2.x prints one line per task: `<package>:build: cache miss, executing <hash>`
-# and `<package>:build: cache hit, replaying logs <hash>`.
+# turbo 2.11 prints a task's cache line in one of two shapes:
+#   - under GitHub Actions (GITHUB_ACTIONS=true) the output is grouped, and the line
+#     carries no task name:
+#         ::group::@repo/schemas:build
+#         cache miss, executing eaa264b0efbfbf97
+#   - elsewhere every line is prefixed:
+#         @repo/schemas:build: cache miss, executing eaa264b0efbfbf97
+# A hit reads `cache hit, replaying logs <hash>` and a forced run `cache bypass`; neither
+# warns. Only a `cache miss` on a task whose name ends in `:build` does.
 #
 # Usage: warn-turbo-build-miss.sh <turbo-log-file>
 # Exit:  always 0 (a warning, never a gate).
@@ -21,10 +28,30 @@ if [ ! -f "$log" ]; then
   exit 0
 fi
 
-misses="$(grep -E ':build: cache miss' "$log" || true)"
-if [ -n "$misses" ]; then
-  count="$(printf '%s\n' "$misses" | wc -l | tr -d ' ')"
-  echo "::warning::$count build task(s) missed the turbo cache in a test step (expected 0 after the Build job): the test step hashed its builds differently from the Build job. See HOS-2802 T-1.2."
-  printf '%s\n' "$misses"
+group_re='^::group::(.+)$'
+prefixed_re='^([^ ]+:build): cache miss'
+current=""
+missed=()
+
+while IFS= read -r line || [ -n "$line" ]; do
+  line="${line%$'\r'}"
+  if [[ "$line" =~ $group_re ]]; then
+    current="${BASH_REMATCH[1]}"
+  elif [[ "$line" == "::endgroup::" ]]; then
+    current=""
+  elif [[ "$line" == "cache miss"* ]]; then
+    if [[ "$current" == *":build" ]]; then
+      missed+=("$current")
+      current=""
+    fi
+  elif [[ "$line" =~ $prefixed_re ]]; then
+    missed+=("${BASH_REMATCH[1]}")
+  fi
+done <"$log"
+
+if [ "${#missed[@]}" -gt 0 ]; then
+  list="$(printf '%s, ' "${missed[@]}")"
+  list="${list%, }"
+  echo "::warning::${#missed[@]} build task(s) missed the turbo cache in a test step (expected 0 after the Build job): ${list}. The test step hashed its builds differently from the Build job. See HOS-2802 T-1.2."
 fi
 exit 0
