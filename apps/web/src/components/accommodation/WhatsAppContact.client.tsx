@@ -81,7 +81,9 @@ export function WhatsAppContact({
     const message = t('accommodations.detail.whatsapp.messageTemplate', undefined, {
         name: accommodationName
     });
-    const waUrl = number ? buildWhatsAppLink({ phone: number, message }).url : null;
+    const waUrl = number
+        ? (buildWhatsAppLink({ phone: number, message }).url ?? undefined)
+        : undefined;
     // A stored value that cannot become a link is shown as nothing, never as a dead button.
     if (lookup.status === 'ready' && !waUrl)
         return renderLayout?.({ channel: null, primary: false }) ?? null;
@@ -119,7 +121,7 @@ export function WhatsAppContact({
             ) : (
                 <>
                     <a
-                        href={waUrl ?? undefined}
+                        href={waUrl}
                         className={styles.button}
                         target="_blank"
                         rel="noopener noreferrer"

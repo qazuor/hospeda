@@ -82,8 +82,8 @@ describe('WhatsAppContact', () => {
 
     describe('direct (wa.me) branch', () => {
         it('builds the wa.me URL for any resolved number, with no plan or direct flag', () => {
-            expect(src).toContain(
-                'const waUrl = number ? buildWhatsAppLink({ phone: number, message }).url : null;'
+            expect(src.replace(/\s+/g, ' ')).toContain(
+                'const waUrl = number ? (buildWhatsAppLink({ phone: number, message }).url ?? undefined) : undefined;'
             );
             expect(src).not.toMatch(/\.direct\b/);
         });
