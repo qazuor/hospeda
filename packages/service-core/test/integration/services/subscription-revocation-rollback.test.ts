@@ -17,6 +17,7 @@ import {
     seedRevocationActor,
     untouchedState
 } from './support/revocation-fixtures.js';
+import { scheduledChangesOf, seedScheduledChange } from './support/scheduled-change-fixtures.js';
 
 const failing = vi.hoisted(() => ({ on: false }));
 
@@ -133,6 +134,31 @@ describe('TEST:B5:11 AC:B5:20 a rejected RF1 rolls back the whole act', () => {
                 .from(subscriptions)
                 .where(eq(subscriptions.id, f.subscriptionId));
             expect(row?.status).toBe('ACTIVE');
+        }
+    );
+
+    it.skipIf(!isServiceTestDbAvailable())(
+        'HOS-2928 keeps the queued scheduled change when the transaction rolls back',
+        async () => {
+            // Arrange: the RF1 of the last step fails after the discard already ran.
+            const f = await revocationFixture({ origin: 'ACTIVE' });
+            f.at(f.day(5));
+            const queued = await seedScheduledChange({
+                subscriptionId: f.subscriptionId,
+                effectiveAt: f.day(20)
+            });
+            failing.on = true;
+
+            // Act
+            await expect(
+                revokeSubscription(
+                    { actor: await seedRevocationActor(), subscriptionId: f.subscriptionId },
+                    f.ports
+                )
+            ).rejects.toMatchObject({ reason: 'PAYMENT_NOT_REFUNDABLE' });
+
+            // Assert: the discard was written in the act's own transaction, so it rolled back.
+            expect(await scheduledChangesOf(f.subscriptionId)).toEqual([queued]);
         }
     );
 });

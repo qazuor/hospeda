@@ -7,7 +7,7 @@
  * both win.
  */
 
-import { and, eq, gt, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type SelectWhatsappPendingAction,
@@ -34,6 +34,13 @@ export interface ResolvePendingActionInput {
     readonly id: string;
     readonly userId: string;
     readonly resolution: WhatsappPendingActionResolution;
+    readonly now: Date;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link WhatsappPendingActionModel.listActiveByUser}. */
+export interface ListActivePendingActionsInput {
+    readonly userId: string;
     readonly now: Date;
     readonly tx?: DrizzleClient;
 }
@@ -130,6 +137,46 @@ export class WhatsappPendingActionModel extends BaseModelImpl<SelectWhatsappPend
             return rows[0] ?? null;
         } catch (error) {
             failWhatsappModel({ entity: this.entityName, method: 'resolveOnce', context, error });
+        }
+    }
+
+    /**
+     * Lists the user's actions still awaiting a tap: unresolved and not expired.
+     * Read-only; it never claims anything.
+     *
+     * @returns The live actions, oldest first.
+     * @throws DbError if the select fails.
+     */
+    async listActiveByUser(
+        input: ListActivePendingActionsInput
+    ): Promise<readonly SelectWhatsappPendingAction[]> {
+        const context = { userId: input.userId };
+        try {
+            const rows = await this.getClient(input.tx)
+                .select()
+                .from(whatsappPendingActions)
+                .where(
+                    and(
+                        eq(whatsappPendingActions.userId, input.userId),
+                        isNull(whatsappPendingActions.resolvedAt),
+                        gt(whatsappPendingActions.expiresAt, input.now)
+                    )
+                )
+                .orderBy(asc(whatsappPendingActions.createdAt));
+            logWhatsappOk({
+                entity: this.entityName,
+                method: 'listActiveByUser',
+                context,
+                result: { count: rows.length }
+            });
+            return rows;
+        } catch (error) {
+            failWhatsappModel({
+                entity: this.entityName,
+                method: 'listActiveByUser',
+                context,
+                error
+            });
         }
     }
 

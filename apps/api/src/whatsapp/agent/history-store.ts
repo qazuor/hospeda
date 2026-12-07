@@ -210,6 +210,32 @@ export async function appendTurn(
 }
 
 /**
+ * Appends ONE assistant-side note, with no user row (HOS-2901): the record of
+ * something that happened outside the model, such as an Enviar / Cancelar tap.
+ * Without it the next turn would not know the tap happened.
+ *
+ * @param input - Conversation id and the note text.
+ * @param deps - Injected storage and clock.
+ */
+export async function appendNote(
+    input: { readonly conversationId: string; readonly text: string },
+    deps: HistoryStoreDeps = defaultDeps()
+): Promise<void> {
+    await deps.port.insertMessages({
+        conversationId: input.conversationId,
+        messages: [
+            {
+                role: 'assistant',
+                content: input.text,
+                toolCalls: null,
+                channel: WHATSAPP_HISTORY_CHANNEL,
+                createdAt: deps.now()
+            }
+        ]
+    });
+}
+
+/**
  * Loads the last messages of a conversation, oldest first.
  *
  * @param input - Conversation id and window size (default

@@ -91,6 +91,27 @@ describe('createLinkingPort', () => {
             });
         });
 
+        it('should treat a code inside a sentence as a link attempt, even after the unlinked notice', async () => {
+            // Arrange
+            const { port, sendReply, bind } = setup();
+            await port.tryHandle({ inbound: row({ body: 'hola' }) });
+            sendReply.mockClear();
+
+            // Act
+            await port.tryHandle({
+                inbound: row({
+                    id: 'in-2',
+                    body: 'perdon me equivoque, el codigo es hos-suky-2h5s'
+                })
+            });
+
+            // Assert
+            expect(bind).toHaveBeenCalledTimes(1);
+            expect(sendReply).toHaveBeenCalledWith(
+                expect.objectContaining({ text: WHATSAPP_COPY.linkInvalidCode })
+            );
+        });
+
         it('should answer a wrong code with the invalid-code copy', async () => {
             // Arrange
             const { port, sendReply } = setup({ bind: { status: 'invalid_code' } });
