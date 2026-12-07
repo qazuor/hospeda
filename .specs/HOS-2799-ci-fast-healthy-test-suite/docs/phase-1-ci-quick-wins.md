@@ -79,18 +79,22 @@ docker restart "$PG"   # existing restart + readiness loop
 1. **Diagnosis (done, no execution).** See "Implementation notes" below: turbo hashes
    `--` passthrough args into every task of the run, `build` included, so a sharded
    run never matched the hash the Build job stored.
-2. **Fix: the shard travels in the env, not in the args.**
-   - Every `test` and `test:coverage` vitest script, and the sharded integration
-     scripts (`apps/api` `test:integration`; `packages/service-core` `test:integration`
-     and `test:integration:coverage`), expand it:
-     `vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} ...`. pnpm runs scripts with
-     `sh`; an unset or empty variable adds nothing.
-   - `turbo.json` lists `VITEST_SHARD` in the `env` of `test`, `test:coverage`,
-     `test:integration` and `test:integration:coverage`. It is part of those tasks'
-     hash and of nothing upstream, and strict env mode no longer strips it.
-   - `ci.yml` drops `-- --shard=...` and sets `VITEST_SHARD` from the matrix on each
-     sharded step. The build `dependsOn` chain is untouched, so the test task's
-     builds get the Build job's hash and restore from the `build-outputs` artifact.
+2. **Fix: the shard and every vitest flag travel in env vars, not in args.**
+   - Every `test`, `test:coverage` and `test:integration*` vitest script expands
+     `${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS` (the unsharded integration
+     scripts of db, seed and verticals only `$VITEST_ARGS`). pnpm runs scripts with
+     `sh`; an unset or empty variable adds nothing. `$VITEST_ARGS` is unquoted on
+     purpose so sh splits it into flags, which means no flag value may contain a space
+     (none does today: reporters, `--outputFile.json=...`, `--coverage.thresholds.*=0`).
+   - `turbo.json` lists `VITEST_SHARD` and `VITEST_ARGS` in the `env` of `test`,
+     `test:coverage`, `test:integration` and `test:integration:coverage`. They are part
+     of those tasks' hash and of nothing upstream, and strict env mode no longer
+     strips them.
+   - `ci.yml` has no ` -- ` on any `turbo run test*` command. Each step sets
+     `VITEST_SHARD` from the matrix (sharded steps) and `VITEST_ARGS` (reporters,
+     output file, coverage thresholds) in its `env`. The build `dependsOn` chain is
+     untouched, so the test task's builds get the Build job's hash and restore from the
+     `build-outputs` artifact.
 3. **Why not `--only` (rejected).** With `--only`, `@repo/service-core#test` has
    `dependencies: []` and a different hash: the test hash stops including its
    upstream build hashes. The repo uses the turbo remote cache, so a PR that breaks
@@ -102,14 +106,14 @@ docker restart "$PG"   # existing restart + readiness loop
    which emits a `::warning::` when any `<pkg>:build: cache miss` line appears. It is
    never a gate.
 5. **Guard.** `scripts/check-vitest-shard-env.ts` (own Guards step, in `check:guards`)
-   fails when a vitest test script lacks the expansion, when `ci.yml` passes `--shard`
-   to a turbo test command, or when `turbo.json` loses `VITEST_SHARD` on a test task.
-6. **Open: other passthrough flags.** The reporter flags (`--reporter=...`,
-   `--outputFile.json=...`) and the coverage-threshold flags are also `--`
-   passthrough. A `--dry=json` run with only `-- --reporter=default --reporter=json`
-   still changes `@repo/schemas#build` (`1aef516...` against `5fe65ca...`). Until
-   they leave the CLI (config or env driven), the build step of a sharded run can
-   still miss the cache, and the warning from item 4 will say so.
+   fails when a vitest test script lacks either expansion, when a `turbo run test*`
+   command in `ci.yml` contains ` -- `, or when `turbo.json` loses `VITEST_SHARD` or
+   `VITEST_ARGS` on a test task.
+6. **Resolved: other passthrough flags.** The reporter flags and the coverage
+   thresholds were also `--` passthrough (a `--dry=json` run with only
+   `-- --reporter=default --reporter=json` changed `@repo/schemas#build` to
+   `1aef516...` against `5fe65ca...`). They now travel in `VITEST_ARGS`, so nothing
+   reaches turbo after `--`.
 
 ### T-1.3 Cache `test:integration`
 
@@ -350,12 +354,23 @@ Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
 - `b` and `c` share every build hash, so a shard that runs `turbo run build` with no
   passthrough hits the hash the Build job stored. Locally `b`/`c` reported
   `cache.status: HIT`, and `a` reported `MISS`.
-- **Fix applied:** the shard goes through `VITEST_SHARD` (see T-1.2). Re-measured after
-  the change, with no passthrough: `@repo/schemas#build` is `0e4e8a1ae44d32fa` for
-  `VITEST_SHARD=1/5`, `VITEST_SHARD=2/5` and plain `build`, and all 35 `#build`
-  hashes of the run equal the plain build's. `@repo/schemas#test` differs between
-  shards (`26dfe6a4b0454ecc` for 1/5, `104956c30def602d` for 2/5). The hashes moved
-  from the first table because `package.json` scripts are build inputs.
+- **Fix applied:** the shard and the flags go through `VITEST_SHARD` and `VITEST_ARGS`
+  (see T-1.2). Re-measured with the exact env each CI step sets (values copied from
+  `ci.yml`), against a plain `turbo run build --dry=json`
+  (`@repo/schemas#build` = `5761a6e996ed1571`, `@repo/service-core#build` =
+  `d9aa1a9e07ca4f26`, `hospeda-api#build` = `321c80ea27b35840`,
+  `admin#build` = `784f9a935d4b1b0e`):
+
+  | Run (CI-exact env) | `#build` tasks | All equal to plain build |
+  |---|---|---|
+  | unit coverage, `VITEST_SHARD=1/5`, reporters + 4 thresholds | 35 | yes |
+  | unit, `VITEST_SHARD=2/5`, reporters | 35 | yes |
+  | API integration, `VITEST_SHARD=1/4`, verbose reporters | 25 | yes |
+  | service-core coverage integration, `VITEST_SHARD=1/2` | 15 | yes |
+  | packages leg (unsharded), reporters | 26 | yes |
+
+  The hashes moved from the first table because `package.json` scripts are build
+  inputs.
 
 ### T-1.5 note
 
