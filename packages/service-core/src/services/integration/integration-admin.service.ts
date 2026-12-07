@@ -276,9 +276,18 @@ async function loadBackfillClient(input: {
     return found;
 }
 
+/** A backfill checked and ready to run: what the admin route starts in the background. */
+export interface PreparedIntegrationClientBackfill {
+    readonly clientId: string;
+    readonly dryRun: boolean;
+    /** Runs the backfill (chunked, see `runIntegrationBackfill`) and builds the report. */
+    readonly execute: () => Promise<IntegrationBackfillReport>;
+}
+
 /**
- * The historical backfill run for one client (spec 7.11, AC-19). Requires
- * `INTEGRATION_CLIENT_MANAGE`.
+ * Checks a backfill request and returns it ready to run, without running it (spec 7.11,
+ * AC-19). Requires `INTEGRATION_CLIENT_MANAGE`. Every refusal happens here, so the admin
+ * route can answer it before starting a real run in the background.
  *
  * Events are global (`integration_event` has no client column, and the feed serves
  * every client its subscribed types), so the client only names who asked for the run
@@ -286,7 +295,50 @@ async function loadBackfillClient(input: {
  * historical and never pushed; the client pulls them from the feed.
  *
  * @param input - The actor, the client (id or slug), the body (`{ dryRun? }`) and the dependencies.
- * @returns The report: inserted and skipped per type, quarantined, untranslatable rows.
+ * @returns The client id, `dryRun` and the function that runs it.
+ * @throws ServiceError FORBIDDEN, VALIDATION_ERROR, NOT_FOUND.
+ */
+export async function prepareIntegrationClientBackfill(input: {
+    readonly actor: Actor;
+    readonly client: IntegrationBackfillClientRef;
+    readonly input: unknown;
+    readonly deps: IntegrationBackfillServiceDeps;
+}): Promise<PreparedIntegrationClientBackfill> {
+    requirePermission({
+        actor: input.actor,
+        permission: PermissionEnum.INTEGRATION_CLIENT_MANAGE
+    });
+    const body = parseInput({ schema: IntegrationBackfillInputSchema, value: input.input ?? {} });
+    const client = await loadBackfillClient({ client: input.client, deps: input.deps });
+    const translators = createIntegrationTranslatorRegistry(input.deps.translatorDeps);
+    const execute = async (): Promise<IntegrationBackfillReport> => {
+        const result = await runIntegrationBackfill({
+            ...translators,
+            dryRun: body.dryRun,
+            now: input.deps.clock.now(),
+            ...(input.deps.restrictTo ? { restrictTo: input.deps.restrictTo } : {})
+        });
+        return {
+            clientId: client.id,
+            dryRun: result.dryRun,
+            facts: result.facts,
+            inserted: result.inserted,
+            skipped: result.skipped,
+            quarantined: result.quarantined,
+            deferred: result.deferred,
+            byType: [...result.byType],
+            failures: [...result.failures]
+        };
+    };
+    return { clientId: client.id, dryRun: body.dryRun, execute };
+}
+
+/**
+ * The historical backfill run for one client, start to end (the script's path):
+ * {@link prepareIntegrationClientBackfill}, then its `execute`.
+ *
+ * @param input - The actor, the client (id or slug), the body (`{ dryRun? }`) and the dependencies.
+ * @returns The report: inserted and skipped per type, quarantined, deferred, untranslatable rows.
  * @throws ServiceError FORBIDDEN, VALIDATION_ERROR, NOT_FOUND.
  */
 export async function runIntegrationClientBackfill(input: {
@@ -295,27 +347,6 @@ export async function runIntegrationClientBackfill(input: {
     readonly input: unknown;
     readonly deps: IntegrationBackfillServiceDeps;
 }): Promise<IntegrationBackfillReport> {
-    requirePermission({
-        actor: input.actor,
-        permission: PermissionEnum.INTEGRATION_CLIENT_MANAGE
-    });
-    const body = parseInput({ schema: IntegrationBackfillInputSchema, value: input.input ?? {} });
-    const client = await loadBackfillClient({ client: input.client, deps: input.deps });
-    const translators = createIntegrationTranslatorRegistry(input.deps.translatorDeps);
-    const result = await runIntegrationBackfill({
-        ...translators,
-        dryRun: body.dryRun,
-        now: input.deps.clock.now(),
-        ...(input.deps.restrictTo ? { restrictTo: input.deps.restrictTo } : {})
-    });
-    return {
-        clientId: client.id,
-        dryRun: result.dryRun,
-        facts: result.facts,
-        inserted: result.inserted,
-        skipped: result.skipped,
-        quarantined: result.quarantined,
-        byType: [...result.byType],
-        failures: [...result.failures]
-    };
+    const prepared = await prepareIntegrationClientBackfill(input);
+    return prepared.execute();
 }

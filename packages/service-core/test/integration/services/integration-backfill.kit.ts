@@ -2,7 +2,15 @@
  * Shared fixtures of the HOS-2780 PR 5 backfill suites: subscriptions written with raw
  * SQL, S38 events written by hand, and the read-back of stored events by natural key.
  */
-import { asc, DomainEventModel, type DrizzleClient, integrationEvents, sql } from '@repo/db';
+import {
+    asc,
+    DomainEventModel,
+    type DrizzleClient,
+    inArray,
+    integrationEvents,
+    integrationFacts,
+    sql
+} from '@repo/db';
 import {
     type IntegrationBackfillRestriction,
     runIntegrationBackfill
@@ -86,17 +94,48 @@ export async function insertS38Event(input: {
     });
 }
 
-/** Runs the production backfill restricted to `restrictTo`. */
-export function backfill(input: {
+/**
+ * Deletes the captured facts of these rows, as if the relay had translated them long
+ * ago (or the rows predate the capture). A rolled-back test transaction writes its rows'
+ * facts in that same transaction, where the relay can never read them (their txid is
+ * not below the snapshot's xmin), and the backfill leaves any row that still has a
+ * fact to the live relay: without this, every row of such a test would be deferred.
+ */
+export async function settleFacts(input: {
+    readonly tx: DrizzleClient;
+    readonly rowIds: readonly string[];
+}): Promise<void> {
+    if (input.rowIds.length === 0) return;
+    await input.tx
+        .delete(integrationFacts)
+        .where(inArray(integrationFacts.rowId, [...input.rowIds]));
+}
+
+/**
+ * Runs the production backfill restricted to `restrictTo`. Inside a rolled-back
+ * transaction it first settles the facts of the restricted rows ({@link settleFacts});
+ * pass `keepFacts` to leave them pending. On committed data (no `tx`) nothing is
+ * settled: the backfill drains the facts itself.
+ */
+export async function backfill(input: {
     readonly tx?: DrizzleClient;
     readonly restrictTo: IntegrationBackfillRestriction;
     readonly dryRun?: boolean;
+    readonly chunkSize?: number;
+    readonly keepFacts?: boolean;
 }) {
+    if (input.tx && !input.keepFacts) {
+        await settleFacts({
+            tx: input.tx,
+            rowIds: Object.values(input.restrictTo).flatMap((ids) => ids ?? [])
+        });
+    }
     return runIntegrationBackfill({
         ...production,
         dryRun: input.dryRun ?? false,
         restrictTo: input.restrictTo,
-        ...(input.tx ? { tx: input.tx } : {})
+        ...(input.tx ? { tx: input.tx } : {}),
+        ...(input.chunkSize ? { chunkSize: input.chunkSize } : {})
     });
 }
 

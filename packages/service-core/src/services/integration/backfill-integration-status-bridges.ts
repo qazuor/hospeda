@@ -1,6 +1,5 @@
 import { and, type DrizzleClient, inArray, integrationEvents, isNull, sql } from '@repo/db';
 import type { IntegrationBackfillFact } from './backfill-integration-facts';
-import type { IntegrationEventDraft } from './integration-translator.types';
 import { factString } from './translators/fact-values';
 import { LISTING_TABLE_VERTICALS } from './translators/translate-listing-fact';
 import { partnerContractStatus } from './translators/translate-partner-fact';
@@ -16,7 +15,14 @@ import { partnerContractStatus } from './translators/translate-partner-fact';
  * not quarantined) differs from the current one, the backfill adds one status change
  * from that emitted status to the current one, with the `…:backfill` key, dated with the
  * row's `updated_at`. When nothing was emitted yet, the backfill's own creation event
- * already carries the current status and no bridge is needed.
+ * already carries the current status and no bridge is needed; an entity the
+ * translators skip (a `LAPIDA`, a partner without owner) never emitted anything, so it
+ * gets no bridge either.
+ *
+ * The caller computes bridges under the relay lock, after draining the committed facts
+ * and leaving out every entity that still has a fact pending or failed: so "the last
+ * emitted status" already includes every captured change, and a bridge never repeats a
+ * status change the relay emits (or emitted) for the same transition.
  *
  * The bridge is a synthetic UPDATE fact (the current row with the emitted status on its
  * `old` side) translated by the same translator as everything else.
@@ -136,42 +142,37 @@ function currentListingStatus(input: {
 }
 
 /**
- * Builds the status bridges of a backfill run.
+ * Whether a synthetic fact is one a status bridge can be built from: the INSERT of a
+ * subscription or of a listing (partner included).
  *
- * Only the INSERT facts of subscriptions and listings that the first pass translated
- * into a creation draft are considered: an entity the translators skip (a `LAPIDA`, a
- * partner without owner) gets no bridge either.
+ * @param fact - The synthetic fact.
+ * @returns True for a subscription or listing INSERT.
+ */
+export function isIntegrationStatusBridgeSource(fact: IntegrationBackfillFact['fact']): boolean {
+    return (
+        fact.op === 'INSERT' &&
+        (fact.tableName === 'subscription' || LISTING_VERTICALS[fact.tableName] !== undefined)
+    );
+}
+
+/**
+ * Builds the status bridges of a backfill chunk.
  *
- * @param input - `{ tx, facts, drafts }`: the run's transaction, its synthetic facts and
- *   the drafts translated from them.
+ * Considers the subscription and listing INSERT facts among `facts` (the others are
+ * ignored), read under the relay lock after the drain. An entity with no emitted
+ * status gets no bridge: its creation (live, or the backfill's own) carries the current
+ * status.
+ *
+ * @param input - `{ tx, facts }`: the chunk's transaction and the synthetic facts.
  * @returns One synthetic status-change fact per entity whose emitted status is stale.
  */
 export async function buildIntegrationStatusBridges(input: {
     readonly tx: DrizzleClient;
     readonly facts: readonly IntegrationBackfillFact[];
-    readonly drafts: readonly IntegrationEventDraft[];
 }): Promise<readonly IntegrationBackfillFact[]> {
-    const created = new Set(
-        input.drafts
-            .filter(
-                (draft) => draft.type === 'subscription.created' || draft.type === 'listing.created'
-            )
-            .map((draft) => draft.naturalKey)
-    );
-    const subscriptions = input.facts.filter(
-        ({ fact }) =>
-            fact.op === 'INSERT' &&
-            fact.tableName === 'subscription' &&
-            created.has(`subscription.created:${fact.rowId}`)
-    );
-    const listings = input.facts.filter(({ fact }) => {
-        const vertical = LISTING_VERTICALS[fact.tableName];
-        return (
-            fact.op === 'INSERT' &&
-            vertical !== undefined &&
-            created.has(`listing.created:${vertical}:${fact.rowId}`)
-        );
-    });
+    const sources = input.facts.filter(({ fact }) => isIntegrationStatusBridgeSource(fact));
+    const subscriptions = sources.filter(({ fact }) => fact.tableName === 'subscription');
+    const listings = sources.filter(({ fact }) => fact.tableName !== 'subscription');
     const subscriptionStatuses = await lastSubscriptionStatuses({
         tx: input.tx,
         ids: subscriptions.map(({ fact }) => fact.rowId)

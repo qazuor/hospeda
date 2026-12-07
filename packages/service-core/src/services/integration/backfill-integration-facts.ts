@@ -1,4 +1,4 @@
-import { and, asc, type DrizzleClient, domainEvent, eq, inArray, sql } from '@repo/db';
+import { and, asc, type DrizzleClient, domainEvent, eq, gte, inArray, lt, sql } from '@repo/db';
 import { INTEGRATION_CAPTURED_TABLES, TrialStatusEnum } from '@repo/schemas';
 import type { IntegrationFact } from './integration-translator.types';
 
@@ -64,6 +64,15 @@ export type IntegrationBackfillTable = (typeof INTEGRATION_BACKFILL_TABLES)[numb
 export type IntegrationBackfillRestriction = Readonly<
     Partial<Record<IntegrationBackfillTable, readonly string[]>>
 >;
+
+/**
+ * A half-open time window `[from, until)` over a synthetic fact's `capturedAt`; an
+ * absent bound is open. The chunked backfill reads one window per transaction.
+ */
+export interface IntegrationBackfillWindow {
+    readonly from?: Date;
+    readonly until?: Date;
+}
 
 /** A captured side: the key and watched columns of one row. */
 type CapturedRow = Readonly<Record<string, unknown>>;
@@ -174,10 +183,31 @@ function toDate(value: unknown): Date | null {
 }
 
 /** The current captured rows of one source, filtered by the restriction when given. */
+/** The WHERE terms of one source: its own filter, the restriction and the window. */
+function sourceFilters(input: {
+    readonly source: BackfillSource;
+    readonly ids?: readonly string[];
+    readonly window?: IntegrationBackfillWindow;
+}) {
+    const at = sql.raw(input.source.at);
+    return [
+        input.source.where ? sql.raw(`(${input.source.where})`) : sql`true`,
+        input.ids
+            ? sql`t.id::text IN (${sql.join(
+                  input.ids.map((id) => sql`${id}`),
+                  sql`, `
+              )})`
+            : sql`true`,
+        input.window?.from ? sql`${at} >= ${input.window.from}` : sql`true`,
+        input.window?.until ? sql`${at} < ${input.window.until}` : sql`true`
+    ];
+}
+
 async function readSourceRows(input: {
     readonly tx: DrizzleClient;
     readonly source: BackfillSource;
     readonly ids?: readonly string[];
+    readonly window?: IntegrationBackfillWindow;
 }): Promise<
     ReadonlyArray<{
         readonly rowId: string;
@@ -188,15 +218,7 @@ async function readSourceRows(input: {
 > {
     const { source } = input;
     if (input.ids?.length === 0) return [];
-    const filters = [
-        source.where ? sql.raw(`(${source.where})`) : sql`true`,
-        input.ids
-            ? sql`t.id::text IN (${sql.join(
-                  input.ids.map((id) => sql`${id}`),
-                  sql`, `
-              )})`
-            : sql`true`
-    ];
+    const filters = sourceFilters(input);
     const result = await input.tx.execute<{
         row_id: string;
         captured: CapturedRow;
@@ -246,9 +268,26 @@ function changeValue(
  * an event written before D-16 (which then resolves only when it is the sole one onto
  * its pair, else `APPLIED_CHANGE_AMBIGUOUS`).
  */
+/** The S38 events a backfill reads, optionally restricted and windowed. */
+function scheduledChangeFilter(input: {
+    readonly subscriptionIds?: readonly string[];
+    readonly window?: IntegrationBackfillWindow;
+}) {
+    return and(
+        eq(domainEvent.entityType, 'subscription'),
+        eq(domainEvent.eventType, 'subscription.scheduled_change_applied'),
+        input.subscriptionIds
+            ? inArray(domainEvent.entityId, [...input.subscriptionIds])
+            : undefined,
+        input.window?.from ? gte(domainEvent.occurredAt, input.window.from) : undefined,
+        input.window?.until ? lt(domainEvent.occurredAt, input.window.until) : undefined
+    );
+}
+
 async function readScheduledChangeFacts(input: {
     readonly tx: DrizzleClient;
     readonly subscriptionIds?: readonly string[];
+    readonly window?: IntegrationBackfillWindow;
 }): Promise<readonly IntegrationBackfillFact[]> {
     if (input.subscriptionIds?.length === 0) return [];
     const events = await input.tx
@@ -258,15 +297,7 @@ async function readScheduledChangeFacts(input: {
             changes: domainEvent.changes
         })
         .from(domainEvent)
-        .where(
-            and(
-                eq(domainEvent.entityType, 'subscription'),
-                eq(domainEvent.eventType, 'subscription.scheduled_change_applied'),
-                input.subscriptionIds
-                    ? inArray(domainEvent.entityId, [...input.subscriptionIds])
-                    : undefined
-            )
-        )
+        .where(scheduledChangeFilter(input))
         .orderBy(asc(domainEvent.occurredAt), asc(domainEvent.seq));
     if (events.length === 0) return [];
     const ids = [...new Set(events.map((event) => event.entityId))];
@@ -311,18 +342,20 @@ async function readScheduledChangeFacts(input: {
  * Builds every synthetic fact of a backfill from the current rows and the recorded
  * history (see the module header for the sources).
  *
- * @param input - `{ tx, restrictTo }`: the transaction to read in and an optional
- *   per-table restriction (a table left out reads nothing).
+ * @param input - `{ tx, restrictTo, window }`: the transaction to read in, an optional
+ *   per-table restriction (a table left out reads nothing) and an optional window
+ *   over each fact's `capturedAt`.
  * @returns The synthetic facts, in source order (the caller orders the events).
  */
 export async function buildIntegrationBackfillFacts(input: {
     readonly tx: DrizzleClient;
     readonly restrictTo?: IntegrationBackfillRestriction;
+    readonly window?: IntegrationBackfillWindow;
 }): Promise<readonly IntegrationBackfillFact[]> {
     const facts: IntegrationBackfillFact[] = [];
     for (const source of SOURCES) {
         const ids = input.restrictTo ? (input.restrictTo[source.table] ?? []) : undefined;
-        const rows = await readSourceRows({ tx: input.tx, source, ids });
+        const rows = await readSourceRows({ tx: input.tx, source, ids, window: input.window });
         for (const { rowId, row, at, changedAt } of rows) {
             const { old, next } = source.shape
                 ? source.shape(row)
@@ -343,6 +376,48 @@ export async function buildIntegrationBackfillFacts(input: {
         }
     }
     const subscriptionIds = input.restrictTo ? (input.restrictTo.subscription ?? []) : undefined;
-    facts.push(...(await readScheduledChangeFacts({ tx: input.tx, subscriptionIds })));
+    facts.push(
+        ...(await readScheduledChangeFacts({
+            tx: input.tx,
+            subscriptionIds,
+            window: input.window
+        }))
+    );
     return facts;
+}
+
+/**
+ * The `capturedAt` of every synthetic fact a backfill would build, without reading the
+ * rows themselves: what the chunked backfill plans its windows over.
+ *
+ * @param input - `{ tx, restrictTo }`, as for {@link buildIntegrationBackfillFacts}.
+ * @returns The instants, in no particular order.
+ */
+export async function readIntegrationBackfillInstants(input: {
+    readonly tx: DrizzleClient;
+    readonly restrictTo?: IntegrationBackfillRestriction;
+}): Promise<readonly Date[]> {
+    const instants: Date[] = [];
+    for (const source of SOURCES) {
+        const ids = input.restrictTo ? (input.restrictTo[source.table] ?? []) : undefined;
+        if (ids?.length === 0) continue;
+        const result = await input.tx.execute<{ at: Date | string | null }>(sql`
+            SELECT ${sql.raw(source.at)} AS at
+            FROM ${sql.identifier(source.table)} t
+            WHERE ${sql.join(sourceFilters({ source, ids }), sql` AND `)}
+        `);
+        for (const row of result.rows) {
+            const at = toDate(row.at);
+            if (at !== null) instants.push(at);
+        }
+    }
+    const subscriptionIds = input.restrictTo ? (input.restrictTo.subscription ?? []) : undefined;
+    if (subscriptionIds?.length !== 0) {
+        const events = await input.tx
+            .select({ occurredAt: domainEvent.occurredAt })
+            .from(domainEvent)
+            .where(scheduledChangeFilter({ subscriptionIds }));
+        for (const event of events) instants.push(event.occurredAt);
+    }
+    return instants;
 }

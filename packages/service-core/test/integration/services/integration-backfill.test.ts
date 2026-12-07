@@ -176,12 +176,88 @@ describe('AC-19: backfill', () => {
     );
 });
 
+describe('AC-19: chunked backfill', () => {
+    it.skipIf(!isServiceTestDbAvailable())(
+        'one chunk per window: same events as one chunk, in occurred_at order across chunks',
+        async () => {
+            await withServiceTestTransaction(async (tx) => {
+                // Arrange
+                const { userId, rootId, successorId } = await seedClosedSuccession(tx);
+                const restrictTo = { users: [userId], subscription: [rootId, successorId] };
+                const ids = [userId, rootId, successorId];
+
+                // Act: a dry run in one chunk, then the real run one fact per chunk.
+                const single = await backfill({ tx, restrictTo, dryRun: true });
+                const chunked = await backfill({ tx, restrictTo, chunkSize: 1 });
+                const events = await storedEventsOf({ tx, ids });
+                const again = await backfill({ tx, restrictTo, chunkSize: 1 });
+
+                // Assert
+                expect(single.chunks).toBe(1);
+                expect(chunked.chunks).toBeGreaterThan(1);
+                expect(chunked.failures).toEqual([]);
+                expect(chunked.byType).toEqual(single.byType);
+                expect(events).toHaveLength(single.inserted);
+                const times = events.map((event) => event.occurredAt.getTime());
+                expect(times).toEqual([...times].sort((left, right) => left - right));
+                expect(again).toMatchObject({ inserted: 0, skipped: chunked.inserted });
+            });
+        }
+    );
+
+    it.skipIf(!isServiceTestDbAvailable())(
+        'a status bridge due in a later chunk is built from the row read again in that chunk',
+        async () => {
+            await withServiceTestTransaction(async (tx) => {
+                // Arrange: a live creation at T0, a user created at T1, and the status
+                // moved after both: the bridge falls in the second window.
+                const userId = await insertUser(tx, 'itr-backfill');
+                const { a } = await insertPairs(tx);
+                const id = await insertSubscription({
+                    tx,
+                    userId,
+                    pair: a,
+                    status: 'PENDING_AUTHORIZATION',
+                    createdAt: T0
+                });
+                const live = await translate({ tx, table: 'subscription', rowId: id });
+                await insertIntegrationEvents({ tx, drafts: live });
+                await tx.execute(sql`UPDATE users SET created_at = ${T1} WHERE id = ${userId}`);
+                await tx.execute(
+                    sql`UPDATE subscription SET status = 'ACTIVE', updated_at = ${T2} WHERE id = ${id}`
+                );
+
+                // Act
+                const report = await backfill({
+                    tx,
+                    restrictTo: { users: [userId], subscription: [id] },
+                    chunkSize: 1
+                });
+                const events = await storedEventsOf({ tx, ids: [userId, id] });
+
+                // Assert
+                expect(report.chunks).toBe(2);
+                expect(events.map((event) => event.naturalKey)).toEqual([
+                    `subscription.created:${id}`,
+                    `user.created:${userId}`,
+                    `subscription.status_changed:${id}:PENDING_AUTHORIZATION:ACTIVE:backfill`
+                ]);
+                expect(events[2]?.data).toMatchObject({
+                    from: 'PENDING_AUTHORIZATION',
+                    to: 'ACTIVE'
+                });
+            });
+        }
+    );
+});
+
 describe('AC-19: live translation and backfill write the same keys', () => {
     it.skipIf(!isServiceTestDbAvailable())(
         'a live creation is skipped; a status changed since then gets one …:backfill event',
         async () => {
             await withServiceTestTransaction(async (tx) => {
-                // Arrange: the live relay translated the INSERT, then the status moved.
+                // Arrange: the live relay translated the INSERT, then the status moved
+                // without a captured fact left (the kit settles the row's facts).
                 const userId = await insertUser(tx, 'itr-backfill');
                 const { a } = await insertPairs(tx);
                 const id = await insertSubscription({

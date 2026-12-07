@@ -3,24 +3,44 @@ import type { IntegrationEventType } from '@repo/schemas';
 import {
     buildIntegrationBackfillFacts,
     type IntegrationBackfillFact,
-    type IntegrationBackfillRestriction
+    type IntegrationBackfillRestriction,
+    type IntegrationBackfillTable,
+    type IntegrationBackfillWindow,
+    readIntegrationBackfillInstants
 } from './backfill-integration-facts';
-import { buildIntegrationStatusBridges } from './backfill-integration-status-bridges';
+import {
+    drainIntegrationFactsForBackfill,
+    type IntegrationBackfillSource,
+    integrationBackfillSourceKey,
+    pendingIntegrationSources
+} from './backfill-integration-pending';
+import {
+    buildIntegrationStatusBridges,
+    isIntegrationStatusBridgeSource
+} from './backfill-integration-status-bridges';
+import {
+    compareIntegrationBackfillDrafts,
+    type IntegrationBackfillDraft,
+    type IntegrationBackfillFailedRow,
+    translateIntegrationBackfillFacts
+} from './backfill-integration-translate';
 import {
     acquireIntegrationRelayLock,
-    assertIntegrationEventDraftStorable,
     integrationDraftQuarantineReason,
     writeIntegrationEventRows
 } from './insert-integration-events';
 import type {
-    IntegrationEventDraft,
     IntegrationReadPortFactory,
     IntegrationTranslatorRegistry
 } from './integration-translator.types';
-import { integrationFactFailureReason } from './translate-integration-facts';
 
-/** Suffix that replaces `:<txid>:<factId>` in a per-fact natural key (spec 8.2). */
-export const INTEGRATION_BACKFILL_KEY_SUFFIX = 'backfill';
+export {
+    INTEGRATION_BACKFILL_KEY_SUFFIX,
+    type IntegrationBackfillFailedRow
+} from './backfill-integration-translate';
+
+/** Synthetic facts per chunk (one transaction, one hold of the relay lock) by default. */
+export const INTEGRATION_BACKFILL_CHUNK_SIZE = 1000;
 
 /** Natural keys per existence query. */
 const KEY_QUERY_CHUNK = 1000;
@@ -30,14 +50,16 @@ export interface RunIntegrationBackfillInput<TRead> {
     /** The production translators: the backfill has no payload logic of its own. */
     readonly registry: IntegrationTranslatorRegistry<TRead>;
     readonly buildRead: IntegrationReadPortFactory<TRead>;
-    /** Translate and count, write nothing (and take no lock). */
+    /** Translate and count, write nothing (and take no lock, drain nothing). */
     readonly dryRun: boolean;
-    /** Run inside this transaction instead of opening one. */
+    /** Run every chunk inside this transaction instead of one transaction per chunk. */
     readonly tx?: DrizzleClient;
     /** Instant written as `quarantined_at`. Defaults to the current time. */
     readonly now?: Date;
     /** Per-table row restriction (replay of one entity, tests). */
     readonly restrictTo?: IntegrationBackfillRestriction;
+    /** Synthetic facts per chunk. Defaults to {@link INTEGRATION_BACKFILL_CHUNK_SIZE}. */
+    readonly chunkSize?: number;
 }
 
 /** Inserted and skipped events of one type. */
@@ -45,14 +67,6 @@ export interface IntegrationBackfillTypeCount {
     readonly type: IntegrationEventType;
     readonly inserted: number;
     readonly skipped: number;
-}
-
-/** A source row whose synthetic fact the translator refused. */
-export interface IntegrationBackfillFailedRow {
-    readonly table: string;
-    readonly rowId: string;
-    /** Error name and code, never row values (`integrationFactFailureReason`). */
-    readonly reason: string;
 }
 
 /** Result of {@link runIntegrationBackfill}. */
@@ -66,76 +80,61 @@ export interface IntegrationBackfillResult {
     readonly skipped: number;
     /** Inserted events that are stored quarantined. */
     readonly quarantined: number;
+    /** Rows left to the live relay: they still had a fact pending or failed. */
+    readonly deferred: number;
+    /** Chunks (transactions) the run took. */
+    readonly chunks: number;
     readonly byType: readonly IntegrationBackfillTypeCount[];
     readonly failures: readonly IntegrationBackfillFailedRow[];
 }
 
-/** Events created at one instant come out entity-first: a creation precedes its changes. */
-const TYPE_RANK: Readonly<Partial<Record<IntegrationEventType, number>>> = {
-    'user.created': 0,
-    'listing.created': 1,
-    'trial.started': 2,
-    'subscription.created': 3
-};
+/** A subscription or listing whose status bridge is due once the run reaches `changedAt`. */
+interface BridgeCandidate {
+    readonly source: IntegrationBackfillSource;
+    readonly changedAt: Date | null;
+}
 
-/** The order backfill events get their `seq` in: `occurred_at`, then creations first. */
-function compareDrafts(left: IntegrationEventDraft, right: IntegrationEventDraft): number {
-    const byTime = left.occurredAt.getTime() - right.occurredAt.getTime();
-    if (byTime !== 0) return byTime;
-    const byRank = (TYPE_RANK[left.type] ?? 9) - (TYPE_RANK[right.type] ?? 9);
-    if (byRank !== 0) return byRank;
-    return left.naturalKey < right.naturalKey ? -1 : left.naturalKey > right.naturalKey ? 1 : 0;
+/** What a run carries from one chunk to the next. */
+interface BackfillState {
+    /** Natural keys already handled (written, skipped or counted). */
+    readonly seen: Set<string>;
+    /** Drafts dated after the chunk that translated them: written in a later chunk. */
+    held: IntegrationBackfillDraft[];
+    readonly bridgeCandidates: Map<string, BridgeCandidate>;
+    readonly counts: Map<IntegrationEventType, { inserted: number; skipped: number }>;
+    readonly deferred: Set<string>;
+    readonly failures: IntegrationBackfillFailedRow[];
+    facts: number;
+    inserted: number;
+    skipped: number;
+    quarantined: number;
 }
 
 /**
- * Translates synthetic facts with the production translators, each in its own
- * savepoint (a failed read rolls back only its fact). A refused fact is reported, never
- * guessed; a table without a translator is skipped.
+ * The chunk windows over the synthetic facts' instants: about `chunkSize` facts each,
+ * ascending, half-open, the first and the last unbounded (a row written after the
+ * planning still falls in one).
  */
-async function translateSynthetic<TRead>(input: {
-    readonly tx: DrizzleClient;
-    readonly registry: IntegrationTranslatorRegistry<TRead>;
-    readonly buildRead: IntegrationReadPortFactory<TRead>;
-    readonly facts: readonly IntegrationBackfillFact[];
-}): Promise<{
-    readonly drafts: IntegrationEventDraft[];
-    readonly failures: IntegrationBackfillFailedRow[];
-    readonly translated: number;
-}> {
-    const drafts: IntegrationEventDraft[] = [];
-    const failures: IntegrationBackfillFailedRow[] = [];
-    let translated = 0;
-    for (const { fact } of input.facts) {
-        const translate = input.registry[fact.tableName as keyof typeof input.registry];
-        if (!translate) continue;
-        translated += 1;
-        try {
-            const produced = await input.tx.transaction(async (savepoint) => {
-                const out = await translate({ fact, read: input.buildRead({ tx: savepoint }) });
-                for (const draft of out) assertIntegrationEventDraftStorable(draft);
-                return out;
-            });
-            // A per-fact key (`…:<txid>:<factId>`) names a captured transaction the
-            // backfill does not have: it becomes `…:backfill` (spec 8.2).
-            const perFact = `:${fact.txid}:${fact.id}`;
-            for (const draft of produced) {
-                drafts.push({
-                    ...draft,
-                    historical: true,
-                    naturalKey: draft.naturalKey.endsWith(perFact)
-                        ? `${draft.naturalKey.slice(0, -perFact.length)}:${INTEGRATION_BACKFILL_KEY_SUFFIX}`
-                        : draft.naturalKey
-                } as IntegrationEventDraft);
-            }
-        } catch (cause) {
-            failures.push({
-                table: fact.tableName,
-                rowId: fact.rowId,
-                reason: integrationFactFailureReason(cause)
-            });
+function planWindows(input: {
+    readonly instants: readonly Date[];
+    readonly chunkSize: number;
+}): readonly IntegrationBackfillWindow[] {
+    const sorted = input.instants.map((at) => at.getTime()).sort((left, right) => left - right);
+    const bounds: number[] = [];
+    for (let index = input.chunkSize; index < sorted.length; index += input.chunkSize) {
+        const bound = sorted[index];
+        if (bound !== undefined && bound > (bounds.at(-1) ?? Number.NEGATIVE_INFINITY)) {
+            bounds.push(bound);
         }
     }
-    return { drafts, failures, translated };
+    const windows: IntegrationBackfillWindow[] = [];
+    let from: Date | undefined;
+    for (const bound of bounds) {
+        windows.push({ ...(from ? { from } : {}), until: new Date(bound) });
+        from = new Date(bound);
+    }
+    windows.push(from ? { from } : {});
+    return windows;
 }
 
 /** The natural keys among `keys` that already exist. */
@@ -155,90 +154,256 @@ async function existingNaturalKeys(input: {
     return found;
 }
 
+/** A restriction naming exactly these sources, for re-reading their rows. */
+function restrictionOf(
+    sources: readonly IntegrationBackfillSource[]
+): IntegrationBackfillRestriction {
+    const byTable: Partial<Record<IntegrationBackfillTable, string[]>> = {};
+    for (const source of sources) {
+        const table = source.tableName as IntegrationBackfillTable;
+        byTable[table] = [...(byTable[table] ?? []), source.rowId];
+    }
+    return byTable;
+}
+
+/**
+ * Takes the bridge candidates due before `until` out of the state. Those read in this
+ * chunk come back as read; those from an earlier chunk are read again, so the bridge
+ * compares the CURRENT row with the last emitted status.
+ */
+async function takeDueBridgeFacts(input: {
+    readonly tx: DrizzleClient;
+    readonly state: BackfillState;
+    readonly until: number;
+    readonly current: ReadonlyMap<string, IntegrationBackfillFact>;
+}): Promise<{
+    readonly current: readonly IntegrationBackfillFact[];
+    readonly reread: readonly IntegrationBackfillFact[];
+}> {
+    const due: IntegrationBackfillSource[] = [];
+    for (const [key, candidate] of input.state.bridgeCandidates) {
+        if (candidate.changedAt !== null && candidate.changedAt.getTime() >= input.until) continue;
+        input.state.bridgeCandidates.delete(key);
+        due.push(candidate.source);
+    }
+    const current = due.flatMap((source) => {
+        const fact = input.current.get(integrationBackfillSourceKey(source));
+        return fact ? [fact] : [];
+    });
+    const older = due.filter((source) => !input.current.has(integrationBackfillSourceKey(source)));
+    if (older.length === 0) return { current, reread: [] };
+    const keys = new Set(older.map(integrationBackfillSourceKey));
+    const facts = await buildIntegrationBackfillFacts({
+        tx: input.tx,
+        restrictTo: restrictionOf(older)
+    });
+    const reread = facts.filter(
+        ({ fact }) =>
+            isIntegrationStatusBridgeSource(fact) && keys.has(integrationBackfillSourceKey(fact))
+    );
+    return { current, reread };
+}
+
+/** Sorts, deduplicates, checks and (unless `dryRun`) writes the drafts due in a chunk. */
+async function writeDue(input: {
+    readonly tx: DrizzleClient;
+    readonly state: BackfillState;
+    readonly drafts: readonly IntegrationBackfillDraft[];
+    readonly dryRun: boolean;
+    readonly now: Date;
+}): Promise<void> {
+    const { state } = input;
+    const unique: IntegrationBackfillDraft[] = [];
+    for (const entry of [...input.drafts].sort(compareIntegrationBackfillDrafts)) {
+        if (state.seen.has(entry.draft.naturalKey)) continue;
+        state.seen.add(entry.draft.naturalKey);
+        unique.push(entry);
+    }
+    const existing = await existingNaturalKeys({
+        tx: input.tx,
+        keys: unique.map((entry) => entry.draft.naturalKey)
+    });
+    const fresh = unique.filter((entry) => !existing.has(entry.draft.naturalKey));
+    for (const { draft } of unique) {
+        const count = state.counts.get(draft.type) ?? { inserted: 0, skipped: 0 };
+        if (existing.has(draft.naturalKey)) count.skipped += 1;
+        else count.inserted += 1;
+        state.counts.set(draft.type, count);
+    }
+    let inserted = fresh.length;
+    let quarantined = fresh.filter(
+        ({ draft }) => integrationDraftQuarantineReason({ draft, now: input.now }) !== null
+    ).length;
+    if (!input.dryRun && fresh.length > 0) {
+        const written = await writeIntegrationEventRows({
+            tx: input.tx,
+            drafts: fresh.map((entry) => entry.draft),
+            now: input.now
+        });
+        inserted = written.inserted;
+        quarantined = written.quarantined.length;
+    }
+    state.inserted += inserted;
+    state.skipped += unique.length - inserted;
+    state.quarantined += quarantined;
+}
+
+/** Keeps the facts whose row has no pending fact; records the others as deferred. */
+function withoutPending(input: {
+    readonly state: BackfillState;
+    readonly facts: readonly IntegrationBackfillFact[];
+    readonly pending: ReadonlySet<string>;
+}): IntegrationBackfillFact[] {
+    return input.facts.filter(({ fact }) => {
+        const key = integrationBackfillSourceKey(fact);
+        if (input.pending.has(key)) input.state.deferred.add(key);
+        return !input.pending.has(key);
+    });
+}
+
+/** One chunk: lock, drain, read the window, leave pending rows to the relay, translate, write. */
+async function runChunk<TRead>(input: {
+    readonly run: RunIntegrationBackfillInput<TRead>;
+    readonly tx: DrizzleClient;
+    readonly window: IntegrationBackfillWindow;
+    readonly state: BackfillState;
+    readonly now: Date;
+}): Promise<void> {
+    const { run, tx, state } = input;
+    if (!run.dryRun) {
+        await acquireIntegrationRelayLock({ tx });
+        await drainIntegrationFactsForBackfill({
+            tx,
+            registry: run.registry,
+            buildRead: run.buildRead,
+            now: input.now,
+            ...(run.restrictTo
+                ? { rowIds: Object.values(run.restrictTo).flatMap((ids) => ids ?? []) }
+                : {})
+        });
+    }
+    const until = input.window.until?.getTime() ?? Number.POSITIVE_INFINITY;
+    const fresh = await buildIntegrationBackfillFacts({
+        tx,
+        restrictTo: run.restrictTo,
+        window: input.window
+    });
+    const dueHeld = state.held.filter(({ draft }) => draft.occurredAt.getTime() < until);
+    state.held = state.held.filter(({ draft }) => draft.occurredAt.getTime() >= until);
+
+    // Read AFTER the rows (see backfill-integration-pending.ts).
+    const pending = await pendingIntegrationSources({
+        tx,
+        sources: [...fresh.map(({ fact }) => fact), ...dueHeld.map(({ source }) => source)]
+    });
+    const kept = withoutPending({ state, facts: fresh, pending });
+    const current = new Map<string, IntegrationBackfillFact>();
+    for (const entry of kept) {
+        if (!isIntegrationStatusBridgeSource(entry.fact)) continue;
+        const key = integrationBackfillSourceKey(entry.fact);
+        current.set(key, entry);
+        state.bridgeCandidates.set(key, { source: entry.fact, changedAt: entry.changedAt });
+    }
+    const due = await takeDueBridgeFacts({ tx, state, until, current });
+    const rereadPending = await pendingIntegrationSources({
+        tx,
+        sources: due.reread.map(({ fact }) => fact)
+    });
+    const reread = withoutPending({ state, facts: due.reread, pending: rereadPending });
+
+    const first = await translateIntegrationBackfillFacts({ ...run, tx, facts: kept });
+    const bridges = await buildIntegrationStatusBridges({ tx, facts: [...due.current, ...reread] });
+    const second = await translateIntegrationBackfillFacts({ ...run, tx, facts: bridges });
+    state.facts += first.translated + second.translated;
+    state.failures.push(...first.failures, ...second.failures);
+
+    const held = dueHeld.filter(({ source }) => {
+        const key = integrationBackfillSourceKey(source);
+        if (pending.has(key)) state.deferred.add(key);
+        return !pending.has(key);
+    });
+    const drafts = [...first.drafts, ...second.drafts, ...held];
+    state.held.push(...drafts.filter(({ draft }) => draft.occurredAt.getTime() >= until));
+    await writeDue({
+        tx,
+        state,
+        drafts: drafts.filter(({ draft }) => draft.occurredAt.getTime() < until),
+        dryRun: run.dryRun,
+        now: input.now
+    });
+}
+
 /**
  * The historical backfill (HOS-2780 spec 7.11, AC-19; D-10, D-14, D-16).
  *
- * In ONE transaction:
- * 1. unless `dryRun`, takes the relay advisory lock, WAITING for it
- *    (`pg_advisory_xact_lock`), and holds it until commit: no relay run writes events
- *    meanwhile, and every `seq` this run assigns is above every committed one;
- * 2. builds the synthetic facts (`buildIntegrationBackfillFacts`) and translates them
- *    with the production translators, each in its own savepoint;
- * 3. adds the `…:backfill` status bridges (`buildIntegrationStatusBridges`) for rows
- *    whose last emitted status is not their current one, and translates those too;
- * 4. marks every draft `historical`, rewrites per-fact keys to `…:backfill`, orders
- *    the drafts by `occurred_at` (creations first at equal instants) and drops repeated
- *    natural keys;
- * 5. reads which natural keys already exist (live translation or an earlier backfill
- *    wrote them) and, unless `dryRun`, writes the others through
- *    `writeIntegrationEventRows` (`ON CONFLICT DO NOTHING`), so `seq` grows in
- *    `occurred_at` order.
+ * Plans windows of about `chunkSize` synthetic facts over their instants, ascending,
+ * and runs each window as ONE chunk in its own transaction (all of them in `tx` when
+ * given), so the relay, the fan-out and an account closure take the lock between
+ * chunks. Each chunk:
+ * 1. unless `dryRun`, takes the relay advisory lock, WAITING for it, and holds it until
+ *    the chunk commits: every `seq` it assigns is above every committed one, so `seq`
+ *    keeps growing across chunks;
+ * 2. unless `dryRun`, drains the committed facts through the relay's translate step;
+ *    after reading its rows, leaves out every row that still has a fact pending or
+ *    failed: those are emitted live, never first as historical
+ *    (`backfill-integration-pending.ts`);
+ * 3. translates the window's synthetic facts with the production translators, each in
+ *    its own savepoint;
+ * 4. adds the `…:backfill` status bridges due by the window's end
+ *    (`buildIntegrationStatusBridges`): subscriptions and listings whose last emitted
+ *    status is not their current one, compared under the lock after the drain;
+ * 5. marks every draft `historical`, rewrites per-fact keys to `…:backfill`, keeps the
+ *    drafts dated after the window for the chunk they fall in (a closure, a release),
+ *    orders the rest by `occurred_at` (creations first at equal instants), drops
+ *    repeated natural keys, and writes the ones that do not exist yet through
+ *    `writeIntegrationEventRows` (`ON CONFLICT DO NOTHING`).
  *
  * Idempotent in either order with the live relay: both write the same natural key for
  * the same fact, and the UNIQUE index keeps the first. Backfill events are
  * `historical`, and the fan-out never creates a delivery for them (spec 7.6, AC-15).
  *
- * @param input - The translators, `dryRun`, and an optional transaction, clock and restriction.
- * @returns Counts per type, quarantined count and the rows that could not be translated.
+ * @param input - The translators, `dryRun`, and an optional transaction, clock,
+ *   restriction and chunk size.
+ * @returns Counts per type, quarantined and deferred counts and the rows that could not be translated.
  */
 export async function runIntegrationBackfill<TRead>(
     input: RunIntegrationBackfillInput<TRead>
 ): Promise<IntegrationBackfillResult> {
     const now = input.now ?? new Date();
-    const run = async (tx: DrizzleClient): Promise<IntegrationBackfillResult> => {
-        if (!input.dryRun) await acquireIntegrationRelayLock({ tx });
-        const synthetic = await buildIntegrationBackfillFacts({
-            tx,
-            restrictTo: input.restrictTo
-        });
-        const first = await translateSynthetic({ ...input, tx, facts: synthetic });
-        const bridges = await buildIntegrationStatusBridges({
-            tx,
-            facts: synthetic,
-            drafts: first.drafts
-        });
-        const second = await translateSynthetic({ ...input, tx, facts: bridges });
-
-        const ordered = [...first.drafts, ...second.drafts].sort(compareDrafts);
-        const unique: IntegrationEventDraft[] = [];
-        const seen = new Set<string>();
-        for (const draft of ordered) {
-            if (seen.has(draft.naturalKey)) continue;
-            seen.add(draft.naturalKey);
-            unique.push(draft);
-        }
-        const existing = await existingNaturalKeys({ tx, keys: [...seen] });
-        const fresh = unique.filter((draft) => !existing.has(draft.naturalKey));
-
-        const counts = new Map<IntegrationEventType, { inserted: number; skipped: number }>();
-        for (const draft of unique) {
-            const entry = counts.get(draft.type) ?? { inserted: 0, skipped: 0 };
-            if (existing.has(draft.naturalKey)) entry.skipped += 1;
-            else entry.inserted += 1;
-            counts.set(draft.type, entry);
-        }
-        const byType = [...counts.entries()]
-            .map(([type, count]) => ({ type, ...count }))
-            .sort((left, right) => left.type.localeCompare(right.type));
-
-        let inserted = fresh.length;
-        let quarantined = fresh.filter(
-            (draft) => integrationDraftQuarantineReason({ draft, now }) !== null
-        ).length;
-        if (!input.dryRun && fresh.length > 0) {
-            const written = await writeIntegrationEventRows({ tx, drafts: fresh, now });
-            inserted = written.inserted;
-            quarantined = written.quarantined.length;
-        }
-        return {
-            dryRun: input.dryRun,
-            facts: first.translated + second.translated,
-            inserted,
-            skipped: unique.length - inserted,
-            quarantined,
-            byType,
-            failures: [...first.failures, ...second.failures]
-        };
+    const chunkSize = Math.max(1, input.chunkSize ?? INTEGRATION_BACKFILL_CHUNK_SIZE);
+    const instants = await readIntegrationBackfillInstants({
+        tx: input.tx ?? getDb(),
+        restrictTo: input.restrictTo
+    });
+    const windows = planWindows({ instants, chunkSize });
+    const state: BackfillState = {
+        seen: new Set(),
+        held: [],
+        bridgeCandidates: new Map(),
+        counts: new Map(),
+        deferred: new Set(),
+        failures: [],
+        facts: 0,
+        inserted: 0,
+        skipped: 0,
+        quarantined: 0
     };
-    return input.tx ? run(input.tx) : getDb().transaction(run);
+    for (const window of windows) {
+        const chunk = (tx: DrizzleClient) => runChunk({ run: input, tx, window, state, now });
+        if (input.tx) await chunk(input.tx);
+        else await getDb().transaction(chunk);
+    }
+    return {
+        dryRun: input.dryRun,
+        facts: state.facts,
+        inserted: state.inserted,
+        skipped: state.skipped,
+        quarantined: state.quarantined,
+        deferred: state.deferred.size,
+        chunks: windows.length,
+        byType: [...state.counts.entries()]
+            .map(([type, count]) => ({ type, ...count }))
+            .sort((left, right) => left.type.localeCompare(right.type)),
+        failures: state.failures
+    };
 }
