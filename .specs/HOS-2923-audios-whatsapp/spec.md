@@ -19,7 +19,8 @@ areas:
 
 Hoy, si el dueño manda un audio, el asistente contesta «Por ahora solo puedo
 leer texto. Escribime tu consulta y te ayudo.» En Argentina mucha gente usa
-WhatsApp por audio, y lo vimos en el smoke del 2026-12-07 (paso 17b).
+WhatsApp por audio, y lo vimos en el smoke del 2026-12-07 (paso 17b; el registro, `.smoke/hos-2783-trial-wa.RESUME.md`, es un archivo
+local del clone principal y no está en git).
 
 El owner pidió que el asistente entienda audios **salvo que sea muy complejo o
 costoso**, y que la spec lo mida antes de comprometerse. Esta spec:
@@ -30,7 +31,8 @@ costoso**, y que la spec lo mida antes de comprometerse. Esta spec:
 3. Fija un **criterio go/no-go** (§7) que se evalúa con una prueba técnica
    corta (Fase 0) antes de construir el resto.
 
-**Recomendación:** GO condicionado a la Fase 0. El costo estimado es de
+**Recomendación:** GO condicionado a la Fase 0, que además elige el proveedor
+entre OpenAI y Groq (decisión P-3). El costo estimado es de
 centavos de dólar por cada cien audios y la complejidad es moderada, porque casi
 todo el camino (gate, agente, respuesta, cupo) ya existe para el texto.
 
@@ -38,13 +40,13 @@ todo el camino (gate, agente, respuesta, cupo) ya existe para el texto.
 
 - El ingreso clasifica todo lo que no es `text` ni `interactive` como `other`
   y guarda sólo `type = 'other'`, sin el tipo original ni el id del media
-  (`apps/api/src/whatsapp/channel/ingest.ts:91-109`;
+  (`apps/api/src/whatsapp/channel/ingest.ts`, `toRowFields`;
   `HANDLED_MESSAGE_TYPES = ['text', 'interactive']` en
-  `packages/schemas/src/entities/whatsapp/whatsapp-webhook.schema.ts:18`).
+  `packages/schemas/src/entities/whatsapp/whatsapp-webhook.schema.ts`).
   El tipo original (`originalType`) se valida pero se tira.
 - El procesador contesta `non_text` a todo lo que no es legible **antes** de
   mirar si el número está vinculado
-  (`apps/api/src/whatsapp/processing/inbound-processor.ts:140-163`). Hoy un
+  (`apps/api/src/whatsapp/processing/inbound-processor.ts`, `isReadable` y `dispatchRow`). Hoy un
   audio no consume cupo (verificado en staging, nota de agente en HOS-2923).
 - No hay ninguna capacidad de transcripción en `@repo/ai-core`: la interfaz
   `AiProvider` (`packages/ai-core/src/providers/ai-provider.interface.ts`) tiene
@@ -64,7 +66,7 @@ todo el camino (gate, agente, respuesta, cupo) ya existe para el texto.
 - G-5: El audio no se guarda en ningún lado: se baja, se transcribe en memoria y
   se descarta. La transcripción sigue la retención de 30 días de los mensajes.
 - G-6: Un audio que llega sin acceso, sin cupo o sin vínculo recibe la misma
-  respuesta que un texto (no-en-plan, corte o gracia de HOS-2921, aviso de
+  respuesta que un texto (no-en-plan, corte o respuesta fija de HOS-2921, aviso de
   vínculo), **sin** transcribirse.
 
 ## 4. Fuera de alcance
@@ -116,7 +118,7 @@ aplica en dos pasos:
 
 - Proveedores: Anthropic (`vercel-anthropic.adapter.ts`) y OpenAI
   (`vercel-openai.adapter.ts`), más cualquier API **compatible con OpenAI** por
-  `baseURL` (`apps/api/src/services/ai-service.factory.ts:112-127`: «Ollama, LM
+  `baseURL` (`apps/api/src/services/ai-service.factory.ts`: «Ollama, LM
   Studio, Together, Groq, DeepSeek, etc.»). Las claves salen de la bóveda.
 - SDK: `ai` v6 y `@ai-sdk/openai` v3 (`packages/ai-core/package.json`). El SDK
   trae `experimental_transcribe({ model: openai.transcription('<modelo>'), audio })`,
@@ -133,10 +135,10 @@ implementar:
 
 | Opción | Cómo se integra | Costo aprox. por minuto | Español rioplatense | Nota |
 |---|---|---|---|---|
-| OpenAI `gpt-4o-mini-transcribe` | `openai.transcription(...)` con la credencial de OpenAI | ~USD 0,003 | Bueno | **Recomendada** para arrancar |
-| OpenAI `gpt-4o-transcribe` | ídem | ~USD 0,006 | Muy bueno | Si la mini falla la Fase 0 |
+| OpenAI `gpt-4o-mini-transcribe` | `openai.transcription(...)` con la credencial de OpenAI | ~USD 0,003 | Bueno | Candidato de la Fase 0 |
+| OpenAI `gpt-4o-transcribe` | ídem | ~USD 0,006 | Muy bueno | Respaldo si ninguno de los dos candidatos pasa |
 | OpenAI `whisper-1` | ídem | ~USD 0,006 | Bueno | Más viejo; sin ventaja |
-| Groq `whisper-large-v3-turbo` | proveedor compatible por `baseURL` | ~USD 0,0007 | Bueno | Más barato; hay que confirmar que `createOpenAI({ baseURL }).transcription()` funciona contra Groq |
+| Groq `whisper-large-v3-turbo` | proveedor compatible por `baseURL` | ~USD 0,0007 | Bueno | Candidato de la Fase 0; más barato; hay que confirmar que `createOpenAI({ baseURL }).transcription()` funciona contra Groq |
 | Deepgram, AssemblyAI, Google | SDK o HTTP propio | ~USD 0,004 a 0,016 | Variable | Fuera: proveedor nuevo, credencial nueva, nada que reusar |
 
 ### 6.3 Estimación de costo
@@ -157,10 +159,21 @@ calidad con audios reales y la latencia.
 ## 7. Criterio go/no-go (Fase 0)
 
 Una prueba técnica de 1 o 2 días, sin cambiar el flujo productivo: un script
-o test de integración manual que baja audios reales del número de prueba y los
-transcribe con `gpt-4o-mini-transcribe`.
+o test de integración manual que baja audios reales del número de prueba y
+transcribe **los mismos 20 audios** con los dos candidatos (decisión P-3 del
+owner):
 
-**GO** si se cumplen las cuatro:
+- OpenAI `gpt-4o-mini-transcribe`, con la credencial de OpenAI de la bóveda;
+- Groq Whisper (`whisper-large-v3-turbo`), como proveedor compatible por
+  `baseURL`, cargado desde el admin.
+
+Se elige el proveedor **por calidad y costo**: el que cumpla los cuatro umbrales;
+si los dos los cumplen, el más barato, salvo que el otro entienda al menos 2
+audios más de los 20. El resultado (aciertos, latencias y costo de cada uno) se
+registra como comentario en HOS-2923.
+
+Umbrales aprobados por el owner (P-5). **GO** si el proveedor elegido cumple los
+cuatro:
 
 1. **Calidad:** de 20 notas de voz reales del owner (pedidos típicos: «¿cuántas
    consultas tengo?», «respondele a Juan que sí hay lugar el finde»), el agente
@@ -174,8 +187,8 @@ transcribe con `gpt-4o-mini-transcribe`.
 4. **Costo medido:** el costo real por audio promedio queda por debajo de
    **USD 0,01**.
 
-**NO-GO** si falla 1 o 3 sin una alternativa de §6.2 que lo resuelva en la misma
-Fase 0. En ese caso la spec se cierra con un texto `non_text` mejorado («Todavía
+**NO-GO** si ninguno de los dos cumple 1 o 3 y tampoco `gpt-4o-transcribe` lo
+resuelve en la misma Fase 0. En ese caso la spec se cierra con un texto `non_text` mejorado («Todavía
 no entiendo audios; escribime…») y queda la medición registrada en el issue.
 
 ## 8. Diseño propuesto (si GO)
@@ -185,6 +198,11 @@ no entiendo audios; escribime…») y queda la medición registrada en el issue.
 | Fecha | Decisión |
 |---|---|
 | 2026-12-07 | Que el asistente entienda audios, salvo que sea muy complejo o costoso; medir antes de comprometerse. |
+| 2026-12-07 (P-1) | **Máximo 2 minutos** por audio. Uno más largo recibe un pedido de mandarlo más corto o por escrito. |
+| 2026-12-07 (P-2) | **Un audio = una interacción**, sin importar la duración dentro del tope. |
+| 2026-12-07 (P-3) | La Fase 0 **compara OpenAI `gpt-4o-mini-transcribe` y Groq Whisper** con los mismos 20 audios y elige por calidad y costo (§7). |
+| 2026-12-07 (P-4) | **Nunca se guarda el audio**: se transcribe en memoria y se descarta. Sólo se guarda la transcripción, con la retención de 30 días. Se revisa y actualiza la política de privacidad (proveedor de transcripción). |
+| 2026-12-07 (P-5) | Umbrales de la Fase 0 aprobados como están: 18 de 20, menos de 8 s, sin conversión, menos de USD 0,01. |
 
 ### 8.2 Ingreso: guardar el audio como tal
 
@@ -199,13 +217,13 @@ no entiendo audios; escribime…») y queda la medición registrada en el issue.
 
 ### 8.3 Procesamiento: el audio sigue el camino del texto
 
-- `isReadable` (`inbound-processor.ts:140`) suma `audio`: el audio pasa por el
+- `isReadable` (`inbound-processor.ts`) suma `audio`: el audio pasa por el
   vínculo (un número sin vincular recibe el aviso de vínculo, no un `non_text`)
   y por la conversación.
 - En `conversation-handler.ts`, `handleText` se generaliza: para un audio, el
   orden es
   1. ventana de 24 h (como hoy);
-  2. **gate** (`evaluateWhatsAppGate`): sin acceso, sin cupo o en gracia, se
+  2. **gate** (`evaluateWhatsAppGate`): sin acceso o sin cupo, se
      responde igual que a un texto y **no se transcribe** (no se paga por un
      audio que no se va a contestar);
   3. tope de tamaño (`file_size`); si se pasa, texto fijo
@@ -226,7 +244,7 @@ no entiendo audios; escribime…») y queda la medición registrada en el issue.
   No se agrega a la interfaz `AiProvider` (Anthropic no la puede implementar);
   la expone sólo el adaptador de OpenAI (y los compatibles por `baseURL`).
 - Feature nueva `whatsapp_transcription` en `AiFeatureSchema`
-  (`packages/schemas/src/entities/ai/ai-provider.schema.ts:78-91`), con su
+  (`packages/schemas/src/entities/ai/ai-provider.schema.ts`), con su
   ruteo de proveedor y modelo en la configuración de IA (`config/resolver.ts`),
   como cualquier otra feature.
 - Costo: hoy `MODEL_RATES` (`packages/ai-core/src/usage/model-rates.ts`) es por
@@ -244,7 +262,8 @@ no entiendo audios; escribime…») y queda la medición registrada en el issue.
   cambian). La fila de `whatsapp_transcription` es **costo**, no interacción: el
   gate de WhatsApp cuenta sólo la feature `whatsapp_assistant`.
 - Un audio rechazado por largo, ininteligible o fallido no cuenta.
-- Con el tope de 2 minutos, contar por duración no hace falta (P-2).
+- Decisión P-2 del owner: un audio = una interacción. Con el tope de 2 minutos,
+  contar por duración no hace falta.
 
 ### 8.6 Privacidad y retención
 
@@ -258,16 +277,18 @@ no entiendo audios; escribime…») y queda la medición registrada en el issue.
   con los textos).
 - El proveedor recibe el audio. OpenAI declara que no entrena con datos de la
   API y los retiene un tiempo para monitoreo de abuso; hay que confirmarlo al
-  implementar y ver si la política de privacidad de Hospeda ya cubre «los
-  mensajes al asistente se procesan con proveedores de IA» o hay que sumar
-  «incluye audios» (P-4).
+  implementar (lo mismo para Groq si la Fase 0 lo elige).
+- **Decisión P-4 del owner:** se revisa y actualiza la política de privacidad
+  para nombrar al proveedor de transcripción y decir que los audios no se
+  guardan y la transcripción se guarda 30 días. Es tarea de la Fase 3 y bloquea
+  el merge del PR que habilita los audios.
 
 ### 8.7 Escrituras dictadas por audio
 
 `reply_inquiry` manda al huésped «exactamente las palabras del dueño». Con un
 audio, esas palabras son una **transcripción**, que puede tener errores. La
 vista previa actual ya muestra el texto exacto en su propio mensaje antes del
-botón Enviar (`buildReplyInquiryPreview`, `apps/api/src/whatsapp/copy.ts:117-136`),
+botón Enviar (`buildReplyInquiryPreview`, `apps/api/src/whatsapp/copy.ts`),
 así que el dueño lo ve antes de mandarlo. Se agrega una línea al marco de la
 vista previa cuando el turno vino de un audio: «Lo transcribí de tu audio:
 revisalo antes de enviarlo.»
@@ -290,7 +311,7 @@ revisalo antes de enviarlo.»
 - AC-2: Dado un audio de un número sin vincular, cuando se procesa, entonces
   recibe el aviso de vínculo (no `non_text`) y no se descarga nada.
 - AC-3: Dado un audio de un usuario sin cupo, cuando se procesa, entonces recibe
-  el corte o la gracia (HOS-2921) y no hay llamada de descarga ni de
+  el corte o la respuesta fija (HOS-2921) y no hay llamada de descarga ni de
   transcripción (fakes con contador en 0).
 - AC-4: Dado un audio con `file_size` mayor al tope, cuando se procesa, entonces
   recibe `audioTooLong`, no se transcribe y no cuenta interacción.
@@ -335,7 +356,7 @@ revisalo antes de enviarlo.»
    de aviso y el texto exacto; Enviar la manda.
 3. Audio de más de 2 minutos → `audioTooLong`, sin fila de transcripción.
 4. Audio desde un número sin vincular → aviso de vínculo.
-5. Audio con el cupo agotado → corte o gracia, sin fila de transcripción.
+5. Audio con el cupo agotado → corte o respuesta fija, sin fila de transcripción.
 
 ## 13. Notas de implementación
 
@@ -344,7 +365,8 @@ revisalo antes de enviarlo.»
 - Fase 1: esquema del webhook, migración (`type`, `media_id`), ingreso.
 - Fase 2: cliente de media (`getMediaInfo`, `downloadMedia`), capacidad
   `transcribeAudio`, feature y tarifa.
-- Fase 3: handler, copy, vista previa, tests.
+- Fase 3: handler, copy, vista previa, tests y actualización de la política
+  de privacidad (P-4).
 - Un valor nuevo de `AiFeatureSchema` rompe guards congelados (inventarios de
   features, cobertura de ruteo en `config/feature-coverage.ts`); correr
   `pnpm check:guards` y las suites de `@repo/schemas` y `@repo/ai-core` afectadas.
@@ -353,34 +375,14 @@ revisalo antes de enviarlo.»
 
 ## 14. Decisiones pendientes del owner
 
-- **P-1 · Duración máxima.**
-  - A (**recomendada**): 2 minutos. Cubre casi todas las notas de voz de un
-    pedido y acota el peor caso a ~USD 0,006 por audio.
-  - B: 1 minuto. Más barato y rápido, pero corta audios normales.
-  - C: 5 minutos. Más permisivo; más latencia y un peor caso 2,5 veces mayor.
-- **P-2 · Cuánto cupo consume un audio.**
-  - A (**recomendada**): una interacción, como un texto, sin importar la
-    duración dentro del tope.
-  - B: una interacción por cada minuto empezado. Más justo con el costo, pero
-    difícil de explicar y el costo ya es bajo.
-- **P-3 · Proveedor para arrancar.**
-  - A (**recomendada**): OpenAI `gpt-4o-mini-transcribe` con la credencial que
-    ya existe; la Fase 0 decide si hace falta subir a `gpt-4o-transcribe`.
-  - B: Groq `whisper-large-v3-turbo` como proveedor compatible: unas 4 veces más
-    barato, pero suma un proveedor y hay que probar la compatibilidad.
-- **P-4 · Privacidad.**
-  - A (**recomendada**): revisar el texto de la política de privacidad y, si no
-    lo cubre, sumar que los audios al asistente se transcriben con un proveedor
-    de IA y no se guardan; la transcripción, 30 días.
-  - B: no tocar la política (si legal confirma que ya lo cubre).
-- **P-5 · Go/no-go.** ¿Aprobás los cuatro umbrales de §7 (18 de 20, 8 s, sin
-  conversión, USD 0,01)?
-  - A (**recomendada**): sí, como están.
-  - B: ajustar umbrales antes de la Fase 0.
+Ninguna. P-1 a P-5 quedaron decididas el 2026-12-07 (§8.1). Lo único que queda
+abierto es el resultado de la Fase 0 (qué proveedor, y si es GO), que se decide
+con los umbrales ya aprobados.
 
 ## 15. Linear
 
-Seguimiento canónico: HOS-2923. Relacionados: HOS-2921 (gracia: un audio sin
-cupo recibe la gracia sin transcribirse), HOS-2185 (asistente de WhatsApp),
-HOS-2783 (cupo y atribución). Evidencia: `.smoke/hos-2783-trial-wa.RESUME.md`,
-paso 17b.
+Seguimiento canónico: HOS-2923. Relacionados: HOS-2921 (un audio sin cupo, sin
+plan o sin vínculo recibe la respuesta fija sin transcribirse), HOS-2185
+(asistente de WhatsApp), HOS-2783 (cupo y atribución). Evidencia:
+`.smoke/hos-2783-trial-wa.RESUME.md`, paso 17b (archivo local del clone
+principal, no está en git).
