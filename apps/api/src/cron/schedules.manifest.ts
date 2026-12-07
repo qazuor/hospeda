@@ -463,6 +463,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Send queued email_outbox rows: release expired 5-minute leases, apply the suppression hierarchy, send, and record each attempt in notification_log; escalate undeliverable transactional mail (HOS-1423).'
     },
     {
+        name: 'integration-event-retention',
+        displayName: 'Retención de eventos de integraciones',
+        category: 'system',
+        schedule: '50 3 * * *',
+        description:
+            'Delete integration_event rows older than 400 days whose deliveries are all delivered or dead (deliveries cascade), under the app.integration_retention flag (HOS-2780).'
+    },
+    {
         name: 'integration-relay',
         displayName: 'Relay de integraciones salientes',
         category: 'system',
