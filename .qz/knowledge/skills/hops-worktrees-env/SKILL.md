@@ -5,8 +5,8 @@ description: Worktrees, branches, envs y base de datos local de Hospeda.
 
 # Worktrees y entorno
 
-- `hops start-issue HOS-NNN` crea la branch desde `develop` por defecto.
-- Usá `--base staging` sólo para trabajo urgente que deba saltear `develop`.
+- `hops start-issue HOS-NNN` crea la branch desde `staging` por defecto.
+- Usá `--base epic/HOS-N-slug` sólo para cortar desde una épica paraguas.
 - Crear una spec no crea worktree; el worktree aparece cuando empieza la
   implementación.
 - Los worktrees reciben envs desde el checkout protegido `hospeda-staging`.
@@ -20,4 +20,4 @@ description: Worktrees, branches, envs y base de datos local de Hospeda.
 - La DB de worktree usa el template registrado. Si el fingerprint está viejo o
   no registrado, hay que actualizarlo antes de confiar en la base.
 - Usá `hops wt-clean` para inventariar y limpiar; nunca elimines worktrees
-  protegidos (`develop`, `staging`, `main`) ni uno ajeno a la tarea.
+  protegidos (`staging`, `main`) ni uno ajeno a la tarea.

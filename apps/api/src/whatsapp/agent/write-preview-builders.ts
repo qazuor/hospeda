@@ -47,6 +47,7 @@ import {
     summarizeList
 } from './display-text';
 import { describeMapsLocation } from './write-preview-location';
+import { describeOpeningHours } from './write-preview-opening-hours';
 import type {
     PreviewBuilder,
     PreviewBuilderInput,
@@ -445,6 +446,7 @@ async function describeBasicField(input: {
             }
         ];
     }
+    if (key === 'openingHours') return describeOpeningHours({ label, value });
     return collectPreviewValues({ label, value });
 }
 
