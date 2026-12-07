@@ -123,7 +123,8 @@ const WINDOW_DAYS: Record<'7d' | '30d', number> = { '7d': 7, '30d': 30 };
 const ENTITY_VIEWS_RETENTION_DAYS = 95;
 
 /** Window lengths of the per-listing comparison read, in days. */
-const LISTING_COMPARISON_WINDOW_DAYS: Record<'7d' | '30d' | '90d', number> = {
+const LISTING_COMPARISON_WINDOW_DAYS: Record<'1d' | '7d' | '30d' | '90d', number> = {
+    '1d': 1,
     '7d': 7,
     '30d': 30,
     '90d': 90
@@ -294,8 +295,8 @@ const GetDailySeriesComparisonForOwnListingSchema = z.object({
     listingId: z.string({ message: 'zodError.entityView.entityId.required' }).uuid({
         message: 'zodError.entityView.entityId.invalidUuid'
     }),
-    /** Length of the period: '7d', '30d' or '90d'. */
-    window: z.enum(['7d', '30d', '90d'], {
+    /** Length of the period: '1d' (HOS-2187), '7d', '30d' or '90d'. */
+    window: z.enum(['1d', '7d', '30d', '90d'], {
         message: 'zodError.entityView.listingStats.window.invalid'
     })
 });
@@ -498,8 +499,8 @@ export interface GetDailySeriesComparisonForOwnListingInput {
         | EntityTypeEnum.EXPERIENCE;
     /** The listing to read. */
     readonly listingId: string;
-    /** Length of the period: '7d', '30d' or '90d'. */
-    readonly window: EntityViewWindow | '90d';
+    /** Length of the period: '1d', '7d', '30d' or '90d'. */
+    readonly window: EntityViewWindow | '1d' | '90d';
 }
 
 /**

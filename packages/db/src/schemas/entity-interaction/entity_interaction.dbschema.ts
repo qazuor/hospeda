@@ -71,6 +71,13 @@ export const entityInteractions = pgTable(
         )
             .on(table.eventId, table.kind, table.occurredAt)
             .where(sql`${table.eventId} IS NOT NULL`),
+        /**
+         * Vertical-wide `MIN(occurred_at)` behind "measured since" and the provider
+         * contact start (HOS-2187): `WHERE entity_type = $1` with no entity id.
+         */
+        entityInteractions_entityType_occurredAt_idx: index(
+            'entityInteractions_entityType_occurredAt_idx'
+        ).on(table.entityType, table.occurredAt),
         /** Global time-range scan of the TTL purge cron. */
         entityInteractions_occurredAt_idx: index('entityInteractions_occurredAt_idx').on(
             table.occurredAt

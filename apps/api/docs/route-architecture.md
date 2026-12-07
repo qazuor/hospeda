@@ -591,7 +591,7 @@ are never stored. See the privacy note in `docs/guides/view-tracking-privacy.md`
 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
-| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
+| `POST` | `/api/v1/public/interactions` | None (`skipAuth: true`) | Records a tap on a venue, accommodation or experience page element (`PHONE_CLICK`, `MAP_CLICK`, `WEBSITE_CLICK`, `INSTAGRAM_CLICK`, `TICKET_CLICK`, `WHATSAPP_CLICK`; the valid kinds depend on the vertical, HOS-2187: accommodation phone/website/WhatsApp, experience phone/website). Same contract as the view beacon: bot UA gets a fake 202, **30 requests/min per IP**, always 202. The only non-2xx is **400 `VALIDATION_ERROR`** for a malformed body. |
 
 Request body: `{ entityType: 'VENUE', entityId: uuid, kind, eventId?: uuid }`. `eventId` is required
 for `TICKET_CLICK` / `EVENT_IMPRESSION` and forbidden for the rest. A listing that does not exist or
@@ -607,6 +607,20 @@ Rows live in `entity_interactions`, never in `entity_views`.
 | `GET` | `/api/v1/protected/views/posts?window=7d\|30d` | `POST_VIEW_ALL` | `[{ entityId, unique, total }]` for requested post ids |
 | `GET` | `/api/v1/protected/views/events?window=7d\|30d` | `EVENT_VIEW_ALL` | `[{ entityId, unique, total }]` for requested event ids |
 | `GET` | `/api/v1/protected/views/:entityType/:entityId/traffic-stats?window=7d\|30d\|90d` | See below | Umami-backed traffic stats for one owned listing (see below) |
+
+### Contact and favorite metrics (HOS-2187, HOS-920)
+
+| Method | Path | Gate | Response |
+|--------|------|------|---------|
+| `GET` | `/api/v1/protected/accommodations/{id}/stats?window=1d\|7d\|30d\|90d` | `view_advanced_stats` (listing access, `READ_OWN`) | `{ window, engagement }`: contact attempts per channel with a daily series, current saves and distinct savers in the window |
+| `GET` | `/api/v1/protected/experiences/{id}/stats?window=...` | same | same shape |
+| `GET` | `/api/v1/protected/venues/{id}/stats?window=7d\|30d\|90d` | same (HOS-2261) | its legacy fields plus the same `engagement` block, additively |
+| `POST` | `/api/v1/protected/host-trades/{id}/contact-click` | `HOST_TRADE_VIEW` | Always **202** `{ accepted: true }`; one count per account, provider and 30-minute bucket; the provider's own taps and inactive providers count zero |
+| `GET` | `/api/v1/protected/host-trades/mine/contact-stats` | row ownership (`owner_user_id`) | `{ total, measuredSince }` lifetime-to-date; 404 when the caller owns no provider listing |
+
+A day before counting began is `null` in a daily series, never `0`; `measuredSince` is when the
+metric was first recorded. Foreign listings answer 404. The MCP `get_listing_stats` tool reads the
+same service (`ListingEngagementService`), so panel and assistant agree for the same window.
 
 The three view-count reads above are cached by the global cache middleware. Unique-visitor counts are **approximate** (cookieless
 dedup — see privacy note). The `window` query param is required (`7d` or `30d`).

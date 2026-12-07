@@ -1,5 +1,5 @@
 {
-  "contentHash": "ea74df104abc495e6be1f024982bc2cdaf6e493ed6096c6e75b66a0ac137aac4",
+  "contentHash": "a59b39c08cfc73f0e888e0dda7542ae9ba4066828df0b8a3937710144342d825",
   "locales": {
     "es": [
       {
@@ -338,10 +338,10 @@
           "benefit-usage",
           "provider-directory"
         ],
-        "reviewedAt": "2026-12-02",
+        "reviewedAt": "2026-12-06",
         "sections": {
           "canDo": "Registrar usos, descargar tu código QR y confirmar los usos pendientes desde {{link:providerPanel|Mi ficha de proveedor}}.",
-          "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.",
+          "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.\n- En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición.",
           "howTo": {
             "after": "",
             "steps": [
@@ -658,7 +658,7 @@
           "addons",
           "fix-request"
         ],
-        "reviewedAt": "2026-11-25",
+        "reviewedAt": "2026-12-06",
         "sections": {
           "canDo": "Eliminar una propiedad desde su tarjeta en {{link:list:accommodation|Mis alojamientos}}.\n\nPara un comercio o una experiencia, {{link:contact|escribinos}}.",
           "expect": "- Antes de confirmar ves los complementos que se pierden con la publicación, sin devolución (mirá {{article:addons|los complementos}}).\n- El borrado es definitivo: textos, fotos y preguntas se borran.",
