@@ -351,4 +351,46 @@ describe('environment', () => {
             expect(config.LEVEL).toBe(LogLevel.WARN);
         });
     });
+
+    describe('without a global process (browser)', () => {
+        /**
+         * Runs `fn` with `globalThis.process` removed, the way a browser island
+         * evaluates this module in `astro dev`. The body is synchronous, so no
+         * vitest code runs while `process` is missing.
+         */
+        const withoutProcess = <T>(fn: () => T): T => {
+            const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'process');
+            if (descriptor === undefined) throw new Error('expected a global process in vitest');
+            Object.defineProperty(globalThis, 'process', {
+                configurable: true,
+                writable: true,
+                value: undefined
+            });
+            try {
+                return fn();
+            } finally {
+                Object.defineProperty(globalThis, 'process', descriptor);
+            }
+        };
+
+        it('reads every env helper as unset instead of throwing', () => {
+            // Act
+            const results = withoutProcess(() => ({
+                boolean: getBooleanEnv('LOG_SAVE'),
+                number: getNumberEnv('LOG_TRUNCATE_LONG_TEXT_AT'),
+                level: getLogLevelEnv('LOG_LEVEL'),
+                format: getLogFormatEnv('LOG_FORMAT'),
+                config: getConfigFromEnv()
+            }));
+
+            // Assert
+            expect(results).toEqual({
+                boolean: null,
+                number: null,
+                level: null,
+                format: null,
+                config: {}
+            });
+        });
+    });
 });
