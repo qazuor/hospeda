@@ -58,6 +58,7 @@ check answers 403 to someone the server never identified.
 | Provider watch (HOS-1512): accepting a shape from a run of another account, or an unknown run | **404** | `NOT_FOUND` |
 | Exclusive manual cron trigger is already running | **409** | `CONFLICT`; public `error.details.holderRunId` is the active run ID or `null` |
 | Integrations backfill (HOS-2780): a real run is already going on in this API process | **409** | `CONFLICT`; public `error.details.holderRunId` is the running backfill's ID |
+| Integrations backfill (HOS-2780): an admin dry run over more than 20,000 source rows (it runs inside the request) | **422** | `VALIDATION_ERROR`; `error.reason = INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE`, public `error.details` `{ sourceRows, maxSourceRows, command }` names the `pnpm integrations:backfill --client=<slug> --dry-run` to run instead |
 | Plan or limit gate | **403** | `ENTITLEMENT_REQUIRED` / `LIMIT_REACHED` |
 | Server fault | **5xx** | `INTERNAL_ERROR` |
 
