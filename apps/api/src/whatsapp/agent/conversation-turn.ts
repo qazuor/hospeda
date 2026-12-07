@@ -18,7 +18,13 @@ import type { WhatsAppGateResult } from '../gate/whatsapp-assistant-gate';
 import type { WhatsAppQuotaTerm } from '../gate/whatsapp-quota-terms';
 import type { InboundProcessorDeps, InboundRow } from '../processing/inbound-processor';
 import type { ButtonReplyResult } from './confirmation-resolver';
-import type { appendTurn, getOrCreateConversation, loadRecentMessages } from './history-store';
+import type { PendingPreview } from './conversation-context';
+import type {
+    appendNote,
+    appendTurn,
+    getOrCreateConversation,
+    loadRecentMessages
+} from './history-store';
 import type { buildAgentTools } from './tool-adapter';
 
 /** Feature of the ONE `ai_usage` row that counts an interaction (spec 6.7). */
@@ -58,7 +64,17 @@ export interface ConversationHandlerDeps {
         readonly getOrCreateConversation: typeof getOrCreateConversation;
         readonly loadRecentMessages: typeof loadRecentMessages;
         readonly appendTurn: typeof appendTurn;
+        /** Records a button tap in the history (HOS-2902). */
+        readonly appendNote: typeof appendNote;
     };
+    /**
+     * The user's previews still awaiting an Enviar / Cancelar tap (HOS-2901).
+     * Read-only: the model is told about them, it can never resolve them.
+     */
+    readonly listPendingPreviews: (input: {
+        readonly userId: string;
+        readonly now: Date;
+    }) => Promise<readonly PendingPreview[]>;
     readonly buildTools: typeof buildAgentTools;
     /** Global bound of one agent run; defaults to {@link WHATSAPP_AGENT_TURN_TIMEOUT_MS}. */
     readonly turnTimeoutMs?: number;
