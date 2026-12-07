@@ -16,7 +16,7 @@
         "typecheck": "tsc --noEmit",
         "lint": "biome check .",
         "lint:fix": "biome check . --write",
-        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest --passWithNoTests"
     },
     "dependencies": {

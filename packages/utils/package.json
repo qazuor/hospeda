@@ -35,7 +35,7 @@
         "lint": "biome check .",
         "format": "biome format --write .",
         "check": "biome check --write .",
-        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "clean": "rm -rf node_modules && rm -rf dist"
     },
     "dependencies": {

@@ -8,9 +8,9 @@
         "./postcss": "./postcss.config.js"
     },
     "scripts": {
-        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest --passWithNoTests",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --coverage --passWithNoTests"
+        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests"
     },
     "devDependencies": {
         "@vitest/coverage-v8": "^5.1.0",

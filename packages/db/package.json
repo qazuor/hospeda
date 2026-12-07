@@ -45,11 +45,11 @@
         "db:reset": "pnpm run db:drop && pnpm run db:push",
         "db:drop": "pnpm run drizzle-kit drop --config drizzle.config.ts",
         "db:push": "pnpm run drizzle-kit push --config drizzle.config.ts",
-        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --passWithNoTests",
+        "test": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --passWithNoTests",
         "test:watch": "vitest",
         "test:file": "vitest run --passWithNoTests",
-        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} --coverage --passWithNoTests",
-        "test:integration": "vitest run --config vitest.config.integration.ts",
+        "test:coverage": "vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} $VITEST_ARGS --coverage --passWithNoTests",
+        "test:integration": "vitest run $VITEST_ARGS --config vitest.config.integration.ts",
         "test:integration:watch": "vitest --config vitest.config.integration.ts"
     },
     "dependencies": {
