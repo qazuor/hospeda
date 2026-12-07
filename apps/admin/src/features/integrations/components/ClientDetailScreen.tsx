@@ -127,7 +127,10 @@ export function ClientDetailScreen({ clientId }: ClientDetailScreenProps) {
                                             >
                                                 {t('admin-integrations.detail.rotateSecret')}
                                             </Button>
-                                            <BackfillControl clientId={client.id} />
+                                            <BackfillControl
+                                                clientId={client.id}
+                                                clientSlug={client.slug}
+                                            />
                                         </div>
                                     </PermissionGate>
                                 </section>

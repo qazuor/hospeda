@@ -139,7 +139,12 @@ describe('HOS-2780 BackfillControl', () => {
 
     it('runs a dry run first and only starts the real backfill after the confirm', async () => {
         state.permissions = MANAGE;
-        renderWithClient(<BackfillControl clientId={CLIENT_ID} />);
+        renderWithClient(
+            <BackfillControl
+                clientId={CLIENT_ID}
+                clientSlug="crm"
+            />
+        );
 
         fireEvent.click(screen.getByTestId('integration-backfill-button'));
         await screen.findByTestId('integration-backfill-dry-run');
@@ -171,7 +176,12 @@ describe('HOS-2780 BackfillControl', () => {
             if (body.dryRun) return { status: 200, data: { success: true, data: report(true) } };
             throw new ApiError('An integrations backfill is already running', { status: 409 });
         });
-        renderWithClient(<BackfillControl clientId={CLIENT_ID} />);
+        renderWithClient(
+            <BackfillControl
+                clientId={CLIENT_ID}
+                clientSlug="crm"
+            />
+        );
 
         fireEvent.click(screen.getByTestId('integration-backfill-button'));
         await screen.findByTestId('integration-backfill-dry-run');
@@ -182,9 +192,39 @@ describe('HOS-2780 BackfillControl', () => {
         expect(screen.queryByTestId('integration-backfill-started')).toBeNull();
     });
 
+    it('points to the script when the dry run is too large for the panel (422)', async () => {
+        state.permissions = MANAGE;
+        fetchApi.mockImplementation(async () => {
+            throw new ApiError('Too many rows for a dry run in the admin panel', { status: 422 });
+        });
+        renderWithClient(
+            <BackfillControl
+                clientId={CLIENT_ID}
+                clientSlug="crm"
+            />
+        );
+
+        fireEvent.click(screen.getByTestId('integration-backfill-button'));
+        const alert = await screen.findByRole('alert');
+
+        expect(alert.textContent).toBe(
+            translate('admin-integrations.backfill.tooLargeForPanel', {
+                command: 'pnpm integrations:backfill --client=crm --dry-run'
+            })
+        );
+        expect(alert.textContent).toContain('pnpm integrations:backfill --client=crm --dry-run');
+        expect(screen.queryByTestId('integration-backfill-dry-run')).toBeNull();
+        expect(screen.queryByTestId('integration-backfill-confirm')).toBeNull();
+    });
+
     it('is hidden without INTEGRATION_CLIENT_MANAGE', () => {
         state.permissions = [PermissionEnum.INTEGRATION_CLIENT_VIEW];
-        renderWithClient(<BackfillControl clientId={CLIENT_ID} />);
+        renderWithClient(
+            <BackfillControl
+                clientId={CLIENT_ID}
+                clientSlug="crm"
+            />
+        );
 
         expect(screen.queryByTestId('integration-backfill-button')).toBeNull();
     });
