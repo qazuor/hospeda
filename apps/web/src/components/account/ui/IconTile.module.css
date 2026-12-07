@@ -1,0 +1,24 @@
+/* IconTile.module.css — the rounded icon tile of the redesigned nested cards
+   (HOS-2892). A core-card square that floats on the card's brand tint, the icon
+   in brand-primary. Tokens only. */
+
+.root {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    border: 1px solid var(--subcard-border, var(--border));
+    border-radius: var(--radius-control);
+    background-color: var(--core-card);
+    color: var(--brand-primary);
+}
+
+.md {
+    inline-size: var(--control-h-md);
+    block-size: var(--control-h-md);
+}
+
+.lg {
+    inline-size: var(--control-h-lg);
+    block-size: var(--control-h-lg);
+}
