@@ -71,11 +71,12 @@ export const CloseHHmmSchema = z
  * The ONE remaining rule is `close !== open`, kept because that pair is
  * genuinely ambiguous — it reads equally as a zero-length shift and as a 24-hour
  * one, and nothing in the value says which. A venue open around the clock is
- * expressed as `00:00—23:59`.
+ * expressed as `00:00—24:00` (`24:00` is valid as a closing time, HOS-2914).
  *
  * @example
  * ShiftSchema.parse({ open: "09:00", close: "18:00" }) // ok — same-day
  * ShiftSchema.parse({ open: "22:00", close: "02:00" }) // ok — crosses midnight
+ * ShiftSchema.parse({ open: "20:00", close: "24:00" }) // ok — until midnight
  * ShiftSchema.parse({ open: "10:00", close: "10:00" }) // throws — ambiguous
  */
 export const ShiftSchema = z
@@ -135,7 +136,7 @@ export type Shift = z.infer<typeof ShiftSchema>;
  * side can act on.
  *
  * A 24-hour day is NOT expressed as `closed: false` with an empty `shifts` —
- * see {@link ShiftSchema}'s doc: it is one shift, `00:00`–`23:59`.
+ * see {@link ShiftSchema}'s doc: it is one shift, `00:00`–`24:00`.
  *
  * @example
  * // Open with two shifts
