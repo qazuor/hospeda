@@ -22,13 +22,19 @@
  *     `${VITEST_SHARD:+--shard=$VITEST_SHARD}` and `$VITEST_ARGS`. So does every
  *     `test:integration*` script that runs vitest, except that only the ones listed
  *     in {@link SHARDED_INTEGRATION_SCRIPTS} need the shard expansion.
- * (b) `.github/workflows/ci.yml` has no `turbo run test*` command containing ` -- `
- *     (line continuations are joined first). The flags belong in `VITEST_ARGS`.
+ * (b) `.github/workflows/ci.yml` has no command that runs a test task through turbo
+ *     with a ` -- ` passthrough (line continuations are joined first). That is any
+ *     `turbo ...` invocation whose arguments before ` -- ` include a task named
+ *     `test` or `test:*` (`turbo run test`, `turbo run --filter=x test`,
+ *     `turbo run build test`, `turbo test`), and any `pnpm test*` / `pnpm run test*`
+ *     command, because the root `test*` scripts wrap turbo. The flags belong in
+ *     `VITEST_ARGS`.
  * (c) `turbo.json` declares `VITEST_SHARD` and `VITEST_ARGS` in the `env` of `test`,
  *     `test:coverage`, `test:integration` and `test:integration:coverage`. Without
  *     them turbo's strict mode strips the variables and they silently do nothing.
  *
- * `$VITEST_ARGS` is expanded unquoted on purpose: sh splits it into separate flags.
+ * Both expansions are matched as whole tokens: `$VITEST_ARGS_FOO` does not satisfy
+ * `$VITEST_ARGS`. `$VITEST_ARGS` is expanded unquoted on purpose: sh splits it into separate flags.
  * The consequence is that a flag value must never contain a space.
  *
  * ## What it cannot see
@@ -39,8 +45,11 @@
  *   is not a vitest script to this guard and is skipped.
  * - A newly sharded integration script that is not in
  *   {@link SHARDED_INTEGRATION_SCRIPTS}: the list is frozen by hand.
- * - A passthrough built from a shell variable, written in a workflow other than
- *   `ci.yml`, or on a root `pnpm test:*` script that wraps turbo.
+ * - A passthrough built from a shell variable, or written in a workflow other than
+ *   `ci.yml`. A test task named by a variable or a `--filter` value is not seen, and
+ *   neither is a turbo command split over lines without a trailing backslash.
+ * - A `pnpm test* -- flags` command is flagged whether or not the script it names
+ *   wraps turbo, so a legitimate direct vitest script would need this guard adjusted.
  * - That a CI step actually sets `VITEST_SHARD` / `VITEST_ARGS` where it needs them,
  *   or that a flag value has no space.
  *
@@ -70,6 +79,9 @@ export const SHARDED_INTEGRATION_SCRIPTS: Readonly<Record<string, readonly strin
     'packages/service-core/package.json': ['test:integration', 'test:integration:coverage']
 };
 
+/** A whole-token `$VITEST_ARGS` (not `$VITEST_ARGS_FOO`, not an escaped `\$`). */
+const ARGS_TOKEN = /(?<![\w$\\])\$VITEST_ARGS(?![\w])/;
+
 /** The integration scripts turbo runs (`:watch` and other variants are local-only). */
 const INTEGRATION_SCRIPT = /^test:integration(?::coverage)?$/;
 
@@ -85,6 +97,30 @@ export interface ShardEnvViolation {
     readonly predicate: 'a' | 'b' | 'c';
     readonly file: string;
     readonly detail: string;
+}
+
+/** True when the command carries the exact shard expansion as a whole token. */
+function hasShardExpansion({ command }: { readonly command: string }): boolean {
+    const at = command.indexOf(SHARD_EXPANSION);
+    return at !== -1 && !/[\w$]/.test(command[at - 1] ?? ' ');
+}
+
+/**
+ * True when the line runs a test task through turbo, or a root `pnpm test*` script,
+ * with a ` -- ` passthrough.
+ */
+function passesThroughToTest({ line }: { readonly line: string }): boolean {
+    const turbo = /(?:^|[\s;&|(])turbo\s(.*)$/.exec(line);
+    if (turbo?.[1] !== undefined) {
+        const parts = turbo[1].split(' -- ');
+        if (parts.length > 1) {
+            const tasks = (parts[0] ?? '')
+                .split(/\s+/)
+                .filter((token) => token !== '' && !token.startsWith('-'));
+            if (tasks.some((token) => /^test(?::[\w:-]+)?$/.test(token))) return true;
+        }
+    }
+    return /(?:^|[\s;&|(])pnpm\s+(?:run\s+)?test(?::[\w:-]*)?(?:\s[^|]*)?\s--\s/.test(line);
 }
 
 /**
@@ -127,14 +163,14 @@ export function checkPackageScripts({
         if (!/\bvitest\b/.test(command)) continue;
         inspected += 1;
         const needsShard = !name.startsWith('test:integration') || sharded.includes(name);
-        if (needsShard && !command.includes(SHARD_EXPANSION)) {
+        if (needsShard && !hasShardExpansion({ command })) {
             violations.push({
                 predicate: 'a',
                 file,
                 detail: `script "${name}" must contain ${SHARD_EXPANSION} (found: ${command})`
             });
         }
-        if (!command.includes(ARGS_EXPANSION)) {
+        if (!ARGS_TOKEN.test(command)) {
             violations.push({
                 predicate: 'a',
                 file,
@@ -146,7 +182,7 @@ export function checkPackageScripts({
 }
 
 /**
- * Checks the workflow text (predicate b): no turbo test command has a ` -- ` passthrough.
+ * Checks the workflow text (predicate b): no test command has a ` -- ` passthrough.
  *
  * @param input - The workflow path and its source text.
  * @returns The violations found.
@@ -162,11 +198,11 @@ export function checkWorkflow({
     return joined
         .split('\n')
         .filter((line) => !line.trimStart().startsWith('#'))
-        .filter((line) => /turbo run test\S*/.test(line) && / -- /.test(line))
+        .filter((line) => passesThroughToTest({ line }))
         .map((line) => ({
             predicate: 'b' as const,
             file,
-            detail: `turbo test command has a ' -- ' passthrough; use VITEST_SHARD / VITEST_ARGS: ${line.trim()}`
+            detail: `test command has a ' -- ' passthrough; use VITEST_SHARD / VITEST_ARGS: ${line.trim()}`
         }));
 }
 

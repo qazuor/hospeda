@@ -55,6 +55,29 @@ describe('checkPackageScripts (predicate a)', () => {
         expect(result.violations[0]?.detail).toContain(ARGS_EXPANSION);
     });
 
+    it('does not accept a longer variable name as $VITEST_ARGS', () => {
+        for (const bad of [
+            `vitest run ${SHARD_EXPANSION} $VITEST_ARGS_FOO`,
+            `vitest run ${SHARD_EXPANSION} $VITEST_ARGSX --passWithNoTests`,
+            `vitest run ${SHARD_EXPANSION} \\$VITEST_ARGS`
+        ]) {
+            const result = checkPackageScripts({
+                file: 'packages/a/package.json',
+                source: manifest({ test: bad })
+            });
+            expect(result.violations, bad).toHaveLength(1);
+            expect(result.violations[0]?.detail).toContain(ARGS_EXPANSION);
+        }
+    });
+
+    it('does not accept a glued prefix as the shard expansion', () => {
+        const result = checkPackageScripts({
+            file: 'packages/a/package.json',
+            source: manifest({ test: `vitest run X${SHARD_EXPANSION} ${ARGS_EXPANSION}` })
+        });
+        expect(result.violations).toHaveLength(1);
+    });
+
     it('fails a test:coverage script missing either expansion', () => {
         const result = checkPackageScripts({
             file: 'packages/a/package.json',
@@ -143,6 +166,28 @@ describe('checkWorkflow (predicate b)', () => {
 
     it('accepts turbo flags before the task filter (no passthrough marker)', () => {
         const source = 'run: pnpm turbo run test:integration --filter=hospeda-api --concurrency=2';
+        expect(checkWorkflow({ file, source })).toEqual([]);
+    });
+
+    it.each([
+        ['a filter before the task', 'run: pnpm turbo run --filter=x test -- --reporter=json'],
+        ['several tasks', 'run: pnpm turbo run build test -- --reporter=json'],
+        ['the task right after turbo', 'run: pnpm turbo test -- --reporter=json'],
+        ['a task with a suffix after flags', 'run: turbo run -F x test:coverage --force -- --x'],
+        ['pnpm test', 'run: pnpm test -- --shard=1/5'],
+        ['pnpm run test:coverage', 'run: pnpm run test:coverage --silent -- --coverage'],
+        ['a command after a pipe-free prefix', 'run: set -e; pnpm turbo run test -- --x']
+    ])('fails a passthrough with %s', (_label, source) => {
+        expect(checkWorkflow({ file, source }).map((v) => v.predicate)).toEqual(['b']);
+    });
+
+    it.each([
+        ['a build with a passthrough (not a test task)', 'run: pnpm turbo run build -- --x'],
+        ['pnpm test with no passthrough', 'run: pnpm test:cutover-db --reporter=default'],
+        ['a task named like a test', 'run: pnpm turbo run contest -- --x'],
+        ['a pnpm script that is not a test', 'run: pnpm check:guards -- --x'],
+        ['a test word only inside a flag value', 'run: pnpm turbo run build --filter=test -- --x']
+    ])('does not flag %s', (_label, source) => {
         expect(checkWorkflow({ file, source })).toEqual([]);
     });
 
