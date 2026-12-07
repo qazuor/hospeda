@@ -60,7 +60,7 @@
 
 .offerHeading {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
 }
 
 .offerTitle,
@@ -78,7 +78,7 @@
     color: var(--brand-primary);
 }
 
+/* The price row is the OptionCard footer (HOS-2892): the card sets its font and color. */
 .offerPrice {
-    font: var(--app-body);
-    color: var(--core-foreground);
+    font-variant-numeric: tabular-nums;
 }

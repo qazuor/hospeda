@@ -92,11 +92,18 @@ describe('ListingSocialLinks.astro', () => {
 describe('the three pages use the shared block only (HOS-2579 §6.4, AC-14)', () => {
     it.each(PAGES)('%s renders ListingContactBlock behind its builder result', (page) => {
         const src = read(page);
+        // Venues and experiences compose the block with the WhatsApp island in a wrapper.
         const contactSource = page.includes('/comer-y-salir/')
             ? read('components/venue/VenueContactSection.astro')
-            : src;
+            : page.includes('/experiencias/')
+              ? read('components/experience/ExperienceContactSection.astro')
+              : src;
         if (contactSource !== src) {
-            expect(src).toContain('Component: VenueContactSection');
+            expect(src).toContain(
+                page.includes('/comer-y-salir/')
+                    ? 'Component: VenueContactSection'
+                    : '<ExperienceContactSection'
+            );
             expect(contactSource).toContain('<ListingContactBlock');
         }
         expect(contactSource).toContain(

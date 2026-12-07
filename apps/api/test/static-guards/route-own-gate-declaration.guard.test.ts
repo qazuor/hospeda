@@ -77,8 +77,6 @@ const SAMPLE_PARAM = '00000000-0000-4000-8000-000000000001';
  */
 const NO_OWN_GATE_ALLOWLIST: Readonly<Record<string, string>> = {
     'GET /api/v1/protected/accommodations/:id/contact': 'plain Hono route; inline isGuestActor 401',
-    'GET /api/v1/protected/accommodations/:id/whatsapp':
-        'plain Hono route; inline isGuestActor 401',
     'GET /api/v1/admin/conversations/unread-count':
         'router-level requireAuthenticatedAdminConversation',
     'GET /api/v1/admin/conversations': 'router-level requireAuthenticatedAdminConversation',

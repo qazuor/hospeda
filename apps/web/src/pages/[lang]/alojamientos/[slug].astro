@@ -55,8 +55,6 @@ import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracke
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import ListingPriceAlert from '@/components/accommodation/ListingPriceAlert.astro';
 import { getApiUrl } from '@/lib/env';
-import { EntitlementKeyEnum } from '@repo/schemas';
-import { getGatePlanNames } from '@/lib/billing/gate-plan-names';
 import { readComparePlan } from '@/lib/billing/compare-plan';
 import { resolveListingBarPhoneHref } from '@/lib/listing-contact/listing-action-bar';
 import AccommodationCard from '@/components/shared/cards/AccommodationCard.astro';
@@ -82,8 +80,6 @@ import {
 	buildLodgingTelephone
 } from '@/lib/seo/lodging-jsonld';
 import { pickLocalizedSeo } from '@/lib/seo';
-import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
-import { buildUrl } from '@/lib/urls';
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 
@@ -364,21 +360,16 @@ if (bookmarkCountResult.status === 'fulfilled') {
     }
 }
 
-// --- WhatsApp contact (HOS-19, VIEWER-gated) ---
-// The number is gated by the VIEWER's plan, so it is resolved by the
-// WhatsAppContact island after hydration, never here: this page is
-// edge-cacheable, and a number baked into SSR would be served to every
-// subsequent visitor for the whole TTL regardless of their plan. The public
-// payload carries only the owner-derived `hasWhatsapp` boolean, which is what
-// decides whether the island is mounted at all.
-// CAN_CONTACT_WHATSAPP_DISPLAY is a tourist entitlement every owner plan already
-// inherits, so the WhatsApp upsell audience is always a free-tier tourist — point
-// at the tourist pricing page, not the owner one (BETA-201).
-const whatsappPlansHref = buildUrl({ locale, path: PRICING_PAGE_PATH_BY_AUDIENCE.tourist });
-// HOS-2554: the WhatsApp upsell names the catalog plans that show the number. The catalog
-// is public (not per-user), so reading it here keeps this page session-blind.
-const whatsappGatePlanNames = await getGatePlanNames({
-    entitlement: EntitlementKeyEnum.CAN_CONTACT_WHATSAPP_DISPLAY
+// --- WhatsApp contact (HOS-19, HOS-2709) ---
+// Any signed-in account may read the host's number, so it is resolved by the
+// WhatsAppContact island after hydration through the protected endpoint, never
+// here: this page is edge-cacheable, and a number baked into SSR would be served
+// to every subsequent visitor for the whole TTL. The public payload carries only
+// the owner-derived `hasWhatsapp` boolean, which decides whether the island is
+// mounted at all. Anonymous visitors are sent to sign in and return here.
+const whatsappSignInHref = buildLoginRedirect({
+    locale,
+    currentUrl: `${Astro.url.pathname}#${LISTING_SECTION_IDS.contact}`
 });
 const panelId = 'listing-contact-panel';
 // HOS-2579 §6.10: the action bar's public facts. Compare reuses the header's
@@ -897,8 +888,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 ownerName={accommodation.owner.name}
                 price={contactPrice}
                 hasWhatsapp={accommodation.hasWhatsapp}
-                whatsappPlansHref={whatsappPlansHref}
-                gatePlanNames={whatsappGatePlanNames}
+                whatsappSignInHref={whatsappSignInHref}
                 phone={accommodation.contactInfo?.phone}
                 email={accommodation.contactInfo?.email}
                 capacity={accommodation.extraInfo?.capacity}

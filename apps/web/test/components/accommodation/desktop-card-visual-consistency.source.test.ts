@@ -51,12 +51,12 @@ describe('sidebar contact entry (AC-2.7)', () => {
         expect(PAGE).toMatch(/<ListingContactPanel\s+client:idle\s+panelId=\{panelId\}/);
     });
 
-    it('passes the entitlement flag and the plans href, never a WhatsApp number', () => {
+    it('passes the public flag and the sign-in href, never a WhatsApp number', () => {
         // CARD-022 H-4: both entry surfaces now share the gated contact panel.
         const panel = PAGE.match(/<ListingContactPanel\b[^>]*\/>/)?.[0];
         expect(sidebar).toContain('hasWhatsapp={accommodation.hasWhatsapp}');
         expect(panel).toContain('hasWhatsapp={accommodation.hasWhatsapp}');
-        expect(panel).toContain('whatsappPlansHref={whatsappPlansHref}');
+        expect(panel).toContain('whatsappSignInHref={whatsappSignInHref}');
         expect(`${sidebar}${panel}`).not.toMatch(/whatsappNumber|\bwhatsapp=\{/i);
     });
 

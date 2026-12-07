@@ -5,9 +5,9 @@
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    border: 1px solid var(--border);
+    border: 1px solid var(--subcard-border, var(--border));
     border-radius: var(--radius-surface);
-    background-color: var(--core-card);
+    background-color: var(--subcard-bg, var(--core-card));
     color: var(--core-foreground);
 }
 
@@ -54,7 +54,7 @@
     flex-direction: column;
     gap: var(--space-2);
     padding-block-start: var(--space-3);
-    border-block-start: 1px solid var(--border);
+    border-block-start: 1px solid var(--subcard-border, var(--border));
     font: var(--app-body);
 }
 
@@ -73,4 +73,77 @@
 
 [data-emphasis="renewal"] .price strong {
     font: var(--app-card-title);
+}
+
+/* The `feature` layout (HOS-2892): icon tile, name and scope, status on the right,
+   the money as data tiles, then a free body. The caller draws its own footer
+   (actions) inside the body; this card adds no hairline of its own. */
+.feature {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+}
+
+.featureHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.who {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-2);
+}
+
+/* A money island that rendered nothing leaves no empty grid behind. */
+.facts:not(:has(.fact)) {
+    display: none;
+}
+
+.fact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    background-color: var(--core-card);
+}
+
+.factLabel {
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+.factValue {
+    margin: 0;
+    font: var(--app-body);
+    font-weight: var(--app-card-title-weight);
+    color: var(--core-foreground);
+}
+
+.featureBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font: var(--app-body);
+}
+
+.featureBody p {
+    margin: 0;
+}
+
+@container (width < 30rem) {
+    .feature {
+        padding: var(--space-4);
+    }
 }

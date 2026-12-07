@@ -558,10 +558,8 @@
             "numberLabel": "Host's WhatsApp",
             "compactGate": "View the host's WhatsApp",
             "previewLabel": "Message to send",
-            "upsellText_one": "Subscribe to the {{plans}} plan to see the host's WhatsApp.",
-            "upsellText_other": "Subscribe to one of the {{plans}} plans to see the host's WhatsApp.",
-            "upsellTextNoPlans": "Your current plan does not include seeing the host's WhatsApp.",
-            "upsellCta": "View plans"
+            "signInText": "Sign in to see the host's WhatsApp and message them.",
+            "signInCta": "Sign in"
         },
         "contact": {
             "title": "Contact",

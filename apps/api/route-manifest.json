@@ -1487,11 +1487,27 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/admin/integrations/clients/:id/backfill"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/admin/integrations/clients/:id/rotate-key"
         },
         {
             "method": "POST",
             "path": "/api/v1/admin/integrations/clients/:id/rotate-secret"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/integrations/deliveries"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/integrations/deliveries/requeue"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/integrations/events/quarantined"
         },
         {
             "method": "GET",
@@ -3556,6 +3572,10 @@
         {
             "method": "POST",
             "path": "/api/v1/protected/experiences/:id/unpublish"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/whatsapp"
         },
         {
             "method": "GET",

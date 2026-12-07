@@ -559,7 +559,8 @@ which is the existing undocumented key-authenticated tier.
 | POST | `/api/v1/admin/integrations/clients/:id/rotate-secret` | `INTEGRATION_CLIENT_MANAGE` |
 | GET | `/api/v1/admin/integrations/deliveries?clientId&status` (page/pageSize) | `INTEGRATION_CLIENT_VIEW` |
 | POST | `/api/v1/admin/integrations/deliveries/requeue` (`{ ids }` or `{ clientId, status }`) | `INTEGRATION_CLIENT_MANAGE` |
-| POST | `/api/v1/admin/integrations/clients/:id/backfill` | `INTEGRATION_CLIENT_MANAGE` |
+| POST | `/api/v1/admin/integrations/clients/:id/backfill` (`{ dryRun? }`) | `INTEGRATION_CLIENT_MANAGE` |
+| GET | `/api/v1/admin/integrations/events/quarantined` (page/pageSize) | `INTEGRATION_CLIENT_VIEW` |
 
 The feed serves only non-quarantined events of the client's subscribed
 types, with `seq > after` ascending. Every admin mutation calls `auditLog`.

@@ -9,7 +9,7 @@
  * renders a dock item. When a page changes how it builds a prop, mirror it here.
  */
 
-import type { AccommodationPublic, VenuePublicWhatsapp } from '@repo/schemas';
+import type { AccommodationPublic } from '@repo/schemas';
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ListingContactBarProps } from '@/components/listing/contact/ListingContactBar.client';
@@ -90,7 +90,7 @@ const venueProps = ({
     mobilePhone
 }: {
     readonly menuUrl: string | null;
-    readonly whatsapp: VenuePublicWhatsapp | undefined;
+    readonly whatsapp: { readonly mode: 'LOGGED_IN_ONLY' } | undefined;
     readonly instagram: string | undefined;
     readonly mobilePhone: string | undefined;
 }): ListingContactBarProps => {
@@ -116,7 +116,7 @@ const venueProps = ({
         price: null,
         primary: barPrimary,
         hasWhatsapp: false,
-        venueWhatsapp: whatsapp ?? null,
+        whatsapp: whatsapp ?? null,
         phoneHref: resolveListingBarPhoneHref({ phones: [mobilePhone, undefined] }).href,
         shareUrl: shareUrlFor('/es/comer-y-salir/bar-del-puerto/'),
         panelId: 'listing-contact-panel',
@@ -191,16 +191,16 @@ describe('ListingContactBar: the props each page really passes always parse', ()
 
     it.each([
         [
-            'venue with a menu and a PUBLIC WhatsApp',
+            'venue with a menu and a WhatsApp',
             venueProps({
                 menuUrl: 'https://bar.test/carta',
-                whatsapp: { mode: 'PUBLIC', number: '+54 9 3442 111111' },
+                whatsapp: { mode: 'LOGGED_IN_ONLY' },
                 instagram: 'https://instagram.com/bar',
                 mobilePhone: '+54 9 3442 222222'
             })
         ],
         [
-            'venue with an unsafe menu URL and a LOGGED_IN_ONLY WhatsApp',
+            'venue with an unsafe menu URL and a WhatsApp',
             venueProps({
                 menuUrl: 'javascript:alert(1)',
                 whatsapp: { mode: 'LOGGED_IN_ONLY' },

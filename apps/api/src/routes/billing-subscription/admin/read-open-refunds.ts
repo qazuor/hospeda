@@ -13,40 +13,13 @@ import {
     refunds,
     sql
 } from '@repo/db';
+import { createLogger } from '@repo/logger';
 import type { SubscriptionOpenRefund } from '@repo/schemas';
 import { providerRefundWindow } from '@repo/service-core';
-import { z } from 'zod';
 import { getClock } from '../../../utils/clock';
+import { readRefundRejection } from './read-open-refunds-rejection';
 
-const rejectionResultSchema = z.object({
-    outcome: z.literal('REJECTED'),
-    code: z.string().max(64).nullable().optional(),
-    message: z.string().min(1).max(500),
-    cause: z.unknown().optional()
-});
-
-function rejectionDetail(cause: unknown): string | null {
-    const parsed = z
-        .object({
-            httpStatus: z.number().int().optional(),
-            message: z.string().optional(),
-            error: z.string().optional(),
-            cause: z
-                .array(z.object({ description: z.string().optional() }).passthrough())
-                .optional()
-        })
-        .passthrough()
-        .safeParse(cause);
-    let detail: string | null = null;
-    let status: number | undefined;
-    if (parsed.success) {
-        const value = parsed.data;
-        detail = value.message ?? value.error ?? value.cause?.[0]?.description ?? null;
-        status = value.httpStatus;
-    } else if (typeof cause === 'string') detail = cause;
-    if (!detail) return null;
-    return `${status ? `HTTP ${status} · ` : ''}${detail}`.slice(0, 500);
-}
+const logger = createLogger('open-refunds');
 
 /** Read REQUESTED and unsettled provider-rejected FAILED rows for this subscription (I-7). */
 export async function readOpenRefunds({
@@ -139,9 +112,14 @@ export async function readOpenRefunds({
         })),
         ...failedRows.flatMap((row) => {
             const key = keyByRefund.get(row.refundId);
-            const parsed = rejectionResultSchema.safeParse(key?.result);
             const rejectedAt = key?.completedAt;
-            if (!rejectedAt || !parsed.success) return [];
+            if (!key || !rejectedAt) return [];
+            const rejection = readRefundRejection({
+                result: key.result,
+                refundId: row.refundId,
+                warn: (context, message) => logger.warn(context, message)
+            });
+            if (!rejection) return [];
             const settledAfterRejection = executions
                 .filter(
                     (execution) =>
@@ -154,9 +132,9 @@ export async function readOpenRefunds({
                     ...row,
                     status: 'FAILED' as const,
                     providerRejection: {
-                        code: parsed.data.code ?? null,
-                        message: parsed.data.message,
-                        detail: rejectionDetail(parsed.data.cause),
+                        code: rejection.code,
+                        message: rejection.message,
+                        detail: rejection.detail,
                         rejectedAt: rejectedAt.toISOString()
                     }
                 }

@@ -5,8 +5,7 @@
  * `limit`/`unlimited` render numeric-limit chips, `addon` renders the
  * "con addon" pill, `upcoming` renders the "Próximamente" pill for a
  * phantom entitlement (announced but not yet shipped — HOS-213), and `text`
- * renders an arbitrary short i18n-sourced label (e.g. "ver" / "directo" for
- * the WhatsApp row).
+ * renders an arbitrary short i18n-sourced label.
  */
 export type PlanCellValue =
     | { readonly kind: 'yes' }
@@ -63,11 +62,8 @@ export const VIAJEROS_TABLE_ROWS: readonly PlanTableRow[] = [
     },
     {
         labelKey: 'features.viajeros.table.rows.hostWhatsapp.label',
-        cells: [
-            { kind: 'no' },
-            { kind: 'text', labelKey: 'features.viajeros.table.rows.hostWhatsapp.plusValue' },
-            { kind: 'text', labelKey: 'features.viajeros.table.rows.hostWhatsapp.vipValue' }
-        ]
+        // HOS-2709: any signed-in account reads the host's WhatsApp, so every column has it.
+        cells: [{ kind: 'yes' }, { kind: 'yes' }, { kind: 'yes' }]
     },
     {
         labelKey: 'features.viajeros.table.rows.aiSearch.label',

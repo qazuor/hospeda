@@ -38,6 +38,12 @@ function makeTree({ files }: { readonly files: Readonly<Record<string, string>> 
 const GREEN: Readonly<Record<string, string>> = {
     [`${SERVICE}/insert-integration-events.ts`]:
         'export const w = (tx, rows) => tx.insert(integrationEvents).values(rows);\nexport const d = (tx) => tx.delete(integrationFacts);\n',
+    [`${SERVICE}/backfill-integration-events.ts`]:
+        'export const b = (tx, rows) => writeIntegrationEventRows({ tx, rows });\n',
+    [`${SERVICE}/pseudonymise-integration-data.ts`]:
+        'export const p = (tx) => tx.update(integrationEvents).set({ data: {} });\n',
+    [`${SERVICE}/delete-expired-integration-events.ts`]:
+        'export const r = (tx) => tx.execute(sql`DELETE FROM integration_event WHERE id IN (1)`);\n',
     'packages/db/src/models/integration/fact.ts':
         "export const r = (db) => db.select().from(integrationFacts);\nexport const s = sql`SELECT nextval('integration_event_seq')`;\n",
     'apps/api/src/cron/relay.ts':
@@ -52,6 +58,16 @@ const guardOver = (overrides: Readonly<Record<string, string>> = {}) =>
 describe('AC-20 on the branch', () => {
     it('is green over the repo', () => {
         const { exitCode, output } = run({ root: REPO_ROOT });
+        expect(output).toContain('OK:');
+        expect(exitCode).toBe(0);
+    });
+
+    it('is green on an identifier helper naming another table', () => {
+        const { exitCode, output } = guardOver({
+            'apps/api/src/other.ts':
+                // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+                "export const x = sql`UPDATE ${sql.identifier('integration_event_archive')} SET a = 1`;\nexport const y = sql`SELECT nextval(${sql.identifier('integration_event_seq')})`;\n"
+        });
         expect(output).toContain('OK:');
         expect(exitCode).toBe(0);
     });
@@ -103,6 +119,65 @@ describe('AC-20 broken on purpose', () => {
             'a fact delete outside the service',
             'tx.delete(integrationFacts)',
             'delete integration_fact'
+        ],
+        [
+            'a Drizzle event insert through a namespace',
+            'tx.insert(schema.integrationEvents).values(r)',
+            'insert integration_event'
+        ],
+        [
+            'an interpolated, namespaced event insert',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            'sql`INSERT INTO ${schema.integrationEvents} (seq) VALUES (1)`',
+            'insert integration_event'
+        ],
+        [
+            'an UPDATE ONLY of the events',
+            "q('UPDATE ONLY integration_event SET data = 1')",
+            'update integration_event'
+        ],
+        [
+            'a DELETE FROM ONLY of the events',
+            "q('DELETE FROM ONLY public.integration_event')",
+            'delete integration_event'
+        ],
+        [
+            'a MERGE INTO the events',
+            "q('MERGE INTO integration_event e USING x ON true WHEN MATCHED THEN DELETE')",
+            'merge integration_event'
+        ],
+        [
+            'a TRUNCATE of the events',
+            "q('TRUNCATE integration_event')",
+            'truncate integration_event'
+        ],
+        [
+            'a TRUNCATE TABLE of the facts',
+            "q('truncate table only integration_fact')",
+            'truncate integration_fact'
+        ],
+        [
+            'a MERGE INTO the facts',
+            "q('MERGE INTO integration_fact f USING x ON true WHEN MATCHED THEN DELETE')",
+            'merge integration_fact'
+        ],
+        [
+            'an event insert through sql.identifier',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            "sql`INSERT INTO ${sql.identifier('integration_event')} (seq) VALUES (1)`",
+            'insert integration_event'
+        ],
+        [
+            'a fact update through a double-quoted identifier helper',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            'sql`UPDATE ${ sql.identifier("integration_fact") } SET op = 1`',
+            'update integration_fact'
+        ],
+        [
+            'an event delete through a bare identifier helper',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            "sql`DELETE FROM ${identifier('integration_event')}`",
+            'delete integration_event'
         ]
     ])('is red on %s in another package', (_name, code, expected) => {
         const { exitCode, output } = guardOver({
@@ -122,11 +197,29 @@ describe('AC-20 broken on purpose', () => {
         expect(exitCode).toBe(1);
     });
 
-    it('allows an event delete elsewhere in the integration service (retention)', () => {
-        const { exitCode } = guardOver({
-            [`${SERVICE}/retention.ts`]: 'export const x = (tx) => tx.delete(integrationEvents);\n'
+    it.each([
+        ['an event update', 'tx.update(integrationEvents).set({})', 'update integration_event'],
+        ['an event delete', 'tx.delete(integrationEvents)', 'delete integration_event']
+    ])('is red on %s in another file of the integration service', (_name, code, expected) => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/backfill-integration-events.ts`]: `export const x = (tx) => ${code};\n`
         });
-        expect(exitCode).toBe(0);
+        expect(output).toContain(`${SERVICE}/backfill-integration-events.ts:1  ${expected}`);
+        expect(exitCode).toBe(1);
+    });
+
+    it('is red when the retention file updates or the pseudonymisation file deletes', () => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/delete-expired-integration-events.ts`]:
+                'export const x = sql`UPDATE integration_event SET data = 1`;\n',
+            [`${SERVICE}/pseudonymise-integration-data.ts`]:
+                'export const y = (tx) => tx.delete(integrationEvents);\n'
+        });
+        expect(output).toContain(
+            'delete-expired-integration-events.ts:1  update integration_event'
+        );
+        expect(output).toContain('pseudonymise-integration-data.ts:1  delete integration_event');
+        expect(exitCode).toBe(1);
     });
 
     it.each([
@@ -137,6 +230,25 @@ describe('AC-20 broken on purpose', () => {
             [file]: 'await db.execute(sql`INSERT INTO integration_event (seq) VALUES (1)`);\n'
         });
         expect(output).toContain(`${file}:1  insert integration_event`);
+        expect(exitCode).toBe(1);
+    });
+
+    it.each([
+        [
+            'a TRUNCATE of the events',
+            'sql`TRUNCATE TABLE integration_event`',
+            'truncate integration_event'
+        ],
+        [
+            'a MERGE INTO the facts',
+            'sql`MERGE INTO integration_fact f USING x ON true`',
+            'merge integration_fact'
+        ]
+    ])('is red on %s even in the writer file', (_name, code, expected) => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/insert-integration-events.ts`]: `export const x = ${code};\n`
+        });
+        expect(output).toContain(`${SERVICE}/insert-integration-events.ts:1  ${expected}`);
         expect(exitCode).toBe(1);
     });
 
@@ -177,9 +289,9 @@ describe('AC-20 broken on purpose', () => {
     });
 
     it('fails loud when the integration service folder is gone', () => {
-        const files = { ...GREEN };
-        delete (files as Record<string, string>)[`${SERVICE}/insert-integration-events.ts`];
-        delete (files as Record<string, string>)[`${SERVICE}/mark.ts`];
+        const files = Object.fromEntries(
+            Object.entries(GREEN).filter(([file]) => !file.startsWith(`${SERVICE}/`))
+        );
         const { exitCode, output } = run({ root: makeTree({ files }) });
         expect(output).toContain('ERROR:');
         expect(exitCode).toBe(1);

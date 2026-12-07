@@ -1285,10 +1285,12 @@ export interface VenueContactInfo {
     readonly website?: string | null;
 }
 
-/** WhatsApp button state of a venue's public payload (HOS-2256). */
-export type VenueWhatsappState =
-    | { readonly mode: 'PUBLIC'; readonly number: string }
-    | { readonly mode: 'LOGGED_IN_ONLY' };
+/**
+ * WhatsApp button state of a venue's or an experience's public payload
+ * (HOS-2256, HOS-2709). A number-free marker: the number is never in the public
+ * payload, a signed-in visitor reads it from a protected endpoint.
+ */
+export type VenueWhatsappState = { readonly mode: 'LOGGED_IN_ONLY' };
 
 export interface VenueDetailData extends VenueCardData {
     /** Structured postal address (HOS-2189). Null when the owner has not set one. */
@@ -1304,10 +1306,9 @@ export interface VenueDetailData extends VenueCardData {
      */
     readonly contactInfo?: VenueContactInfo | null;
     /**
-     * State of the WhatsApp button (HOS-2256), derived by the API from the
-     * owner's choice. The number is present ONLY for `PUBLIC`;
-     * `LOGGED_IN_ONLY` never carries it (an island asks a protected endpoint).
-     * `null` when the venue shows no button.
+     * State of the WhatsApp button (HOS-2256, HOS-2709), derived by the API
+     * from the stored number. It never carries the number (an island asks a
+     * protected endpoint). `null` when the venue shows no button.
      */
     readonly whatsapp?: VenueWhatsappState | null;
     /** External URL for the establishment's menu. Null when not provided. */
@@ -1576,6 +1577,11 @@ export interface ExperienceDetailData extends ExperienceCardData {
      * practice. See {@link ExperienceContactInfo} and HOS-363.
      */
     readonly contactInfo: ExperienceContactInfo | null;
+    /**
+     * Number-free WhatsApp marker (HOS-2709): present when the owner configured a
+     * number. Signed-in visitors read the number from a protected endpoint.
+     */
+    readonly whatsapp?: VenueWhatsappState | null;
     /** Social network links provided by the owner. */
     readonly socialNetworks: ExperienceSocialNetworks | null;
     /**

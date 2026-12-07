@@ -42,8 +42,9 @@ export interface ListingChannelsPanelProps {
     /** Shown above the channels when the vertical has a price (experience). */
     readonly price?: ListingContactPrice;
     /**
-     * Venue only: the HOS-2256 WhatsApp state from the public payload. When set, the
-     * same gated button the page shows is rendered as a row; `null` or absent means none.
+     * The number-free WhatsApp marker from the public payload (HOS-2256, HOS-2709).
+     * When set, the same sign-in-gated button the page shows is rendered as a row;
+     * `null` or absent means none.
      */
     readonly whatsapp?: VenueWhatsAppButtonMode | null;
     readonly venueName?: string;
@@ -71,10 +72,9 @@ function iconFor({ channel }: { readonly channel: ListingChannel }): ReactNode {
 
 /**
  * Sheet that lists only the channels a listing publishes, opened by the shared
- * listing contact bus. It has no form (HOS-363, HOS-1076). Experiences have no
- * WhatsApp row; venues show it, behind the HOS-2256 plan gate, only when the page
- * passes `whatsapp` (owner decision HOS-2256, which supersedes spec AC-2.10 for
- * venues). Link clicks are reported by the page's delegated
+ * listing contact bus. It has no form (HOS-363, HOS-1076). Venues and
+ * experiences show a WhatsApp row, resolved for signed-in visitors only, when the
+ * page passes the number-free `whatsapp` marker (HOS-2256, HOS-2709). Link clicks are reported by the page's delegated
  * `[data-contact-channel]` listener, so each anchor only carries attributes.
  */
 export function ListingChannelsPanel({
@@ -183,7 +183,7 @@ export function ListingChannelsPanel({
                         </li>
                     ))}
                 </ul>
-                {vertical === 'venue' && whatsapp && (
+                {whatsapp && (
                     // Only the resolved wa.me link carries the interaction attribute; the
                     // sign-in link does not, so it is never reported as a contact.
                     // biome-ignore lint/a11y/noStaticElementInteractions: delegated tracking for the child link.
@@ -211,6 +211,7 @@ export function ListingChannelsPanel({
                         <VenueWhatsAppButton
                             venueId={listingId}
                             venueName={venueName}
+                            vertical={vertical}
                             whatsapp={whatsapp}
                             signInHref={signInHref}
                             locale={locale}

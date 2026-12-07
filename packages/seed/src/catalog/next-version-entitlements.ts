@@ -299,9 +299,29 @@ export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
 ] as const;
 
 /**
+ * HOS-2709 (owner decision, 2026-11-29): reading a listing's WhatsApp number is open to
+ * any signed-in account, so it stops being a paid perk. The two legacy WhatsApp
+ * entitlement keys come off the marketed Tourist VIP version. Read by data-migration
+ * 0205, which publishes a new Tourist VIP version without them.
+ *
+ * The key DEFINITIONS stay (`CAN_CONTACT_WHATSAPP_DISPLAY` and `_DIRECT`, historic
+ * versions and live subscriptions still reference them); no code reads them to decide
+ * contact access any more.
+ */
+export const TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS = [
+    'can_contact_whatsapp_display',
+    'can_contact_whatsapp_direct'
+] as const;
+
+/** HOS-2709: the marketed plan that publishes a version without the retired WhatsApp keys. */
+export const PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS = [
+    { vertical: 'tourist', slug: 'tourist-vip' }
+] as const;
+
+/**
  * HOS-2033 (owner decision, 2026-11-04): the Professional and Premium plans of the
  * accommodation vertical carry the own-MP4 upload entitlement. Read by data-migration
- * 0204, which grants `can_upload_accommodation_video` to EVERY version of these plans
+ * 0208, which grants `can_upload_accommodation_video` to EVERY version of these plans
  * through the bounded additive-grant lane, so live subscribers (pinned to their
  * version) receive it too. Basico gets it through the add-on; the trial plans
  * (`trial`, `pre-trial`) are deliberately absent (owner decision 2026-12-06).

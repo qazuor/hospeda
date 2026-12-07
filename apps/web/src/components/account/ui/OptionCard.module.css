@@ -32,18 +32,21 @@
     inline-size: 100%;
     min-block-size: var(--control-h-lg);
     padding: var(--space-4);
-    border: 1px solid var(--border);
+    border: 1px solid var(--subcard-border, var(--border));
     border-radius: var(--radius-surface);
-    background-color: var(--core-card);
+    background-color: var(--subcard-bg, var(--core-card));
     color: var(--core-foreground);
     font: var(--app-body);
     text-align: start;
     cursor: pointer;
-    transition: border-color var(--duration-fast);
+    transition:
+        border-color var(--duration-fast),
+        background-color var(--duration-fast);
 }
 
 .root:hover:not(:disabled) {
     border-color: var(--focus-ring);
+    background-color: var(--subcard-bg-hover, var(--core-card));
 }
 
 .root:focus-visible {
@@ -72,5 +75,38 @@
 .description,
 .meta {
     font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+/* HOS-2892: the icon tile above the title, and the bottom row (the price) under a
+   hairline. `margin-block-start: auto` pins the row to the bottom, so the rows of
+   one grid line align whatever the description length. */
+.top {
+    display: flex;
+    margin-block-end: var(--space-1);
+}
+
+.footer {
+    margin-block-start: auto;
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--subcard-border, var(--border));
+    font: var(--app-body);
+    font-weight: var(--app-card-title-weight);
+    color: var(--core-foreground);
+}
+
+.root:disabled .footer {
+    border-block-start-color: var(--border);
+    color: var(--core-muted-foreground);
+}
+
+/* A disabled card drops the brand everywhere, the icon tile included, so it
+   never reads as more available than its muted text says. */
+.root:disabled {
+    border-color: var(--border);
+}
+
+.root:disabled [data-kit-icon-tile] {
+    border-color: var(--border);
     color: var(--core-muted-foreground);
 }

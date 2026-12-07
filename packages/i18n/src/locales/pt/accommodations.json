@@ -558,10 +558,8 @@
             "numberLabel": "WhatsApp do anfitrião",
             "compactGate": "Ver o WhatsApp do anfitrião",
             "previewLabel": "Mensagem a enviar",
-            "upsellText_one": "Assine o plano {{plans}} para ver o WhatsApp do anfitrião.",
-            "upsellText_other": "Assine um dos planos {{plans}} para ver o WhatsApp do anfitrião.",
-            "upsellTextNoPlans": "Seu plano atual não inclui ver o WhatsApp do anfitrião.",
-            "upsellCta": "Ver planos"
+            "signInText": "Entre para ver o WhatsApp do anfitrião e escrever para ele.",
+            "signInCta": "Entrar"
         },
         "contact": {
             "title": "Contato",

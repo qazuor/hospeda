@@ -188,7 +188,8 @@ describe('HOS-815 wiring — the page renders the contact block', () => {
         expect(PAGE_CODE).toMatch(
             /buildExperienceContactBlock\(\{[\s\S]*?contactInfo: experience\.contactInfo/
         );
-        expect(PAGE_CODE).toContain('{contactBlock && <ListingContactBlock {...contactBlock} />}');
+        expect(PAGE_CODE).toContain('<ExperienceContactSection');
+        expect(PAGE_CODE).toContain('contactBlock={contactBlock}');
     });
 });
 

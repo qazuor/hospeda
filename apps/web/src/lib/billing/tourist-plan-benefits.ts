@@ -70,28 +70,18 @@ export function buildTouristPlanBenefits({
     return activePlans.map((plan) => ({
         slug: plan.slug,
         name: plan.name,
-        benefits: withoutRedundantWhatsapp(
-            rows.flatMap((row): readonly TouristPlanBenefit[] => {
-                if (row.status !== 'available') return [];
-                const value = resolveGroupCell({
-                    group: {},
-                    cell: row.cell,
-                    plan,
-                    touristVipPlan: null
-                });
-                // A zero quota is shown as "0" in the comparison table, but in an "includes" list it
-                // would claim something the plan does not grant.
-                if (value === 'no' || value === 0) return [];
-                return [{ id: row.id, labelKey: row.labelKey, value }];
-            })
-        )
+        benefits: rows.flatMap((row): readonly TouristPlanBenefit[] => {
+            if (row.status !== 'available') return [];
+            const value = resolveGroupCell({
+                group: {},
+                cell: row.cell,
+                plan,
+                touristVipPlan: null
+            });
+            // A zero quota is shown as "0" in the comparison table, but in an "includes" list it
+            // would claim something the plan does not grant.
+            if (value === 'no' || value === 0) return [];
+            return [{ id: row.id, labelKey: row.labelKey, value }];
+        })
     }));
-}
-
-/** Drop the display-only WhatsApp row when the direct-contact row is also granted. */
-function withoutRedundantWhatsapp(
-    benefits: readonly TouristPlanBenefit[]
-): readonly TouristPlanBenefit[] {
-    if (!benefits.some((b) => b.id === 'whatsappDirect')) return benefits;
-    return benefits.filter((b) => b.id !== 'whatsappDisplay');
 }

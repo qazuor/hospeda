@@ -3022,17 +3022,20 @@ function toVenueDetailLocation(raw: unknown): VenueDetailLocation | null {
 }
 
 /**
- * Reads the public WhatsApp block of a venue (HOS-2256). Fail-closed: anything
- * that is not exactly one of the two documented shapes is "no button", and the
- * number is kept only for `PUBLIC`, so a malformed payload can never turn a
- * `LOGGED_IN_ONLY` block into a published number.
+ * Reads the public WhatsApp block of a venue or an experience (HOS-2256,
+ * HOS-2709). Fail-closed: anything that is not an object with a documented mode
+ * is "no button". The number is NEVER read, even from a historic `PUBLIC` block
+ * served by an old cached payload: that block only says "there is a button", so
+ * a stale payload can never put a number in the HTML.
  */
 function parseVenueWhatsapp(raw: unknown): VenueWhatsappState | null {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
     if (obj.mode === 'LOGGED_IN_ONLY') return { mode: 'LOGGED_IN_ONLY' };
+    // A historic `PUBLIC` block (a stale cached payload) still means "a button
+    // exists", but its number is dropped here and never reaches a prop.
     if (obj.mode === 'PUBLIC' && typeof obj.number === 'string' && obj.number.trim()) {
-        return { mode: 'PUBLIC', number: obj.number.trim() };
+        return { mode: 'LOGGED_IN_ONLY' };
     }
     return null;
 }
@@ -3357,6 +3360,7 @@ export function toExperienceDetailPageProps({
         ),
         richDescription: item.richDescription == null ? null : String(item.richDescription),
         contactInfo: normalizeExperienceContactInfo(item.contactInfo),
+        whatsapp: parseVenueWhatsapp(item.whatsapp),
         socialNetworks: normalizeExperienceSocialNetworks(item.socialNetworks),
         // HOS-1048. A blank/whitespace string collapses to `null` so the view
         // has ONE "nothing to show" value to test: a listing whose meeting point

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../../vitest.shared.config';
 
 /**
  * Isolated Vitest config for the Sentry tunnel Worker.
@@ -8,6 +9,8 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
     test: {
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         environment: 'node',
         include: ['**/*.test.ts'],
         globals: false

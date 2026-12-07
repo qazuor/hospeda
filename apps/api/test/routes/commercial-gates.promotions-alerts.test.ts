@@ -242,7 +242,7 @@ async function post(
 function effectiveKeys(userId: string, vertical: VerticalEnum): string[] {
     if (userId === IDS.ownerBasic) return ['create_promotions'];
     if (userId === IDS.ownerPremium) return ['create_promotions'];
-    if (userId === IDS.touristVip) return ['price_alerts', 'can_contact_whatsapp_display'];
+    if (userId === IDS.touristVip) return ['price_alerts'];
     if (userId === IDS.gastroPro) {
         return ['manage_venue_menu', 'menu_item_photos', 'multilingual_venue_menu'];
     }
@@ -447,16 +447,19 @@ describe('TEST:V5:32 promotions, alerts and paid public fields', () => {
         expect(mocks.alertCount).toHaveBeenCalledTimes(1);
     });
 
-    it('WhatsApp stays 200 and derives display/direct flags from the viewer', async () => {
-        const app = makeApp(protectedGetWhatsAppRoute, IDS.touristVip);
-        const entitled = await app.request(`/case/${IDS.listing}/whatsapp`);
-        expect(entitled.status).toBe(200);
-        expect((await entitled.json()).data.entitled).toBe(true);
-        const denied = await makeApp(protectedGetWhatsAppRoute, IDS.touristFloor).request(
-            `/case/${IDS.listing}/whatsapp`
+    it('WhatsApp answers any signed-in viewer alike, whatever plan keys they hold (HOS-2709)', async () => {
+        // The VIP holds no WhatsApp key any more and the floor viewer holds none: the
+        // read depends on the session only, so both are entitled and neither reads a plan.
+        for (const viewer of [IDS.touristVip, IDS.touristFloor]) {
+            const response = await makeApp(protectedGetWhatsAppRoute, viewer).request(
+                `/case/${IDS.listing}/whatsapp`
+            );
+            expect(response.status).toBe(200);
+            expect((await response.json()).data.entitled).toBe(true);
+        }
+        expect(mocks.effectiveSet).not.toHaveBeenCalledWith(
+            expect.objectContaining({ vertical: VerticalEnum.TOURIST, userId: IDS.touristFloor })
         );
-        expect(denied.status).toBe(200);
-        expect((await denied.json()).data.entitled).toBe(false);
     });
 
     it('venue paid public fields follow the owner set regardless of the viewer', async () => {
