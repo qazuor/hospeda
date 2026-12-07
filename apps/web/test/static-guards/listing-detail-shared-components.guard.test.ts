@@ -103,11 +103,18 @@ describe('the three listing detail pages use the shared components (HOS-2579 AC-
         for (const statement of SHARED_IMPORTS) expect(src).toContain(statement);
         const contactImport =
             "import ListingContactBlock from '@/components/listing/contact/ListingContactBlock.astro'";
-        if (vertical === 'Venue') {
-            expect(src).toContain(
-                "import VenueContactSection from '@/components/venue/VenueContactSection.astro'"
-            );
-            const section = read('components/venue/VenueContactSection.astro');
+        // Venues and experiences compose the block with the WhatsApp island in a wrapper
+        // (HOS-2256, HOS-2709).
+        const wrappers = {
+            Venue: ['VenueContactSection', 'venue'],
+            Experience: ['ExperienceContactSection', 'experience']
+        } as const;
+        const wrapper =
+            vertical === 'Venue' || vertical === 'Experience' ? wrappers[vertical] : null;
+        if (wrapper) {
+            const [name, dir] = wrapper;
+            expect(src).toContain(`import ${name} from '@/components/${dir}/${name}.astro'`);
+            const section = read(`components/${dir}/${name}.astro`);
             expect(section).toContain(contactImport);
             expect(section).toContain('<ListingContactBlock');
         } else {
