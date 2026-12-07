@@ -1,0 +1,166 @@
+{
+    "title": "Integrations",
+    "description": "Clients that receive the platform's facts, by push (webhook) or pull (feed).",
+    "tabs": {
+        "clients": "Clients",
+        "quarantine": "Quarantined events",
+        "deliveries": "Deliveries",
+        "settings": "Settings"
+    },
+    "common": {
+        "loading": "Loading...",
+        "loadError": "The information could not be loaded.",
+        "retry": "Retry",
+        "previous": "Previous",
+        "next": "Next",
+        "pagination": "Pagination",
+        "pageOf": "Page {{page}} of {{totalPages}}",
+        "total": "{{count}} in total",
+        "cancel": "Cancel",
+        "close": "Close",
+        "save": "Save changes",
+        "saving": "Saving...",
+        "back": "Back to integrations",
+        "none": "None",
+        "notFound": "The client was not found.",
+        "actionError": "The action could not be completed. Try again."
+    },
+    "clients": {
+        "newClient": "New client",
+        "empty": "There are no integration clients yet.",
+        "oldestFact": "Oldest untranslated fact",
+        "oldestFactNone": "No facts are waiting to be translated.",
+        "age": {
+            "seconds": "{{count}} seconds",
+            "minutes": "{{count}} minutes",
+            "hours": "{{count}} hours",
+            "days": "{{count}} days"
+        },
+        "columns": {
+            "name": "Name",
+            "slug": "Identifier",
+            "active": "Active",
+            "webhook": "Webhook URL",
+            "types": "Subscribed types",
+            "pending": "Pending",
+            "failed": "Failed",
+            "dead": "Dead"
+        },
+        "noWebhook": "No push (pull only)",
+        "allTypes": "All types",
+        "active": "Active",
+        "inactive": "Inactive",
+        "open": "View details"
+    },
+    "form": {
+        "createTitle": "New integration client",
+        "createDescription": "Creating it generates an API key and a signing secret. They are shown only once.",
+        "create": "Create client",
+        "creating": "Creating...",
+        "slug": "Identifier",
+        "slugHint": "Lowercase letters and hyphens, for example crm.",
+        "name": "Name",
+        "webhookUrl": "Webhook URL (optional)",
+        "webhookUrlHint": "Without a URL the client only consumes the feed.",
+        "eventTypes": "Event types",
+        "scopes": "Key scopes",
+        "active": "Client is active",
+        "invalid": "Check the data: some fields are invalid.",
+        "createError": "The client could not be created."
+    },
+    "scopes": {
+        "events:read": "Read events (events:read)",
+        "catalog:read": "Read catalog (catalog:read)"
+    },
+    "detail": {
+        "settingsTitle": "Client details",
+        "saved": "Changes saved.",
+        "saveError": "The changes could not be saved.",
+        "scopes": "Key scopes",
+        "graceActiveKey": "The previous key stays valid until {{date}}.",
+        "graceActiveSecret": "The previous secret keeps signing until {{date}}.",
+        "credentialsTitle": "Credentials",
+        "rotateKey": "Rotate key",
+        "rotateSecret": "Rotate secret"
+    },
+    "rotate": {
+        "keyTitle": "Rotate API key",
+        "secretTitle": "Rotate signing secret",
+        "keyDescription": "A new key is generated. The previous one keeps working during the grace period.",
+        "secretDescription": "A new secret is generated. During the grace period every delivery is signed with both.",
+        "graceHours": "Grace period (hours)",
+        "graceHint": "From 0 to 168 hours. With 0 the previous value stops working at once.",
+        "confirm": "Rotate",
+        "rotating": "Rotating...",
+        "invalid": "The grace period must be a whole number between 0 and 168."
+    },
+    "reveal": {
+        "createdTitle": "Client created",
+        "keyTitle": "New API key",
+        "secretTitle": "New signing secret",
+        "warning": "Copy these values now. They will not be shown again.",
+        "apiKey": "API key",
+        "signingSecret": "Signing secret",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyFailed": "Could not copy",
+        "done": "I have saved them"
+    },
+    "deliveries": {
+        "filterStatus": "Status",
+        "allStatuses": "All",
+        "status": {
+            "pending": "Pending",
+            "delivered": "Delivered",
+            "failed": "Failed",
+            "dead": "Dead"
+        },
+        "columns": {
+            "event": "Event",
+            "status": "Status",
+            "attempts": "Attempts",
+            "lastHttpStatus": "Last HTTP",
+            "lastError": "Last error",
+            "nextAttempt": "Next attempt",
+            "actions": "Actions"
+        },
+        "empty": "There are no deliveries for this filter.",
+        "requeue": "Requeue",
+        "requeueAllFailed": "Requeue all failed",
+        "requeueAllDead": "Requeue all dead",
+        "requeued": "{{count}} deliveries were requeued.",
+        "requeueError": "The deliveries could not be requeued."
+    },
+    "quarantine": {
+        "description": "Events that failed the v1 contract validation. They are never served or pushed.",
+        "empty": "There are no quarantined events.",
+        "columns": {
+            "seq": "Sequence",
+            "type": "Type",
+            "occurredAt": "Occurred",
+            "quarantinedAt": "Quarantined since",
+            "reason": "Validation error"
+        }
+    },
+    "backfill": {
+        "button": "Historical load",
+        "title": "Historical load",
+        "description": "Generates this client's historical events from the current data. A dry run is shown first.",
+        "running": "Computing dry run...",
+        "dryRunTitle": "Dry run",
+        "dryRunSummary": "{{inserted}} events would be inserted and {{skipped}} already exist.",
+        "columns": {
+            "type": "Type",
+            "inserted": "To insert",
+            "skipped": "Already existing"
+        },
+        "resultTitle": "Result",
+        "resultSummary": "{{inserted}} events were inserted and {{skipped}} were skipped.",
+        "quarantined": "{{count}} events were stored in quarantine.",
+        "failures": "{{count}} rows could not be translated.",
+        "confirm": "Confirm and run",
+        "executing": "Running...",
+        "error": "The historical load could not be run.",
+        "approximateDates": "Dates of rows older than migrations 0265 and 0266 are approximate."
+    }
+}
