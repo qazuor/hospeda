@@ -55,7 +55,10 @@ Events start at the moment each table's capture was switched on. Everything
 before that comes from the backfill:
 
 - Admin: client detail → **Carga histórica**. It runs a dry run first and
-  shows how many events per type would be written. Confirming starts the real
+  shows how many events per type would be written. The dry run runs inside
+  the request, so the admin refuses it above 20,000 source rows and shows the
+  script command to run instead (`pnpm integrations:backfill --client=crm
+  --dry-run`). Confirming starts the real
   run in the background of the API and the dialog only says it started: the
   result (events inserted and skipped per type, rows that could not be
   translated) is written to the audit log when the run ends. Only one run at a
@@ -67,10 +70,36 @@ before that comes from the backfill:
   same audit entry.
 
 Either way the run goes in chunks of about 1,000 rows, each in its own
-transaction, so live events keep being translated and pushed while it runs. A
-row whose last change is still waiting to be translated is left to the live
-relay (it arrives live, pushed, not as historical); the report counts those
-rows as `deferred`.
+transaction. Each chunk holds the relay lock until it commits, and the run then
+waits 500 ms before the next one, so the live relay and the push get the lock
+in between: live events keep flowing during the run, more slowly.
+
+Dry run counts are an **upper bound** of what the real run inserts: the dry run
+writes nothing and checks no pending change, while the real run first drains
+the live relay's pending changes and then defers the rows that still have one.
+
+Deferred rows. A row whose last change is still waiting to be translated, or
+whose translation failed, is left to the live relay; the report counts those
+rows as `deferred`. What that means for the CRM:
+
+- The row's live events (a status change, an update) can arrive, pushed and
+  `historical: false`, without the matching historical `*.created` before
+  them. Accept an update for an entity you have not seen yet (upsert by id).
+- A later backfill run picks the row up: its `*.created` then arrives with a
+  high `seq` and an old `occurredAt`. Order by `seq` to process, use
+  `occurredAt` only as the business date.
+- A row whose change FAILED to translate stays deferred until that change is
+  requeued from the admin (quarantine) and translated; only then does a
+  backfill run emit its history.
+
+Ordering guarantee. `seq` follows `occurredAt` within ONE run only. Events of a
+second run (or the live relay's) come after it in `seq`, whatever their
+`occurredAt`.
+
+Two runs at once (for example two API containers during a rollout, each with
+its own one-run-per-process flag) are safe: both write through the same lock
+and the unique natural key, so no event is duplicated. Their reports split the
+counts between them (one inserts what the other skips).
 
 What the backfill emits:
 
