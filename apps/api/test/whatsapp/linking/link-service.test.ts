@@ -129,7 +129,11 @@ describe('parseLinkCode', () => {
         'K7PM3QXD',
         'hos suky 2h5s2',
         'xhos-k7pm-3qxd',
-        'photos tenemos varias casas',
+        'Hola, quiero ver hospeda para mi familia',
+        'busco en Hospeda test',
+        'hospedaje tres casas',
+        'hostel para dos',
+        'el codigo es HOS-K7PM-3QXD-JKMN',
         'HOS-K7PM-3QXD y HOS-ABCD-EFGH',
         'HOS-K7PM 3QX0'
     ])('should return null for non-code text: %j', (text) => {

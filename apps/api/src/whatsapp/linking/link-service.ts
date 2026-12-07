@@ -41,11 +41,14 @@ const CODE_PATTERN = /^HOS([A-HJKMNP-Z2-9]{8})$/;
 
 /**
  * Finds a code inside free text: `HOS` as its own token, then two groups of 4
- * code characters, separated by optional spaces, dashes, dots or underscores.
- * The look-arounds keep it from matching inside a longer word or number.
+ * code characters, each separated by at least one space, dot, underscore or
+ * dash. The separators keep brand words ("hospeda para ...") from matching;
+ * the look-arounds keep it from matching inside a longer word or number, and
+ * reject a third dash-joined group ("HOS-K7PM-3QXD-JKMN"). Only the
+ * whole-message path accepts a code with no separators.
  */
 const EMBEDDED_CODE_PATTERN =
-    /(?<![A-Z0-9])HOS[\s._-]*([A-HJKMNP-Z2-9]{4})[\s._-]*([A-HJKMNP-Z2-9]{4})(?![A-Z0-9])/g;
+    /(?<![A-Z0-9])HOS[\s._-]+([A-HJKMNP-Z2-9]{4})[\s._-]+([A-HJKMNP-Z2-9]{4})(?![A-Z0-9]|[._-][A-HJKMNP-Z2-9]{4}(?![A-Z0-9]))/g;
 
 const formatCode = (body: string): string => `HOS-${body.slice(0, 4)}-${body.slice(4)}`;
 
