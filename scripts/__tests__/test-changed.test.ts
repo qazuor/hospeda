@@ -9,6 +9,7 @@ import {
     mapFilesToPackages,
     parseCliArgs,
     parseWorkspaceGlobs,
+    resolveWorkers,
     type WorkspacePackage
 } from '../test-changed';
 
@@ -59,9 +60,9 @@ describe('parseWorkspaceGlobs', () => {
 });
 
 describe('parseCliArgs', () => {
-    it('should default to 2 workers, no integration, not dry', () => {
+    it('should leave workers undefined, no integration, not dry by default', () => {
         expect(parseCliArgs({ args: [] })).toEqual({
-            options: { base: undefined, workers: DEFAULT_WORKERS, integration: false, dry: false }
+            options: { base: undefined, workers: undefined, integration: false, dry: false }
         });
         expect(DEFAULT_WORKERS).toBe(2);
     });
@@ -86,6 +87,7 @@ describe('parseCliArgs', () => {
         [['--workers', '0']],
         [['--workers', 'abc']],
         [['--base']],
+        [['--base', '-x']],
         [['--workers', '--dry']],
         [['--nope']]
     ])('should report an error for %j', (args) => {
@@ -147,11 +149,11 @@ describe('buildPlan', () => {
     const plan = ({
         files,
         integration = false,
-        workers = 2
+        workers = 2 as number | null
     }: {
         files: string[];
         integration?: boolean;
-        workers?: number;
+        workers?: number | null;
     }) =>
         buildPlan({
             mapped: mapFilesToPackages({ files, packages: PACKAGES }),
@@ -182,8 +184,8 @@ describe('buildPlan', () => {
                         'vitest',
                         'related',
                         '--run',
-                        '--maxWorkers=3',
                         '--passWithNoTests',
+                        '--maxWorkers=3',
                         '/repo/packages/payments/src/a.ts'
                     ]
                 }
@@ -242,5 +244,86 @@ describe('buildPlan', () => {
         const result = plan({ files: [] });
         expect(result.packages).toEqual([]);
         expect(result.unowned).toEqual([]);
+    });
+});
+
+describe('resolveWorkers', () => {
+    it('should use the explicit --workers value first', () => {
+        expect(resolveWorkers({ explicit: 1, env: { HOSPEDA_TEST_MAX_WORKERS: '8' } })).toBe(1);
+    });
+
+    it('should return null when HOSPEDA_TEST_MAX_WORKERS is set so the config decides', () => {
+        expect(resolveWorkers({ env: { HOSPEDA_TEST_MAX_WORKERS: '8' } })).toBeNull();
+    });
+
+    it('should ignore a blank HOSPEDA_TEST_MAX_WORKERS and use the default of 2', () => {
+        expect(resolveWorkers({ env: { HOSPEDA_TEST_MAX_WORKERS: ' ' } })).toBe(2);
+        expect(resolveWorkers({ env: {} })).toBe(2);
+    });
+});
+
+describe('buildPlan worker flags', () => {
+    const build = ({ workers, integration }: { workers: number | null; integration: boolean }) =>
+        buildPlan({
+            mapped: mapFilesToPackages({
+                files: ['packages/verticals/src/a.ts'],
+                packages: PACKAGES
+            }),
+            packages: PACKAGES,
+            base: 'b',
+            workers,
+            integration,
+            root: ROOT
+        });
+
+    it('should omit --maxWorkers on unit commands when workers is null', () => {
+        const argv = build({ workers: null, integration: false }).packages[0]?.commands[0]?.argv;
+        expect(argv?.some((a) => a.startsWith('--maxWorkers'))).toBe(false);
+    });
+
+    it('should force --maxWorkers=1 on integration commands whatever the unit value is', () => {
+        const commands = build({ workers: 3, integration: true }).packages[0]?.commands ?? [];
+        expect(commands[0]?.argv).toContain('--maxWorkers=3');
+        expect(commands[1]?.argv).toContain('--maxWorkers=1');
+        expect(commands[1]?.argv).not.toContain('--maxWorkers=3');
+    });
+});
+
+describe('bun CLI and root config handling', () => {
+    it('should map scripts/client-tools and scripts/server-tools files to unowned with a note', () => {
+        const mapped = mapFilesToPackages({
+            files: ['scripts/client-tools/a.ts', 'scripts/server-tools/b.ts', 'scripts/x.ts'],
+            packages: PACKAGES
+        });
+        expect(mapped.unowned).toEqual(['scripts/client-tools/a.ts', 'scripts/server-tools/b.ts']);
+        expect(mapped.byPackage.get('scripts')).toEqual(['scripts/x.ts']);
+        const plan = buildPlan({
+            mapped,
+            packages: PACKAGES,
+            base: 'b',
+            workers: 2,
+            integration: false,
+            root: ROOT
+        });
+        expect(plan.notes.join(' ')).toContain('bun CLI');
+    });
+
+    it('should list root config changes so the caller can warn', () => {
+        const plan = buildPlan({
+            mapped: mapFilesToPackages({
+                files: ['package.json', 'turbo.json', 'vitest.shared.config.ts', 'README.md'],
+                packages: PACKAGES
+            }),
+            packages: PACKAGES,
+            base: 'b',
+            workers: 2,
+            integration: false,
+            root: ROOT
+        });
+        expect(plan.rootConfigChanges).toEqual([
+            'package.json',
+            'turbo.json',
+            'vitest.shared.config.ts'
+        ]);
     });
 });

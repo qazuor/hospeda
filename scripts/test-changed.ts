@@ -17,12 +17,23 @@
  *    `unowned` and never run.
  * 4. **Run.** Per package, sequentially:
  *    `pnpm --filter <name> exec vitest related --run --maxWorkers=<w> <files>`.
- *    `<w>` defaults to 2; `--workers` raises it up to the helper cap (3).
+ *    `<w>` is `--workers` (up to the helper cap of 3) when given. Otherwise, if
+ *    `HOSPEDA_TEST_MAX_WORKERS` is set, `--maxWorkers` is omitted so the config's
+ *    `resolveTestWorkers` honours that variable. Otherwise it is 2.
  * 5. **Integration** is opt-in with `--integration`: a serial extra
- *    `vitest related` on the package's integration config.
+ *    `vitest related` on the package's integration config, always with
+ *    `--maxWorkers=1` because integration suites share one Postgres.
  * 6. **`--dry`** prints the plan as JSON and runs nothing.
  * 7. **Exit code** is non-zero when any package failed; every package still runs.
- *    Exit 2 is a usage or setup error.
+ *    Exit 2 is a usage or setup error, including any failed git command.
+ *
+ * ## Limits
+ *
+ * A deleted module is not in the diff, so its importers are not tested. A change to
+ * a root config (`package.json`, lockfile, `turbo.json`, `vitest.shared.config.ts`,
+ * ...) can affect every package: it is printed under a loud warning, not run.
+ * `scripts/client-tools` and `scripts/server-tools` are bun CLIs outside the
+ * workspace: they are listed as unowned with a note.
  *
  * ## Usage
  *
@@ -32,11 +43,26 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { LOCAL_WORKER_CAP } from '../vitest.shared.config';
 
 /** Workers per vitest process when `--workers` is not given. */
 export const DEFAULT_WORKERS = 2;
+
+/** Directories under `scripts/` that are bun CLIs with their own tests (not vitest-run here). */
+export const BUN_CLI_PREFIXES = ['scripts/client-tools/', 'scripts/server-tools/'] as const;
+
+/** Note printed when a bun CLI file changed. */
+export const BUN_CLI_NOTE =
+    'bun CLI (scripts/client-tools, scripts/server-tools): run its own tests with bun';
+
+/** Root files whose change can affect every package. */
+export const ROOT_CONFIG_PATTERN =
+    /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.shared\.config\.ts|tsconfig[^/]*\.json|biome\.jsonc?)$/;
+
+/** Largest git output accepted, so a huge diff cannot silently truncate. */
+export const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 
 /** Name of the pseudo package that owns everything under `scripts/`. */
 export const SCRIPTS_PACKAGE_NAME = 'scripts';
@@ -84,19 +110,25 @@ export interface PlannedPackage {
 /** The whole plan, as `--dry` prints it. */
 export interface Plan {
     readonly base: string;
-    readonly workers: number;
+    /** `--maxWorkers` given to unit commands, or `null` when the config decides. */
+    readonly workers: number | null;
     readonly integration: boolean;
     readonly packages: readonly PlannedPackage[];
     /** Changed files that no package owns (printed, never run). */
     readonly unowned: readonly string[];
     /** Packages that own changed files but have no vitest unit setup. */
     readonly skipped: readonly string[];
+    /** Unowned changed files that can affect every package. */
+    readonly rootConfigChanges: readonly string[];
+    /** Human notes about files that were not run. */
+    readonly notes: readonly string[];
 }
 
 /** Parsed command line. */
 export interface CliOptions {
     readonly base?: string | undefined;
-    readonly workers: number;
+    /** Explicit `--workers` (already capped), or `undefined` when not given. */
+    readonly workers?: number | undefined;
     readonly integration: boolean;
     readonly dry: boolean;
 }
@@ -115,7 +147,7 @@ export function parseCliArgs({
     readonly args: readonly string[];
 }): { readonly options: CliOptions } | { readonly error: string } {
     let base: string | undefined;
-    let workers = DEFAULT_WORKERS;
+    let workers: number | undefined;
     let integration = false;
     let dry = false;
     for (let i = 0; i < args.length; i++) {
@@ -127,8 +159,10 @@ export function parseCliArgs({
             if (value === undefined || value.startsWith('--')) {
                 return { error: `${arg} needs a value` };
             }
-            if (arg === '--base') base = value;
-            else {
+            if (arg === '--base') {
+                if (value.startsWith('-')) return { error: '--base must be a ref, not an option' };
+                base = value;
+            } else {
                 const parsed = WorkersSchema.safeParse(value);
                 if (!parsed.success) return { error: `--workers must be an integer >= 1` };
                 workers = Math.min(parsed.data, LOCAL_WORKER_CAP);
@@ -136,6 +170,26 @@ export function parseCliArgs({
         } else return { error: `unknown argument: ${arg}` };
     }
     return { options: { base, workers, integration, dry } };
+}
+
+/**
+ * Decides the `--maxWorkers` for unit commands.
+ *
+ * @param input.explicit - `--workers`, already capped, if the user passed it
+ * @param input.env - Process environment
+ * @returns The number, or `null` when `HOSPEDA_TEST_MAX_WORKERS` is set and the
+ *   config's `resolveTestWorkers` must decide
+ */
+export function resolveWorkers({
+    explicit,
+    env
+}: {
+    readonly explicit?: number | undefined;
+    readonly env: Readonly<Record<string, string | undefined>>;
+}): number | null {
+    if (explicit !== undefined) return explicit;
+    if ((env.HOSPEDA_TEST_MAX_WORKERS ?? '').trim() !== '') return null;
+    return DEFAULT_WORKERS;
 }
 
 /**
@@ -181,6 +235,10 @@ export function mapFilesToPackages({
     const byPackage = new Map<string, string[]>();
     const unowned: string[] = [];
     for (const file of files) {
+        if (BUN_CLI_PREFIXES.some((prefix) => file.startsWith(prefix))) {
+            unowned.push(file);
+            continue;
+        }
         const owner = dirs.find((dir) => file.startsWith(`${dir}/`));
         if (owner === undefined) unowned.push(file);
         else byPackage.set(owner, [...(byPackage.get(owner) ?? []), file]);
@@ -194,7 +252,7 @@ export function mapFilesToPackages({
  * @param input.mapped - Result of {@link mapFilesToPackages}
  * @param input.packages - The same packages that were mapped
  * @param input.base - Resolved base ref (echoed into the plan)
- * @param input.workers - Workers per vitest process
+ * @param input.workers - `--maxWorkers` for unit commands, `null` to leave it to the config
  * @param input.integration - Whether to add the integration command
  * @param input.root - Absolute repo root, used to absolutize file arguments
  * @returns The plan; packages are ordered by directory
@@ -210,7 +268,7 @@ export function buildPlan({
     readonly mapped: MappedFiles;
     readonly packages: readonly WorkspacePackage[];
     readonly base: string;
-    readonly workers: number;
+    readonly workers: number | null;
     readonly integration: boolean;
     readonly root: string;
 }): Plan {
@@ -226,13 +284,8 @@ export function buildPlan({
             continue;
         }
         const absFiles = files.map((f) => join(root, f));
-        const common = [
-            'vitest',
-            'related',
-            '--run',
-            `--maxWorkers=${workers}`,
-            '--passWithNoTests'
-        ];
+        const common = ['vitest', 'related', '--run', '--passWithNoTests'];
+        const unitWorkers = workers === null ? [] : [`--maxWorkers=${workers}`];
         const prefix =
             pkg.name === SCRIPTS_PACKAGE_NAME
                 ? ['pnpm', 'exec']
@@ -243,6 +296,7 @@ export function buildPlan({
                 argv: [
                     ...prefix,
                     ...common,
+                    ...unitWorkers,
                     ...(pkg.vitestConfig ? ['--config', pkg.vitestConfig] : []),
                     ...absFiles
                 ]
@@ -251,7 +305,14 @@ export function buildPlan({
         if (integration && pkg.integrationConfig) {
             commands.push({
                 kind: 'integration',
-                argv: [...prefix, ...common, '--config', pkg.integrationConfig, ...absFiles]
+                argv: [
+                    ...prefix,
+                    ...common,
+                    '--maxWorkers=1',
+                    '--config',
+                    pkg.integrationConfig,
+                    ...absFiles
+                ]
             });
         }
         planned.push({ name: pkg.name, dir, files, commands });
@@ -262,7 +323,11 @@ export function buildPlan({
         integration,
         packages: planned,
         unowned: mapped.unowned,
-        skipped
+        skipped,
+        rootConfigChanges: mapped.unowned.filter((f) => ROOT_CONFIG_PATTERN.test(f)),
+        notes: mapped.unowned.some((f) => BUN_CLI_PREFIXES.some((p) => f.startsWith(p)))
+            ? [BUN_CLI_NOTE]
+            : []
     };
 }
 
@@ -317,25 +382,59 @@ export function discoverPackages({ root }: { readonly root: string }): readonly 
     return packages;
 }
 
-/** Runs git and returns trimmed stdout, or `null` when it exits non-zero. */
-function git({
+/** Result of one git invocation. */
+export interface GitResult {
+    readonly ok: boolean;
+    readonly stdout: string;
+    readonly stderr: string;
+}
+
+/**
+ * Runs git. A non-zero exit, a spawn error or an output over {@link GIT_MAX_BUFFER}
+ * all give `ok: false`, so the caller can never mistake a failure for "no files".
+ */
+export function git({
     args,
     cwd
 }: {
     readonly args: readonly string[];
     readonly cwd: string;
-}): string | null {
-    const r = spawnSync('git', [...args], { cwd, encoding: 'utf8' });
-    return r.status === 0 ? r.stdout.trim() : null;
+}): GitResult {
+    const r = spawnSync('git', [...args], { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
+    if (r.error) return { ok: false, stdout: '', stderr: r.error.message };
+    return { ok: r.status === 0, stdout: r.stdout, stderr: r.stderr };
+}
+
+/** A git command that must succeed failed. */
+export class GitCommandError extends Error {
+    constructor(args: readonly string[], stderr: string) {
+        super(`git ${args.join(' ')} failed: ${stderr.trim() || 'no output'}`);
+        this.name = 'GitCommandError';
+    }
+}
+
+/** Runs git and returns stdout, throwing {@link GitCommandError} on failure. */
+function gitOrThrow({
+    args,
+    cwd
+}: {
+    readonly args: readonly string[];
+    readonly cwd: string;
+}): string {
+    const r = git({ args, cwd });
+    if (!r.ok) throw new GitCommandError(args, r.stderr);
+    return r.stdout;
 }
 
 /**
  * Lists the changed files: committed since the base, staged and unstaged, with
- * deleted files dropped.
+ * deleted files dropped. Names are read NUL-separated so non-ASCII paths are not
+ * quoted.
  *
- * @param input.base - Base commit or ref
+ * @param input.base - A resolved commit (not user text)
  * @param input.root - Repo root
  * @returns Sorted unique repo-relative paths
+ * @throws GitCommandError when any diff fails
  */
 export function listChangedFiles({
     base,
@@ -344,15 +443,57 @@ export function listChangedFiles({
     readonly base: string;
     readonly root: string;
 }): readonly string[] {
-    const flags = ['diff', '--name-only', '--diff-filter=d'];
+    const flags = ['diff', '--name-only', '-z', '--diff-filter=d'];
     const outputs = [
-        git({ args: [...flags, `${base}...HEAD`], cwd: root }),
-        git({ args: [...flags, '--cached'], cwd: root }),
-        git({ args: flags, cwd: root })
+        gitOrThrow({ args: [...flags, `${base}...HEAD`], cwd: root }),
+        gitOrThrow({ args: [...flags, '--cached'], cwd: root }),
+        gitOrThrow({ args: flags, cwd: root })
     ];
-    const all = outputs.flatMap((o) => (o ? o.split('\n') : []));
+    const all = outputs.flatMap((o) => o.split('\0'));
     return [...new Set(all.filter((f) => f !== ''))].sort();
 }
+
+/**
+ * Resolves the base commit: `--base <ref>` verified as a commit, or the merge-base
+ * with `origin/staging`.
+ *
+ * @throws Error with a message that says how to fix it
+ */
+export function resolveBase({
+    base,
+    root
+}: {
+    readonly base: string | undefined;
+    readonly root: string;
+}): string {
+    if (base !== undefined) {
+        return gitOrThrow({
+            args: ['rev-parse', '--verify', `${base}^{commit}`],
+            cwd: root
+        }).trim();
+    }
+    const staging = git({
+        args: ['rev-parse', '--verify', '--quiet', 'origin/staging^{commit}'],
+        cwd: root
+    });
+    if (!staging.ok) {
+        throw new Error(
+            'origin/staging not found. Run `git fetch origin staging` and retry, or pass --base <ref>.'
+        );
+    }
+    return gitOrThrow({ args: ['merge-base', 'HEAD', 'origin/staging'], cwd: root }).trim();
+}
+
+/** Runs one planned command and returns its exit status (`null` on a spawn failure). */
+export type CommandRunner = (input: {
+    readonly argv: readonly string[];
+    readonly cwd: string;
+}) => number | null;
+
+const spawnRunner: CommandRunner = ({ argv, cwd }) => {
+    const [cmd, ...cmdArgs] = argv as [string, ...string[]];
+    return spawnSync(cmd, cmdArgs, { cwd, stdio: 'inherit' }).status;
+};
 
 /**
  * Entry point.
@@ -363,10 +504,15 @@ export function listChangedFiles({
  */
 export function run({
     args,
-    root = resolve(import.meta.dirname, '..')
+    root = resolve(import.meta.dirname, '..'),
+    env = process.env,
+    runCommand = spawnRunner
 }: {
     readonly args: readonly string[];
     readonly root?: string;
+    readonly env?: Readonly<Record<string, string | undefined>>;
+    /** Injectable for tests; defaults to spawning the command with inherited stdio. */
+    readonly runCommand?: CommandRunner;
 }): number {
     const parsed = parseCliArgs({ args });
     if ('error' in parsed) {
@@ -378,31 +524,22 @@ export function run({
     }
     const { options } = parsed;
 
-    let base = options.base;
-    if (base === undefined) {
-        if (
-            git({ args: ['rev-parse', '--verify', '--quiet', 'origin/staging'], cwd: root }) ===
-            null
-        ) {
-            console.error(
-                'test-changed: origin/staging not found. Run `git fetch origin staging` and retry, or pass --base <ref>.'
-            );
-            return 2;
-        }
-        base = git({ args: ['merge-base', 'HEAD', 'origin/staging'], cwd: root }) ?? undefined;
-        if (base === undefined) {
-            console.error('test-changed: no merge-base between HEAD and origin/staging.');
-            return 2;
-        }
+    let base: string;
+    let files: readonly string[];
+    try {
+        base = resolveBase({ base: options.base, root });
+        files = listChangedFiles({ base, root });
+    } catch (error) {
+        console.error(`test-changed: ${error instanceof Error ? error.message : String(error)}`);
+        return 2;
     }
 
     const packages = discoverPackages({ root });
-    const files = listChangedFiles({ base, root });
     const plan = buildPlan({
         mapped: mapFilesToPackages({ files, packages }),
         packages,
         base,
-        workers: options.workers,
+        workers: resolveWorkers({ explicit: options.workers, env }),
         integration: options.integration,
         root
     });
@@ -412,6 +549,12 @@ export function run({
         return 0;
     }
 
+    if (plan.rootConfigChanges.length > 0) {
+        console.warn(
+            `\n!!! test-changed: ROOT CONFIG CHANGED (${plan.rootConfigChanges.join(', ')}).\n!!! This can affect every package and test:changed does NOT cover it. Let CI run the full suites.\n`
+        );
+    }
+    for (const note of plan.notes) console.log(`test-changed: ${note}`);
     if (plan.unowned.length > 0) {
         console.log(`test-changed: not run (no owning package):\n  ${plan.unowned.join('\n  ')}`);
     }
@@ -428,9 +571,7 @@ export function run({
         for (const command of pkg.commands) {
             const label = `${pkg.name} (${command.kind}, ${pkg.files.length} file(s))`;
             console.log(`\n==> ${label}`);
-            const [cmd, ...cmdArgs] = command.argv as [string, ...string[]];
-            const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: 'inherit' });
-            if (r.status !== 0) failed.push(label);
+            if (runCommand({ argv: command.argv, cwd: root }) !== 0) failed.push(label);
         }
     }
     if (failed.length > 0) {
@@ -441,6 +582,6 @@ export function run({
     return 0;
 }
 
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     process.exit(run({ args: process.argv.slice(2) }));
 }
