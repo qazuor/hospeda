@@ -160,8 +160,11 @@ since its PR #432.
   arrival: push delivery is unordered, and `occurredAt` of a status change is
   the capture instant while that of a creation is the row's `created_at`.
 - **The current subscription of a chain** is the `toSubscriptionId` of the
-  latest `subscription.plan_changed` of that `chainId` by `seq`; with no plan
-  change, the root (`subscriptionId === chainId`). A
+  `subscription.plan_changed` of that `chainId` with the latest `effectiveAt`
+  (always equal to its `occurredAt`), ties broken by `seq`; with no plan
+  change, the root (`subscriptionId === chainId`). Do not pick it by `seq`
+  alone: a succession closed before capture started is backfilled with a
+  higher `seq` than later live changes (section 4). A
   `subscription.status_changed` changes the customer's status only when its
   `subscriptionId` is the current one. A `subscription.created` with
   `succeedsSubscriptionId` set never makes that subscription current by
@@ -176,7 +179,8 @@ since its PR #432.
   cancellation in grace, declined charge), the succession closes in that
   transaction and `plan_changed` is emitted with the successor still
   `PENDING_AUTHORIZATION`. Take the customer's status from the successor's own
-  latest `status_changed`.
+  latest `status_changed`, or from the `status` of its `subscription.created`
+  when it has none.
 - **An abandoned change** ends the successor in `ABANDONED` (or
   `CHARGE_DECLINED`). No `plan_changed` is emitted and the predecessor is
   untouched.
