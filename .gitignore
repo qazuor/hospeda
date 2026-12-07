@@ -154,6 +154,9 @@ node_modules
 # worktree skill: per-worktree local state (ephemeral, never committed)
 .claude/worktree-state.local.json
 .claude/wt-logs/
+# same state under .qz/, where wt_state_dir writes it for worktrees without legacy state
+.qz/worktree-state.local.json
+.qz/wt-logs/
 # task-master index lock (specs/tasks now live under .qtm/)
 .qtm/tasks/.index.lock
 # task-master per-spec state locks (Linear backend, .specs/<id>-slug/tasks/)
