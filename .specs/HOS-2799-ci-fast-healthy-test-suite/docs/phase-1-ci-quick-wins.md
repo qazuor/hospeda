@@ -76,27 +76,40 @@ docker restart "$PG"   # existing restart + readiness loop
 
 ### T-1.2 One build hash for every shard
 
-1. **Diagnose with no execution.** On a branch, run in CI (or locally; these are dry runs):
-   - `pnpm turbo run test --dry=json -- --shard=1/5 > a.json`
-   - `pnpm turbo run test --dry=json > b.json`
-   - `pnpm turbo run build --dry=json > c.json`
-
-   Compare the `hash` of `@repo/schemas#build` across the three outputs. Record the
-   finding: does passthrough reach `build`, or is the difference something else (env,
-   `globalDependencies`)?
-2. **Fix (independent of the cause).** Split each test step into two steps:
-   - `pnpm turbo run build --concurrency=4`. It restores everything from the
-     `build-outputs` artifact's `.turbo` cache with the same hash as the Build job,
-     and it takes no passthrough.
-   - `pnpm turbo run test --only --concurrency=4 -- --shard=…`. `--only` runs the
-     test tasks without their dependencies.
-
-   Do the same for the coverage variant and for the integration legs
-   (`test:integration --only`).
-3. **Correct the comment** at `ci.yml:920-926`.
-4. **Safety.** If the artifact lacks a dist (Build failed for a package), the build
-   step rebuilds it, which keeps correctness. `--only` never skips a needed build,
-   because the preceding step has already run every build.
+1. **Diagnosis (done, no execution).** See "Implementation notes" below: turbo hashes
+   `--` passthrough args into every task of the run, `build` included, so a sharded
+   run never matched the hash the Build job stored.
+2. **Fix: the shard travels in the env, not in the args.**
+   - Every `test` and `test:coverage` vitest script, and the sharded integration
+     scripts (`apps/api` `test:integration`; `packages/service-core` `test:integration`
+     and `test:integration:coverage`), expand it:
+     `vitest run ${VITEST_SHARD:+--shard=$VITEST_SHARD} ...`. pnpm runs scripts with
+     `sh`; an unset or empty variable adds nothing.
+   - `turbo.json` lists `VITEST_SHARD` in the `env` of `test`, `test:coverage`,
+     `test:integration` and `test:integration:coverage`. It is part of those tasks'
+     hash and of nothing upstream, and strict env mode no longer strips it.
+   - `ci.yml` drops `-- --shard=...` and sets `VITEST_SHARD` from the matrix on each
+     sharded step. The build `dependsOn` chain is untouched, so the test task's
+     builds get the Build job's hash and restore from the `build-outputs` artifact.
+3. **Why not `--only` (rejected).** With `--only`, `@repo/service-core#test` has
+   `dependencies: []` and a different hash: the test hash stops including its
+   upstream build hashes. The repo uses the turbo remote cache, so a PR that breaks
+   `packages/schemas/src` and `service-core` tests could take a remote HIT from an
+   earlier green run (false green), and `test:coverage` could replay a stale
+   `coverage/**`.
+4. **Visibility.** Each sharded turbo test step runs under `shell: bash` (pipefail)
+   and tees the turbo log; a following step runs `scripts/ci/warn-turbo-build-miss.sh`,
+   which emits a `::warning::` when any `<pkg>:build: cache miss` line appears. It is
+   never a gate.
+5. **Guard.** `scripts/check-vitest-shard-env.ts` (own Guards step, in `check:guards`)
+   fails when a vitest test script lacks the expansion, when `ci.yml` passes `--shard`
+   to a turbo test command, or when `turbo.json` loses `VITEST_SHARD` on a test task.
+6. **Open: other passthrough flags.** The reporter flags (`--reporter=...`,
+   `--outputFile.json=...`) and the coverage-threshold flags are also `--`
+   passthrough. A `--dry=json` run with only `-- --reporter=default --reporter=json`
+   still changes `@repo/schemas#build` (`1aef516...` against `5fe65ca...`). Until
+   they leave the CLI (config or env driven), the build step of a sharded run can
+   still miss the cache, and the warning from item 4 will say so.
 
 ### T-1.3 Cache `test:integration`
 
@@ -202,8 +215,12 @@ docker restart "$PG"   # existing restart + readiness loop
     guard in T-1.4 prevents new undeclared reads in unit tests.
   - For integration tests, the T-1.3 audit list lives in the phase doc, and F7 extends
     the guard to integration dirs.
-- **R-F1-2. `--only` runs tests against a stale dist**, if the build step were skipped.
-  - Mitigation: the build step always precedes the test step in the same job.
+- **R-F1-2. A sharded test step rebuilds the monorepo or hides a stale build.**
+  - `--only` was rejected for this (it drops upstream hashes from the test hash and
+    risks a false green through the remote cache). The env approach keeps the full
+    `dependsOn` chain, so there is no stale-dist risk.
+  - Mitigation: `check-vitest-shard-env` guard, and the build-miss warning step.
+  - Residual: reporter and coverage-threshold flags are still passthrough (T-1.2 item 6).
 - **R-F1-3. Durability off changes behaviour that tests rely on.**
   - Mitigation: none expected, because durability does not change semantics within a
     live server. Revert is one line.
@@ -213,7 +230,7 @@ docker restart "$PG"   # existing restart + readiness loop
 Revert the individual PR:
 
 - T-1.1 is one CI step;
-- T-1.2 means removing `--only` and the extra build step;
+- T-1.2 means reverting the `VITEST_SHARD` expansion in the package scripts, the `turbo.json` env entries, the `ci.yml` steps and the guard;
 - T-1.3 is `cache: false`;
 - T-1.7 is merging the jobs back.
 
@@ -229,7 +246,7 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 ## PR plan
 
 1. `[HOS-<F1>] ci(integration): run the disposable Postgres without durability` (T-1.1)
-2. `[HOS-<F1>] ci(test): share one build hash across shards with turbo --only` (T-1.2, T-1.5 note)
+2. `[HOS-<F1>] ci(test): share one build hash across shards through VITEST_SHARD` (T-1.2, T-1.5 note)
 3. `[HOS-<F1>] ci(turbo): hash every test input and guard external reads` (T-1.4)
 4. `[HOS-<F1>] ci(turbo): cache test:integration with audited inputs` (T-1.3)
 5. `[HOS-<F1>] ci(guards): split the Guards job in two parallel jobs` (T-1.7)
@@ -241,7 +258,7 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 | ID | Title | Est. | Deps |
 |---|---|---|---|
 | T-1.1 | Postgres durability off in integration legs | S | T-0.1 |
-| T-1.2 | Diagnose and fix the build hash per shard (`--only`) | M | T-0.1 |
+| T-1.2 | Diagnose and fix the build hash per shard (`VITEST_SHARD` env) | M | T-0.1 |
 | T-1.3 | Cache `test:integration` with audited inputs + force valves | M | T-1.2, T-1.4 |
 | T-1.4 | Correct unit `test` inputs + `check-turbo-test-inputs` guard | M | — |
 | T-1.5 | Timeout policy and hand-off of slow files | S | T-1.2 |
@@ -256,7 +273,9 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 
 ### T-1.2
 
-- **Files:** `.github/workflows/ci.yml` (lines 920-967, 1081-1145).
+- **Files:** `.github/workflows/ci.yml`, `turbo.json`, the vitest `package.json` scripts
+  of `apps/*` and `packages/*`, `scripts/ci/warn-turbo-build-miss.sh`,
+  `scripts/check-vitest-shard-env.ts` and its test.
 - **Definition of done:** AC-F1-2, with the dry-run diagnosis posted on the issue.
 - **Verification:**
   - the dry-run commands in Design (no execution);
@@ -298,6 +317,18 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 
 ## Measurements (fill during implementation)
 
+| Metric | Before (F0) | After |
+|---|---|---|
+| API integration leg medians | | |
+| Packages / service-core leg medians | | |
+| Unit shard on full miss (slowest) | | |
+| Integration legs on push with identical tree | | |
+| Guards wall | | |
+| Setup / post step medians | | |
+| T-1.3 external-input audit list | | |
+
+## Implementation notes
+
 ### T-1.2 diagnosis (dry runs, 2026-12-07)
 
 Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
@@ -319,8 +350,12 @@ Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
 - `b` and `c` share every build hash, so a shard that runs `turbo run build` with no
   passthrough hits the hash the Build job stored. Locally `b`/`c` reported
   `cache.status: HIT`, and `a` reported `MISS`.
-- **Fix applied:** every unit shard and integration leg runs `pnpm turbo run build
-  --concurrency=4` first, then the test task with `--only`.
+- **Fix applied:** the shard goes through `VITEST_SHARD` (see T-1.2). Re-measured after
+  the change, with no passthrough: `@repo/schemas#build` is `0e4e8a1ae44d32fa` for
+  `VITEST_SHARD=1/5`, `VITEST_SHARD=2/5` and plain `build`, and all 35 `#build`
+  hashes of the run equal the plain build's. `@repo/schemas#test` differs between
+  shards (`26dfe6a4b0454ecc` for 1/5, `104956c30def602d` for 2/5). The hashes moved
+  from the first table because `package.json` scripts are build inputs.
 
 ### T-1.5 note
 
@@ -329,16 +364,6 @@ Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
   deferred to F5 (once it runs 3 workers). It is not changed here.
 - Typecheck OOM is mitigated by `--concurrency=3` (#4955) and is tracked only through
   ci-timings.
-
-| Metric | Before (F0) | After |
-|---|---|---|
-| API integration leg medians | | |
-| Packages / service-core leg medians | | |
-| Unit shard on full miss (slowest) | | |
-| Integration legs on push with identical tree | | |
-| Guards wall | | |
-| Setup / post step medians | | |
-| T-1.3 external-input audit list | | |
 
 ## Deletion ledger
 
