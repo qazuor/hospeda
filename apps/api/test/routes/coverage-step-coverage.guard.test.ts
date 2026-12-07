@@ -38,6 +38,7 @@ const EXPECTED: Readonly<Record<string, { operation: string } | { exempt: string
     'accommodation/protected/calendarConnectGoogle.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarConnectIcal.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarDisconnect.ts': { operation: 'EDIT' },
+    'accommodation/protected/calendarExport.ts': { operation: 'EDIT' },
     'accommodation/protected/calendarSync.ts': { operation: 'EDIT' },
     'accommodation/protected/compare.ts': {
         exempt: 'Comparador del turista (POST de lectura); su gate es AC:V5:28 (V5.13).'
@@ -240,9 +241,9 @@ describe('AC:V5:9 TEST:V5:10 coverage step on every vertical write route', () =>
         .filter((file) => hasWriteMethod.test(readFileSync(join(ROUTES_DIR, file), 'utf8')))
         .sort();
 
-    it('discovers exactly the frozen 144 route files', () => {
+    it('discovers exactly the frozen 145 route files', () => {
         expect(actual).toEqual(Object.keys(EXPECTED).sort());
-        expect(Object.keys(EXPECTED)).toHaveLength(144);
+        expect(Object.keys(EXPECTED)).toHaveLength(145);
     });
 
     it('keeps the listingAccess matcher instrumented', () => {

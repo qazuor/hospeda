@@ -152,6 +152,95 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4955
+    {
+        id: '2026-12-06-mcp-whoami-tool',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tu asistente de IA ya sabe con qué cuenta está conectado',
+            en: 'Your AI assistant now knows which account it is connected to',
+            pt: 'Seu assistente de IA agora sabe a qual conta está conectado'
+        },
+        body: {
+            es: 'Preguntale a tu asistente de IA conectado a Hospeda «¿con qué cuenta estoy?» y te responde tu nombre, si está en el sitio real o en el de pruebas, y en qué rubros tenés publicaciones. No muestra tu email ni otros datos personales.',
+            en: 'Ask your AI assistant connected to Hospeda "which account am I on?" and it tells you your name, whether it is on the live site or the test one, and in which categories you have listings. It does not show your email or other personal data.',
+            pt: 'Pergunte ao seu assistente de IA conectado à Hospeda «em qual conta estou?» e ele responde seu nome, se está no site real ou no de testes, e em quais categorias você tem publicações. Ele não mostra seu e-mail nem outros dados pessoais.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4950
+    {
+        id: '2026-12-06-mcp-help-more-topics',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Respuestas de ayuda más completas en tu asistente de IA',
+            en: 'More complete help answers in your AI assistant',
+            pt: 'Respostas de ajuda mais completas no seu assistente de IA'
+        },
+        body: {
+            es: 'Cuando le preguntás a tu asistente cómo publicar, ahora también te trae qué hace falta para hacerlo. La ayuda sobre fotos explica que podés ampliar el tope con un pack de fotos o cambiando de plan, y cada enlace a los planes dice de qué rubro es.',
+            en: 'When you ask your assistant how to publish, it now also tells you what is needed to do it. The photo help explains that you can raise the limit with a photo pack or by changing plan, and each link to the plans says which category it belongs to.',
+            pt: 'Quando você pergunta ao seu assistente como publicar, agora ele também traz o que é preciso para isso. A ajuda sobre fotos explica que você pode ampliar o limite com um pacote de fotos ou mudando de plano, e cada link para os planos diz a que categoria pertence.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4953
+    {
+        id: '2026-12-06-admin-photos-foreign-listing',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Ya podés agregar fotos a la galería de cualquier comercio o experiencia',
+            en: 'You can now add photos to the gallery of any venue or experience',
+            pt: 'Agora você pode adicionar fotos à galeria de qualquer comércio ou experiência'
+        },
+        body: {
+            es: 'Desde el admin, agregar una foto a la galería de un comercio o una experiencia de otro dueño ya no da error. La foto queda pendiente de aprobación y no se ve en la ficha pública hasta que la aprueben. Si la subida se rechaza, el aviso explica el motivo.',
+            en: 'From the admin, adding a photo to the gallery of a venue or experience owned by someone else no longer fails. The photo stays pending approval and is not shown on the public page until it is approved. If the upload is rejected, the notice explains why.',
+            pt: 'No admin, adicionar uma foto à galeria de um comércio ou de uma experiência de outro dono não dá mais erro. A foto fica pendente de aprovação e não aparece na página pública até ser aprovada. Se o envio for recusado, o aviso explica o motivo.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4952
+    {
+        id: '2026-12-06-admin-confirm-revocation-refunds',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Las devoluciones de una revocación se confirman desde su pantalla',
+            en: 'Revocation refunds are confirmed from their own screen',
+            pt: 'As devoluções de uma revogação são confirmadas na própria tela'
+        },
+        body: {
+            es: 'En la pantalla de revocación de una suscripción, cada devolución abierta ofrece «Confirmar y enviar», con el mismo diálogo que las devoluciones propuestas. Al asentar o confirmar, la lista se actualiza sola, y las pantallas de devoluciones se ven en tu idioma desde el principio.',
+            en: 'On a subscription\'s revocation screen, each open refund offers "Confirm and send", with the same dialog as proposed refunds. When you settle or confirm, the list refreshes by itself, and the refund screens show in your language from the start.',
+            pt: 'Na tela de revogação de uma assinatura, cada devolução aberta oferece «Confirmar e enviar», com o mesmo diálogo das devoluções propostas. Ao liquidar ou confirmar, a lista se atualiza sozinha, e as telas de devoluções aparecem no seu idioma desde o início.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4954
+    {
+        id: '2026-12-06-venue-map-loads-clean',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        title: {
+            es: 'El mapa de la ficha de un comercio carga sin errores',
+            en: 'The venue page map loads without errors',
+            pt: 'O mapa da página de um comércio carrega sem erros'
+        },
+        body: {
+            es: 'El mapa de ubicación de las fichas de comercios y experiencias ahora carga de forma más limpia, en el celular y en la computadora.',
+            en: 'The location map on venue and experience pages now loads more cleanly, on mobile and on desktop.',
+            pt: 'O mapa de localização das páginas de comércios e experiências agora carrega de forma mais limpa, no celular e no computador.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4281, #4286
     {
         id: '2026-11-11-plan-price-change-notice',

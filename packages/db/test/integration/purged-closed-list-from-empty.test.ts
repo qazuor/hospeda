@@ -138,8 +138,8 @@ afterAll(async () => {
 });
 
 describe('TEST:V6:15 the schema walk over a database built from empty', () => {
-    it('finds 29 tables by FK and the 16 expected by entity_type, plus the passage table', () => {
-        expect(byFk).toHaveLength(29);
+    it('finds 30 tables by FK and the 16 expected by entity_type, plus the passage table', () => {
+        expect(byFk).toHaveLength(30);
         // The passage table is seen by the catalog walk and excluded by name (see PASSAGE_TABLE).
         expect(byEntityType).toContain(PASSAGE_TABLE);
         expect(byFk).not.toContain(PASSAGE_TABLE);
