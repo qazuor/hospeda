@@ -216,6 +216,14 @@
         "spec": ".specs/HOS-1353-verticales-capacidades-y-autorizacion/docs/02-modelo-de-datos.md:804"
     },
     {
+        "table": "accommodation_calendar_export",
+        "specTable": "accommodation_calendar_export",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content (the feed answers 404 once the listing is archived or purged)",
+        "spec": ".specs/HOS-2588-ical-export/spec.md"
+    },
+    {
         "table": "owner_promotions",
         "specTable": "owner_promotions",
         "hangsBy": "fk",
