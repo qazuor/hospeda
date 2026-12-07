@@ -14,6 +14,7 @@
         "src/**/*",
         "test/**/*",
         "scripts/qr-center-logo-sweep*.ts",
+        "scripts/integrations-backfill.ts",
         "../../packages/notifications/src/**/*",
         "../../packages/email/src/**/*"
     ],
