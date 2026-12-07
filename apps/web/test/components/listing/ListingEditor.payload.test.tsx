@@ -471,71 +471,15 @@ describe('ListingEditor — PATCH payload contract (HOS-258)', () => {
                 workEmail: 'dueno@test.com',
                 whatsapp: '+54 9 343 1234567'
             });
-            // HOS-2557: the first number carries the default visibility.
-            expect(body).toHaveProperty('whatsappVisibility', 'PUBLIC');
-        });
-
-        it('HOS-2256: sends the chosen WhatsApp mode and nothing else (AC-16)', async () => {
-            renderEditor('venue', buildListing({ contactInfo: {} }), 'contact');
-
-            fireEvent.click(screen.getByLabelText('Solo personas con sesión iniciada'));
-            fireEvent.click(saveButton());
-
-            const body = await wireBody();
-            expect(body).toHaveProperty('whatsappVisibility', 'LOGGED_IN_ONLY');
-            expect(body).not.toHaveProperty('contactInfo');
-        });
-
-        it('HOS-2557: the radio opens on Publico and the first number saves it', async () => {
-            renderEditor(
-                'venue',
-                buildListing({
-                    contactInfo: { mobilePhone: '+5491100000000', workEmail: 'dueno@test.com' }
-                }),
-                'contact'
-            );
-
-            expect((screen.getByLabelText('Todas las personas') as HTMLInputElement).checked).toBe(
-                true
-            );
-            expect(screen.queryByText(/Hasta que elijas una opción/)).toBeNull();
-
-            const numbers = phoneNumbers();
-            fireEvent.change(numbers[2] as HTMLElement, { target: { value: '9 343 1234567' } });
-            fireEvent.click(saveButton());
-
-            const body = await wireBody();
-            expect(body).toHaveProperty('whatsappVisibility', 'PUBLIC');
-        });
-
-        it('HOS-2557: an owner who picks Solo usuarios logueados with the number keeps it', async () => {
-            renderEditor('venue', buildListing({ contactInfo: {} }), 'contact');
-
-            const numbers = phoneNumbers();
-            fireEvent.change(numbers[2] as HTMLElement, { target: { value: '9 343 1234567' } });
-            fireEvent.click(screen.getByLabelText('Solo personas con sesión iniciada'));
-            fireEvent.click(saveButton());
-
-            const body = await wireBody();
-            expect(body).toHaveProperty('whatsappVisibility', 'LOGGED_IN_ONLY');
-        });
-
-        it('HOS-2557: saving without a number sends no WhatsApp choice', async () => {
-            renderEditor('venue', buildListing({ contactInfo: {} }), 'contact');
-
-            fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.com' } });
-            fireEvent.click(saveButton());
-
-            const body = await wireBody();
+            // HOS-2709: the legacy visibility choice is gone from the payload.
             expect(body).not.toHaveProperty('whatsappVisibility');
         });
 
-        it('HOS-2256: does not touch the WhatsApp keys when neither control changes', async () => {
+        it('HOS-2256: does not touch the WhatsApp key when the number does not change', async () => {
             renderEditor(
                 'venue',
                 buildListing({
-                    contactInfo: { mobilePhone: '+5491100000000', whatsapp: '+5493431234567' },
-                    whatsappVisibility: 'PUBLIC'
+                    contactInfo: { mobilePhone: '+5491100000000', whatsapp: '+5493431234567' }
                 }),
                 'contact'
             );
@@ -548,13 +492,41 @@ describe('ListingEditor — PATCH payload contract (HOS-258)', () => {
             expect(body.contactInfo).not.toHaveProperty('whatsapp');
         });
 
-        it('HOS-2256: an experience editor offers no WhatsApp controls at all', () => {
-            renderEditor('experience', buildListing({ contactInfo: {} }), 'contact');
+        it('HOS-2709: an experience owner can set the WhatsApp number', async () => {
+            renderEditor(
+                'experience',
+                buildListing({
+                    contactInfo: { mobilePhone: '+5491100000000', workEmail: 'dueno@test.com' }
+                }),
+                'contact'
+            );
 
-            expect(
-                screen.queryByLabelText('Solo personas con sesión iniciada')
-            ).not.toBeInTheDocument();
-            expect(phoneNumbers()).toHaveLength(2);
+            // Three phone pairs: main, landline, WhatsApp.
+            const numbers = phoneNumbers();
+            expect(numbers).toHaveLength(3);
+            fireEvent.change(numbers[2] as HTMLElement, { target: { value: '9 343 1234567' } });
+            fireEvent.click(saveButton());
+
+            const body = await wireBody();
+            expect(body.contactInfo).toMatchObject({ whatsapp: '+54 9 343 1234567' });
+            expect(body).not.toHaveProperty('whatsappVisibility');
+        });
+
+        it('HOS-2709: clearing the number sends null so the button disappears', async () => {
+            renderEditor(
+                'experience',
+                buildListing({
+                    contactInfo: { mobilePhone: '+5491100000000', whatsapp: '+5493431234567' }
+                }),
+                'contact'
+            );
+
+            const numbers = phoneNumbers();
+            fireEvent.change(numbers[2] as HTMLElement, { target: { value: '' } });
+            fireEvent.click(saveButton());
+
+            const body = await wireBody();
+            expect(body.contactInfo).toMatchObject({ whatsapp: null });
         });
 
         it('HOS-2042: does not write an explicit null landline when none was ever stored (AC-3)', async () => {

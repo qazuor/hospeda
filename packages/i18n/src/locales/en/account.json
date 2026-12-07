@@ -893,7 +893,7 @@
                 "courtesyForfeit": "You have gift months until {{date}}. If you pause, you lose the remaining time and it will not return.",
                 "courtesyConfirmation": "When you confirm the pause, your gift months end today and you lose the remaining time.",
                 "listing": "Your listing leaves the public site today and comes back on its own when you resume, if your plan has room. While paused, it is not archived or deleted, and you get no retention notices. When you return, those time limits start from zero.",
-                "tourist": "Pausing suspends VIP support, access to VIP promotions, and direct WhatsApp contact where available. These benefits return when you resume your subscription.",
+                "tourist": "Pausing suspends VIP support and access to VIP promotions. These benefits return when you resume your subscription.",
                 "addonsVertical": "Recurring add-ons for this vertical pause for the same months and return with the plan:",
                 "addonPauses": "{{name}} pauses because no other compatible vertical remains active.",
                 "addonContinues": "{{name}} stays active because another compatible vertical remains.",
@@ -2744,13 +2744,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email",
             "website": "Website",
-            "whatsappVisibility": {
-                "legend": "Who sees the WhatsApp button",
-                "PUBLIC": "Everyone",
-                "LOGGED_IN_ONLY": "Only signed-in people",
-                "publicWarning": "Your number will be visible on the page and anyone can copy it, including automated programs.",
-                "loggedInHint": "The number is not shown on the page: only people who signed in can see it."
-            }
+            "whatsappHint": "Any signed-in visitor can see this number and message you. Anonymous visitors never see it. Remove the number to stop showing it."
         },
         "social": {
             "title": "Social networks",

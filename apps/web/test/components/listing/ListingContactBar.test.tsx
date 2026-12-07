@@ -53,7 +53,7 @@ const bareListings: readonly (readonly [string, ListingContactBarProps])[] = [
             price: null,
             primary: null,
             hasWhatsapp: false,
-            venueWhatsapp: null,
+            whatsapp: null,
             phoneHref: null,
             compare: null,
             fallbackHref: '#venue-contact'

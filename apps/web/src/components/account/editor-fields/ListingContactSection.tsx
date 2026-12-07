@@ -8,10 +8,9 @@
  * used to render the same channels twice, with their own labels and markup.
  * What differs by vertical is now a parameter, never a branch on a vertical:
  *
- * - `whatsapp` is optional (an experience has no WhatsApp number);
- * - `whatsappVisibility` is optional (only a venue stores who sees the button).
- *   It always shows a choice: while nothing is stored the radio reads `PUBLIC`,
- *   the default the save applies (HOS-2557);
+ * - `whatsapp` is optional. Every listing vertical that shows it shares one rule
+ *   (HOS-2709): signed-in visitors see the number, anonymous ones never do, so
+ *   there is no visibility choice, only a hint under the field;
  * - `website` is optional.
  *
  * The landline stays optional (HOS-2042). Each channel carries its own Zod key
@@ -22,7 +21,6 @@
 import { Field } from '@/components/account/ui/Field';
 import type { HelpAnchor } from '@/components/account/ui/help-anchor';
 import { PhoneField } from '@/components/account/ui/PhoneField';
-import { Radio, RadioGroup } from '@/components/account/ui/Radio';
 import { Section } from '@/components/account/ui/Section';
 import { TextInput } from '@/components/account/ui/TextInput';
 import { buildFieldId } from '@/lib/forms/build-field-id';
@@ -38,21 +36,6 @@ export interface ContactChannel {
     readonly error?: string;
 }
 
-/** Who may see the WhatsApp button (venue only, HOS-2256). */
-export interface WhatsappVisibilityControl {
-    /** The Zod key of the choice (`whatsappVisibility`). */
-    readonly name: string;
-    /** Stored choice; `''` while none is stored (shown as the `PUBLIC` default). */
-    readonly value: string;
-    readonly onChange: (value: string) => void;
-}
-
-/** The visibility a WhatsApp number gets while the owner never picked one (HOS-2557). */
-export const DEFAULT_WHATSAPP_VISIBILITY = 'PUBLIC';
-
-/** The two visibility choices, in display order. */
-const WHATSAPP_VISIBILITY_OPTIONS = ['PUBLIC', 'LOGGED_IN_ONLY'] as const;
-
 /** Props of {@link ListingContactSection}. */
 export interface ListingContactSectionProps {
     readonly locale: SupportedLocale;
@@ -66,8 +49,6 @@ export interface ListingContactSectionProps {
     readonly landline: ContactChannel;
     /** Omit when the vertical has no WhatsApp number. */
     readonly whatsapp?: ContactChannel;
-    /** Omit when the vertical does not store who sees the button. */
-    readonly whatsappVisibility?: WhatsappVisibilityControl;
     readonly email: ContactChannel;
     /** Omit when the vertical has no website field. */
     readonly website?: ContactChannel;
@@ -87,12 +68,10 @@ export function ListingContactSection({
     phone,
     landline,
     whatsapp,
-    whatsappVisibility,
     email,
     website
 }: ListingContactSectionProps) {
     const t = createT(locale);
-    const visibility = whatsappVisibility?.value || DEFAULT_WHATSAPP_VISIBILITY;
 
     return (
         <Section
@@ -120,6 +99,11 @@ export function ListingContactSection({
                             })}
                             error={channel.error}
                             optional={optional}
+                            hint={
+                                key === 'whatsapp'
+                                    ? t('account.editorFields.contact.whatsappHint')
+                                    : undefined
+                            }
                         >
                             <PhoneField
                                 locale={locale}
@@ -135,40 +119,6 @@ export function ListingContactSection({
                         </Field>
                     ) : null
                 )}
-                {whatsappVisibility ? (
-                    <RadioGroup
-                        locale={locale}
-                        legend={t('account.editorFields.contact.whatsappVisibility.legend')}
-                        name={buildFieldId({ prefix: idPrefix, name: whatsappVisibility.name })}
-                        value={visibility}
-                        onValueChange={whatsappVisibility.onChange}
-                        hint={
-                            visibility === 'LOGGED_IN_ONLY'
-                                ? t('account.editorFields.contact.whatsappVisibility.loggedInHint')
-                                : t('account.editorFields.contact.whatsappVisibility.publicWarning')
-                        }
-                    >
-                        {WHATSAPP_VISIBILITY_OPTIONS.map((option, index) => (
-                            <Radio
-                                key={option}
-                                // The first radio carries the field id so focus-on-error
-                                // (and the id contract) lands on the group.
-                                id={
-                                    index === 0
-                                        ? buildFieldId({
-                                              prefix: idPrefix,
-                                              name: whatsappVisibility.name
-                                          })
-                                        : undefined
-                                }
-                                value={option}
-                                label={t(
-                                    `account.editorFields.contact.whatsappVisibility.${option}`
-                                )}
-                            />
-                        ))}
-                    </RadioGroup>
-                ) : null}
                 <div className={styles.stack}>
                     <Field
                         locale={locale}

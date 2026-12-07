@@ -297,3 +297,23 @@ export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
         limit: { key: 'max_whatsapp_interactions_per_month', value: 300 }
     }
 ] as const;
+
+/**
+ * HOS-2709 (owner decision, 2026-11-29): reading a listing's WhatsApp number is open to
+ * any signed-in account, so it stops being a paid perk. The two legacy WhatsApp
+ * entitlement keys come off the marketed Tourist VIP version. Read by data-migration
+ * 0205, which publishes a new Tourist VIP version without them.
+ *
+ * The key DEFINITIONS stay (`CAN_CONTACT_WHATSAPP_DISPLAY` and `_DIRECT`, historic
+ * versions and live subscriptions still reference them); no code reads them to decide
+ * contact access any more.
+ */
+export const TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS = [
+    'can_contact_whatsapp_display',
+    'can_contact_whatsapp_direct'
+] as const;
+
+/** HOS-2709: the marketed plan that publishes a version without the retired WhatsApp keys. */
+export const PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS = [
+    { vertical: 'tourist', slug: 'tourist-vip' }
+] as const;

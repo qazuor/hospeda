@@ -84,3 +84,10 @@ export {
     recordListingSupportEdit,
     type SupportEditPart
 } from './listing-support-edit';
+export {
+    type ListingWhatsappForViewer,
+    readConfiguredWhatsappNumber,
+    resolveListingWhatsappForViewer,
+    WHATSAPP_MAX_DIGITS,
+    WHATSAPP_MIN_DIGITS
+} from './listing-whatsapp';

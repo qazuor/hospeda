@@ -64,19 +64,19 @@ describe('TEST:B8b:25 PauseOffer', () => {
         [
             'es',
             'Pausar suscripción',
-            'el soporte VIP, el acceso a promociones VIP y el contacto directo por WhatsApp',
+            'el soporte VIP y el acceso a promociones VIP',
             'Tu ficha sale del sitio público'
         ],
         [
             'en',
             'Pause subscription',
-            'VIP support, access to VIP promotions, and direct WhatsApp contact',
+            'VIP support and access to VIP promotions',
             'Your listing leaves the public site'
         ],
         [
             'pt',
             'Pausar assinatura',
-            'o suporte VIP, o acesso a promoções VIP e o contato direto por WhatsApp',
+            'o suporte VIP e o acesso a promoções VIP',
             'Seu anúncio sai do site público'
         ]
     ] as const)('uses the correct notice for each vertical in %s', async (locale, open, tourist, listing) => {

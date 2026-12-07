@@ -571,7 +571,7 @@
         },
         "tourist-vip": {
             "name": "VIP",
-            "description": "Suporte VIP, promoções exclusivas e contato direto por WhatsApp com as hospedagens."
+            "description": "Suporte VIP e promoções exclusivas."
         },
         "venue-basico": {
             "name": "Básico",
@@ -711,8 +711,6 @@
             "compare": "Comparar hospedagens",
             "searchHistory": "Histórico de buscas",
             "alertsOffers": "Alertas e ofertas",
-            "whatsappDisplay": "Contato por WhatsApp",
-            "whatsappDirect": "WhatsApp direto com o anfitrião",
             "aiSearch": "Busca inteligente com IA",
             "aiChat": "Consultas com IA sobre a hospedagem",
             "publish": "Hospedagens publicadas",
@@ -761,8 +759,6 @@
             "compare": "Compare características e preços de várias acomodações ao mesmo tempo.",
             "searchHistory": "Acesse rapidamente suas buscas anteriores na plataforma.",
             "alertsOffers": "Receba alertas quando surgirem ofertas em acomodações de seu interesse.",
-            "whatsappDisplay": "Exibe o número de WhatsApp do proprietário na publicação.",
-            "whatsappDirect": "Inicie uma conversa de WhatsApp com o proprietário pelo Hospeda.",
             "aiSearch": "Descreva o que procura em linguagem natural e a IA encontra opções.",
             "aiChat": "Faça perguntas sobre a acomodação e receba respostas imediatas.",
             "publish": "Quantidade de acomodações que você pode ter publicadas simultaneamente.",

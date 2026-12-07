@@ -17,6 +17,7 @@
  */
 
 import { getApiUrl } from '@/lib/env';
+import { AUTH_CLEARED_EVENT } from './auth-cleared-event';
 
 /**
  * sessionStorage key under which the `/auth/me` snapshot is cached.
@@ -128,6 +129,9 @@ export function clearCachedAuthMe(): void {
     } catch {
         // sessionStorage may throw in private mode or be unavailable — ignore.
     }
+    // HOS-2709: islands holding per-viewer data (the listing WhatsApp number) drop it
+    // the moment the session changes, without waiting for the navigation.
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_CLEARED_EVENT));
 }
 
 /** Raw response shape of `GET /api/v1/public/auth/me`. */

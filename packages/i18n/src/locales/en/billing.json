@@ -571,7 +571,7 @@
         },
         "tourist-vip": {
             "name": "VIP",
-            "description": "VIP support, exclusive promotions, and direct WhatsApp contact with hosts."
+            "description": "VIP support and exclusive promotions."
         },
         "venue-basico": {
             "name": "Basic",
@@ -711,8 +711,6 @@
             "compare": "Compare accommodations",
             "searchHistory": "Search history",
             "alertsOffers": "Alerts & offers",
-            "whatsappDisplay": "WhatsApp contact",
-            "whatsappDirect": "Direct WhatsApp with owner",
             "aiSearch": "AI-powered search",
             "aiChat": "AI chat about the accommodation",
             "publish": "Published accommodations",
@@ -761,8 +759,6 @@
             "compare": "See key details of multiple accommodations side by side.",
             "searchHistory": "Quickly pick up where your last search left off.",
             "alertsOffers": "Get notified when deals appear on accommodations you're following.",
-            "whatsappDisplay": "Shows the owner's WhatsApp number directly on the listing.",
-            "whatsappDirect": "Start a WhatsApp chat with the owner directly from Hospeda.",
             "aiSearch": "Search by describing what you want in plain, natural language.",
             "aiChat": "Ask anything about a listing and get instant AI answers.",
             "publish": "Number of active listings you can have published at once.",

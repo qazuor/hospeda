@@ -893,7 +893,7 @@
                 "courtesyForfeit": "Tenés meses de regalo hasta el {{date}}. Si pausás, perdés lo que queda y no vuelve.",
                 "courtesyConfirmation": "Al confirmar la pausa, tus meses de regalo terminan hoy y perdés el tiempo que quedaba.",
                 "listing": "Tu ficha sale del sitio público hoy y vuelve sola cuando reanudes, si el plan tiene lugar. Pausada, no se archiva ni se borra, y no te llegan avisos de retención. Al volver, esos plazos empiezan de cero.",
-                "tourist": "Durante la pausa se suspenden el soporte VIP, el acceso a promociones VIP y el contacto directo por WhatsApp donde esté disponible. Estos beneficios vuelven cuando reanudes la suscripción.",
+                "tourist": "Durante la pausa se suspenden el soporte VIP y el acceso a promociones VIP. Estos beneficios vuelven cuando reanudes la suscripción.",
                 "addonsVertical": "Los addons recurrentes de esta vertical se pausan por los mismos meses y vuelven con el plan:",
                 "addonPauses": "{{name}} se pausa porque no queda otra vertical compatible activa.",
                 "addonContinues": "{{name}} sigue activo porque queda otra vertical compatible.",
@@ -2744,13 +2744,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email",
             "website": "Sitio web",
-            "whatsappVisibility": {
-                "legend": "Quién ve el botón de WhatsApp",
-                "PUBLIC": "Todas las personas",
-                "LOGGED_IN_ONLY": "Solo personas con sesión iniciada",
-                "publicWarning": "Tu número va a quedar visible en la página y cualquiera puede copiarlo, incluidos programas automáticos.",
-                "loggedInHint": "El número no aparece en la página: solo lo ven las personas que iniciaron sesión."
-            }
+            "whatsappHint": "Cualquier persona con sesión iniciada puede ver este número y escribirte. Quien no inició sesión no lo ve. Para dejar de mostrarlo, borralo."
         },
         "social": {
             "title": "Redes sociales",

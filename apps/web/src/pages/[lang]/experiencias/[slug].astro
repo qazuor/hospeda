@@ -45,7 +45,7 @@ import ExperiencePreparation from '@/components/experience/ExperiencePreparation
 import ExperienceSummary from '@/components/experience/ExperienceSummary.astro';
 import ExperienceCancellationPolicy from '@/components/experience/ExperienceCancellationPolicy.astro';
 import ExperiencePrivateGroups from '@/components/experience/ExperiencePrivateGroups.astro';
-import ListingContactBlock from '@/components/listing/contact/ListingContactBlock.astro';
+import ExperienceContactSection from '@/components/experience/ExperienceContactSection.astro';
 import ExperienceFaqs from '@/components/experience/ExperienceFaqs.astro';
 import { ExperienceReviews } from '@/components/experience/ExperienceReviews.client';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
@@ -192,12 +192,18 @@ const seoDescription =
 const hasContactBlock = hasPublicContactChannel({ contactInfo: experience.contactInfo });
 
 // --- Mobile contact bar + panel (HOS-2532) ---
-// Channels only: no form and no WhatsApp (HOS-363). The bar and the panel exist
-// exactly when the experience `ListingContactBlock` does, so the bar's no-JS fallback anchor
-// always has a target and no bar promises a channel that is not there.
+// Channels plus, since HOS-2709, a WhatsApp row for signed-in visitors. No form.
+// The public payload carries only the number-free `whatsapp` marker; the number is
+// read from the protected endpoint by the island after hydration (HOS-2709). The
+// bar and the panel exist exactly when the contact section does, so the bar's no-JS
+// fallback anchor always has a target and no bar promises a channel that is not there.
+const experienceWhatsApp = experience.whatsapp ?? null;
+const whatsappSignInHref = buildLoginRedirect({ locale, currentUrl: canonicalPath });
 const contactChannels = hasContactBlock
     ? buildExperienceChannels({ contactInfo: experience.contactInfo })
     : [];
+// One predicate for every contact entry point (summary, bar, panel, assistant).
+const hasContactAction = contactChannels.length > 0 || experienceWhatsApp !== null;
 const contactPrice = buildExperienceContactPrice({
     priceFrom: experience.priceFrom,
     priceUnit: experience.priceUnit,
@@ -252,7 +258,10 @@ const hasBeforeYouGo =
 const hasPoliciesSection =
     hasBeforeYouGo || hasHouseRules({ policies: experience.policies, locale });
 // Slot 10: the contact block, or the private-groups invitation on its own.
-const hasContactSection = contactBlock !== null || experience.policies.privateGroups === true;
+const hasContactSection =
+    contactBlock !== null ||
+    experienceWhatsApp !== null ||
+    experience.policies.privateGroups === true;
 
 // --- Sticky section tabs (HOS-2579 §6.2): a tab exists only when its slot has content ---
 const sectionTabs = buildListingSectionTabs({
@@ -364,7 +373,7 @@ const headerProps = buildExperienceHeader({
             primaryLabelKey="accommodations.detail.listingContact.bar.contact"
             galleryId={galleryImages.length > 0 ? LISTING_SECTION_IDS.photos : undefined}
             fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
-            hasContactAction={contactChannels.length > 0}
+            hasContactAction={hasContactAction}
         />
 
         <!-- Slot 2 «summary» (HOS-2579): price and duration (moved out of the
@@ -377,7 +386,7 @@ const headerProps = buildExperienceHeader({
                 phoneHref={barPhoneHref}
                 email={experience.contactInfo?.workEmail}
                 durationMinutes={experience.durationMinutes}
-                hasContactChannel={contactChannels.length > 0}
+                hasContactChannel={hasContactAction}
                 panelId={panelId}
                 fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             />
@@ -443,11 +452,27 @@ const headerProps = buildExperienceHeader({
              becoming a dead anchor — see the constant's docstring. -->
         {hasContactSection && (
         <ListingDetailSlot name="contact">
-            {contactBlock && <ListingContactBlock {...contactBlock} />}
+            <ExperienceContactSection
+                contactBlock={contactBlock}
+                whatsappContact={
+                    experienceWhatsApp
+                        ? {
+                              venue: {
+                                  id: experience.id,
+                                  name: experience.name,
+                                  whatsapp: experienceWhatsApp
+                              },
+                              signInHref: whatsappSignInHref,
+                              locale
+                          }
+                        : undefined
+                }
+                locale={locale}
+            />
             <ExperiencePrivateGroups
                 privateGroups={experience.policies.privateGroups}
-                hasContactBlock={hasContactBlock}
-                headingLevel={contactBlock ? 3 : 2}
+                hasContactBlock={hasContactBlock || experienceWhatsApp !== null}
+                headingLevel={contactBlock || experienceWhatsApp ? 3 : 2}
                 locale={locale}
             />
         </ListingDetailSlot>
@@ -513,7 +538,7 @@ const headerProps = buildExperienceHeader({
         entityType="experience"
         entityId={experience.id}
         listingPrice={contactPrice}
-        canConsult={contactChannels.length > 0}
+        canConsult={hasContactAction}
         locale={locale}
         apiUrl={getApiUrl()}
     />
@@ -527,14 +552,15 @@ const headerProps = buildExperienceHeader({
         listingName={experience.name}
         locale={locale}
         price={contactPrice}
-        primary={contactChannels.length > 0 ? { kind: 'inquire' } : null}
+        primary={hasContactAction ? { kind: 'inquire' } : null}
         hasWhatsapp={false}
+        whatsapp={experienceWhatsApp}
         phoneHref={barPhoneHref}
         shareUrl={`${siteOrigin}${Astro.url.pathname}`}
         panelId={panelId}
         fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
     />
-    {contactChannels.length > 0 && (
+    {hasContactAction && (
         <ListingChannelsPanel
             client:idle
             panelId={panelId}
@@ -543,6 +569,9 @@ const headerProps = buildExperienceHeader({
             locale={locale}
             channels={contactChannels}
             price={contactPrice}
+            whatsapp={experienceWhatsApp}
+            venueName={experience.name}
+            signInHref={whatsappSignInHref}
         />
     )}
 </DetailLayout>

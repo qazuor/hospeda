@@ -57,7 +57,7 @@ function fillEditedInquiry() {
 }
 
 describe('ListingContactPanel', () => {
-    it('names the host and puts the public icon shortcuts before the form, then the plans link', () => {
+    it('names the host and puts the public icon shortcuts before the form, then the sign-in link', () => {
         render(
             <ListingContactPanel
                 {...props}
@@ -71,7 +71,7 @@ describe('ListingContactPanel', () => {
         const phone = dialog.getByRole('link', { name: 'Llamar' });
         const email = dialog.getByRole('link', { name: 'Email' });
         const field = dialog.getByLabelText('Llegada');
-        const plans = dialog.getByRole('link', { name: 'Ver planes' });
+        const plans = dialog.getByRole('link', { name: 'Iniciá sesión' });
 
         expect.soft(sheet).toHaveAccessibleName('Consultá al anfitrión: Ana');
         expect.soft(phone.querySelector('svg')).not.toBeNull();
@@ -318,7 +318,7 @@ describe('ListingContactPanel', () => {
         for (const link of links) expect(link).not.toHaveAttribute('aria-haspopup');
     });
 
-    it('AC-30 (HOS-2579): opens from the bar WhatsApp action and focuses its anonymous upsell without a lookup', async () => {
+    it('AC-30 (HOS-2579): opens from the bar WhatsApp action and focuses its anonymous sign-in prompt without a lookup', async () => {
         render(
             <>
                 <div data-mobile-dock>
@@ -349,7 +349,7 @@ describe('ListingContactPanel', () => {
         await userEvent.setup().keyboard('{Enter}');
 
         const dialog = within(screen.getByRole('dialog'));
-        const upsell = dialog.getByRole('link', { name: 'Ver planes' });
+        const upsell = dialog.getByRole('link', { name: 'Iniciá sesión' });
         await waitFor(() => {
             const region = dialog.getByRole('region', { name: 'WhatsApp' });
             expect(region).toHaveFocus();
@@ -384,7 +384,7 @@ describe('ListingContactPanel', () => {
 
         expect(phone).toHaveAttribute('href', 'tel:+543442123456');
         expect(email).toHaveAttribute('href', 'mailto:ana@example.test');
-        expect(dialog.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument();
+        expect(dialog.queryByRole('link', { name: 'Iniciá sesión' })).not.toBeInTheDocument();
     });
 
     it('keeps validating booking fields without rebuilding the draft after a visitor edit', () => {
