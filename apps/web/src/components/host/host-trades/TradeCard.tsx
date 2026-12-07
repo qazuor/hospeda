@@ -187,6 +187,7 @@ export function TradeCard({ trade, locale }: TradeCardProps): JSX.Element {
 
             {/* ── Contact button ── */}
             <ProviderContactButton
+                providerId={trade.id}
                 name={trade.name}
                 contact={trade.contact}
                 locale={locale}

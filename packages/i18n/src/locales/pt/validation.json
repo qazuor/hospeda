@@ -5350,6 +5350,11 @@
             }
         }
     },
+    "listingEngagement": {
+        "window": {
+            "invalid": "A janela deve ser de 1, 7, 30 ou 90 dias"
+        }
+    },
     "partnerStats": {
         "windowDays": {
             "unsupported": "A janela de dias solicitada não está disponível"

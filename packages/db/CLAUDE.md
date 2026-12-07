@@ -687,7 +687,8 @@ Most tables extend `BaseModel` and carry full audit columns (`createdById`,
 |---|---|---|
 | `app_log_entries` | SPEC-??? | Structured log sink; never edited, never user-owned |
 | `entity_views` | SPEC-159 | High-write view capture; audit/FK overhead would bloat the hottest-write table |
-| `entity_interactions` | HOS-2256 | Listing taps (phone, map, ticket, WhatsApp); same shape and TTL cron as `entity_views`, plus `entity_interaction_monthly_rollups` |
+| `entity_interactions` | HOS-2256 | Listing taps (phone, map, ticket, WhatsApp) and, since HOS-2187, directory provider contact taps; same shape and TTL cron as `entity_views`, plus `entity_interaction_monthly_rollups` |
+| `entity_favorite_activity` | HOS-2187 | One row per successful listing save, keyed by a pseudonymous account key; TTL cron plus `entity_favorite_activity_monthly_rollups` (distinct accounts per calendar month) |
 
 These tables use **TTL purge crons** (nightly `DELETE WHERE <time_col> < now() - interval
 'N days'`) instead of soft-delete, and they do NOT extend `BaseModel`. This is an approved,

@@ -41,7 +41,9 @@ vi.mock('../../../../src/mcp/tools/listing/listing-services', async (importOrigi
     ...(await importOriginal<
         typeof import('../../../../src/mcp/tools/listing/listing-services')
     >()),
-    listingToolBookmarkService: { countBookmarksForEntity: countBookmarks }
+    listingToolBookmarkService: { countBookmarksForEntity: countBookmarks },
+    // HOS-2187: this suite is about the accommodation extras, not the shared engagement block.
+    listingToolEngagementService: { getForOwner: vi.fn(async () => ({ window: '30d' })) }
 }));
 
 import { getListingStatsTool } from '../../../../src/mcp/tools/listing/get-listing-stats';
