@@ -1,7 +1,7 @@
 import type { OwnSubscriptionsResponseSchema } from '@repo/schemas';
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
-import { PlanSummaryMoney } from '@/components/account/ui';
+import { PlanSummaryMoney, type PlanSummaryMoneyLayout } from '@/components/account/ui';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { resolveMySubscriptionSummary } from '@/lib/billing/my-subscription-summary';
 import { parseOwnSubscriptions } from '@/lib/billing/self-cancel';
@@ -12,13 +12,20 @@ type Row = z.infer<typeof OwnSubscriptionsResponseSchema>['subscriptions'][numbe
 /**
  * Renders the card's money lines (price and next charge, ordered by the discount emphasis)
  * from one row, refreshing all of it in place after a successful redemption.
+ *
+ * `layout="tiles"` (HOS-2892) draws the same money as labelled data tiles for the
+ * `feature` PlanSummary: «Precio» over the price, «Próximo cobro» over the date and amount
+ * (the discounted card says so in the tile label). Same testids, same live region.
  */
 export function SubscriptionNextCharge({
     initialRow,
-    locale
+    locale,
+    layout = 'lines'
 }: {
     readonly initialRow: Row;
     readonly locale: SupportedLocale;
+    /** `lines` (default) for the default card, `tiles` for the `feature` card. */
+    readonly layout?: PlanSummaryMoneyLayout;
 }) {
     const [row, setRow] = useState(initialRow);
     const [needsReload, setNeedsReload] = useState(false);
@@ -50,12 +57,48 @@ export function SubscriptionNextCharge({
     }, [id]);
 
     const t = createT(locale);
-    const { nextChargeLine, nextChargeParts, priceLine, emphasis } = resolveMySubscriptionSummary({
-        row,
-        locale,
-        t
-    });
+    const { nextChargeLine, nextChargeParts, priceLine, emphasis, facts } =
+        resolveMySubscriptionSummary({
+            row,
+            locale,
+            t
+        });
     if (!nextChargeLine && !priceLine && !needsReload) return null;
+    const reloadHint = (lead: boolean) =>
+        needsReload ? (
+            <>
+                {lead && ' '}
+                <span>{t('account.subscription.mine.nextChargeReloadHint')}</span>
+            </>
+        ) : null;
+    if (layout === 'tiles') {
+        return (
+            <PlanSummaryMoney
+                layout="tiles"
+                emphasis={emphasis}
+                priceLabel={facts.priceLabel}
+                renewalLabel={
+                    facts.nextChargeLabel ?? t('account.subscription.mine.facts.nextCharge')
+                }
+                price={
+                    facts.priceValue ? (
+                        <span data-testid="my-subscription-price">{facts.priceValue}</span>
+                    ) : undefined
+                }
+                renewal={
+                    facts.nextChargeValue || needsReload ? (
+                        <span
+                            data-testid="my-subscription-next-charge"
+                            aria-live="polite"
+                        >
+                            {facts.nextChargeValue}
+                            {reloadHint(Boolean(facts.nextChargeValue))}
+                        </span>
+                    ) : undefined
+                }
+            />
+        );
+    }
     return (
         <PlanSummaryMoney
             emphasis={emphasis}
@@ -77,12 +120,7 @@ export function SubscriptionNextCharge({
                         ) : (
                             nextChargeLine
                         )}
-                        {needsReload && (
-                            <>
-                                {nextChargeLine && ' '}
-                                <span>{t('account.subscription.mine.nextChargeReloadHint')}</span>
-                            </>
-                        )}
+                        {reloadHint(Boolean(nextChargeLine))}
                     </span>
                 ) : undefined
             }

@@ -1058,6 +1058,14 @@
             "nextChargeDiscounted": "Next payment: {{amount}} on {{date}}, with your discount.",
             "nextChargeReloadHint": "Your discount was applied. Reload the page to see the updated amount.",
             "listPrice": "Regular price: {{amount}} {{cycle}}",
+            "facts": {
+                "price": "Price",
+                "listPrice": "Regular price",
+                "nextCharge": "Next charge",
+                "nextChargeDiscounted": "Next payment, with your discount",
+                "nextChargeValue": "{{date}}, for {{amount}}",
+                "serviceEnds": "Service until"
+            },
             "help": {
                 "title": "Need help?",
                 "body": "If anything on this page is unclear, message us on WhatsApp and we will help you.",
