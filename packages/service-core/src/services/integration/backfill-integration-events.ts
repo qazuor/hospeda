@@ -61,7 +61,12 @@ export interface RunIntegrationBackfillInput<TRead> {
     /** The production translators: the backfill has no payload logic of its own. */
     readonly registry: IntegrationTranslatorRegistry<TRead>;
     readonly buildRead: IntegrationReadPortFactory<TRead>;
-    /** Translate and count, write nothing (and take no lock, drain nothing). */
+    /**
+     * Translate and count, write nothing (and take no lock, drain nothing, check no
+     * pending fact). Its counts are an UPPER BOUND of what a real run inserts: a real
+     * run first drains the relay's pending facts and leaves out (defers) any row that
+     * still has one, which a dry run counts as inserted.
+     */
     readonly dryRun: boolean;
     /** Run every chunk inside this transaction instead of one transaction per chunk. */
     readonly tx?: DrizzleClient;
@@ -100,7 +105,7 @@ export interface IntegrationBackfillResult {
     readonly skipped: number;
     /** Inserted events that are stored quarantined. */
     readonly quarantined: number;
-    /** Rows left to the live relay: they still had a fact pending or failed. */
+    /** Rows left to the live relay: they still had a fact pending or failed. Always 0 in a dry run. */
     readonly deferred: number;
     /** Chunks (transactions) the run took. */
     readonly chunks: number;
@@ -310,11 +315,16 @@ async function runChunk<TRead>(input: {
     const dueHeld = state.held.filter(({ draft }) => draft.occurredAt.getTime() < until);
     state.held = state.held.filter(({ draft }) => draft.occurredAt.getTime() >= until);
 
-    // Read AFTER the rows (see backfill-integration-pending.ts).
-    const pending = await pendingIntegrationSources({
-        tx,
-        sources: [...fresh.map(({ fact }) => fact), ...dueHeld.map(({ source }) => source)]
-    });
+    // Read AFTER the rows (see backfill-integration-pending.ts). A dry run drains
+    // nothing, so every row whose fact the relay has not translated yet would read as
+    // pending and be counted deferred; it checks none instead, and its counts are an
+    // upper bound of what a real run inserts (a real run defers what is still pending).
+    const pending = run.dryRun
+        ? new Set<string>()
+        : await pendingIntegrationSources({
+              tx,
+              sources: [...fresh.map(({ fact }) => fact), ...dueHeld.map(({ source }) => source)]
+          });
     const kept = withoutPending({ state, facts: fresh, pending });
     const current = new Map<string, IntegrationBackfillFact>();
     for (const entry of kept) {
@@ -324,10 +334,9 @@ async function runChunk<TRead>(input: {
         state.bridgeCandidates.set(key, { source: entry.fact, changedAt: entry.changedAt });
     }
     const due = await takeDueBridgeFacts({ tx, state, until, current });
-    const rereadPending = await pendingIntegrationSources({
-        tx,
-        sources: due.reread.map(({ fact }) => fact)
-    });
+    const rereadPending = run.dryRun
+        ? new Set<string>()
+        : await pendingIntegrationSources({ tx, sources: due.reread.map(({ fact }) => fact) });
     const reread = withoutPending({ state, facts: due.reread, pending: rereadPending });
 
     const first = await translateIntegrationBackfillFacts({ ...run, tx, facts: kept });
@@ -369,10 +378,11 @@ async function runChunk<TRead>(input: {
  * 1. unless `dryRun`, takes the relay advisory lock, WAITING for it, and holds it until
  *    the chunk commits: every `seq` it assigns is above every committed one, so `seq`
  *    keeps growing across chunks;
- * 2. unless `dryRun`, drains the committed facts through the relay's translate step;
- *    after reading its rows, leaves out every row that still has a fact pending or
- *    failed: those are emitted live, never first as historical
- *    (`backfill-integration-pending.ts`);
+ * 2. unless `dryRun`, drains the committed facts through the relay's translate step
+ *    and, after reading its rows, leaves out every row that still has a fact pending
+ *    or failed: those are emitted live, never first as historical
+ *    (`backfill-integration-pending.ts`). A dry run does neither, so its counts are an
+ *    upper bound of a real run's (`deferred` is 0, those rows count as inserted);
  * 3. translates the window's synthetic facts with the production translators, each in
  *    its own savepoint;
  * 4. adds the `…:backfill` status bridges due by the window's end

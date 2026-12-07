@@ -3,7 +3,8 @@
  * PRODUCTION translators over synthetic facts built from the current rows.
  *
  * - Running it twice yields the same events (natural key idempotency).
- * - A dry run counts what a real run writes, and writes nothing.
+ * - A dry run counts what a real run writes, and writes nothing; with a pending fact it
+ *   counts the row as inserted (an upper bound), where the real run defers it.
  * - Events come out `historical` and in `occurred_at` order: for a closed succession
  *   the root's `subscription.created` precedes the successor's, which precedes the
  *   `subscription.plan_changed` pointing at the successor; the terminated root still
@@ -171,6 +172,31 @@ describe('AC-19: backfill', () => {
                 expect(afterDry).toEqual([]);
                 expect(real.inserted).toBe(dry.inserted);
                 expect(real.byType).toEqual(dry.byType);
+            });
+        }
+    );
+});
+
+describe('AC-19: dry run counts are an upper bound', () => {
+    it.skipIf(!isServiceTestDbAvailable())(
+        'a row with a pending fact counts as inserted in a dry run, and is deferred by the real run',
+        async () => {
+            await withServiceTestTransaction(async (tx) => {
+                // Arrange: the subscription's INSERT fact stays pending (written in this
+                // transaction, the relay can never translate it).
+                const { rootId } = await seedClosedSuccession(tx);
+                const restrictTo = { subscription: [rootId] };
+
+                // Act
+                const dry = await backfill({ tx, restrictTo, dryRun: true, keepFacts: true });
+                const real = await backfill({ tx, restrictTo, keepFacts: true });
+
+                // Assert: the dry run checks no pending fact; the real run defers the row.
+                expect(dry.deferred).toBe(0);
+                expect(dry.inserted).toBeGreaterThan(0);
+                expect(real.deferred).toBe(1);
+                expect(real.inserted).toBe(0);
+                expect(dry.inserted).toBeGreaterThanOrEqual(real.inserted);
             });
         }
     );
