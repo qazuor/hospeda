@@ -25,19 +25,23 @@
  * `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; test files and `test`/`__tests__`
  * folders excluded), with its comments blanked out, fails when it spells:
  * - a Drizzle write: `.insert(integrationEvents`, `.update(integrationEvents`,
- *   `.delete(integrationEvents` (same for `integrationFacts`);
- * - or a raw SQL write: `INSERT INTO`, `UPDATE`, `DELETE FROM` followed by
- *   `integration_event` / `integration_fact` (optionally quoted or
- *   `public.`-qualified, never `integration_event_seq`) or by an interpolated
- *   `${integrationEvents}` / `${integrationFacts}`.
+ *   `.delete(integrationEvents` (same for `integrationFacts`), the table object
+ *   optionally reached through a namespace (`.insert(schema.integrationEvents`);
+ * - or a raw SQL write: `INSERT INTO`, `UPDATE [ONLY]`, `DELETE FROM [ONLY]`,
+ *   `MERGE INTO` or `TRUNCATE [TABLE] [ONLY]` followed by `integration_event` /
+ *   `integration_fact` (optionally quoted or `public.`-qualified, never
+ *   `integration_event_seq`) or by an interpolated `${integrationEvents}` /
+ *   `${integrationFacts}` (namespace allowed).
  *
  * An event INSERT is allowed only in the writer file, an event UPDATE only in the
  * pseudonymisation file, an event DELETE only in the retention file; fact deletes and
  * updates inside the integration service folder; a fact update also in the fact model
- * file; a fact insert nowhere.
+ * file; a fact insert nowhere. A MERGE or a TRUNCATE of either table is allowed nowhere.
  *
  * NOT seen, on purpose: a table name built at runtime, a write through a variable
- * holding the table object, and SQL files (the capture trigger IS the fact writer).
+ * holding the table object, a TRUNCATE naming the table after another one
+ * (`TRUNCATE a, integration_event`), and SQL files (the capture trigger IS the fact
+ * writer).
  *
  * ## Fails loud
  *
@@ -85,7 +89,7 @@ export const INTEGRATION_FACT_MODEL_FILE =
     'packages/db/src/models/integration/integration-fact.model.ts';
 
 type Table = 'integration_event' | 'integration_fact';
-type Verb = 'insert' | 'update' | 'delete';
+type Verb = 'insert' | 'update' | 'delete' | 'merge' | 'truncate';
 
 /** One forbidden write. */
 export interface OutboxWrite {
@@ -102,10 +106,13 @@ const IDENTIFIER: Readonly<Record<Table, string>> = {
 
 /** Builds the write patterns of one table; group 1 (Drizzle) or 2 (SQL) holds the verb. */
 function writePattern(table: Table): RegExp {
-    const id = IDENTIFIER[table];
+    // `schema.integrationEvents` reaches the same table object as the bare import.
+    const id = `(?:[\\w$]+\\.)*${IDENTIFIER[table]}`;
     const sqlName = `(?:"?public"?\\.)?"?${table}(?![\\w])"?`;
+    const sqlVerb =
+        'INSERT\\s+INTO|UPDATE(?:\\s+ONLY)?|DELETE\\s+FROM(?:\\s+ONLY)?|MERGE\\s+INTO|TRUNCATE(?:\\s+TABLE)?(?:\\s+ONLY)?';
     return new RegExp(
-        `\\.(insert|update|delete)\\(\\s*${id}\\b|\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:${sqlName}|\\$\\{\\s*${id}\\s*\\})`,
+        `\\.(insert|update|delete)\\(\\s*${id}\\b|\\b(${sqlVerb})\\s+(?:${sqlName}|\\$\\{\\s*${id}\\s*\\})`,
         'gi'
     );
 }
@@ -119,12 +126,15 @@ function verbOf(match: RegExpExecArray): Verb {
     const raw = (match[1] ?? match[2] ?? '').toLowerCase();
     if (raw.startsWith('insert')) return 'insert';
     if (raw.startsWith('update')) return 'update';
+    if (raw.startsWith('merge')) return 'merge';
+    if (raw.startsWith('truncate')) return 'truncate';
     return 'delete';
 }
 
 /** Whether `file` may perform `verb` on `table`. */
 function isAllowed(args: { readonly file: string; readonly table: Table; readonly verb: Verb }) {
     const inService = args.file.startsWith(INTEGRATION_SERVICE_DIR);
+    if (args.verb === 'merge' || args.verb === 'truncate') return false;
     if (args.table === 'integration_event') {
         return args.file === EVENT_WRITER_BY_VERB[args.verb];
     }

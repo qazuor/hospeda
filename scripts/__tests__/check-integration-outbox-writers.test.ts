@@ -109,6 +109,47 @@ describe('AC-20 broken on purpose', () => {
             'a fact delete outside the service',
             'tx.delete(integrationFacts)',
             'delete integration_fact'
+        ],
+        [
+            'a Drizzle event insert through a namespace',
+            'tx.insert(schema.integrationEvents).values(r)',
+            'insert integration_event'
+        ],
+        [
+            'an interpolated, namespaced event insert',
+            // biome-ignore lint/suspicious/noTemplateCurlyInString: source text under test
+            'sql`INSERT INTO ${schema.integrationEvents} (seq) VALUES (1)`',
+            'insert integration_event'
+        ],
+        [
+            'an UPDATE ONLY of the events',
+            "q('UPDATE ONLY integration_event SET data = 1')",
+            'update integration_event'
+        ],
+        [
+            'a DELETE FROM ONLY of the events',
+            "q('DELETE FROM ONLY public.integration_event')",
+            'delete integration_event'
+        ],
+        [
+            'a MERGE INTO the events',
+            "q('MERGE INTO integration_event e USING x ON true WHEN MATCHED THEN DELETE')",
+            'merge integration_event'
+        ],
+        [
+            'a TRUNCATE of the events',
+            "q('TRUNCATE integration_event')",
+            'truncate integration_event'
+        ],
+        [
+            'a TRUNCATE TABLE of the facts',
+            "q('truncate table only integration_fact')",
+            'truncate integration_fact'
+        ],
+        [
+            'a MERGE INTO the facts',
+            "q('MERGE INTO integration_fact f USING x ON true WHEN MATCHED THEN DELETE')",
+            'merge integration_fact'
         ]
     ])('is red on %s in another package', (_name, code, expected) => {
         const { exitCode, output } = guardOver({
@@ -161,6 +202,25 @@ describe('AC-20 broken on purpose', () => {
             [file]: 'await db.execute(sql`INSERT INTO integration_event (seq) VALUES (1)`);\n'
         });
         expect(output).toContain(`${file}:1  insert integration_event`);
+        expect(exitCode).toBe(1);
+    });
+
+    it.each([
+        [
+            'a TRUNCATE of the events',
+            'sql`TRUNCATE TABLE integration_event`',
+            'truncate integration_event'
+        ],
+        [
+            'a MERGE INTO the facts',
+            'sql`MERGE INTO integration_fact f USING x ON true`',
+            'merge integration_fact'
+        ]
+    ])('is red on %s even in the writer file', (_name, code, expected) => {
+        const { exitCode, output } = guardOver({
+            [`${SERVICE}/insert-integration-events.ts`]: `export const x = ${code};\n`
+        });
+        expect(output).toContain(`${SERVICE}/insert-integration-events.ts:1  ${expected}`);
         expect(exitCode).toBe(1);
     });
 
