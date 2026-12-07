@@ -1,5 +1,5 @@
 {
-  "contentHash": "001e74460bdf5da6339c1925cae382fbe865cfc5e85c7134b46f66fa18b8f94e",
+  "contentHash": "395c62c343239c0ae11092d6ee8ccdf80636b6c992475d4d076389065bcb43a7",
   "locales": {
     "es": [
       {
@@ -1070,6 +1070,7 @@
           "venue"
         ],
         "covers": [
+          "entitlement:can_upload_accommodation_video",
           "limit:max_photos_per_accommodation",
           "limit:max_photos_per_experience",
           "limit:max_photos_per_venue",

@@ -39,6 +39,7 @@ related:
   - create-listing
   - change-plan
 covers:
+  - "entitlement:can_upload_accommodation_video"
   - "section:venue.fotos"
   - "section:experience.fotos"
   - "limit:max_photos_per_accommodation"

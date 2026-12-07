@@ -12,7 +12,6 @@
 {"anchor":"entitlement:can_contact_whatsapp_direct","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"accommodation-contact"},
 {"anchor":"entitlement:can_contact_whatsapp_display","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"accommodation-contact"},
 {"anchor":"entitlement:can_embed_video","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"photos"},
-{"anchor":"entitlement:can_upload_accommodation_video","kind":"pending-content","reason":"HOS-2033: own MP4 upload gate; covered with the photos article.","plannedArticle":"photos"},
 {"anchor":"entitlement:can_use_collections","kind":"out-of-scope","reason":"Tourist key (NG-1), inventory part D §2."},
 {"anchor":"entitlement:can_use_rich_description","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"accommodation-basic-info"},
 {"anchor":"entitlement:can_view_recommendations","kind":"out-of-scope","reason":"Tourist key (NG-1), inventory part D §2."},
