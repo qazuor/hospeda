@@ -13,7 +13,7 @@ export const WHATSAPP_COPY = {
     internalFailure: 'Uy, tuve un problema de mi lado. Probá de nuevo en un ratito.',
     /** The injection guard blocked the message: nothing reached the model. */
     messageBlocked:
-        'No puedo ayudarte con ese mensaje. Contame qué necesitás de tus alojamientos en Hospeda y lo vemos.',
+        'No puedo ayudarte con ese mensaje. Contame qué necesitás de tus fichas en Hospeda y lo vemos.',
     /** One apology after the retry cap, when the message could not be answered. */
     apology: 'Perdoná, no pude responder tu mensaje. ¿Me lo mandás de nuevo?',
     /** Confirmation after a link code bound the sender's number (spec 6.4 step 3). */

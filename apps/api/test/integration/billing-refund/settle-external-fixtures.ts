@@ -125,6 +125,38 @@ async function insertCreditedPayment(
 }
 
 /**
+ * A credited payment on a fresh COMPLEMENTO subscription (a photo pack: no plan version, no
+ * billing option) of a fresh owner, with the open `covered_period` it pays for (HOS-2929).
+ */
+export async function seedPaidComplement(amount = 10000) {
+    const ownerId = await seedUser('complement-owner');
+    const [subscription] = await getDb()
+        .insert(subscriptions)
+        .values({
+            userId: ownerId,
+            vertical: VerticalEnum.ACCOMMODATION,
+            paymentMethod: 'CARD',
+            status: 'ACTIVE',
+            class: 'COMPLEMENTO'
+        })
+        .returning({ id: subscriptions.id });
+    if (!subscription) throw new Error('Expected complement');
+    created.subscriptions.push(subscription.id);
+    const paymentId = await insertCreditedPayment({ subscriptionId: subscription.id }, amount);
+    const [coverage] = await getDb()
+        .insert(coveredPeriods)
+        .values({
+            subscriptionId: subscription.id,
+            periodStart: SEEDED_AT,
+            paymentId,
+            creditedAt: SEEDED_AT
+        })
+        .returning({ id: coveredPeriods.id });
+    if (!coverage) throw new Error('Expected covered period');
+    return { ownerId, subscriptionId: subscription.id, paymentId, coveredPeriodId: coverage.id };
+}
+
+/**
  * A credited (`SUCCEEDED`) payment on a fresh subscription of a fresh owner,
  * with the open `covered_period` it pays for.
  */

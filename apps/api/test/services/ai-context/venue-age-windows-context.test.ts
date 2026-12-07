@@ -86,6 +86,14 @@ describe('buildVenueAgeWindowLines — from_time', () => {
         ]);
     });
 
+    it('reads a shift closing at 24:00 as ending at midnight (HOS-2914)', () => {
+        const hours = week({ sun: [{ open: '20:00', close: '24:00' }] });
+        expect(linesFor(fromTime('22:00'), hours).slice(1)).toEqual([
+            `- Domingo de 20:00 a 22:00: ${FREE_ES}`,
+            '- Domingo de 22:00 a 00:00 (medianoche): edad mínima 18'
+        ]);
+    });
+
     it('a shift that does not reach the scope time is outside it whole', () => {
         const hours = week({ tue: [{ open: '12:00', close: '15:30' }] });
         expect(linesFor(fromTime('20:00'), hours).slice(1)).toEqual([

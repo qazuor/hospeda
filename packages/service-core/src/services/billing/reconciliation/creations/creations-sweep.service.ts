@@ -17,6 +17,11 @@ import {
     isRejectedCreationResult
 } from '../../subscription/resolve-live-commitment.js';
 import { authorizePendingSubscription } from '../../subscription/start-subscription.service.js';
+import {
+    creationLookupEmails,
+    type SearchesByEmail,
+    searchCreationCandidates
+} from './creation-lookup.js';
 
 /** One row's backoff write, recorded only once its action succeeded (HOS-1999). */
 type CreationSweepAttemptWrite = Parameters<typeof creationSweepModel.upsertAttempt>[0];
@@ -73,10 +78,7 @@ export async function runCreationsSweep(
         rowsFailed = 0;
     let afterSubscriptionId: string | undefined;
     let stoppedOnBudget = false;
-    const searchesByEmail = new Map<
-        string,
-        Promise<Awaited<ReturnType<PaymentProvider['searchAuthorizations']>>>
-    >();
+    const searchesByEmail: SearchesByEmail = new Map();
     for (;;) {
         const page = await creationSweepModel.listPendingCreationPage({
             now: ports.clock.now(),
@@ -148,13 +150,16 @@ export async function runCreationsSweep(
                     skippedNotDue++;
                     continue;
                 }
-                // Searches are shared across rows with the same payer email for this run.
-                let search = searchesByEmail.get(payerEmail);
-                if (!search) {
-                    search = ports.provider.searchAuthorizations({ payerEmail });
-                    searchesByEmail.set(payerEmail, search);
-                }
-                const found = await search;
+                // Searches are shared across rows with the same payer email for this run. HOS-2728:
+                // every unresolved creation's own email is searched too, not only the current one.
+                const found = await searchCreationCandidates({
+                    emails: await creationLookupEmails({
+                        subscriptionId: subscription.id,
+                        declaredPayerEmail: payerEmail
+                    }),
+                    searches: searchesByEmail,
+                    provider: ports.provider
+                });
                 const count = previous?.resetMarker === resetMarker ? previous.attempts : 0;
                 const step = count === 0 ? CREATION_FIRST_SEARCH_MS : CREATION_REPEAT_SEARCH_MS;
                 const jitter =
@@ -203,6 +208,8 @@ export async function runCreationsSweep(
                         break;
                     }
                     if (!winner || !winnerRead) {
+                        // HOS-2728: a stale hit is no answer while another search failed.
+                        if (found.failures.length > 0) throw found.failures[0];
                         skippedRaced++;
                         continue;
                     }
@@ -230,6 +237,9 @@ export async function runCreationsSweep(
                     }
                     continue;
                 }
+                // HOS-2728: no verified winner while a search failed is not absence. Fail the row
+                // so it stays due (HOS-1999) instead of recreating or recording a clean attempt.
+                if (found.failures.length > 0) throw found.failures[0];
                 if (named.some((candidate) => candidate.status !== 'cancelled')) {
                     skippedLiveElsewhere++;
                     continue;

@@ -4,7 +4,8 @@
  *
  * - One row per ISO weekday with a `Switch` «Abierto». Opening a closed day
  *   that has no slots creates one (HOS-2446), so an open day is never empty.
- * - Each slot is two 44px time inputs plus a labelled remove button. Removing
+ * - Each slot is two 44px 24-hour time selects (HOS-2920; a native time input
+ *   shows AM/PM on an en-US browser) plus a labelled remove button. Removing
  *   the last slot closes the day: «open with no hours» is the one state the
  *   schedule schema rejects.
  * - «Agregar franja» adds a slot; «Copiar a todos los días» repeats the day.
@@ -27,7 +28,7 @@ import { cx } from './cx';
 import styles from './HoursEditor.module.css';
 import { type HelpAnchor, helpAttr } from './help-anchor';
 import { Switch } from './Switch';
-import { TextInput } from './TextInput';
+import { TimeSelect24 } from './TimeSelect24';
 
 /** ISO weekday keys, Monday first. */
 export const HOURS_WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -392,15 +393,14 @@ function SlotRow({
     return (
         <div className={styles.slot}>
             <div className={styles.slotRow}>
-                <TextInput
+                <TimeSelect24
                     id={`${idBase}-open`}
-                    type="time"
                     className={styles.time}
                     aria-label={t('account.ui.hoursEditor.openTimeAria', undefined, params)}
                     invalid={Boolean(openError)}
                     aria-describedby={openError ? messageId : undefined}
                     value={slot.open}
-                    onChange={(event) => onSlotChange({ ...slot, open: event.target.value })}
+                    onValueChange={(open) => onSlotChange({ ...slot, open })}
                 />
                 <span
                     className={styles.dash}
@@ -408,15 +408,15 @@ function SlotRow({
                 >
                     –
                 </span>
-                <TextInput
+                <TimeSelect24
                     id={`${idBase}-close`}
-                    type="time"
+                    allowEndOfDay
                     className={styles.time}
                     aria-label={t('account.ui.hoursEditor.closeTimeAria', undefined, params)}
                     invalid={Boolean(closeError)}
                     aria-describedby={closeError ? messageId : undefined}
                     value={slot.close}
-                    onChange={(event) => onSlotChange({ ...slot, close: event.target.value })}
+                    onValueChange={(close) => onSlotChange({ ...slot, close })}
                 />
                 <Button
                     variant="danger-ghost"

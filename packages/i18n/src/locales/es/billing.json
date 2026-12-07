@@ -285,10 +285,11 @@
                 "planAlreadyGranted": "Ya tenés este plan cedido sin vencimiento: no hace falta pagarlo",
                 "commitmentTaken": "Ya tenés una suscripción en curso en esta vertical.",
                 "generic": "No pudimos iniciar tu suscripción. Probá de nuevo en unos minutos.",
-                "providerRejected": "Mercado Pago no aceptó los datos del pago. Revisá que el email sea el de tu cuenta de Mercado Pago y volvé a intentar.",
+                "providerRejected": "Mercado Pago no pudo crear el pago. Probá de nuevo; si vuelve a pasar, escribinos.",
                 "providerBusy": "Mercado Pago está con mucha demanda en este momento. Esperá un minuto y volvé a intentar.",
                 "providerUnavailable": "El proveedor de pagos no respondió. Probá de nuevo en unos minutos.",
-                "planNotSelfService": "La suscripción de aliados no se contrata desde acá. Nuestro equipo te va a contactar para coordinar el pago y activarla."
+                "planNotSelfService": "La suscripción de aliados no se contrata desde acá. Nuestro equipo te va a contactar para coordinar el pago y activarla.",
+                "payerEmailNotAccepted": "Mercado Pago no aceptó ese email. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo."
             },
             "trialNotice": {
                 "running_one": "Estás en tu período de prueba: te queda {{days}} día, hasta el {{date}}.",
@@ -317,7 +318,9 @@
         "return": {
             "confirmed": {
                 "title": "Tu suscripción está activa",
-                "body": "Mercado Pago confirmó el pago. Ya podés usar tu plan."
+                "body": "Mercado Pago confirmó el pago. Ya podés usar tu plan.",
+                "staleCard": "Tu suscripción todavía se está actualizando en esta página.",
+                "refresh": "Actualizá la página"
             },
             "processing": {
                 "title": "Estamos confirmando tu pago",
@@ -326,7 +329,8 @@
             "stillProcessing": {
                 "title": "Todavía no tenemos la confirmación",
                 "body": "Todavía no vemos el pago. Si ya lo completaste, puede tardar unos minutos en reflejarse. Si no lo completaste, podés terminar el pago en Mercado Pago.",
-                "refresh": "Volver a revisar"
+                "refresh": "Volver a revisar",
+                "dontCancel": "Si ya pagaste, no canceles el intento: la confirmación puede tardar unos minutos más."
             },
             "rejected": {
                 "title": "Mercado Pago no aprobó el pago",

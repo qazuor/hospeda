@@ -403,10 +403,10 @@ describe('HOS-2495 — unlimited and breakdown states', () => {
         );
 
         await waitFor(() =>
-            expect(screen.getByTestId('photo-cap-breakdown')).toHaveTextContent(
-                '15 de tu prueba = 15'
-            )
+            expect(screen.getByText('Galería de fotos (máx. 15)')).toBeInTheDocument()
         );
+        // One source equal to the cap restates the number: no breakdown (HOS-2918).
+        expect(screen.queryByTestId('photo-cap-breakdown')).not.toBeInTheDocument();
     });
 });
 
@@ -706,9 +706,8 @@ describe('HOS-1721 — a pre-trial owner can fill the photos of their DRAFT', ()
         await waitFor(() => {
             expect(screen.getByText('Galería de fotos (máx. 15)')).toBeInTheDocument();
         });
-        expect(screen.getByTestId('photo-cap-breakdown')).toHaveTextContent(
-            '15 para tu borrador antes de la prueba = 15'
-        );
+        expect(screen.queryByTestId('photo-cap-breakdown')).not.toBeInTheDocument();
+        expect(screen.queryByText(/antes de la prueba/)).not.toBeInTheDocument();
         expect(screen.queryByText('Cargando tu límite de fotos…')).not.toBeInTheDocument();
         expect(
             screen.getByRole('button', { name: 'Agregar fotos a la galería' })

@@ -81,7 +81,8 @@
         "permanentGrants": "Permanent grants",
         "subscriptionPause": "Pause",
         "subscriptionPlanChange": "Plan change",
-        "subscriptionCourtesy": "Courtesy"
+        "subscriptionCourtesy": "Courtesy",
+        "subscriptionRefunds": "Refunds"
     },
     "notifications": "Notifications",
     "access": {

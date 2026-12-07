@@ -78,6 +78,8 @@ describe('MySubscriptions SSR block', () => {
                     'expired',
                     'preparing',
                     'processing',
+                    // HOS-2728: the provider-refusal copy (cause, retry, cancel, WhatsApp).
+                    'rejection',
                     'reload',
                     'resume',
                     'stuckHint',

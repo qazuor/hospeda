@@ -2092,7 +2092,8 @@
             },
             "failed": {
                 "notice": "Mercado Pago rejected refund {{refundId}} on {{at}}: {{message}}. Detail: {{detail}}. It will not retry automatically: refund it from the Mercado Pago panel or by bank transfer, then record it here.",
-                "noMessage": "Mercado Pago rejected the refund (no detail recorded).",
+                "noticeUnrecorded": "Mercado Pago rejected refund {{refundId}} on {{at}}: Mercado Pago rejected the refund (no detail recorded). It will not retry automatically: refund it from the Mercado Pago panel or by bank transfer, then record it here.",
+                "noMessage": "Mercado Pago rejected the refund (no detail recorded)",
                 "noDetail": "no additional detail"
             }
         }
@@ -2877,6 +2878,7 @@
             "pause": "Pause",
             "planChange": "Change plan",
             "courtesy": "Temporary courtesy",
+            "refunds": "Refunds",
             "noPermissions": "You do not have permission to operate this subscription."
         },
         "lateManualPayment": {
@@ -2952,5 +2954,27 @@
                 "generic": "The action could not be completed."
             }
         }
+    },
+    "subscriptionRefunds": {
+        "title": "Subscription refunds",
+        "intro": "Payments of this subscription. If a payment was refunded outside the system (for example from the MercadoPago panel), record it here with action 14 without waiting for the nightly reconciliation.",
+        "loading": "Reading the payments…",
+        "loadError": "The subscription payments could not be loaded.",
+        "empty": "This subscription has no payments.",
+        "noPermission": "You do not have permission to view the payments of this subscription.",
+        "amount": "Amount: {{amount}}",
+        "refunded": "Already refunded: {{amount}}",
+        "factAt": "Date: {{date}}",
+        "statuses": {
+            "PENDING": "Pending",
+            "SUCCEEDED": "Charged",
+            "FAILED": "Failed",
+            "PARTIALLY_REFUNDED": "Partially refunded",
+            "REFUNDED": "Refunded",
+            "CHARGED_BACK": "Charged back"
+        },
+        "notSettleable": "This payment cannot take a refund settlement: its status is \"{{status}}\".",
+        "settleNoPermission": "You do not have permission to record refunds made outside the system.",
+        "settled": "Refund {{refundId}} recorded with status {{status}}."
     }
 }

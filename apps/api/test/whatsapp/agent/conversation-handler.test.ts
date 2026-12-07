@@ -41,7 +41,10 @@ describe('handleLinkedMessage: the answered interaction', () => {
         const request = h.requests[0];
         expect(request?.feature).toBe('whatsapp_assistant_step');
         expect(request?.userId).toBe(USER_ID);
-        expect(request?.tools.map((tool) => tool.name)).toEqual(['get_listing_stats']);
+        expect(request?.tools.map((tool) => tool.name)).toEqual([
+            'get_listing_stats',
+            'get_whatsapp_usage'
+        ]);
     });
 
     it('should record exactly ONE interaction row and one row per model step (AC-12)', async () => {

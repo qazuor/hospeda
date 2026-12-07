@@ -42,6 +42,7 @@ import {
     readRevocation
 } from './revocation-reading';
 import { requestRevocationRefund } from './revocation-refund';
+import { discardScheduledChange } from './scheduled-change-discard';
 import { type SuccessionCloser, unimplementedSuccessionCloser } from './subscription-billing-ports';
 import { closeSuccessionIfPredecessor } from './succession-end';
 
@@ -153,6 +154,8 @@ async function writeRevocation(input: {
         )
         .returning({ id: subscriptions.id });
     if (!row) return false;
+    // HOS-2928: a queued entitlement change dies with the subscription, like every cancel path.
+    await discardScheduledChange({ subscriptionId: input.subscriptionId, tx: input.tx });
     await closeAwaitingManualInstallmentsInTx({
         tx: input.tx,
         subscriptionId: input.subscriptionId,

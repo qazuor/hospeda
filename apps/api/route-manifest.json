@@ -670,6 +670,10 @@
             "path": "/api/v1/admin/billing-subscription/:subscriptionId/pause-preview"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/billing-subscription/:subscriptionId/payments"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/billing-subscription/:subscriptionId/plan-change"
         },

@@ -81,14 +81,18 @@ describe('buildAgentTools', () => {
     it('should map every registry tool without silently dropping any', () => {
         const { deps } = fakePending();
         const tools = buildAgentTools({ ...channel, actor, context, pendingDeps: deps });
-        expect(tools).toHaveLength(MCP_TOOL_DEFINITIONS.length);
-        expect(tools.map((t) => t.name)).toEqual(MCP_TOOL_DEFINITIONS.map((d) => d.name));
+        // The channel's own `get_whatsapp_usage` (HOS-2898) follows the registry tools.
+        expect(tools).toHaveLength(MCP_TOOL_DEFINITIONS.length + 1);
+        expect(tools.map((t) => t.name)).toEqual([
+            ...MCP_TOOL_DEFINITIONS.map((d) => d.name),
+            'get_whatsapp_usage'
+        ]);
     });
 
     it('should hide tools whose permission the actor lacks', () => {
         const limited = { ...actor, permissions: [] } as unknown as Actor;
         const tools = buildAgentTools({ ...channel, actor: limited, context });
-        expect(tools.length).toBeLessThan(MCP_TOOL_DEFINITIONS.length);
+        expect(tools.length).toBeLessThan(MCP_TOOL_DEFINITIONS.length + 1);
     });
 
     it('should flag tools that return third-party text as untrustedOutput', () => {

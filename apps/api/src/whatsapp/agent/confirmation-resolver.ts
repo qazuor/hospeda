@@ -68,6 +68,11 @@ export interface ButtonReplyResult {
     readonly kind: Extract<OutboundKind, 'reply' | 'expired_action'>;
     /** Spanish text to send. */
     readonly text: string;
+    /**
+     * The tool of the action the owner tapped on (HOS-2902). Present only when
+     * the action was claimed. A registry name, never free text.
+     */
+    readonly toolName?: string;
 }
 
 const EXPIRED: ButtonReplyResult = {
@@ -163,7 +168,12 @@ export async function resolveButtonReply(input: {
         return EXPIRED;
     }
     if (parsed.kind === 'cancel') {
-        return { outcome: 'cancelled', kind: 'reply', text: WHATSAPP_COPY.actionCancelled };
+        return {
+            outcome: 'cancelled',
+            kind: 'reply',
+            text: WHATSAPP_COPY.actionCancelled,
+            toolName: action.toolName
+        };
     }
 
     /** The claim already says `sent`; a run that did not happen says `failed`. */
@@ -179,7 +189,7 @@ export async function resolveButtonReply(input: {
                 'Could not mark a pending action as failed'
             );
         }
-        return result;
+        return { ...result, toolName: action.toolName };
     };
 
     const definitions = input.deps?.definitions ?? MCP_TOOL_DEFINITIONS;
@@ -212,7 +222,12 @@ export async function resolveButtonReply(input: {
         context: buildWhatsAppToolContext({ locale: input.locale ?? 'es' })
     });
     if (outcome.ok) {
-        return { outcome: 'sent', kind: 'reply', text: WHATSAPP_COPY.actionSent };
+        return {
+            outcome: 'sent',
+            kind: 'reply',
+            text: WHATSAPP_COPY.actionSent,
+            toolName: action.toolName
+        };
     }
     return fail(describeFailure({ definition, failure: outcome.failure }));
 }

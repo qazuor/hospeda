@@ -152,7 +152,12 @@ test.describe('HOS-2081 CA-1 CA-2 CA-3 encontrar una suscripción por email y ll
         await expect(page.getByTestId('subscription-detail')).toBeVisible();
         await expect(page.getByTestId('subscription-detail')).toContainText(copy.statuses.ACTIVE);
         const actionLinks = page.getByTestId('subscription-action-links');
-        await expect(actionLinks.getByRole('link')).toHaveCount(5);
+        // Six since HOS-2929 added the refunds screen (gated by BILLING_SETTLE_EXTERNAL).
+        await expect(actionLinks.getByRole('link')).toHaveCount(6);
+        await expect(page.getByTestId('subscription-action-refunds')).toHaveAttribute(
+            'href',
+            `/billing/subscriptions/${card.subscriptionId}/refunds`
+        );
         await page.getByTestId('subscription-action-pause').click();
         await expect(page).toHaveURL(pausePattern(card.subscriptionId));
         await expect(page.getByTestId('billing-pause-screen')).toBeVisible();

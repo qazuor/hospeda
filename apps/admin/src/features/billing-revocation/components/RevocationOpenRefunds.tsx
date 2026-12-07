@@ -66,6 +66,42 @@ function RevocationRefundConfirm({
     );
 }
 
+/**
+ * Normalizes a provider-supplied text: trims it, drops one trailing period so the sentence a
+ * template builds around it never doubles it, and reads a blank value as absent (`null`).
+ */
+function normalizeProviderText(value: string | null): string | null {
+    const trimmed = value?.trim().replace(/\.$/, '').trim();
+    return trimmed ? trimmed : null;
+}
+
+/** The rejected-refund notice; every interpolated value is normalized so no punctuation doubles. */
+function formatFailedNotice({
+    rejection,
+    refundId,
+    locale,
+    t
+}: {
+    readonly rejection: NonNullable<SubscriptionOpenRefund['providerRejection']>;
+    readonly refundId: string;
+    readonly locale: string;
+    readonly t: ReturnType<typeof useTranslations>['t'];
+}): string {
+    const at = formatRevocationInstant({ iso: rejection.rejectedAt, locale });
+    const prefix = 'admin-billing.subscriptionRevocation.openRefunds.failed';
+    const message = normalizeProviderText(rejection.message);
+    const detail = normalizeProviderText(rejection.detail);
+    if (message === null && detail === null) {
+        return t(`${prefix}.noticeUnrecorded`, { refundId, at });
+    }
+    return t(`${prefix}.notice`, {
+        refundId,
+        at,
+        message: message ?? t(`${prefix}.noMessage`),
+        detail: detail ?? t(`${prefix}.noDetail`)
+    });
+}
+
 /** One open refund: the provider rejection if any, its confirm action and its settlement form. */
 function OpenRefundRow({
     item,
@@ -86,18 +122,11 @@ function OpenRefundRow({
                     data-testid="subscription-revocation-failed-refund"
                     data-refund-id={item.refundId}
                 >
-                    {t('admin-billing.subscriptionRevocation.openRefunds.failed.notice', {
+                    {formatFailedNotice({
+                        rejection: item.providerRejection,
                         refundId: item.refundId,
-                        at: formatRevocationInstant({
-                            iso: item.providerRejection.rejectedAt,
-                            locale
-                        }),
-                        message:
-                            item.providerRejection.message ??
-                            t('admin-billing.subscriptionRevocation.openRefunds.failed.noMessage'),
-                        detail:
-                            item.providerRejection.detail ??
-                            t('admin-billing.subscriptionRevocation.openRefunds.failed.noDetail')
+                        locale,
+                        t
                     })}
                 </div>
             ) : null}

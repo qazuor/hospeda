@@ -51,6 +51,9 @@ export const OPENING_DAY_START_MINUTES = 360;
 /** Validated `HH:mm` shape (00:00–23:59). */
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** A closing time: `HH:mm`, or `24:00` for the end of the day (HOS-2914). */
+const CLOSE_HH_MM = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+
 /** Bold label of the resolved block; Spanish like every other label of the context. */
 export const AGE_WINDOWS_LABEL = '**Edad mínima por horario y sector**';
 
@@ -212,7 +215,7 @@ function readShifts(
             typeof shift.open !== 'string' ||
             typeof shift.close !== 'string' ||
             !HH_MM.test(shift.open) ||
-            !HH_MM.test(shift.close) ||
+            !CLOSE_HH_MM.test(shift.close) ||
             shift.open === shift.close
         ) {
             return null;

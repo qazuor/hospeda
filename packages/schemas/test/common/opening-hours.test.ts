@@ -142,11 +142,11 @@ describe('OpeningHoursSchema', () => {
             }
         });
 
-        it('should reject a shift with time 24:00 (out of range)', () => {
+        it('should reject 24:00 as an OPENING time', () => {
             // Arrange
             const input = {
                 days: {
-                    mon: { closed: false, shifts: [{ open: '09:00', close: '24:00' }] },
+                    mon: { closed: false, shifts: [{ open: '24:00', close: '02:00' }] },
                     tue: closedDay(),
                     wed: closedDay(),
                     thu: closedDay(),
@@ -159,6 +159,11 @@ describe('OpeningHoursSchema', () => {
             const result = OpeningHoursSchema.safeParse(input);
             // Assert
             expect(result.success).toBe(false);
+        });
+
+        it('should reject a closing time past 24:00', () => {
+            expect(ShiftSchema.safeParse({ open: '09:00', close: '24:01' }).success).toBe(false);
+            expect(ShiftSchema.safeParse({ open: '09:00', close: '25:00' }).success).toBe(false);
         });
 
         it('should reject a shift with time "9:0" (missing zero-padding)', () => {
@@ -380,5 +385,20 @@ describe('OpeningHoursFields', () => {
         });
         // Assert
         expect(result.success).toBe(true);
+    });
+});
+
+describe('ShiftSchema 24:00 closing and midnight crossing (HOS-2914)', () => {
+    it('accepts 24:00 as the closing time ("de 20 a 24")', () => {
+        expect(ShiftSchema.safeParse({ open: '20:00', close: '24:00' }).success).toBe(true);
+    });
+
+    it('accepts 00:00-24:00 as a full day and still rejects 00:00-00:00', () => {
+        expect(ShiftSchema.safeParse({ open: '00:00', close: '24:00' }).success).toBe(true);
+        expect(ShiftSchema.safeParse({ open: '00:00', close: '00:00' }).success).toBe(false);
+    });
+
+    it('keeps accepting a shift that crosses midnight (20:00-02:00)', () => {
+        expect(ShiftSchema.safeParse({ open: '20:00', close: '02:00' }).success).toBe(true);
     });
 });
