@@ -69,6 +69,10 @@ export function PhotoSectionDescription({
                 ? breakdown?.contributions
                 : breakdown?.contributions.filter((c) => c.value !== 'unlimited');
         if (!contributions || contributions.length === 0) return null;
+        // A single source that IS the cap ("15 para tu borrador = 15") only
+        // restates the number already in the sentence (HOS-2918): show a
+        // breakdown only when it adds something.
+        if (cap !== null && contributions.length === 1) return null;
         const parts = contributions
             .map((c) =>
                 t(`account.listingPhotos.breakdown.${BREAKDOWN_KEY_BY_KIND[c.kind]}`, undefined, {
