@@ -446,6 +446,14 @@ jobs:
       # has no passthrough.
       - name: Check CI shards vitest through VITEST_SHARD (HOS-2802)
         run: pnpm check:vitest-shard-env
+      # HOS-2802 (CI epic HOS-2799, T-1.3 and T-1.4). Its own step, like every guard here.
+      # `test` and `test:integration` are cached by turbo, so a file a suite reads outside
+      # its package has to be in that task's `inputs` or a change to it keeps a cached
+      # green. This fails on a test file that reads outside its package and is not in
+      # scripts/guards/turbo-test-inputs.json, on a declared glob missing from turbo.json,
+      # and on a test task definition that drops `$TURBO_DEFAULT$`.
+      - name: Check turbo test inputs cover every external read (HOS-2802)
+        run: pnpm check:turbo-test-inputs
       # HOS-2326 (spec HOS-2335 AC-C5, owner decision D-1). Its own step, like every guard here.
       # The API keeps its own copy of the owner portal's paths for the links on assistant
       # refusals; this fails when a page the copy points at is renamed or deleted in
@@ -1100,6 +1108,17 @@ jobs:
     # when a leg nears it, add a shard instead of raising this again.
     timeout-minutes: 30
     needs: build
+    # HOS-2802 T-1.3: `test:integration` is cached by turbo (turbo.json), so a push
+    # whose tree equals an already-green PR merge result replays the suites instead
+    # of running them. Its inputs are the package files plus every external file the
+    # suites read (audit in the phase doc, guard `check-turbo-test-inputs`). Pushes to
+    # `main` and manual dispatches never trust that: `TURBO_FORCE` makes turbo bypass
+    # cache reads and execute. The flag is run-wide, so the `#build` tasks execute
+    # too on those runs instead of restoring. TURBO_FORCE is not in turbo's
+    # `globalEnv`, so setting it changes no hash. A failed task is never cached, so a
+    # flaky failure is not remembered.
+    env:
+      TURBO_FORCE: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
 
     services:
       postgres:

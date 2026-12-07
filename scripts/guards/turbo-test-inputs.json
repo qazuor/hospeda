@@ -1,0 +1,333 @@
+{
+    "readers": [
+        "apps/admin/src/features/alliance-leads/__tests__/no-stale-provisioning-claims.test.ts",
+        "apps/admin/test/features/partner-applications/PartnerApplicationActionDialog.test.tsx",
+        "apps/admin/test/features/users/role-label-catalog-coverage.test.ts",
+        "apps/admin/test/lib/breadcrumb-labels.test.ts",
+        "apps/admin/test/lib/permission-category-groups.test.ts",
+        "apps/api/test/cron/conversation-email-urls.test.ts",
+        "apps/api/test/cron/email-outbox-template-registry.guard.test.ts",
+        "apps/api/test/cron/one-time-charge-no-clock.guard.test.ts",
+        "apps/api/test/cron/view-monthly-rollup.job.test.ts",
+        "apps/api/test/guards/ai-quota-month-argentina.guard.test.ts",
+        "apps/api/test/guards/ai-usage-chat-consumer.guard.test.ts",
+        "apps/api/test/guards/no-umami-write-credential.guard.test.ts",
+        "apps/api/test/guards/payment-provider-traffic-class.guard.test.ts",
+        "apps/api/test/integration/global-setup.ts",
+        "apps/api/test/integration/plan-publication/plan-publication-invalidates-cache.test.ts",
+        "apps/api/test/integration/plan-publication/plan-publication.helpers.ts",
+        "apps/api/test/integration/trial/trial-clock.test.ts",
+        "apps/api/test/lib/auth-schema-validation.guard.test.ts",
+        "apps/api/test/mcp/tools/activity-labels.registry.test.ts",
+        "apps/api/test/routes/admin-list-search-schema.guard.test.ts",
+        "apps/api/test/routes/administrative-action-route-permissions.guard.fixtures.ts",
+        "apps/api/test/routes/ai/protected/poi-allowlist.test.ts",
+        "apps/api/test/routes/ai/protected/venue-minor-time-guard.test.ts",
+        "apps/api/test/routes/conversation-pending-message-leak.guard.test.ts",
+        "apps/api/test/routes/coverage-step-coverage.guard.test.ts",
+        "apps/api/test/routes/feature-flags/admin.test.ts",
+        "apps/api/test/routes/listing-admin-action-parity.guard.test.ts",
+        "apps/api/test/routes/partners/partner-billing-setup-gate.guard.test.ts",
+        "apps/api/test/routes/partners/partner-empty-presence-gate.guard.test.ts",
+        "apps/api/test/routes/partners/partner-role-never-revoked.guard.test.ts",
+        "apps/api/test/routes/protected-get-write-permission.guard.test.ts",
+        "apps/api/test/routes/public-read-floor-coverage.guard.test.ts",
+        "apps/api/test/routes/public-review-overall-rating.guard.test.ts",
+        "apps/api/test/routes/public-review-readers.guard.test.ts",
+        "apps/api/test/routes/u1-gate-inventory.guard.test.ts",
+        "apps/api/test/scripts/ai-sweep-feature-coverage.guard.test.ts",
+        "apps/api/test/scripts/ai-sweep-tasks-parity.test.ts",
+        "apps/api/test/scripts/cutover-step-3-tsx-load.test.ts",
+        "apps/api/test/scripts/scripts-tsx-load.test.ts",
+        "apps/api/test/scripts/scripts-tsx-template-render.test.ts",
+        "apps/api/test/scripts/tsx-jsx-coverage.guard.test.ts",
+        "apps/api/test/services/cutover-v6/step-3-args.test.ts",
+        "apps/api/test/static-guards/image-size-patched.guard.test.ts",
+        "apps/api/test/static-guards/venue-public-reads-gate-menu-file.guard.test.ts",
+        "apps/api/test/utils/email-sender.guard.test.ts",
+        "apps/api/test/utils/zod-i18n-flow.test.ts",
+        "apps/web/src/lib/__tests__/csp-astro-runtime-hashes.test.ts",
+        "apps/web/src/lib/__tests__/entitlement-label-coverage.test.ts",
+        "apps/web/src/lib/__tests__/inline-fallback-veracity.test.ts",
+        "apps/web/src/lib/__tests__/plan-copy-veracity.test.ts",
+        "apps/web/test/components/GlobalAnnouncements.test.ts",
+        "apps/web/test/components/accommodation/WhatsNearbySection.test.ts",
+        "apps/web/test/components/account/ExpiredDeclinedSignupNotice.test.tsx",
+        "apps/web/test/components/account/ListingGoneNotice.test.ts",
+        "apps/web/test/components/account/MySubscriptions.astro.test.ts",
+        "apps/web/test/components/account/TrialSummary.test.ts",
+        "apps/web/test/components/account/alliance-applications-section.test.tsx",
+        "apps/web/test/components/account/birth-date-hint.test.ts",
+        "apps/web/test/components/account/ui/account-kit-audit-fixes.test.tsx",
+        "apps/web/test/components/account/user-reviews-listing-gone.i18n.test.ts",
+        "apps/web/test/components/alliance/AllianceLead.styles.test.ts",
+        "apps/web/test/components/billing/PricingCardsGrid.tourist-trial.test.ts",
+        "apps/web/test/components/billing/plan-comparison-catalog-rows.test.ts",
+        "apps/web/test/components/billing/plan-description-upcoming-parity.test.ts",
+        "apps/web/test/components/billing/pricing-card-catalogue.guard.test.ts",
+        "apps/web/test/components/billing/unlimited-limit-sentinel.guard.test.ts",
+        "apps/web/test/components/destination/DestinationNearbySection.test.ts",
+        "apps/web/test/components/destination/DestinationStatsCard.test.ts",
+        "apps/web/test/components/host/ImportFromUrl.test.tsx",
+        "apps/web/test/components/host/editor/location-pin-not-set.i18n.test.ts",
+        "apps/web/test/components/host/host-trades/HostTradesAccessDenied.test.ts",
+        "apps/web/test/components/shared/ImageAttribution.astro.test.ts",
+        "apps/web/test/components/shared/navigation/SkipToContent.test.ts",
+        "apps/web/test/components/venue/VenueCard.test.ts",
+        "apps/web/test/components/venue/VenueMenuManager.locked-intro.test.tsx",
+        "apps/web/test/components/venue/menu-qr-forbidden-wording.guard.test.ts",
+        "apps/web/test/components/venue/venue-editor-upsell-no-plan-names.guard.test.ts",
+        "apps/web/test/components/venue/venue-menu-upsell-copy.guard.test.ts",
+        "apps/web/test/docs/session-replay-privacy-doc.test.ts",
+        "apps/web/test/helpers/i18n-catalog.ts",
+        "apps/web/test/helpers/i18n-client-graph.ts",
+        "apps/web/test/integration/email-link-targets.guard.test.ts",
+        "apps/web/test/layouts/audit-chrome.test.ts",
+        "apps/web/test/layouts/hos-2666-audit-remainders.test.ts",
+        "apps/web/test/layouts/mobile-dock-single-row-contract.test.ts",
+        "apps/web/test/lib/account/receipt-direct.test.ts",
+        "apps/web/test/lib/analytics/recorder-placement.guard.test.ts",
+        "apps/web/test/lib/billing-limit-key-i18n-coverage.guard.test.ts",
+        "apps/web/test/lib/billing/audience-card-content.test.ts",
+        "apps/web/test/lib/billing/dashboard-plan-stat.test.ts",
+        "apps/web/test/lib/catalog-categories.test.ts",
+        "apps/web/test/lib/catalog-retired-slugs.test.ts",
+        "apps/web/test/lib/collection-entity-types.test.ts",
+        "apps/web/test/lib/cookie-consent.session-recording-copy.test.tsx",
+        "apps/web/test/lib/editor/accommodation-editor-sections.test.ts",
+        "apps/web/test/lib/experience/type-labels.test.ts",
+        "apps/web/test/lib/features-content.test.ts",
+        "apps/web/test/lib/feedback/feedback-nav-bootstrap.test.ts",
+        "apps/web/test/lib/i18n-namespace-prefix.guard.test.ts",
+        "apps/web/test/lib/i18n-plural-shape.guard.test.ts",
+        "apps/web/test/lib/i18n/authors-namespace.test.ts",
+        "apps/web/test/lib/listing/vertical-usage.test.ts",
+        "apps/web/test/lib/public-redirect-paths.guard.test.ts",
+        "apps/web/test/lib/seo/author-indexability-parity.test.ts",
+        "apps/web/test/pages/accommodation-listing-forwards-availability.guard.test.ts",
+        "apps/web/test/pages/beneficios-five-items.test.ts",
+        "apps/web/test/pages/beneficios-index.test.ts",
+        "apps/web/test/pages/directorio-proveedores-detail.test.ts",
+        "apps/web/test/pages/eventos-nuevo-no-access.i18n.test.ts",
+        "apps/web/test/pages/false-claims-copy.test.ts",
+        "apps/web/test/pages/home-food-events-tile.test.ts",
+        "apps/web/test/pages/hos-2611-create-actions.source.test.ts",
+        "apps/web/test/pages/hos2667-visual-bugs.test.tsx",
+        "apps/web/test/pages/integraciones/google-calendar.test.ts",
+        "apps/web/test/pages/legal-arrepentimiento.test.ts",
+        "apps/web/test/pages/legal-pages-copy.test.ts",
+        "apps/web/test/pages/listing-editor-routes.test.ts",
+        "apps/web/test/pages/mi-cuenta-partner.astro.test.ts",
+        "apps/web/test/pages/nosotros-index.test.ts",
+        "apps/web/test/pages/owner-commercial-copy.test.ts",
+        "apps/web/test/pages/plans-index.test.ts",
+        "apps/web/test/pages/privacy-ai-assistants-section.test.ts",
+        "apps/web/test/pages/registrar-uso-page.test.ts",
+        "apps/web/test/pages/suscripcion-touchups.test.ts",
+        "apps/web/test/pages/suscriptores/planes-index.test.ts",
+        "apps/web/test/pages/usos-de-beneficio-page.test.ts",
+        "apps/web/test/static-guards/account-settings-single-source.test.ts",
+        "apps/web/test/static-guards/account-subscription-stat-labels.test.ts",
+        "apps/web/test/static-guards/help-anchor-literals.test.ts",
+        "apps/web/test/static-guards/outbound-href-sanitization.test.ts",
+        "apps/web/test/static-guards/retired-pricing-urls.guard.test.ts",
+        "apps/web/test/static-guards/whatsapp-link-construction.test.ts",
+        "packages/billing-verticals-contract/test/testing-never-in-production.test.ts",
+        "packages/config/src/__tests__/dockerfile-build-args.test.ts",
+        "packages/config/src/__tests__/env-examples.guard.test.ts",
+        "packages/config/src/__tests__/env-registry-json.guard.test.ts",
+        "packages/config/src/__tests__/env-required-in-prod.guard.test.ts",
+        "packages/config/src/__tests__/env-schema-purity.guard.test.ts",
+        "packages/db/test/db-utils-barrel-stays-schema-free.test.ts",
+        "packages/db/test/integration/b10-schema-from-empty.test.ts",
+        "packages/db/test/integration/legacy-schema-migration-from-empty.test.ts",
+        "packages/db/test/integration/production-catalog-from-empty.test.ts",
+        "packages/db/test/integration/trial-machine-read-columns-from-empty.test.ts",
+        "packages/db/test/integration/vertical-deadline-version-from-empty.test.ts",
+        "packages/db/test/location-exception-events-append-only.guard.test.ts",
+        "packages/db/test/models/domain-event-order-tiebreak.guard.test.ts",
+        "packages/db/test/models/listing-publication-single-writer.guard.test.ts",
+        "packages/db/test/models/restore-keeps-lifecycle.guard.test.ts",
+        "packages/db/test/schemas/business-lines.guard.test.ts",
+        "packages/feedback/test/integration/admin-integration.test.ts",
+        "packages/feedback/test/integration/api-integration.test.ts",
+        "packages/feedback/test/integration/web-integration.test.ts",
+        "packages/help/test/export.test.ts",
+        "packages/i18n/test/point-of-interest-coverage.test.ts",
+        "packages/i18n/test/validation-key-sync.test.ts",
+        "packages/i18n/test/venue-collection-copy-i18n.test.ts",
+        "packages/i18n/test/venue-collection-empty-i18n.test.ts",
+        "packages/i18n/test/venue-type-i18n.test.ts",
+        "packages/notifications/test/templates/email-components.guard.test.ts",
+        "packages/payments/test/fake-never-in-production.test.ts",
+        "packages/payments/test/package-boundary.test.ts",
+        "packages/payments/test/probe-manifest.test.ts",
+        "packages/portal-routes/test/editor-pages.test.ts",
+        "packages/portal-routes/test/new-destinations.test.ts",
+        "packages/schemas/test/entities/event/event.seed-fixtures.compat.test.ts",
+        "packages/schemas/test/integration-events/integration-examples.test.ts",
+        "packages/seed/test/data-migrations/0147-hos-2059-catalog-curation.test.ts",
+        "packages/seed/test/data-migrations/0165-hos-2102-chat-residual-rules.integration.test.ts",
+        "packages/seed/test/data-migrations/0165-hos-2102-chat-residual-rules.test.ts",
+        "packages/seed/test/data-migrations/0169-hos-2113-chat-rules-no-quoted-spanish.integration.test.ts",
+        "packages/seed/test/data-migrations/0169-hos-2113-chat-rules-no-quoted-spanish.test.ts",
+        "packages/seed/test/data-migrations/0178-hos-2250-accommodation-import-prompt-keys.integration.test.ts",
+        "packages/seed/test/data-migrations/0178-hos-2250-accommodation-import-prompt-keys.test.ts",
+        "packages/seed/test/data-migrations/0179-hos-2294-search-prompt-strict.test.ts",
+        "packages/seed/test/example/userBookmarkCollections.seed.test.ts",
+        "packages/seed/test/first-time-setup-doc.test.ts",
+        "packages/seed/test/integration/billing-catalog.seed.integration.test.ts",
+        "packages/seed/test/integration/global-setup.ts",
+        "packages/seed/test/integration/hos25-t022-reseed-determinism.integration.test.ts",
+        "packages/seed/test/integration/pointsOfInterest.seed.integration.test.ts",
+        "packages/seed/test/integration/support/scratch-database.ts",
+        "packages/seed/test/integration/venue-bootstrap-from-empty.integration.test.ts",
+        "packages/seed/test/venue-allergen-features.test.ts",
+        "packages/seed/test/venue-cuisine-features.test.ts",
+        "packages/seed/test/venue-night-catalog-items.test.ts",
+        "packages/service-core/test/guards/closed-charge-snapshots-single-consumer.guard.test.ts",
+        "packages/service-core/test/guards/no-static-i18n-import.guard.test.ts",
+        "packages/service-core/test/guards/passes-completed-only-with-rows.guard.test.ts",
+        "packages/service-core/test/guards/share-provider-read-for-act.guard.test.ts",
+        "packages/service-core/test/guards/sweep-single-mode-test-only.guard.test.ts",
+        "packages/service-core/test/integration/services/global-setup.ts",
+        "packages/service-core/test/revalidation/entity-revalidation-carries-id.guard.test.ts",
+        "packages/service-core/test/revalidation/every-entity-type-has-config.guard.test.ts",
+        "packages/service-core/test/services/billing/reconciliation/before-cancel-notice-kinds.guard.test.ts",
+        "packages/service-core/test/services/billing/reconciliation/provider-cancel-sites.guard.test.ts",
+        "packages/service-core/test/services/billing/reconciliation/summary-window-source.guard.test.ts",
+        "packages/service-core/test/services/billing/reconciliation/sweep-never-lists-from-search.guard.test.ts",
+        "packages/service-core/test/services/billing/reconciliation/zero-call-checks.static.test.ts",
+        "packages/service-core/test/services/billing/subscription/activation-after-commit.guard.test.ts",
+        "packages/service-core/test/services/billing/subscription/complement-hooks.guard.test.ts",
+        "packages/service-core/test/services/billing/subscription/subscription-prohibited-transitions.test.ts",
+        "packages/service-core/test/services/integration/covered-period-insert-sites.guard.test.ts",
+        "packages/test-clock/test/never-in-production.test.ts",
+        "packages/verticals/test/integration/global-setup.ts"
+    ],
+    "declared": {
+        "@repo/billing-verticals-contract": {
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+        },
+        "@repo/config": {
+            "test": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/.env.example"
+            ]
+        },
+        "@repo/content-moderation": {
+            "test": ["$TURBO_ROOT$/packages/db/src/**", "$TURBO_ROOT$/packages/schemas/src/**"]
+        },
+        "@repo/db": {
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"],
+            "test:integration": [
+                "$TURBO_ROOT$/**/package.json",
+                "$TURBO_ROOT$/CLAUDE.md",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/packages/ai-core/src/**",
+                "$TURBO_ROOT$/packages/seed/src/**"
+            ]
+        },
+        "@repo/email": {
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+        },
+        "@repo/feedback": {
+            "test": ["$TURBO_ROOT$/apps/**"]
+        },
+        "@repo/help": {
+            "test": ["$TURBO_ROOT$/package.json", "$TURBO_ROOT$/pnpm-workspace.yaml"]
+        },
+        "@repo/i18n": {
+            "test": [
+                "$TURBO_ROOT$/packages/seed/src/data/pointOfInterest/**",
+                "$TURBO_ROOT$/packages/seed/src/manifest-required.json",
+                "$TURBO_ROOT$/packages/service-core/src/services/billing/promo/**",
+                "$TURBO_ROOT$/scripts/zod-keys-inventory.json",
+                "$TURBO_ROOT$/scripts/extract-zod-keys.ts"
+            ]
+        },
+        "@repo/notifications": {
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+        },
+        "@repo/payments": {
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+        },
+        "@repo/portal-routes": {
+            "test": ["$TURBO_ROOT$/apps/web/src/pages/**", "$TURBO_ROOT$/apps/web/package.json"]
+        },
+        "@repo/schemas": {
+            "test": [
+                "$TURBO_ROOT$/packages/seed/src/data/event/**",
+                "$TURBO_ROOT$/packages/seed/src/catalog/**",
+                "$TURBO_ROOT$/packages/i18n/src/locales/**",
+                "$TURBO_ROOT$/packages/feedback/src/**",
+                "$TURBO_ROOT$/scripts/production-catalog/**",
+                "$TURBO_ROOT$/.specs/HOS-2780-integraciones-salientes/docs/examples/**"
+            ]
+        },
+        "@repo/seed": {
+            "test": [
+                "$TURBO_ROOT$/docs/deployment/first-time-setup.md",
+                "$TURBO_ROOT$/scripts/check-seed-dual-write.sh",
+                "$TURBO_ROOT$/scripts/production-catalog/**",
+                "$TURBO_ROOT$/scripts/generate-catalog-sql.ts",
+                "$TURBO_ROOT$/apps/web/src/lib/icon-map.ts"
+            ],
+            "test:integration": [
+                "$TURBO_ROOT$/package.json",
+                "$TURBO_ROOT$/pnpm-workspace.yaml",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/apps/api/src/data/whats-new/**",
+                "$TURBO_ROOT$/apps/api/src/utils/whats-new/**",
+                "$TURBO_ROOT$/apps/web/src/config/**",
+                "$TURBO_ROOT$/apps/web/src/lib/**"
+            ]
+        },
+        "@repo/service-core": {
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+        },
+        "@repo/test-clock": {
+            "test": ["$TURBO_ROOT$/apps/**", "$TURBO_ROOT$/packages/**", "$TURBO_ROOT$/scripts/**"]
+        },
+        "@repo/verticals": {
+            "test:integration": [
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/packages/seed/src/catalog/**"
+            ]
+        },
+        "admin": {
+            "test": [
+                "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
+                "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
+                "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"
+            ]
+        },
+        "hospeda-api": {
+            "test": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/package.json",
+                "$TURBO_ROOT$/pnpm-workspace.yaml",
+                "$TURBO_ROOT$/tsconfig.json"
+            ],
+            "test:integration": [
+                "$TURBO_ROOT$/apps/**/*.ts",
+                "$TURBO_ROOT$/apps/**/*.tsx",
+                "$TURBO_ROOT$/packages/seed/src/**"
+            ]
+        },
+        "hospeda-web": {
+            "test": [
+                "$TURBO_ROOT$/apps/**",
+                "$TURBO_ROOT$/packages/**",
+                "$TURBO_ROOT$/scripts/**",
+                "$TURBO_ROOT$/docs/analytics/**",
+                "$TURBO_ROOT$/pnpm-lock.yaml",
+                "$TURBO_ROOT$/package.json"
+            ]
+        }
+    }
+}
