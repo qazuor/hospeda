@@ -89,7 +89,9 @@ describe('API integration suite coverage (HOS-1891)', () => {
             // biome-ignore lint/suspicious/noTemplateCurlyInString: a literal GitHub Actions expression, not a JS template.
             'run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }}'
         );
-        expect(ci).toContain('run: pnpm test:integration --filter=!hospeda-api');
+        expect(ci).toContain(
+            'run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
+        );
     });
 
     it('the exclusion list does not grow and every entry names an issue', () => {

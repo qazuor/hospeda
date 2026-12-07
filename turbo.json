@@ -2,6 +2,11 @@
     "$schema": "https://turborepo.com/schema.json",
     "ui": "tui",
     "globalDependencies": ["**/.env.*local"],
+    "globalPassThroughEnv": [
+        "HOSPEDA_TEST_MAX_WORKERS",
+        "HOSPEDA_TEST_DB_PREFIX",
+        "GITHUB_ACTIONS"
+    ],
     "globalEnv": [
         "NODE_ENV",
         "CI",
@@ -60,7 +65,14 @@
         "test": {
             "dependsOn": ["build"],
             "outputs": [],
-            "inputs": ["src/**/*.tsx", "src/**/*.ts", "test/**/*.ts", "test/**/*.tsx"],
+            "inputs": [
+                "src/**/*.tsx",
+                "src/**/*.ts",
+                "test/**/*.ts",
+                "test/**/*.tsx",
+                "vitest*.config.*",
+                "$TURBO_ROOT$/vitest.shared.config.ts"
+            ],
             "env": ["VITEST_SHARD"]
         },
         "test:watch": {

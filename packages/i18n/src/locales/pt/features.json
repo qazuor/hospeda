@@ -140,9 +140,7 @@
                     "label": "Ofertas exclusivas"
                 },
                 "hostWhatsapp": {
-                    "label": "WhatsApp do anfitrião",
-                    "plusValue": "ver",
-                    "vipValue": "direto"
+                    "label": "WhatsApp do anfitrião"
                 },
                 "aiSearch": {
                     "label": "Busca com IA",

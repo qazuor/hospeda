@@ -2,7 +2,7 @@
  * @file ListingActionBarButtons.test.tsx
  * @description HOS-2579 US-9 (§6.10): the icon-only mobile action bar.
  * AC-27 (accommodation order + names + primary), AC-28 (experience: no WhatsApp,
- * no Comparar), AC-29 (venue WhatsApp modes), AC-30 (unit half: the accommodation
+ * no Comparar), AC-29 (venue and experience WhatsApp marker), AC-30 (unit half: the accommodation
  * WhatsApp only asks the panel to open, with no network call; the upsell itself
  * is E2E), AC-31 (absent channels are not rendered), AC-32 (venue «Ver carta»),
  * AC-35 (one event per tap, schema-valid) and AC-36 (favorite synced through the
@@ -68,7 +68,7 @@ const accommodation: ListingActionBarButtonsProps = {
     fallbackHref: '#contact',
     primary: { kind: 'inquire' },
     hasWhatsapp: true,
-    venueWhatsapp: null,
+    whatsapp: null,
     phoneHref: 'tel:+5493442000000',
     shareUrl: 'https://hospeda.test/es/alojamientos/casa-del-rio/',
     compare: { planName: 'Plan del catálogo con nombre largo', planCapacity: 4 }
@@ -257,32 +257,37 @@ describe('ListingActionBarButtons: render rules', () => {
         expect(container.innerHTML).not.toMatch(/wa\.me|whatsapp/i);
     });
 
-    it('AC-28: an experience never shows WhatsApp even if a caller passes the flag', () => {
-        const { container } = render(
+    it('AC-28: an experience ignores the accommodation-only flag and shows WhatsApp only from its own marker (HOS-2709)', () => {
+        const { container, rerender } = render(
             <ListingActionBarButtons
                 {...experience}
                 hasWhatsapp
-                venueWhatsapp={{ mode: 'PUBLIC', number: '+5493442111111' }}
             />
         );
 
         expect(actionsOf(container)).not.toContain('whatsapp');
+
+        rerender(
+            <ListingActionBarButtons
+                {...experience}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+            />
+        );
+        expect(actionsOf(container)).toContain('whatsapp');
     });
 
-    it('AC-29: a PUBLIC venue WhatsApp is a direct wa.me anchor, tracked by attributes only', () => {
-        render(
+    it('AC-29: the bar never builds a wa.me link, even for a legacy PUBLIC block (HOS-2709)', () => {
+        const { container } = render(
             <ListingActionBarButtons
                 {...venue}
-                venueWhatsapp={{ mode: 'PUBLIC', number: '+54 9 3442 111111' }}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
             />
         );
 
-        const link = screen.getByRole('link', { name: 'Escribir por WhatsApp' });
-        expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5493442111111\?text=/);
-        expect(decodeURIComponent(link.getAttribute('href') ?? '')).toContain('Bar del Puerto');
-        expect(link).toHaveAttribute('target', '_blank');
-        expect(link).toHaveAttribute('data-contact-channel', 'whatsapp');
-        expect(link).toHaveAttribute('data-interaction-kind', 'WHATSAPP_CLICK');
+        expect(container.innerHTML).not.toMatch(/wa\.me|\+54 9|5493442111111/);
+        expect(screen.getByRole('link', { name: 'Escribir por WhatsApp' })).not.toHaveAttribute(
+            'target'
+        );
     });
 
     it('HOS-314: the bar WhatsApp glyph is inked by the channel foreground (currentColor)', () => {
@@ -293,7 +298,7 @@ describe('ListingActionBarButtons: render rules', () => {
         expect(link.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
     });
 
-    it('AC-29: a LOGGED_IN_ONLY venue WhatsApp opens the channels panel on the WhatsApp row', () => {
+    it('AC-29: a venue WhatsApp opens the channels panel on the WhatsApp row', () => {
         const receive = vi.fn();
         const unsubscribe = onListingContactPanelOpen(receive);
         const clearReady = markListingContactPanelReady({ panelId: venue.panelId });
@@ -301,7 +306,7 @@ describe('ListingActionBarButtons: render rules', () => {
             render(
                 <ListingActionBarButtons
                     {...venue}
-                    venueWhatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+                    whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
                 />
             );
             const button = screen.getByRole('link', { name: 'Escribir por WhatsApp' });
@@ -396,7 +401,7 @@ describe('ListingActionBarButtons: render rules', () => {
             <ListingActionBarButtons
                 {...venue}
                 primary={{ kind: 'menu', href: 'https://bar.test/carta' }}
-                venueWhatsapp={{ mode: 'PUBLIC', number: '+54 9 3442 111111' }}
+                whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
                 phoneHref="tel:+5493442222222"
             />
         );
@@ -404,9 +409,11 @@ describe('ListingActionBarButtons: render rules', () => {
         const call = screen.getByRole('link', { name: 'Llamar' });
         expect(call).toHaveAttribute('data-contact-channel', 'phone');
         expect(call).toHaveAttribute('data-interaction-kind', 'PHONE_CLICK');
+        // HOS-2709: WhatsApp opens the panel, where the resolved link carries the
+        // counter attributes; the bar link itself is never a contact attempt.
         const whatsapp = screen.getByRole('link', { name: 'Escribir por WhatsApp' });
-        expect(whatsapp).toHaveAttribute('data-contact-channel', 'whatsapp');
-        expect(whatsapp).toHaveAttribute('data-interaction-kind', 'WHATSAPP_CLICK');
+        expect(whatsapp).not.toHaveAttribute('data-contact-channel');
+        expect(whatsapp).not.toHaveAttribute('data-interaction-kind');
         // The page's menu button carries no interaction kind (no MENU counter exists).
         const menu = screen.getByRole('link', { name: 'Ver carta' });
         expect(menu).toHaveAttribute('data-contact-channel', 'menu');
@@ -471,20 +478,30 @@ describe('ListingActionBarButtons: analytics (AC-35)', () => {
         expect(AnalyticsEventSchemas.listing_contact_clicked.safeParse(payload).success).toBe(true);
     });
 
-    it('a venue PUBLIC WhatsApp is reported once, by the delegated listener', () => {
-        render(
-            <ListingActionBarButtons
-                {...venue}
-                venueWhatsapp={{ mode: 'PUBLIC', number: '+5493442111111' }}
-            />
-        );
-        blockNavigation();
-        fireEvent.click(screen.getByRole('link', { name: 'Escribir por WhatsApp' }));
+    it('a venue WhatsApp tap on the bar opens the panel and reports no channel by itself (HOS-2709)', () => {
+        const clearReady = markListingContactPanelReady({ panelId: venue.panelId });
+        try {
+            render(
+                <ListingActionBarButtons
+                    {...venue}
+                    whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+                />
+            );
+            blockNavigation();
+            fireEvent.click(screen.getByRole('link', { name: 'Escribir por WhatsApp' }));
 
-        expect(trackEvent).toHaveBeenCalledTimes(1);
-        const payload = lastPayload('listing_contact_clicked');
-        expect(payload).toMatchObject({ vertical: 'venue', channel: 'whatsapp', origin: 'bar' });
-        expect(AnalyticsEventSchemas.listing_contact_clicked.safeParse(payload).success).toBe(true);
+            const payload = lastPayload('listing_contact_clicked');
+            expect(payload).toMatchObject({
+                vertical: 'venue',
+                channel: 'whatsapp',
+                origin: 'bar'
+            });
+            expect(AnalyticsEventSchemas.listing_contact_clicked.safeParse(payload).success).toBe(
+                true
+            );
+        } finally {
+            act(clearReady);
+        }
     });
 
     it('a channel-only Consultar opens the panel without reporting a channel', () => {
@@ -637,10 +654,7 @@ describe('ListingActionBarButtons: HOS-2607 glyphs', () => {
 
     it.each([
         ['accommodation (panel)', accommodation],
-        [
-            'venue (PUBLIC wa.me)',
-            { ...venue, venueWhatsapp: { mode: 'PUBLIC', number: '+5493442111111' } } as const
-        ]
+        ['venue (panel)', { ...venue, whatsapp: { mode: 'LOGGED_IN_ONLY' } } as const]
     ] as const)('WhatsApp on %s is the brand mark, logo-only (white ink depends on it)', (_name, props) => {
         render(<ListingActionBarButtons {...props} />);
 

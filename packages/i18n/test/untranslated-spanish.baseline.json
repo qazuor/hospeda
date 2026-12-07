@@ -3202,7 +3202,6 @@
         "features.json:subnav.marcas",
         "features.json:viajeros.table.rows.compare.note",
         "features.json:viajeros.table.rows.exclusiveOffers.label",
-        "features.json:viajeros.table.rows.hostWhatsapp.plusValue",
         "fields.json:accommodation.isVerified.title",
         "fields.json:accommodation.ownerId.placeholder",
         "fields.json:bookingCount.title",

@@ -31,9 +31,11 @@ describe('BETA-201 — tourist-only upsell links point at the tourist plans page
     // moved twice since, and both times every literal here was rewritten without
     // either assertion ever catching a defect. The paths are frozen once, in
     // `test/lib/pricing-page-paths.test.ts`.
-    it('accommodation detail WhatsApp upsell links to the TOURIST plans page, not the owner one', () => {
-        expect(slugSrc).toMatch(/whatsappPlansHref[^\n]*PRICING_PAGE_PATH_BY_AUDIENCE\.tourist/);
-        expect(slugSrc).not.toMatch(/whatsappPlansHref[^\n]*PRICING_PAGE_PATH_BY_AUDIENCE\.owner/);
+    it('accommodation detail no longer upsells WhatsApp: guests are sent to sign in (HOS-2709)', () => {
+        // The WhatsApp number is no longer a paid benefit, so the page carries no
+        // plans link for it at all, tourist or owner.
+        expect(slugSrc).not.toContain('whatsappPlansHref');
+        expect(slugSrc).toMatch(/whatsappSignInHref\s*=\s*buildLoginRedirect/);
     });
 
     it('the upsell does not spell a retired URL by hand', () => {

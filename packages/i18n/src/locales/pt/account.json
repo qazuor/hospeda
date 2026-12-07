@@ -906,7 +906,7 @@
                 "courtesyForfeit": "Você tem meses de presente até {{date}}. Se pausar, perderá o tempo restante e ele não voltará.",
                 "courtesyConfirmation": "Ao confirmar a pausa, seus meses de presente terminam hoje e você perde o tempo restante.",
                 "listing": "Seu anúncio sai do site público hoje e volta sozinho quando você retomar, se o plano tiver espaço. Em pausa, ele não é arquivado nem excluído, e você não recebe avisos de retenção. Na volta, esses prazos recomeçam do zero.",
-                "tourist": "A pausa suspende o suporte VIP, o acesso a promoções VIP e o contato direto por WhatsApp onde estiver disponível. Esses benefícios voltam quando você retomar a assinatura.",
+                "tourist": "A pausa suspende o suporte VIP e o acesso a promoções VIP. Esses benefícios voltam quando você retomar a assinatura.",
                 "addonsVertical": "Os complementos recorrentes desta vertical pausam pelos mesmos meses e voltam com o plano:",
                 "addonPauses": "{{name}} pausa porque não resta outra vertical compatível ativa.",
                 "addonContinues": "{{name}} continua ativo porque resta outra vertical compatível.",
@@ -1071,6 +1071,14 @@
             "nextChargeDiscounted": "Próximo pagamento: {{amount}} em {{date}}, com o seu desconto.",
             "nextChargeReloadHint": "O desconto foi aplicado. Recarregue a página para ver o valor atualizado.",
             "listPrice": "Preço normal: {{amount}} {{cycle}}",
+            "facts": {
+                "price": "Preço",
+                "listPrice": "Preço normal",
+                "nextCharge": "Próxima cobrança",
+                "nextChargeDiscounted": "Próximo pagamento, com o seu desconto",
+                "nextChargeValue": "{{date}}, no valor de {{amount}}",
+                "serviceEnds": "Serviço até"
+            },
             "help": {
                 "title": "Precisa de ajuda?",
                 "body": "Se algo nesta página não ficou claro, escreva para nós no WhatsApp e ajudamos você.",
@@ -2749,13 +2757,7 @@
             "whatsapp": "WhatsApp",
             "email": "E-mail",
             "website": "Site",
-            "whatsappVisibility": {
-                "legend": "Quem vê o botão do WhatsApp",
-                "PUBLIC": "Todas as pessoas",
-                "LOGGED_IN_ONLY": "Só pessoas com sessão iniciada",
-                "publicWarning": "Seu número vai ficar visível na página e qualquer pessoa pode copiá-lo, inclusive programas automáticos.",
-                "loggedInHint": "O número não aparece na página: só quem iniciou sessão consegue vê-lo."
-            }
+            "whatsappHint": "Qualquer pessoa com sessão iniciada pode ver este número e escrever para você. Quem não iniciou sessão não o vê. Apague o número para deixar de mostrá-lo."
         },
         "social": {
             "title": "Redes sociais",

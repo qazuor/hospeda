@@ -305,7 +305,7 @@ export const PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS = [
  * (`trial_period`), never per month. With trials in three verticals a person has 150.
  * The value is catalog data, adjustable later without code (G7).
  *
- * Read by data-migration 0204, which inserts it into EVERY version of these trial plans:
+ * Read by data-migration 0207, which inserts it into EVERY version of these trial plans:
  * the floor of a running trial points at an older trial-plan version
  * (`floorTrialPlanVersionId`) and the ratchet compares against it. Deliberately absent:
  * `tourist` and `partner` (no listings, no override list) and every sellable plan.
@@ -326,4 +326,24 @@ export const PRODUCTION_PLAN_WHATSAPP_TRIAL_LIMITS = [
         slug: 'trial',
         limit: { key: 'max_whatsapp_interactions_per_trial', value: 50 }
     }
+] as const;
+
+/**
+ * HOS-2709 (owner decision, 2026-11-29): reading a listing's WhatsApp number is open to
+ * any signed-in account, so it stops being a paid perk. The two legacy WhatsApp
+ * entitlement keys come off the marketed Tourist VIP version. Read by data-migration
+ * 0205, which publishes a new Tourist VIP version without them.
+ *
+ * The key DEFINITIONS stay (`CAN_CONTACT_WHATSAPP_DISPLAY` and `_DIRECT`, historic
+ * versions and live subscriptions still reference them); no code reads them to decide
+ * contact access any more.
+ */
+export const TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS = [
+    'can_contact_whatsapp_display',
+    'can_contact_whatsapp_direct'
+] as const;
+
+/** HOS-2709: the marketed plan that publishes a version without the retired WhatsApp keys. */
+export const PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS = [
+    { vertical: 'tourist', slug: 'tourist-vip' }
 ] as const;

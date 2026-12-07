@@ -84,4 +84,13 @@ describe('capLogData', () => {
         // The whole thing collapses well under the raw size.
         expect(serialized.length).toBeLessThan(50_000);
     });
+
+    it('serializes Dates as ISO strings (null when invalid) instead of {} (HOS-2895)', () => {
+        const capped = capLogData({
+            ok: new Date('2026-12-07T10:00:00.000Z'),
+            bad: new Date('nope')
+        }) as Record<string, unknown>;
+        expect(capped.ok).toBe('2026-12-07T10:00:00.000Z');
+        expect(capped.bad).toBeNull();
+    });
 });
