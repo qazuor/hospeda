@@ -160,6 +160,72 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
         );
     });
 
+    it('renders the exact fallback sentence when only the detail was recorded', async () => {
+        const failed = {
+            ...items[0],
+            status: 'FAILED' as const,
+            providerRejection: {
+                code: 'REJECTED',
+                message: null,
+                detail: 'Fondos insuficientes',
+                rejectedAt: '2026-10-05T12:00:00.000Z'
+            }
+        };
+        state.fetchApi.mockResolvedValue(readResult([failed]));
+        renderList();
+
+        const notice = await screen.findByTestId('subscription-revocation-failed-refund');
+        expect(notice).toHaveTextContent(
+            ': Mercado Pago rechazó la devolución (sin detalle registrado). Detalle: Fondos insuficientes. No se reintenta sola'
+        );
+    });
+
+    it.each([
+        ['empty', ''],
+        ['whitespace-only', '   ']
+    ])('uses the fallback when the message and detail are %s', async (_label, blank) => {
+        const failed = {
+            ...items[0],
+            status: 'FAILED' as const,
+            providerRejection: {
+                code: 'REJECTED',
+                message: blank,
+                detail: blank,
+                rejectedAt: '2026-10-05T12:00:00.000Z'
+            }
+        };
+        state.fetchApi.mockResolvedValue(readResult([failed]));
+        renderList();
+
+        const notice = await screen.findByTestId('subscription-revocation-failed-refund');
+        expect(notice.textContent).not.toContain('..');
+        expect(notice.textContent).not.toContain(': .');
+        expect(notice).toHaveTextContent(
+            ': Mercado Pago rechazó la devolución (sin detalle registrado). No se reintenta sola'
+        );
+    });
+
+    it('trims the message before stripping its trailing period', async () => {
+        const failed = {
+            ...items[0],
+            status: 'FAILED' as const,
+            providerRejection: {
+                code: 'REJECTED',
+                message: 'Rechazado por el banco. ',
+                detail: '',
+                rejectedAt: '2026-10-05T12:00:00.000Z'
+            }
+        };
+        state.fetchApi.mockResolvedValue(readResult([failed]));
+        renderList();
+
+        const notice = await screen.findByTestId('subscription-revocation-failed-refund');
+        expect(notice.textContent).not.toContain('..');
+        expect(notice).toHaveTextContent(
+            ': Rechazado por el banco. Detalle: sin detalle adicional. No se reintenta sola'
+        );
+    });
+
     it('shows a provider rejection and sends its FAILED refund id without mismatch options', async () => {
         const failedRefundId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
         const failed = {

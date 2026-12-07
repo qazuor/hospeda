@@ -66,9 +66,13 @@ function RevocationRefundConfirm({
     );
 }
 
-/** Drops one trailing period so the sentence a template builds around a value never doubles it. */
-function stripTrailingPeriod(value: string): string {
-    return value.replace(/\.$/, '');
+/**
+ * Normalizes a provider-supplied text: trims it, drops one trailing period so the sentence a
+ * template builds around it never doubles it, and reads a blank value as absent (`null`).
+ */
+function normalizeProviderText(value: string | null): string | null {
+    const trimmed = value?.trim().replace(/\.$/, '').trim();
+    return trimmed ? trimmed : null;
 }
 
 /** The rejected-refund notice; every interpolated value is normalized so no punctuation doubles. */
@@ -85,14 +89,16 @@ function formatFailedNotice({
 }): string {
     const at = formatRevocationInstant({ iso: rejection.rejectedAt, locale });
     const prefix = 'admin-billing.subscriptionRevocation.openRefunds.failed';
-    if (rejection.message === null && rejection.detail === null) {
+    const message = normalizeProviderText(rejection.message);
+    const detail = normalizeProviderText(rejection.detail);
+    if (message === null && detail === null) {
         return t(`${prefix}.noticeUnrecorded`, { refundId, at });
     }
     return t(`${prefix}.notice`, {
         refundId,
         at,
-        message: stripTrailingPeriod(rejection.message ?? t(`${prefix}.noMessage`)),
-        detail: stripTrailingPeriod(rejection.detail ?? t(`${prefix}.noDetail`))
+        message: message ?? t(`${prefix}.noMessage`),
+        detail: detail ?? t(`${prefix}.noDetail`)
     });
 }
 
