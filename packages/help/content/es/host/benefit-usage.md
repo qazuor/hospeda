@@ -32,7 +32,7 @@ covers:
   - "tool:undo_benefit_rejection"
 entryFor:
   - "page:mi-cuenta/usos-de-beneficio"
-reviewedAt: "2026-12-02"
+reviewedAt: "2026-12-07"
 ---
 
 ## Qué podés hacer

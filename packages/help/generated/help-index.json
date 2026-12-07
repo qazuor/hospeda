@@ -1,5 +1,5 @@
 {
-  "contentHash": "a59b39c08cfc73f0e888e0dda7542ae9ba4066828df0b8a3937710144342d825",
+  "contentHash": "5ceffb89bf59dfa62a5eff4c4596125db31c2ab723983abff8489519d94b0392",
   "locales": {
     "es": [
       {
@@ -276,7 +276,7 @@
           "provider-directory",
           "benefit-usage-provider"
         ],
-        "reviewedAt": "2026-12-02",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Registrar un uso desde el proveedor en el {{link:providerDirectory|directorio}} y responder los que te registran en {{link:benefitUsages|Usos del beneficio}}.",
           "expect": "- Un uso queda pendiente hasta que la otra parte lo confirma, y solo cuenta cuando está confirmado.\n- Un rechazo se puede deshacer.\n- El historial se filtra por pendientes, confirmados, rechazados o vencidos.",
@@ -338,7 +338,7 @@
           "benefit-usage",
           "provider-directory"
         ],
-        "reviewedAt": "2026-12-06",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Registrar usos, descargar tu código QR y confirmar los usos pendientes desde {{link:providerPanel|Mi ficha de proveedor}}.",
           "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.\n- En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición.",
@@ -584,7 +584,7 @@
           "photos",
           "pause-resume"
         ],
-        "reviewedAt": "2026-11-28",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Crear una publicación nueva del rubro que elijas: {{link:create:accommodation|publicar un alojamiento}}, {{link:create:venue|publicar un comercio}} o {{link:create:experience|publicar una experiencia}}.\n\nUn asistente de IA conectado también puede crear el borrador por vos.",
           "expect": "- La publicación nace como borrador y no se ve en el sitio hasta que la publiques.\n- Si ya tenés un borrador, el sitio te ofrece retomarlo antes de crear otro; si llegás desde la página de planes, te lleva directo a retomarlo.\n- Después completás las secciones en el editor; las fotos se cargan como explica {{article:photos|la ayuda de fotos}}.",
@@ -877,7 +877,7 @@
           "ai-assistants",
           "calendar"
         ],
-        "reviewedAt": "2026-12-05",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Leer y responder las conversaciones de tus alojamientos en {{link:inquiries|Mensajes de huéspedes}}.",
           "expect": "- Las conversaciones con mensajes sin leer tienen una marca.\n- Un asistente redacta la respuesta y te la muestra antes de enviarla (mirá {{article:ai-assistants|cómo conectarlo}}).",
@@ -1037,7 +1037,7 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-06",
+        "reviewedAt": "2026-12-07",
         "sections": {
           "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
