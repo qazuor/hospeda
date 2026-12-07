@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4983
+    {
+        id: '2026-12-07-admin-revocation-refund-fixes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Las devoluciones de pagos manuales y las rechazadas por Mercado Pago se ven claras',
+            en: 'Refunds of manual payments and refunds rejected by Mercado Pago are now clear',
+            pt: 'Os reembolsos de pagamentos manuais e os recusados pelo Mercado Pago ficam claros'
+        },
+        body: {
+            es: 'En la pantalla de revocación de una suscripción, la devolución de un pago manual ya no ofrece «Confirmar y enviar»: explica que se asienta con el formulario de asentar. Y las devoluciones que Mercado Pago rechazó sin que quedara registrado el motivo ahora aparecen con el aviso del rechazo y el formulario para asentarlas.',
+            en: 'On a subscription\'s revocation screen, the refund of a manual payment no longer offers "Confirm and send": it explains that it is settled with the settle form. And refunds that Mercado Pago rejected without the reason being recorded now appear with the rejection notice and the form to settle them.',
+            pt: 'Na tela de revogação de uma assinatura, o reembolso de um pagamento manual não oferece mais «Confirmar e enviar»: explica que ele é liquidado com o formulário de liquidação. E os reembolsos que o Mercado Pago recusou sem que o motivo ficasse registrado agora aparecem com o aviso da recusa e o formulário para liquidá-los.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4955
     {
         id: '2026-12-06-mcp-whoami-tool',
