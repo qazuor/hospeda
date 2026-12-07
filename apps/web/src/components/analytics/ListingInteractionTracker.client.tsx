@@ -21,11 +21,7 @@
  * without tapping it, or opening a link from the context menu, does not count.
  */
 
-import {
-    EntityInteractionKindEnum,
-    EntityTypeEnum,
-    type TrackableInteractionEntityType
-} from '@repo/schemas';
+import { EntityInteractionKindEnum, type TrackableInteractionEntityType } from '@repo/schemas';
 import { useEffect } from 'react';
 import { sendInteractionBeacon } from '@/lib/analytics/interaction-capture';
 
@@ -39,7 +35,7 @@ const KINDS: ReadonlySet<string> = new Set(Object.values(EntityInteractionKindEn
 /** Props for {@link ListingInteractionTracker}. */
 interface ListingInteractionTrackerProps {
     /** Vertical of the page. Defaults to `VENUE`, the original HOS-2256 mount. */
-    readonly entityType?: TrackableInteractionEntityType;
+    readonly entityType?: `${TrackableInteractionEntityType}`;
     /** UUID of the listing the page belongs to. */
     readonly entityId: string;
 }
@@ -52,7 +48,7 @@ interface ListingInteractionTrackerProps {
  * @returns `null`; no DOM output.
  */
 export function ListingInteractionTracker({
-    entityType = EntityTypeEnum.VENUE,
+    entityType = 'VENUE',
     entityId
 }: ListingInteractionTrackerProps): null {
     useEffect(() => {

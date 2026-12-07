@@ -14,17 +14,13 @@
  * that survives it.
  */
 
-import {
-    type EntityInteractionKind,
-    EntityTypeEnum,
-    type TrackableInteractionEntityType
-} from '@repo/schemas';
+import type { EntityInteractionKind, TrackableInteractionEntityType } from '@repo/schemas';
 import { postBeacon } from '@/lib/analytics/view-capture';
 
 /** Input shape for {@link sendInteractionBeacon}. */
 export interface SendInteractionBeaconInput {
     /** Vertical of the listing the visitor is on. Defaults to `VENUE` (HOS-2256 callers). */
-    readonly entityType?: TrackableInteractionEntityType;
+    readonly entityType?: `${TrackableInteractionEntityType}`;
     /** UUID of the listing the visitor is on. */
     readonly entityId: string;
     /** What the visitor did. */
@@ -39,7 +35,7 @@ export interface SendInteractionBeaconInput {
  * @param input - Listing vertical and id, interaction kind and, for event kinds, the event id.
  */
 export function sendInteractionBeacon({
-    entityType = EntityTypeEnum.VENUE,
+    entityType = 'VENUE',
     entityId,
     kind,
     eventId
