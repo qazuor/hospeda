@@ -743,7 +743,7 @@
                 "countUntil": "{{count}} de {{limit}} interações até {{date}}",
                 "remainingBreakdown": "Restam {{remaining}}: {{parts}}",
                 "partTrial": "{{n}} do teste de {{vertical}}",
-                "partSingleSource": "{{n}} de {{name}}",
+                "partSingleSource": "{{n}} provenientes de {{name}}",
                 "partManySources": "{{n}} dos seus planos ({{names}})",
                 "partUnnamed": "{{n}} de um benefício",
                 "nearLimitTrial": "Você já usou 80% das interações do seu teste.",
