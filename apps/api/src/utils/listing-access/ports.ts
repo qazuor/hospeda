@@ -20,7 +20,9 @@ import {
     type PreTrialDraftLimitsPort,
     readEffectiveSet,
     readListingAccessFacts,
+    rehydrateEffectiveSet,
     resolveEffectiveLimitBreakdown,
+    resolveEffectiveSet,
     resolvePreTrialDraftLimits
 } from '@repo/verticals';
 import { createApiEffectiveSetCache } from '../effective-set-cache';
@@ -41,6 +43,8 @@ export interface ListingAccessPorts {
      */
     readonly billing: BillingForVerticals & Pick<CoverageNoticeRegistry, 'emitCoverageChanged'>;
     readonly effectiveSet: EffectiveSetPort;
+    /** Reads current coverage and capabilities without a cached authorization snapshot. */
+    readonly freshEffectiveSet: EffectiveSetPort;
     /**
      * The photo caps a pre-trial owner may use on a DRAFT: what the trial will
      * grant at first publish (HOS-1721). Empty for anyone who is not pre-trial.
@@ -95,6 +99,17 @@ export function getListingAccessPorts(): ListingAccessPorts {
             userId,
             vertical,
             cache
+        });
+    const freshEffectiveSet: EffectiveSetPort = async ({ userId, vertical }) =>
+        rehydrateEffectiveSet({
+            version: 1,
+            ...(await resolveEffectiveSet({
+                reader: planCatalogModel,
+                billing,
+                trials: reader,
+                userId,
+                vertical
+            }))
         });
     const trialPlans = buildTrialStartReader({ client: getDb() });
     const preTrialDraftLimits: PreTrialDraftLimitsPort = ({ userId, vertical }) =>
@@ -154,6 +169,13 @@ export function getListingAccessPorts(): ListingAccessPorts {
                 : null;
         return { facts: facts ? { ...facts, type } : null, ownerId: facts?.ownerId ?? null };
     };
-    ports = { billing, effectiveSet, preTrialDraftLimits, limitBreakdown, loadFacts };
+    ports = {
+        billing,
+        effectiveSet,
+        freshEffectiveSet,
+        preTrialDraftLimits,
+        limitBreakdown,
+        loadFacts
+    };
     return ports;
 }
