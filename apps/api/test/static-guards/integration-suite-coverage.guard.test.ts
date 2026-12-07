@@ -103,6 +103,20 @@ describe('API integration suite coverage (HOS-1891)', () => {
         );
     });
 
+    it('the three app URLs are pinned in test.env, never in a CI step env (turbo hashes globalEnv)', () => {
+        // HOS-2802 T-1.2: HOSPEDA_{API,SITE,ADMIN}_URL are turbo `globalEnv`, so a value on
+        // the CI step is hashed into every `#build` and the API legs rebuild the monorepo.
+        // `test.env` is applied inside the workers, after turbo hashed.
+        const config = readFileSync(join(API_ROOT, 'vitest.config.integration.ts'), 'utf8');
+        expect(config).toContain("HOSPEDA_API_URL: 'http://localhost:3001'");
+        expect(config).toContain("HOSPEDA_SITE_URL: 'http://localhost:4321'");
+        expect(config).toContain("HOSPEDA_ADMIN_URL: 'http://localhost:3000'");
+        const ci = readFileSync(join(API_ROOT, '../../.github/workflows/ci.yml'), 'utf8');
+        const apiStep = ci.slice(ci.indexOf('- name: Run API integration tests'));
+        const stepBody = apiStep.slice(0, apiStep.indexOf('\n      # '));
+        expect(stepBody).not.toMatch(/HOSPEDA_(API|SITE|ADMIN)_URL/);
+    });
+
     it('the exclusion list does not grow and every entry names an issue', () => {
         // Lower this number as files come back; never raise it.
         expect(API_INTEGRATION_EXCLUSIONS.length).toBeLessThanOrEqual(1);

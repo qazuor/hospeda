@@ -1225,7 +1225,12 @@ jobs:
       # the auth tests send `origin: http://localhost:4321`. On Dependabot runs
       # the secrets are absent and the workflow-level fallback
       # `https://example.invalid` arrived instead, so every sign-in answered 403.
-      # Pin the values .env.test expects so the suite never depends on secrets.
+      # The suite must not depend on secrets, so the values are pinned. The pin used to
+      # be a step `env:` here. HOS-2802 T-1.2 moved it to `test.env` in
+      # apps/api/vitest.config.integration.ts: a step-level value is part of turbo's
+      # `globalEnv` hash and gave every `#build` a different hash from the Build job, so
+      # the four API legs rebuilt the monorepo. `test.env` applies inside the workers
+      # (before the setup files), after turbo hashed, and still overrides the secrets.
       - name: Run API integration tests (shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'api')
         shell: bash
@@ -1235,9 +1240,6 @@ jobs:
           VITEST_ARGS: --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
           HOSPEDA_TEST_REDIS_URL: redis://localhost:6380
-          HOSPEDA_API_URL: http://localhost:3001
-          HOSPEDA_SITE_URL: http://localhost:4321
-          HOSPEDA_ADMIN_URL: http://localhost:3000
       # HOS-2802 T-1.2: reads the turbo log the leg's test step tees (a step that was
       # skipped leaves no log, and the script then stays silent).
       - name: Warn when a build task missed the turbo cache (${{ matrix.suite }})
