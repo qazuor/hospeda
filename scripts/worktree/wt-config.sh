@@ -88,10 +88,6 @@ wt_schema_fingerprint() {
     | cut -d' ' -f1
 }
 
-# wt_schema_fingerprint_ref <git-ref> — same fingerprint, but computed against a
-# git ref instead of a live worktree (used to check "is the shared template
-# stale vs origin/<baseBranch>" before a worktree for that ref even exists).
-# Materializes only the configured paths via `git archive`, no full checkout.
 # wt_paths_existing_at_ref <ref> <path>... — print only the paths that exist at
 # <ref>. `git archive <ref> -- <missing>` exits 128 and emits an empty tar, which
 # would silently zero the whole fingerprint when a listed path is deleted.
@@ -105,6 +101,10 @@ wt_paths_existing_at_ref() {
   return 0
 }
 
+# wt_schema_fingerprint_ref <git-ref> — same fingerprint, but computed against a
+# git ref instead of a live worktree (used to check "is the shared template
+# stale vs origin/<baseBranch>" before a worktree for that ref even exists).
+# Materializes only the configured paths via `git archive`, no full checkout.
 wt_schema_fingerprint_ref() {
   local ref="$1" root cfg paths tmp fp
   root="$(wt_root)"
