@@ -21,7 +21,7 @@ import {
     translateIntegrationFacts
 } from '../../../src/services/integration';
 import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers';
-import { backfill, insertPairs, insertSubscription } from './integration-backfill.kit';
+import { backfill, insertSubscription, type Pair } from './integration-backfill.kit';
 import { insertUser, production } from './integration-translators.kit';
 
 const POLL_DEADLINE_MS = 20_000;
@@ -30,6 +30,7 @@ const POLL_INTERVAL_MS = 250;
 const ownedUserIds = new Set<string>();
 const ownedSubscriptionIds = new Set<string>();
 const ownedClientIds = new Set<string>();
+const ownedPlanIds = new Set<string>();
 
 beforeAll(() => {
     getServiceTestDb();
@@ -47,6 +48,12 @@ afterAll(async () => {
     await cleanup('DELETE FROM integration_client WHERE id = ANY($1::uuid[])', ownedClientIds);
     await cleanup('DELETE FROM subscription WHERE id = ANY($1::uuid[])', ownedSubscriptionIds);
     await cleanup('DELETE FROM users WHERE id = ANY($1::uuid[])', ownedUserIds);
+    await cleanup(
+        'DELETE FROM billing_option WHERE plan_version_id IN (SELECT id FROM plan_version WHERE plan_id = ANY($1::uuid[]))',
+        ownedPlanIds
+    );
+    await cleanup('DELETE FROM plan_version WHERE plan_id = ANY($1::uuid[])', ownedPlanIds);
+    await cleanup('DELETE FROM plan WHERE id = ANY($1::uuid[])', ownedPlanIds);
     await closeServiceTestPool();
 });
 
@@ -79,6 +86,33 @@ async function commitWebhookClient(): Promise<string> {
     const id = String(result.rows[0]?.id);
     ownedClientIds.add(id);
     return id;
+}
+
+/**
+ * Commits a plan, a version and its monthly option. The version is neither sellable
+ * nor current: a committed sellable current version would take the `(vertical, rank)`
+ * slot the rolled-back suites running in parallel insert into.
+ */
+async function commitPair(): Promise<Pair> {
+    const pool = getServiceTestPool();
+    const plan = await pool.query<{ id: string }>(
+        "INSERT INTO plan (vertical, slug, name) VALUES ('accommodation', $1, 'Plan race') RETURNING id",
+        [`race-${randomUUID().slice(0, 8)}`]
+    );
+    const planId = String(plan.rows[0]?.id);
+    ownedPlanIds.add(planId);
+    const version = await pool.query<{ id: string }>(
+        `INSERT INTO plan_version (plan_id, vertical, rank, sellable, current, trial_days, allows_pause)
+         VALUES ($1, 'accommodation', 1, false, false, 30, false) RETURNING id`,
+        [planId]
+    );
+    const planVersionId = String(version.rows[0]?.id);
+    const option = await pool.query<{ id: string }>(
+        `INSERT INTO billing_option (plan_version_id, cycle, amount, currency)
+         VALUES ($1, 'monthly', 150000, 'ARS') RETURNING id`,
+        [planVersionId]
+    );
+    return { planVersionId, billingOptionId: String(option.rows[0]?.id) };
 }
 
 /** The stored `user.created` events of one user. */
@@ -136,10 +170,11 @@ describe('AC-19: backfill and live translation never duplicate', () => {
         const relayInserted = await relayUntilDrained(userId);
         await fanOut();
 
-        // Assert: one event, written live (by the backfill's drain or the relay), and
-        // the fan-out created its delivery.
+        // Assert: one event, written live, and the fan-out created its delivery. The
+        // backfill's drain translated the fact, or (when a long transaction elsewhere
+        // held the xmin back) left the row deferred and the relay translated it.
         expect(report.inserted).toBe(0);
-        expect(relayInserted).toBe(0);
+        expect(relayInserted).toBe(report.deferred);
         const events = await createdEvents(userId);
         expect(events.map((event) => event.historical)).toEqual([false]);
         const deliveries = await getServiceTestDb()
@@ -191,11 +226,11 @@ describe('AC-19: backfill and live translation never duplicate', () => {
         const db = getServiceTestDb();
         const userId = await insertUser(db, 'backfill-race');
         ownedUserIds.add(userId);
-        const { a } = await insertPairs(db);
+        const pair = await commitPair();
         const subscriptionId = await insertSubscription({
             tx: db,
             userId,
-            pair: a,
+            pair,
             status: 'PENDING_AUTHORIZATION'
         });
         ownedSubscriptionIds.add(subscriptionId);
