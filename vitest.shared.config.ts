@@ -13,9 +13,20 @@
  *   Split as: turbo concurrency 4 x 3 workers = 12 peak processes locally.
  *   Leaves 4 cores for the OS, IDE, and turbo orchestration overhead.
  *
- * Locally the worker count is clamped to {@link LOCAL_WORKER_CAP}. In CI each
- * config declares its own `ci` value. Either can be overridden with
- * `HOSPEDA_TEST_MAX_WORKERS=<1-32>` (`VITEST_MAX_FORKS` is a deprecated alias).
+ * Locally the worker count is clamped to {@link LOCAL_WORKER_CAP}. On GitHub
+ * Actions (`GITHUB_ACTIONS === 'true'`) each config declares its own `ci` value.
+ * `CI=true` alone does NOT select the `ci` value: this repo prefixes `CI=true`
+ * on local commands (pnpm without a TTY), which must not lift the local cap.
+ *
+ * `HOSPEDA_TEST_MAX_WORKERS=<1-32>` overrides either one, but only where the
+ * variable reaches the config process. Under turbo that means it is listed in
+ * `turbo.json` `globalPassThroughEnv`. `VITEST_MAX_FORKS` is a deprecated alias
+ * with the same precedence, and it is NOT passed through turbo: turbo's strict
+ * env mode strips it, so under `turbo run` it never reaches this file (measured
+ * with turbo 2.11). It only works when vitest is invoked directly.
+ *
+ * Fail-closed: an invalid override (not an integer from 1 to 32) throws when the
+ * config loads, so a typo stops the run instead of silently using another value.
  *
  * @see docs/guides/test-performance.md for full rationale and re-measure procedure.
  */
@@ -34,7 +45,7 @@ const LEGACY_DEFAULT_FORKS = 3;
 
 /** Input for {@link resolveTestWorkers}. */
 export interface ResolveTestWorkersInput {
-    /** Worker count when `CI === 'true'`. Positive integer. */
+    /** Worker count when `GITHUB_ACTIONS === 'true'`. Positive integer. */
     readonly ci: number;
     /** Worker count wanted locally; clamped to {@link LOCAL_WORKER_CAP}. */
     readonly local: number;
@@ -49,7 +60,12 @@ export interface ResolveTestWorkersInput {
 
 /** Output of {@link resolveTestWorkers}: the resolved count and where it came from. */
 export interface ResolveTestWorkersOutput {
+    /** The worker count to give vitest as `maxWorkers`. */
     readonly workers: number;
+    /**
+     * Which input decided `workers`: an override variable, the config's `ci`
+     * value (GitHub Actions only), or its capped `local` value.
+     */
     readonly source: 'HOSPEDA_TEST_MAX_WORKERS' | 'VITEST_MAX_FORKS' | 'ci' | 'local';
 }
 
@@ -82,15 +98,20 @@ function readOverride({
 /**
  * Resolves how many vitest workers one config may use.
  *
- * Precedence: `HOSPEDA_TEST_MAX_WORKERS` > `VITEST_MAX_FORKS` (deprecated) >
- * `ci` (when `CI === 'true'`) > `min(local, LOCAL_WORKER_CAP)`.
+ * Precedence: `HOSPEDA_TEST_MAX_WORKERS` > `VITEST_MAX_FORKS` (deprecated alias,
+ * same tier, loses when both are set) > `ci` (only when `GITHUB_ACTIONS === 'true'`;
+ * `CI=true` alone does not count) > `min(local, LOCAL_WORKER_CAP)`.
  *
- * In CI only, logs one line per call: `[test-workers] <config path>: <n> (<source>)`.
- * That line is how a CI run proves which value actually reached vitest.
+ * On GitHub Actions only, logs one line per call:
+ * `[test-workers] <config path>: <n> (<source>)`. That line is how a CI run
+ * proves which value actually reached vitest.
+ *
+ * Fail-closed: an invalid override throws here, i.e. when the config loads.
  *
  * @param input - The `ci` and `local` values for the config, plus injectable env.
  * @returns The worker count and its source.
- * @throws Error when `ci`/`local` are not positive integers, or an override is not 1-32.
+ * @throws Error when `ci`/`local` are not positive integers, or an override is not 1-32
+ *   (the message names the variable).
  */
 export function resolveTestWorkers(input: ResolveTestWorkersInput): ResolveTestWorkersOutput {
     const { ci, local } = inputSchema.parse({ ci: input.ci, local: input.local });
@@ -104,11 +125,11 @@ export function resolveTestWorkers(input: ResolveTestWorkersInput): ResolveTestW
         if (primary !== undefined) return { workers: primary, source: 'HOSPEDA_TEST_MAX_WORKERS' };
         const legacy = readOverride({ name: 'VITEST_MAX_FORKS', raw: env.VITEST_MAX_FORKS });
         if (legacy !== undefined) return { workers: legacy, source: 'VITEST_MAX_FORKS' };
-        if (env.CI === 'true') return { workers: ci, source: 'ci' };
+        if (env.GITHUB_ACTIONS === 'true') return { workers: ci, source: 'ci' };
         return { workers: Math.min(local, LOCAL_WORKER_CAP), source: 'local' };
     })();
 
-    if (env.CI === 'true') {
+    if (env.GITHUB_ACTIONS === 'true') {
         const where = input.configPath
             ? relative(import.meta.dirname, input.configPath) || input.configPath
             : '(unknown config)';

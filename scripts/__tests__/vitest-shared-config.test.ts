@@ -18,7 +18,7 @@ afterEach(() => {
 
 describe('resolveTestWorkers', () => {
     it('uses the ci value when CI is true and no override is set', () => {
-        const result = resolveTestWorkers({ ci: 3, local: 2, env: { CI: 'true' } });
+        const result = resolveTestWorkers({ ci: 3, local: 2, env: { GITHUB_ACTIONS: 'true' } });
         expect(result).toEqual({ workers: 3, source: 'ci' });
     });
 
@@ -33,13 +33,26 @@ describe('resolveTestWorkers', () => {
         });
     });
 
-    it('does not treat CI=1 or CI=false as CI', () => {
-        expect(resolveTestWorkers({ ci: 5, local: 3, env: { CI: '1' } }).source).toBe('local');
-        expect(resolveTestWorkers({ ci: 5, local: 3, env: { CI: 'false' } }).source).toBe('local');
+    it('does not take CI=true alone as CI: local commands are prefixed with it', () => {
+        expect(resolveTestWorkers({ ci: 5, local: 3, env: { CI: 'true' } })).toEqual({
+            workers: 3,
+            source: 'local'
+        });
+    });
+
+    it('does not take GITHUB_ACTIONS=1 or false as CI', () => {
+        const one = { GITHUB_ACTIONS: '1' };
+        const no = { GITHUB_ACTIONS: 'false' };
+        expect(resolveTestWorkers({ ci: 5, local: 3, env: one }).source).toBe('local');
+        expect(resolveTestWorkers({ ci: 5, local: 3, env: no }).source).toBe('local');
     });
 
     it('lets HOSPEDA_TEST_MAX_WORKERS win over everything', () => {
-        const env = { CI: 'true', HOSPEDA_TEST_MAX_WORKERS: '7', VITEST_MAX_FORKS: '2' };
+        const env = {
+            GITHUB_ACTIONS: 'true',
+            HOSPEDA_TEST_MAX_WORKERS: '7',
+            VITEST_MAX_FORKS: '2'
+        };
         expect(resolveTestWorkers({ ci: 3, local: 3, env })).toEqual({
             workers: 7,
             source: 'HOSPEDA_TEST_MAX_WORKERS'
@@ -51,8 +64,8 @@ describe('resolveTestWorkers', () => {
         expect(resolveTestWorkers({ ci: 3, local: 3, env }).workers).toBe(12);
     });
 
-    it('falls back to the deprecated VITEST_MAX_FORKS and reports it as the source', () => {
-        const env = { CI: 'true', VITEST_MAX_FORKS: '1' };
+    it('treats VITEST_MAX_FORKS as an alias of the override and reports it as the source', () => {
+        const env = { GITHUB_ACTIONS: 'true', VITEST_MAX_FORKS: '1' };
         expect(resolveTestWorkers({ ci: 3, local: 3, env })).toEqual({
             workers: 1,
             source: 'VITEST_MAX_FORKS'
@@ -83,7 +96,7 @@ describe('resolveTestWorkers', () => {
         resolveTestWorkers({
             ci: 3,
             local: 3,
-            env: { CI: 'true', VITEST_MAX_FORKS: '1' },
+            env: { GITHUB_ACTIONS: 'true', VITEST_MAX_FORKS: '1' },
             configPath: `${import.meta.dirname}/../../apps/admin/vitest.config.ts`
         });
         expect(log).toHaveBeenCalledTimes(1);
@@ -92,14 +105,15 @@ describe('resolveTestWorkers', () => {
         );
     });
 
-    it('logs nothing outside CI', () => {
+    it('logs nothing outside GitHub Actions, even with CI=true', () => {
         const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
         resolveTestWorkers({ ci: 3, local: 3, env: {} });
+        resolveTestWorkers({ ci: 3, local: 3, env: { CI: 'true' } });
         expect(log).not.toHaveBeenCalled();
     });
 
     it('reads process.env when no env is injected', () => {
-        vi.stubEnv('CI', '');
+        vi.stubEnv('GITHUB_ACTIONS', '');
         vi.stubEnv('VITEST_MAX_FORKS', '');
         vi.stubEnv('HOSPEDA_TEST_MAX_WORKERS', '4');
         expect(resolveTestWorkers({ ci: 3, local: 3 }).workers).toBe(4);
