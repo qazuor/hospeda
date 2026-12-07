@@ -1697,6 +1697,26 @@ export function createDbMock() {
             rollUpMonth: vi.fn().mockResolvedValue(0)
         },
 
+        /*
+         * HOS-2187 — favorite activity. UserBookmarkService defaults the model at
+         * construction and the cron jobs reach for the singleton: both spellings.
+         */
+        EntityFavoriteActivityModel: class MockEntityFavoriteActivityModel {
+            insertActivity = vi.fn().mockResolvedValue(undefined);
+            getWindowStats = vi.fn().mockResolvedValue({ periodSaves: 0, daily: [] });
+            getMeasurementStart = vi.fn().mockResolvedValue(null);
+            purgeOlderThan = vi.fn().mockResolvedValue(0);
+            rollUpMonth = vi.fn().mockResolvedValue(0);
+        },
+
+        entityFavoriteActivityModel: {
+            insertActivity: vi.fn().mockResolvedValue(undefined),
+            getWindowStats: vi.fn().mockResolvedValue({ periodSaves: 0, daily: [] }),
+            getMeasurementStart: vi.fn().mockResolvedValue(null),
+            purgeOlderThan: vi.fn().mockResolvedValue(0),
+            rollUpMonth: vi.fn().mockResolvedValue(0)
+        },
+
         EntityViewModel: class MockEntityViewModel {
             insertView = vi.fn().mockResolvedValue({ id: 'ev_mock_id' });
             getStatsForEntities = vi.fn().mockResolvedValue([]);

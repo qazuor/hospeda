@@ -3,6 +3,10 @@
  * Requires authentication and HOST_TRADE_VIEW permission
  */
 import { createRouter } from '../../../utils/create-app';
+import {
+    protectedGetMyContactStatsRoute,
+    protectedRecordProviderContactClickRoute
+} from './contact-click';
 import { protectedListProviderReviewsRoute } from './directory-reviews';
 import { protectedGetHostTradeBySlugRoute } from './get-by-slug';
 import { protectedListHostTradesRoute } from './list';
@@ -84,6 +88,14 @@ protectedRouter.route('/', protectedListOwnReviewsRoute);
 // The provider's tab count pills in one read (Mi cuenta decision 22).
 // `/mine/tab-counts` overlaps `/{slug}/...` like the `/mine/*` routes above.
 protectedRouter.route('/', protectedGetMyTabCountsRoute);
+
+// The provider's own contact-attempts total (HOS-920). `/mine/contact-stats`
+// overlaps `/{slug}/...` like the other `/mine/*` reads, so it sits with them.
+protectedRouter.route('/', protectedGetMyContactStatsRoute);
+
+// A directory viewer's tap on a provider's outbound contact link (HOS-920).
+// POST `/{id}/contact-click` shares no verb+shape with the other POSTs below.
+protectedRouter.route('/', protectedRecordProviderContactClickRoute);
 
 // The shared transitions (HOS-376 T-033). Role-blind by design: `declaredBy`
 // on the row decides who may answer, so one pair of endpoints serves a host and

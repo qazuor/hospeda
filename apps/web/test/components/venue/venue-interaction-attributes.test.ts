@@ -92,7 +92,9 @@ describe('venue interaction attributes (HOS-2256)', () => {
     });
 
     it('mounts the island with the venue id, on idle', () => {
-        expect(page).toMatch(/<VenueInteractionTracker\s+client:idle\s+entityId=\{venue\.id\}/);
+        expect(page).toMatch(
+            /<ListingInteractionTracker\s+client:idle\s+entityType="VENUE"\s+entityId=\{venue\.id\}/
+        );
     });
 
     it('keeps the .astro components session-blind: they do not read the session', () => {

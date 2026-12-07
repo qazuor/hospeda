@@ -31,6 +31,7 @@ import {
 } from './certificates';
 import { protectedCreateExperienceListingRoute } from './create';
 import { protectedCreateExperienceReviewRoute } from './createReview';
+import { protectedExperienceEngagementStatsRoute } from './engagementStats';
 import { protectedGetExperienceByIdRoute } from './getById';
 import { protectedGetExperienceMediaRoute } from './getMedia';
 import { protectedGetExperiencePhotoAllowanceRoute } from './getPhotoAllowance';
@@ -78,6 +79,9 @@ app.route('/', protectedListMyExperienceRoute);
 app.route('/', protectedExperienceViewStatsRoute);
 app.route('/', protectedExperienceMineStatsRoute);
 app.route('/', protectedExperienceViewStatsDailySeriesRoute);
+// GET /{id}/stats - contact attempts and favorites (HOS-2187). Registered after
+// the literal /mine/* routes: `/mine/stats` has the same segment count.
+app.route('/', protectedExperienceEngagementStatsRoute);
 
 // GET /{id}/brochure — Printable PDF sheet (HOS-1058). Registered before
 // /{id} for the same DEFENSIVE reason as the media entries: Hono resolves a
