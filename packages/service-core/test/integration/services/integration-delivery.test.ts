@@ -117,10 +117,10 @@ async function insertEvents(drafts: readonly IntegrationEventDraft[]): Promise<s
 }
 
 /** Runs the fan-out, retrying while another suite holds the relay lock. */
-async function fanOut() {
+async function fanOut(input: { readonly windowSize?: number } = {}) {
     const deadline = Date.now() + LOCK_RETRY_DEADLINE_MS;
     for (;;) {
-        const result = await fanOutIntegrationDeliveries({ clock: testClock });
+        const result = await fanOutIntegrationDeliveries({ clock: testClock, ...input });
         if (result.skippedReason === null) return result;
         if (Date.now() > deadline) throw new Error('relay lock held for too long');
         await new Promise((resolve) => setTimeout(resolve, 200));
@@ -311,6 +311,21 @@ describe('fan-out (AC-15)', () => {
             .from(integrationEvents)
             .where(eq(integrationEvents.id, quarantined ?? ''));
         expect(quarantinedRow?.quarantinedAt).not.toBeNull();
+    });
+
+    it('a large historical backlog does not delay the next live event (window counts live events)', async () => {
+        // Arrange: 2,500 historical events (a backfill) and then one live event, with a
+        // window of 100: counting the historical ones would take 26 runs to reach it.
+        const client = await createClient({});
+        await insertEvents(Array.from({ length: 2500 }, () => userDraft({ historical: true })));
+        const [live] = await insertEvents([userDraft({})]);
+
+        // Act
+        await fanOut({ windowSize: 100 });
+
+        // Assert
+        const pushed = (await deliveriesOf(client.client.id)).map((row) => row.eventId);
+        expect(pushed).toEqual([live]);
     });
 
     it('never pushes events older than a client creation or re-activation', async () => {
