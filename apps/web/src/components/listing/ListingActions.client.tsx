@@ -19,7 +19,6 @@
 import type { JSX } from 'react';
 import { ExperienceCertificatePanel } from '@/components/experience/ExperienceCertificatePanel.client';
 import { PublishButton } from '@/components/host/PublishButton.client';
-import type { PublishVerticalSlug } from '@/lib/api/endpoints-protected';
 import {
     resolvePropertyCardActions,
     resolveRepublishOffer
@@ -33,6 +32,11 @@ import {
     MISSING_FIELD_I18N_SUFFIX
 } from '@/lib/listing/missing-field-labels';
 import type { OwnerListingSummaryWithState } from '@/lib/listing/owner-listings';
+import {
+    PUBLISH_CHOOSE_PLAN_KEY,
+    PUBLISH_CONFIRM_TITLE_KEY,
+    REPUBLISH_CONFIRM_TITLE_KEY
+} from '@/lib/publish/publish-copy-keys';
 import { type PublishAffordance, UNKNOWN_PUBLISH_AFFORDANCE } from '@/lib/publish/subscribe-button';
 import { buildUrl } from '@/lib/urls';
 import styles from './ListingActions.module.css';
@@ -53,24 +57,6 @@ export interface ListingActionsProps {
 const PUBLIC_PATH_BY_VERTICAL: Record<OwnerListingSummaryWithState['vertical'], string> = {
     venue: 'comer-y-salir',
     experience: 'experiencias'
-};
-
-const PUBLISH_CONFIRM_TITLE_KEY: Readonly<Record<PublishVerticalSlug, string>> = {
-    accommodation: 'host.properties.card.actions.publishConfirmTitle',
-    venue: 'listing.owner.publish.confirmTitle.venue',
-    experience: 'listing.owner.publish.confirmTitle.experience'
-};
-
-const REPUBLISH_CONFIRM_TITLE_KEY: Readonly<Record<PublishVerticalSlug, string>> = {
-    accommodation: 'host.properties.card.actions.republishConfirmTitle',
-    venue: 'listing.owner.publish.republishConfirmTitle.venue',
-    experience: 'listing.owner.publish.republishConfirmTitle.experience'
-};
-
-const PUBLISH_CHOOSE_PLAN_KEY: Readonly<Record<PublishVerticalSlug, string>> = {
-    accommodation: 'host.properties.card.actions.choosePlan',
-    venue: 'listing.owner.publish.choosePlan.venue',
-    experience: 'listing.owner.publish.choosePlan.experience'
 };
 
 /**

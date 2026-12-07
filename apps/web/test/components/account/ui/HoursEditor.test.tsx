@@ -96,7 +96,8 @@ describe('HoursEditor', () => {
         );
 
         const open = screen.getByLabelText('Viernes, apertura de la franja 1');
-        expect(open).toHaveAttribute('type', 'time');
+        // A 24-hour select, never a native time input that follows the browser's AM/PM (HOS-2920).
+        expect(open.tagName).toBe('SELECT');
         expect(open).toHaveAttribute('id', 'h-fri-0-open');
 
         fireEvent.change(open, { target: { value: '10:00' } });
@@ -104,6 +105,30 @@ describe('HoursEditor', () => {
         const next = onChange.mock.calls.at(-1)?.[0] as HoursWeek;
         expect(next.fri.slots).toEqual([{ open: '10:00', close: '18:00' }]);
         expect(next.mon).toEqual(CLOSED);
+    });
+
+    it('offers 24:00 only as a closing time (HOS-2914)', () => {
+        const onChange = vi.fn();
+        render(
+            <HoursEditor
+                locale="es"
+                idBase="h"
+                value={week({ sun: { closed: false, slots: [{ open: '20:00', close: '23:00' }] } })}
+                onChange={onChange}
+            />
+        );
+
+        const optionValues = (select: HTMLElement) =>
+            Array.from(select.querySelectorAll('option')).map((option) => option.value);
+        const open = screen.getByLabelText('Domingo, apertura de la franja 1');
+        const close = screen.getByLabelText('Domingo, cierre de la franja 1');
+        expect(optionValues(open)).not.toContain('24:00');
+        expect(optionValues(close).at(-1)).toBe('24:00');
+
+        fireEvent.change(close, { target: { value: '24:00' } });
+
+        const next = onChange.mock.calls.at(-1)?.[0] as HoursWeek;
+        expect(next.sun.slots).toEqual([{ open: '20:00', close: '24:00' }]);
     });
 
     it('shows the visible open/closed state next to each switch', () => {

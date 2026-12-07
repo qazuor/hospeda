@@ -219,6 +219,9 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
                 t('account.aiAssistants.whatsapp.unlink.success', 'Desvinculamos tu WhatsApp.')
             );
             setFocusLink(true);
+            // The usage in `status` predates the unlink (HOS-2916): re-read it.
+            // A failed read keeps the optimistic unlinked state above.
+            await refreshStatus();
         } else if (result.kind === 'disabled') {
             setLoad({ kind: 'disabled' });
         } else {
