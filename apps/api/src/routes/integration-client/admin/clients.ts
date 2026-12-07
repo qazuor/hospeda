@@ -7,13 +7,18 @@
  * rotation reveal the plaintext key or secret ONCE, in that response; the audit
  * record never contains it (the body logged is the request, which has none).
  *
- * The deliveries list, requeue and backfill routes are PR 5.
+ * PR 5 adds per-client delivery counts and the backfill backlog age to the list, and
+ * the historical backfill (`POST /{id}/backfill`). The deliveries and quarantined
+ * events routes live in `./deliveries.ts` and `./events.ts`.
  *
  * @module routes/integration-client/admin/clients
  */
 
 import {
     CreateIntegrationClientInputSchema,
+    IntegrationBackfillInputSchema,
+    IntegrationBackfillReportSchema,
+    IntegrationClientListResponseSchema,
     IntegrationClientRevealSchema,
     IntegrationClientSchema,
     PermissionEnum,
@@ -24,12 +29,14 @@ import {
     type Actor,
     createIntegrationClient,
     type IntegrationClientServiceDeps,
-    listIntegrationClients,
+    listIntegrationClientsForAdmin,
     rotateIntegrationClientKey,
     rotateIntegrationClientSecret,
+    runIntegrationClientBackfill,
     updateIntegrationClient
 } from '@repo/service-core';
 import type { Context } from 'hono';
+import { buildIntegrationTranslatorDeps } from '../../../services/integration/integration-translator-deps';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { env } from '../../../utils/env';
@@ -76,11 +83,14 @@ function auditedBody(body: unknown): unknown {
 }
 
 /**
- * Records one successful admin mutation. `requestBody` is the parsed request, which
- * never carries a key or a secret (they are generated server-side); the webhook URL
- * is recorded without its query string.
+ * Records one successful admin mutation of the integrations surface (clients,
+ * deliveries, backfill). `requestBody` is the parsed request, which never carries a
+ * key or a secret (they are generated server-side); a webhook URL is recorded without
+ * its query string.
+ *
+ * @param input - The request context, the actor, the status code and the parsed body.
  */
-function auditMutation(input: {
+export function auditIntegrationAdminMutation(input: {
     readonly ctx: Context;
     readonly actor: Actor;
     readonly statusCode: number;
@@ -97,21 +107,21 @@ function auditMutation(input: {
     });
 }
 
-/** GET /: every live client, without hashes or secrets. */
+/** GET /: every live client with its delivery counts, without hashes or secrets. */
 export const adminListIntegrationClientsRoute = createAdminRoute({
     method: 'get',
     path: '/',
     summary: 'List integration clients (admin)',
-    description: 'Every live outbound integration client. Never returns key hashes or secrets.',
+    description:
+        'Every live outbound integration client, with its pending/failed/dead delivery counts, plus the age in seconds of the oldest untranslated fact (global; null when none is pending). Never returns key hashes or secrets.',
     tags: TAGS,
     requiredPermissions: [PermissionEnum.INTEGRATION_CLIENT_VIEW],
-    responseSchema: z.object({ items: z.array(IntegrationClientSchema) }),
-    handler: async (ctx) => ({
-        items: await listIntegrationClients({
+    responseSchema: IntegrationClientListResponseSchema,
+    handler: async (ctx) =>
+        listIntegrationClientsForAdmin({
             actor: getActorFromContext(ctx),
-            deps: serviceDeps()
+            deps: { clock: { now: () => new Date() } }
         })
-    })
 });
 
 /** POST /: create a client; reveals its API key and signing secret once. */
@@ -128,7 +138,7 @@ export const adminCreateIntegrationClientRoute = createAdminRoute({
     handler: async (ctx, _params, body) => {
         const actor = getActorFromContext(ctx);
         const reveal = await createIntegrationClient({ actor, input: body, deps: serviceDeps() });
-        auditMutation({ ctx, actor, statusCode: 201, requestBody: body });
+        auditIntegrationAdminMutation({ ctx, actor, statusCode: 201, requestBody: body });
         return reveal;
     }
 });
@@ -153,7 +163,7 @@ export const adminUpdateIntegrationClientRoute = createAdminRoute({
             input: body,
             deps: serviceDeps()
         });
-        auditMutation({ ctx, actor, statusCode: 200, requestBody: body });
+        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body });
         return client;
     }
 });
@@ -180,7 +190,7 @@ export const adminRotateIntegrationClientKeyRoute = createAdminRoute({
             input: body ?? {},
             deps: serviceDeps()
         });
-        auditMutation({ ctx, actor, statusCode: 200, requestBody: body });
+        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body });
         return reveal;
     }
 });
@@ -207,7 +217,37 @@ export const adminRotateIntegrationClientSecretRoute = createAdminRoute({
             input: body ?? {},
             deps: serviceDeps()
         });
-        auditMutation({ ctx, actor, statusCode: 200, requestBody: body });
+        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body });
         return reveal;
+    }
+});
+
+/** POST /{id}/backfill: emit the historical events (spec 7.11); `dryRun` writes nothing. */
+export const adminBackfillIntegrationClientRoute = createAdminRoute({
+    method: 'post',
+    path: '/{id}/backfill',
+    summary: 'Run the integrations historical backfill (admin)',
+    description:
+        'Emits the historical events (`historical: true`, never pushed) for users, listings, trials, subscriptions, covered periods, executed refunds, chargebacks and recorded plan changes, through the same translators as live capture. Idempotent: an event already stored is skipped. `dryRun: true` only counts. Reports inserted and skipped per event type.',
+    tags: TAGS,
+    requiredPermissions: [PermissionEnum.INTEGRATION_CLIENT_MANAGE],
+    requestParams: ClientIdParams,
+    requestBody: IntegrationBackfillInputSchema,
+    requestBodyRequired: false,
+    successStatusCode: 200,
+    responseSchema: IntegrationBackfillReportSchema,
+    handler: async (ctx, params, body) => {
+        const actor = getActorFromContext(ctx);
+        const report = await runIntegrationClientBackfill({
+            actor,
+            client: { clientId: params.id as string },
+            input: body ?? {},
+            deps: {
+                clock: { now: () => new Date() },
+                translatorDeps: buildIntegrationTranslatorDeps()
+            }
+        });
+        auditIntegrationAdminMutation({ ctx, actor, statusCode: 200, requestBody: body ?? {} });
+        return report;
     }
 });
