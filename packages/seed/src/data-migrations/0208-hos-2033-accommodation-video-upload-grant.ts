@@ -15,7 +15,7 @@
  * to a version may be inserted, nothing existing is changed. Idempotent: a version that
  * already holds the key is skipped. `contentOnly`: no baseline writes these rows, so a
  * fresh database runs it for real. The key already exists in `catalog_key`
- * (`0274_hos2033_video_catalog_key.sql`, G3, G18).
+ * (`0277_hos2033_video_catalog_key.sql`, G3, G18).
  */
 import { sql } from '@repo/db';
 import { PRODUCTION_PLAN_ACCOMMODATION_VIDEO_UPLOAD_GRANTS } from '../catalog/next-version-entitlements.js';
