@@ -7,6 +7,9 @@
  * nothing new. Run with `--dry-run` first to see the counts per event type. The
  * recommended path for large loads (the admin panel runs it in the API process).
  *
+ * The root alias expands to the canonical invocation, run from `apps/api`:
+ * `pnpm exec tsx scripts/integrations-backfill.ts --client=<slug> [--dry-run]`.
+ *
  * The result is printed and written to the audit log (`audit_log_entries`), like a run
  * started from the admin panel; a failed run is audited with its error class and code.
  *
