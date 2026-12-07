@@ -11,6 +11,7 @@ describe('resolveListingHubPublishOffer (HOS-2919)', () => {
 
         const offer = await resolveListingHubPublishOffer({
             publicationStatus: PublicationStatusEnum.DRAFT,
+            viewerOwnsListing: true,
             missingSections: [],
             readAffordance
         });
@@ -24,6 +25,7 @@ describe('resolveListingHubPublishOffer (HOS-2919)', () => {
 
         const offer = await resolveListingHubPublishOffer({
             publicationStatus: PublicationStatusEnum.DRAFT,
+            viewerOwnsListing: true,
             missingSections: ['basicInfo'],
             readAffordance
         });
@@ -37,6 +39,7 @@ describe('resolveListingHubPublishOffer (HOS-2919)', () => {
 
         const offer = await resolveListingHubPublishOffer({
             publicationStatus: PublicationStatusEnum.PUBLISHED,
+            viewerOwnsListing: true,
             missingSections: [],
             readAffordance
         });
@@ -48,10 +51,29 @@ describe('resolveListingHubPublishOffer (HOS-2919)', () => {
     it('offers Republish for a listing taken down for billing', async () => {
         const offer = await resolveListingHubPublishOffer({
             publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
+            viewerOwnsListing: true,
             missingSections: ['basicInfo'],
             readAffordance: async () => AFFORDANCE
         });
 
         expect(offer).toEqual({ kind: 'republish', affordance: AFFORDANCE });
+    });
+
+    it('offers nothing to a viewer who does not own the listing (staff) and skips the read', async () => {
+        const readAffordance = vi.fn().mockResolvedValue(AFFORDANCE);
+
+        for (const publicationStatus of [
+            PublicationStatusEnum.DRAFT,
+            PublicationStatusEnum.UNPUBLISHED_BY_BILLING
+        ]) {
+            const offer = await resolveListingHubPublishOffer({
+                publicationStatus,
+                viewerOwnsListing: false,
+                missingSections: [],
+                readAffordance
+            });
+            expect(offer).toEqual({ kind: 'none' });
+        }
+        expect(readAffordance).not.toHaveBeenCalled();
     });
 });

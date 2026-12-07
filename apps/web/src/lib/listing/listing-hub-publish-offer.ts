@@ -27,19 +27,25 @@ export type ListingHubPublishOffer =
  * Resolves the hub's publish offer.
  *
  * @param input.publicationStatus - The listing's publication status.
+ * @param input.viewerOwnsListing - Whether the viewer owns the listing. Staff with
+ *   `*_EDIT_ALL` reach the hub without owning it, and the server refuses them
+ *   publishing (administrative action), so they are never offered the button.
  * @param input.missingSections - Sections still incomplete (the meter's `missing`).
  * @param input.readAffordance - Reads the server's publish decision; called at most once.
  * @returns `none`, or `publish` / `republish` with the affordance to gate the button.
  */
 export async function resolveListingHubPublishOffer({
     publicationStatus,
+    viewerOwnsListing,
     missingSections,
     readAffordance
 }: {
     readonly publicationStatus: PublicationStatusEnum;
+    readonly viewerOwnsListing: boolean;
     readonly missingSections: readonly string[];
     readonly readAffordance: () => Promise<PublishAffordance>;
 }): Promise<ListingHubPublishOffer> {
+    if (!viewerOwnsListing) return { kind: 'none' };
     const actions = resolvePropertyCardActions({ publicationStatus });
     // A draft is only offered for publishing once every section is complete.
     const offersPublish = actions.publish && missingSections.length === 0;

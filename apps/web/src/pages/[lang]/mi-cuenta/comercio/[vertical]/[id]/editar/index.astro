@@ -138,6 +138,7 @@ const completeness = resolveListingEditorCompleteness({ vertical, listing: facts
 // taken down for billing pays that read.
 const publishOffer = await resolveListingHubPublishOffer({
 	publicationStatus: detail.publicationStatus,
+	viewerOwnsListing: viewer.ownsListing,
 	missingSections: completeness.missing,
 	readAffordance: () => resolveVerticalPublishAffordance({ vertical, cookieHeader }),
 });
