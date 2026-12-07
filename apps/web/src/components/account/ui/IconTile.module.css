@@ -13,6 +13,13 @@
     color: var(--brand-primary);
 }
 
+/* @repo/icons renders a fixed `fill` presentation attribute (a dark brand hex)
+   that has no dark-theme variant and disappears on the dark card. CSS beats the
+   presentation attribute, so every icon in a tile follows the token above. */
+.root svg {
+    fill: currentColor;
+}
+
 .md {
     inline-size: var(--control-h-md);
     block-size: var(--control-h-md);
