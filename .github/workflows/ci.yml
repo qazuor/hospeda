@@ -1113,15 +1113,27 @@ jobs:
       # `drizzle-kit migrate` fails with "out of shared memory", intermittently and
       # worse with every new table. A service container takes no server flags, so
       # the setting is applied with ALTER SYSTEM and a restart.
-      - name: Raise max_locks_per_transaction on the integration Postgres
+      #
+      # The same restart also turns durability off (HOS-2802 T-1.1): fsync,
+      # synchronous_commit and full_page_writes. The container is disposable and dies
+      # with the job, so a crash loses nothing that matters, and the suites stop paying
+      # for WAL flushes on every commit and every migration.
+      - name: Tune the integration Postgres (locks, no durability)
         run: |
-          docker exec ${{ job.services.postgres.id }} psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
-          docker restart ${{ job.services.postgres.id }}
+          PG=${{ job.services.postgres.id }}
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET fsync = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET synchronous_commit = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET full_page_writes = off"
+          docker restart "$PG"
           for i in $(seq 1 30); do
-            docker exec ${{ job.services.postgres.id }} pg_isready -U hospeda_user && break
+            docker exec "$PG" pg_isready -U hospeda_user && break
             sleep 1
           done
-          docker exec ${{ job.services.postgres.id }} psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW fsync" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW synchronous_commit" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW full_page_writes" | grep -qx off
       # service-core is split out of the generic step (HOS-1960) so that on PRs to
       # `main` it can run with coverage instead of twice. Everywhere else it runs
       # exactly as before, just as its own step.
