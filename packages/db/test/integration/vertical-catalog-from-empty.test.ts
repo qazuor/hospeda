@@ -237,11 +237,31 @@ describe('listing photo packs after db:migrate from empty', () => {
             }
         ]);
     });
+
+    it('ships the video upload add-on listing-scoped, with its grant and no product (HOS-2033)', async () => {
+        const { rows } = await scratch.query(`
+            SELECT v.validity, v.scope_type,
+                   (SELECT array_agg(e.key) FROM addon_version_entitlement e WHERE e.addon_version_id = v.id) AS entitlements,
+                   (SELECT count(*)::int FROM addon_product p WHERE p.addon_id = a.id) AS products
+            FROM addon a
+            JOIN addon_version v ON v.addon_id = a.id
+            WHERE a.slug = 'accommodation-video-upload'
+        `);
+
+        expect(rows).toEqual([
+            {
+                validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                scope_type: 'LISTING',
+                entitlements: ['can_upload_accommodation_video'],
+                products: 0
+            }
+        ]);
+    });
 });
 
 // withCleanSlate discards the commercial catalog, so inspect reference offers first.
 describe('reference rows survive the integration clean slate', () => {
-    it('keeps the 5 verticals and the 89 keys after withCleanSlate', async () => {
+    it('keeps the 5 verticals and the 90 keys after withCleanSlate', async () => {
         await withCleanSlate(async () => {
             const verticals = await getTestPool().query('SELECT 1 FROM vertical');
             const keys = await getTestPool().query('SELECT 1 FROM catalog_key');
@@ -252,7 +272,8 @@ describe('reference rows survive the integration clean slate', () => {
             // + ai_assistant_access (HOS-2184 G-6)
             // + max_photos_per_venue + max_photos_per_experience (HOS-2495).
             // + whatsapp_assistant_access + max_whatsapp_interactions_per_month (HOS-2185 T-039).
-            expect(keys.rowCount).toBe(89);
+            // + can_upload_accommodation_video (HOS-2033).
+            expect(keys.rowCount).toBe(90);
         });
     });
 });

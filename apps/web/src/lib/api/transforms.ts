@@ -65,6 +65,7 @@ import {
     parsePublicDimensionRatings,
     parsePublicReviewSectionStates
 } from '../venue/review-dimensions-view';
+import { readHostedVideo } from './hosted-video';
 
 // Re-export types from canonical source for backward compatibility
 export type {
@@ -897,28 +898,6 @@ export function toTestimonialCardProps({
 }
 
 // --- Accommodation Detail Page ---
-
-/**
- * Reads the API's `hostedVideo` projection (HOS-2033). Anything that is not a complete
- * projection with https URLs is dropped: the page renders no player rather than a broken one.
- */
-function readHostedVideo(raw: unknown): AccommodationDetailData['media']['hostedVideo'] {
-    if (!raw || typeof raw !== 'object') return undefined;
-    const value = raw as Record<string, unknown>;
-    const { durationSeconds, width, height, playbackUrl, posterUrl } = value;
-    if (
-        typeof durationSeconds !== 'number' ||
-        typeof width !== 'number' ||
-        typeof height !== 'number' ||
-        typeof playbackUrl !== 'string' ||
-        typeof posterUrl !== 'string' ||
-        !playbackUrl.startsWith('https://') ||
-        !posterUrl.startsWith('https://')
-    ) {
-        return undefined;
-    }
-    return { durationSeconds, width, height, playbackUrl, posterUrl };
-}
 
 /**
  * Transforms a raw API accommodation response (from getBySlug) into

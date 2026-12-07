@@ -213,7 +213,9 @@ const SCHEME_PREDICATES: readonly RegExp[] = [
  */
 const SCHEME_PREDICATE_EXEMPTIONS: Readonly<Record<string, string>> = Object.freeze({
     'components/host/editor/forms/social-handle.ts':
-        'composeSocialUrl — a write-side handle/URL discriminator, not a link gate'
+        'composeSocialUrl — a write-side handle/URL discriminator, not a link gate',
+    'lib/api/hosted-video.ts':
+        'HOS-2033: requires https on the API-signed Cloudinary video `src` and `poster` (a media source, never an href)'
 });
 
 describe('outbound hrefs — every link off this site goes through the allow-list', () => {
