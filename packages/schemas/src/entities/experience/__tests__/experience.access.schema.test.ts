@@ -154,14 +154,27 @@ describe('ExperiencePublicSchema — SPEC-210 leak-guard discipline', () => {
                 // listing's published channel.
                 expect(contactInfo).not.toHaveProperty('personalEmail');
                 expect(contactInfo).not.toHaveProperty('homePhone');
-                // The WhatsApp number is gated by the VIEWER's plan on a
-                // separate protected endpoint (HOS-19). This payload is
+                // The WhatsApp number is read by signed-in visitors from a
+                // separate protected endpoint (HOS-2709). This payload is
                 // shared-cached with no auth in the cache key, so emitting it
-                // here would serve a gated value to every visitor.
+                // here would serve the number to every visitor.
                 expect(contactInfo).not.toHaveProperty('whatsapp');
                 // Internal routing preferences, not contact values.
                 expect(contactInfo).not.toHaveProperty('preferredEmail');
                 expect(contactInfo).not.toHaveProperty('preferredPhone');
+            }
+        });
+
+        it('keeps the number-free WhatsApp marker and never the number (HOS-2709)', () => {
+            const raw = buildPublicExperience({
+                contactInfo: { whatsapp: '+54 9 343 7654321', mobilePhone: '+54911234567' },
+                whatsapp: { mode: 'LOGGED_IN_ONLY', number: '+54 9 343 7654321' }
+            });
+            const result = ExperiencePublicSchema.safeParse(raw);
+            expect(result.success).toBe(true);
+            if (result.success) {
+                expect(result.data.whatsapp).toEqual({ mode: 'LOGGED_IN_ONLY' });
+                expect(JSON.stringify(result.data)).not.toContain('7654321');
             }
         });
 

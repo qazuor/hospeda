@@ -1877,7 +1877,8 @@ export const PRODUCTION_PLAN_CATALOG = [
  * package (migration 0133 consumes the entitlement list, HOS-2037; migration 0156
  * the quota-grant list, HOS-2077; migration 0188 the tourist-key removals from the
  * owner plans, HOS-2398; migration 0191 the HOS-2589 promotion grants; migration 0193
- * the HOS-2184 AI assistant grants; migration 0194 the HOS-2180 featured-listing
+ * the HOS-2184 AI assistant grants; migration 0205 the HOS-2709 removal of the WhatsApp perk
+ * from Tourist VIP; migration 0194 the HOS-2180 featured-listing
  * grants; migration 0195 the HOS-2658 AI translation grants); re-exported here so the
  * catalog source stays the one place to read the whole catalog. Not part of the
  * generated SQL on purpose: see the constants' own docblock (GUARD:G18).
@@ -1893,8 +1894,10 @@ export {
     PRODUCTION_PLAN_NEXT_VERSION_ENTITLEMENTS,
     PRODUCTION_PLAN_NEXT_VERSION_QUOTA_GRANTS,
     PRODUCTION_PLAN_NEXT_VERSION_TOURIST_KEY_REMOVALS,
+    PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS,
     PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_GRANTS,
-    PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS
+    PRODUCTION_PLAN_WHATSAPP_ASSISTANT_GRANTS,
+    TOURIST_VIP_RETIRED_WHATSAPP_ENTITLEMENT_KEYS
 } from '../../packages/seed/src/catalog/next-version-entitlements.js';
 
 /** V2.4a fixture retained for the mechanism tests. */

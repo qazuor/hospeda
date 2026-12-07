@@ -260,14 +260,7 @@
                 "landlinePhone": "Teléfono fijo",
                 "publicHint": "Estos datos de contacto se muestran públicamente en tu ficha.",
                 "workEmail": "Email",
-                "whatsapp": "WhatsApp",
-                "whatsappVisibility": {
-                    "legend": "Quién ve el botón de WhatsApp",
-                    "loggedInOnly": "Solo usuarios logueados",
-                    "public": "Público",
-                    "publicWarning": "Tu número va a quedar visible en la página y cualquiera puede copiarlo, incluidos programas automáticos.",
-                    "loggedInHint": "El número no aparece en la página: solo lo ven las personas que iniciaron sesión."
-                }
+                "whatsapp": "WhatsApp"
             },
             "validation": {
                 "summaryMin": "Mínimo 10 caracteres.",

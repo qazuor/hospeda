@@ -4,7 +4,7 @@
  * Returns null (404) when the listing is not found or not publicly visible.
  */
 import { ExperiencePublicSchema } from '@repo/schemas';
-import { ExperienceService, ServiceError } from '@repo/service-core';
+import { ExperienceService, readConfiguredWhatsappNumber, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
@@ -80,6 +80,13 @@ export const publicGetExperienceBySlugRoute = createPublicRoute({
                     ...withPublicVisibleFaqs(experience),
                     // HOS-1286: PUBLIC tier derives `isFeatured` from `featuredByEntitlement`.
                     isFeatured: resolvePublicIsFeatured(experience),
+                    // HOS-2709: number-free marker; the number is read per signed-in
+                    // visitor from the protected endpoint, never from this payload.
+                    whatsapp:
+                        readConfiguredWhatsappNumber({ contactInfo: experience.contactInfo }) ===
+                        null
+                            ? undefined
+                            : { mode: 'LOGGED_IN_ONLY' as const },
                     amenities: amenitiesData.length > 0 ? amenitiesData : undefined,
                     features: featuresData.length > 0 ? featuresData : undefined
                 }

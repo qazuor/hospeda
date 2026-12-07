@@ -281,11 +281,10 @@ describe('EntityInteractionService.capture', () => {
             expect(result).toEqual({ recorded: true });
         });
 
-        it('drops an anonymous WhatsApp tap on a signed-in-only venue but keeps a PUBLIC one', async () => {
+        it('drops an anonymous venue WhatsApp tap and keeps a signed-in one (HOS-2709)', async () => {
             findVenue.mockResolvedValue({
                 ...publishedVenue,
-                contactInfo: { whatsapp: '+5493442123456' },
-                whatsappVisibility: 'LOGGED_IN_ONLY'
+                contactInfo: { whatsapp: '+5493442123456' }
             });
             const dropped = await service.capture({
                 ...input,
@@ -297,27 +296,17 @@ describe('EntityInteractionService.capture', () => {
                 kind: EntityInteractionKindEnum.WHATSAPP_CLICK,
                 actorUserId: 'viewer'
             });
-            findVenue.mockResolvedValue({
-                ...publishedVenue,
-                contactInfo: { whatsapp: '+5493442123456' },
-                whatsappVisibility: 'PUBLIC'
-            });
-            const kept = await service.capture({
-                ...input,
-                kind: EntityInteractionKindEnum.WHATSAPP_CLICK
-            });
 
             expect(dropped).toEqual({ recorded: false, reason: 'SIGN_IN_REQUIRED' });
             expect(signedIn).toEqual({ recorded: true });
-            expect(kept).toEqual({ recorded: true });
-            expect(insertInteraction).toHaveBeenCalledTimes(2);
+            expect(insertInteraction).toHaveBeenCalledTimes(1);
         });
 
         it.each([
-            [{}, 'PUBLIC'],
-            [{ whatsapp: '+5493442123456' }, null]
-        ])('drops venue WhatsApp taps when there is no published link (%j, %s)', async (contactInfo, whatsappVisibility) => {
-            findVenue.mockResolvedValue({ ...publishedVenue, contactInfo, whatsappVisibility });
+            [{}],
+            [{ whatsapp: '12' }]
+        ])('drops venue WhatsApp taps when there is no usable number (%j)', async (contactInfo) => {
+            findVenue.mockResolvedValue({ ...publishedVenue, contactInfo });
 
             const result = await service.capture({
                 ...input,

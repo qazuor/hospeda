@@ -8,12 +8,19 @@
  * attribute. Pass `data-*` attributes through (the e2e suite reads them).
  * Every text arrives translated; catalog names come from the catalog.
  *
+ * HOS-2892: an optional `icon` (from `@repo/icons`) is drawn in a tile above
+ * the title, and an optional `footer` (the price row) sits at the bottom of the
+ * card under a hairline, aligned across a grid row. Inside a kit `Section` the
+ * card takes the shared nested-card tint; hover raises the tint and swaps the
+ * border to the focus ring, `disabled` keeps its warm surface.
+ *
  * @module components/account/ui/OptionCard
  */
 
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cx } from './cx';
 import { type HelpAnchor, helpAttr } from './help-anchor';
+import { IconTile } from './IconTile';
 import styles from './OptionCard.module.css';
 
 type NativeButtonProps = Omit<
@@ -31,6 +38,10 @@ export type OptionCardProps = NativeButtonProps & {
     readonly meta?: ReactNode;
     /** A small element in the corner (e.g. a StatusPill «Activo»). */
     readonly badge?: ReactNode;
+    /** An icon from `@repo/icons`, drawn in a tile above the title. Decorative. */
+    readonly icon?: ReactNode;
+    /** The bottom row under a hairline (e.g. the price and its cycle). */
+    readonly footer?: ReactNode;
     /** Extra class from the caller (layout only). */
     readonly className?: string;
     /** Optional help anchor rendered as `data-help`. */
@@ -48,6 +59,8 @@ export function OptionCard({
     description,
     meta,
     badge,
+    icon,
+    footer,
     className,
     helpId,
     ...rest
@@ -59,6 +72,11 @@ export function OptionCard({
             type="button"
             className={cx(styles.root, className)}
         >
+            {icon === undefined || icon === null ? null : (
+                <span className={styles.top}>
+                    <IconTile size="md">{icon}</IconTile>
+                </span>
+            )}
             <span className={styles.heading}>
                 <strong className={styles.title}>{title}</strong>
                 {badge}
@@ -68,6 +86,9 @@ export function OptionCard({
             )}
             {meta === undefined || meta === null ? null : (
                 <span className={styles.meta}>{meta}</span>
+            )}
+            {footer === undefined || footer === null ? null : (
+                <span className={styles.footer}>{footer}</span>
             )}
         </button>
     );

@@ -15,7 +15,7 @@
  *   computes (`resolveAccommodationCompleteness` /
  *   `resolveListingEditorCompleteness`). Its missing items link to their
  *   sections.
- * - Flat groups (a heading and a list, no cards), width `--form-max`.
+ * - Flat groups (a heading and a list, no cards), as wide as the content column.
  * - Rows are 56px tap targets; a row's state is a `StatusPill` that says it in
  *   words, so colour is never the only signal.
  *
@@ -176,7 +176,6 @@ const missingItems = (completeness?.missing ?? []).map((sectionId) => {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-6);
-		max-inline-size: var(--form-max);
 	}
 
 	.editor-hub__group {

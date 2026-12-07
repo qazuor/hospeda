@@ -95,14 +95,15 @@ describe('experiencias/[slug].astro', () => {
             expect(src).toMatch(
                 /<ListingSectionTabs[\s\S]*?vertical="experience"[\s\S]*?price=\{contactPrice\}/
             );
-            expect(src).toContain('hasContactAction={contactChannels.length > 0}');
+            expect(src).toContain('hasContactAction={hasContactAction}');
             expect(src).toContain('contact: contactBlock !== null');
             expect(src).toContain('hours: openingHours !== null');
         });
 
         it('renders the shared ListingContactBlock with the provider channels (HOS-2579)', () => {
             expect(src).toContain('buildExperienceContactBlock({');
-            expect(src).toContain('<ListingContactBlock {...contactBlock} />');
+            expect(src).toContain('<ExperienceContactSection');
+            expect(src).toContain('contactBlock={contactBlock}');
         });
 
         it('no longer renders the dormant WhatsApp CTA (HOS-363)', () => {
@@ -167,7 +168,9 @@ describe('experiencias/[slug].astro', () => {
             // on the page — the HOS-363 failure mode, silent by construction.
             expect(src).toContain('ExperiencePrivateGroups');
             expect(src).toContain('privateGroups={experience.policies.privateGroups}');
-            expect(src).toContain('hasContactBlock={hasContactBlock}');
+            expect(src).toContain(
+                'hasContactBlock={hasContactBlock || experienceWhatsApp !== null}'
+            );
             expect(src).toContain('hasPublicContactChannel');
         });
 

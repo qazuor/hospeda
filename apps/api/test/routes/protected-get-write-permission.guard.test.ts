@@ -22,7 +22,8 @@ const ROOT = join(import.meta.dirname, '../../src/routes');
 // HOS-2205: +1 (ai/protected/editor-availability.ts, whether editor AI is configured, READ_OWN, no permission).
 // HOS-2187: +1 (host-trade/protected/contact-click.ts, the provider's own contact-attempts total, owner-scoped by row ownership, no write permission).
 // HOS-2588: +1 (accommodation/protected/calendarExport.ts GET, strictly owner-scoped, status only, no URL).
-const EXPECTED_GET_PROTECTED_COUNT = 122;
+// HOS-2709: +1 (experience/protected/getWhatsapp.ts, the configured WhatsApp number of a published experience for any signed-in account, no permission, no write path).
+const EXPECTED_GET_PROTECTED_COUNT = 123;
 // HOS-1703: empty on purpose; add a file only with a linked owner decision
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

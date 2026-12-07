@@ -896,10 +896,8 @@
             "numberLabel": "WhatsApp del anfitrión",
             "compactGate": "Ver el WhatsApp del anfitrión",
             "previewLabel": "Mensaje a enviar",
-            "upsellText_one": "Suscribite al plan {{plans}} para ver el WhatsApp del anfitrión.",
-            "upsellText_other": "Suscribite a uno de los planes {{plans}} para ver el WhatsApp del anfitrión.",
-            "upsellTextNoPlans": "Tu plan actual no incluye ver el WhatsApp del anfitrión.",
-            "upsellCta": "Ver planes"
+            "signInText": "Iniciá sesión para ver el WhatsApp del anfitrión y escribirle.",
+            "signInCta": "Iniciá sesión"
         },
         "contact": {
             "title": "Contacto",

@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 // SPEC-111: Astro 6 + @astrojs/react 5 bring @vitejs/plugin-react 5 transitively.
 // plugin-react v5 dropped auto resolve.dedupe for react/react-dom — combined
@@ -77,7 +78,8 @@ export default defineConfig({
             HOSPEDA_ADMIN_URL: 'http://localhost:3000'
         },
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         testTimeout: 15000,
         css: {
             // HOS-369 W3-5: `?url` imports are asset references, not style

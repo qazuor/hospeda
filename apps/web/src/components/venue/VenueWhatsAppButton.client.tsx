@@ -1,34 +1,30 @@
 /**
  * @file VenueWhatsAppButton.client.tsx
- * @description WhatsApp button of a venue page (HOS-2256 section 7.8).
+ * @description WhatsApp button of a venue or an experience page (HOS-2256,
+ * HOS-2709).
  *
- * The owner chooses, per listing, who sees it:
- * - `PUBLIC`: the number comes in the page payload and the `wa.me` link is
- *   rendered on the server. A scraper can read it; the owner editor says so.
- * - `LOGGED_IN_ONLY`: the number is NEVER in the page HTML (the page is
- *   session-blind and edge-cached). What the server renders is a "sign in"
- *   link; after hydration, a signed-in visitor's session asks the protected
- *   endpoint for the number and the button becomes the `wa.me` link.
+ * Any signed-in account sees the owner's number; anonymous visitors never do.
+ * The page is session-blind and edge-cached, so the number is NEVER in the HTML
+ * or in a prop: the server renders a "sign in" link, and after hydration a
+ * signed-in visitor's session asks the protected endpoint (through
+ * `useListingWhatsapp`, the one reader shared with the accommodation block) and
+ * the button becomes the `wa.me` link.
  *
- * Anonymous visitors in `LOGGED_IN_ONLY` mode see the button and are sent to
- * sign in, returning to this page (OQ-7). That mirrors the accommodation WhatsApp
- * block, which also shows a prompt to anonymous visitors instead of hiding the
- * channel. Only a tap on the RESOLVED `wa.me` link carries
+ * Anonymous visitors see the button and are sent to sign in, returning to this
+ * page (OQ-7). Only a tap on the RESOLVED `wa.me` link carries
  * `data-interaction-kind="WHATSAPP_CLICK"`: the sign-in link is not a contact
  * attempt and is not counted. The tap is recorded by `ListingInteractionTracker`
  * through the shared attribute, so this island holds no beacon code.
  *
- * Fails closed for a signed-in visitor: an error, or an owner who stopped
- * sharing, renders nothing instead of a dead button.
+ * Fails closed for a signed-in visitor: an error, or an owner who removed the
+ * number, renders nothing instead of a dead button; on sign-out or a listing
+ * change the previous link disappears at once.
  */
 
-import { useEffect, useState } from 'react';
 import { GradientButton } from '@/components/ui/GradientButtonReact';
-import { useAccountPermissions } from '@/hooks/use-account-permissions';
-import { protectedVenuesApi } from '@/lib/api/endpoints-protected';
+import { useListingWhatsapp } from '@/hooks/use-listing-whatsapp';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { webLogger } from '@/lib/logger';
 import { buildWhatsAppLink } from '@/lib/whatsapp';
 import styles from './VenueWhatsAppButton.module.css';
 
@@ -53,19 +49,19 @@ function WhatsAppGlyph({ size }: { readonly size: number }) {
 const WHATSAPP_CLASS = `btn-gradient btn-gradient--md ${styles.whatsapp}`;
 const INLINE_CHANNEL_CLASS = 'listing-contact__channel';
 
-/** What the page payload says about the button. Mirrors `VenueWhatsappState`. */
-export type VenueWhatsAppButtonMode =
-    | { readonly mode: 'PUBLIC'; readonly number: string }
-    | { readonly mode: 'LOGGED_IN_ONLY' };
+/** What the page payload says about the button: the number-free marker (HOS-2709). */
+export type VenueWhatsAppButtonMode = { readonly mode: 'LOGGED_IN_ONLY' };
 
 /** Props for {@link VenueWhatsAppButton}. */
 export interface VenueWhatsAppButtonProps {
-    /** UUID of the venue (used to ask the protected endpoint for the number). */
+    /** UUID of the listing (used to ask the protected endpoint for the number). */
     readonly venueId: string;
-    /** Venue name, used in the prefilled message. */
+    /** Listing name, used in the prefilled message. */
     readonly venueName: string;
-    /** What the owner chose to share. */
+    /** The public marker: the listing has a WhatsApp number (never the number). */
     readonly whatsapp: VenueWhatsAppButtonMode;
+    /** Which protected endpoint answers; venues by default. */
+    readonly vertical?: 'venue' | 'experience';
     /** Sign-in URL that returns to this page, for anonymous visitors. */
     readonly signInHref: string;
     readonly locale: SupportedLocale;
@@ -73,52 +69,21 @@ export interface VenueWhatsAppButtonProps {
     readonly inlineChannel?: boolean;
 }
 
-/** Where the signed-in visitor's lookup stands. */
-type LookupState =
-    | { readonly status: 'loading' }
-    | { readonly status: 'ready'; readonly number: string }
-    | { readonly status: 'none' };
-
 /**
- * The venue WhatsApp button.
+ * The WhatsApp button of a venue or an experience.
  *
- * @param props - Venue, WhatsApp state, sign-in href and locale (RO-RO).
+ * @param props - Listing, public marker, sign-in href and locale (RO-RO).
  */
 export function VenueWhatsAppButton({
     venueId,
     venueName,
-    whatsapp,
     signInHref,
     locale,
+    vertical = 'venue',
     inlineChannel = false
 }: VenueWhatsAppButtonProps) {
     const { t } = createTranslations(locale);
-    // Simple mode (no `initialUser`): `user` starts `null` for everyone, so the
-    // server render and the first paint are the anonymous variant.
-    const { user } = useAccountPermissions();
-    const isLoggedInMode = whatsapp.mode === 'LOGGED_IN_ONLY';
-    const [lookup, setLookup] = useState<LookupState>({ status: 'loading' });
-
-    useEffect(() => {
-        if (!isLoggedInMode || !user) return;
-        let cancelled = false;
-        setLookup({ status: 'loading' });
-        void (async () => {
-            try {
-                const result = await protectedVenuesApi.getWhatsApp({ id: venueId });
-                if (cancelled) return;
-                const number = result.ok ? result.data.number : null;
-                setLookup(number ? { status: 'ready', number } : { status: 'none' });
-            } catch (err) {
-                if (cancelled) return;
-                setLookup({ status: 'none' });
-                webLogger.error('[VenueWhatsAppButton] failed to fetch the WhatsApp number', err);
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [isLoggedInMode, user, venueId]);
+    const lookup = useListingWhatsapp({ vertical, listingId: venueId });
 
     const cta = t('venue.detail.whatsapp.cta', 'Escribir por WhatsApp');
     const message = t(
@@ -162,9 +127,7 @@ export function VenueWhatsAppButton({
         );
     };
 
-    if (whatsapp.mode === 'PUBLIC') return renderLink(whatsapp.number);
-
-    if (!user) {
+    if (lookup.status === 'guest') {
         // Not a contact attempt: no `data-interaction-kind`, so it is not counted.
         return (
             <GradientButton

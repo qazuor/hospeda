@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../vitest.shared.config';
 
 /**
  * Vitest project for top-level scripts (scripts/*.ts) and their
@@ -21,6 +22,8 @@ export default defineConfig({
         }
     },
     test: {
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         root: import.meta.dirname,
         include: ['__tests__/**/*.test.ts'],
         // Needs a real Postgres: run by `pnpm test:cutover-db` (scripts/vitest.cutover-db.config.ts).

@@ -2897,9 +2897,9 @@ interface AccommodationContactResponse {
  */
 export const protectedVenuesApi = {
     /**
-     * Get the WhatsApp number of a published venue whose owner chose to share it
-     * with signed-in users. The public page is session-blind and edge-cached, so
-     * in that mode the number is never in the HTML and is fetched here instead.
+     * Get the WhatsApp number of a published venue for any signed-in account
+     * (HOS-2709). The public page is session-blind and edge-cached, so the number
+     * is never in the HTML and is fetched here instead.
      *
      * @param params - Venue ID + optional SSR cookie header.
      * @returns `{ number }`, `number` being `null` when the venue shares none.
@@ -2914,6 +2914,35 @@ export const protectedVenuesApi = {
     }): Promise<ApiResult<{ readonly number: string | null }>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/venues/${id}/whatsapp`,
+            cookieHeader
+        });
+    }
+};
+
+/**
+ * Protected experience reads for signed-in VISITORS (not the owner surfaces).
+ *
+ * @see GET /api/v1/protected/experiences/:id/whatsapp (HOS-2709)
+ */
+export const protectedExperiencesApi = {
+    /**
+     * Get the WhatsApp number of a published experience for any signed-in
+     * account. The public page is session-blind and edge-cached, so the number
+     * is never in the HTML and is fetched here instead.
+     *
+     * @param params - Experience ID + optional SSR cookie header.
+     * @returns `{ number }`, `number` being `null` when the owner configured none.
+     */
+    getWhatsApp({
+        id,
+        cookieHeader
+    }: {
+        readonly id: string;
+        /** SSR-only: raw `Cookie` header so the request carries the session. */
+        readonly cookieHeader?: string;
+    }): Promise<ApiResult<{ readonly number: string | null }>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/experiences/${id}/whatsapp`,
             cookieHeader
         });
     }
@@ -2939,23 +2968,15 @@ export const protectedAccommodationsApi = {
     },
 
     /**
-     * Get the accommodation's WhatsApp contact number, gated by the CALLER's
-     * (viewer's) billing plan (HOS-19).
+     * Get the accommodation's WhatsApp number (HOS-19, HOS-2709). Any signed-in
+     * account reads it; no plan is consulted. `number` is `null` when the owner
+     * configured none.
      *
-     * - `number`: the WhatsApp number, present ONLY when the caller has
-     *   `CAN_CONTACT_WHATSAPP_DISPLAY` (owner-basico+ since HOS-1224 retired
-     *   tourist-plus) AND the owner set one;
-     *   `null` otherwise (never leaked to unentitled callers).
-     * - `direct`: `true` when the caller also has `CAN_CONTACT_WHATSAPP_DIRECT`
-     *   (tourist-vip+) — authorizes rendering a one-click `wa.me` deep link.
-     * - `entitled`: whether the caller has the DISPLAY entitlement — lets the
-     *   web decide between rendering the number vs an upsell.
-     *
-     * Lives on the protected (per-user, no-store) route on purpose: the public
-     * detail payload is shared-cached, so the number cannot ride it safely.
+     * Lives on the protected (per-user, `private, no-store`) route on purpose: the
+     * public detail payload is shared-cached, so the number cannot ride it safely.
      *
      * @param params - Accommodation ID + optional SSR cookie header.
-     * @returns `{ number, direct, entitled }`.
+     * @returns `{ number }`.
      */
     getWhatsApp({
         id,
@@ -2964,13 +2985,7 @@ export const protectedAccommodationsApi = {
         readonly id: string;
         /** SSR-only: raw `Cookie` header so the request carries the session. */
         readonly cookieHeader?: string;
-    }): Promise<
-        ApiResult<{
-            readonly number: string | null;
-            readonly direct: boolean;
-            readonly entitled: boolean;
-        }>
-    > {
+    }): Promise<ApiResult<{ readonly number: string | null }>> {
         return apiClient.getProtected({
             path: `${PROTECTED}/accommodations/${id}/whatsapp`,
             cookieHeader

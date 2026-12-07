@@ -129,7 +129,7 @@ const FIXTURE_ROWS: readonly FixtureRow[] = [
         baseSlug: BASE_VENUE_SLUG,
         id: rowId(4),
         slug: LISTING_CONTACT_FIXTURE_SLUGS.venueWhatsappPublic,
-        name: 'E2E Venue WhatsApp publico',
+        name: 'E2E Venue WhatsApp fila historica PUBLIC',
         overrides: {
             menu_url: null,
             social_networks: null,
@@ -155,7 +155,7 @@ const FIXTURE_ROWS: readonly FixtureRow[] = [
         baseSlug: BASE_VENUE_SLUG,
         id: rowId(6),
         slug: LISTING_CONTACT_FIXTURE_SLUGS.venueWhatsappUndecided,
-        name: 'E2E Venue WhatsApp sin decidir',
+        name: 'E2E Venue WhatsApp sin decidir (con numero)',
         overrides: {
             menu_url: null,
             social_networks: null,

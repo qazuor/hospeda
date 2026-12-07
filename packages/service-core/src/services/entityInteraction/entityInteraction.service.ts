@@ -33,8 +33,7 @@ import {
     isVenueEventLive,
     PublicationStatusEnum,
     resolveSafeExternalUrl,
-    type TrackableInteractionEntityType,
-    VenueWhatsappVisibilityEnum
+    type TrackableInteractionEntityType
 } from '@repo/schemas';
 import type { ServiceConfig } from '../../types';
 import { resolveVenuePublicWhatsapp } from '../venue/venue.whatsapp';
@@ -208,25 +207,17 @@ export class EntityInteractionService {
                 return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
             }
 
-            // A signed-in-only WhatsApp link is only ever rendered to a signed-in
-            // viewer, so an anonymous request for it is fabricated. Accommodation
-            // WhatsApp is shown only to entitled signed-in viewers (HOS-19).
+            // WhatsApp is shown only to signed-in viewers on every vertical
+            // (HOS-2709), so an anonymous request for it is fabricated. A venue
+            // must also still publish a usable number.
             if (kind === EntityInteractionKindEnum.WHATSAPP_CLICK) {
-                const venueWhatsapp =
-                    entityType === EntityTypeEnum.VENUE
-                        ? resolveVenuePublicWhatsapp({
-                              contactInfo: listing.contactInfo,
-                              mode: listing.whatsappVisibility
-                          })
-                        : undefined;
-                if (entityType === EntityTypeEnum.VENUE && !venueWhatsapp) {
+                if (
+                    entityType === EntityTypeEnum.VENUE &&
+                    !resolveVenuePublicWhatsapp({ contactInfo: listing.contactInfo })
+                ) {
                     return { recorded: false, reason: 'CHANNEL_NOT_OFFERED' };
                 }
-                if (
-                    actorUserId === null &&
-                    (entityType === EntityTypeEnum.ACCOMMODATION ||
-                        venueWhatsapp?.mode === VenueWhatsappVisibilityEnum.LOGGED_IN_ONLY)
-                ) {
+                if (actorUserId === null) {
                     return { recorded: false, reason: 'SIGN_IN_REQUIRED' };
                 }
             }
@@ -279,5 +270,4 @@ interface ListingRow {
     readonly contactInfo?: Record<string, unknown> | null;
     readonly socialNetworks?: Record<string, unknown> | null;
     readonly location?: unknown;
-    readonly whatsappVisibility?: VenueWhatsappVisibilityEnum | null;
 }

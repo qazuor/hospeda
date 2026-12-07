@@ -3547,6 +3547,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/whatsapp"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/experiences/mine"
         },
         {

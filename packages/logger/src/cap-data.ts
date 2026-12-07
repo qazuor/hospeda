@@ -111,6 +111,11 @@ export function capLogData(value: unknown, options?: Partial<CapDataOptions>): u
             return (input as symbol).toString();
         }
 
+        // Dates have no own enumerable keys and would collapse to `{}` (HOS-2895).
+        if (input instanceof Date) {
+            return Number.isNaN(input.getTime()) ? null : input.toISOString();
+        }
+
         // Objects and arrays from here on.
         if (depth >= opts.maxDepth) {
             return DEPTH_LIMIT_MARKER;

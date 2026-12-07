@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 export default defineConfig({
     resolve: {
@@ -12,7 +13,8 @@ export default defineConfig({
         environment: 'node',
         setupFiles: ['./test/setup.ts'],
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         coverage: {
             provider: 'v8',
             reporter: ['text', 'json', 'html'],

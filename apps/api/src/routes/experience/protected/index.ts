@@ -35,6 +35,7 @@ import { protectedExperienceEngagementStatsRoute } from './engagementStats';
 import { protectedGetExperienceByIdRoute } from './getById';
 import { protectedGetExperienceMediaRoute } from './getMedia';
 import { protectedGetExperiencePhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetExperienceWhatsappRoute } from './getWhatsapp';
 import { protectedListMyExperienceRoute } from './listMine';
 import { protectedExperienceMineStatsRoute } from './mineStats';
 import { protectedPatchExperienceRoute } from './patch';
@@ -111,6 +112,8 @@ app.route('/', protectedPurgeExperienceRoute);
 app.route('/', protectedExperiencePurgePreviewRoute);
 app.route('/', protectedExperienceSupportEditsRoute);
 app.route('/', protectedExperienceReportFixedRoute);
+// GET /{id}/whatsapp - the number for any signed-in visitor (HOS-2709).
+app.route('/', protectedGetExperienceWhatsappRoute);
 app.route('/', protectedGetExperienceByIdRoute);
 
 // PATCH /{id} — Owner operational update.
