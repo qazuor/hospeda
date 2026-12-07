@@ -1,0 +1,155 @@
+# CRM setup — Hospeda outbound integrations (HOS-2780)
+
+How to connect the CRM to Hospeda's outbound integration. The wire contract is
+[`contract-v1.md`](./contract-v1.md); one realistic example per event type is
+in [`examples/`](./examples/). This guide covers setup and the consumer rules
+that the contract alone does not make obvious.
+
+## 1. Before you start
+
+- `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` must be set on the Hospeda API of the
+  environment (`hospeda-api-staging` or `hospeda-api-prod`). Generate it with
+  `openssl rand -base64 32`, use a different value per environment, and never
+  change it afterwards: rotating it invalidates every client key and secret.
+  Without it, creating a client fails and the feed answers 401.
+- The environment must have the HOS-2780 migrations applied
+  (`hops --target=<env> db-migrate`, then `db-seed-migrate`).
+- `HOSPEDA_INTEGRATIONS_RELAY_ENABLED` (default `true`) is the kill switch for
+  fan-out and push delivery. The feed and the catalog keep working when it is
+  `false`.
+
+## 2. Create the `crm` client
+
+In the admin, **Integraciones** (sidebar, `/platform/integrations`) → **Nuevo cliente**, as a user with
+`integrationClient.manage` (SUPER_ADMIN or ADMIN):
+
+| Field | Value |
+|---|---|
+| Slug | `crm` |
+| Name | `CRM` |
+| Webhook URL | Production: `https://crm.hospeda.com.ar/_api/integrations/hospeda/events`. Staging: the URL the owner gives, or empty for a pull-only client. |
+| Event types | All v1 types |
+| Scopes | `events:read`, `catalog:read` |
+
+The confirmation dialog shows the API key and the signing secret **once**.
+They cannot be read again, only rotated. Copy them straight into the CRM's
+environment (section 3). Do not paste them into chats, tickets or logs.
+
+The same operation is available as
+`POST /api/v1/admin/integrations/clients` with an admin session.
+
+## 3. Configure the CRM
+
+| CRM env var | Value |
+|---|---|
+| `HOSPEDA_API_URL` | `https://staging-api.hospeda.com.ar` or `https://api.hospeda.com.ar` |
+| `HOSPEDA_INTEGRATION_KEY` | The API key from step 2 |
+| `HOSPEDA_WEBHOOK_SECRET` | The signing secret from step 2 |
+
+The key goes in the `x-hospeda-integration-key` header of every feed and
+catalog request. The secret verifies `X-Hospeda-Signature` on push.
+
+## 4. Load the history (backfill)
+
+Events start at the moment each table's capture was switched on. Everything
+before that comes from the backfill:
+
+- Admin: client detail → **Carga histórica**. It runs a dry run first and
+  shows how many events per type would be written; confirm to write them.
+- Or from a checkout whose `apps/api/.env.local` points at the target
+  database: `pnpm integrations:backfill --client=crm --dry-run`, then without
+  `--dry-run`.
+
+What the backfill emits:
+
+- One synthetic event per current row: every user, listing, trial,
+  subscription (terminated ones included), covered period and executed
+  refund, plus the recorded plan changes and successions.
+- `historical: true` on every backfilled event. They are **never pushed**:
+  pull them from the feed.
+- They are inserted in `occurredAt` order, so their `seq` follows real time.
+  For a closed succession: the root's `subscription.created`, then the
+  successor's `subscription.created`, then the `subscription.plan_changed`
+  that points at the successor.
+- A subscription or listing that the backfill writes for the first time
+  carries its current status inside its `*.created` event and gets no status
+  event. A `*.status_changed` with `from: null` and a natural key ending in
+  `:backfill` is emitted only when the feed already had that subscription or
+  listing with a different status. So take a subscription's status from its
+  `subscription.created` too, not only from `status_changed`. Such
+  subscriptions carry no `cancellationReason` or `serviceEndsAt`, which only
+  travel in `status_changed`.
+- Besides the rows above it emits `trial.ended` for finished trials (converted
+  trials dated by `updated_at`, approximate), `payment.released` for released
+  periods, and chargebacks with their lift outcome.
+- History that was never recorded is not invented: past subscription statuses
+  between creation and now, past user field values, `trial.extended` and
+  `account.closed` are not rebuilt.
+- One run serves every client: events are global, and the client in the
+  command or the admin only names who ran it for the audit log.
+- Dates come from the rows. Successions closed before migration 0265 use the
+  predecessor's `updated_at` as `effectiveAt`; refunds executed before 0266
+  use the refund's `created_at` as `executedAt`. Both are approximate.
+- Running it again writes nothing new: every event has a unique natural key,
+  and the live relay writes the same key for the same fact.
+
+## 5. Verify
+
+1. `GET {HOSPEDA_API_URL}/api/v1/integrations/events?after=0&limit=5` with the
+   key answers 200 with `{ events, nextAfter, hasMore }`. Without the key: 401.
+2. `GET {HOSPEDA_API_URL}/api/v1/integrations/catalog` answers 200 with an
+   `ETag`; repeating it with `If-None-Match` answers 304.
+3. With a webhook URL set, the admin **Entregas** tab shows each delivery:
+   status, attempts, last HTTP status and error, next attempt. Failed or dead
+   deliveries can be requeued from there (one row, or all failed / dead).
+4. **Eventos en cuarentena** lists events that failed contract validation and
+   were never served. Report any entry to the Hospeda side.
+
+## 6. Consumer rules
+
+These follow from how Hospeda produces the events. The CRM applies them
+since its PR #432.
+
+- **Order by `seq`, deduplicate by `id`.** Never order by `occurredAt` or by
+  arrival: push delivery is unordered, and `occurredAt` of a status change is
+  the capture instant while that of a creation is the row's `created_at`.
+- **The current subscription of a chain** is the `toSubscriptionId` of the
+  latest `subscription.plan_changed` of that `chainId` by `seq`; with no plan
+  change, the root (`subscriptionId === chainId`). A
+  `subscription.status_changed` changes the customer's status only when its
+  `subscriptionId` is the current one. A `subscription.created` with
+  `succeedsSubscriptionId` set never makes that subscription current by
+  itself.
+- **A succession opens before it closes.** The successor is created in
+  `PENDING_AUTHORIZATION` when the subscriber asks for the change, so two
+  live subscriptions share a `chainId` until it closes (never more than two).
+  The usual close is: successor → `ACTIVE`, predecessor → `CANCELLED`, then
+  `plan_changed`, all in one transaction.
+- **`plan_changed` does not prove the successor is `ACTIVE`.** If the
+  predecessor ends first (end of service, cancellation, revocation, provider
+  cancellation in grace, declined charge), the succession closes in that
+  transaction and `plan_changed` is emitted with the successor still
+  `PENDING_AUTHORIZATION`. Take the customer's status from the successor's own
+  latest `status_changed`.
+- **An abandoned change** ends the successor in `ABANDONED` (or
+  `CHARGE_DECLINED`). No `plan_changed` is emitted and the predecessor is
+  untouched.
+- **Deferred changes have no successor.** A same-cycle downgrade and a plan
+  migration update the same subscription when they take effect:
+  `plan_changed` with `fromSubscriptionId === toSubscriptionId`, no
+  `subscription.created`.
+- **Absorbed Tourist VIP.** Paid accommodation, venue and experience plans
+  include Tourist VIP. When one activates, the subscriber's Tourist VIP
+  subscription is cancelled by a sweep a few minutes later:
+  `subscription.status_changed` to `CANCELLED` with no `plan_changed`.
+- **`account.closed`** means: delete what you stored about that user. From
+  that point Hospeda drops personal fields for the user, and rewrites that
+  user's past events with a pseudonym.
+
+## 7. Rotation
+
+Rotate the key or the secret from the client detail (**Rotar clave**,
+**Rotar secreto**) with a grace period (default 24 h, at most 7 days; 0 drops
+the previous value at once). During a secret rotation every push carries two
+signatures, `v1=<new>,v1=<old>`: accept either. Update the CRM's env var
+within the grace period.
