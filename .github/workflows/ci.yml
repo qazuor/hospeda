@@ -53,8 +53,11 @@ on:
 
 # Cancel in-progress runs for the same PR when a new push arrives.
 # Pushes to main never cancel (we want every commit on main to build).
+# A workflow_dispatch run gets its own group: GitHub keeps only one pending
+# run per group, so a dispatch sharing the branch group (e.g. the on-demand
+# coverage run on staging) was silently replaced by the next push.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-dispatch-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -431,6 +434,11 @@ jobs:
       # why (b). Its message names which predicate failed.
       - name: Check the fake provider lies only from its closed list (GUARD:G15)
         run: pnpm check:fake-lies
+      # HOS-2801 (CI epic HOS-2799, T-0.3). Its own step, like every guard here. Every
+      # vitest config sets its workers through `resolveTestWorkers`, so the local cap
+      # and the HOSPEDA_TEST_MAX_WORKERS override reach it; a numeric `maxWorkers` fails.
+      - name: Check every vitest config caps its workers (HOS-2801)
+        run: pnpm check:vitest-worker-cap
       # HOS-2326 (spec HOS-2335 AC-C5, owner decision D-1). Its own step, like every guard here.
       # The API keeps its own copy of the owner portal's paths for the links on assistant
       # refusals; this fails when a page the copy points at is renamed or deleted in
@@ -901,13 +909,17 @@ jobs:
     # suites) rather than just raising the cap again.
     timeout-minutes: 30
     needs: build
-    # Fork count on CI. Repo is public now, so every shard runs on its own
-    # isolated ubuntu-latest VM (no shared-host-RAM concern from the old
-    # self-hosted leo-laptop era, see file-level comment above).
+    # Workers on CI come from each config's `ci` value through resolveTestWorkers()
+    # (vitest.shared.config.ts); HOSPEDA_TEST_MAX_WORKERS overrides it and reaches the
+    # configs through turbo.json globalPassThroughEnv. The old job-level
+    # VITEST_MAX_FORKS: 1 was removed in HOS-2801: it was measured inert (turbo strict
+    # mode stripped it, every config already ran 3 workers). Repo is public now, so
+    # every shard runs on its own isolated ubuntu-latest VM (no shared-host-RAM concern
+    # from the old self-hosted leo-laptop era, see file-level comment above).
     # History (HOS-80): apps/admin's shard kept OOM-crashing on
     # PromoCodeFormDialog.test.tsx (#2019, then #3365). It was first read as
     # native memory accumulating across ~45 files in a reused fork, and
-    # mitigated with the 5-way split, VITEST_MAX_FORKS=1 and --max-old-space-size.
+    # mitigated with the 5-way split, a 1-worker cap and --max-old-space-size.
     # The real cause was different. Under Vitest 4 with isolate: true (the
     # default), every file gets a fresh fork, so nothing accumulates across
     # files. The test itself looped forever: a Radix Select inside a Radix
@@ -916,8 +928,6 @@ jobs:
     # Keep all of Radix on one version set (the dependabot `radix` group
     # enforces this). A worker that dies on one file while its shard runs far
     # longer than usual points to a hang in THAT file, not a memory ceiling.
-    env:
-      VITEST_MAX_FORKS: 1
     strategy:
       fail-fast: false
       matrix:
@@ -1117,7 +1127,7 @@ jobs:
       # exactly as before, just as its own step.
       - name: Run integration tests (SPEC-061 db + other packages)
         if: matrix.suite == 'packages'
-        run: pnpm test:integration --filter=!hospeda-api --filter=!@repo/service-core -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})

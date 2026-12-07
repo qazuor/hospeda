@@ -1,5 +1,6 @@
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
+import { resolveTestWorkers } from '../../vitest.shared.config';
 
 export default defineConfig({
     plugins: [tsconfigPaths()],
@@ -7,7 +8,8 @@ export default defineConfig({
         globals: true,
         environment: 'node',
         pool: 'forks',
-        maxWorkers: 3,
+        maxWorkers: resolveTestWorkers({ ci: 3, local: 3, configPath: import.meta.filename })
+            .workers,
         coverage: {
             provider: 'v8',
             reporter: ['text', 'html', 'json-summary'],
