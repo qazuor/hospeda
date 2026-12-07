@@ -1,5 +1,5 @@
 {
-  "contentHash": "9ff9637e2bc46b26cf7932b0eaa70f15771d56e41680b116efacaa9e6ba61de2",
+  "contentHash": "b01ba5abdcfd91f7ca3bc3e1555d7aab99aa3d54c2d6d5981771c1f985771430",
   "locales": {
     "es": [
       {
@@ -340,7 +340,7 @@
         "reviewedAt": "2026-12-06",
         "sections": {
           "canDo": "Registrar usos, descargar tu código QR y confirmar los usos pendientes desde {{link:providerPanel|Mi ficha de proveedor}}.",
-          "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.",
+          "expect": "- Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).\n- Los usos confirmados suman a tus números.\n- En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición.",
           "howTo": {
             "after": "",
             "steps": [
@@ -349,8 +349,7 @@
               "El uso queda pendiente hasta que el anfitrión lo confirme y no suma a tus números hasta entonces.",
               "Descargá tu código QR, imprimilo o mostralo en el celular: el anfitrión lo escanea y registra el uso él mismo.",
               "Los usos que registró un anfitrión aparecen en «Esperan tu confirmación»: confirmalos para que cuenten.",
-              "Si ves que no podés registrar usos por ahora, escribinos para revisarlo; tus usos ya confirmados siguen contando.",
-              "En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición."
+              "Si ves que no podés registrar usos por ahora, escribinos para revisarlo; tus usos ya confirmados siguen contando."
             ]
           },
           "notExpect": "- Registrar un uso con un email distinto del que el anfitrión usa en Hospeda.\n- Que un uso pendiente cuente antes de la confirmación.",

@@ -45,12 +45,12 @@ Registrar usos, descargar tu código QR y confirmar los usos pendientes desde {{
 4. Descargá tu código QR, imprimilo o mostralo en el celular: el anfitrión lo escanea y registra el uso él mismo.
 5. Los usos que registró un anfitrión aparecen en «Esperan tu confirmación»: confirmalos para que cuenten.
 6. Si ves que no podés registrar usos por ahora, escribinos para revisarlo; tus usos ya confirmados siguen contando.
-7. En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición.
 
 ## Qué esperar
 
 - Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).
 - Los usos confirmados suman a tus números.
+- En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición.
 
 ## Qué NO esperar
 
