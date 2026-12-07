@@ -111,11 +111,11 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
 });
 
-const {
-    protectedUploadAccommodationVideoRoute,
-    protectedGetAccommodationVideoRoute,
-    protectedDeleteAccommodationVideoRoute
-} = await import('../../../../src/routes/accommodation/protected/videoUploads.js');
+const { protectedUploadAccommodationVideoRoute, protectedDeleteAccommodationVideoRoute } =
+    await import('../../../../src/routes/accommodation/protected/videoUploads.js');
+const { protectedGetAccommodationVideoRoute } = await import(
+    '../../../../src/routes/accommodation/protected/getVideoUpload.js'
+);
 const { createErrorHandler } = await import('../../../../src/middlewares/response.js');
 
 function app() {

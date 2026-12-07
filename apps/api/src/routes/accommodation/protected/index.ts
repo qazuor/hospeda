@@ -35,6 +35,7 @@ import { getFaqsRoute } from './getFaqs';
 import { protectedGetMediaRoute } from './getMedia';
 import { protectedGetOccupancyRoute } from './getOccupancy';
 import { protectedGetAccommodationPhotoAllowanceRoute } from './getPhotoAllowance';
+import { protectedGetAccommodationVideoRoute } from './getVideoUpload';
 import { protectedGetWhatsAppRoute } from './getWhatsApp';
 import { hostFavoritesBreakdownRoute } from './hostFavoritesBreakdown';
 import { hostMarketComparisonRoute } from './hostMarketComparison';
@@ -65,7 +66,6 @@ import { protectedUpdateMediaRoute } from './updateMedia';
 import { protectedUpdateOccupancyEventRoute } from './updateOccupancyEvent';
 import {
     protectedDeleteAccommodationVideoRoute,
-    protectedGetAccommodationVideoRoute,
     protectedUploadAccommodationVideoRoute
 } from './videoUploads';
 

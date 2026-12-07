@@ -2,7 +2,7 @@
  * Owner routes of the own-MP4 upload of an accommodation (HOS-2033).
  *
  * - `POST   /{id}/videos/uploads`            bounded multipart upload (one `file` field)
- * - `GET    /{id}/videos/uploads`            status of the listing's video
+ * - `GET    /{id}/videos/uploads`            lives in `getVideoUpload.ts` (closed-list read)
  * - `DELETE /{id}/videos/uploads/{assetId}`  hide at once, remove at the provider
  *
  * Permission precedes request shape, then ownership and plan eligibility.
@@ -16,7 +16,6 @@ import {
     generateGalleryId,
     MULTIPART_ENVELOPE_SLACK_BYTES
 } from '@repo/media';
-import { supportsVideoDelivery } from '@repo/media/server';
 import {
     AccommodationIdSchema,
     AccommodationVideoAssetIdSchema,
@@ -35,11 +34,10 @@ import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-l
 import {
     deleteAccommodationVideo,
     toOwnerView,
-    uploadAccommodationVideo,
-    type VideoProvider
+    uploadAccommodationVideo
 } from '../../../services/accommodation-video/accommodation-video.service';
-import { getMediaProvider } from '../../../services/media';
 import { buildEntityFolder } from '../../../services/media/upload-helpers';
+import { resolveVideoProvider } from '../../../utils/accommodation-video/resolve-video-provider';
 import { revalidateAccommodationListing } from '../../../utils/accommodation-video/revalidate-listing';
 import { getActorFromContext } from '../../../utils/actor';
 import { canUploadAccommodationVideo } from '../../../utils/listing-access/accommodation-video-eligibility';
@@ -47,12 +45,6 @@ import { apiLogger } from '../../../utils/logger';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { mediaEntityNotFoundResponse } from '../../media/entity-not-found';
-
-/** Resolves the media provider when it can host video, or `null`. */
-const resolveVideoProvider = (): VideoProvider | null => {
-    const provider = getMediaProvider();
-    return provider !== null && supportsVideoDelivery(provider) ? provider : null;
-};
 
 /** Reads the owner id of a listing the caller already passed listing access for. */
 const readOwnerId = async (input: {
@@ -199,29 +191,6 @@ export const protectedUploadAccommodationVideoRoute = createProtectedRoute({
                 keyPrefix: 'upload:accommodation-video'
             })
         ]
-    }
-});
-
-/** GET /api/v1/protected/accommodations/{id}/videos/uploads */
-export const protectedGetAccommodationVideoRoute = createProtectedRoute({
-    method: 'get',
-    path: '/{id}/videos/uploads',
-    summary: 'Status of the accommodation video (owner)',
-    description:
-        'Returns the live hosted video of the listing with its processing and review state.',
-    tags: ['Accommodations', 'Media'],
-    protectedTag: false,
-    emailUnverifiedOperation: 'READ_OWN',
-    // Owner read: no write permission, plan key or coverage required.
-    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
-    requestParams: { id: AccommodationIdSchema },
-    responseSchema: AccommodationVideoUploadStatusSchema,
-    handler: async (ctx: Context, params: Record<string, unknown>) => {
-        ctx.header('Cache-Control', 'no-store');
-        const row = await accommodationVideoAssetModel.findLiveByAccommodation({
-            accommodationId: params.id as string
-        });
-        return { video: row ? toOwnerView({ row, provider: resolveVideoProvider() }) : null };
     }
 });
 

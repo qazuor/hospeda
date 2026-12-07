@@ -20,7 +20,7 @@ const ROOT = join(import.meta.dirname, '../../src/routes');
 // HOS-2756: +1 (user/protected/pending-items.ts, the caller's own pending counts, READ_OWN, no permission).
 // HOS-2185: +1 (whatsapp-assistant/protected/link-status.ts, the caller's own WhatsApp link state, auth-only, no permission).
 // HOS-2205: +1 (ai/protected/editor-availability.ts, whether editor AI is configured, READ_OWN, no permission).
-// HOS-2033: +1 (accommodation/protected/videoUploads.ts GET, READ_OWN).
+// HOS-2033: +1 (accommodation/protected/getVideoUpload.ts GET, READ_OWN, no permission).
 // HOS-2588: +1 (accommodation/protected/calendarExport.ts GET, strictly owner-scoped, status only, no URL).
 const EXPECTED_GET_PROTECTED_COUNT = 122;
 // HOS-1703: empty on purpose; add a file only with a linked owner decision
@@ -52,17 +52,7 @@ describe('TEST:1693:4 no protected GET route reads ACCOMMODATION_UPDATE_ANY as a
         const pending = new Set(PENDING_OWNER_DECISION);
         for (const { file, text } of protectedGets) {
             if (!pending.has(file)) {
-                if (file === 'accommodation/protected/videoUploads.ts') {
-                    // This module also declares POST and DELETE; inspect the GET factory on its own.
-                    const getRoute = text
-                        .split('export const protectedGetAccommodationVideoRoute')[1]
-                        ?.split('export const ')[0];
-                    expect(getRoute).toMatch(/method:\s*'get'/);
-                    expect(getRoute).toMatch(/operation:\s*'READ_OWN'/);
-                    expect(getRoute).not.toMatch(/Permissions\s*:|ACCOMMODATION_UPDATE_/);
-                } else {
-                    expect(text, file).not.toMatch(/PermissionEnum\.ACCOMMODATION_UPDATE_ANY\b/);
-                }
+                expect(text, file).not.toMatch(/PermissionEnum\.ACCOMMODATION_UPDATE_ANY\b/);
             }
         }
     });
