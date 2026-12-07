@@ -7,8 +7,19 @@
  * compares dates and never promises an action the server refuses. It only maps that answer to a
  * view and re-checks that the stored link is something the browser may be sent to.
  */
+import type { SignupRejectionCause } from '@repo/schemas';
 import { isDisplayableCheckoutUrl } from '@/lib/billing/signup-checkout';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
+
+/**
+ * Why the provider refused this attempt's newest creation (HOS-2728), with what a retry needs:
+ * the option to start again and the email the refused attempt declared.
+ */
+export interface PendingAuthorizationRejection {
+    readonly cause: SignupRejectionCause;
+    readonly payerEmail: string | null;
+    readonly billingOptionId: string;
+}
 
 /** The `pendingAuthorization` block of an own-subscriptions row. */
 export interface PendingAuthorizationInput {
@@ -16,6 +27,7 @@ export interface PendingAuthorizationInput {
     readonly cancellable: boolean;
     readonly checkoutUrl: string | null;
     readonly windowEndsAt: string | null;
+    readonly rejection?: PendingAuthorizationRejection;
 }
 
 /** What the card shows for a checkout waiting for authorization. */
@@ -26,8 +38,15 @@ export type PendingAuthorizationView =
     | { readonly kind: 'expired'; readonly cancellable: boolean }
     /** The payment is still being prepared: nothing to do yet but wait. */
     | { readonly kind: 'preparing'; readonly cancellable: boolean }
-    /** No usable link; cancelling is offered only when `cancellable`. */
-    | { readonly kind: 'unavailable'; readonly cancellable: boolean };
+    /**
+     * No usable link; cancelling is offered only when `cancellable`. `rejection` is set when the
+     * provider refused the creation, so the card can offer to retry in place (HOS-2728).
+     */
+    | {
+          readonly kind: 'unavailable';
+          readonly cancellable: boolean;
+          readonly rejection: PendingAuthorizationRejection | null;
+      };
 
 /**
  * Hosts a Mercado Pago approval link may point to. The API sanitizes the link before storing
@@ -62,7 +81,7 @@ export function resolvePendingAuthorizationView({
 }: {
     readonly pendingAuthorization: PendingAuthorizationInput | null | undefined;
 }): PendingAuthorizationView {
-    if (!pendingAuthorization) return { kind: 'unavailable', cancellable: false };
+    if (!pendingAuthorization) return { kind: 'unavailable', cancellable: false, rejection: null };
     const { state, cancellable, checkoutUrl } = pendingAuthorization;
     if (state === 'open') {
         const resumeHref =
@@ -71,7 +90,10 @@ export function resolvePendingAuthorizationView({
                 : undefined;
         return resumeHref
             ? { kind: 'resumable', resumeHref, cancellable }
-            : { kind: 'unavailable', cancellable };
+            : { kind: 'unavailable', cancellable, rejection: null };
+    }
+    if (state === 'unavailable') {
+        return { kind: state, cancellable, rejection: pendingAuthorization.rejection ?? null };
     }
     return { kind: state, cancellable };
 }

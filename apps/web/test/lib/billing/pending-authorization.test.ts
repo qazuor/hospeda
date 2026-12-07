@@ -43,9 +43,37 @@ describe('HOS-2714: resolvePendingAuthorizationView', () => {
                     resolvePendingAuthorizationView({
                         pendingAuthorization: block({ state, cancellable, checkoutUrl: null })
                     })
-                ).toEqual({ kind: state, cancellable });
+                ).toEqual(
+                    state === 'unavailable'
+                        ? { kind: state, cancellable, rejection: null }
+                        : { kind: state, cancellable }
+                );
             }
         }
+    });
+
+    it('TEST:2728:9 carries the refused creation on an unavailable attempt only', () => {
+        // Arrange
+        const rejection = {
+            cause: 'PAYER_EMAIL_NOT_ACCEPTED' as const,
+            payerEmail: 'payer@example.test',
+            billingOptionId: '123e4567-e89b-42d3-a456-426614172728'
+        };
+
+        // Act
+        const unavailable = resolvePendingAuthorizationView({
+            pendingAuthorization: {
+                ...block({ state: 'unavailable', checkoutUrl: null }),
+                rejection
+            }
+        });
+        const expired = resolvePendingAuthorizationView({
+            pendingAuthorization: { ...block({ state: 'expired', checkoutUrl: null }), rejection }
+        });
+
+        // Assert
+        expect(unavailable).toEqual({ kind: 'unavailable', cancellable: true, rejection });
+        expect(expired).toEqual({ kind: 'expired', cancellable: true });
     });
 
     it('degrades an open attempt whose link fails the browser check to unavailable', () => {
@@ -59,7 +87,7 @@ describe('HOS-2714: resolvePendingAuthorizationView', () => {
         ]) {
             expect(
                 resolvePendingAuthorizationView({ pendingAuthorization: block({ checkoutUrl }) })
-            ).toEqual({ kind: 'unavailable', cancellable: true });
+            ).toEqual({ kind: 'unavailable', cancellable: true, rejection: null });
         }
     });
 
@@ -67,7 +95,8 @@ describe('HOS-2714: resolvePendingAuthorizationView', () => {
         for (const pendingAuthorization of [null, undefined]) {
             expect(resolvePendingAuthorizationView({ pendingAuthorization })).toEqual({
                 kind: 'unavailable',
-                cancellable: false
+                cancellable: false,
+                rejection: null
             });
         }
     });

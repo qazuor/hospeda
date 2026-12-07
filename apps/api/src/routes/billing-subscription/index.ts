@@ -1,6 +1,6 @@
 import { planCatalogModel } from '@repo/db';
 import { PaymentProviderError } from '@repo/payments';
-import type { StartSubscriptionRejectionReason } from '@repo/schemas';
+import type { SignupRejectionCause, StartSubscriptionRejectionReason } from '@repo/schemas';
 import {
     ServiceErrorCode,
     SignupNoticeResponseSchema,
@@ -125,11 +125,17 @@ export const protectedStartSubscriptionRoute = createProtectedRoute({
                 error.code === 'REJECTED' &&
                 error.capability === 'authorize'
             ) {
+                // HOS-2728: say why, but only from a measured refusal (RP21); else the generic cause.
+                const cause: SignupRejectionCause =
+                    error.authorizationRefusal === 'PAYER_EMAIL_NOT_ACCEPTED'
+                        ? 'PAYER_EMAIL_NOT_ACCEPTED'
+                        : 'CREATION_FAILED';
                 return createErrorResponse(
                     {
                         code: ServiceErrorCode.VALIDATION_ERROR,
                         message: 'The payment provider rejected the payment details',
-                        reason: 'PROVIDER_REJECTED'
+                        reason: 'PROVIDER_REJECTED',
+                        details: { cause }
                     },
                     ctx,
                     422

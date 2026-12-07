@@ -96,6 +96,36 @@ const SENSITIVE_KEYS = new Set([
 ]);
 
 /**
+ * Email addresses. The domain is matched as label(.label)+ where a label never contains a dot, so
+ * the label class and the `.` separator never overlap (linear; the old `[A-Za-z0-9.-]+\.` form
+ * backtracked polynomially on `a@a.a.a...`, CodeQL js/polynomial-redos).
+ *
+ * HOS-2728: the local part also takes `'` (valid, e.g. `anne'marie@…`, which survived as
+ * `anne'[REDACTED]`), and the start is a lookbehind on the same class instead of `\b`, so a
+ * leading `+`, `-` or `_` is redacted with the rest. Linear: a match can only start where a run
+ * of local-part characters starts. Which leading apostrophes are quote delimiters to keep is
+ * decided in {@link redactEmailMatch}, never in the pattern, so every non-empty local part still
+ * matches (an apostrophe-only one included).
+ * @internal
+ */
+const EMAIL_PATTERN =
+    /(?<![A-Za-z0-9._%+'-])[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g;
+
+/**
+ * Replaces one email match (HOS-2728). Leading apostrophes are kept as quote delimiters
+ * (`'anne@…'` stays `'[REDACTED]'`) unless the whole local part is apostrophes, which is then
+ * redacted whole.
+ *
+ * @param match - What {@link EMAIL_PATTERN} matched
+ * @returns The redacted text
+ */
+function redactEmailMatch(match: string): string {
+    const local = match.slice(0, match.indexOf('@'));
+    const quotes = local.length - local.replace(/^'+/, '').length;
+    return quotes === local.length ? '[REDACTED]' : `${match.slice(0, quotes)}[REDACTED]`;
+}
+
+/**
  * Patterns for sensitive data values
  * @internal
  */
@@ -119,11 +149,8 @@ const SENSITIVE_PATTERNS = [
     /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,7}\b/g,
     // SSN pattern (US)
     /\b\d{3}[-]?\d{2}[-]?\d{4}\b/g,
-    // Email addresses. The domain is matched as label(.label)+ where a label
-    // never contains a dot, so there is no overlap between the label class and
-    // the `.` separator. This is linear; the previous `[A-Za-z0-9.-]+\.` form
-    // backtracked polynomially on inputs like `a@a.a.a...` (CodeQL js/polynomial-redos).
-    /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g,
+    // Email addresses: see EMAIL_PATTERN.
+    EMAIL_PATTERN,
     // Phone numbers (various formats)
     /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}\b/g,
     // Argentine phone numbers
@@ -147,7 +174,11 @@ function redactPatterns(text: string): string {
     for (const pattern of SENSITIVE_PATTERNS) {
         // Reset lastIndex for global patterns
         pattern.lastIndex = 0;
-        redacted = redacted.replace(pattern, '[REDACTED]');
+        // The email replacement keeps leading quote delimiters (HOS-2728).
+        redacted =
+            pattern === EMAIL_PATTERN
+                ? redacted.replace(pattern, redactEmailMatch)
+                : redacted.replace(pattern, '[REDACTED]');
     }
     return redacted;
 }

@@ -2092,7 +2092,8 @@
             },
             "failed": {
                 "notice": "O Mercado Pago rejeitou o reembolso {{refundId}} em {{at}}: {{message}}. Detalhe: {{detail}}. Ele não será tentado novamente automaticamente: devolva pelo painel do Mercado Pago ou por transferência e registre aqui.",
-                "noMessage": "O Mercado Pago rejeitou o reembolso (sem detalhe registrado).",
+                "noticeUnrecorded": "O Mercado Pago rejeitou o reembolso {{refundId}} em {{at}}: o Mercado Pago rejeitou o reembolso (sem detalhe registrado). Ele não será tentado novamente automaticamente: devolva pelo painel do Mercado Pago ou por transferência e registre aqui.",
+                "noMessage": "O Mercado Pago rejeitou o reembolso (sem detalhe registrado)",
                 "noDetail": "sem detalhes adicionais"
             }
         }

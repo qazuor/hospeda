@@ -76,6 +76,8 @@ const pendingProps = (row: OwnSubscriptionsResult['subscriptions'][number]) => {
         view: view.kind,
         cancellable: view.cancellable,
         resumeHref: view.kind === 'resumable' ? view.resumeHref : null,
+        // HOS-2728: a creation the provider refused is fixed in place on the card.
+        rejection: view.kind === 'unavailable' ? view.rejection : null,
         // Same date, time and market zone the signup flow shows for this very datum (HOS-2714).
         deadline: view.kind === 'resumable' && windowEndsAt ? formatSignupWindowEnd({ iso: windowEndsAt, locale }).replace(/\.$/, '') : null
     };

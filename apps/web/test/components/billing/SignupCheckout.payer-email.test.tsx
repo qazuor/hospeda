@@ -160,3 +160,63 @@ describe('TEST:1759:5 payer email validation on blur', () => {
         });
     });
 });
+
+describe('TEST:2728:8 the signup comes back to the email field when Mercado Pago refuses it', () => {
+    const refusal = (cause?: string) => ({
+        ok: false,
+        error: {
+            status: 422,
+            code: 'VALIDATION_ERROR',
+            reason: 'PROVIDER_REJECTED',
+            ...(cause ? { details: { cause } } : {})
+        }
+    });
+
+    it('reopens the form with the field focused and a note, then retries with the new email', async () => {
+        // Arrange
+        start
+            .mockResolvedValueOnce(refusal('PAYER_EMAIL_NOT_ACCEPTED'))
+            .mockResolvedValueOnce(success);
+        render(<SignupCheckout {...props} />);
+
+        // Act: the first attempt bounces on the email
+        fireEvent.click(screen.getByTestId('signup-checkout-confirm'));
+
+        // Assert: no dead-end rejection, the field is back, focused and described by the note
+        const note = await screen.findByTestId('signup-checkout-payer-email-refused');
+        expect(note.textContent).toBe(
+            'Mercado Pago no aceptó ese email. Escribí el email de tu cuenta de Mercado Pago y probá de nuevo.'
+        );
+        expect(screen.queryByTestId('signup-checkout-rejection')).not.toBeInTheDocument();
+        const input = screen.getByTestId('signup-checkout-payer-email');
+        await waitFor(() => expect(document.activeElement).toBe(input));
+        expect(input.getAttribute('aria-describedby')?.split(/\s+/)).toContain(note.id);
+
+        // Act: correct the email and try again
+        fireEvent.change(input, { target: { value: 'mp-account@example.test' } });
+        fireEvent.click(screen.getByTestId('signup-checkout-confirm'));
+
+        // Assert: the same option is started again with the corrected email
+        await screen.findByTestId('signup-checkout-pending');
+        expect(start).toHaveBeenCalledTimes(2);
+        expect(start).toHaveBeenLastCalledWith({
+            billingOptionId: props.billingOptionId,
+            payerEmail: 'mp-account@example.test'
+        });
+    });
+
+    it('keeps any other provider refusal as the generic rejection, never the email note', async () => {
+        // Arrange
+        start.mockResolvedValue(refusal('CREATION_FAILED'));
+        render(<SignupCheckout {...props} />);
+
+        // Act
+        fireEvent.click(screen.getByTestId('signup-checkout-confirm'));
+
+        // Assert
+        const rejection = await screen.findByTestId('signup-checkout-rejection');
+        expect(rejection.textContent).toContain('Mercado Pago no pudo crear el pago.');
+        expect(screen.queryByTestId('signup-checkout-payer-email-refused')).not.toBeInTheDocument();
+        expect(screen.getByTestId('signup-checkout-retry')).toBeInTheDocument();
+    });
+});

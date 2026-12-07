@@ -4,6 +4,8 @@ import {
     isSelfServiceCardCheckout,
     PROVIDER_TRANSIENT_REJECTION_REASONS,
     SignupNoticeResponseSchema,
+    type SignupRejectionCause,
+    SignupRejectionCauseSchema,
     type StartSubscriptionRejectionReason,
     StartSubscriptionRequestSchema,
     type VerticalEnum
@@ -224,6 +226,26 @@ export interface SignupRejection {
     readonly messageKey: string;
     readonly retryable: boolean;
     readonly showPlansLink: boolean;
+    /**
+     * Why the provider refused (HOS-2728), present only on `PROVIDER_REJECTED`. The email case
+     * sends the person back to the email field; any other refusal reads as a generic failure.
+     */
+    readonly cause?: SignupRejectionCause;
+}
+
+/** Message of a `PROVIDER_REJECTED` refusal for each cause the API may state (HOS-2728). */
+const PROVIDER_REJECTION_MESSAGE_KEY: Record<SignupRejectionCause, string> = {
+    PAYER_EMAIL_NOT_ACCEPTED: 'billing.checkout.signup.rejection.payerEmailNotAccepted',
+    CREATION_FAILED: 'billing.checkout.signup.rejection.providerRejected'
+};
+
+/** The cause of a `PROVIDER_REJECTED` 422; an absent or unknown one reads as `CREATION_FAILED`. */
+function readProviderRejectionCause(error: object): SignupRejectionCause {
+    const details = 'details' in error ? error.details : undefined;
+    const cause =
+        details && typeof details === 'object' && 'cause' in details ? details.cause : undefined;
+    const parsed = SignupRejectionCauseSchema.safeParse(cause);
+    return parsed.success ? parsed.data : 'CREATION_FAILED';
 }
 
 const REJECTION_BY_REASON: Record<
@@ -326,6 +348,15 @@ export function resolveSignupRejection({ error }: { readonly error?: unknown }):
         return GENERIC_REJECTION;
     }
     const reason = error.reason;
+    if (reason === 'PROVIDER_REJECTED') {
+        const cause = readProviderRejectionCause(error);
+        return {
+            reason,
+            ...REJECTION_BY_REASON[reason],
+            messageKey: PROVIDER_REJECTION_MESSAGE_KEY[cause],
+            cause
+        };
+    }
     return { reason, ...REJECTION_BY_REASON[reason] };
 }
 

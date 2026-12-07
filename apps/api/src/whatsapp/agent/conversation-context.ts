@@ -26,6 +26,20 @@ import type { ButtonReplyOutcome } from './confirmation-resolver';
 /** Marker that tells a system note apart from something the user typed. */
 export const SYSTEM_NOTE_PREFIX = '[Aviso del sistema]';
 
+/**
+ * Defangs the system-note marker in text the user typed (HOS-2903). A `user`
+ * history row is the owner's own words, so one that opens with the marker must
+ * never read as a system note: a leading quote mark makes it visibly different
+ * while keeping the words.
+ *
+ * @param input - `text`: what the user typed (or a stored `user` row).
+ * @returns The text, unchanged unless it starts with the marker.
+ */
+export function neutralizeSystemMarker(input: { readonly text: string }): string {
+    const trimmed = input.text.trimStart();
+    return trimmed.startsWith(SYSTEM_NOTE_PREFIX) ? `"${trimmed}"` : input.text;
+}
+
 /** Most pending actions listed in the prompt; the rest are counted. */
 export const MAX_PENDING_LISTED = 5;
 
@@ -77,6 +91,20 @@ export function buildButtonOutcomeNote(input: {
         case 'expired':
             return `${SYSTEM_NOTE_PREFIX} El usuario tocó un botón de una acción vencida o ya resuelta: no se hizo nada.`;
     }
+}
+
+/**
+ * Builds the assistant-side history line recording a quota notice the system
+ * sent on its own (HOS-2903), so the next turn can explain it when asked.
+ *
+ * SECURITY: `noticeText` is rendered by `copy.ts` from numbers and URLs of
+ * ours; it is never user or third-party text, which is why it may be quoted.
+ *
+ * @param input - `noticeText`: the exact notice that left.
+ * @returns The note to store.
+ */
+export function buildQuotaNoticeNote(input: { readonly noticeText: string }): string {
+    return `${SYSTEM_NOTE_PREFIX} El sistema le envió al usuario este aviso sobre su cupo de consultas de WhatsApp (no lo escribió el usuario ni vos): "${input.noticeText}"`;
 }
 
 /**
