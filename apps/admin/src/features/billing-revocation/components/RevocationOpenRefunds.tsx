@@ -13,19 +13,37 @@ import { formatRevocationInstant } from '../revocation-format';
 import { RevocationRefundSettlement } from './RevocationRefundSettlement';
 
 /**
+ * Tells the operator a refund of a manual payment is never confirmed (the provider cannot send
+ * it): it is settled with action 14, through the form below (HOS-2893).
+ */
+function ManualPaymentSettleOnlyNotice() {
+    const { t } = useTranslations();
+    return (
+        <p data-testid="subscription-revocation-confirm-manual-payment">
+            {t('admin-billing.subscriptionRevocation.openRefunds.confirm.manualPayment')}
+        </p>
+    );
+}
+
+/**
  * Confirm action (administrative action 13) of one REQUESTED refund, whatever its reason
  * (HOS-2786). It reuses the dialog and rules of the proposed refunds screen; only the permission
- * that screen applies at its gate is checked here.
+ * that screen applies at its gate is checked here. A refund of a manual payment is never offered
+ * confirm, and a 409 saying so replaces the button with the settle-only notice (HOS-2893).
  */
 function RevocationRefundConfirm({
     refundId,
-    amountMinor
+    amountMinor,
+    paymentSource
 }: {
     readonly refundId: string;
     readonly amountMinor: number;
+    readonly paymentSource: SubscriptionOpenRefund['payment']['source'];
 }) {
     const { locale, t } = useTranslations();
     const allowed = useHasPermission(PermissionEnum.BILLING_REFUND);
+    const [settleOnly, setSettleOnly] = useState(paymentSource === 'MANUAL_PAYMENT');
+    if (settleOnly) return <ManualPaymentSettleOnlyNotice />;
     if (!allowed)
         return (
             <p data-testid="subscription-revocation-confirm-forbidden">
@@ -42,6 +60,7 @@ function RevocationRefundConfirm({
                 refund={{ refundId, status: 'REQUESTED', closesHeldCharge: false }}
                 amountLabel={formatProposedRefundAmount({ amountMinor, currency: null, locale })}
                 allowDecline={false}
+                onNotProviderRefundable={() => setSettleOnly(true)}
             />
         </section>
     );
@@ -84,6 +103,7 @@ function OpenRefundRow({
                 <RevocationRefundConfirm
                     refundId={item.refundId}
                     amountMinor={item.refundAmount}
+                    paymentSource={item.payment.source}
                 />
             ) : null}
             <RevocationRefundSettlement

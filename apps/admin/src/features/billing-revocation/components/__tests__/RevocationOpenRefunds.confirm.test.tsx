@@ -8,6 +8,7 @@ import { PermissionEnum, type SubscriptionOpenRefund } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/errors';
 import { RevocationOpenRefunds } from '../RevocationOpenRefunds';
 
 const state = vi.hoisted(() => ({
@@ -168,6 +169,55 @@ describe('HOS-2786 RevocationOpenRefunds confirm', () => {
         renderList();
         const row = await screen.findByTestId('subscription-revocation-open-refund');
         expect(within(row).queryByTestId('proposed-refund-confirm')).toBeNull();
+    });
+
+    it('does not offer confirm for a refund of a MANUAL payment, only the settle form (HOS-2893)', async () => {
+        state.fetchApi.mockResolvedValue(
+            listOf([{ ...baseItem, payment: { source: 'MANUAL_PAYMENT', id: PAYMENT_ID } }])
+        );
+        renderList();
+        const row = await screen.findByTestId('subscription-revocation-open-refund');
+        expect(within(row).queryByTestId('proposed-refund-confirm')).toBeNull();
+        expect(
+            within(row).getByTestId('subscription-revocation-confirm-manual-payment')
+        ).toHaveTextContent(es.subscriptionRevocation.openRefunds.confirm.manualPayment);
+        expect(within(row).getByTestId('subscription-revocation-settlement')).toBeInTheDocument();
+    });
+
+    it('keeps the confirm button for a refund of a provider payment (HOS-2893)', async () => {
+        state.fetchApi.mockResolvedValue(listOf([baseItem]));
+        renderList();
+        const row = await screen.findByTestId('subscription-revocation-open-refund');
+        expect(within(row).getByTestId('proposed-refund-confirm')).toBeInTheDocument();
+        expect(
+            within(row).queryByTestId('subscription-revocation-confirm-manual-payment')
+        ).toBeNull();
+    });
+
+    it('closes the dialog and points to the settle form on a 409 REFUND_SOURCE_NOT_PROVIDER_REFUNDABLE (HOS-2893)', async () => {
+        state.fetchApi.mockImplementation((input: { path: string; method?: string }) => {
+            if (input.method === 'POST')
+                return Promise.reject(
+                    new ApiError('conflict', {
+                        status: 409,
+                        body: { error: { reason: 'REFUND_SOURCE_NOT_PROVIDER_REFUNDABLE' } }
+                    })
+                );
+            return Promise.resolve(listOf([baseItem]));
+        });
+        renderList();
+        const row = await screen.findByTestId('subscription-revocation-open-refund');
+        fireEvent.click(within(row).getByTestId('proposed-refund-confirm'));
+        const dialog = await screen.findByTestId('proposed-refund-confirm-dialog');
+        fireEvent.click(within(dialog).getByTestId('proposed-refund-confirm-submit'));
+
+        await waitFor(() =>
+            expect(screen.queryByTestId('proposed-refund-confirm-dialog')).toBeNull()
+        );
+        expect(within(row).queryByTestId('proposed-refund-confirm')).toBeNull();
+        expect(
+            within(row).getByTestId('subscription-revocation-confirm-manual-payment')
+        ).toBeInTheDocument();
     });
 
     it('explains who can confirm when the actor lacks BILLING_REFUND', async () => {

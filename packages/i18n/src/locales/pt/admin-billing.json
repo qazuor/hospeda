@@ -2087,6 +2087,7 @@
             "noPermission": "Outra pessoa da equipe com as permissões para inspecionar assinaturas e registrar o que aconteceu por fora vê e registra estes pedidos de reembolso.",
             "confirm": {
                 "hint": "Se o sistema deve enviá-lo ao Mercado Pago, confirme aqui. Se você já o fez por fora, registre-o.",
+                "manualPayment": "Este reembolso vem de um pagamento manual: o provedor não o envia, então não é confirmado. Registre-o com o formulário abaixo (ação 14).",
                 "noPermission": "Confirmar este reembolso é feito por outra pessoa da equipe com a permissão para confirmar reembolsos."
             },
             "failed": {
