@@ -13,8 +13,8 @@
  * Anonymous visitors see the button and are sent to sign in, returning to this
  * page (OQ-7). Only a tap on the RESOLVED `wa.me` link carries
  * `data-interaction-kind="WHATSAPP_CLICK"`: the sign-in link is not a contact
- * attempt and is not counted. The tap is recorded by the page's tracker through
- * the shared attribute, so this island holds no beacon code.
+ * attempt and is not counted. The tap is recorded by `ListingInteractionTracker`
+ * through the shared attribute, so this island holds no beacon code.
  *
  * Fails closed for a signed-in visitor: an error, or an owner who removed the
  * number, renders nothing instead of a dead button; on sign-out or a listing

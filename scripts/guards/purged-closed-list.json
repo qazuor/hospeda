@@ -288,6 +288,22 @@
         "spec": ".specs/HOS-2256-venue-interactions-tracking/spec.md:190"
     },
     {
+        "table": "entity_favorite_activity_monthly_rollups",
+        "specTable": "entity_favorite_activity_monthly_rollups",
+        "hangsBy": "entity_type",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content",
+        "spec": ".specs/HOS-2187-contact-click-metrics/spec.md:70"
+    },
+    {
+        "table": "entity_favorite_activity",
+        "specTable": "entity_favorite_activity",
+        "hangsBy": "entity_type",
+        "owner": "another record",
+        "inPurged": "untouched",
+        "spec": ".specs/HOS-2187-contact-click-metrics/spec.md:70"
+    },
+    {
         "table": "entity_views",
         "specTable": "entity_views",
         "hangsBy": "entity_type",

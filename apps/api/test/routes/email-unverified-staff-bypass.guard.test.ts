@@ -50,7 +50,10 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
     // conversation system actor lives in `utils/`, so no PermissionEnum value is read in the route.
     // HOS-2205 added one more, `ai/protected/editor-availability.ts` (47): READ_OWN, it reports only
     // whether editor AI is configured, reads no PermissionEnum value, so the six permissions hold.
-    it('instruments the current 47 declarations and six route-read permissions', () => {
+    // HOS-2187 added one more, `listing-engagement/engagement-stats.ts` (48): the shared factory of
+    // `GET /{id}/stats` for accommodations and experiences declares READ_OWN, owner-scoped through
+    // listingAccess, and reads no PermissionEnum value, so the six permissions hold.
+    it('instruments the current 48 declarations and six route-read permissions', () => {
         const permissions = [
             ...new Set(
                 closedListRows.flatMap(({ text }) =>
@@ -60,7 +63,7 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
                 )
             )
         ].sort();
-        expect(closedListRows).toHaveLength(47);
+        expect(closedListRows).toHaveLength(48);
         expect(closedListRows.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',

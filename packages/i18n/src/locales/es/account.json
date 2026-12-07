@@ -2218,7 +2218,8 @@
             "ficha": "Mi ficha",
             "usos": "Usos",
             "valoraciones": "Valoraciones",
-            "qr": "Mi QR"
+            "qr": "Mi QR",
+            "estadisticas": "Estadísticas"
         },
         "suspended": {
             "noReason": "Suspendimos temporalmente el registro de usos desde tu ficha."
@@ -2226,6 +2227,13 @@
         "kit": {
             "pendingCount": "Usos esperando tu respuesta: {{count}}",
             "reviewsCount": "Valoraciones recibidas: {{count}}"
+        },
+        "stats": {
+            "total": "intentos de contacto",
+            "note": "Cuenta las veces que un anfitrión tocó tu teléfono, WhatsApp, sitio web o email desde el directorio. No asegura que se haya comunicado, y abrir la ventana de contacto no cuenta. Si el mismo anfitrión toca varias veces en media hora, cuenta una.",
+            "measuredSince": "Medimos desde el {{date}}.",
+            "empty": "Todavía nadie tocó tu contacto desde el directorio.",
+            "error": "No pudimos cargar las estadísticas. Probá de nuevo más tarde."
         }
     },
     "partner": {

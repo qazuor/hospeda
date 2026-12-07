@@ -4,15 +4,33 @@ import { EntityInteractionKindEnumSchema } from '../../enums/entity-interaction-
 import { EntityTypeEnum } from '../../enums/entity-type.enum.js';
 
 /**
- * Entity types whose interactions can be captured (HOS-2256).
+ * Entity types whose interactions the PUBLIC beacon can capture (HOS-2256,
+ * widened to accommodations and experiences by HOS-2187).
  *
  * Distinct from `TRACKABLE_ENTITY_TYPES` (views): the table is generic by
- * `entity_type`, but only venues have anything to click today.
+ * `entity_type`. `HOST_TRADE` is deliberately not here: provider contact taps
+ * come from the protected `POST /host-trades/{id}/contact-click` (HOS-920).
  */
-export const TRACKABLE_INTERACTION_ENTITY_TYPES = [EntityTypeEnum.VENUE] as const;
+export const TRACKABLE_INTERACTION_ENTITY_TYPES = [
+    EntityTypeEnum.VENUE,
+    EntityTypeEnum.ACCOMMODATION,
+    EntityTypeEnum.EXPERIENCE
+] as const;
 
 /** Entity type of a capturable interaction. */
 export type TrackableInteractionEntityType = (typeof TRACKABLE_INTERACTION_ENTITY_TYPES)[number];
+
+/**
+ * Every entity type that can own rows in `entity_interactions`: the public
+ * beacon's listings plus the directory provider (HOS-920).
+ */
+export const STORED_INTERACTION_ENTITY_TYPES = [
+    ...TRACKABLE_INTERACTION_ENTITY_TYPES,
+    EntityTypeEnum.HOST_TRADE
+] as const;
+
+/** Entity type of a stored interaction row. */
+export type StoredInteractionEntityType = (typeof STORED_INTERACTION_ENTITY_TYPES)[number];
 
 /** Which interaction kinds each trackable entity type admits. */
 export const INTERACTION_KINDS_BY_ENTITY_TYPE: Readonly<
@@ -29,6 +47,18 @@ export const INTERACTION_KINDS_BY_ENTITY_TYPE: Readonly<
         // accepting it would only let a script seed a metric nobody reads.
         // HOS-2265 adds it here when it ships the emitter (the enum value and the
         // DB CHECK already allow it, so no migration is needed).
+    ],
+    // HOS-2187: the channels each public page really offers. An accommodation has
+    // no Instagram/map/ticket counter and an experience has no WhatsApp channel
+    // (HOS-363, HOS-1076), so the pairs are closed per vertical.
+    [EntityTypeEnum.ACCOMMODATION]: [
+        EntityInteractionKindEnum.PHONE_CLICK,
+        EntityInteractionKindEnum.WEBSITE_CLICK,
+        EntityInteractionKindEnum.WHATSAPP_CLICK
+    ],
+    [EntityTypeEnum.EXPERIENCE]: [
+        EntityInteractionKindEnum.PHONE_CLICK,
+        EntityInteractionKindEnum.WEBSITE_CLICK
     ]
 };
 
