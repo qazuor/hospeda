@@ -18,6 +18,17 @@ describe('log-entry', () => {
             expect(entry).not.toHaveProperty('data');
         });
 
+        it('should render Date values in data as ISO strings, not {} (HOS-2895)', () => {
+            // Arrange
+            const value = { from: new Date('2026-12-07T10:00:00.000Z'), to: new Date('nope') };
+
+            // Act
+            const entry = buildLogEntry(LogLevel.INFO, value, 'copied');
+
+            // Assert
+            expect(entry.data).toEqual({ from: '2026-12-07T10:00:00.000Z', to: null });
+        });
+
         it('should place an object value into data with an empty message', () => {
             // Arrange
             const value = { userId: 42, action: 'login' };
