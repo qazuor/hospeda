@@ -30,41 +30,79 @@ export interface DeleteExpiredIntegrationEventsResult {
     readonly cutoff: Date;
 }
 
-/** Deletes one batch under the retention session flag; returns how many rows went. */
+/** Delivery statuses that end a delivery: an event whose deliveries are all in one may go. */
+const TERMINAL_DELIVERY_STATUSES: ReadonlySet<string> = new Set(['delivered', 'dead']);
+
+/**
+ * Deletes one batch under the retention session flag; returns how many events it
+ * picked and how many went.
+ *
+ * Three statements, in the batch's transaction:
+ * 1. picks up to `limit` expired events whose deliveries all look terminal;
+ * 2. locks every delivery of those events (`FOR UPDATE`) and reads their status AGAIN.
+ *    A concurrent requeue (`dead` → `pending`) that committed after step 1 is seen here,
+ *    because a row lock waits for the writer and returns the row's latest version; one
+ *    that comes later waits for this transaction and then finds the row gone;
+ * 3. deletes only the events none of whose locked deliveries is still live, so the
+ *    cascade never takes away a delivery that was requeued meanwhile.
+ */
 async function deleteBatch(input: {
     readonly tx: DrizzleClient;
     readonly cutoff: Date;
     readonly limit: number;
     readonly onlyEventIds?: readonly string[];
-}): Promise<number> {
-    if (input.onlyEventIds?.length === 0) return 0;
+}): Promise<{ readonly picked: number; readonly deleted: number }> {
+    if (input.onlyEventIds?.length === 0) return { picked: 0, deleted: 0 };
     const scope = input.onlyEventIds
         ? sql`AND e.id::text IN (${sql.join(
               input.onlyEventIds.map((id) => sql`${id}`),
               sql`, `
           )})`
         : sql``;
+    const candidates = await input.tx.execute<{ id: string }>(sql`
+        SELECT e.id::text AS id
+        FROM integration_event e
+        WHERE e.created_at < ${input.cutoff}
+          ${scope}
+          AND NOT EXISTS (
+              SELECT 1 FROM integration_delivery d
+              WHERE d.event_id = e.id AND d.status NOT IN ('delivered', 'dead')
+          )
+        ORDER BY e.seq
+        LIMIT ${input.limit}
+    `);
+    const ids = candidates.rows.map((row) => row.id);
+    if (ids.length === 0) return { picked: 0, deleted: 0 };
+    const idList = sql.join(
+        ids.map((id) => sql`${id}::uuid`),
+        sql`, `
+    );
+    const locked = await input.tx.execute<{ event_id: string; status: string }>(sql`
+        SELECT d.event_id::text AS event_id, d.status
+        FROM integration_delivery d
+        WHERE d.event_id IN (${idList})
+        FOR UPDATE
+    `);
+    const live = new Set(
+        locked.rows
+            .filter((row) => !TERMINAL_DELIVERY_STATUSES.has(row.status))
+            .map((row) => row.event_id)
+    );
+    const expired = ids.filter((id) => !live.has(id));
+    if (expired.length === 0) return { picked: ids.length, deleted: 0 };
     // The append-only trigger (extras/062) lets a DELETE through only with this flag,
     // set LOCAL to the transaction and switched off again before it ends.
     await input.tx.execute(sql`SELECT set_config('app.integration_retention', 'on', true)`);
     const result = await input.tx.execute<{ id: string }>(sql`
         DELETE FROM integration_event
-        WHERE id IN (
-            SELECT e.id
-            FROM integration_event e
-            WHERE e.created_at < ${input.cutoff}
-              ${scope}
-              AND NOT EXISTS (
-                  SELECT 1 FROM integration_delivery d
-                  WHERE d.event_id = e.id AND d.status NOT IN ('delivered', 'dead')
-              )
-            ORDER BY e.seq
-            LIMIT ${input.limit}
-        )
+        WHERE id IN (${sql.join(
+            expired.map((id) => sql`${id}::uuid`),
+            sql`, `
+        )})
         RETURNING id
     `);
     await input.tx.execute(sql`SELECT set_config('app.integration_retention', 'off', true)`);
-    return result.rows.length;
+    return { picked: ids.length, deleted: result.rows.length };
 }
 
 /**
@@ -93,7 +131,7 @@ export async function deleteExpiredIntegrationEvents(
     );
     const limit = input.batchSize ?? INTEGRATION_EVENT_RETENTION_BATCH_SIZE;
     if (input.tx) {
-        const deleted = await deleteBatch({
+        const { deleted } = await deleteBatch({
             tx: input.tx,
             cutoff,
             limit,
@@ -106,8 +144,10 @@ export async function deleteExpiredIntegrationEvents(
         const batch = await getDb().transaction((tx) =>
             deleteBatch({ tx, cutoff, limit, onlyEventIds: input.onlyEventIds })
         );
-        deleted += batch;
-        if (batch < limit) break;
+        deleted += batch.deleted;
+        // Fewer candidates than `limit`: nothing expired is left. An event kept because
+        // its delivery was requeued is no longer a candidate in the next batch.
+        if (batch.picked < limit) break;
     }
     return { deleted, cutoff };
 }
