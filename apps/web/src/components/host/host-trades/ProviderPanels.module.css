@@ -123,8 +123,8 @@
 .reviewCard {
     display: flex;
     padding: var(--space-4, 1rem);
-    background-color: var(--core-card);
-    border: 1px solid var(--core-foreground-a08);
+    background-color: var(--subcard-bg, var(--core-card));
+    border: 1px solid var(--subcard-border, var(--core-foreground-a08));
     border-radius: var(--radius-md);
 }
 
