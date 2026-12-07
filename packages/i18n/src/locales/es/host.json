@@ -781,6 +781,36 @@
                     "cancel": "Cancelar",
                     "close": "Cerrar"
                 }
+            },
+            "calendarExport": {
+                "title": "Exportar tu calendario",
+                "description": "Generá un link privado para que Airbnb, Booking.com o Google Calendar lean las fechas que bloqueaste en Hospeda.",
+                "manualOnly": "Solo se exportan las fechas que bloqueaste a mano acá. Las fechas que vienen de otros calendarios no se vuelven a exportar.",
+                "loading": "Cargando...",
+                "loadError": "No pudimos cargar el estado de la exportación. Probá de nuevo más tarde.",
+                "statusActive": "Link activo",
+                "statusInactive": "Sin link activo",
+                "generatedOn": "generado el",
+                "urlWarning": "Copiá el link ahora: no lo vamos a mostrar de nuevo. Si lo perdés, generá uno nuevo y el anterior deja de funcionar.",
+                "urlLabel": "Link de exportación del calendario",
+                "copy": "Copiar link",
+                "copied": "Link copiado.",
+                "copyManual": "No pudimos copiarlo solo. Seleccionamos el link: copialo con Ctrl+C.",
+                "create": "Generar link",
+                "regenerate": "Generar link nuevo",
+                "regenerateConfirm": "Al generar un link nuevo, el anterior deja de funcionar y vas a tener que actualizarlo en cada calendario donde lo usabas. ¿Seguimos?",
+                "regenerateAction": "Sí, generar link nuevo",
+                "cancel": "Cancelar",
+                "revoke": "Desactivar link",
+                "revoked": "Desactivamos el link. Los calendarios que lo usaban dejan de actualizarse.",
+                "revokeError": "No pudimos desactivar el link. Probá de nuevo.",
+                "issueError": "No pudimos generar el link. Probá de nuevo.",
+                "instructionsIntro": "Pegá el link en el calendario que quieras mantener al día:",
+                "instructionsAirbnb": "Airbnb: Calendario, Disponibilidad, Conectar calendarios, Importar calendario.",
+                "instructionsBooking": "Booking.com: Tarifas y disponibilidad, Sincronizar calendarios, Importar calendario.",
+                "instructionsGoogle": "Google Calendar: Otros calendarios, Desde URL.",
+                "delayNote": "Cada plataforma actualiza el calendario a su propio ritmo, y puede tardar varias horas en reflejar un cambio.",
+                "loopWarning": "No importes este mismo link de vuelta en Hospeda: las fechas que borres podrían quedar bloqueadas."
             }
         },
         "empty": {
