@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { computeVisitorHash } from '../../src/utils/visitor-hash';
+import { computeAccountKey, computeVisitorHash } from '../../src/utils/visitor-hash';
 
 const SECRET = 'a-test-secret-that-is-at-least-32-characters-long';
 const UA = 'Mozilla/5.0 (compatible; TestBot/1.0)';
@@ -354,5 +354,33 @@ describe('computeVisitorHash', () => {
 
             expect(hash).toMatch(/^[0-9a-f]{64}$/);
         });
+    });
+});
+
+describe('computeAccountKey (HOS-2187)', () => {
+    const secret = 'a'.repeat(32);
+    const userId = '550e8400-e29b-41d4-a716-446655440000';
+
+    it('is stable for one account and never contains the user id', () => {
+        const first = computeAccountKey({ userId, secret, purpose: 'favorite-account' });
+        const second = computeAccountKey({ userId, secret, purpose: 'favorite-account' });
+
+        expect(first).toBe(second);
+        expect(first).toMatch(/^[0-9a-f]{64}$/);
+        expect(first).not.toContain(userId);
+    });
+
+    it('differs per account, per secret and per purpose so metrics cannot be joined', () => {
+        const base = computeAccountKey({ userId, secret, purpose: 'favorite-account' });
+
+        expect(
+            computeAccountKey({ userId: 'someone-else', secret, purpose: 'favorite-account' })
+        ).not.toBe(base);
+        expect(
+            computeAccountKey({ userId, secret: 'b'.repeat(32), purpose: 'favorite-account' })
+        ).not.toBe(base);
+        expect(computeAccountKey({ userId, secret, purpose: 'provider-contact-account' })).not.toBe(
+            base
+        );
     });
 });
