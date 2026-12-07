@@ -1,41 +1,48 @@
 /**
  * @file check-vitest-shard-env.ts
- * @description GUARD (HOS-2802 / HOS-2799 T-1.2): CI shards vitest through the
- * `VITEST_SHARD` variable, never through a `-- --shard=N/M` passthrough.
+ * @description GUARD (HOS-2802 / HOS-2799 T-1.2): CI hands vitest its shard and its
+ * flags through the `VITEST_SHARD` and `VITEST_ARGS` variables, never through a
+ * `turbo run test* -- <args>` passthrough.
  *
  * ## Why
  *
  * turbo hashes passthrough args into EVERY task of the run, `build` included. A
- * sharded `turbo run test -- --shard=1/5` therefore hashed `@repo/schemas#build`
- * differently from the Build job and rebuilt the monorepo in every shard. The
- * shard now travels in `VITEST_SHARD`, which sits in the `env` of the test tasks
- * only, and each package script expands it into `--shard=`. A script that forgets
- * the expansion runs the WHOLE suite in every shard (slow, and it double-counts
- * coverage) without failing anything, which is what this guard exists to catch.
+ * `turbo run test -- --shard=1/5` (or just `-- --reporter=json`) therefore hashed
+ * `@repo/schemas#build` differently from the Build job and rebuilt the monorepo in
+ * every shard. The shard and the flags now travel in variables that sit in the `env`
+ * of the test tasks only, and each package script expands them. A script that forgets
+ * an expansion silently drops it (the whole suite runs in every shard, or the JSON
+ * report the summary steps read is never written) without failing anything, which is
+ * what this guard exists to catch.
  *
  * ## Predicates
  *
  * (a) Every `test` and `test:coverage` script of a tracked `apps/*` or
  *     `packages/*` `package.json` that runs `vitest` contains
- *     `${VITEST_SHARD:+--shard=$VITEST_SHARD}`. So do the integration scripts CI
- *     shards, listed in {@link SHARDED_INTEGRATION_SCRIPTS}.
- * (b) `.github/workflows/ci.yml` has no `turbo run test*` command that also passes
- *     `--shard` (line continuations are joined first).
- * (c) `turbo.json` declares `VITEST_SHARD` in the `env` of `test`, `test:coverage`,
- *     `test:integration` and `test:integration:coverage`. Without it turbo's strict
- *     mode strips the variable and the shard silently does nothing.
+ *     `${VITEST_SHARD:+--shard=$VITEST_SHARD}` and `$VITEST_ARGS`. So does every
+ *     `test:integration*` script that runs vitest, except that only the ones listed
+ *     in {@link SHARDED_INTEGRATION_SCRIPTS} need the shard expansion.
+ * (b) `.github/workflows/ci.yml` has no `turbo run test*` command containing ` -- `
+ *     (line continuations are joined first). The flags belong in `VITEST_ARGS`.
+ * (c) `turbo.json` declares `VITEST_SHARD` and `VITEST_ARGS` in the `env` of `test`,
+ *     `test:coverage`, `test:integration` and `test:integration:coverage`. Without
+ *     them turbo's strict mode strips the variables and they silently do nothing.
+ *
+ * `$VITEST_ARGS` is expanded unquoted on purpose: sh splits it into separate flags.
+ * The consequence is that a flag value must never contain a space.
  *
  * ## What it cannot see
  *
- * - A script that mentions the expansion in a position vitest never reads (inside
- *   an `echo`, after `;`). It checks for the exact text, not for what runs.
+ * - A script that mentions an expansion in a position vitest never reads (inside an
+ *   `echo`, after `;`). It checks for the exact text, not for what runs.
  * - A package whose `test` script wraps vitest in another command (`tsx run-tests.ts`)
  *   is not a vitest script to this guard and is skipped.
  * - A newly sharded integration script that is not in
  *   {@link SHARDED_INTEGRATION_SCRIPTS}: the list is frozen by hand.
- * - A shard passthrough built from a shell variable, or written in a workflow other
- *   than `ci.yml`.
- * - That a CI step actually sets `VITEST_SHARD` on the steps that need it.
+ * - A passthrough built from a shell variable, written in a workflow other than
+ *   `ci.yml`, or on a root `pnpm test:*` script that wraps turbo.
+ * - That a CI step actually sets `VITEST_SHARD` / `VITEST_ARGS` where it needs them,
+ *   or that a flag value has no space.
  *
  * Fewer than {@link MIN_VITEST_SCRIPTS} scripts found is an untrustworthy scan and
  * fails closed.
@@ -47,12 +54,15 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-/** Count of vitest `test`/`test:coverage` scripts when this guard was written. */
-const MIN_VITEST_SCRIPTS = 54;
+/** Count of vitest scripts (test, test:coverage, test:integration*) when this guard was written. */
+const MIN_VITEST_SCRIPTS = 57;
 
-/** The exact expansion every sharded script carries. */
+/** The exact shard expansion every sharded script carries. */
 // biome-ignore lint/suspicious/noTemplateCurlyInString: a literal shell expansion, not a JS template.
 export const SHARD_EXPANSION = '${VITEST_SHARD:+--shard=$VITEST_SHARD}';
+
+/** The flags expansion every vitest test script carries (unquoted on purpose). */
+export const ARGS_EXPANSION = '$VITEST_ARGS';
 
 /** Integration scripts that CI shards, by package.json path. Frozen by hand. */
 export const SHARDED_INTEGRATION_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
@@ -60,7 +70,10 @@ export const SHARDED_INTEGRATION_SCRIPTS: Readonly<Record<string, readonly strin
     'packages/service-core/package.json': ['test:integration', 'test:integration:coverage']
 };
 
-const TURBO_TASKS_WITH_SHARD = [
+/** The integration scripts turbo runs (`:watch` and other variants are local-only). */
+const INTEGRATION_SCRIPT = /^test:integration(?::coverage)?$/;
+
+const TURBO_TASKS_WITH_ENV = [
     'test',
     'test:coverage',
     'test:integration',
@@ -90,16 +103,19 @@ export function checkPackageScripts({
     const scripts =
         (JSON.parse(source) as { readonly scripts?: Readonly<Record<string, string>> }).scripts ??
         {};
+    const sharded = SHARDED_INTEGRATION_SCRIPTS[file] ?? [];
     const names = [
-        ...(['test', 'test:coverage'] as const),
-        ...(SHARDED_INTEGRATION_SCRIPTS[file] ?? [])
-    ];
+        'test',
+        'test:coverage',
+        ...Object.keys(scripts).filter((name) => INTEGRATION_SCRIPT.test(name)),
+        ...sharded
+    ].filter((name, index, all) => all.indexOf(name) === index);
     const violations: ShardEnvViolation[] = [];
     let inspected = 0;
     for (const name of names) {
         const command = scripts[name];
         if (command === undefined) {
-            if (SHARDED_INTEGRATION_SCRIPTS[file]?.includes(name)) {
+            if (sharded.includes(name)) {
                 violations.push({
                     predicate: 'a',
                     file,
@@ -110,11 +126,19 @@ export function checkPackageScripts({
         }
         if (!/\bvitest\b/.test(command)) continue;
         inspected += 1;
-        if (!command.includes(SHARD_EXPANSION)) {
+        const needsShard = !name.startsWith('test:integration') || sharded.includes(name);
+        if (needsShard && !command.includes(SHARD_EXPANSION)) {
             violations.push({
                 predicate: 'a',
                 file,
                 detail: `script "${name}" must contain ${SHARD_EXPANSION} (found: ${command})`
+            });
+        }
+        if (!command.includes(ARGS_EXPANSION)) {
+            violations.push({
+                predicate: 'a',
+                file,
+                detail: `script "${name}" must contain ${ARGS_EXPANSION} (found: ${command})`
             });
         }
     }
@@ -122,7 +146,7 @@ export function checkPackageScripts({
 }
 
 /**
- * Checks the workflow text (predicate b): no turbo test command passes `--shard`.
+ * Checks the workflow text (predicate b): no turbo test command has a ` -- ` passthrough.
  *
  * @param input - The workflow path and its source text.
  * @returns The violations found.
@@ -138,16 +162,16 @@ export function checkWorkflow({
     return joined
         .split('\n')
         .filter((line) => !line.trimStart().startsWith('#'))
-        .filter((line) => /turbo run test\S*/.test(line) && /--shard\b/.test(line))
+        .filter((line) => /turbo run test\S*/.test(line) && / -- /.test(line))
         .map((line) => ({
             predicate: 'b' as const,
             file,
-            detail: `turbo test command passes --shard; use VITEST_SHARD: ${line.trim()}`
+            detail: `turbo test command has a ' -- ' passthrough; use VITEST_SHARD / VITEST_ARGS: ${line.trim()}`
         }));
 }
 
 /**
- * Checks turbo.json (predicate c): the shard variable reaches the test tasks.
+ * Checks turbo.json (predicate c): both variables reach the test tasks.
  *
  * @param input - The turbo.json path and its source text.
  * @returns The violations found.
@@ -165,13 +189,15 @@ export function checkTurboEnv({
                 readonly tasks?: Readonly<Record<string, { readonly env?: readonly string[] }>>;
             }
         ).tasks ?? {};
-    return TURBO_TASKS_WITH_SHARD.filter(
-        (task) => !(tasks[task]?.env ?? []).includes('VITEST_SHARD')
-    ).map((task) => ({
-        predicate: 'c' as const,
-        file,
-        detail: `task "${task}" must list VITEST_SHARD in its env (strict mode would strip it)`
-    }));
+    return TURBO_TASKS_WITH_ENV.flatMap((task) =>
+        (['VITEST_SHARD', 'VITEST_ARGS'] as const)
+            .filter((name) => !(tasks[task]?.env ?? []).includes(name))
+            .map((name) => ({
+                predicate: 'c' as const,
+                file,
+                detail: `task "${task}" must list ${name} in its env (strict mode would strip it)`
+            }))
+    );
 }
 
 /** Lists tracked app and package manifests. */
@@ -203,7 +229,7 @@ export function run({
     const repoRoot = root ?? resolve(import.meta.dirname, '..');
     const floor = minScripts ?? MIN_VITEST_SCRIPTS;
     const lines = [
-        '=== GUARD: CI shards vitest through VITEST_SHARD, not a passthrough (HOS-2802) ==='
+        '=== GUARD: CI passes vitest its shard and flags through env, not a passthrough (HOS-2802) ==='
     ];
     const violations: ShardEnvViolation[] = [];
     let inspected = 0;
@@ -236,7 +262,7 @@ export function run({
         return { exitCode: 1, output: lines.join('\n') };
     }
     lines.push(
-        `OK: ${inspected} vitest script(s) consume VITEST_SHARD; no shard passthrough in ci.yml.`
+        `OK: ${inspected} vitest script(s) consume VITEST_SHARD / VITEST_ARGS; no turbo passthrough in ci.yml.`
     );
     return { exitCode: 0, output: lines.join('\n') };
 }

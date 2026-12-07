@@ -1,5 +1,5 @@
 /**
- * @fileoverview Tests for the vitest shard-env guard: each predicate fails on its
+ * @fileoverview Tests for the vitest shard/args env guard: each predicate fails on its
  * mutation, clean shapes pass, the real tree is green, and the guard is wired into
  * `check:guards` and its own CI Guards step.
  */
@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+    ARGS_EXPANSION,
     checkPackageScripts,
     checkTurboEnv,
     checkWorkflow,
@@ -24,10 +25,10 @@ afterEach(() => {
 });
 
 const manifest = (scripts: Record<string, string>): string => JSON.stringify({ scripts });
-const GOOD = `vitest run ${SHARD_EXPANSION} --passWithNoTests`;
+const GOOD = `vitest run ${SHARD_EXPANSION} ${ARGS_EXPANSION} --passWithNoTests`;
 
 describe('checkPackageScripts (predicate a)', () => {
-    it('accepts test and test:coverage that carry the expansion', () => {
+    it('accepts test and test:coverage that carry both expansions', () => {
         const result = checkPackageScripts({
             file: 'packages/a/package.json',
             source: manifest({ test: GOOD, 'test:coverage': `${GOOD} --coverage` })
@@ -36,28 +37,38 @@ describe('checkPackageScripts (predicate a)', () => {
         expect(result.inspected).toBe(2);
     });
 
-    it('fails a test script without the expansion (mutation: expansion removed)', () => {
+    it('fails a test script without the shard expansion (mutation: expansion removed)', () => {
         const result = checkPackageScripts({
             file: 'packages/a/package.json',
-            source: manifest({ test: 'vitest run --passWithNoTests' })
+            source: manifest({ test: `vitest run ${ARGS_EXPANSION} --passWithNoTests` })
         });
         expect(result.violations.map((v) => v.predicate)).toEqual(['a']);
+        expect(result.violations[0]?.detail).toContain(SHARD_EXPANSION);
     });
 
-    it('fails a test:coverage script without the expansion', () => {
+    it('fails a test script without $VITEST_ARGS (mutation: args expansion removed)', () => {
+        const result = checkPackageScripts({
+            file: 'packages/a/package.json',
+            source: manifest({ test: `vitest run ${SHARD_EXPANSION} --passWithNoTests` })
+        });
+        expect(result.violations.map((v) => v.predicate)).toEqual(['a']);
+        expect(result.violations[0]?.detail).toContain(ARGS_EXPANSION);
+    });
+
+    it('fails a test:coverage script missing either expansion', () => {
         const result = checkPackageScripts({
             file: 'packages/a/package.json',
             source: manifest({ test: GOOD, 'test:coverage': 'vitest run --coverage' })
         });
-        expect(result.violations).toHaveLength(1);
-        expect(result.violations[0]?.detail).toContain('test:coverage');
+        expect(result.violations).toHaveLength(2);
+        expect(result.violations.every((v) => v.detail.includes('"test:coverage"'))).toBe(true);
     });
 
-    it('fails a near-miss expansion (wrong operator or variable)', () => {
+    it('fails a near-miss shard expansion (wrong operator or variable)', () => {
         for (const bad of [
-            'vitest run ${VITEST_SHARD:-}',
-            'vitest run ${VITEST_SHARDS:+--shard=$VITEST_SHARDS}',
-            'vitest run --shard=$VITEST_SHARD'
+            `vitest run \${VITEST_SHARD:-} ${ARGS_EXPANSION}`,
+            `vitest run \${VITEST_SHARDS:+--shard=$VITEST_SHARDS} ${ARGS_EXPANSION}`,
+            `vitest run --shard=$VITEST_SHARD ${ARGS_EXPANSION}`
         ]) {
             const result = checkPackageScripts({
                 file: 'packages/a/package.json',
@@ -75,21 +86,38 @@ describe('checkPackageScripts (predicate a)', () => {
         expect(result).toEqual({ violations: [], inspected: 0 });
     });
 
-    it('does not require the expansion on an unsharded integration script', () => {
-        const result = checkPackageScripts({
+    it('requires only $VITEST_ARGS on an unsharded integration script', () => {
+        const ok = checkPackageScripts({
+            file: 'packages/db/package.json',
+            source: manifest({
+                test: GOOD,
+                'test:integration': `vitest run ${ARGS_EXPANSION} --config x.ts`
+            })
+        });
+        expect(ok.violations).toEqual([]);
+        const missing = checkPackageScripts({
             file: 'packages/db/package.json',
             source: manifest({ test: GOOD, 'test:integration': 'vitest run --config x.ts' })
         });
-        expect(result.violations).toEqual([]);
+        expect(missing.violations).toHaveLength(1);
+        expect(missing.violations[0]?.detail).toContain(ARGS_EXPANSION);
     });
 
-    it('requires the expansion on the sharded integration scripts', () => {
+    it('does not inspect local-only integration variants such as :watch', () => {
+        const result = checkPackageScripts({
+            file: 'packages/db/package.json',
+            source: manifest({ test: GOOD, 'test:integration:watch': 'vitest --config x.ts' })
+        });
+        expect(result).toEqual({ violations: [], inspected: 1 });
+    });
+
+    it('requires the shard expansion on the sharded integration scripts', () => {
         const result = checkPackageScripts({
             file: 'packages/service-core/package.json',
             source: manifest({
                 test: GOOD,
-                'test:integration': 'vitest run --config x.ts',
-                'test:integration:coverage': `vitest run ${SHARD_EXPANSION} --config x.ts --coverage`
+                'test:integration': `vitest run ${ARGS_EXPANSION} --config x.ts`,
+                'test:integration:coverage': `vitest run ${SHARD_EXPANSION} ${ARGS_EXPANSION} --config x.ts --coverage`
             })
         });
         expect(result.violations).toHaveLength(1);
@@ -108,8 +136,13 @@ describe('checkPackageScripts (predicate a)', () => {
 describe('checkWorkflow (predicate b)', () => {
     const file = '.github/workflows/ci.yml';
 
-    it('accepts a turbo test command with no shard argument', () => {
-        const source = `run: |\n  pnpm turbo run test --concurrency=4 -- \\\n    --reporter=default`;
+    it('accepts a turbo test command with no passthrough', () => {
+        const source = 'run: pnpm turbo run test --concurrency=4 2>&1 | tee x.log';
+        expect(checkWorkflow({ file, source })).toEqual([]);
+    });
+
+    it('accepts turbo flags before the task filter (no passthrough marker)', () => {
+        const source = 'run: pnpm turbo run test:integration --filter=hospeda-api --concurrency=2';
         expect(checkWorkflow({ file, source })).toEqual([]);
     });
 
@@ -119,8 +152,13 @@ describe('checkWorkflow (predicate b)', () => {
         expect(checkWorkflow({ file, source }).map((v) => v.predicate)).toEqual(['b']);
     });
 
-    it('fails a passthrough --shard on a continuation line', () => {
-        const source = `run: |\n  pnpm turbo run test:coverage --concurrency=4 -- \\\n    --shard=\${{ matrix.shard }}/5 \\\n    --reporter=default`;
+    it('fails a passthrough of reporter flags alone (they hash into every build too)', () => {
+        const source = 'run: pnpm turbo run test --concurrency=4 -- --reporter=default';
+        expect(checkWorkflow({ file, source })).toHaveLength(1);
+    });
+
+    it('fails a passthrough on a continuation line', () => {
+        const source = `run: |\n  pnpm turbo run test:coverage --concurrency=4 -- \\\n    --reporter=default`;
         expect(checkWorkflow({ file, source })).toHaveLength(1);
     });
 
@@ -129,15 +167,13 @@ describe('checkWorkflow (predicate b)', () => {
         expect(checkWorkflow({ file, source })).toEqual([]);
     });
 
-    it('ignores a --shard on a command that is not a turbo test run', () => {
-        expect(checkWorkflow({ file, source: 'run: pnpm exec vitest run --shard=1/2' })).toEqual(
-            []
-        );
+    it('ignores a passthrough on a command that is not a turbo test run', () => {
+        expect(checkWorkflow({ file, source: 'run: pnpm turbo run build -- --x' })).toEqual([]);
     });
 });
 
 describe('checkTurboEnv (predicate c)', () => {
-    const task = { env: ['VITEST_SHARD'] };
+    const task = { env: ['VITEST_SHARD', 'VITEST_ARGS'] };
     const full = {
         tasks: {
             test: task,
@@ -147,21 +183,30 @@ describe('checkTurboEnv (predicate c)', () => {
         }
     };
 
-    it('accepts turbo.json that passes the variable to all four tasks', () => {
+    it('accepts turbo.json that passes both variables to all four tasks', () => {
         expect(checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(full) })).toEqual([]);
     });
 
-    it('fails a task that lost VITEST_SHARD (strict mode would strip it)', () => {
-        const mutated = { tasks: { ...full.tasks, 'test:integration': { env: ['X'] } } };
+    it('fails a task that lost VITEST_SHARD', () => {
+        const mutated = {
+            tasks: { ...full.tasks, 'test:integration': { env: ['VITEST_ARGS'] } }
+        };
         const result = checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(mutated) });
         expect(result).toHaveLength(1);
-        expect(result[0]?.detail).toContain('test:integration');
+        expect(result[0]?.detail).toContain('VITEST_SHARD');
+    });
+
+    it('fails a task that lost VITEST_ARGS', () => {
+        const mutated = { tasks: { ...full.tasks, test: { env: ['VITEST_SHARD'] } } };
+        const result = checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(mutated) });
+        expect(result).toHaveLength(1);
+        expect(result[0]?.detail).toContain('VITEST_ARGS');
     });
 
     it('fails a task with no env at all', () => {
         const mutated = { tasks: { ...full.tasks, test: {} } };
         expect(checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(mutated) })).toHaveLength(
-            1
+            2
         );
     });
 });
@@ -183,7 +228,7 @@ const TURBO_OK = JSON.stringify({
     tasks: Object.fromEntries(
         ['test', 'test:coverage', 'test:integration', 'test:integration:coverage'].map((t) => [
             t,
-            { env: ['VITEST_SHARD'] }
+            { env: ['VITEST_SHARD', 'VITEST_ARGS'] }
         ])
     )
 });
@@ -206,6 +251,18 @@ describe('run', () => {
         const result = run({ root, minScripts: 1 });
         expect(result.exitCode).toBe(1);
         expect(result.output).toContain('packages/b/package.json');
+    });
+
+    it('fails on a passthrough in the workflow', () => {
+        const root = makeTree({
+            files: {
+                ...baseFiles,
+                '.github/workflows/ci.yml': 'run: pnpm turbo run test -- --reporter=json'
+            }
+        });
+        const result = run({ root, minScripts: 1 });
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain('FAIL (b)');
     });
 
     it('fails closed when it finds fewer vitest scripts than the floor', () => {
