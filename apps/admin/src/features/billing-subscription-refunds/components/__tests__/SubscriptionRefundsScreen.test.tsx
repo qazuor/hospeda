@@ -214,4 +214,53 @@ describe('HOS-2929 subscription refunds screen', () => {
         );
         expect(within(row(OK_ID)).queryByTestId('subscription-refunds-not-settleable')).toBeNull();
     });
+    it('makes the form usable again with the new remainder after a partial settlement', async () => {
+        renderScreen();
+        await screen.findAllByTestId('subscription-refunds-payment');
+        let afterPartial = false;
+        state.fetchApi.mockReset();
+        state.fetchApi.mockImplementation(async ({ method }: { method?: string }) => {
+            if (method === 'POST') {
+                afterPartial = true;
+                return {
+                    data: {
+                        data: {
+                            refundId: REFUND_ID,
+                            status: 'EXECUTED',
+                            closedRequestedRefund: false,
+                            paymentOutcome: 'P4',
+                            coverageReleased: false
+                        }
+                    },
+                    status: 200
+                };
+            }
+            return listResponse([
+                payment({
+                    id: OK_ID,
+                    status: afterPartial ? 'PARTIALLY_REFUNDED' : 'SUCCEEDED',
+                    refundedAmount: afterPartial ? 500000 : 0
+                })
+            ]);
+        });
+        const first = within(row(OK_ID));
+        fireEvent.change(first.getByLabelText('Monto en pesos'), { target: { value: '5000' } });
+        fireEvent.change(first.getByLabelText('Comprobante o referencia'), {
+            target: { value: 'mp-panel-1' }
+        });
+        fireEvent.click(first.getByRole('button', { name: 'Revisar asiento' }));
+        fireEvent.click(first.getByRole('button', { name: 'Asentar ahora' }));
+
+        expect(await screen.findByTestId('subscription-refunds-settled')).toHaveTextContent(
+            copy('settled').replace('{{refundId}}', REFUND_ID).replace('{{status}}', 'EXECUTED')
+        );
+        await waitFor(() =>
+            expect(within(row(OK_ID)).getByLabelText('Monto en pesos')).toHaveValue(13000)
+        );
+        expect(
+            within(row(OK_ID)).getByRole('button', { name: 'Revisar asiento' })
+        ).toBeInTheDocument();
+        expect(within(row(OK_ID)).getByLabelText('Comprobante o referencia')).toHaveValue('');
+        expect(screen.getByTestId('subscription-refunds-settled')).toBeInTheDocument();
+    });
 });

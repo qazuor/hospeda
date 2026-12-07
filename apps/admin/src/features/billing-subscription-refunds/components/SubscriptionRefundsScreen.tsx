@@ -79,6 +79,9 @@ function PaymentRow({
             {payment.settleable ? (
                 canSettle ? (
                     <ExternalRefundSettlementForm
+                        // A new refundedAmount remounts the form: after a partial settlement the
+                        // payment stays settleable and the next one needs fresh state and prefill.
+                        key={`${payment.id}:${payment.refundedAmount}`}
                         idSuffix={payment.id}
                         testId="subscription-refunds-settlement-form"
                         payments={[
