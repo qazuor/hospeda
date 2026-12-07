@@ -1093,7 +1093,7 @@ branch `spec/SPEC-<NNN>-<slug>`) hasta que cierren o se migren.
 
 ### Operar el worktree (levantar / bajar la app)
 
-Para correr la app en un worktree (los 3 servers con puertos + DB aislados), **NO levantes los servers ni armes la DB a mano** — usá los comandos del skill `worktree` (vive en `~/.claude/skills/worktree/`, manejado por `.claude/project.config.json`). Guía completa: [`docs/guides/worktree-dev-environments.md`](docs/guides/worktree-dev-environments.md).
+Para correr la app en un worktree (los 3 servers con puertos + DB aislados), **NO levantes los servers ni armes la DB a mano** — usá los comandos del skill `worktree` (vive en `~/.claude/skills/worktree/`, manejado por `.claude/project.config.json`). Los scripts que corren de verdad son los del repo, en `scripts/worktree/`: `hops` los usa directo y los del skill les delegan. Un arreglo a esos scripts va acá, por PR; tocar la copia del skill no cambia nada en este repo. Guía completa: [`docs/guides/worktree-dev-environments.md`](docs/guides/worktree-dev-environments.md).
 
 Dos pares simétricos:
 

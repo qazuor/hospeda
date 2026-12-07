@@ -36,11 +36,20 @@ The lifecycle splits into two symmetric axes — don't conflate them:
 
 ## Where this lives
 
-The orchestrator scripts (`wt-up.sh`, `wt-down.sh`, `wt-db.sh`, …) live in the
-**global worktree skill** at `~/.claude/skills/worktree/scripts/`, driven by this
-repo's `.claude/project.config.json`. The repo only ships the CLI entry points
-(`servers-up` / `servers-down` / `wt-clean` under `hops`) and that config. This
-is why the scripts are not under `scripts/` in the repo.
+The orchestrator scripts (`wt-up.sh`, `wt-down.sh`, `wt-db.sh`, `wt-remove.sh`, …)
+live in this repo under **`scripts/worktree/`**, driven by
+`.claude/project.config.json`. That copy is the single source of truth:
+
+- `hops servers-up`, `servers-down`, `wt-clean` and `start-issue` run it directly.
+- The global worktree skill (`~/.claude/skills/worktree/scripts/`) **delegates** to
+  it. When a skill script runs inside this repo, it execs the same-named script
+  from `scripts/worktree/` with the same arguments and prints
+  `[worktree skill] delegating to the project copy: <path>` on stderr. The
+  `bash ~/.claude/skills/worktree/scripts/…` commands in this guide keep working.
+
+So **fix worktree scripts here, by PR**. Editing the skill copy changes nothing
+for this repo. A command run from the main clone uses the main clone's checkout
+of `scripts/worktree/`, so keep that checkout current.
 
 ## Commands
 
