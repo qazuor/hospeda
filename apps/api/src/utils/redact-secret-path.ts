@@ -36,7 +36,9 @@ export const SECRET_PATH_ROUTE_TEMPLATES: readonly string[] = [
      * makes every sink and the rate-limit store key see ONE route, so a caller cannot
      * get a fresh bucket per receipt id.
      */
-    '/api/v1/public/billing-subscription/receipts/:receiptId/pdf'
+    '/api/v1/public/billing-subscription/receipts/:receiptId/pdf',
+    /** Owner iCal feed (HOS-2588). The token (with its `.ics` suffix) IS the credential. */
+    '/api/v1/public/calendar-exports/:tokenFile'
 ] as const;
 
 /**

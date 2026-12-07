@@ -811,6 +811,36 @@
                     "PROVIDER_UPLOAD_FAILED": "Não conseguimos enviar o vídeo. Tente de novo.",
                     "generic": "Não conseguimos enviar o vídeo. Tente de novo em instantes."
                 }
+            },
+            "calendarExport": {
+                "title": "Exportar seu calendário",
+                "description": "Gere um link privado para que o Airbnb, o Booking.com ou o Google Agenda leiam as datas que você bloqueou na Hospeda.",
+                "manualOnly": "Só são exportadas as datas que você bloqueou manualmente aqui. As datas que vêm de outros calendários não são exportadas de novo.",
+                "loading": "Carregando...",
+                "loadError": "Não conseguimos carregar o estado da exportação. Tente novamente mais tarde.",
+                "statusActive": "Link ativo",
+                "statusInactive": "Sem link ativo",
+                "generatedOn": "gerado em",
+                "urlWarning": "Copie o link agora: não vamos mostrá-lo de novo. Se você o perder, gere um novo e o anterior deixa de funcionar.",
+                "urlLabel": "Link de exportação do calendário",
+                "copy": "Copiar o link",
+                "copied": "O link foi copiado.",
+                "copyManual": "Não conseguimos copiar automaticamente. O link está selecionado: copie com Ctrl+C.",
+                "create": "Gerar link",
+                "regenerate": "Gerar novo link",
+                "regenerateConfirm": "Ao gerar um novo link, o anterior deixa de funcionar e você precisará atualizá-lo em cada calendário que o usava. Continuar?",
+                "regenerateAction": "Sim, gerar novo link",
+                "cancel": "Cancelar",
+                "revoke": "Desativar link",
+                "revoked": "Desativamos o link. Os calendários que o usavam deixam de ser atualizados.",
+                "revokeError": "Não conseguimos desativar o link. Tente novamente.",
+                "issueError": "Não conseguimos gerar o link. Tente novamente.",
+                "instructionsIntro": "Cole o link no calendário que você quer manter atualizado:",
+                "instructionsAirbnb": "Airbnb: Calendário, Disponibilidade, Conectar calendários, Importar calendário.",
+                "instructionsBooking": "Booking.com: Tarifas e disponibilidade, Sincronizar calendários, Importar calendário.",
+                "instructionsGoogle": "Google Agenda: Outras agendas, Por URL.",
+                "delayNote": "Cada plataforma atualiza o calendário no seu próprio ritmo, e uma mudança pode levar várias horas para aparecer.",
+                "loopWarning": "Não importe este mesmo link de volta na Hospeda: as datas que você apagar podem continuar bloqueadas."
             }
         },
         "empty": {

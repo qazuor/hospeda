@@ -5386,6 +5386,68 @@ export const accommodationCalendarSyncApi = {
     }
 };
 
+/** State of an accommodation's iCal export feed (never carries the URL). HOS-2588. */
+export interface CalendarExportStatus {
+    /** `true` while a feed URL is live. */
+    readonly active: boolean;
+    /** When the first URL was issued, or `null`. */
+    readonly issuedAt: string | null;
+    /** When the live URL was issued or last regenerated, or `null`. */
+    readonly rotatedAt: string | null;
+}
+
+/** Result of issuing or regenerating the iCal export URL. The URL is a secret shown once. */
+export interface CalendarExportIssued {
+    /** The complete `.ics` URL to paste into the external calendar. */
+    readonly url: string;
+    readonly issuedAt: string;
+    readonly rotatedAt: string;
+}
+
+/**
+ * Owner-facing endpoints for the secret iCal export feed of an accommodation
+ * (`CalendarExportSection.client.tsx`, HOS-2588). The URL is returned ONLY by
+ * `issue`; `status` never carries it.
+ */
+export const accommodationCalendarExportApi = {
+    /**
+     * Reads whether a live export URL exists.
+     *
+     * @param params - Accommodation ID.
+     * @returns The {@link CalendarExportStatus}.
+     */
+    status({ id }: { readonly id: string }): Promise<ApiResult<CalendarExportStatus>> {
+        return apiClient.getProtected({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/export`
+        });
+    },
+
+    /**
+     * Issues the export URL, or regenerates it (the previous URL stops working).
+     *
+     * @param params - Accommodation ID.
+     * @returns The new {@link CalendarExportIssued}.
+     */
+    issue({ id }: { readonly id: string }): Promise<ApiResult<CalendarExportIssued>> {
+        return apiClient.postProtected({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/export`,
+            body: {}
+        });
+    },
+
+    /**
+     * Revokes the live export URL (idempotent).
+     *
+     * @param params - Accommodation ID.
+     * @returns `{ revoked }`.
+     */
+    revoke({ id }: { readonly id: string }): Promise<ApiResult<{ readonly revoked: boolean }>> {
+        return apiClient.delete({
+            path: `${PROTECTED}/accommodations/${id}/calendar-sync/export`
+        });
+    }
+};
+
 // --- Price Alerts (Protected — SPEC-286 T-010/T-011) ---
 
 /** Price-alert subscription endpoints */

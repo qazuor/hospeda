@@ -1,5 +1,5 @@
 {
-  "id": "88151b25-7a4e-4d16-a45d-1330f8f247ae",
+  "id": "79caad2e-4d35-45a1-98f0-b46b35ba7118",
   "prevId": "e271a1fd-fc1a-4a11-86a1-b4194485841d",
   "version": "7",
   "dialect": "postgresql",
@@ -1788,6 +1788,151 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.accommodation_calendar_export": {
+      "name": "accommodation_calendar_export",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "accommodation_id": {
+          "name": "accommodation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "rotated_at": {
+          "name": "rotated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "accommodationCalendarExport_accommodationId_uq": {
+          "name": "accommodationCalendarExport_accommodationId_uq",
+          "columns": [
+            {
+              "expression": "accommodation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "accommodationCalendarExport_tokenDigest_uq": {
+          "name": "accommodationCalendarExport_tokenDigest_uq",
+          "columns": [
+            {
+              "expression": "token_digest",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "accommodationCalendarExport_ownerId_idx": {
+          "name": "accommodationCalendarExport_ownerId_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "accommodation_calendar_export_accommodation_id_accommodations_id_fk": {
+          "name": "accommodation_calendar_export_accommodation_id_accommodations_id_fk",
+          "tableFrom": "accommodation_calendar_export",
+          "tableTo": "accommodations",
+          "columnsFrom": [
+            "accommodation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "accommodation_calendar_export_owner_id_users_id_fk": {
+          "name": "accommodation_calendar_export_owner_id_users_id_fk",
+          "tableFrom": "accommodation_calendar_export",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.accommodation_calendar_sync": {
       "name": "accommodation_calendar_sync",
       "schema": "",
@@ -2733,225 +2878,6 @@
           ]
         }
       },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.accommodation_video_asset": {
-      "name": "accommodation_video_asset",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "accommodation_id": {
-          "name": "accommodation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_public_id": {
-          "name": "provider_public_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "processing_state": {
-          "name": "processing_state",
-          "type": "accommodation_video_processing_state_enum",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'RESERVED'"
-        },
-        "moderation_state": {
-          "name": "moderation_state",
-          "type": "moderation_status_enum",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PENDING'"
-        },
-        "bytes": {
-          "name": "bytes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "duration_ms": {
-          "name": "duration_ms",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "width": {
-          "name": "width",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "height": {
-          "name": "height",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reviewed_by_id": {
-          "name": "reviewed_by_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reviewed_at": {
-          "name": "reviewed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rejection_reason": {
-          "name": "rejection_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_deletion_pending_at": {
-          "name": "provider_deletion_pending_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_deleted_at": {
-          "name": "provider_deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_accommodation_video_asset_live_slot": {
-          "name": "uq_accommodation_video_asset_live_slot",
-          "columns": [
-            {
-              "expression": "accommodation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "deleted_at IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_accommodation_video_asset_provider_public_id": {
-          "name": "uq_accommodation_video_asset_provider_public_id",
-          "columns": [
-            {
-              "expression": "provider_public_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "accommodation_video_asset_review_queue_idx": {
-          "name": "accommodation_video_asset_review_queue_idx",
-          "columns": [
-            {
-              "expression": "moderation_state",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "deleted_at IS NULL AND processing_state = 'READY'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "accommodation_video_asset_cleanup_queue_idx": {
-          "name": "accommodation_video_asset_cleanup_queue_idx",
-          "columns": [
-            {
-              "expression": "provider_deletion_pending_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "provider_deleted_at IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "accommodation_video_asset_accommodation_id_accommodations_id_fk": {
-          "name": "accommodation_video_asset_accommodation_id_accommodations_id_fk",
-          "tableFrom": "accommodation_video_asset",
-          "tableTo": "accommodations",
-          "columnsFrom": [
-            "accommodation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "accommodation_video_asset_reviewed_by_id_users_id_fk": {
-          "name": "accommodation_video_asset_reviewed_by_id_users_id_fk",
-          "tableFrom": "accommodation_video_asset",
-          "tableTo": "users",
-          "columnsFrom": [
-            "reviewed_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -40097,15 +40023,6 @@
       "values": [
         "visible",
         "archived"
-      ]
-    },
-    "public.accommodation_video_processing_state_enum": {
-      "name": "accommodation_video_processing_state_enum",
-      "schema": "public",
-      "values": [
-        "RESERVED",
-        "READY",
-        "FAILED"
       ]
     },
     "public.event_media_state_enum": {

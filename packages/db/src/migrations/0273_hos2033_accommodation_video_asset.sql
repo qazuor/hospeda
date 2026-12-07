@@ -12,6 +12,7 @@ CREATE TABLE "accommodation_video_asset" (
 	"reviewed_by_id" uuid,
 	"reviewed_at" timestamp with time zone,
 	"rejection_reason" text,
+	"upload_ended_at" timestamp with time zone,
 	"deleted_at" timestamp with time zone,
 	"provider_deletion_pending_at" timestamp with time zone,
 	"provider_deleted_at" timestamp with time zone,

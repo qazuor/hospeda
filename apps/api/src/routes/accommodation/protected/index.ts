@@ -18,6 +18,11 @@ import { protectedBatchOccupancyRoute } from './batchOccupancy';
 import { protectedCalendarConnectGoogleRoute } from './calendarConnectGoogle';
 import { protectedCalendarConnectIcalRoute } from './calendarConnectIcal';
 import { protectedCalendarDisconnectRoute } from './calendarDisconnect';
+import {
+    protectedCalendarExportIssueRoute,
+    protectedCalendarExportRevokeRoute,
+    protectedCalendarExportStatusRoute
+} from './calendarExport';
 import { protectedCalendarGoogleCallbackRoute } from './calendarGoogleCallback';
 import { protectedCalendarSyncRoute } from './calendarSync';
 import { protectedCalendarSyncStatusRoute } from './calendarSyncStatus';
@@ -170,6 +175,11 @@ app.route('/', protectedCalendarGoogleCallbackRoute);
 app.route('/', protectedCalendarConnectGoogleRoute);
 app.route('/', protectedCalendarConnectIcalRoute);
 app.route('/', protectedCalendarSyncRoute);
+// iCal export management (HOS-2588). Registered BEFORE the disconnect route:
+// DELETE /:id/calendar-sync/export must not be resolved as a `{provider}` param.
+app.route('/', protectedCalendarExportStatusRoute);
+app.route('/', protectedCalendarExportIssueRoute);
+app.route('/', protectedCalendarExportRevokeRoute);
 app.route('/', protectedCalendarSyncStatusRoute);
 app.route('/', protectedCalendarDisconnectRoute);
 
