@@ -280,7 +280,8 @@ describe('WhatsAppAssistantSection', () => {
     });
 
     it('asks for confirmation, then unlinks and returns to the unlinked state', async () => {
-        api.getLinkStatus.mockResolvedValue(ok(LINKED));
+        api.getLinkStatus.mockResolvedValueOnce(ok(LINKED));
+        api.getLinkStatus.mockResolvedValue(ok(statusData()));
         api.unlink.mockResolvedValue(ok(undefined));
         await renderSection();
 
@@ -298,6 +299,28 @@ describe('WhatsAppAssistantSection', () => {
         expect(document.activeElement).toBe(
             screen.getByRole('button', { name: 'Vincular WhatsApp' })
         );
+    });
+
+    it('re-reads the usage after unlinking so the count is not stale (HOS-2916)', async () => {
+        const stale = statusData({
+            linked: true,
+            phoneMasked: '+54 ••• 3456',
+            usage: monthlyUsage(40, 50)
+        });
+        api.getLinkStatus.mockResolvedValueOnce(ok(stale));
+        api.unlink.mockResolvedValue(ok(undefined));
+        api.getLinkStatus.mockResolvedValueOnce(ok(statusData({ usage: monthlyUsage(41, 50) })));
+        await renderSection();
+        expect(screen.getByText('40 de 50 interacciones este mes')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Desvincular' }));
+        await advance(0);
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, desvincular' }));
+        await advance(0);
+
+        expect(api.getLinkStatus).toHaveBeenCalledTimes(2);
+        expect(screen.getByText('41 de 50 interacciones este mes')).toBeTruthy();
+        expect(screen.queryByText('40 de 50 interacciones este mes')).toBeNull();
     });
 
     it('does not unlink when the confirmation is cancelled', async () => {
