@@ -923,6 +923,10 @@
         "whatsapp-assistant": {
             "name": "Assistente de WhatsApp",
             "description": "Use o assistente da Hospeda pelo WhatsApp: consulte seus anúncios e gerencie-os pelo chat."
+        },
+        "accommodation-video-upload": {
+            "name": "Vídeo próprio para a sua hospedagem",
+            "description": "Envie um vídeo MP4 próprio para a sua hospedagem. Ele aparece com uma imagem de capa e só é reproduzido quando o visitante quiser, depois da revisão da equipe."
         }
     },
     "addonPurchase": {
