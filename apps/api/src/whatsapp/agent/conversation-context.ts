@@ -10,49 +10,70 @@
  * - {@link buildPendingContext}: a per-turn block appended to the system
  *   prompt while previews are waiting.
  *
- * The model is told the truth but never given a way to confirm: only a button
- * tap runs a write (see `confirmation-resolver.ts`).
+ * SECURITY: both texts are built ONLY from constants. A preview's stored text
+ * can carry third-party words (a guest's message, a provider name; see
+ * `display-text.ts`), and this text lands in the system prompt and in an
+ * assistant-role history row, so none of it is ever quoted here. The model is
+ * told the KIND of action that is waiting (from the tool name, mapped through
+ * {@link ACTION_LABELS}) and nothing else. The model is also given no way to
+ * confirm: only a button tap runs a write (see `confirmation-resolver.ts`).
  *
  * @module whatsapp/agent/conversation-context
  */
 
 import type { ButtonReplyOutcome } from './confirmation-resolver';
 
-/** Longest preview quoted back to the model. */
-const MAX_PREVIEW_CHARS = 800;
-
 /** Marker that tells a system note apart from something the user typed. */
 export const SYSTEM_NOTE_PREFIX = '[Aviso del sistema]';
 
-/** A preview still awaiting a tap. */
+/** Most pending actions listed in the prompt; the rest are counted. */
+export const MAX_PENDING_LISTED = 5;
+
+/** Trusted, fixed description of each write tool's action. */
+const ACTION_LABELS: Readonly<Record<string, string>> = {
+    reply_inquiry: 'una respuesta a una consulta de un huésped',
+    update_listing_basic: 'un cambio en los datos de un alojamiento',
+    update_listing_amenities: 'un cambio en las comodidades de un alojamiento',
+    set_listing_publication: 'un cambio en la publicación de un alojamiento',
+    create_listing: 'la creación de un alojamiento',
+    confirm_benefit_usage: 'la confirmación de un beneficio usado',
+    reject_benefit_usage: 'el rechazo de un beneficio usado',
+    undo_benefit_rejection: 'deshacer el rechazo de un beneficio'
+};
+
+const GENERIC_LABEL = 'una acción';
+
+/** A preview still awaiting a tap: only its tool name is ever used. */
 export interface PendingPreview {
     readonly toolName: string;
-    readonly previewText: string;
 }
 
-const clip = (text: string): string =>
-    text.length > MAX_PREVIEW_CHARS ? `${text.slice(0, MAX_PREVIEW_CHARS)}...` : text;
-
-const quote = (text: string): string => `«${clip(text.trim())}»`;
+/** The fixed label of a tool; unknown names read as a generic action. */
+function labelOf(toolName: string | undefined): string {
+    if (toolName !== undefined && Object.hasOwn(ACTION_LABELS, toolName)) {
+        return ACTION_LABELS[toolName] as string;
+    }
+    return GENERIC_LABEL;
+}
 
 /**
  * Builds the assistant-side history line recording a button tap.
  *
- * @param input - What the tap came to and the preview it was about (when known).
- * @returns The note to store.
+ * @param input - What the tap came to and the tool of the action, when known.
+ * @returns The note to store. Constant text only.
  */
 export function buildButtonOutcomeNote(input: {
     readonly outcome: ButtonReplyOutcome;
-    readonly previewText?: string | undefined;
+    readonly toolName?: string | undefined;
 }): string {
-    const about = input.previewText ? ` Vista previa: ${quote(input.previewText)}` : '';
+    const label = labelOf(input.toolName);
     switch (input.outcome) {
         case 'sent':
-            return `${SYSTEM_NOTE_PREFIX} El usuario tocó Enviar y la acción se ejecutó: el cambio quedó guardado.${about}`;
+            return `${SYSTEM_NOTE_PREFIX} El usuario tocó Enviar y la acción se ejecutó (${label}): el cambio quedó guardado.`;
         case 'cancelled':
-            return `${SYSTEM_NOTE_PREFIX} El usuario tocó Cancelar: la acción se descartó y no se hizo ningún cambio.${about}`;
+            return `${SYSTEM_NOTE_PREFIX} El usuario tocó Cancelar (${label}): la acción se descartó y no se hizo ningún cambio.`;
         case 'failed':
-            return `${SYSTEM_NOTE_PREFIX} El usuario tocó Enviar pero la acción no se pudo completar: no se hizo ningún cambio.${about}`;
+            return `${SYSTEM_NOTE_PREFIX} El usuario tocó Enviar (${label}) pero la acción no se pudo completar: no se hizo ningún cambio.`;
         case 'expired':
             return `${SYSTEM_NOTE_PREFIX} El usuario tocó un botón de una acción vencida o ya resuelta: no se hizo nada.`;
     }
@@ -62,19 +83,21 @@ export function buildButtonOutcomeNote(input: {
  * Builds the system-prompt block for the previews waiting for a tap.
  *
  * @param input - The user's live previews, oldest first.
- * @returns The block, or `''` when nothing is pending.
+ * @returns The block, or `''` when nothing is pending. Constant text only.
  */
 export function buildPendingContext(input: {
     readonly pending: readonly PendingPreview[];
 }): string {
     if (input.pending.length === 0) return '';
-    const list = input.pending
-        .map((item, index) => `${index + 1}. ${quote(item.previewText)}`)
-        .join('\n');
+    const listed = input.pending
+        .slice(0, MAX_PENDING_LISTED)
+        .map((item, index) => `${index + 1}. ${labelOf(item.toolName)}`);
+    const left = input.pending.length - MAX_PENDING_LISTED;
+    if (left > 0) listed.push(`y ${left} más`);
     return [
         'ESTADO ACTUAL (lo agrega el sistema, no el usuario):',
         `Hay ${input.pending.length} vista(s) previa(s) preparada(s) esperando que el usuario toque Enviar o Cancelar:`,
-        list,
+        ...listed,
         'Reglas para este estado:',
         '- Algo SÍ está preparado: nunca digas que no se preparó nada ni que la acción no existe.',
         '- Solo los botones Enviar y Cancelar confirman o descartan. Un "sí", "dale" u "ok" escrito NO confirma nada y vos no podés confirmar.',

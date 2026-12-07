@@ -95,7 +95,7 @@ export function createDefaultConversationDeps(input: {
         history: { getOrCreateConversation, loadRecentMessages, appendTurn, appendNote },
         listPendingPreviews: async ({ userId, now }) => {
             const rows = await whatsappPendingActionModel.listActiveByUser({ userId, now });
-            return rows.map((row) => ({ toolName: row.toolName, previewText: row.previewText }));
+            return rows.map((row) => ({ toolName: row.toolName }));
         },
         buildTools: buildAgentTools,
         metering: {

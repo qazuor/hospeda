@@ -38,7 +38,7 @@ describe('resolveButtonReply', () => {
             expect(oneStepHandler).not.toHaveBeenCalled();
             expect(result).toEqual({
                 outcome: 'cancelled',
-                previewText: 'preview',
+                toolName: 'reply_inquiry',
                 kind: 'reply',
                 text: WHATSAPP_COPY.actionCancelled
             });

@@ -117,7 +117,7 @@ async function recordButtonOutcome(input: {
             conversationId,
             text: buildButtonOutcomeNote({
                 outcome: result.outcome,
-                previewText: result.previewText
+                toolName: result.toolName
             })
         });
     } catch (error) {

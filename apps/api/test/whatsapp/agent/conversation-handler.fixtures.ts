@@ -95,7 +95,7 @@ export interface HarnessOptions {
     readonly attributeError?: Error;
     readonly appendError?: Error;
     /** HOS-2901: previews still awaiting a tap. Default: none. */
-    readonly pending?: readonly { readonly toolName: string; readonly previewText: string }[];
+    readonly pending?: readonly { readonly toolName: string }[];
     /** HOS-2901: makes the pending-previews read throw. */
     readonly pendingError?: Error;
     /** HOS-2902: makes the history note write throw. */

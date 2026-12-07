@@ -69,10 +69,10 @@ export interface ButtonReplyResult {
     /** Spanish text to send. */
     readonly text: string;
     /**
-     * The preview the owner tapped on (HOS-2901). Present only when the action
-     * was claimed, so the conversation history can record what was resolved.
+     * The tool of the action the owner tapped on (HOS-2902). Present only when
+     * the action was claimed. A registry name, never free text.
      */
-    readonly previewText?: string;
+    readonly toolName?: string;
 }
 
 const EXPIRED: ButtonReplyResult = {
@@ -172,7 +172,7 @@ export async function resolveButtonReply(input: {
             outcome: 'cancelled',
             kind: 'reply',
             text: WHATSAPP_COPY.actionCancelled,
-            previewText: action.previewText
+            toolName: action.toolName
         };
     }
 
@@ -189,7 +189,7 @@ export async function resolveButtonReply(input: {
                 'Could not mark a pending action as failed'
             );
         }
-        return { ...result, previewText: action.previewText };
+        return { ...result, toolName: action.toolName };
     };
 
     const definitions = input.deps?.definitions ?? MCP_TOOL_DEFINITIONS;
@@ -226,7 +226,7 @@ export async function resolveButtonReply(input: {
             outcome: 'sent',
             kind: 'reply',
             text: WHATSAPP_COPY.actionSent,
-            previewText: action.previewText
+            toolName: action.toolName
         };
     }
     return fail(describeFailure({ definition, failure: outcome.failure }));
