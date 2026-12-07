@@ -1,15 +1,16 @@
 /**
  * Page templates of the account shell (HOS-2413 T-020).
  *
- * The template sets the content column's maximum width through
- * `[data-template]` in `AccountShell.module.css`:
+ * Every template fills the content column (HOS-2892 removed the `form` and
+ * `reading` caps); the name still tells what the page is, through
+ * `[data-template]` in `AccountShell.module.css`.
  * The shell owns the sibling stack (`--space-6`) for every template; page
  * wrappers own only their internal grouping gaps, not extra outer spacing.
  *
  * - `list`: tables and card lists, full column.
- * - `form`: a single form, 720px max (`--form-max`), left-aligned.
+ * - `form`: a single form, full column.
  * - `dashboard`: a grid of cards, full column.
- * - `reading`: long text, 640px max (`--reading-max`).
+ * - `reading`: long text, full column.
  * - `editor`: a listing editor with its own section nav, full column.
  *
  * @module components/account/ui/account-shell-template

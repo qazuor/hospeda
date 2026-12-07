@@ -105,7 +105,7 @@ describe('mi-cuenta/suscripcion touch-ups — HOS-2694', () => {
         // is mounted in the card (a plain-text swap must fail) and that it emphasizes only the
         // amount of the localized sentence.
         expect(subscriptions).toContain(
-            '<SubscriptionNextCharge client:load slot="money" initialRow={row} locale={locale} />'
+            '<SubscriptionNextCharge client:load slot="money" initialRow={row} locale={locale} layout="tiles" />'
         );
         const island = read('src/components/account/SubscriptionNextCharge.client.tsx');
         expect(island).toContain('<strong>{nextChargeParts.amount}</strong>');

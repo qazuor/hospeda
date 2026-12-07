@@ -1058,6 +1058,14 @@
             "nextChargeDiscounted": "Próximo pagamento: {{amount}} em {{date}}, com o seu desconto.",
             "nextChargeReloadHint": "O desconto foi aplicado. Recarregue a página para ver o valor atualizado.",
             "listPrice": "Preço normal: {{amount}} {{cycle}}",
+            "facts": {
+                "price": "Preço",
+                "listPrice": "Preço normal",
+                "nextCharge": "Próxima cobrança",
+                "nextChargeDiscounted": "Próximo pagamento, com o seu desconto",
+                "nextChargeValue": "{{date}}, no valor de {{amount}}",
+                "serviceEnds": "Serviço até"
+            },
             "help": {
                 "title": "Precisa de ajuda?",
                 "body": "Se algo nesta página não ficou claro, escreva para nós no WhatsApp e ajudamos você.",

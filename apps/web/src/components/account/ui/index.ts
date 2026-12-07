@@ -99,6 +99,7 @@ export {
     withHoursDay
 } from './HoursEditor';
 export { type HelpAnchor, type HelpAttr, helpAttr, isHelpAnchor } from './help-anchor';
+export { IconTile, type IconTileProps, type IconTileSize } from './IconTile';
 export {
     DEFAULT_IMAGE_TYPES,
     ImageUploader,
@@ -154,9 +155,13 @@ export { PhoneField, type PhoneFieldProps } from './PhoneField';
 export {
     PlanSummary,
     type PlanSummaryEmphasis,
+    PlanSummaryFact,
+    type PlanSummaryFactProps,
     PlanSummaryMoney,
+    type PlanSummaryMoneyLayout,
     type PlanSummaryMoneyProps,
-    type PlanSummaryProps
+    type PlanSummaryProps,
+    type PlanSummaryVariant
 } from './PlanSummary';
 export { buildPageRange, type PageSlot } from './pagination-range';
 export { Radio, RadioGroup, type RadioGroupProps, type RadioProps } from './Radio';
