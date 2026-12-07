@@ -80,6 +80,20 @@ export function buildButtonOutcomeNote(input: {
 }
 
 /**
+ * Builds the assistant-side history line recording a quota notice the system
+ * sent on its own (HOS-2903), so the next turn can explain it when asked.
+ *
+ * SECURITY: `noticeText` is rendered by `copy.ts` from numbers and URLs of
+ * ours; it is never user or third-party text, which is why it may be quoted.
+ *
+ * @param input - `noticeText`: the exact notice that left.
+ * @returns The note to store.
+ */
+export function buildQuotaNoticeNote(input: { readonly noticeText: string }): string {
+    return `${SYSTEM_NOTE_PREFIX} El sistema le envió al usuario este aviso sobre su cupo de consultas de WhatsApp (no lo escribió el usuario ni vos): "${input.noticeText}"`;
+}
+
+/**
  * Builds the system-prompt block for the previews waiting for a tap.
  *
  * @param input - The user's live previews, oldest first.

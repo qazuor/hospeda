@@ -51,10 +51,15 @@ import { apiLogger } from '../../utils/logger';
 import { WHATSAPP_WINDOW_MS } from '../channel/outbound-sender';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from '../channel/phone';
 import { WHATSAPP_COPY } from '../copy';
+import type { WhatsAppGateNotice } from '../gate/whatsapp-assistant-gate';
 import type { ConversationPort } from '../processing/inbound-processor';
 import { buildWhatsAppToolContext } from './channel-context';
 import type { ButtonReplyResult } from './confirmation-resolver';
-import { buildButtonOutcomeNote, buildPendingContext } from './conversation-context';
+import {
+    buildButtonOutcomeNote,
+    buildPendingContext,
+    buildQuotaNoticeNote
+} from './conversation-context';
 import {
     type ConversationHandlerDeps,
     errorText,
@@ -101,32 +106,61 @@ async function handleButton(turn: Turn): Promise<void> {
 }
 
 /**
- * Stores the tap in the history so the next turn knows it happened (HOS-2902).
- * Best effort: the button already ran, so a failure here is logged only.
+ * Stores one assistant-side note in the history so the next turn knows what
+ * happened outside the model (HOS-2902 button taps, HOS-2903 quota notices).
+ * Best effort: whatever the note records already happened, so a failure here is
+ * logged only.
  */
+async function storeNote(input: {
+    readonly turn: Turn;
+    readonly text: string;
+    readonly failure: string;
+}): Promise<void> {
+    const { turn, text, failure } = input;
+    try {
+        const { conversationId } = await turn.deps.history.getOrCreateConversation({
+            userId: turn.userId
+        });
+        await turn.deps.history.appendNote({ conversationId, text });
+    } catch (error) {
+        apiLogger.warn({
+            message: failure,
+            inboundId: turn.inbound.id,
+            error: errorText(error)
+        });
+    }
+}
+
+/** Stores the tap in the history so the next turn knows it happened (HOS-2902). */
 async function recordButtonOutcome(input: {
     readonly turn: Turn;
     readonly result: ButtonReplyResult;
 }): Promise<void> {
     const { turn, result } = input;
-    try {
-        const { conversationId } = await turn.deps.history.getOrCreateConversation({
-            userId: turn.userId
-        });
-        await turn.deps.history.appendNote({
-            conversationId,
-            text: buildButtonOutcomeNote({
-                outcome: result.outcome,
-                toolName: result.toolName
-            })
-        });
-    } catch (error) {
-        apiLogger.warn({
-            message: 'WhatsApp button outcome not stored in the history',
-            inboundId: turn.inbound.id,
-            error: errorText(error)
-        });
-    }
+    await storeNote({
+        turn,
+        text: buildButtonOutcomeNote({ outcome: result.outcome, toolName: result.toolName }),
+        failure: 'WhatsApp button outcome not stored in the history'
+    });
+}
+
+/**
+ * Sends a quota notice (80% warning or cut-off) and, when it left, stores it in
+ * the history (HOS-2903): the model never saw these, so asked "what is 40 of
+ * 50?" it could not tell it was the system's own notice.
+ */
+async function sendQuotaNotice(input: {
+    readonly turn: Turn;
+    readonly notice: WhatsAppGateNotice;
+}): Promise<void> {
+    const { turn, notice } = input;
+    const delivered = await sendBestEffort({ turn, ...notice });
+    if (!delivered) return;
+    await storeNote({
+        turn,
+        text: buildQuotaNoticeNote({ noticeText: notice.text }),
+        failure: 'WhatsApp quota notice not stored in the history'
+    });
 }
 
 /**
@@ -301,7 +335,7 @@ async function handleText(turn: Turn): Promise<void> {
     }
     if (gate.decision === 'deny_limit') {
         // A failed notice is not counted by the gate, so it is retried next message.
-        await sendBestEffort({ turn, ...gate.notice });
+        await sendQuotaNotice({ turn, notice: gate.notice });
         return;
     }
     if (gate.decision === 'deny_not_in_plan') {
@@ -368,7 +402,7 @@ async function handleText(turn: Turn): Promise<void> {
         rateOverrides
     });
     if (gate.decision === 'allow_with_warning') {
-        await sendBestEffort({ turn, ...gate.notice });
+        await sendQuotaNotice({ turn, notice: gate.notice });
     }
 }
 
