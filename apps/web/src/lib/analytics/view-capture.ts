@@ -129,11 +129,19 @@ export function sendPartnerLogoClickBeacon({
 export function postBeacon({
     path,
     payload,
-    label
+    label,
+    withCredentials = false
 }: {
     readonly path: string;
     readonly payload: string;
     readonly label: string;
+    /**
+     * Send the session cookie on the `fetch` fallback too (`sendBeacon` always
+     * does). The interaction beacon needs it: the server reads the actor to drop
+     * the owner's own taps and to refuse a signed-in-only WhatsApp tap from an
+     * anonymous caller, and a fallback without the cookie would look anonymous.
+     */
+    readonly withCredentials?: boolean;
 }): void {
     // SSR guard — never call browser APIs during server-side rendering.
     if (typeof navigator === 'undefined') return;
@@ -157,6 +165,7 @@ export function postBeacon({
         fetch(url, {
             method: 'POST',
             keepalive: true,
+            ...(withCredentials ? { credentials: 'include' as const } : {}),
             headers: { 'Content-Type': 'application/json' },
             body: payload
         }).catch((err: unknown) => {

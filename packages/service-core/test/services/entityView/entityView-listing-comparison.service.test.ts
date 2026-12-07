@@ -77,6 +77,25 @@ describe('EntityViewService.getDailySeriesComparisonForOwnListing (HOS-2184)', (
         expect(result.error?.code).toBe('VALIDATION_ERROR');
     });
 
+    it('serves the 1d window (today) against the day before it (HOS-2187)', async () => {
+        // Arrange — local today is 2026-06-14, so current = [06-14] and previous = [06-13].
+        asMock(venueModelMock.findIdsByOwnerId).mockResolvedValue([UUID_LISTING]);
+        asMock(modelMock.getDailySeriesForEntityIds).mockResolvedValue([
+            { date: '2026-06-13', total: 2 },
+            { date: '2026-06-14', total: 5 }
+        ]);
+
+        // Act
+        const result = await service.getDailySeriesComparisonForOwnListing({
+            ...baseInput,
+            window: '1d'
+        });
+
+        // Assert
+        expect(result.data?.current).toEqual([{ date: '2026-06-14', total: 5 }]);
+        expect(result.data?.previous).toEqual([{ date: '2026-06-13', total: 2 }]);
+    });
+
     it('rejects a non-UUID listing id with VALIDATION_ERROR', async () => {
         // Act
         const result = await service.getDailySeriesComparisonForOwnListing({

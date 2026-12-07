@@ -1,9 +1,12 @@
 /**
- * @file VenueInteractionTracker.client.tsx
+ * @file ListingInteractionTracker.client.tsx
  * @description Headless React island that records what a visitor taps on a
- * venue page (HOS-2256).
+ * venue, accommodation or experience page (HOS-2256, widened by HOS-2187).
  *
  * Renders nothing. Mounted with `client:idle` next to `EntityViewTracker`.
+ * ONE tracker per page: it is the only emitter, so a link must carry
+ * `data-interaction-kind` and never also call `sendInteractionBeacon` itself,
+ * or the tap would be written twice.
  * It registers ONE delegated listener for `click` and `auxclick` (middle
  * button) on `document`, walks up from the event target to the nearest element
  * carrying `data-interaction-kind`, and sends the beacon. The `.astro`
@@ -18,7 +21,7 @@
  * without tapping it, or opening a link from the context menu, does not count.
  */
 
-import { EntityInteractionKindEnum } from '@repo/schemas';
+import { EntityInteractionKindEnum, type TrackableInteractionEntityType } from '@repo/schemas';
 import { useEffect } from 'react';
 import { sendInteractionBeacon } from '@/lib/analytics/interaction-capture';
 
@@ -29,9 +32,11 @@ export const INTERACTION_EVENT_ID_ATTRIBUTE = 'data-interaction-event-id';
 
 const KINDS: ReadonlySet<string> = new Set(Object.values(EntityInteractionKindEnum));
 
-/** Props for {@link VenueInteractionTracker}. */
-interface VenueInteractionTrackerProps {
-    /** UUID of the venue the page belongs to. */
+/** Props for {@link ListingInteractionTracker}. */
+interface ListingInteractionTrackerProps {
+    /** Vertical of the page. Defaults to `VENUE`, the original HOS-2256 mount. */
+    readonly entityType?: `${TrackableInteractionEntityType}`;
+    /** UUID of the listing the page belongs to. */
     readonly entityId: string;
 }
 
@@ -39,10 +44,13 @@ interface VenueInteractionTrackerProps {
  * Headless island that turns taps on `[data-interaction-kind]` elements into
  * interaction beacons.
  *
- * @param props - The venue id (RO-RO).
+ * @param props - The listing vertical and id (RO-RO).
  * @returns `null`; no DOM output.
  */
-export function VenueInteractionTracker({ entityId }: VenueInteractionTrackerProps): null {
+export function ListingInteractionTracker({
+    entityType = 'VENUE',
+    entityId
+}: ListingInteractionTrackerProps): null {
     useEffect(() => {
         const handle = (event: MouseEvent): void => {
             // `auxclick` fires for every non-primary button; only the middle one
@@ -56,6 +64,7 @@ export function VenueInteractionTracker({ entityId }: VenueInteractionTrackerPro
             if (!kind || !KINDS.has(kind)) return;
             const eventId = element.getAttribute(INTERACTION_EVENT_ID_ATTRIBUTE) ?? undefined;
             sendInteractionBeacon({
+                entityType,
                 entityId,
                 kind: kind as EntityInteractionKindEnum,
                 eventId
@@ -67,7 +76,7 @@ export function VenueInteractionTracker({ entityId }: VenueInteractionTrackerPro
             document.removeEventListener('click', handle);
             document.removeEventListener('auxclick', handle);
         };
-    }, [entityId]);
+    }, [entityType, entityId]);
 
     return null;
 }

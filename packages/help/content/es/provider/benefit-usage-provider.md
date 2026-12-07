@@ -30,7 +30,7 @@ covers:
   - "tool:reject_benefit_usage"
   - "tool:undo_benefit_rejection"
 entryFor: []
-reviewedAt: "2026-12-02"
+reviewedAt: "2026-12-06"
 ---
 
 ## Qué podés hacer
@@ -50,6 +50,7 @@ Registrar usos, descargar tu código QR y confirmar los usos pendientes desde {{
 
 - Lo que registrás queda pendiente hasta que el anfitrión lo confirme (mirá {{article:benefit-usage|cómo lo ve el anfitrión}}).
 - Los usos confirmados suman a tus números.
+- En la pestaña «Estadísticas» ves cuántas veces los anfitriones tocaron tu teléfono, WhatsApp, sitio web o email desde el directorio. Son toques, no contactos confirmados: abrir la ventana de contacto no cuenta y el número empieza a juntarse desde que activamos la medición.
 
 ## Qué NO esperar
 
