@@ -231,30 +231,63 @@ Who has it:
   (owner decision 2026-12-05), so it cannot be bought until it is priced; pricing it is
   one later migration that adds the product row.
 
-How the quota is computed (`gate/whatsapp-quota-resolver.ts`):
+How the quota is computed (`gate/whatsapp-quota-resolver.ts`, pure rules in
+`gate/whatsapp-quota-terms.ts`, HOS-2783):
 
-- The limit is the SUM of `max_whatsapp_interactions_per_month` over every vertical
-  (accommodation, venue, experience) where the person holds the entitlement. A limit in
-  a vertical without access never counts. Any unlimited value makes the whole quota
-  unlimited.
-- ONE counter covers all the person's interactions, whatever the vertical: the number
-  of `ai_usage` rows of feature `whatsapp_assistant` in the Argentina calendar month.
+- The quota is a list of TERMS, each a limit with its own counting window:
+  - the **monthly** term: the SUM of `max_whatsapp_interactions_per_month` over every
+    vertical (accommodation, venue, experience) where the person holds the entitlement,
+    counted over the Argentina calendar month;
+  - one **trial** term per vertical whose effective set carries
+    `max_whatsapp_interactions_per_trial` (50 on the trial plans, seed data-migration
+    `0207-hos-2783-whatsapp-trial-limit`) while that trial is `TRIAL_ACTIVE` and
+    `now < endsAt`. Its window is `[startedAt, endsAt)`: a month boundary resets
+    nothing and an extension keeps what was used.
+- A limit in a vertical without access never counts. Any unlimited term makes the whole
+  quota unlimited.
+- Terms are consumed in a FIXED order: trials by `endsAt` (ties: accommodation, venue,
+  experience), then monthly. Each term's balance is `max(0, limit - used)` and the total
+  is their sum, so an overdrawn term never eats another.
+- **Attribution.** After an answer is recorded (one `ai_usage` row of feature
+  `whatsapp_assistant`), `gate/whatsapp-quota-attribution.ts` assigns it to the first
+  term with room, recounted under a per-user advisory lock, and writes one
+  `whatsapp_quota_consumption` row naming that term and its window (unique per inbound
+  message, so a retry is a no-op). A trial term counts its attribution rows; the
+  monthly term counts the `ai_usage` rows NOT attributed to a trial, so an attribution
+  that fails (logged as `error`) leaves the interaction counted as monthly.
+- A trial past `endsAt` that the `trial-machine-expiry` cron has not closed yet (AC-13)
+  gives no trial term. The resolver logs it at `warn` once per (user, vertical, trial)
+  per process, and at `debug` after that.
 - An interaction is ONE completed answer. Button taps, notices, failed runs and model
   steps are not interactions. Model steps are recorded separately under
   `whatsapp_assistant_step` so their cost can be reported and ceiling-checked.
-- A trial limit key is not implemented in the resolver.
 
 Gate order (`gate/whatsapp-assistant-gate.ts`):
 
 1. Pilot allowlist. Not listed: silence.
 2. No access: ONE not-in-plan reply per 24 hours, silence after.
 3. Unlimited: allowed, no notices.
-4. `count + 1 > limit`: ONE cut-off notice per Argentina month, silence after.
-5. `(count + 1) / limit >= 80%`: ONE warning per month rides along the answer.
+4. Total balance 0: ONE cut-off notice per quota set, silence after. With a trial term
+   the cut-off uses the trial wording and links to the plans of the trial's vertical;
+   for a trial past `endsAt` before the cron, the same trial cut-off goes out once per
+   that trial window (never the monthly "until next month" text).
+5. `(limit - remaining + 1) / limit >= 80%`: ONE warning per quota set rides along the
+   answer, worded for a monthly, trial or mixed quota.
 
-"Once per month" is a count of the outbound ledger by notice kind inside the month, and
-failed sends do not count, so a notice that never left is retried. Two concurrent
-messages of one user can both send the same notice; this is accepted.
+**Notice deduplication.** The notice period has a `key`: the ids and window starts of
+the terms that formed it (for example
+`trial:venue@2026-11-10T03:00:00.000Z|monthly@2026-12-01T03:00:00.000Z`). Each quota
+notice stores it in `whatsapp_outbound_message.quota_key` (migration `0274`), and the
+gate counts only notices with the same key inside the period's range. A new month, a
+new trial, or a paid plan arriving after a trial changes the key, so its notices go
+out even when the new period started before the earlier ones. A trial extension keeps
+the key. Failed sends do not count, so a notice that never left is retried. Notices
+sent before migration `0274` have no key and may repeat once. Two concurrent messages
+of one user can both send the same notice; this is accepted.
+
+The panel (`gate/whatsapp-usage-status.ts`) reads the same resolver. Its `count` is
+what the VISIBLE terms consumed (`limit - remaining`), so a hidden 0-limit monthly term
+never inflates it. `remaining`, `period` and `terms` are required in the response.
 
 ## Security properties
 

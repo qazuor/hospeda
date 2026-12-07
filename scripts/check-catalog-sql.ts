@@ -32,8 +32,16 @@
  *   safe-integer, boolean and `NULL` literals. Any OTHER statement that writes one of the
  *   tables (`UPDATE`, `DELETE`, `TRUNCATE`, `INSERT ... SELECT`,
  *   `INSERT ... ON CONFLICT`) cannot be folded into the row set, so the guard
- *   FAILS on it instead of guessing; teach it the new shape first. The one exception
- *   is an `UPDATE ... SET` that assigns only columns the load does not compare.
+ *   FAILS on it instead of guessing; teach it the new shape first. Two exceptions:
+ *   an `UPDATE ... SET` that assigns only columns the load does not compare, and
+ *   (HOS-2783) exactly ONE foldable shape,
+ *   `UPDATE "<table>" SET "<col>" = <literal>[, ...] WHERE "<col>" = <literal>`:
+ *   literal assignments and a WHERE of a single equality on a compared column.
+ *   It is applied to every row inserted BEFORE it whose WHERE column equals the
+ *   literal (a row inserted without a column holds `NULL` there, and `NULL`
+ *   never matches). A compound WHERE (`AND`/`OR`), no WHERE, or a non-literal
+ *   value still fails closed. This is how a column added later gets its value on
+ *   the rows that already existed (the `counting_window` backfill).
  * - It does not read the database. That the migration actually applies, and
  *   that the FK rejects an unknown key, is TEST:V1:6
  *   (`packages/db/test/integration/catalog-key-fk-from-empty.test.ts`).
@@ -55,7 +63,21 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    escapeRegExp,
+    parseFoldableUpdate,
+    parseValues,
+    splitStatements,
+    updatesOnlyUncomparedColumns
+} from './catalog-sql-parse.js';
 import { buildLoads, type CatalogLoad, LOAD_NAMES, type SqlValue } from './generate-catalog-sql.js';
+
+export {
+    type FoldableUpdate,
+    parseFoldableUpdate,
+    parseValues,
+    splitStatements
+} from './catalog-sql-parse.js';
 
 /** The versioned migrations directory, repo-relative. */
 export const MIGRATIONS_DIR = 'packages/db/src/migrations';
@@ -80,155 +102,6 @@ interface InsertedRows {
         { readonly values: Record<string, SqlValue>; readonly file: string }
     >;
     readonly violations: CatalogSqlViolation[];
-}
-
-/**
- * Splits SQL text into statements on `;`, dropping `--` comments and keeping
- * string literals intact.
- *
- * @param input - Split input.
- * @param input.sql - The SQL text.
- * @returns The statements, trimmed, without the trailing `;`.
- */
-export function splitStatements({ sql }: { readonly sql: string }): readonly string[] {
-    const statements: string[] = [];
-    let current = '';
-    let i = 0;
-    while (i < sql.length) {
-        const ch = sql[i] as string;
-        if (ch === '-' && sql[i + 1] === '-') {
-            const end = sql.indexOf('\n', i);
-            i = end === -1 ? sql.length : end;
-            continue;
-        }
-        if (ch === "'") {
-            let j = i + 1;
-            while (j < sql.length) {
-                if (sql[j] === "'" && sql[j + 1] === "'") j += 2;
-                else if (sql[j] === "'") break;
-                else j += 1;
-            }
-            current += sql.slice(i, j + 1);
-            i = j + 1;
-            continue;
-        }
-        if (ch === ';') {
-            if (current.trim()) statements.push(current.trim());
-            current = '';
-        } else {
-            current += ch;
-        }
-        i += 1;
-    }
-    if (current.trim()) statements.push(current.trim());
-    return statements;
-}
-
-/**
- * Parses the `VALUES` list of an `INSERT`: parenthesised tuples of string,
- * safe-integer, boolean and `NULL` literals.
- *
- * @param input - Parse input.
- * @param input.text - Everything after the `VALUES` keyword.
- * @returns The tuples, or an error naming the first token it could not read.
- */
-export function parseValues({ text }: { readonly text: string }): {
-    readonly tuples: readonly (readonly SqlValue[])[];
-    readonly error?: string;
-} {
-    const tuples: SqlValue[][] = [];
-    let i = 0;
-    const skipSpace = () => {
-        while (i < text.length && /\s/.test(text[i] as string)) i += 1;
-    };
-    while (true) {
-        skipSpace();
-        if (text[i] !== '(') return { tuples, error: `expected "(" at "${text.slice(i, i + 20)}"` };
-        i += 1;
-        const tuple: SqlValue[] = [];
-        while (true) {
-            skipSpace();
-            if (text[i] === "'") {
-                let value = '';
-                i += 1;
-                while (i < text.length) {
-                    if (text[i] === "'" && text[i + 1] === "'") {
-                        value += "'";
-                        i += 2;
-                    } else if (text[i] === "'") break;
-                    else {
-                        value += text[i];
-                        i += 1;
-                    }
-                }
-                i += 1;
-                tuple.push(value);
-            } else if (/^NULL\b/i.test(text.slice(i))) {
-                tuple.push(null);
-                i += 4;
-            } else if (/^(TRUE|FALSE)\b/i.test(text.slice(i))) {
-                const match = /^(TRUE|FALSE)\b/i.exec(text.slice(i)) as RegExpExecArray;
-                tuple.push(match[1]?.toUpperCase() === 'TRUE');
-                i += match[0].length;
-            } else if (/^-?(?:0|[1-9]\d*)\b/.test(text.slice(i))) {
-                const match = /^-?(?:0|[1-9]\d*)\b/.exec(text.slice(i)) as RegExpExecArray;
-                const value = Number(match[0]);
-                if (!Number.isSafeInteger(value)) {
-                    return { tuples, error: `unsafe integer at "${text.slice(i, i + 20)}"` };
-                }
-                tuple.push(value);
-                i += match[0].length;
-            } else {
-                return { tuples, error: `unsupported value at "${text.slice(i, i + 20)}"` };
-            }
-            skipSpace();
-            if (text[i] === ',') {
-                i += 1;
-                continue;
-            }
-            if (text[i] === ')') {
-                i += 1;
-                break;
-            }
-            return { tuples, error: `expected "," or ")" at "${text.slice(i, i + 20)}"` };
-        }
-        tuples.push(tuple);
-        skipSpace();
-        if (i >= text.length) return { tuples };
-        if (text[i] !== ',')
-            return { tuples, error: `unexpected "${text.slice(i, i + 20)}" after a row` };
-        i += 1;
-    }
-}
-
-function escapeRegExp({ text }: { readonly text: string }): string {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/**
- * Whether the statement is an `UPDATE <table> SET ...` that assigns only columns the load does NOT
- * compare. Such a write cannot change the compared row set (HOS-2196: `plan_version.payment_methods`
- * is not part of the production catalog load), so the fold may skip it instead of failing closed.
- * Any assignment to a compared column, or a shape it cannot read, returns false.
- */
-function updatesOnlyUncomparedColumns({
-    statement,
-    table,
-    load
-}: {
-    readonly statement: string;
-    readonly table: string;
-    readonly load: CatalogLoad;
-}): boolean {
-    const match = new RegExp(
-        `^UPDATE\\s+(?:ONLY\\s+)?(?:"?public"?\\.)?"?${escapeRegExp({ text: table })}"?\\s+SET\\s+([\\s\\S]+?)(?:\\s+WHERE\\b[\\s\\S]*)?$`,
-        'i'
-    ).exec(statement);
-    if (!match) return false;
-    const flat = (match[1] as string).replace(/\[[^\]]*\]|\([^)]*\)|'[^']*'/g, '');
-    const assigned = [...flat.matchAll(/(?:^|,)\s*"?(\w+)"?\s*=/g)].map((m) => m[1] as string);
-    if (assigned.length === 0) return false;
-    return assigned.every((column) => !load.columns.includes(column));
 }
 
 /**
@@ -264,6 +137,15 @@ export function collectInsertedRows({
         for (const statement of splitStatements({ sql: file.sql })) {
             if (!touches.test(statement)) continue;
             if (updatesOnlyUncomparedColumns({ statement, table: load.table, load })) continue;
+            const update = parseFoldableUpdate({ statement, table: load.table, load });
+            if (update) {
+                for (const row of rows.values()) {
+                    const current = row.values[update.whereColumn] ?? null;
+                    if (current === null || current !== update.whereValue) continue;
+                    Object.assign(row.values, update.assignments);
+                }
+                continue;
+            }
             const match = plainInsert.exec(statement);
             const parsed = match ? parseValues({ text: match[2] as string }) : undefined;
             if (!match || !parsed || parsed.error || /\bON\s+CONFLICT\b/i.test(statement)) {

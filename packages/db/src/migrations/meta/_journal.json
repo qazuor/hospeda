@@ -1912,6 +1912,20 @@
       "when": 1796593866009,
       "tag": "0272_hos2588_calendar_export",
       "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1796610541996,
+      "tag": "0273_hos2783_counting_window",
+      "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1796610568921,
+      "tag": "0274_hos2783_outbound_quota_key",
+      "breakpoints": true
     }
   ]
 }
