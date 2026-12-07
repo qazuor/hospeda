@@ -99,6 +99,27 @@ beforeEach(() => {
 });
 
 describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
+    it('shows a fallback text when the provider rejection reason was never recorded (HOS-2893)', async () => {
+        const failed = {
+            ...items[0],
+            status: 'FAILED' as const,
+            providerRejection: {
+                code: 'REJECTED',
+                message: null,
+                detail: null,
+                rejectedAt: '2026-10-05T12:00:00.000Z'
+            }
+        };
+        state.fetchApi.mockResolvedValue(readResult([failed]));
+        renderList();
+
+        const notice = await screen.findByTestId('subscription-revocation-failed-refund');
+        expect(notice).toHaveTextContent(
+            'Mercado Pago rechazó la devolución (sin detalle registrado).'
+        );
+        expect(notice).not.toHaveTextContent('null');
+    });
+
     it('shows a provider rejection and sends its FAILED refund id without mismatch options', async () => {
         const failedRefundId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
         const failed = {

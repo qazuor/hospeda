@@ -66,4 +66,18 @@ describe('TEST:1711:8 AC:1711:10 SubscriptionOpenRefundsResponseSchema', () => {
             }).success
         ).toBe(false);
     });
+
+    it('accepts a FAILED request whose rejection message was never recorded (HOS-2893)', () => {
+        const rejection = {
+            code: 'REJECTED',
+            message: null,
+            detail: null,
+            rejectedAt: '2026-10-19T12:00:00.000Z'
+        };
+        expect(
+            SubscriptionOpenRefundsResponseSchema.safeParse({
+                items: [{ ...item, status: 'FAILED', providerRejection: rejection }]
+            }).success
+        ).toBe(true);
+    });
 });
