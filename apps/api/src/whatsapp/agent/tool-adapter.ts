@@ -42,6 +42,7 @@ import {
     type PendingActionStoreDeps,
     resolvePendingAction
 } from './pending-action-store';
+import { buildWhatsAppUsageTool, type ReadWhatsAppUsage } from './usage-tool';
 import {
     buildWritePreview,
     type ConfirmationRecipient,
@@ -67,6 +68,8 @@ export interface BuildAgentToolsInput {
     readonly send?: Parameters<typeof sendConfirmation>[0]['send'];
     /** Preview ports override (defaults to `get_listing`). */
     readonly previewDeps?: WritePreviewDeps;
+    /** Usage reader of the `get_whatsapp_usage` tool (defaults to the panel's). */
+    readonly readUsage?: ReadWhatsAppUsage;
 }
 
 /** What a tool answers the model with when it refuses (error as data). */
@@ -218,17 +221,25 @@ function buildWriteTool(
  * visible to the actor (permission-based, never role-based).
  *
  * @param input - Actor, WhatsApp context and optional injections.
- * @returns One `AiToolDefinition` per visible tool, same order as the registry.
+ * @returns One `AiToolDefinition` per visible registry tool (registry order), then
+ *   the channel's own `get_whatsapp_usage`.
  */
 export function buildAgentTools(
     input: BuildAgentToolsInput
 ): readonly AiToolDefinition<Record<string, unknown>>[] {
     const definitions = input.definitions ?? MCP_TOOL_DEFINITIONS;
-    return definitions
+    const registryTools = definitions
         .filter((definition) => isToolVisibleTo({ definition, actor: input.actor }))
         .map((definition) =>
             definition.isWrite
                 ? buildWriteTool(definition, input)
                 : buildReadTool(definition, input)
         );
+    // Channel-local read tool (HOS-2898): the quota belongs to the channel, not to the MCP registry.
+    const usageTool = buildWhatsAppUsageTool({
+        userId: input.actor.id,
+        ...(input.now ? { now: input.now } : {}),
+        ...(input.readUsage ? { readUsage: input.readUsage } : {})
+    });
+    return [...registryTools, usageTool];
 }
