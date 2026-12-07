@@ -55,10 +55,22 @@ Events start at the moment each table's capture was switched on. Everything
 before that comes from the backfill:
 
 - Admin: client detail → **Carga histórica**. It runs a dry run first and
-  shows how many events per type would be written; confirm to write them.
-- Or from a checkout whose `apps/api/.env.local` points at the target
-  database: `pnpm integrations:backfill --client=crm --dry-run`, then without
-  `--dry-run`.
+  shows how many events per type would be written. Confirming starts the real
+  run in the background of the API and the dialog only says it started: the
+  result (events inserted and skipped per type, rows that could not be
+  translated) is written to the audit log when the run ends. Only one run at a
+  time per API process; a second one is refused until the first ends.
+- Or, **recommended for large loads**, from a checkout whose
+  `apps/api/.env.local` points at the target database:
+  `pnpm integrations:backfill --client=crm --dry-run`, then without
+  `--dry-run`. It runs in its own process, prints the report and writes the
+  same audit entry.
+
+Either way the run goes in chunks of about 1,000 rows, each in its own
+transaction, so live events keep being translated and pushed while it runs. A
+row whose last change is still waiting to be translated is left to the live
+relay (it arrives live, pushed, not as historical); the report counts those
+rows as `deferred`.
 
 What the backfill emits:
 
@@ -73,9 +85,10 @@ What the backfill emits:
   that points at the successor.
 - A subscription or listing that the backfill writes for the first time
   carries its current status inside its `*.created` event and gets no status
-  event. A `*.status_changed` with `from: null` and a natural key ending in
-  `:backfill` is emitted only when the feed already had that subscription or
-  listing with a different status. So take a subscription's status from its
+  event. A `*.status_changed` whose natural key ends in `:backfill` is emitted
+  only when the feed already had that subscription or listing with a different
+  status: its `from` is the last status the feed emitted for it (never null)
+  and its `to` the current one. So take a subscription's status from its
   `subscription.created` too, not only from `status_changed`. Such
   subscriptions carry no `cancellationReason` or `serviceEndsAt`, which only
   travel in `status_changed`.
@@ -90,6 +103,9 @@ What the backfill emits:
 - Dates come from the rows. Successions closed before migration 0265 use the
   predecessor's `updated_at` as `effectiveAt`; refunds executed before 0266
   use the refund's `created_at` as `executedAt`. Both are approximate.
+- Amounts are approximate the same way: a backfilled `payment.credited`
+  (manual payments included) carries the CURRENT price of its billing option,
+  not the price charged at the time, because past prices were not recorded.
 - Running it again writes nothing new: every event has a unique natural key,
   and the live relay writes the same key for the same fact.
 
