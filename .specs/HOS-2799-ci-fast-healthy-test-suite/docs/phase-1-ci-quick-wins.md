@@ -95,6 +95,10 @@ docker restart "$PG"   # existing restart + readiness loop
      output file, coverage thresholds) in its `env`. The build `dependsOn` chain is
      untouched, so the test task's builds get the Build job's hash and restore from the
      `build-outputs` artifact.
+   - Any other step-level value that is turbo `globalEnv` is hashed into every `#build`
+     too. The API leg's three app URLs used to be pinned on its step, so they now live
+     in the `env` option of the vitest `test` block in
+     `apps/api/vitest.config.integration.ts`, which applies inside the workers.
 3. **Why not `--only` (rejected).** With `--only`, `@repo/service-core#test` has
    `dependencies: []` and a different hash: the test hash stops including its
    upstream build hashes. The repo uses the turbo remote cache, so a PR that breaks
@@ -355,22 +359,36 @@ Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
   passthrough hits the hash the Build job stored. Locally `b`/`c` reported
   `cache.status: HIT`, and `a` reported `MISS`.
 - **Fix applied:** the shard and the flags go through `VITEST_SHARD` and `VITEST_ARGS`
-  (see T-1.2). Re-measured with the exact env each CI step sets (values copied from
-  `ci.yml`), against a plain `turbo run build --dry=json`
-  (`@repo/schemas#build` = `5761a6e996ed1571`, `@repo/service-core#build` =
-  `d9aa1a9e07ca4f26`, `hospeda-api#build` = `321c80ea27b35840`,
-  `admin#build` = `784f9a935d4b1b0e`):
+  (see T-1.2).
+- **First re-measurement was incomplete.** It copied only the `VITEST_*` values of each
+  step. The API leg still failed to match: its step also pinned `HOSPEDA_API_URL`,
+  `HOSPEDA_SITE_URL` and `HOSPEDA_ADMIN_URL`, which are turbo `globalEnv`, so they are
+  hashed into every `#build` (with the old pin `@repo/schemas#build` was `40d283fd...`,
+  without it `8ff14a95...`). The pins moved into the `env` option of the vitest `test`
+  block in `apps/api/vitest.config.integration.ts`, which applies inside the workers
+  after turbo hashed. A probe confirmed it overrides a process value, already at
+  setup-file evaluation, and `global-setup.ts` does not read the three URLs.
+- **Full-env re-measurement.** Each run sets the workflow-level env (the same in the
+  Build job) plus ALL the env of the step, and is compared with a plain
+  `turbo run build --dry=json` (`@repo/schemas#build` = `2912b20aaa66b53f` with the
+  placeholder workflow values used for the run). No step env var is in `globalEnv` or in
+  the build task's `env` any more:
 
-  | Run (CI-exact env) | `#build` tasks | All equal to plain build |
+  | Step (full step env) | `#build` tasks | All equal to plain build |
   |---|---|---|
-  | unit coverage, `VITEST_SHARD=1/5`, reporters + 4 thresholds | 35 | yes |
-  | unit, `VITEST_SHARD=2/5`, reporters | 35 | yes |
-  | API integration, `VITEST_SHARD=1/4`, verbose reporters | 25 | yes |
-  | service-core coverage integration, `VITEST_SHARD=1/2` | 15 | yes |
-  | packages leg (unsharded), reporters | 26 | yes |
+  | unit coverage shard (`VITEST_SHARD`, `VITEST_ARGS`) | 35 | yes |
+  | unit shard, no coverage | 35 | yes |
+  | packages leg (`HOSPEDA_TEST_DATABASE_URL`, `VITEST_ARGS`) | 26 | yes |
+  | service-core leg (+ `VITEST_SHARD`) | 15 | yes |
+  | service-core coverage leg | 15 | yes |
+  | API leg (`HOSPEDA_TEST_DATABASE_URL`, `HOSPEDA_TEST_REDIS_URL`, `VITEST_SHARD`, `VITEST_ARGS`) | 25 | yes |
 
   The hashes moved from the first table because `package.json` scripts are build
   inputs.
+- **Warning step format.** `scripts/ci/warn-turbo-build-miss.sh` reads turbo's GitHub
+  Actions output, which is grouped (`::group::<pkg>:build` followed by a bare
+  `cache miss, executing <hash>` line). The `<pkg>:build: cache miss` prefix only
+  appears outside Actions. The script handles both and is tested against fixtures.
 
 ### T-1.5 note
 
