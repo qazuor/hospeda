@@ -948,10 +948,18 @@ jobs:
       # `VITEST_SHARD` is part of the turbo cache key (see turbo.json),
       # so different shards never share a cache entry. That means we no
       # longer need `--force`, which previously invalidated the BUILD
-      # cache too and made every shard re-build the entire monorepo
-      # (~4 min per shard). With `VITEST_SHARD` in the key the build
-      # warm-up from the previous step stays warm and the test step
-      # starts immediately.
+      # cache too.
+      #
+      # HOS-2802 T-1.2: the build is its own step, with NO `--` passthrough.
+      # turbo hashes the passthrough args (`--shard=N/5`) into EVERY task of the
+      # run, `build` included (the only field that differs in `--dry=json` is
+      # `cliArguments`; `@repo/schemas#build` hashed f940aced.. with the shard
+      # arg and 5fe65caa.. without). A shard therefore never matched the hash the
+      # Build job stored in the `build-outputs` artifact and re-ran the build.
+      # Without passthrough the hash matches and everything restores from cache;
+      # the test step then runs with `--only`, so it never re-plans the builds.
+      - name: Restore builds from the build-outputs cache
+        run: pnpm turbo run build --concurrency=4
       - name: Run tests with coverage (shard ${{ matrix.shard }}/5)
         # HOS-613: also runs on any PR targeting `main` — i.e. the
         # promotion PR. The gate exists to protect `main`, so measuring it
@@ -974,7 +982,7 @@ jobs:
         # threshold check is enforced by the coverage-check job below
         # against the merged coverage from all shards.
         run: |
-          pnpm turbo run test:coverage --concurrency=4 -- \
+          pnpm turbo run test:coverage --only --concurrency=4 -- \
             --shard=${{ matrix.shard }}/5 \
             --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json \
             --coverage.thresholds.lines=0 \
@@ -992,7 +1000,7 @@ jobs:
         # See coverage variant above for why --passWithNoTests is NOT
         # injected here from CI.
         run: |
-          pnpm turbo run test --concurrency=4 -- \
+          pnpm turbo run test --only --concurrency=4 -- \
             --shard=${{ matrix.shard }}/5 \
             --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
@@ -1107,6 +1115,11 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: build-outputs
+      # HOS-2802 T-1.2: restore every build from the artifact's `.turbo` cache with
+      # the hash the Build job stored (no `--` passthrough, so no shard arg in the
+      # hash), then run the suites with `--only` so they never re-plan the builds.
+      - name: Restore builds from the build-outputs cache
+        run: pnpm turbo run build --concurrency=4
       # The migration chain runs in ONE transaction and takes ~3.5k locks; the four
       # global setups (db, service-core, api, seed) run it concurrently. With the
       # default max_locks_per_transaction (64) the shared lock table overflows and
@@ -1139,12 +1152,12 @@ jobs:
       # exactly as before, just as its own step.
       - name: Run integration tests (SPEC-061 db + other packages)
         if: matrix.suite == 'packages'
-        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        run: pnpm turbo run test:integration --only --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core -- --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       - name: Run integration tests (SPEC-080 service-core, shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'service-core') && !((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
-        run: pnpm turbo run test:integration --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        run: pnpm turbo run test:integration --only --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # HOS-1960: the real-DB suite is what exercises most of
@@ -1154,7 +1167,7 @@ jobs:
       # every such artifact per package, summing hit counts with the unit shards.
       - name: Run integration tests with coverage (SPEC-080 service-core, shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'service-core') && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage))
-        run: pnpm turbo run test:integration:coverage --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        run: pnpm turbo run test:integration:coverage --only --filter=@repo/service-core -- --shard=${{ matrix.shard }} --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
       # upload-artifact roots the artifact at the least common ancestor of the
@@ -1195,7 +1208,7 @@ jobs:
       # Pin the values .env.test expects so the suite never depends on secrets.
       - name: Run API integration tests (shard ${{ matrix.shard }})
         if: startsWith(matrix.suite, 'api')
-        run: pnpm turbo run test:integration --filter=hospeda-api -- --shard=${{ matrix.shard }} --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
+        run: pnpm turbo run test:integration --only --filter=hospeda-api -- --shard=${{ matrix.shard }} --reporter=verbose --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json
         env:
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
           HOSPEDA_TEST_REDIS_URL: redis://localhost:6380

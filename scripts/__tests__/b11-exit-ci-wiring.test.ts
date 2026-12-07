@@ -227,9 +227,11 @@ describe('TEST:1611:1 AC:B11:20 la evidencia de la salida de B11 está en el ár
         // HOS-1775: the packages leg and the sharded API legs.
         // HOS-2801: the packages leg calls turbo with an explicit --concurrency=10.
         expect(integration).toContain(
-            'pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api'
+            'pnpm turbo run test:integration --only --concurrency=10 --filter=!hospeda-api'
         );
-        expect(integration).toContain('pnpm turbo run test:integration --filter=hospeda-api');
+        expect(integration).toContain(
+            'pnpm turbo run test:integration --only --filter=hospeda-api'
+        );
         expect(needsOf({ block: jobBlock({ source: ci, job: 'ci-pass' }) })).toContain(
             'test-integration'
         );
