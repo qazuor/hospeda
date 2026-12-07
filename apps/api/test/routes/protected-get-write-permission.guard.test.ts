@@ -20,10 +20,11 @@ const ROOT = join(import.meta.dirname, '../../src/routes');
 // HOS-2756: +1 (user/protected/pending-items.ts, the caller's own pending counts, READ_OWN, no permission).
 // HOS-2185: +1 (whatsapp-assistant/protected/link-status.ts, the caller's own WhatsApp link state, auth-only, no permission).
 // HOS-2205: +1 (ai/protected/editor-availability.ts, whether editor AI is configured, READ_OWN, no permission).
+// HOS-2187: +1 (host-trade/protected/contact-click.ts, the provider's own contact-attempts total, owner-scoped by row ownership, no write permission).
+// HOS-2588: +1 (accommodation/protected/calendarExport.ts GET, strictly owner-scoped, status only, no URL).
 // HOS-2709: +1 (experience/protected/getWhatsapp.ts, the configured WhatsApp number of a published experience for any signed-in account, no permission, no write path).
-// Merged count with HOS-2588 (122): HOS-2588: +1 (accommodation/protected/calendarExport.ts GET, strictly owner-scoped, status only, no URL).
-// Merged count with HOS-2033 (123): HOS-2033: +1 (accommodation/protected/getVideoUpload.ts GET, READ_OWN, no permission).
-const EXPECTED_GET_PROTECTED_COUNT = 123;
+// HOS-2033: +1 (accommodation/protected/getVideoUpload.ts GET, READ_OWN, no permission).
+const EXPECTED_GET_PROTECTED_COUNT = 124;
 // HOS-1703: empty on purpose; add a file only with a linked owner decision
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

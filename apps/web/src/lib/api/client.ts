@@ -150,7 +150,8 @@ async function request<T>({
     cookieHeader,
     headers: extraHeaders,
     cacheTtlMs,
-    timeoutMs
+    timeoutMs,
+    keepalive
 }: {
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     path: string;
@@ -185,6 +186,11 @@ async function request<T>({
      * LLM calls) — BETA-135.
      */
     timeoutMs?: number;
+    /**
+     * Let the request outlive the page (`fetch` keepalive). For fire-and-forget
+     * telemetry sent from a link the visitor is about to follow (HOS-920).
+     */
+    keepalive?: boolean;
 }): Promise<ApiResult<T>> {
     // SPEC-131: never let this function throw — a misconfigured env or network
     // error must resolve to { ok: false } so callers keep the ApiResult<T>
@@ -232,6 +238,7 @@ async function request<T>({
                 headers,
                 body: body ? JSON.stringify(body) : undefined,
                 signal: controller.signal,
+                ...(keepalive ? { keepalive: true } : {}),
                 ...(withCredentials ? { credentials: 'include' as RequestCredentials } : {})
             });
 
@@ -449,13 +456,16 @@ export const apiClient = {
         body,
         cookieHeader,
         headers,
-        timeoutMs
+        timeoutMs,
+        keepalive
     }: {
         path: string;
         body?: unknown;
         cookieHeader?: string;
         headers?: Record<string, string>;
         timeoutMs?: number;
+        /** Let the request outlive the page that sent it (telemetry from an outbound link). */
+        keepalive?: boolean;
     }): Promise<ApiResult<T>> {
         return request<T>({
             method: 'POST',
@@ -464,7 +474,8 @@ export const apiClient = {
             withCredentials: true,
             cookieHeader,
             headers,
-            timeoutMs
+            timeoutMs,
+            keepalive
         });
     }
 };

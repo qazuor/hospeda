@@ -24,3 +24,5 @@ export * from './venue.query.schema.js'; // List, Search, Summary, Stats, Filter
 export * from './venue.relations.schema.js'; // Schemas with related entities
 // Core schemas
 export * from './venue.schema.js'; // Main entity schema
+// Map link rule shared by the page and the interaction capture (HOS-2187)
+export * from './venue-map-link.js';

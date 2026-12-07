@@ -39,7 +39,40 @@ describe('WhatsAppLinkCodeResponseSchema', () => {
     });
 });
 
-const USAGE = { count: 12, limit: 300 } as const;
+const MONTH_END = '2027-01-01T03:00:00.000Z';
+
+const USAGE = {
+    count: 12,
+    limit: 300,
+    remaining: 288,
+    period: { kind: 'calendar_month', endsAt: MONTH_END },
+    terms: [
+        {
+            id: 'monthly',
+            kind: 'monthly',
+            limit: 300,
+            used: 12,
+            remaining: 288,
+            windowEndsAt: MONTH_END,
+            sources: [
+                {
+                    sourceKind: 'PLAN',
+                    vertical: 'accommodation',
+                    name: 'Alojamiento Premium',
+                    limit: 300
+                }
+            ]
+        }
+    ]
+} as const;
+
+const NO_ACCESS_USAGE = {
+    count: 0,
+    limit: 0,
+    remaining: 0,
+    period: null,
+    terms: []
+} as const;
 
 describe('WhatsAppLinkStatusResponseSchema', () => {
     it('parses a linked status', () => {
@@ -89,7 +122,21 @@ describe('WhatsAppLinkStatusResponseSchema', () => {
         it('accepts the unlimited limit', () => {
             const result = WhatsAppLinkStatusResponseSchema.safeParse({
                 ...base,
-                usage: { count: 3, limit: 'unlimited' }
+                usage: {
+                    count: 3,
+                    limit: 'unlimited',
+                    remaining: 'unlimited',
+                    period: null,
+                    terms: [
+                        {
+                            ...USAGE.terms[0],
+                            limit: 'unlimited',
+                            used: 3,
+                            remaining: 'unlimited',
+                            sources: [{ ...USAGE.terms[0].sources[0], limit: 'unlimited' }]
+                        }
+                    ]
+                }
             });
             expect(result.success).toBe(true);
         });
@@ -99,17 +146,29 @@ describe('WhatsAppLinkStatusResponseSchema', () => {
                 ...base,
                 hasAccess: false,
                 addonAvailable: true,
-                usage: { count: 0, limit: 0 }
+                usage: NO_ACCESS_USAGE
             });
             expect(result.success).toBe(true);
         });
 
         it.each([
             ['a missing usage', undefined],
-            ['a negative count', { count: -1, limit: 300 }],
-            ['a fractional count', { count: 1.5, limit: 300 }],
-            ['a negative limit', { count: 0, limit: -5 }],
-            ['a limit string other than unlimited', { count: 0, limit: 'infinite' }]
+            ['a negative count', { ...USAGE, count: -1 }],
+            ['a fractional count', { ...USAGE, count: 1.5 }],
+            ['a negative limit', { ...USAGE, limit: -5 }],
+            ['a limit string other than unlimited', { ...USAGE, limit: 'infinite' }],
+            [
+                'a missing remaining (required, HOS-2783 Q2)',
+                { count: 12, limit: 300, period: USAGE.period, terms: USAGE.terms }
+            ],
+            [
+                'a missing period (required, HOS-2783 Q2)',
+                { count: 12, limit: 300, remaining: 288, terms: USAGE.terms }
+            ],
+            [
+                'missing terms (required, HOS-2783 Q2)',
+                { count: 12, limit: 300, remaining: 288, period: USAGE.period }
+            ]
         ])('rejects %s', (_label, usage) => {
             const result = WhatsAppLinkStatusResponseSchema.safeParse({ ...base, usage });
             expect(result.success).toBe(false);

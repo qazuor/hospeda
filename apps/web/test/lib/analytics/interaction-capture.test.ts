@@ -78,6 +78,33 @@ describe('sendInteractionBeacon (HOS-2256)', () => {
         expect(fetchSpy.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', keepalive: true });
     });
 
+    it('sends the vertical it was given, and the session cookie on the fetch fallback (HOS-2187)', async () => {
+        const beacon = vi.fn().mockReturnValue(true);
+        navigator.sendBeacon = beacon;
+
+        sendInteractionBeacon({
+            entityType: 'ACCOMMODATION',
+            entityId: VENUE,
+            kind: 'WHATSAPP_CLICK' as never
+        });
+
+        expect(JSON.parse(await blobText(beacon.mock.calls[0]?.[1] as Blob))).toMatchObject({
+            entityType: 'ACCOMMODATION',
+            kind: 'WHATSAPP_CLICK'
+        });
+
+        navigator.sendBeacon = vi.fn().mockReturnValue(false);
+        const fetchSpy = vi.fn().mockResolvedValue({ ok: true });
+        globalThis.fetch = fetchSpy;
+        sendInteractionBeacon({
+            entityType: 'ACCOMMODATION',
+            entityId: VENUE,
+            kind: 'WHATSAPP_CLICK' as never
+        });
+        // The server reads the actor to refuse an anonymous tap on a signed-in-only link.
+        expect(fetchSpy.mock.calls[0]?.[1]).toMatchObject({ credentials: 'include' });
+    });
+
     it('never throws when sendBeacon and fetch both fail', () => {
         navigator.sendBeacon = vi.fn().mockImplementation(() => {
             throw new Error('beacon down');

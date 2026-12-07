@@ -5348,6 +5348,11 @@
             }
         }
     },
+    "listingEngagement": {
+        "window": {
+            "invalid": "La ventana debe ser de 1, 7, 30 o 90 días"
+        }
+    },
     "partnerStats": {
         "windowDays": {
             "unsupported": "La ventana de días solicitada no está disponible"

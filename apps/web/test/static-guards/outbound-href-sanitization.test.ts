@@ -315,10 +315,20 @@ describe('outbound hrefs — one scheme allow-list, not four', () => {
 describe('outbound hrefs — the allow-list has one source, in @repo/schemas', () => {
     // HOS-703: the write-side validator (`safeExternalUrl`) and this helper must
     // read the SAME list. A literal `'http:'` here would be a copy that drifts.
-    const helper = readFileSync(join(SRC_ROOT, 'lib/safe-external-url.ts'), 'utf8');
+    // HOS-2187: the implementation moved next to the list in `@repo/schemas` so the API
+    // applies the very same rule; the web module only re-exports it.
+    const webModule = readFileSync(join(SRC_ROOT, 'lib/safe-external-url.ts'), 'utf8');
+    const helper = readFileSync(
+        join(SRC_ROOT, '../../../packages/schemas/src/common/safe-external-url.schema.ts'),
+        'utf8'
+    );
+
+    it('re-exports the one implementation instead of copying it', () => {
+        expect(webModule).toMatch(/export \{ resolveSafeExternalUrl \} from '@repo\/schemas'/);
+        expect(webModule).not.toMatch(/new URL\(/);
+    });
 
     it('derives its schemes from SAFE_EXTERNAL_URL_SCHEMES', () => {
-        expect(helper).toMatch(/import \{ SAFE_EXTERNAL_URL_SCHEMES \} from '@repo\/schemas'/);
         expect(helper).toMatch(/SAFE_EXTERNAL_URL_SCHEMES\.map\(/);
     });
 

@@ -51,6 +51,7 @@ import { ListingContactBar } from '@/components/listing/contact/ListingContactBa
 import { ListingContactPanel } from '@/components/listing/contact/ListingContactPanel.client';
 import ContactHostShell from '@/components/accommodation/ContactHostShell.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
+import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
 import { InternalEntryTracker } from '@/components/analytics/InternalEntryTracker.client';
 import { AiChatWidget } from '@/components/accommodation/AiChatWidget';
 import ListingPriceAlert from '@/components/accommodation/ListingPriceAlert.astro';
@@ -836,6 +837,14 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         accommodationType={accommodation.type}
         isFeatured={accommodation.isFeatured}
         destinationId={accommodation.destination.id}
+    />
+    <!-- Taps on phone, website and WhatsApp (HOS-2187). The `.astro`/React
+         components only carry `data-interaction-kind`; this island does the
+         listening, so the page stays session-blind. -->
+    <ListingInteractionTracker
+        client:idle
+        entityType="ACCOMMODATION"
+        entityId={accommodation.id}
     />
 
     <!-- AI chat widget (SPEC-200) — signed-in visitors only, resolved in the

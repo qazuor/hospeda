@@ -231,6 +231,9 @@ que bloquea las tareas T-051 y T-052 de HOS-2185.
 | 2026-12-06 (ex P-2) | **Atribución exacta.** Cada interacción registra qué cupo consumió. Orden fijo: primero las pruebas (vencen antes; entre varias, la de `endsAt` más temprano primero), después el mensual. Saldo de cada cupo = límite − interacciones atribuidas a ese cupo dentro de su ventana. Saldo total = suma de saldos. Corte cuando el saldo total es 0. |
 | 2026-12-06 (ex P-3) | **El corte en prueba suma un link a los planes que incluyen el asistente.** Sale una vez por ventana de prueba. |
 | 2026-12-06 (panel) | El panel muestra el **desglose** de lo que queda, por ejemplo "Te quedan 280: 30 de la prueba de Alojamiento y 250 de Comer y salir Premium". |
+| 2026-12-06 (Q1, revisión) | El panel muestra el **título** sólo para una prueba sola o un cupo mixto. Un cupo mensual se queda sin título, como hoy. |
+| 2026-12-06 (Q2, revisión) | `remaining`, `period` y `terms` son **obligatorios** en el contrato de uso (schema, respuesta de la API y tipos de la web). La web no tiene rama de compatibilidad para una respuesta sin ellos. |
+| 2026-12-06 (Q3, revisión) | El párrafo de ayuda sobre el límite de la prueba en el artículo de asistentes de IA queda aprobado como está. |
 
 **Derivada de la quinta fila:** hay un cupo de prueba por vertical, en cada
 vertical donde la persona tiene una prueba viva y ningún título pago. Su límite
@@ -274,7 +277,10 @@ igual que los pagos.
 1. `catalog-key.dbschema.ts`: columna
    `countingWindow: varchar('counting_window', { length: 16 })` **nullable**, y
    un CHECK nuevo `ck_catalog_key_counting_window`:
-   `(kind = 'limit' AND counting_window IN (<COUNTING_WINDOWS>)) OR (kind = 'entitlement' AND counting_window IS NULL)`.
+   `(kind = 'limit' AND counting_window IS NOT NULL AND counting_window IN (<COUNTING_WINDOWS>)) OR (kind = 'entitlement' AND counting_window IS NULL)`.
+   **Corrección de implementación:** el `IS NOT NULL` es obligatorio. Sin él,
+   un límite con `counting_window` nulo hace que `IN (...)` dé `NULL`, y un
+   CHECK que da `NULL` pasa: la fila entraría sin ventana.
 2. `pnpm db:generate` genera `ADD COLUMN` + `ADD CONSTRAINT`. **A mano**, en el
    mismo archivo y **entre** los dos, se agrega el backfill
    `UPDATE "catalog_key" SET "counting_window" = 'calendar_month' WHERE "kind" = 'limit';`
@@ -404,7 +410,7 @@ interacción si corre la recuperación. Y cada falla cae hacia el cupo mensual
 | `id` | uuid pk | `defaultRandom()` |
 | `user_id` | uuid not null | FK `users.id` |
 | `ai_usage_id` | uuid not null **unique** | FK `ai_usage.id` `ON DELETE CASCADE`: la fila `ai_usage` de la interacción |
-| `inbound_message_id` | uuid not null **unique** | FK `whatsapp_inbound_message.id`: idempotencia por mensaje |
+| `inbound_message_id` | uuid **null** **unique** | FK `whatsapp_inbound_message.id` `ON DELETE SET NULL`: idempotencia por mensaje. **Corrección de implementación:** es nullable porque los mensajes entrantes se borran a los 30 días (retención) y la atribución tiene que sobrevivir a ese borrado; con `NOT NULL` el borrado fallaría o arrastraría la atribución. Postgres trata cada `NULL` como distinto, así que el `unique` sigue valiendo para los mensajes vivos |
 | `term_kind` | varchar(16) not null | CHECK `IN ('trial', 'monthly')` |
 | `vertical` | varchar(32) null | FK `vertical.id`; CHECK `(term_kind = 'trial') = (vertical IS NOT NULL)` |
 | `window_start` | timestamptz not null | inicio de la ventana del cupo al atribuir (auditoría) |
@@ -469,7 +475,31 @@ el gate ya acepta para los avisos (`whatsapp-assistant-gate.ts:21-22`).
   inicio más reciente entre esos cupos; `to` = el fin más tardío. Sirve **sólo**
   para no repetir avisos y para el texto del panel. **No** interviene en el
   saldo, que sale de §6.5.
-- El gate usa `[period.from, period.to)` en `wasSent` en lugar de
+- **Corrección de implementación: deduplicación por conjunto de cupos.** El
+  rango solo no alcanza. Si un plan pago aparece después de que salieron los
+  avisos de la prueba, el `from` del período mensual es el inicio del mes, que
+  es ANTERIOR a esos avisos: el aviso del 80% y el corte del mes quedarían
+  suprimidos y el bot se callaría en 300/300. Ejemplo: prueba del 10/11 al
+  10/12, aviso el 2/12, corte el 4/12, compra Premium el 6/12. Lo mismo pasa
+  con un cupo mixto cuando el pago llega después. Por eso el período lleva una
+  `key`: los ids y los inicios de ventana de los cupos que lo forman (por
+  ejemplo `trial:venue@2026-11-10T03:00:00.000Z|monthly@2026-12-01T03:00:00.000Z`).
+  Cada aviso de cupo guarda esa clave en
+  `whatsapp_outbound_message.quota_key` (columna nueva, nullable, migración
+  `0274`), y `wasSent` cuenta sólo los avisos con la misma clave dentro de
+  `[period.from, period.to)`. Una extensión de la prueba conserva el inicio y,
+  con él, la clave; un mes nuevo, otra prueba o un plan pago la cambian. Los
+  avisos enviados antes de la migración no tienen clave y pueden repetirse una
+  vez. Se descartó usar como `from` el momento del último cambio del conjunto:
+  ese instante no queda guardado en ningún lado y habría que derivarlo.
+- **Prueba vencida antes del cron (AC-13).** Una prueba `TRIAL_ACTIVE` con
+  `now >= endsAt` no da cupo. Si la persona queda cortada en ese hueco, el corte
+  usa el texto de la prueba con el link a los planes (nunca "hasta el mes que
+  viene"), una vez por esa ventana de prueba (clave
+  `expired:trial:<vertical>@<startedAt>`). El aviso del log de ese hueco sale en
+  `warn` una vez por (persona, vertical, prueba) y por proceso, y en `debug`
+  después.
+- El gate usa `[period.from, period.to)` y la `key` en `wasSent` en lugar de
   `getQuotaMonthRange` (`whatsapp-assistant-gate.ts:203`). Con eso:
   - en una prueba sola, el corte y el aviso salen una vez en toda la prueba,
     aunque cruce fin de mes (decisión ex P-3: una vez por ventana de prueba);
@@ -504,7 +534,11 @@ el gate ya acepta para los avisos (`whatsapp-assistant-gate.ts:21-22`).
 **Contrato** (`WhatsAppUsageSchema`, `whatsapp-link.schema.ts`; lo llena
 `getWhatsAppUsageStatus` en `whatsapp-usage-status.ts` y lo devuelve
 `link-status.ts`). Se mantienen `count` y `limit` (totales, para no romper al
-cliente) y se agrega:
+cliente) y se agrega, **todo obligatorio** (decisión Q2 del owner; la web no
+acepta una respuesta sin estos campos). **Corrección de implementación:**
+`count` es lo consumido por los cupos VISIBLES (`limit − remaining`, como lo lee
+el gate), nunca la suma de `used`: el cupo mensual de límite 0 está oculto pero
+cuenta las filas `ai_usage` no atribuidas, y sumarlo contradecía a `remaining`:
 
 ```
 remaining: number | 'unlimited'
@@ -670,7 +704,7 @@ mano. Si `db:generate` las separa, el orden entre ellas no importa.
 - H-5: Como dev, quiero que cada clave de límite declare su ventana, para que
   nadie herede una ventana sin pensarla.
 
-**Catálogo y guards**
+### Catálogo y guards
 
 - AC-1: Dado el catálogo, cuando corre `key-catalog.test.ts`, entonces cada
   definición `limit` tiene `countingWindow` en `COUNTING_WINDOWS` y cada
@@ -700,7 +734,7 @@ mano. Si `db:generate` las separa, el orden entre ellas no importa.
   cuando se inserta, entonces Postgres la rechaza (CHECK); con
   `term_kind = 'monthly'` y una vertical, también.
 
-**Datos**
+### Datos
 
 - AC-10: Dada la data-migration, cuando corre dos veces, entonces la segunda
   inserta 0 filas; cada versión de los planes de prueba de alojamiento,
@@ -746,7 +780,7 @@ mano. Si `db:generate` las separa, el orden entre ellas no importa.
   para los mismos datos (los tests actuales quedan verdes sin cambiar
   aserciones).
 
-**Panel**
+### Panel
 
 - AC-26: Con una prueba sola, link-status trae `period.kind: 'trial_period'`,
   `period.endsAt` = `endsAt` y un solo cupo `trial:accommodation` con fuente

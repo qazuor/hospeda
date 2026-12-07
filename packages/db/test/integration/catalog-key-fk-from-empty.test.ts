@@ -83,7 +83,8 @@ describe('TEST:V1:6 — the key table from the generated SQL, guarded by FK', ()
                     scope: 'vertical',
                     aggregationStrategy: 'MAX',
                     enforcementStrategy: 'NONE',
-                    keyClass: 'COMMERCIAL'
+                    keyClass: 'COMMERCIAL',
+                    countingWindow: null
                 }
             ]
         });
@@ -99,5 +100,36 @@ describe('TEST:V1:6 — the key table from the generated SQL, guarded by FK', ()
 
         expect(before?.code).toBe('23503');
         expect(after).toBeNull();
+    });
+
+    it('HOS-2783 AC-5: backfills every limit window and stores the trial key as trial_period', async () => {
+        const nullWindows = await getTestPool().query<{ count: string }>(
+            "SELECT count(*)::text AS count FROM catalog_key WHERE kind = 'limit' AND counting_window IS NULL"
+        );
+        const trialKey = await getTestPool().query<{ counting_window: string }>(
+            "SELECT counting_window FROM catalog_key WHERE key = 'max_whatsapp_interactions_per_trial'"
+        );
+        const uniques = await getTestPool().query<{ conname: string }>(
+            "SELECT conname FROM pg_constraint WHERE conrelid = 'whatsapp_quota_consumption'::regclass AND contype = 'u' ORDER BY conname"
+        );
+
+        expect(nullWindows.rows[0]?.count).toBe('0');
+        expect(trialKey.rows[0]?.counting_window).toBe('trial_period');
+        expect(uniques.rows.map((row) => row.conname)).toEqual([
+            'whatsapp_quota_consumption_ai_usage_id_unique',
+            'whatsapp_quota_consumption_inbound_message_id_unique'
+        ]);
+    });
+
+    it('HOS-2783: the CHECK rejects an entitlement with a window and a limit without one', async () => {
+        const entitlement = await inRolledBackTransaction([
+            "UPDATE catalog_key SET counting_window = 'calendar_month' WHERE key = 'publish_venue'"
+        ]);
+        const limit = await inRolledBackTransaction([
+            "UPDATE catalog_key SET counting_window = NULL WHERE key = 'max_accommodations'"
+        ]);
+
+        expect(entitlement?.code).toBe('23514');
+        expect(limit?.code).toBe('23514');
     });
 });

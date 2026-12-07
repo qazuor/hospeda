@@ -90,7 +90,7 @@ describe('TEST:1819:1 AC:1:3 — TEST:V1:1 — vertical table after db:migrate f
 });
 
 describe('TEST:V1:3 — catalog_key table after db:migrate from empty', () => {
-    it('holds exactly the catalog keys, each with its four attributes and its class', async () => {
+    it('holds exactly the catalog keys, each with its four attributes, its class and its counting window', async () => {
         const { rows } = await getTestPool().query<{
             key: string;
             kind: string;
@@ -98,6 +98,7 @@ describe('TEST:V1:3 — catalog_key table after db:migrate from empty', () => {
             aggregation_strategy: string;
             enforcement_strategy: string;
             key_class: string;
+            counting_window: string | null;
         }>('SELECT * FROM catalog_key ORDER BY key');
 
         const expected = CATALOG_KEY_DEFINITIONS.map((d) => ({
@@ -106,7 +107,9 @@ describe('TEST:V1:3 — catalog_key table after db:migrate from empty', () => {
             scope: d.scope,
             aggregation_strategy: d.aggregationStrategy,
             enforcement_strategy: d.enforcementStrategy,
-            key_class: d.keyClass
+            key_class: d.keyClass,
+            // HOS-2783: NULL for entitlements, calendar_month / trial_period for limits.
+            counting_window: d.countingWindow
         })).sort((a, b) => (a.key < b.key ? -1 : 1));
         expect(rows).toEqual(expected);
     });
@@ -138,12 +141,39 @@ describe('TEST:V1:3 — catalog_key table after db:migrate from empty', () => {
         ['enforcement_strategy', "'DELETE'", 'ck_catalog_key_enforcement_strategy'],
         ['key_class', "'GRATIS'", 'ck_catalog_key_class']
     ])('rejects an out-of-list %s', async (column, value, constraint) => {
+        // An unknown kind also fails ck_catalog_key_counting_window, which Postgres
+        // evaluates before ck_catalog_key_kind (name order). Drop it inside the
+        // rolled-back transaction so only the kind CHECK is under test.
+        const prelude =
+            column === 'kind'
+                ? 'ALTER TABLE catalog_key DROP CONSTRAINT ck_catalog_key_counting_window; '
+                : '';
         const error = await rejectedBy(
-            `UPDATE catalog_key SET ${column} = ${value} WHERE key = 'max_accommodations'`
+            `${prelude}UPDATE catalog_key SET ${column} = ${value} WHERE key = 'max_accommodations'`
         );
 
         expect(error?.code).toBe('23514');
         expect(error?.constraint).toBe(constraint);
+    });
+
+    it.each([
+        [
+            'a limit without a counting window',
+            "UPDATE catalog_key SET counting_window = NULL WHERE key = 'max_accommodations'"
+        ],
+        [
+            'a limit with an unknown counting window',
+            "UPDATE catalog_key SET counting_window = 'weekly' WHERE key = 'max_accommodations'"
+        ],
+        [
+            'an entitlement with a counting window',
+            "UPDATE catalog_key SET counting_window = 'calendar_month' WHERE key = 'activate_trial'"
+        ]
+    ])('rejects %s (HOS-2783)', async (_label, statement) => {
+        const error = await rejectedBy(statement);
+
+        expect(error?.code).toBe('23514');
+        expect(error?.constraint).toBe('ck_catalog_key_counting_window');
     });
 });
 
@@ -261,7 +291,7 @@ describe('listing photo packs after db:migrate from empty', () => {
 
 // withCleanSlate discards the commercial catalog, so inspect reference offers first.
 describe('reference rows survive the integration clean slate', () => {
-    it('keeps the 5 verticals and the 90 keys after withCleanSlate', async () => {
+    it('keeps the 5 verticals and the 91 keys after withCleanSlate', async () => {
         await withCleanSlate(async () => {
             const verticals = await getTestPool().query('SELECT 1 FROM vertical');
             const keys = await getTestPool().query('SELECT 1 FROM catalog_key');
@@ -271,9 +301,10 @@ describe('reference rows survive the integration clean slate', () => {
             // 82 + vip_only_promotions + max_free_visible_promotions (HOS-2589 D-4, M-4)
             // + ai_assistant_access (HOS-2184 G-6)
             // + max_photos_per_venue + max_photos_per_experience (HOS-2495).
-            // + whatsapp_assistant_access + max_whatsapp_interactions_per_month (HOS-2185 T-039).
+            // + whatsapp_assistant_access + max_whatsapp_interactions_per_month (HOS-2185 T-039)
+            // + max_whatsapp_interactions_per_trial (HOS-2783).
             // + can_upload_accommodation_video (HOS-2033).
-            expect(keys.rowCount).toBe(90);
+            expect(keys.rowCount).toBe(91);
         });
     });
 });

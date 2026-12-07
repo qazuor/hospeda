@@ -737,7 +737,20 @@
                 "count": "{{count}} de {{limit}} interacciones este mes",
                 "unlimited": "Interacciones ilimitadas",
                 "nearLimit": "Ya usaste el 80% de tus interacciones de este mes.",
-                "limitReached": "Llegaste al límite de interacciones de este mes."
+                "limitReached": "Llegaste al límite de interacciones de este mes.",
+                "titleTrial": "Uso de tu prueba",
+                "titleMixed": "Tu uso de WhatsApp",
+                "countUntil": "{{count}} de {{limit}} interacciones hasta el {{date}}",
+                "remainingBreakdown": "Te quedan {{remaining}}: {{parts}}",
+                "partTrial": "{{n}} de la prueba de {{vertical}}",
+                "partSingleSource": "{{n}} de {{name}}",
+                "partManySources": "{{n}} de tus planes ({{names}})",
+                "partUnnamed": "{{n}} de un beneficio",
+                "nearLimitTrial": "Ya usaste el 80% de tus interacciones de la prueba.",
+                "limitReachedTrial": "Llegaste al límite de interacciones de tu prueba.",
+                "nearLimitMixed": "Ya usaste el 80% de tus interacciones.",
+                "limitReachedMixed": "Llegaste al límite de tus interacciones.",
+                "seePlans": "Ver planes"
             },
             "notInPlan": {
                 "title": "Tu plan no incluye el asistente por WhatsApp",
@@ -2205,7 +2218,8 @@
             "ficha": "Mi ficha",
             "usos": "Usos",
             "valoraciones": "Valoraciones",
-            "qr": "Mi QR"
+            "qr": "Mi QR",
+            "estadisticas": "Estadísticas"
         },
         "suspended": {
             "noReason": "Suspendimos temporalmente el registro de usos desde tu ficha."
@@ -2213,6 +2227,13 @@
         "kit": {
             "pendingCount": "Usos esperando tu respuesta: {{count}}",
             "reviewsCount": "Valoraciones recibidas: {{count}}"
+        },
+        "stats": {
+            "total": "intentos de contacto",
+            "note": "Cuenta las veces que un anfitrión tocó tu teléfono, WhatsApp, sitio web o email desde el directorio. No asegura que se haya comunicado, y abrir la ventana de contacto no cuenta. Si el mismo anfitrión toca varias veces en media hora, cuenta una.",
+            "measuredSince": "Medimos desde el {{date}}.",
+            "empty": "Todavía nadie tocó tu contacto desde el directorio.",
+            "error": "No pudimos cargar las estadísticas. Probá de nuevo más tarde."
         }
     },
     "partner": {

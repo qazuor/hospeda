@@ -1,4 +1,36 @@
-import { type AiFeature, LimitKeyEnum } from '@repo/schemas';
+import {
+    type AiFeature,
+    type CountingWindow,
+    getLimitKeyCountingWindow,
+    LimitKeyEnum
+} from '@repo/schemas';
+
+/**
+ * Thrown when an AI quota reader is handed a limit key whose counting window is
+ * not `calendar_month` (HOS-2783 spec 6.4). A programming error: the AI gates
+ * count `ai_usage` over the calendar month and know nothing about trial windows.
+ */
+export class UnsupportedCountingWindowError extends Error {
+    constructor(input: { readonly key: string; readonly countingWindow: CountingWindow }) {
+        super(
+            `AI quota key "${input.key}" counts over "${input.countingWindow}"; the AI quota readers only support "calendar_month"`
+        );
+        this.name = 'UnsupportedCountingWindowError';
+    }
+}
+
+/**
+ * Asserts that a limit key counts over the calendar month (HOS-2783 NG-5).
+ *
+ * @param input - `{ key }`, the limit key the caller is about to count.
+ * @throws {UnsupportedCountingWindowError} When the key declares another window.
+ */
+export function assertCalendarMonthCountingWindow({ key }: { readonly key: string }): void {
+    const countingWindow = getLimitKeyCountingWindow({ key });
+    if (countingWindow !== 'calendar_month') {
+        throw new UnsupportedCountingWindowError({ key, countingWindow });
+    }
+}
 
 /** Catalog entitlement key required by each metered AI feature. */
 export const AI_ENTITLEMENT_KEY_BY_FEATURE = {
