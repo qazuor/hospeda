@@ -13,10 +13,11 @@
  * every row of this shared database. Its effects are tested in service-core
  * (integration-backfill.test.ts). A real run's HTTP side (202 with a `runId`, 409 while
  * one runs, the audit of its result when it ends) is checked with the background runner
- * stubbed, so nothing is written.
+ * stubbed, so nothing is written. A dry run above the source-row limit answers 422
+ * with the script to run instead (the limit is lowered for that case).
  */
 import { randomUUID } from 'node:crypto';
-import { eq, getDb, integrationDeliveries, integrationEvents } from '@repo/db';
+import { eq, getDb, integrationDeliveries, integrationEvents, sql } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { type IntegrationEventDraft, insertIntegrationEvents } from '@repo/service-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +28,7 @@ vi.mock('../../../src/utils/audit-logger', async (importOriginal) => ({
 }));
 
 import { initApp } from '../../../src/app';
+import { integrationBackfillDryRunPolicy } from '../../../src/services/integration/integration-backfill-dry-run-policy';
 import { integrationBackfillRunner } from '../../../src/services/integration/integration-backfill-runner';
 import { AuditEventType, auditLog } from '../../../src/utils/audit-logger';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -322,6 +324,51 @@ describe('admin integration outbox routes', () => {
                 }
             });
         } finally {
+            start.mockRestore();
+        }
+    });
+
+    it('refuses a dry run above the source-row limit with 422 pointing to the script, running nothing', async () => {
+        // Arrange: a limit of 0, below the rows this database holds (the client
+        // creation alone writes none, so a user is committed first).
+        const client = await createClient(`dry-cap-${suffix}`);
+        await getDb().execute(
+            sql`INSERT INTO users (id, slug, email, display_name, email_verified, lifecycle_state)
+                VALUES (${randomUUID()}, ${`dry-cap-${suffix}`}, ${`dry-cap-${suffix}@example.com`},
+                        'Dry cap', true, 'ACTIVE')`
+        );
+        const limit = vi.spyOn(integrationBackfillDryRunPolicy, 'maxSourceRows').mockReturnValue(0);
+        const start = vi.spyOn(integrationBackfillRunner, 'start');
+        vi.mocked(auditLog).mockClear();
+
+        try {
+            // Act
+            const response = await send('POST', `${ADMIN}/clients/${client.id}/backfill`, MANAGER, {
+                dryRun: true
+            });
+
+            // Assert
+            expect(response.status).toBe(422);
+            const body = (await response.json()) as {
+                error: {
+                    code: string;
+                    reason: string;
+                    details: { sourceRows: number; maxSourceRows: number; command: string };
+                };
+            };
+            expect(body.error).toMatchObject({
+                code: 'VALIDATION_ERROR',
+                reason: 'INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE',
+                details: {
+                    maxSourceRows: 0,
+                    command: `pnpm integrations:backfill --client=dry-cap-${suffix} --dry-run`
+                }
+            });
+            expect(body.error.details.sourceRows).toBeGreaterThan(0);
+            expect(start).not.toHaveBeenCalled();
+            expect(mutationAudits()).toEqual([]);
+        } finally {
+            limit.mockRestore();
             start.mockRestore();
         }
     });

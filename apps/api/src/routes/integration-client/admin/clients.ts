@@ -24,6 +24,7 @@ import {
     IntegrationClientSchema,
     PermissionEnum,
     RotateIntegrationClientCredentialInputSchema,
+    ServiceErrorCode,
     UpdateIntegrationClientInputSchema
 } from '@repo/schemas';
 import {
@@ -43,6 +44,11 @@ import {
     summarizeIntegrationBackfillReport
 } from '../../../services/integration/integration-backfill-audit';
 import {
+    INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE_REASON,
+    integrationBackfillDryRunCommand,
+    integrationBackfillDryRunPolicy
+} from '../../../services/integration/integration-backfill-dry-run-policy';
+import {
     type IntegrationBackfillRunOutcome,
     integrationBackfillRunner
 } from '../../../services/integration/integration-backfill-runner';
@@ -52,6 +58,7 @@ import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { env } from '../../../utils/env';
 import { integrationVault } from '../../../utils/integration-vault';
 import { apiLogger } from '../../../utils/logger';
+import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { z } from '../../../utils/zod';
 
@@ -273,16 +280,19 @@ export function reportIntegrationBackfillRun(input: {
 
 /**
  * POST /{id}/backfill: emit the historical events (spec 7.11). `dryRun` answers its
- * report at once (200); a real run starts in the background and answers 202 with its
- * `runId`, and its result goes to the audit log when it ends. A second real run while
- * one goes on in this process answers 409.
+ * report at once (200), unless the run would read more source rows than
+ * `integrationBackfillDryRunPolicy.maxSourceRows()` (422, pointing to the script: a
+ * synchronous dry run that large would outlive the proxy's 100 seconds). A real run
+ * starts in the background and answers 202 with its `runId`, and its result goes to
+ * the audit log when it ends. A second real run while one goes on in this process
+ * answers 409.
  */
 export const adminBackfillIntegrationClientRoute = createAdminRoute({
     method: 'post',
     path: '/{id}/backfill',
     summary: 'Run the integrations historical backfill (admin)',
     description:
-        'Emits the historical events (`historical: true`, never pushed) for users, listings, trials, subscriptions, covered periods, executed refunds, chargebacks and recorded plan changes, through the same translators as live capture. Idempotent: an event already stored is skipped. `dryRun: true` only counts and answers the report (200). A real run starts in the background of the API process and answers 202 with its `runId`; its result (inserted, skipped and failures per type) is written to the audit log when it ends. 409 while another run goes on in the same process. For large loads, prefer the `pnpm integrations:backfill` script.',
+        'Emits the historical events (`historical: true`, never pushed) for users, listings, trials, subscriptions, covered periods, executed refunds, chargebacks and recorded plan changes, through the same translators as live capture. Idempotent: an event already stored is skipped. `dryRun: true` only counts and answers the report (200); its counts are an upper bound of what a real run inserts (it drains nothing and defers nothing). A dry run over more than 20,000 source rows is refused with 422 (`reason: INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE`, `details.command`): run `pnpm integrations:backfill --client=<slug> --dry-run` instead. A real run starts in the background of the API process and answers 202 with its `runId`; its result (inserted, skipped and failures per type) is written to the audit log when it ends. 409 while another run goes on in the same process. For large loads, prefer the `pnpm integrations:backfill` script.',
     tags: TAGS,
     requiredPermissions: [PermissionEnum.INTEGRATION_CLIENT_MANAGE],
     requestParams: ClientIdParams,
@@ -310,6 +320,28 @@ export const adminBackfillIntegrationClientRoute = createAdminRoute({
             requestBody
         };
         if (prepared.dryRun) {
+            // Synchronous: refuse it before it can outlive the proxy's 100 s (524).
+            const sourceRows = await prepared.countSourceRows();
+            const maxSourceRows = integrationBackfillDryRunPolicy.maxSourceRows();
+            if (sourceRows > maxSourceRows) {
+                return createErrorResponse(
+                    {
+                        code: ServiceErrorCode.VALIDATION_ERROR,
+                        message:
+                            'Too many rows for a dry run in the admin panel; run the integrations:backfill script with --dry-run',
+                        reason: INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE_REASON,
+                        details: {
+                            sourceRows,
+                            maxSourceRows,
+                            command: integrationBackfillDryRunCommand({
+                                clientSlug: prepared.clientSlug
+                            })
+                        }
+                    },
+                    ctx,
+                    422
+                );
+            }
             const report = await prepared.execute();
             auditIntegrationBackfill({
                 actorId: actor.id,
