@@ -190,7 +190,7 @@ export async function runBranchPlan({
     const declaredPromotion =
         config.branches?.promotion ?? ([config.branches?.base, 'main'].filter(Boolean) as string[]);
     const declaredBackMerge = config.branches?.backMerge ?? [
-        { from: 'main', to: config.branches?.base ?? 'develop' }
+        { from: 'main', to: config.branches?.base ?? 'staging' }
     ];
     const from = args.from ?? (kind === 'back-merge' ? undefined : config.branches?.base);
     const defaultPromotionTarget =

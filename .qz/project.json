@@ -12,7 +12,7 @@
         "defaultLabels": ["QAZUOR"],
         "commandLabel": "agent-reported",
         "defaultPriority": 4,
-        "baseBranch": "develop",
+        "baseBranch": "staging",
         "states": {
             "backlog": "Backlog",
             "inProgress": "In Progress",
@@ -21,18 +21,14 @@
         }
     },
     "branches": {
-        "base": "develop",
-        "protected": ["main"],
+        "base": "staging",
+        "protected": ["main", "staging"],
         "pattern": "{type}/{slug}",
-        "promotion": ["develop", "staging", "main"],
+        "promotion": ["staging", "main"],
         "backMerge": [
             {
                 "from": "main",
                 "to": "staging"
-            },
-            {
-                "from": "staging",
-                "to": "develop"
             }
         ]
     },
