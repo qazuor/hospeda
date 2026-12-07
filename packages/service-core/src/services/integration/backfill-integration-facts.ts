@@ -1,5 +1,6 @@
-import { and, asc, type DrizzleClient, domainEvent, eq, gte, inArray, lt, sql } from '@repo/db';
+import { and, asc, type DrizzleClient, domainEvent, eq, inArray, sql } from '@repo/db';
 import { INTEGRATION_CAPTURED_TABLES, TrialStatusEnum } from '@repo/schemas';
+import { appliedChangeEffectiveAt } from '../billing/reconciliation/sweep/comparisons/applied-change-anchor';
 import type { IntegrationFact } from './integration-translator.types';
 
 /**
@@ -28,6 +29,13 @@ import type { IntegrationFact } from './integration-translator.types';
  *
  * What was never recorded (past statuses between creation and now, past field values,
  * trial extensions) is not invented.
+ *
+ * Each source is dated (its window instant, `at`) with the SAME instant its translator
+ * gives the earliest event it yields: an expired trial's end at `ends_at`, an S38 change
+ * at its recorded `effective_at`. The chunked backfill writes a chunk's events after
+ * every earlier chunk's, so a source dated later than its event would land it with a
+ * higher `seq` than events that occurred after it (AC-19 order). Events dated LATER than
+ * their source (a covered period's release) are held for their own chunk.
  */
 
 /** Id of every synthetic fact: above any real fact, so a price "as of" it is the live one. */
@@ -90,7 +98,11 @@ interface BackfillSource {
     readonly op: 'INSERT' | 'UPDATE';
     /** Constant SQL filter over alias `t`. */
     readonly where?: string;
-    /** Constant SQL expression over alias `t`: the fact's `capturedAt`. */
+    /**
+     * Constant SQL expression over alias `t`: the fact's `capturedAt` and its window
+     * instant. It MUST equal the `occurredAt` the translator gives the earliest event of
+     * the fact (see the module header).
+     */
     readonly at: string;
     /** Constant SQL expression over alias `t`: the row's last change, when a bridge may need it. */
     readonly changedAt?: string;
@@ -118,8 +130,11 @@ const SOURCES: readonly BackfillSource[] = [
         table: 'trial',
         op: 'UPDATE',
         where: `t.started_at IS NOT NULL AND t.status IN ('${TrialStatusEnum.TRIAL_EXPIRED}', '${TrialStatusEnum.TRIAL_CONVERTED}')`,
-        // A conversion stores no instant of its own: `updated_at` is the closest stored one.
-        at: 't.updated_at',
+        // As translate-trial-fact.ts dates `trial.ended`: an expiry at `ends_at` (the
+        // instant the trial actually ended, falling back to the capture instant), a
+        // conversion at the capture instant, for which `updated_at` is the closest
+        // stored one.
+        at: `CASE WHEN t.status = '${TrialStatusEnum.TRIAL_EXPIRED}' THEN coalesce(t.ends_at, t.updated_at) ELSE t.updated_at END`,
         shape: (row) => ({ old: { ...row, status: TrialStatusEnum.TRIAL_ACTIVE }, next: row })
     },
     { table: 'subscription', op: 'INSERT', at: 't.created_at', changedAt: 't.updated_at' },
@@ -268,20 +283,26 @@ function changeValue(
  * an event written before D-16 (which then resolves only when it is the sole one onto
  * its pair, else `APPLIED_CHANGE_AMBIGUOUS`).
  */
-/** The S38 events a backfill reads, optionally restricted and windowed. */
-function scheduledChangeFilter(input: {
-    readonly subscriptionIds?: readonly string[];
-    readonly window?: IntegrationBackfillWindow;
-}) {
+/**
+ * The S38 events a backfill reads, optionally restricted. Not windowed in SQL: an
+ * event's window instant is its recorded `effective_at` ({@link appliedChangeEffectiveAt}),
+ * which lives inside `changes`, so the window is applied after reading.
+ */
+function scheduledChangeFilter(input: { readonly subscriptionIds?: readonly string[] }) {
     return and(
         eq(domainEvent.entityType, 'subscription'),
         eq(domainEvent.eventType, 'subscription.scheduled_change_applied'),
         input.subscriptionIds
             ? inArray(domainEvent.entityId, [...input.subscriptionIds])
-            : undefined,
-        input.window?.from ? gte(domainEvent.occurredAt, input.window.from) : undefined,
-        input.window?.until ? lt(domainEvent.occurredAt, input.window.until) : undefined
+            : undefined
     );
+}
+
+/** Whether `at` falls in the half-open `window`. */
+function inWindow(at: Date, window: IntegrationBackfillWindow | undefined): boolean {
+    if (window?.from && at.getTime() < window.from.getTime()) return false;
+    if (window?.until && at.getTime() >= window.until.getTime()) return false;
+    return true;
 }
 
 async function readScheduledChangeFacts(input: {
@@ -290,7 +311,7 @@ async function readScheduledChangeFacts(input: {
     readonly window?: IntegrationBackfillWindow;
 }): Promise<readonly IntegrationBackfillFact[]> {
     if (input.subscriptionIds?.length === 0) return [];
-    const events = await input.tx
+    const recorded = await input.tx
         .select({
             entityId: domainEvent.entityId,
             occurredAt: domainEvent.occurredAt,
@@ -299,6 +320,17 @@ async function readScheduledChangeFacts(input: {
         .from(domainEvent)
         .where(scheduledChangeFilter(input))
         .orderBy(asc(domainEvent.occurredAt), asc(domainEvent.seq));
+    // Windowed on the instant the translator dates the change with (`effective_at`),
+    // never on `occurred_at`: S38 may apply a change well after it took effect.
+    const events = recorded.filter((event) =>
+        inWindow(
+            appliedChangeEffectiveAt({
+                occurredAt: event.occurredAt,
+                changes: (event.changes ?? []) as readonly EventChange[]
+            }),
+            input.window
+        )
+    );
     if (events.length === 0) return [];
     const ids = [...new Set(events.map((event) => event.entityId))];
     const rows = await readSourceRows({
@@ -414,10 +446,17 @@ export async function readIntegrationBackfillInstants(input: {
     const subscriptionIds = input.restrictTo ? (input.restrictTo.subscription ?? []) : undefined;
     if (subscriptionIds?.length !== 0) {
         const events = await input.tx
-            .select({ occurredAt: domainEvent.occurredAt })
+            .select({ occurredAt: domainEvent.occurredAt, changes: domainEvent.changes })
             .from(domainEvent)
             .where(scheduledChangeFilter({ subscriptionIds }));
-        for (const event of events) instants.push(event.occurredAt);
+        for (const event of events) {
+            instants.push(
+                appliedChangeEffectiveAt({
+                    occurredAt: event.occurredAt,
+                    changes: (event.changes ?? []) as readonly EventChange[]
+                })
+            );
+        }
     }
     return instants;
 }

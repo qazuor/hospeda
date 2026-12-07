@@ -1,4 +1,5 @@
 import { type DrizzleClient, getDb, inArray, integrationEvents } from '@repo/db';
+import { createLogger } from '@repo/logger';
 import type { IntegrationEventType } from '@repo/schemas';
 import {
     buildIntegrationBackfillFacts,
@@ -25,6 +26,10 @@ import {
     translateIntegrationBackfillFacts
 } from './backfill-integration-translate';
 import {
+    countIntegrationDraftsBeforeWindow,
+    planIntegrationBackfillWindows
+} from './backfill-integration-windows';
+import {
     acquireIntegrationRelayLock,
     integrationDraftQuarantineReason,
     writeIntegrationEventRows
@@ -38,6 +43,8 @@ export {
     INTEGRATION_BACKFILL_KEY_SUFFIX,
     type IntegrationBackfillFailedRow
 } from './backfill-integration-translate';
+
+const logger = createLogger('integration-backfill');
 
 /** Synthetic facts per chunk (one transaction, one hold of the relay lock) by default. */
 export const INTEGRATION_BACKFILL_CHUNK_SIZE = 1000;
@@ -110,33 +117,6 @@ interface BackfillState {
     quarantined: number;
 }
 
-/**
- * The chunk windows over the synthetic facts' instants: about `chunkSize` facts each,
- * ascending, half-open, the first and the last unbounded (a row written after the
- * planning still falls in one).
- */
-function planWindows(input: {
-    readonly instants: readonly Date[];
-    readonly chunkSize: number;
-}): readonly IntegrationBackfillWindow[] {
-    const sorted = input.instants.map((at) => at.getTime()).sort((left, right) => left - right);
-    const bounds: number[] = [];
-    for (let index = input.chunkSize; index < sorted.length; index += input.chunkSize) {
-        const bound = sorted[index];
-        if (bound !== undefined && bound > (bounds.at(-1) ?? Number.NEGATIVE_INFINITY)) {
-            bounds.push(bound);
-        }
-    }
-    const windows: IntegrationBackfillWindow[] = [];
-    let from: Date | undefined;
-    for (const bound of bounds) {
-        windows.push({ ...(from ? { from } : {}), until: new Date(bound) });
-        from = new Date(bound);
-    }
-    windows.push(from ? { from } : {});
-    return windows;
-}
-
 /** The natural keys among `keys` that already exist. */
 async function existingNaturalKeys(input: {
     readonly tx: DrizzleClient;
@@ -204,6 +184,29 @@ async function takeDueBridgeFacts(input: {
     return { current, reread };
 }
 
+/**
+ * Logs, without blocking the run, the drafts about to be written before their window
+ * (out of `occurred_at` order). Not a failure: after dating every source like its
+ * translator, only rows whose own instants contradict each other reach it, and
+ * refusing them would block the whole backfill for one inconsistent row. The event is
+ * still written (late `seq`, true `occurredAt`), which is what the live relay would do.
+ */
+function warnDraftsBeforeWindow(input: {
+    readonly drafts: readonly IntegrationBackfillDraft[];
+    readonly from?: Date;
+}): void {
+    const early = countIntegrationDraftsBeforeWindow(input);
+    if (early.size === 0) return;
+    logger.warn(
+        {
+            windowFrom: input.from?.toISOString(),
+            byType: Object.fromEntries(early),
+            count: [...early.values()].reduce((sum, count) => sum + count, 0)
+        },
+        '[integration-backfill] drafts dated before their chunk window are written out of occurred_at order'
+    );
+}
+
 /** Sorts, deduplicates, checks and (unless `dryRun`) writes the drafts due in a chunk. */
 async function writeDue(input: {
     readonly tx: DrizzleClient;
@@ -211,6 +214,8 @@ async function writeDue(input: {
     readonly drafts: readonly IntegrationBackfillDraft[];
     readonly dryRun: boolean;
     readonly now: Date;
+    /** The chunk window's start: a fresh draft dated before it is reported. */
+    readonly from?: Date;
 }): Promise<void> {
     const { state } = input;
     const unique: IntegrationBackfillDraft[] = [];
@@ -224,6 +229,7 @@ async function writeDue(input: {
         keys: unique.map((entry) => entry.draft.naturalKey)
     });
     const fresh = unique.filter((entry) => !existing.has(entry.draft.naturalKey));
+    warnDraftsBeforeWindow({ drafts: fresh, from: input.from });
     for (const { draft } of unique) {
         const count = state.counts.get(draft.type) ?? { inserted: 0, skipped: 0 };
         if (existing.has(draft.naturalKey)) count.skipped += 1;
@@ -329,7 +335,8 @@ async function runChunk<TRead>(input: {
         state,
         drafts: drafts.filter(({ draft }) => draft.occurredAt.getTime() < until),
         dryRun: run.dryRun,
-        now: input.now
+        now: input.now,
+        ...(input.window.from ? { from: input.window.from } : {})
     });
 }
 
@@ -356,7 +363,10 @@ async function runChunk<TRead>(input: {
  *    drafts dated after the window for the chunk they fall in (a closure, a release),
  *    orders the rest by `occurred_at` (creations first at equal instants), drops
  *    repeated natural keys, and writes the ones that do not exist yet through
- *    `writeIntegrationEventRows` (`ON CONFLICT DO NOTHING`).
+ *    `writeIntegrationEventRows` (`ON CONFLICT DO NOTHING`). Every source is dated
+ *    like its translator dates its earliest event (`backfill-integration-facts.ts`),
+ *    so no draft falls before its window; one that does anyway (a row whose own
+ *    instants contradict each other) is logged as a warning and still written.
  *
  * Idempotent in either order with the live relay: both write the same natural key for
  * the same fact, and the UNIQUE index keeps the first. Backfill events are
@@ -375,7 +385,7 @@ export async function runIntegrationBackfill<TRead>(
         tx: input.tx ?? getDb(),
         restrictTo: input.restrictTo
     });
-    const windows = planWindows({ instants, chunkSize });
+    const windows = planIntegrationBackfillWindows({ instants, chunkSize });
     const state: BackfillState = {
         seen: new Set(),
         held: [],

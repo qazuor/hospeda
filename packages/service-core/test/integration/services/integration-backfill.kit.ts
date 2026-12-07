@@ -67,6 +67,8 @@ export async function insertS38Event(input: {
     readonly to: Pair;
     readonly effectiveAt: Date;
     readonly txid?: string;
+    /** When S38 applied it; defaults to `effectiveAt` (S38 may run later than that). */
+    readonly occurredAt?: Date;
 }): Promise<void> {
     await new DomainEventModel().insert({
         eventType: 'subscription.scheduled_change_applied',
@@ -75,7 +77,7 @@ export async function insertS38Event(input: {
         actorType: 'job',
         correlationId: input.subscriptionId,
         reason: 'S38',
-        occurredAt: input.effectiveAt,
+        occurredAt: input.occurredAt ?? input.effectiveAt,
         changes: [
             {
                 field: 'plan_version_id',
