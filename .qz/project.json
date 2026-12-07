@@ -53,15 +53,10 @@
         "databaseNamePattern": "worktree_{slug}",
         "connectionEnvFile": "apps/api/.env.local",
         "connectionEnvVar": "HOSPEDA_DATABASE_URL",
-        "schemaFingerprintPaths": [
-            "packages/db/src/schemas",
-            "packages/db/src/billing/schemas.ts",
-            "packages/db/src/migrations"
-        ],
+        "schemaFingerprintPaths": ["packages/db/src/schemas", "packages/db/src/migrations"],
         "schemaSentinelTables": ["venues", "experiences"],
         "templateFingerprintPaths": [
             "packages/db/src/schemas",
-            "packages/db/src/billing/schemas.ts",
             "packages/db/src/migrations",
             "packages/seed/src"
         ]
