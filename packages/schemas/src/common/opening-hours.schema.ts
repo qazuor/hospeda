@@ -21,6 +21,31 @@ export const HHmmSchema = z
     .regex(HH_MM_REGEX, { message: 'zodError.common.openingHours.shift.invalidTime' });
 
 // ============================================================================
+// Closing time — HH:mm, plus 24:00 (HOS-2914).
+// ============================================================================
+
+/** Pattern for a closing time: any `HH:mm` of the day, or `24:00` (midnight). */
+const CLOSE_HH_MM_REGEX = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+
+/**
+ * Zod schema for a shift's CLOSING time: any `HH:mm` from "00:00" to "23:59",
+ * plus "24:00", the end of the day.
+ *
+ * `24:00` is valid ONLY here, never as an opening time. It lets an owner say
+ * "de 20 a 24" literally instead of rounding to 23:59, and it keeps
+ * `00:00`–`24:00` unambiguous as a full day (where `00:00`–`00:00` is rejected).
+ * Consumers read it as 1440 minutes, which already sits on the right side of
+ * every open/close comparison.
+ *
+ * @example
+ * CloseHHmmSchema.parse("24:00") // ok
+ * CloseHHmmSchema.parse("24:01") // throws
+ */
+export const CloseHHmmSchema = z
+    .string()
+    .regex(CLOSE_HH_MM_REGEX, { message: 'zodError.common.openingHours.shift.invalidTime' });
+
+// ============================================================================
 // Shift — a single open/close time window within a day.
 // ============================================================================
 
@@ -61,7 +86,8 @@ export const ShiftSchema = z
          */
         open: HHmmSchema,
         /**
-         * Closing time in HH:mm (24-hour) format.
+         * Closing time in HH:mm (24-hour) format, or `24:00` for the end of
+         * the day (HOS-2914).
          *
          * May be EARLIER than `open`, which means the shift runs past midnight
          * into the following day. It may not be EQUAL to `open` (see the schema
@@ -70,7 +96,7 @@ export const ShiftSchema = z
          * @example "18:00"
          * @example "02:00" // open "22:00" — closes at 2am the next day
          */
-        close: HHmmSchema
+        close: CloseHHmmSchema
     })
     .refine(
         (shift) => {

@@ -289,6 +289,34 @@ describe('computeOpenNowStatus', () => {
         });
     });
 
+    describe('a shift closing at 24:00 (HOS-2914)', () => {
+        const untilMidnight = mondayHours(day([{ open: '20:00', close: '24:00' }]));
+
+        it('parses 24:00 as the end of the day', () => {
+            expect(parseTimeToMinutes('24:00')).toBe(1440);
+        });
+
+        it('is open at 23:59 and closed at 19:59', () => {
+            expect(computeOpenNowStatus(untilMidnight, new Date('2024-01-15T23:59:00'))).toBe(true);
+            expect(computeOpenNowStatus(untilMidnight, new Date('2024-01-15T19:59:00'))).toBe(
+                false
+            );
+        });
+
+        it('does not spill into the next day', () => {
+            const nextDay = new Date('2024-01-16T00:30:00');
+            expect(computeOpenNowStatus({ ...untilMidnight, tuesday: day([]) }, nextDay)).toBe(
+                false
+            );
+        });
+
+        it('reads 00:00-24:00 as open all day', () => {
+            const allDay = mondayHours(day([{ open: '00:00', close: '24:00' }]));
+            expect(computeOpenNowStatus(allDay, MON_10_00)).toBe(true);
+            expect(computeOpenNowStatus(allDay, new Date('2024-01-15T23:59:00'))).toBe(true);
+        });
+    });
+
     describe('overnight shifts belong to their start day (AC:4:8, DEC-FAC-052)', () => {
         // Friday and Saturday only, 23:30 → 06:00. January 2024: Friday 12,
         // Saturday 13, Sunday 14, Monday 15.
