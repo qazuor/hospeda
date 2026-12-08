@@ -1,3 +1,4 @@
+// turbo-inputs: package-internal (every derived root below stays inside this package)
 /**
  * @file listing-landing-cta.guard.test.ts
  * @description HOS-810 static guard — the `.astro` files that make the
