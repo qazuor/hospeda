@@ -15,6 +15,7 @@ import {
 import { VerticalEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { PORTAL_PAGES_DIR, pageExists } from '../../../../../../scripts/check-portal-routes';
+import { updateListingBasicTool } from '../../../../src/mcp/tools/listing/update-listing-basic';
 import { resolveRestrictionDestination } from '../../../../src/mcp/tools/restrictions/resolve-restriction';
 import {
     isDecidedByHospeda,
@@ -189,5 +190,31 @@ describe('RESTRICTION_CATALOG', () => {
                 listingId: LISTING_ID
             })
         ).toEqual({ ok: true, destination: { kind: 'ownerListings', vertical: 'experience' } });
+    });
+});
+
+describe('RESTRICTION_CATALOG against the tools (R-4)', () => {
+    const accepts = (vertical: 'accommodation' | 'venue' | 'experience', field: string) =>
+        updateListingBasicTool.inputSchema.safeParse({
+            vertical,
+            id: LISTING_ID,
+            [field]: field === 'name' ? 'Nuevo nombre' : 'MID'
+        }).success;
+
+    it('should keep rename_listing only while update_listing_basic cannot rename', () => {
+        expect(Object.keys(updateListingBasicTool.inputSchema.shape)).not.toContain('name');
+        expect(accepts('venue', 'name')).toBe(false);
+    });
+
+    it('should keep edit_listing_price only for the verticals that cannot set a price by chat', () => {
+        const entry = RESTRICTION_CATALOG.edit_listing_price;
+        expect(entry.destination.scope).toBe('perVertical');
+        const declared = Object.keys(
+            entry.destination.scope === 'perVertical' ? entry.destination.byVertical : {}
+        ).sort();
+        expect(declared).toEqual(['accommodation', 'experience']);
+        expect(accepts('accommodation', 'priceRange')).toBe(false);
+        expect(accepts('experience', 'priceRange')).toBe(false);
+        expect(accepts('venue', 'priceRange')).toBe(true);
     });
 });
