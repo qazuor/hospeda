@@ -10,11 +10,13 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
     checkDeclared,
+    checkIntegrationNonce,
     checkReaders,
     checkTaskDefinitions,
     DATA_FILE,
     findExternalReaders,
     GENERATED_EXCLUDES,
+    NONCE_ENV,
     readsOutsidePackage,
     run
 } from '../check-turbo-test-inputs.js';
@@ -394,16 +396,147 @@ describe('wiring', () => {
         expect(ci).toMatch(/^\s+run: pnpm check:turbo-test-inputs$/m);
     });
 
-    it('caches the integration tasks and forces them on main and dispatch (T-1.3)', () => {
+    it('caches the integration tasks (T-1.3)', () => {
         const turbo = JSON.parse(readText('turbo.json')) as {
             tasks: Record<string, { cache?: boolean }>;
         };
         for (const task of ['test:integration', 'test:integration:coverage']) {
             expect(turbo.tasks[task]?.cache, task).toBe(true);
         }
+    });
+
+    it('sets the nonce on main and dispatch runs, empty otherwise, and no TURBO_FORCE', () => {
         const ci = readText('.github/workflows/ci.yml');
-        const expression =
-            "github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'";
-        expect(ci).toContain(`TURBO_FORCE: \${{ ${expression} }}`);
+        const condition =
+            "(github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')";
+        const value = `${condition} && format('{0}-{1}', github.run_id, github.run_attempt) || ''`;
+        expect(ci).toContain(`${NONCE_ENV}: \${{ ${value} }}`);
+        expect(ci).not.toMatch(/^\s*TURBO_FORCE:/m);
+        expect(ci).not.toMatch(/turbo run [^\n]*--force/);
+    });
+
+    it('keeps the nonce out of every turbo task but the integration ones in the real turbo.json', () => {
+        const turbo = JSON.parse(readText('turbo.json')) as Parameters<
+            typeof checkIntegrationNonce
+        >[0]['turbo'];
+        expect(checkIntegrationNonce({ turbo })).toEqual([]);
+        const withNonce = Object.entries(turbo.tasks ?? {})
+            .filter(([, definition]) => definition.env?.includes(NONCE_ENV))
+            .map(([key]) => key);
+        expect(withNonce).toEqual(
+            expect.arrayContaining([
+                'test:integration',
+                'test:integration:coverage',
+                'hospeda-api#test:integration',
+                '@repo/db#test:integration',
+                '@repo/seed#test:integration',
+                '@repo/verticals#test:integration'
+            ])
+        );
+        expect(withNonce.every((key) => key.includes('test:integration'))).toBe(true);
+    });
+
+    it('gives test:coverage the externals of test, task for task', () => {
+        const turbo = JSON.parse(readText('turbo.json')) as {
+            tasks: Record<string, { inputs?: string[]; outputs?: string[] }>;
+        };
+        const unit = Object.keys(turbo.tasks).filter((key) => key.endsWith('#test'));
+        expect(unit.length).toBeGreaterThan(10);
+        for (const key of unit) {
+            const coverage = turbo.tasks[key.replace(/#test$/, '#test:coverage')];
+            expect(coverage?.inputs, key).toEqual(turbo.tasks[key]?.inputs);
+            expect(coverage?.outputs, key).toEqual(['coverage/**']);
+        }
+    });
+});
+
+describe('checkIntegrationNonce (predicates f and g)', () => {
+    const task = { env: [NONCE_ENV] };
+    const good = {
+        tasks: {
+            build: { env: ['SKIP_PACKAGE_DTS'] },
+            test: { env: ['VITEST_SHARD'] },
+            'test:integration': task,
+            'test:integration:coverage': task,
+            'a#test:integration': task
+        }
+    };
+
+    it('accepts the nonce on every integration task and nowhere else', () => {
+        expect(checkIntegrationNonce({ turbo: good })).toEqual([]);
+    });
+
+    it.each([
+        'test:integration',
+        'test:integration:coverage',
+        'a#test:integration'
+    ])('fails when %s loses the nonce (mutation)', (key) => {
+        const result = checkIntegrationNonce({
+            turbo: { tasks: { ...good.tasks, [key]: { env: ['VITEST_SHARD'] } } }
+        });
+        expect(result.map((v) => v.predicate)).toEqual(['f']);
+        expect(result[0]?.detail).toContain(key);
+    });
+
+    it('fails when the nonce reaches globalEnv (it would rehash every #build)', () => {
+        const result = checkIntegrationNonce({ turbo: { ...good, globalEnv: ['CI', NONCE_ENV] } });
+        expect(result.map((v) => v.predicate)).toEqual(['g']);
+    });
+
+    it('fails when the nonce reaches globalPassThroughEnv', () => {
+        const result = checkIntegrationNonce({
+            turbo: { ...good, globalPassThroughEnv: [NONCE_ENV] }
+        });
+        expect(result.map((v) => v.predicate)).toEqual(['g']);
+    });
+
+    it.each([
+        'build',
+        'test',
+        'test:coverage',
+        'a#test',
+        'admin#build'
+    ])('fails when the nonce is added to %s', (key) => {
+        const result = checkIntegrationNonce({
+            turbo: { tasks: { ...good.tasks, [key]: { env: [NONCE_ENV] } } }
+        });
+        expect(result.map((v) => v.predicate)).toEqual(['g']);
+        expect(result[0]?.detail).toContain(key);
+    });
+
+    it('fails when the nonce is only passed through a non-integration task', () => {
+        const result = checkIntegrationNonce({
+            turbo: { tasks: { ...good.tasks, build: { passThroughEnv: [NONCE_ENV] } } }
+        });
+        expect(result.map((v) => v.predicate)).toEqual(['g']);
+    });
+});
+
+describe('test:coverage definitions (predicates c, d, e)', () => {
+    it('requires $TURBO_DEFAULT$ on test:coverage and its per-package entries', () => {
+        for (const key of ['test:coverage', 'a#test:coverage']) {
+            const result = checkTaskDefinitions({
+                turbo: { tasks: { [key]: { inputs: ['src/**'] } } }
+            });
+            expect(
+                result.map((v) => v.predicate),
+                key
+            ).toEqual(['d']);
+        }
+    });
+
+    it('fails a declared glob dropped from a test:coverage entry (mutation)', () => {
+        const data = {
+            readers: ['packages/a/test/x.ts'],
+            declared: { a: { 'test:coverage': [ROOT_GLOB] } }
+        };
+        const turbo = { tasks: { 'a#test:coverage': { inputs: ['$TURBO_DEFAULT$'] } } };
+        const result = checkDeclared({
+            data,
+            turbo,
+            packageNameOf: ({ dir }) => (dir === 'packages/a' ? 'a' : undefined)
+        });
+        expect(result.map((v) => v.predicate)).toEqual(['c']);
+        expect(result[0]?.detail).toContain('a#test:coverage');
     });
 });

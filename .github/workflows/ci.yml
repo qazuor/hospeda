@@ -1112,13 +1112,17 @@ jobs:
     # whose tree equals an already-green PR merge result replays the suites instead
     # of running them. Its inputs are the package files plus every external file the
     # suites read (audit in the phase doc, guard `check-turbo-test-inputs`). Pushes to
-    # `main` and manual dispatches never trust that: `TURBO_FORCE` makes turbo bypass
-    # cache reads and execute. The flag is run-wide, so the `#build` tasks execute
-    # too on those runs instead of restoring. TURBO_FORCE is not in turbo's
-    # `globalEnv`, so setting it changes no hash. A failed task is never cached, so a
-    # flaky failure is not remembered.
+    # `main` and manual dispatches never trust that: they set a per-run
+    # `TURBO_INTEGRATION_NONCE`, which is in the `env` of the integration tasks ONLY
+    # (turbo.json), so those tasks get a new hash and run, while every `#build` hash
+    # is untouched and still restores from the Build job. (`--force` / `TURBO_FORCE`
+    # was rejected: it is run-wide and re-executes the builds too.) On every other
+    # run the value is the empty string, never unset: an empty value hashes
+    # differently from an unset one but is the same on every run, so PR and staging
+    # hashes stay stable. The nonce must never reach `globalEnv` or a build task.
+    # A failed task is never cached, so a flaky failure is not remembered.
     env:
-      TURBO_FORCE: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
+      TURBO_INTEGRATION_NONCE: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && format('{0}-{1}', github.run_id, github.run_attempt) || '' }}
 
     services:
       postgres:

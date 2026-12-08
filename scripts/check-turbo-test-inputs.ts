@@ -29,7 +29,7 @@
  * (c) Every glob in `declared[pkg][task]` is in the effective `inputs` of
  *     `<pkg>#<task>` in `turbo.json` (a `<pkg>#<task>` entry replaces the generic
  *     one, it does not merge with it).
- * (d) Every `test`, `test:integration` and `test:integration:coverage` definition,
+ * (d) Every `test`, `test:coverage`, `test:integration` and `test:integration:coverage` definition,
  *     generic or per package, keeps `$TURBO_DEFAULT$` in its inputs. Without it the
  *     package's own files fall out of the hash.
  * (e) A definition that adds `$TURBO_ROOT$` globs also carries every
@@ -37,6 +37,12 @@
  *     honour `.gitignore`, so without them `dist/`, `.turbo/` logs and generated
  *     files enter the hash, and the hash then differs between the job that built and
  *     the job that tests.
+ * (f) Every integration task definition, generic or per package, lists
+ *     {@link NONCE_ENV} in its `env`. A per-package entry replaces the generic one, so
+ *     one that forgets it silently stops being re-run on `main` and dispatch.
+ * (g) {@link NONCE_ENV} is in no other task's `env` or `passThroughEnv` and not in
+ *     `globalEnv` or `globalPassThroughEnv`: anywhere else it is hashed into every
+ *     `#build`, and every job rebuilds the monorepo on those runs.
  *
  * ## What it cannot see
  *
@@ -72,7 +78,21 @@ const MIN_SCANNED_FILES = 7000;
 export const DATA_FILE = 'scripts/guards/turbo-test-inputs.json';
 
 /** The test tasks whose definitions are checked. */
-export const TEST_TASKS = ['test', 'test:integration', 'test:integration:coverage'] as const;
+export const TEST_TASKS = [
+    'test',
+    'test:coverage',
+    'test:integration',
+    'test:integration:coverage'
+] as const;
+
+/** The tasks that carry the per-run nonce on `main` and dispatch runs (T-1.3, AC-F1-4). */
+export const INTEGRATION_TASKS = ['test:integration', 'test:integration:coverage'] as const;
+
+/**
+ * The variable CI sets to `<run_id>-<run_attempt>` on `main` and dispatch runs and to the
+ * empty string otherwise. It must sit in the `env` of the integration tasks only.
+ */
+export const NONCE_ENV = 'TURBO_INTEGRATION_NONCE';
 
 /**
  * Generated or ignored paths a `$TURBO_ROOT$` glob must exclude: build output, turbo
@@ -108,7 +128,7 @@ const FIXTURE_DIR = /(?:^|\/)(?:fixtures|__fixtures__)\//;
 
 /** One predicate failure. */
 export interface TurboInputsViolation {
-    readonly predicate: 'a' | 'b' | 'c' | 'd' | 'e';
+    readonly predicate: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g';
     readonly detail: string;
 }
 
@@ -120,7 +140,18 @@ export interface TurboInputsData {
 
 /** The parts of `turbo.json` this guard reads. */
 interface TurboConfig {
-    readonly tasks?: Readonly<Record<string, { readonly inputs?: readonly string[] }>>;
+    readonly globalEnv?: readonly string[];
+    readonly globalPassThroughEnv?: readonly string[];
+    readonly tasks?: Readonly<
+        Record<
+            string,
+            {
+                readonly inputs?: readonly string[];
+                readonly env?: readonly string[];
+                readonly passThroughEnv?: readonly string[];
+            }
+        >
+    >;
 }
 
 /** The owning `apps/<x>` or `packages/<x>` directory of a repo-relative file, or null. */
@@ -328,6 +359,47 @@ export function checkTaskDefinitions({
 }
 
 /**
+ * Predicates (f) and (g): the per-run nonce reaches the integration tasks and nothing else.
+ *
+ * @param input - The parsed `turbo.json`.
+ * @returns The violations found.
+ */
+export function checkIntegrationNonce({
+    turbo
+}: {
+    readonly turbo: TurboConfig;
+}): readonly TurboInputsViolation[] {
+    const violations: TurboInputsViolation[] = [];
+    for (const where of ['globalEnv', 'globalPassThroughEnv'] as const) {
+        if ((turbo[where] ?? []).includes(NONCE_ENV)) {
+            violations.push({
+                predicate: 'g',
+                detail: `${where} must not list ${NONCE_ENV}: it would change every #build hash.`
+            });
+        }
+    }
+    for (const [key, definition] of Object.entries(turbo.tasks ?? {})) {
+        const task = key.includes('#') ? key.slice(key.indexOf('#') + 1) : key;
+        const isIntegration = (INTEGRATION_TASKS as readonly string[]).includes(task);
+        const listed = (definition.env ?? []).includes(NONCE_ENV);
+        if (isIntegration && !listed) {
+            violations.push({
+                predicate: 'f',
+                detail: `${key} must list ${NONCE_ENV} in its env, otherwise main and dispatch runs can replay a cached result.`
+            });
+        }
+        const leaked = listed || (definition.passThroughEnv ?? []).includes(NONCE_ENV);
+        if (!isIntegration && leaked) {
+            violations.push({
+                predicate: 'g',
+                detail: `${key} must not list ${NONCE_ENV}: only the integration tasks may carry the nonce.`
+            });
+        }
+    }
+    return violations;
+}
+
+/**
  * Runs the guard over a tree.
  *
  * @param input - Optional repo root and scanned-file floor (injectable for tests).
@@ -368,7 +440,8 @@ export function run({
     const violations = [
         ...checkReaders({ found, frozen: data.readers }),
         ...checkDeclared({ data, turbo, packageNameOf }),
-        ...checkTaskDefinitions({ turbo })
+        ...checkTaskDefinitions({ turbo }),
+        ...checkIntegrationNonce({ turbo })
     ];
     if (violations.length > 0) {
         for (const item of violations) lines.push(`FAIL (${item.predicate}) ${item.detail}`);

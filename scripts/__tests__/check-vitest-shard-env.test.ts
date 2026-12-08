@@ -272,6 +272,16 @@ describe('checkTurboEnv (predicate c)', () => {
         expect(result[0]?.detail).toContain('VITEST_SHARD');
     });
 
+    it('fails a per-package test:coverage override that dropped the variables', () => {
+        const mutated = {
+            tasks: { ...full.tasks, 'hospeda-api#test:coverage': { env: ['VITEST_SHARD'] } }
+        };
+        const result = checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(mutated) });
+        expect(result).toHaveLength(1);
+        expect(result[0]?.detail).toContain('hospeda-api#test:coverage');
+        expect(result[0]?.detail).toContain('VITEST_ARGS');
+    });
+
     it('ignores a per-package override of a task that is not a test task', () => {
         const withBuild = { tasks: { ...full.tasks, 'admin#build': { outputs: ['x'] } } };
         expect(checkTurboEnv({ file: 'turbo.json', source: JSON.stringify(withBuild) })).toEqual(
