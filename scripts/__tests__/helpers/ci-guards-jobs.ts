@@ -6,6 +6,10 @@
  * ask this helper for the text of BOTH halves, in file order. `guards-2` is the tail of
  * the old job, so the concatenation keeps the original step order.
  *
+ * The two jobs run in parallel, so an assertion about the ORDER of two steps is only
+ * meaningful when both are in the same job. The concatenation keeps the original order for
+ * the older tests, but an order check across the cut proves nothing about execution.
+ *
  * Text only, on purpose: the repo root has no YAML parser, and the existing wiring
  * tests assert on substrings of the workflow for the same reason.
  */
@@ -17,9 +21,13 @@ export const GUARDS_JOB_IDS = ['guards-1', 'guards-2'] as const;
 export interface CiJobStep {
     /** `name:` of the step, or `''` when it has none (a bare `uses:` step). */
     readonly name: string;
-    /** Single-line `run:` command, or `''` when the step has none or a block scalar. */
+    /** Whole `run:` script, one line or a block scalar (`|`, `>`) dedented; `''` when none. */
     readonly run: string;
-    /** The whole step text, comments excluded. */
+    /** Non-empty, non-comment lines of {@link CiJobStep.run}: the commands it executes. */
+    readonly commands: readonly string[];
+    /** `working-directory:` of the step, or `''`. */
+    readonly workingDirectory: string;
+    /** The whole step text, YAML comments excluded. */
     readonly text: string;
 }
 
@@ -77,10 +85,27 @@ export function guardsJobsBlock(source: string): string {
 }
 
 /**
+ * Reads the `run:` of one step: a single line, or a block scalar (`|`, `>` with optional
+ * chomping) whose lines are those indented deeper than the key.
+ */
+function readRun({ group }: { readonly group: readonly string[] }): string {
+    const at = group.findIndex((line) => /^ {8}run:/.test(line));
+    if (at < 0) return '';
+    const head = /^ {8}run:\s*(.*?)\s*$/.exec(group[at] as string)?.[1] ?? '';
+    if (!/^[|>][-+]?\d*$/.test(head)) return head;
+    const body: string[] = [];
+    for (const line of group.slice(at + 1)) {
+        if (line.trim() !== '' && !/^ {10}/.test(line)) break;
+        body.push(line.replace(/^ {10}/, ''));
+    }
+    return body.join('\n').trim();
+}
+
+/**
  * Splits a job body into its steps. A step starts at a six-space `- ` line.
  *
  * @param input.lines - Body lines of one job, from {@link jobBodyLines}.
- * @returns The steps in order, comment lines dropped.
+ * @returns The steps in order, YAML comment lines dropped.
  */
 export function stepsOfJob({ lines }: { readonly lines: readonly string[] }): readonly CiJobStep[] {
     const stepsAt = lines.findIndex((line) => /^ {4}steps:\s*$/.test(line));
@@ -88,12 +113,17 @@ export function stepsOfJob({ lines }: { readonly lines: readonly string[] }): re
     const groups: string[][] = [];
     for (const line of lines.slice(stepsAt + 1)) {
         if (/^ {6}- /.test(line)) groups.push([line]);
-        else if (groups.length > 0 && !/^\s*#/.test(line)) groups.at(-1)?.push(line);
+        else if (groups.length > 0 && !/^ {0,9}#/.test(line)) groups.at(-1)?.push(line);
     }
     return groups.map((group) => {
         const text = group.join('\n');
         const name = /^ {6}- name:\s*(.+?)\s*$/m.exec(text)?.[1] ?? '';
-        const run = /^ {8}run:\s*(\S.*?)\s*$/m.exec(text)?.[1] ?? '';
-        return { name, run, text };
+        const run = readRun({ group });
+        const commands = run
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0 && !line.startsWith('#'));
+        const workingDirectory = /^ {8}working-directory:\s*(\S+)\s*$/m.exec(text)?.[1] ?? '';
+        return { name, run, commands, workingDirectory, text };
     });
 }

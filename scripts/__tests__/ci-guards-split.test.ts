@@ -6,14 +6,17 @@
  *
  * 1. a guard listed in `pnpm check:guards` that neither job runs (a step lost in the move,
  *    or a new guard added to the chain only);
- * 2. a guard step that runs in both jobs (a step copied instead of moved, which pays twice
- *    for nothing and hides that the balance is off);
- * 3. `ci-pass` not requiring both jobs (a red half would then merge).
+ * 2. a command that runs twice, in both jobs or twice in one (a step copied instead of moved,
+ *    which pays twice for nothing and hides that the balance is off);
+ * 3. `ci-pass` not requiring both jobs (a red half would then merge). Its `Aggregate result`
+ *    script is EXECUTED here with fake job results, not matched as text.
  *
- * The checks run on text, like the other `*-exit-ci-wiring` tests, because the repo root has
- * no YAML parser. Each rule is also proved against the real workflow with one mutation, so a
+ * The checks run on text, like the other `*-exit-ci-wiring` tests, because no YAML parser is
+ * available to `scripts/` (`yaml` is a dependency of `packages/help` only, and adding one is
+ * out of scope). Block scalars (`run: |`) are read, so a guard written that way still counts. Each rule is also proved against the real workflow with one mutation, so a
  * rule that stopped looking would turn red here instead of passing for the wrong reason.
  */
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -77,6 +80,50 @@ function needsOf({ source, job }: { readonly source: string; readonly job: strin
     return out;
 }
 
+/** Every `needs.<job>.result` the aggregation script reads. */
+const RESULT_REF = /\$\{\{\s*needs\.([\w-]+)\.result\s*\}\}/g;
+
+/** Runs the real `Aggregate result` script of ci-pass with the given job results. */
+function runAggregate({
+    script,
+    results
+}: {
+    readonly script: string;
+    readonly results: Readonly<Record<string, string>>;
+}): number {
+    const body = script.replace(RESULT_REF, (_all, job: string) => results[job] ?? 'success');
+    return spawnSync('bash', ['-c', body], { encoding: 'utf8' }).status ?? -1;
+}
+
+/**
+ * Executes the `Aggregate result` script of ci-pass with fake results. It must exit 0 when
+ * every job succeeded, and non-zero when either Guards job is failure, cancelled or skipped.
+ * Running it, instead of matching its text, also catches an `||` turned into `&&` or a
+ * trailing `|| true`.
+ */
+function aggregateViolations({ ci }: { readonly ci: string }): readonly string[] {
+    const step = stepsOfJob({ lines: jobBodyLines({ source: ci, job: 'ci-pass' }) }).find(
+        (candidate) => candidate.name === 'Aggregate result'
+    );
+    if (step === undefined || step.run === '') {
+        return ['ci-pass has no `Aggregate result` run script'];
+    }
+    const jobs = new Set([...step.run.matchAll(RESULT_REF)].map((m) => m[1] as string));
+    const allGreen = Object.fromEntries([...jobs].map((job) => [job, 'success']));
+    const out: string[] = [];
+    if (runAggregate({ script: step.run, results: allGreen }) !== 0) {
+        out.push('ci-pass aggregation fails even when every job succeeded');
+    }
+    for (const job of GUARDS_JOB_IDS) {
+        for (const result of ['failure', 'cancelled', 'skipped']) {
+            if (runAggregate({ script: step.run, results: { ...allGreen, [job]: result } }) === 0) {
+                out.push(`ci-pass aggregation passes with ${job} = ${result}`);
+            }
+        }
+    }
+    return out;
+}
+
 /**
  * Every way the split can be wrong, as readable messages. Empty means the split is sound.
  *
@@ -102,37 +149,57 @@ function guardsSplitViolations({
         }
     }
 
-    const runsIn = (job: string): Set<string> =>
-        new Set(
-            (stepsByJob.get(job) ?? [])
-                .filter((step) => step.run.length > 0)
-                .map((step) => resolveCommand({ command: step.run, scripts }))
-        );
-    const [first, second] = GUARDS_JOB_IDS.map(runsIn) as [Set<string>, Set<string>];
+    // What each job executes: every command of every `run:`, a block scalar included,
+    // keyed by working directory (the same `bun test` in two folders is two steps).
+    const INVOCATION = /^(?:pnpm|bash|tsx|npx|bun|node)\b/;
+    const executed = (job: string): Map<string, number> => {
+        const counts = new Map<string, number>();
+        for (const step of stepsByJob.get(job) ?? []) {
+            for (const command of step.commands) {
+                if (!INVOCATION.test(command)) continue;
+                const key = `${step.workingDirectory}::${resolveCommand({ command, scripts })}`;
+                counts.set(key, (counts.get(key) ?? 0) + 1);
+            }
+        }
+        return counts;
+    };
+    const [first, second] = GUARDS_JOB_IDS.map(executed) as [
+        Map<string, number>,
+        Map<string, number>
+    ];
+    const has = (counts: Map<string, number>, body: string): boolean => counts.has(`::${body}`);
 
     // 1. Every guard of the chain runs in one of the jobs.
     for (const { command, body } of checkGuardsCommands({ scripts })) {
-        if (!first.has(body) && !second.has(body)) {
+        if (!has(first, body) && !has(second, body)) {
             violations.push(`check:guards chains "${command}" but neither Guards job runs it`);
         }
     }
 
-    // 2. No step runs in both jobs, except the declared preparation.
-    for (const body of first) {
-        if (second.has(body) && !SHARED_PREPARATION.some((shared) => shared === body)) {
-            violations.push(`"${body}" runs in both ${GUARDS_JOB_IDS.join(' and ')}`);
+    // 2. No command runs twice: not in both jobs, not twice in one, except the preparation.
+    const shared = (key: string): boolean =>
+        SHARED_PREPARATION.some((command) => `::${command}` === key);
+    for (const [index, counts] of [first, second].entries()) {
+        for (const [key, count] of counts) {
+            if (count > 1 && !shared(key)) {
+                violations.push(
+                    `"${key.slice(2)}" runs ${count} times in ${GUARDS_JOB_IDS[index]}`
+                );
+            }
+        }
+    }
+    for (const key of first.keys()) {
+        if (second.has(key) && !shared(key)) {
+            violations.push(`"${key.slice(2)}" runs in both ${GUARDS_JOB_IDS.join(' and ')}`);
         }
     }
 
-    // 3. ci-pass needs both jobs and reads each one's result.
+    // 3. ci-pass needs both jobs, and its aggregation fails when either one does not succeed.
     const needs = needsOf({ source: ci, job: 'ci-pass' });
-    const passText = jobBodyText({ source: ci, job: 'ci-pass' });
     for (const job of GUARDS_JOB_IDS) {
         if (!needs.includes(job)) violations.push(`ci-pass does not list ${job} in needs`);
-        if (!new RegExp(`needs\\.${job}\\.result\\s*\\}\\}"\\s*!=\\s*"success"`).test(passText)) {
-            violations.push(`ci-pass does not require needs.${job}.result to be success`);
-        }
     }
+    violations.push(...aggregateViolations({ ci }));
     if (needs.includes('guards')) violations.push('ci-pass still needs the retired `guards` job');
     return violations;
 }
@@ -236,15 +303,99 @@ describe('CI Guards split (HOS-2802, T-1.7)', () => {
             ]);
         });
 
-        it('fails when ci-pass lists a job but never reads its result', () => {
+        const retention = rootPkg.scripts['check:succession-retention'] as string;
+
+        it('reads a guard written as a block scalar', () => {
             const ci = mutate({
                 source: ciYml,
-                from: `            || [ "\${{ needs.guards-2.result }}" != "success" ] \\\n`,
-                to: ''
+                from: '        run: pnpm check:succession-retention\n',
+                to: '        run: |\n          pnpm check:succession-retention\n'
+            });
+            expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toEqual([]);
+        });
+
+        it('fails when a block-scalar step no longer runs the guard', () => {
+            const ci = mutate({
+                source: ciYml,
+                from: '        run: pnpm check:succession-retention\n',
+                to: '        run: |\n          echo moved nowhere\n'
             });
             expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toEqual([
-                'ci-pass does not require needs.guards-2.result to be success'
+                'check:guards chains "pnpm check:succession-retention" but neither Guards job runs it'
             ]);
+        });
+
+        it('fails when a block-scalar step repeats a guard of the other job', () => {
+            const ci = mutate({
+                source: ciYml,
+                from: '        run: pnpm check:succession-retention\n',
+                to: '        run: |\n          pnpm check:succession-retention\n          pnpm check:commercial-values\n'
+            });
+            expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toEqual([
+                `"${rootPkg.scripts['check:commercial-values']}" runs in both guards-1 and guards-2`
+            ]);
+        });
+
+        it('fails when a guard runs twice inside one job', () => {
+            const ci = mutate({
+                source: ciYml,
+                from: '        run: pnpm check:succession-retention\n',
+                to: '        run: |\n          pnpm check:succession-retention\n          pnpm check:succession-retention\n'
+            });
+            expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toEqual([
+                `"${retention}" runs 2 times in guards-2`
+            ]);
+        });
+
+        it('lets the same command run in two folders (the bun suites)', () => {
+            expect(guardsSplitViolations({ ci: ciYml, scripts: rootPkg.scripts })).toEqual([]);
+            expect(ciYml.match(/^ {8}run: bun test$/gm)).toHaveLength(2);
+        });
+
+        describe('the ci-pass aggregation is executed, not matched', () => {
+            const guards2Line = `            || [ "\${{ needs.guards-2.result }}" != "success" ] \\\n`;
+
+            it('fails when the guards-2 result is no longer read', () => {
+                const ci = mutate({ source: ciYml, from: guards2Line, to: '' });
+                expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toEqual([
+                    'ci-pass aggregation passes with guards-2 = failure',
+                    'ci-pass aggregation passes with guards-2 = cancelled',
+                    'ci-pass aggregation passes with guards-2 = skipped'
+                ]);
+            });
+
+            it('fails when || becomes && before the guards-2 check', () => {
+                const ci = mutate({
+                    source: ciYml,
+                    from: guards2Line,
+                    to: guards2Line.replace('||', '&&')
+                });
+                const violations = guardsSplitViolations({ ci, scripts: rootPkg.scripts });
+                expect(violations.length).toBeGreaterThan(0);
+                expect(violations.every((v) => v.startsWith('ci-pass aggregation'))).toBe(true);
+            });
+
+            it('fails when a trailing || true swallows the check', () => {
+                const ci = mutate({
+                    source: ciYml,
+                    from: guards2Line,
+                    to: guards2Line.replace('] \\\n', '] || true \\\n')
+                });
+                expect(guardsSplitViolations({ ci, scripts: rootPkg.scripts })).toContain(
+                    'ci-pass aggregation fails even when every job succeeded'
+                );
+            });
+
+            it('fails when the failure branch exits 0', () => {
+                const ci = mutate({
+                    source: ciYml,
+                    from: '            echo "❌ One or more checks failed"\n            exit 1\n',
+                    to: '            echo "❌ One or more checks failed"\n            exit 0\n'
+                });
+                const violations = guardsSplitViolations({ ci, scripts: rootPkg.scripts });
+                expect(violations).toContain('ci-pass aggregation passes with guards-1 = failure');
+                expect(violations).toContain('ci-pass aggregation passes with guards-2 = skipped');
+            });
         });
 
         it('fails when a job loses its Guards name prefix', () => {
