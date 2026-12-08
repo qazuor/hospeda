@@ -152,6 +152,78 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4998
+    {
+        id: '2026-12-07-revocation-discards-scheduled-plan-change',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Revocar una suscripción también descarta su cambio de plan programado',
+            en: 'Revoking a subscription also discards its scheduled plan change',
+            pt: 'Revogar uma assinatura também descarta a mudança de plano agendada'
+        },
+        body: {
+            es: 'Cuando revocás una suscripción por derecho de arrepentimiento y tenía un cambio de plan programado, ese cambio se descarta en el mismo acto. Ya no queda un cambio pendiente sobre una suscripción cancelada.',
+            en: 'When you revoke a subscription under the right of withdrawal and it had a scheduled plan change, that change is discarded in the same step. A cancelled subscription no longer keeps a pending change.',
+            pt: 'Quando você revoga uma assinatura pelo direito de arrependimento e ela tinha uma mudança de plano agendada, essa mudança é descartada no mesmo ato. Uma assinatura cancelada não fica mais com uma mudança pendente.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4992, #4993, #4994, #5002, #4991
+    {
+        id: '2026-12-07-whatsapp-assistant-smarter',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'El asistente de WhatsApp entiende más y te responde mejor',
+            en: 'The WhatsApp assistant understands more and answers better',
+            pt: 'O assistente do WhatsApp entende mais e responde melhor'
+        },
+        body: {
+            es: 'Ahora podés preguntarle cuántas consultas de WhatsApp te quedan y cuándo termina la prueba gratis, y te dice el número y la fecha reales, sin cobros inventados. Entiende su propio aviso de «40 de 50», te deja cambiar los horarios por WhatsApp con una vista previa para confirmar, y si tenés más de una ficha te pregunta cuál. Sabe si tocaste Enviar o Cancelar, y si contestás «sí» te avisa que toques Enviar.\n\nTe aclara que es un asistente de IA, y podés mandar el código de vinculación dentro de una frase.',
+            en: 'You can now ask how many WhatsApp queries you have left and when the free trial ends, and it gives you the real number and date, with no invented charges. It understands its own "40 of 50" notice, lets you change opening hours by WhatsApp with a preview to confirm, and asks which listing when you have more than one. It knows whether you tapped Enviar or Cancelar, and if you reply "yes" it tells you to tap Enviar.\n\nIt states plainly that it is an AI assistant, and you can send the link code inside a sentence.',
+            pt: 'Agora você pode perguntar quantas consultas de WhatsApp ainda tem e quando termina o teste grátis, e ele diz o número e a data reais, sem cobranças inventadas. Ele entende o próprio aviso de «40 de 50», deixa você mudar os horários pelo WhatsApp com uma prévia para confirmar, e se você tem mais de uma ficha pergunta qual. Ele sabe se você tocou em Enviar ou Cancelar, e se você responder que sim por texto, avisa para tocar em Enviar.\n\nEle deixa claro que é um assistente de IA, e você pode enviar o código de vinculação dentro de uma frase.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4996
+    {
+        id: '2026-12-07-ai-panel-usage-counter-refresh',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'El panel de asistentes de IA actualiza el contador al instante',
+            en: 'The AI assistants panel updates the usage counter right away',
+            pt: 'O painel de assistentes de IA atualiza o contador na hora'
+        },
+        body: {
+            es: 'Cuando vinculás o desvinculás WhatsApp, el contador de uso del panel de asistentes de IA se actualiza enseguida, sin que tengas que recargar la página.',
+            en: 'When you link or unlink WhatsApp, the usage counter in the AI assistants panel updates immediately, with no need to reload the page.',
+            pt: 'Quando você vincula ou desvincula o WhatsApp, o contador de uso do painel de assistentes de IA é atualizado imediatamente, sem precisar recarregar a página.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #4996
+    {
+        id: '2026-12-07-venue-publish-from-editor-home',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['VENUE_OWNER'],
+        title: {
+            es: 'Publicá tu local desde la home del editor',
+            en: 'Publish your venue straight from the editor home',
+            pt: 'Publique seu local direto da home do editor'
+        },
+        body: {
+            es: 'Cuando tu ficha en borrador está completa, en la home del editor aparece un botón Publicar debajo del mensaje «Tu ficha tiene todo lo necesario para publicarse». Antes de publicar te pide confirmación.',
+            en: 'When your draft listing is complete, a publish button appears on the editor home, below the message "Your listing has everything it needs to be published." It asks for confirmation before publishing.',
+            pt: 'Quando seu rascunho está completo, aparece um botão de publicar na home do editor, abaixo da mensagem «Seu anúncio tem tudo o que precisa para ser publicado.» Antes de publicar, ele pede confirmação.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4983
     {
         id: '2026-12-07-admin-revocation-refund-fixes',

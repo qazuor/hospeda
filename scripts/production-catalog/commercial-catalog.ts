@@ -298,5 +298,25 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
             limits: [{ key: 'max_whatsapp_interactions_per_month', value: 300 }]
         },
         product: null
+    },
+    /*
+     * HOS-2033 (owner decision, 2026-12-06): the own-MP4 upload of an accommodation, sold as
+     * an add-on for Basico (Pro and Premium carry the key in their plan versions). Scope
+     * LISTING: the video belongs to one listing. Valid while the subscription lives. Shipped
+     * WITHOUT a product: the owner sets the price in the catalog row (G7: never a constant
+     * here), which one later migration adds.
+     */
+    {
+        slug: 'accommodation-video-upload',
+        name: 'Accommodation Video Upload',
+        description: 'Upload your own MP4 video (up to 60 seconds) to an accommodation listing.',
+        version: {
+            validity: 'WHILE_SUBSCRIPTION_ALIVE',
+            validityDays: null,
+            scopeType: 'LISTING',
+            entitlements: ['can_upload_accommodation_video'],
+            limits: []
+        },
+        product: null
     }
 ];

@@ -14,6 +14,7 @@
  * production code paths.
  */
 
+import { inspectMp4 } from '../server/inspect-mp4.js';
 import type {
     DeleteByPrefixOptions,
     DeleteOptions,
@@ -21,7 +22,9 @@ import type {
     HealthCheckResult,
     ImageProvider,
     UploadOptions,
-    UploadResult
+    UploadResult,
+    VideoDelivery,
+    VideoDeliveryProvider
 } from '../server/types.js';
 
 /**
@@ -98,7 +101,7 @@ function buildUrl(cloudName: string, publicId: string): string {
  * provider.get(result.publicId)?.buffer; // round-trip access
  * ```
  */
-export class InMemoryImageProvider implements ImageProvider {
+export class InMemoryImageProvider implements ImageProvider, VideoDeliveryProvider {
     private readonly store = new Map<string, InMemoryImageRecord>();
     private readonly cloudName: string;
     private readonly width: number;
@@ -135,6 +138,19 @@ export class InMemoryImageProvider implements ImageProvider {
 
         this.store.set(fullPublicId, record);
 
+        if (options.resourceType === 'video') {
+            // Mirrors the provider: the duration is reported for video uploads only, read here
+            // from the container so tests and local dev get a real number.
+            const inspection = inspectMp4({ buffer: file });
+            return {
+                url,
+                publicId: fullPublicId,
+                width: inspection.ok ? inspection.width : this.width,
+                height: inspection.ok ? inspection.height : this.height,
+                durationSeconds: inspection.ok ? inspection.durationMs / 1000 : undefined
+            };
+        }
+
         return {
             url,
             publicId: fullPublicId,
@@ -155,6 +171,19 @@ export class InMemoryImageProvider implements ImageProvider {
     async delete(options: DeleteOptions): Promise<DeleteResult> {
         const wasPresent = this.store.delete(options.publicId);
         return { wasPresent };
+    }
+
+    /**
+     * Fake signed delivery URLs, stable per public id (HOS-2033).
+     *
+     * @param input.publicId - Provider public id of the video.
+     */
+    buildVideoDelivery(input: { readonly publicId: string }): VideoDelivery {
+        const base = `https://${CLOUDINARY_HOSTNAME}/${this.cloudName}/video/authenticated`;
+        return {
+            playbackUrl: `${base}/s--fake--/h_720,c_limit/v1/${input.publicId}.mp4`,
+            posterUrl: `${base}/s--fake--/so_0,h_720,c_limit/v1/${input.publicId}.jpg`
+        };
     }
 
     /**

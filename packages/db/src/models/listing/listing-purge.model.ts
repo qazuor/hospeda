@@ -231,6 +231,16 @@ export const listingPurgeModel = {
               AND remote_deletion_pending_at IS NULL
             RETURNING id, public_id`);
 
+        if (vertical === 'accommodation') {
+            // HOS-2033: a hosted video is hidden and queued for provider removal in the same
+            // transaction; the `accommodation-video-cleanup` job completes the removal.
+            await tx.execute(sql`UPDATE accommodation_video_asset
+                SET deleted_at = COALESCE(deleted_at, ${at}),
+                    provider_deletion_pending_at = COALESCE(provider_deletion_pending_at, ${at}),
+                    updated_at = ${at}
+                WHERE accommodation_id = ${listingId} AND provider_deleted_at IS NULL`);
+        }
+
         const markedCalendar = await MARK_CALENDAR[vertical]({ tx, listingId, at });
         const closedAlerts = await CLOSE_PRICE_ALERTS[vertical]({ tx, listingId });
 

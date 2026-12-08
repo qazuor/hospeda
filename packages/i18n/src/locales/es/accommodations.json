@@ -947,7 +947,9 @@
             "title": "Videos",
             "play": "Reproducir video",
             "playNamed": "Reproducir video: {{caption}}",
-            "openExternal": "Ver en {{provider}} (se abre en una pestaña nueva)"
+            "openExternal": "Ver en {{provider}} (se abre en una pestaña nueva)",
+            "hostedTitle": "Video del alojamiento",
+            "hostedPlay": "Reproducir el video del alojamiento"
         },
         "pricing": {
             "from": "Desde",
