@@ -8,7 +8,7 @@
  * excluded paths and getMediaUrl() pass.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -96,6 +96,33 @@ describe.each([
         });
         const { status } = run({ cwd, fallback });
         expect(status).toBe(0);
+    });
+});
+
+describe('check-bare-cloudinary-img.sh fallback scope', () => {
+    it('skips dist, .turbo, dependency dirs and spec files', () => {
+        const cwd = tree({
+            files: {
+                'apps/web/src/dist/a.tsx': BARE,
+                'apps/web/src/.turbo/b.tsx': BARE,
+                'apps/web/src/node_modules/c.tsx': BARE,
+                'apps/admin/src/d.spec.ts': BARE
+            }
+        });
+        expect(run({ cwd, fallback: true }).status).toBe(0);
+    });
+
+    it.each(['ts', 'tsx', 'astro', 'jsx', 'mjs', 'cjs'])('scans .%s files', (ext) => {
+        const cwd = tree({ files: { [`apps/web/src/x.${ext}`]: BARE } });
+        expect(run({ cwd, fallback: true }).status).toBe(1);
+    });
+
+    it.skipIf(process.getuid?.() === 0)('fails when a file cannot be read', () => {
+        const cwd = tree({ files: { 'apps/web/src/locked.tsx': BARE } });
+        chmodSync(join(cwd, 'apps/web/src/locked.tsx'), 0o000);
+        const { status } = run({ cwd, fallback: true });
+        chmodSync(join(cwd, 'apps/web/src/locked.tsx'), 0o644);
+        expect(status).not.toBe(0);
     });
 });
 

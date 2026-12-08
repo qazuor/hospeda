@@ -74,13 +74,16 @@ else
     # two processes per file, which took ~45 s over ~3200 files (HOS-2802).
     # PATTERN is passed through the environment, never interpolated into the
     # perl program. LC_ALL=C keeps the match byte-based and perl quiet about
-    # locales the runner does not have.
+    # locales the runner does not have. <<>> opens each path literally (no
+    # two-argument open), and a warning such as an unreadable file is fatal, so
+    # a file the guard cannot read fails the run instead of passing unseen.
     MATCHES=$(find apps/admin/src apps/web/src \
         -type d \( -name node_modules -o -name dist -o -name .turbo -o -name test \) -prune -o \
         -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.astro' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.cjs' \) \
         ! -name '*.test.*' ! -name '*.spec.*' -print0 \
-        | PATTERN="$PATTERN" LC_ALL=C xargs -0 -r perl -0777 -ne \
-            'print "$ARGV: bare <img> with Cloudinary URL detected\n" if /$ENV{PATTERN}/')
+        | PATTERN="$PATTERN" LC_ALL=C xargs -0 -r perl -0777 -e \
+            'BEGIN { $SIG{__WARN__} = sub { die @_ } }
+             while (<<>>) { print "$ARGV: bare <img> with Cloudinary URL detected\n" if /$ENV{PATTERN}/ }')
 fi
 
 if [ -n "$MATCHES" ]; then
