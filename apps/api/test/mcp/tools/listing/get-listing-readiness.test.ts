@@ -25,7 +25,7 @@ vi.mock('@repo/db', async (importOriginal) => ({
 import { buildListingReadiness } from '../../../../src/mcp/tools/listing/get-listing-readiness';
 
 const ID = '9a1f5c2e-6b7d-4e8f-a0b1-c2d3e4f5a6b7';
-const image = (url: string) => ({ url, moderationState: 'APPROVED' });
+const image = (url: string) => ({ url });
 const row = (media: unknown) => ({ id: ID, media }) as never;
 
 describe('buildListingReadiness', () => {
