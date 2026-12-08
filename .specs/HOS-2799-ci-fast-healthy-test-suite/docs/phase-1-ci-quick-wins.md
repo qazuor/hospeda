@@ -143,7 +143,9 @@ docker restart "$PG"   # existing restart + readiness loop
 
 ### T-1.4 Correct the unit `test` inputs
 
-- **Change** `"inputs"` to `["$TURBO_DEFAULT$", "!**/*.md", "!docs/**", <audited externals>]`.
+- **Change** `"inputs"` to `["$TURBO_DEFAULT$", <audited externals>]`. The `!**/*.md` and
+  `!docs/**` excludes this design first listed were dropped: they are inert while `test`
+  depends on the package's own `build`, whose hash includes the markdown.
 - **Audit external reads in unit tests.** Web tests read `docs/analytics/*.md`
   (`apps/web/test/docs/session-replay-privacy-doc.test.ts`). Scripts and seed read
   repo files. Use the same `rg` as T-1.3 over `apps/*/test`, `apps/*/src/**/*.test.*`
@@ -332,7 +334,7 @@ Each task is its own PR, green on its own. None depends on F2 or later.
 - **Definition of done:** AC-F1-7.
 - **Verification:** `ci-timings --jobs Guards`.
 
-## Measurements (fill during implementation)
+## Measurements
 
 | Metric | Before (F0) | After |
 |---|---|---|
@@ -405,7 +407,8 @@ Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
 **What changed.**
 
 - `turbo.json`:
-  - `test` inputs are `$TURBO_DEFAULT$`, `!**/*.md`, `!docs/**` and the shared vitest config.
+  - `test` inputs are `$TURBO_DEFAULT$` and the shared vitest config.
+  - `@repo/i18n#build` keeps `$TURBO_DEFAULT$` (see "Review round" below).
   - `test:integration` and `test:integration:coverage` are `cache: true` with `$TURBO_DEFAULT$`
     and the shared vitest config. Coverage keeps `outputs: ["coverage/**"]`; the plain task has
     `outputs: []`, so a hit writes no `.vitest-report` and the summary step reports "every package
@@ -430,10 +433,14 @@ Run from the F1 worktree with `CI=true`; `a` = `test --dry=json -- --shard=1/5`,
    unit scopes against the file directory. Anything that lands outside `apps/<x>` or
    `packages/<x>` is external.
 2. For each package, take the `^build` closure of its turbo task from `--dry=json`. An external
-   inside that closure is already in the hash through the dependency's `build` (default inputs).
-   An external outside it, or outside any package (`scripts/`, `CLAUDE.md`, root `package.json`),
-   is declared.
-3. Check what fs and process calls do with a root derived from `../..` (`REPO_ROOT`, `workspaceDir`):
+   inside that closure is in the hash through the dependency's `build` ONLY IF that `build` has
+   `$TURBO_DEFAULT$` in its inputs. `@repo/i18n#build` did not (it listed the locale JSON and one
+   script), so the i18n TypeScript source, which the package exports, was in no hash. Guard
+   predicate (h) now fails a narrowed `build` that is not listed with a reason. An external
+   outside the closure, or outside any package (`scripts/`, `CLAUDE.md`, root `package.json`,
+   `.github/workflows/ci.yml`), is declared.
+3. Check what fs and process calls do with a root derived from `../..` (`REPO_ROOT`, `workspaceDir`,
+   `process.cwd()`, a `join(PKG_ROOT, '../..')` with an unknown base):
    `git ls-files` over every `package.json`, `readdirSync` over `apps/`, `pnpm --filter ... seed`.
 4. Bare `@repo/x` imports were checked against the closure too. Every hit outside it is a doc
    comment, not an import (there is no tsconfig `paths`), so none was declared.
@@ -524,9 +531,9 @@ feedback src, `scripts/production-catalog/**`, the HOS-2780 examples), `@repo/po
    so those show `cache miss` and the builds still `cache hit`. The guard (predicates f and g) fails
    when an integration task, overrides included, loses the nonce, and when it reaches `globalEnv`,
    `globalPassThroughEnv` or any other task.
-3. **`!**/*.md` and `!docs/**` are no-ops while `test` depends on the package's own `build`.** The build
-   hash includes the markdown, so a README change still invalidates the package's test (probe:
-   `packages/utils/README.md` invalidated 23 of 35).
+3. **`!**/*.md` and `!docs/**` were no-ops and are removed.** `test` depends on the package's own `build`,
+   whose hash includes the markdown, so a README change invalidated the package's test anyway (probe:
+   `packages/utils/README.md` invalidated 23 of 35). Dropping them left every hash as before.
 4. **`test:coverage` has the same externals as `test`** (it runs on `main` pushes and on PRs to `main`).
    It now carries the same per-package entries; the guard's data file declares them under
    `test:coverage` and `check-vitest-shard-env` checks their `VITEST_*` env.
@@ -535,8 +542,85 @@ feedback src, `scripts/production-catalog/**`, the HOS-2780 examples), `@repo/po
    the `apps/**` declaration.
 6. **Not in any hash:** Node, Postgres 15 and Redis 7 image versions, and the clock. A cached green
    cannot notice a test that starts failing with the date; `main` and dispatch runs carry the nonce for that reason.
-7. `@repo/i18n#build` has narrowed inputs (`src/locales/**/*.json`, one script), so a change to an i18n
-   `src/*.ts` file does not change the build hash. This predates PR B and was not touched.
+7. **Resolved in the review round: `@repo/i18n#build` narrowed inputs** (see below).
+
+### Review round (2026-12-07)
+
+**B1, the i18n narrowing.** `6da8fb1065` ("stop tracking generated types.ts") added
+`@repo/i18n#build` with `inputs: ["src/locales/**/*.json", "scripts/generate-types.ts"]` and
+`outputs: ["src/types.ts"]`. The narrowing was about the task's own purpose: the build only generates
+`src/types.ts` from the locales, so only those files seemed to matter. No cycle was involved. The
+generated file is gitignored, and default inputs already skip gitignored files, so the build's own
+output never entered its hash. It was a mistake for every consumer: the package exports TypeScript
+source (`main: ./src/index.ts`), so `src/api-errors.ts` and the rest were in no hash that depends on
+`@repo/i18n#build`. Now: `inputs: ["$TURBO_DEFAULT$", "!src/types.ts"]` (the negative glob only states
+the output explicitly), `dependsOn` and `outputs` unchanged. `admin#build` already had
+`$TURBO_DEFAULT$`, so it needed nothing; `build` and `admin#build` are checked by predicate (h) and
+`buildInputExceptions` is empty.
+
+Dry run, appending a newline to `packages/i18n/src/api-errors.ts`, then restoring it: `@repo/i18n#build`,
+`hospeda-api#test:integration`, `@repo/service-core#test:integration`, `@repo/seed#test:integration`,
+`admin#test` and `@repo/auth-ui#test` change (50 tasks in all, 9 of them `#build`);
+`@repo/db#test:integration` does not (db does not depend on i18n). `@repo/feedback#test` does not change
+either: it has no `@repo/i18n` dependency and no file of the package mentions i18n. `#build` hashes of
+the 6 CI legs, with their exact env and the nonce both empty and set, still equal a plain
+`turbo run build` (0 differences in 12 runs).
+
+**B2.** `apps/api/test/static-guards/integration-suite-coverage.guard.test.ts` reads
+`.github/workflows/ci.yml` through `join(API_ROOT, '../../.github/workflows/ci.yml')`. The file is now
+in `hospeda-api#test` and `hospeda-api#test:coverage` (`$TURBO_ROOT$/.github/workflows/ci.yml`), in
+`readers` and in `declared`. Touching `ci.yml` changes exactly those two hashes. A search for other tests
+naming `.github`, `docs/`, `.specs` or `.claude` found no other read (the hits were URLs and comments);
+the `.specs` and `docs/` reads of schemas, seed and web were already declared, and
+`apps/web/test/integration/lighthouse-config.test.ts` reads `apps/web/docs/**`, which is inside its own
+package.
+
+**S1.** Detection moved to `scripts/lib/turbo-test-readers.ts` and now also flags `join`/`resolve` calls
+that climb out of their base (a file-directory base is measured by total hops, any other base is flagged
+as soon as it climbs), `process.cwd()` and repo-root names, next to a read API. A file whose derived roots
+all stay inside its package carries the comment `turbo-inputs: package-internal`, which silences only
+these heuristics, not a literal that leaves the package. Re-freezing found 31 new hits (216 readers now):
+19 internal (annotated: cwd or `__dirname`-relative reads of the package's own `src`, `*.css` and
+migrations) and 12 external:
+
+| New reader | Reads | Task |
+|---|---|---|
+| `apps/api/test/static-guards/integration-suite-coverage.guard.test.ts` | `.github/workflows/ci.yml` | api `test` |
+| `apps/api/test/routes/partners/partner-presence-moderation-gate.guard.test.ts` | `globSync` over `apps/api/src` and `packages/db/src` | api `test` |
+| `apps/web/test/components/auth/OAuthConsent.client.test.tsx` | `packages/i18n/src/locales/*/auth.json` | web `test` |
+| `apps/web/test/integration/cjs-esm-bridges.test.ts` | the pnpm store under `node_modules/.pnpm` (resolved dependency versions, covered by `pnpm-lock.yaml` and the package manifests) | web `test` |
+| `apps/web/test/lib/i18n-client-namespaces.guard.test.ts` | `packages/i18n/src/api-errors.ts`, `apps/web/src/lib/forms/field-errors.ts` | web `test` |
+| `apps/web/test/pages/newsletter-unsubscribe-link-target.guard.test.ts` | repo scan of the scanned roots | web `test` |
+| `apps/web/test/static-guards/old-billing-client-removed.guard.test.ts` | `apps/api/src/routes` | web `test` |
+| `apps/web/test/static-guards/removed-old-billing-urls.guard.test.ts` | a repo-wide grep from the root | web `test` |
+| `packages/db/test/integration/payments-absorbs-no-table-from-empty.test.ts` | every `package.json` in the repo (git) | db `test:integration` |
+| `packages/db/test/integration/purged-closed-list-from-empty.test.ts` | `scripts/guards/purged-closed-list.json` | db `test:integration` |
+| `packages/email/test/templates/user-layout-parts.test.tsx` | `apps/web/public`, `packages/notifications/src` | email `test` |
+| `packages/service-core/test/services/billing/coverage/b9a-sources-composition.guard.test.ts` | files under the repo root | service-core `test` |
+
+All 12 were already covered by the declared wide globs except the first one (the `ci.yml` path).
+
+**S2.** Each reader is bound to a task by path (`taskOfReader`: the integration vitest configs' includes
+are integration, everything else is `test`, and unit readers also require `test:coverage`). The guard
+requires `declared[pkg][task]` for that exact task, or an `emptyReasons["<pkg>#<task>"]` entry with a
+reason. `@repo/service-core#test:integration` is listed that way (closure only).
+
+**S3, what the cache does and does not notice.**
+
+- On PR and staging runs, the Postgres 15 and Redis 7 image tags, the Node patch version and the clock
+  are not hashed, so a cached green cannot notice a change in any of them.
+- A staging push whose tree equals the PR's merge tree replays integration on purpose: that is the saving
+  AC-F1-3 measures, and the tree is the same input that already passed.
+- `main` and `workflow_dispatch` runs carry the per-run nonce and so always execute: they are what catches
+  drift in the things the hash cannot see.
+
+**Nits.** `GENERATED_EXCLUDES` gained `**/build/**`, `**/tmp/**`, `**/.vite/**`, `**/test-results/**`,
+`**/playwright-report/**`, `**/.next/**`, `**/.nitro/**`, `**/.vinxi/**` and `**/*.tsbuildinfo`; no
+tracked file under `apps/` or `packages/` matches any of them (a test checks it; the tracked
+`.vitest-report` fixtures under `scripts/__tests__/fixtures` are excluded by an older entry and belong to
+the root scripts tests, which no turbo task reads). The guard's test also runs one task's dry run and
+asserts that every hashed input is visible to git. The override filter in `check-vitest-shard-env.ts`
+is simplified, and the "(fill during implementation)" suffix is gone from the Measurements heading.
 
 ### T-1.5 note
 
