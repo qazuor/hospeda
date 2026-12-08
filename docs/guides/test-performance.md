@@ -203,7 +203,8 @@ new flakes visible and short-lived.
 
 To fix a flake: reproduce it on flake-hunt with at least 20 attempts, find the root
 cause, fix it, and show **0 failures in 50 attempts** on flake-hunt. Post that run's
-link on the issue.
+link on the issue. Reproduce it on **its CI shard** (next section): a flake that only
+fails in CI rarely fails alone.
 
 ### The flake-hunt workflow
 
@@ -220,13 +221,16 @@ passed and failed. This is the **only** sanctioned way to repeat a suite (rule L
 | `retry` | `vitest --retry` per attempt. Keep 0 to see every flake | 0 |
 | `shuffle` | `--sequence.shuffle` with a per-attempt seed, printed in the log | false |
 | `with_postgres` | Start the Postgres and Redis services of CI's integration job | false |
+| `shard` | Reproduce one CI shard, `N/M` (`2/5`, `3/4`), exported as `VITEST_SHARD` like `ci.yml`. Not together with `files` | none (the whole suite) |
 
 Each run has these jobs:
 
 1. **validate** rejects a bad request: a package that is not a workspace, a task other
    than `test` / `test:integration`, a task whose script does not expand `$VITEST_ARGS`,
    `test:integration` without Postgres, a filter that starts with `-`, a `repeat`
-   outside 1..50, or a `retry` that is not a non-negative integer.
+   outside 1..50, a `retry` that is not a non-negative integer, a `shard` that is not
+   `N/M` with `1 <= N <= M <= 50`, a `shard` together with `files`, or a `shard` for a
+   script or turbo task that does not consume `VITEST_SHARD`.
 2. **build** builds the package and its workspace dependencies once.
 3. **attempt** (or **attempt-postgres**) runs one job per attempt, with `fail-fast: false`.
    Each attempt runs the task **the way CI does**, `turbo run <task>`. Turbo's strict
@@ -235,7 +239,9 @@ Each run has these jobs:
    turbo cache, so every attempt really executes the tests. The attempt records the
    task's cache status from `turbo run --summarize`, and an attempt that is not a
    `MISS` fails the run. Workers come from each config's `ci` value, as in `ci.yml`. At
-   most 10 attempts run at once, which leaves runners free for PR CI.
+   most 10 attempts run at once, which leaves runners free for PR CI. Each attempt has
+   the same 30-minute timeout as one CI test leg: an attempt that needs more is larger
+   than any job CI runs, so hunt a shard instead.
 4. **aggregate** merges the attempts into a per-test table in the run's summary and
    uploads it as the `flake-report` artifact (`flake-report.json`).
 
@@ -252,6 +258,64 @@ echo env values through failure messages, and the repository is public. The fail
 messages are in each attempt's job log. To replay a shuffled order locally, take the
 `Shuffle seed for attempt N` line and run that one file with
 `--sequence.shuffle --sequence.seed=<seed>`.
+
+### Reproducing a CI flake: hunt its shard
+
+Most flakes do not fail in isolation. Measured on HOS-2803: purge-on-request alone,
+ListingMapFavoriteButton alone, and the whole api `listing-publication` integration
+directory each passed 20 of 20 attempts, while the same tests kept failing in CI. They
+fail under the load and the neighbours of a real CI shard. And a whole large package is
+no substitute: a whole-package `hospeda-web` hunt had 7 of 10 attempts cut at the
+timeout, because CI never runs that much in one job.
+
+So the recommended reproduction is a hunt on **the CI shard the test failed in**:
+
+- `shard=<N/M>` of the failing job, no `files` filter;
+- **no** `shuffle`: CI runs files in a fixed order, and the hunt should too;
+- `repeat` 20 to 50.
+
+Find the shard from the name of the failing CI job:
+
+| Failing CI job | Hunt with |
+|---|---|
+| `Unit Tests (shard 2/5)` | `package=<the package whose test failed> shard=2/5` |
+| `Integration Tests (api 3/4)` | `package=hospeda-api task=test:integration with_postgres=true shard=3/4` |
+| `Integration Tests (service-core 1/2)` | `package=@repo/service-core task=test:integration with_postgres=true shard=1/2` |
+| `Integration Tests (packages)` | `package=<the package> task=test:integration with_postgres=true` (that leg is not sharded) |
+
+In a unit shard, the log prefixes each line with the package (`hospeda-web:test: ...`),
+which tells you the package.
+
+How close this is to CI:
+
+- **Integration legs: exact.** CI runs one package per leg with `VITEST_SHARD`, and so
+  does the hunt.
+- **Unit shards: the package's slice, not the whole job.** CI runs
+  `turbo run test --concurrency=4` over every package with the same `VITEST_SHARD`,
+  so the slice of `hospeda-web` shares the runner with three other packages' slices.
+  The hunt runs the same files, in the same order, with the same workers, but without
+  that CPU contention. If a unit flake still does not reproduce on its shard, that
+  contention is the remaining difference.
+
+`shard` and `files` cannot be combined: vitest applies the shard AFTER the filter, so
+the attempt would run a slice of the filtered files, which is no CI shard. A shard that
+holds no test file fails the run as "0 tests", like a filter that matches nothing.
+
+Once the flake reproduces, `shuffle=true` (on the shard or on the suspect files) tells
+order from timing: it surfaces tests that depend on what ran before them, which CI's
+fixed order hides. Replay a failing order with the seed printed in the attempt log.
+
+```sh
+# Web unit shard 2/5, 30 attempts, CI order
+scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-web shard=2/5 repeat=30
+
+# API integration leg 3/4, 30 attempts
+scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-api task=test:integration \
+  with_postgres=true shard=3/4 repeat=30
+
+# Once on main, the same as a dispatch
+gh workflow run flake-hunt.yml -f package=hospeda-web -f shard=2/5 -f repeat=30
+```
 
 ### Starting a hunt on any ref (push trigger)
 
