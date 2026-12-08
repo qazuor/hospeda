@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4998
+    {
+        id: '2026-12-07-revocation-discards-scheduled-plan-change',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Revocar una suscripción también descarta su cambio de plan programado',
+            en: 'Revoking a subscription also discards its scheduled plan change',
+            pt: 'Revogar uma assinatura também descarta a mudança de plano agendada'
+        },
+        body: {
+            es: 'Cuando revocás una suscripción por derecho de arrepentimiento y tenía un cambio de plan programado, ese cambio se descarta en el mismo acto. Ya no queda un cambio pendiente sobre una suscripción cancelada.',
+            en: 'When you revoke a subscription under the right of withdrawal and it had a scheduled plan change, that change is discarded in the same step. A cancelled subscription no longer keeps a pending change.',
+            pt: 'Quando você revoga uma assinatura pelo direito de arrependimento e ela tinha uma mudança de plano agendada, essa mudança é descartada no mesmo ato. Uma assinatura cancelada não fica mais com uma mudança pendente.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4992, #4993, #4994, #5002, #4991
     {
         id: '2026-12-07-whatsapp-assistant-smarter',
