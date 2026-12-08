@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #4961
+    {
+        id: '2026-12-06-checkout-tourist-category',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['USER'],
+        title: {
+            es: 'El resumen del checkout de Turista VIP muestra bien la categoría',
+            en: 'The Tourist VIP checkout summary shows the right category',
+            pt: 'O resumo do checkout de Turista VIP mostra a categoria certa'
+        },
+        body: {
+            es: 'Al confirmar una suscripción, la fila **Categoría** del resumen ahora dice «Turista» (no el nombre del plan), y el aviso de la suscripción que ya tenés muestra la fecha sin puntos de más.',
+            en: 'When you confirm a subscription, the **Category** row of the summary now says “Tourist” (not the plan name), and the notice about the subscription you already have shows its date without stray periods.',
+            pt: 'Ao confirmar uma assinatura, a linha **Categoria** do resumo agora diz “Turista” (não o nome do plano), e o aviso da assinatura que você já tem mostra a data sem pontos a mais.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4998
     {
         id: '2026-12-07-revocation-discards-scheduled-plan-change',
