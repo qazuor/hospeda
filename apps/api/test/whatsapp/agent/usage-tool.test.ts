@@ -9,6 +9,7 @@ import {
     type ReadWhatsAppUsage,
     WHATSAPP_USAGE_TOOL_NAME
 } from '../../../src/whatsapp/agent/usage-tool';
+import { PANEL_PATH } from '../../../src/whatsapp/linking/linking-port';
 
 const NOW = new Date('2026-12-05T12:00:00Z');
 const PANEL_URL = 'https://hospeda.test/es/mi-cuenta/asistentes-ia/';
@@ -92,8 +93,8 @@ describe('get_whatsapp_usage tool', () => {
         const { output } = await tool.execute({ input: {} } as never);
 
         // Assert
-        expect((output as { panelUrl: string }).panelUrl).toMatch(
-            /^https?:\/\/.+\/es\/mi-cuenta\/asistentes-ia\/$/
+        expect((output as { panelUrl: string }).panelUrl).toBe(
+            `${process.env['HOSPEDA_SITE_URL']}${PANEL_PATH}`
         );
     });
 
@@ -247,6 +248,44 @@ describe('get_whatsapp_usage tool', () => {
         expect(note).toContain('no WhatsApp assistant access');
         expect(note).not.toContain('free_trial is a one-off');
         expect(note).not.toContain('periodLastDay');
+        expect(note).toContain('panelUrl');
+        expect(output).toMatchObject({ panelUrl: PANEL_URL });
+    });
+
+    it('still returns the balance when the panel URL cannot be built (HOS-2930)', async () => {
+        // Arrange
+        const tool = buildWhatsAppUsageTool({
+            userId: USER_ID,
+            now: () => NOW,
+            readUsage: reader(TRIAL_USAGE),
+            panelUrl: () => {
+                throw new Error('no site url');
+            }
+        });
+
+        // Act
+        const { output } = await tool.execute({ input: {} } as never);
+
+        // Assert
+        expect(output).toMatchObject({ status: 'ok', used: 40, remaining: 10 });
+        expect(output).not.toHaveProperty('panelUrl');
+    });
+
+    it('keeps the panel URL in the error output when the usage read fails (HOS-2930)', async () => {
+        // Arrange
+        const failing: ReadWhatsAppUsage = vi.fn(async () => {
+            throw new Error('db down');
+        });
+
+        // Act
+        const { output } = await run(failing);
+
+        // Assert
+        expect(output).toMatchObject({
+            status: 'error',
+            code: 'SERVICE_UNAVAILABLE',
+            panelUrl: PANEL_URL
+        });
     });
 
     it('is offered by buildAgentTools next to the registry tools, bound to the actor', async () => {

@@ -72,7 +72,7 @@ export interface WhatsAppUsageToolOutput {
     readonly periodLastDay: string | null;
     readonly terms: readonly WhatsAppUsageToolTerm[];
     /** Absolute URL of the AI assistants panel, where the owner sees the detail. Quote it as is. */
-    readonly panelUrl: string;
+    readonly panelUrl?: string;
     /** Facts the model must keep straight when it answers. */
     readonly note: string;
 }
@@ -83,10 +83,10 @@ const ACCESS_NOTE =
     'A free_trial is a one-off allowance with its own end date, not a monthly plan limit. ' +
     'periodLastDay is when the period ends, NOT a charge date. ' +
     'Reaching the limit never charges anything: the assistant just stops answering on WhatsApp until the period renews or a plan that includes it is chosen, and the owner can keep using the panel. ' +
-    'Always end the answer with panelUrl (copy it exactly), where the owner sees the detail.';
+    'When panelUrl is present, end the answer with it (copy it exactly), where the owner sees the detail.';
 
 const NO_ACCESS_NOTE =
-    'The account has no WhatsApp assistant access right now (no plan, trial or add-on includes it), so there is no allowance to report. Do not quote figures or dates. Reaching a limit never charges anything; the owner can see the plans that include the assistant in the panel. Give panelUrl (copy it exactly) so they can open it.';
+    'The account has no WhatsApp assistant access right now (no plan, trial or add-on includes it), so there is no allowance to report. Do not quote figures or dates. Reaching a limit never charges anything; the owner can see the plans that include the assistant in the panel. When panelUrl is present, give it (copy it exactly) so they can open it.';
 
 /**
  * The last day a window counts, as the owner reads it. The window end is
@@ -113,7 +113,7 @@ function formatLastDay(input: { readonly endsAt: string }): string {
  */
 export function buildWhatsAppUsageToolOutput(input: {
     readonly status: WhatsAppUsageStatus;
-    readonly panelUrl: string;
+    readonly panelUrl?: string;
 }): WhatsAppUsageToolOutput {
     const { hasAccess, usage } = input.status;
     return {
@@ -132,7 +132,7 @@ export function buildWhatsAppUsageToolOutput(input: {
             lastDay: formatLastDay({ endsAt: term.windowEndsAt }),
             sources: term.sources.flatMap((source) => (source.name ? [source.name] : []))
         })),
-        panelUrl: input.panelUrl,
+        ...(input.panelUrl ? { panelUrl: input.panelUrl } : {}),
         note: hasAccess ? ACCESS_NOTE : NO_ACCESS_NOTE
     };
 }
@@ -186,9 +186,21 @@ export function buildWhatsAppUsageTool(
             'It takes no input, changes nothing and is not an extra interaction.',
         inputSchema: z.object({}).strict(),
         async execute() {
+            // Resolved apart from the read: a URL failure must not discard a good balance.
+            let resolvedPanelUrl: string | undefined;
+            try {
+                resolvedPanelUrl = panelUrl();
+            } catch (error) {
+                apiLogger.warn({
+                    message: 'WhatsApp agent could not build the panel URL',
+                    error: error instanceof Error ? error.message : String(error)
+                });
+            }
             try {
                 const status = await readUsage({ userId: input.userId, now: now() });
-                return { output: buildWhatsAppUsageToolOutput({ status, panelUrl: panelUrl() }) };
+                return {
+                    output: buildWhatsAppUsageToolOutput({ status, panelUrl: resolvedPanelUrl })
+                };
             } catch (error) {
                 apiLogger.warn({
                     message: 'WhatsApp agent could not read the usage',
@@ -198,8 +210,9 @@ export function buildWhatsAppUsageTool(
                     output: {
                         status: 'error',
                         code: 'SERVICE_UNAVAILABLE',
+                        ...(resolvedPanelUrl ? { panelUrl: resolvedPanelUrl } : {}),
                         message:
-                            'No pude consultar tu uso de WhatsApp ahora. Decile al usuario que lo mire en su panel de Hospeda.'
+                            'No pude consultar tu uso de WhatsApp ahora. Decile al usuario que lo mire en su panel de Hospeda (panelUrl, si viene).'
                     }
                 };
             }

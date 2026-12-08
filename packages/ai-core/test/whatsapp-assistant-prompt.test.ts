@@ -104,7 +104,8 @@ describe('WhatsApp assistant default prompt (T-037)', () => {
 
         it('makes the usage answer end with the panelUrl the tool returns (HOS-2930)', () => {
             // Assert
-            expect(DEFAULT_RULES[feature]).toContain('panelUrl');
+            expect(DEFAULT_RULES[feature]).toContain('When the tool returned a panelUrl');
+            expect(DEFAULT_RULES[feature]).toContain('when it returned none, give no link');
         });
 
         it('says it is an automated AI assistant when asked and never treats that as off-topic (HOS-2904)', () => {
