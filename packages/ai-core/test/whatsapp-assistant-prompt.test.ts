@@ -102,6 +102,11 @@ describe('WhatsApp assistant default prompt (T-037)', () => {
             expect(DEFAULT_RULES[feature]).toContain('never charges anything');
         });
 
+        it('makes the usage answer end with the panelUrl the tool returns (HOS-2930)', () => {
+            // Assert
+            expect(DEFAULT_RULES[feature]).toContain('panelUrl');
+        });
+
         it('says it is an automated AI assistant when asked and never treats that as off-topic (HOS-2904)', () => {
             // Assert: in the rules, so an admin rewrite of the content cannot wipe it
             const rules = DEFAULT_RULES[feature];

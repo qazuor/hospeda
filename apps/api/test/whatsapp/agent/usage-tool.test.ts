@@ -11,6 +11,7 @@ import {
 } from '../../../src/whatsapp/agent/usage-tool';
 
 const NOW = new Date('2026-12-05T12:00:00Z');
+const PANEL_URL = 'https://hospeda.test/es/mi-cuenta/asistentes-ia/';
 const USER_ID = '8d0e1f0c-1111-4222-8333-944455556666';
 
 /** Trial of 50, 40 used, ending at the START of 07/01/2027 Argentina (exclusive end). */
@@ -37,7 +38,12 @@ function reader(usage: WhatsAppUsage): ReadWhatsAppUsage {
 }
 
 async function run(readUsage: ReadWhatsAppUsage) {
-    const tool = buildWhatsAppUsageTool({ userId: USER_ID, now: () => NOW, readUsage });
+    const tool = buildWhatsAppUsageTool({
+        userId: USER_ID,
+        now: () => NOW,
+        readUsage,
+        panelUrl: () => PANEL_URL
+    });
     return tool.execute({ input: {} } as never);
 }
 
@@ -60,6 +66,35 @@ describe('get_whatsapp_usage tool', () => {
             periodLastDay: '06/01/2027',
             terms: [{ type: 'free_trial', used: 40, remaining: 10, lastDay: '06/01/2027' }]
         });
+    });
+
+    it('carries the absolute AI assistants panel URL and tells the model to give it (HOS-2930)', async () => {
+        // Arrange
+        const readUsage = reader(TRIAL_USAGE);
+
+        // Act
+        const { output } = await run(readUsage);
+
+        // Assert
+        expect(output).toMatchObject({ panelUrl: PANEL_URL });
+        expect((output as { note: string }).note).toContain('panelUrl');
+    });
+
+    it('builds the panel URL from the site URL and the shared route map when none is injected (HOS-2930)', async () => {
+        // Arrange
+        const tool = buildWhatsAppUsageTool({
+            userId: USER_ID,
+            now: () => NOW,
+            readUsage: reader(TRIAL_USAGE)
+        });
+
+        // Act
+        const { output } = await tool.execute({ input: {} } as never);
+
+        // Assert
+        expect((output as { panelUrl: string }).panelUrl).toMatch(
+            /^https?:\/\/.+\/es\/mi-cuenta\/asistentes-ia\/$/
+        );
     });
 
     it('tells a monthly plan allowance apart from a free trial', async () => {
