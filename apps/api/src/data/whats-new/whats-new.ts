@@ -152,6 +152,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5001
+    {
+        id: '2026-12-07-admin-subscription-refunds-screen',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Asentá desde la suscripción una devolución hecha por fuera',
+            en: 'Record an out-of-flow refund from the subscription itself',
+            pt: 'Registre a partir da assinatura uma devolução feita por fora'
+        },
+        body: {
+            es: 'La ficha de cada suscripción, también la de un complemento, tiene una pantalla «Reembolsos» que lista sus pagos. Si devolviste uno desde el panel de Mercado Pago, lo asentás ahí mismo, sin esperar a la conciliación de la madrugada, y el barrido ya no abre una marca por ese pago.',
+            en: 'Every subscription page, a complement one included, now has a «Reembolsos» screen that lists its payments. If you refunded one from the Mercado Pago panel, you record it right there without waiting for the overnight reconciliation, and the sweep no longer opens a mark for that payment.',
+            pt: 'A ficha de cada assinatura, inclusive a de um complemento, tem uma tela «Reembolsos» que lista os pagamentos. Se você devolveu um pelo painel do Mercado Pago, registra ali mesmo, sem esperar a conciliação da madrugada, e a varredura não abre mais uma marca por esse pagamento.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #4998
     {
         id: '2026-12-07-revocation-discards-scheduled-plan-change',
