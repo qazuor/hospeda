@@ -170,6 +170,171 @@ directory.
 - Integration suites in several worktrees at once. They share Postgres, and the
   api integration database name is fixed, so two runs collide.
 - `pnpm install` plus tests in a TTY-less shell without `CI=true`: pnpm aborts.
+- A loop that runs a test file over and over to catch a flake. Repetition runs on CI,
+  through the flake-hunt workflow (next section).
+
+---
+
+## Flaky tests
+
+A flaky test fails and passes on the same code. HOS-2799 phase 2 (HOS-2803) measured
+15 of 150 CI runs needing a rerun, most of them for this reason. The rule below keeps
+new flakes visible and short-lived.
+
+### The flake rule
+
+1. **A CI job failed and then passed on rerun with the same SHA? That is a flake, and
+   whoever reran it reports it.** Open one issue in Linear team `Hospeda`, or update the
+   existing one, titled `Flaky: <file> > <test>`. Link both runs: the red one and the
+   green rerun. Use the labels in the CLAUDE.md labeling table (`area-*`, `source-*`).
+   There is no `flaky` label, so do not invent one. If the owner wants one, it is
+   created after approval.
+2. **Fix it within the next working week.** There is no quarantine mechanism. Hard-coded
+   `.skip` and `.only` are forbidden and guarded, in `.tsx` files too.
+   Use `it.skipIf(condition)` only for a genuine condition, never to hide a flake.
+3. **Never add `retry` to a vitest config.** A retry turns a flake green on its second
+   try, so nobody sees it. `pnpm check:vitest-worker-cap` (predicate c) fails any
+   `retry` key in a `vitest*.config*` file under `apps/`, `packages/`, `scripts/` or
+   `infra/`, and in the root `vitest.config.ts` and `vitest.shared.config.ts`. The
+   one exception is `packages/service-core/vitest.config.ts` (`retry: 1`). It sits on
+   an allowlist until HOS-2803 T-2.8 removes it, and that change must delete the entry
+   too: the guard fails on an entry whose file no longer sets `retry`. Retries for
+   integration and Playwright e2e are decided separately (HOS-2799 OQ-7).
+
+To fix a flake: reproduce it on flake-hunt with at least 20 attempts, find the root
+cause, fix it, and show **0 failures in 50 attempts** on flake-hunt. Post that run's
+link on the issue.
+
+### The flake-hunt workflow
+
+`.github/workflows/flake-hunt.yml` runs one package's test task, or a filtered part of
+it, N times in parallel on CI runners. It then reports, per test, how many attempts
+passed and failed. This is the **only** sanctioned way to repeat a suite (rule L-1).
+
+| Field | Meaning | Default |
+|---|---|---|
+| `package` | Workspace package name: `hospeda-api`, `hospeda-web`, `admin`, `@repo/service-core`, ... | required |
+| `task` | The turbo task: `test`, or `test:integration` (needs `with_postgres`) | `test` |
+| `files` | Space-separated vitest file filters (`AiChatWidget test/utils/foo.test.ts`) | the whole suite |
+| `repeat` | Attempts, 1-50 | 20 |
+| `retry` | `vitest --retry` per attempt. Keep 0 to see every flake | 0 |
+| `shuffle` | `--sequence.shuffle` with a per-attempt seed, printed in the log | false |
+| `with_postgres` | Start the Postgres and Redis services of CI's integration job | false |
+
+Each run has these jobs:
+
+1. **validate** rejects a bad request: a package that is not a workspace, a task other
+   than `test` / `test:integration`, a task whose script does not expand `$VITEST_ARGS`,
+   `test:integration` without Postgres, a filter that starts with `-`, a `repeat`
+   outside 1..50, or a `retry` that is not a non-negative integer.
+2. **build** builds the package and its workspace dependencies once.
+3. **attempt** (or **attempt-postgres**) runs one job per attempt, with `fail-fast: false`.
+   Each attempt runs the task **the way CI does**, `turbo run <task>`. Turbo's strict
+   env mode therefore gives the suite the same environment as in CI. The vitest flags
+   travel in `VITEST_ARGS`. `--only --force` runs the task alone and never reads the
+   turbo cache, so every attempt really executes the tests. The attempt records the
+   task's cache status from `turbo run --summarize`, and an attempt that is not a
+   `MISS` fails the run. Workers come from each config's `ci` value, as in `ci.yml`. At
+   most 10 attempts run at once, which leaves runners free for PR CI.
+4. **aggregate** merges the attempts into a per-test table in the run's summary and
+   uploads it as the `flake-report` artifact (`flake-report.json`).
+
+The run is red when:
+
+- any test failed in at least one attempt, or passed only on a retry;
+- a file failed to load, or an attempt crashed, reported nothing, or cannot prove its
+  tests ran (turbo replayed them, or left no run summary);
+- **zero tests ran**. A run with no tests is a failure, never a pass, so a mistyped
+  filter does not read as "no flakes".
+
+Each attempt uploads only file names, test names and outcomes. The raw vitest JSON can
+echo env values through failure messages, and the repository is public. The failure
+messages are in each attempt's job log. To replay a shuffled order locally, take the
+`Shuffle seed for attempt N` line and run that one file with
+`--sequence.shuffle --sequence.seed=<seed>`.
+
+### Starting a hunt on any ref (push trigger)
+
+**Until `flake-hunt.yml` is on `main`, `workflow_dispatch` does not exist for it, so
+use the push trigger.** It also works afterwards, and on any ref.
+
+A push to a branch named `flake-hunt/**` starts the workflow. The request is the file
+`.github/flake-hunt.request.json` on that branch, with the same fields as the table
+above (numbers and booleans may be JSON numbers and booleans):
+
+```json
+{ "package": "hospeda-web", "files": "AiChatWidget", "repeat": 50, "shuffle": true }
+```
+
+`scripts/ci/start-flake-hunt.sh` does it for you. It takes the ref to hunt on and the
+fields as `key=value`. It commits the request file on top of that ref in a temporary
+worktree and pushes `flake-hunt/<package>-<timestamp>`. Your working tree, index, HEAD
+and local branches are never touched:
+
+```sh
+# Preview the branch and the request; creates and pushes nothing
+scripts/ci/start-flake-hunt.sh --dry-run origin/staging package=@repo/test-clock repeat=3
+
+# On staging
+scripts/ci/start-flake-hunt.sh origin/staging package=hospeda-web files=AiChatWidget repeat=50 shuffle=true
+
+# On a pull request's code (its head ref is fetched from origin)
+scripts/ci/start-flake-hunt.sh refs/pull/1234/head package=hospeda-web \
+  "files=ListingViewsWidget AnalyticsSection" repeat=50
+
+# On any branch or SHA
+scripts/ci/start-flake-hunt.sh origin/spec/HOS-2803-f2-flake-hunt package=@repo/service-core retry=0 repeat=10
+```
+
+Things to know:
+
+- **The ref must already contain `flake-hunt.yml`.** If it does not, the script stops
+  and tells you so. Merge `staging` into that branch first.
+- **`origin/<branch>` and `refs/pull/...` are fetched before every hunt,** so a stale
+  local copy is never hunted. The script prints the commit it resolved (SHA, date,
+  subject) before it pushes.
+- **A local-only base is pushed with its whole history.** Hunting on a local SHA or an
+  unpushed branch publishes those commits to the remote under `flake-hunt/**`. Do not
+  hunt on work you do not want public; the repo is public.
+- **One push, one hunt.** A new push to the same `flake-hunt/**` branch cancels the hunt
+  in flight (per-branch concurrency).
+- **Delete the branch when you are done:** `git push origin --delete flake-hunt/<...>`.
+- **Keep `HOS-<n>` out of the branch name.** Linear links a branch that names an issue
+  and can move that issue's state. The script's default name uses the package only.
+- **The request file never reaches `staging` or `main`.** `pnpm check:no-flake-hunt-request`
+  (its own Guards step in CI) fails a PR that carries it. Do not open a PR from a
+  `flake-hunt/**` branch.
+- **A push to `flake-hunt/**` starts no other workflow.** Every other push-triggered
+  workflow filters on `main`, `staging` or `epic/**`. The ones triggered by
+  `pull_request` need a PR.
+
+### Dispatching it (once the workflow is on `main`)
+
+GitHub accepts a `workflow_dispatch` only for a workflow that exists on the default
+branch (`main`). After that, `--ref <branch>` runs the workflow and the tests as they
+are on that branch. Watch the run with `gh run watch`, then download the report:
+`gh run download <run-id> -n flake-report`.
+
+```sh
+# An integration test against Postgres, 50 attempts (purge-on-request, T-2.1)
+gh workflow run flake-hunt.yml -f package=hospeda-api \
+  -f task=test:integration -f files=purge-on-request-route \
+  -f repeat=50 -f with_postgres=true
+
+# Two web component files after removing real waits (T-2.3)
+gh workflow run flake-hunt.yml -f package=hospeda-web \
+  -f "files=ListingViewsWidget AnalyticsSection" -f repeat=50
+
+# Shared state or timing? Shuffle the order (AiChatWidget, T-2.4)
+gh workflow run flake-hunt.yml -f package=hospeda-web \
+  -f files=AiChatWidget -f repeat=50 -f shuffle=true
+
+# A whole package with no retry, before dropping service-core's retry: 1 (T-2.8)
+gh workflow run flake-hunt.yml -f package=@repo/service-core -f retry=0 -f repeat=10
+
+# Proving the workflow itself on one small package (AC-F2-1)
+gh workflow run flake-hunt.yml -f package=@repo/test-clock -f repeat=3
+```
 
 ---
 

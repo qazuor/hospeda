@@ -443,8 +443,14 @@ jobs:
       # HOS-2801 (CI epic HOS-2799, T-0.3). Its own step, like every guard here. Every
       # vitest config sets its workers through `resolveTestWorkers`, so the local cap
       # and the HOSPEDA_TEST_MAX_WORKERS override reach it; a numeric `maxWorkers` fails.
+      # HOS-2803 (T-2.9) added predicate (c): no `retry` in any vitest config.
       - name: Check every vitest config caps its workers (HOS-2801)
         run: pnpm check:vitest-worker-cap
+      # HOS-2803 (CI epic HOS-2799, T-2.9). Its own step, like every guard here. The
+      # flake-hunt request file (.github/flake-hunt.request.json) belongs to its
+      # throwaway flake-hunt/** branch; a PR that carries it to staging or main fails.
+      - name: Check no flake-hunt request file is committed (HOS-2803)
+        run: pnpm check:no-flake-hunt-request
       # HOS-2802 (CI epic HOS-2799, T-1.2). Its own step, like every guard here. CI shards
       # vitest through the VITEST_SHARD env var, never a `-- --shard` passthrough (turbo
       # hashes passthrough args into every task, `build` included, so each shard rebuilt

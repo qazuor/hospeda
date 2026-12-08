@@ -1,0 +1,323 @@
+name: Flake hunt
+
+# HOS-2803 (HOS-2799 phase 2, T-2.9). Runs one package's test task (`test` or
+# `test:integration`), or a filtered part of it, N times in parallel on CI runners and
+# reports, per test, how many attempts passed and failed. This is the ONLY sanctioned
+# way to repeat a suite (spec L-1): locally, run one file at a time
+# (docs/guides/test-performance.md, "Flaky tests", has the how-to and examples).
+#
+# Two ways to request a run, validated identically (scripts/ci/flake-hunt-inputs.ts):
+#   - push to a `flake-hunt/**` branch carrying .github/flake-hunt.request.json.
+#     Works on any ref, also before this file reaches the default branch.
+#     scripts/ci/start-flake-hunt.sh creates such a branch from any ref. The request
+#     file must never reach staging or main: guard check-no-flake-hunt-request.
+#   - workflow_dispatch, once this file is on the default branch (`main`).
+#
+# Jobs:
+#   validate          checks the request and emits the attempt matrix. Requests are
+#                     untrusted text: they reach the shell only through `env:` or the
+#                     file, and later jobs read only the values validate wrote back.
+#   build             builds the package and its workspace dependencies once, like
+#                     ci.yml's Build job, and hands the outputs to every attempt.
+#   attempt /         one job per attempt, `fail-fast: false`. Two jobs because a
+#   attempt-postgres  job's `services:` cannot be made conditional: an `if:` exists
+#                     for jobs and steps, not for services. Exactly one of the two
+#                     runs, by `with_postgres`; both call the same composite
+#                     (.github/actions/flake-hunt-attempt), so they differ only in
+#                     the services, the Postgres tuning step and the test DB env.
+#                     Each attempt runs the task through turbo, as CI does, and
+#                     proves from turbo's run summary that the task executed.
+#   aggregate         runs even when attempts fail, merges their summaries into a
+#                     per-test table (step summary + `flake-report.json` artifact)
+#                     and fails when any test failed in any attempt, when an attempt
+#                     did not report or did not execute, or when zero tests ran.
+
+on:
+  push:
+    branches:
+      - 'flake-hunt/**'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Workspace package name (e.g. hospeda-api, hospeda-web, admin, @repo/service-core)'
+        required: true
+        type: string
+      task:
+        description: 'Turbo test task: test, or test:integration (needs with_postgres)'
+        required: false
+        default: 'test'
+        type: string
+      files:
+        description: 'Space-separated vitest file filters (empty = the whole suite)'
+        required: false
+        default: ''
+        type: string
+      repeat:
+        description: 'Number of attempts, 1-50'
+        required: false
+        default: 20
+        type: number
+      retry:
+        description: 'vitest --retry per attempt (keep 0 to see every flake)'
+        required: false
+        default: 0
+        type: number
+      shuffle:
+        description: 'Run with --sequence.shuffle (a per-attempt seed is logged), to tell leaked state from timing'
+        required: false
+        default: false
+        type: boolean
+      with_postgres:
+        description: 'Start the Postgres and Redis services of the integration job (required by test:integration)'
+        required: false
+        default: false
+        type: boolean
+
+# A new push to the same flake-hunt branch replaces the hunt in flight. Each dispatch
+# gets its own group (the run id), so two dispatched hunts never cancel each other.
+concurrency:
+  group: flake-hunt-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# No secrets on purpose. These are the non-secret placeholders ci.yml falls back to
+# when secrets are absent (Dependabot runs). The admin and web builds validate them.
+# Every one is in turbo's globalEnv, so CI's test tasks receive them too, and turbo's
+# strict env mode passes nothing else of the job env to the suite.
+# scripts/__tests__/flake-hunt-workflow.test.ts pins both facts.
+env:
+  HOSPEDA_API_URL: 'https://example.invalid'
+  HOSPEDA_SITE_URL: 'https://example.invalid'
+  HOSPEDA_ADMIN_URL: 'https://example.invalid'
+  VITE_API_URL: 'https://example.invalid'
+  VITE_SITE_URL: 'https://example.invalid'
+  VITE_ADMIN_URL: 'https://example.invalid'
+  VITE_BETTER_AUTH_URL: 'https://example.invalid/api/auth'
+  PUBLIC_API_URL: 'https://example.invalid'
+  PUBLIC_SITE_URL: 'https://example.invalid'
+  PUBLIC_ADMIN_URL: 'https://example.invalid'
+  HOSPEDA_REVALIDATION_SECRET: 'ci-placeholder-revalidation-secret-min-32-characters'
+  PUBLIC_SENTRY_DSN: 'https://ci-placeholder.invalid'
+  PUBLIC_UMAMI_SCRIPT_URL: 'https://umami-ci-placeholder.invalid/ci.js'
+  PUBLIC_UMAMI_WEBSITE_ID: '00000000-0000-4000-8000-000000000000'
+  ALLOW_PLACEHOLDER_ENV_URLS: 'true'
+
+jobs:
+  validate:
+    name: Validate the request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      package: ${{ steps.plan.outputs.package }}
+      package_dir: ${{ steps.plan.outputs.package_dir }}
+      task: ${{ steps.plan.outputs.task }}
+      files: ${{ steps.plan.outputs.files }}
+      repeat: ${{ steps.plan.outputs.repeat }}
+      retry: ${{ steps.plan.outputs.retry }}
+      shuffle: ${{ steps.plan.outputs.shuffle }}
+      with_postgres: ${{ steps.plan.outputs.with_postgres }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      # On push the request comes from .github/flake-hunt.request.json and the
+      # dispatch inputs below are empty; on dispatch the file is ignored.
+      - name: Validate the request and build the attempt matrix
+        id: plan
+        env:
+          FH_EVENT: ${{ github.event_name }}
+          FH_PACKAGE: ${{ inputs.package }}
+          FH_TASK: ${{ inputs.task }}
+          FH_FILES: ${{ inputs.files }}
+          FH_REPEAT: ${{ inputs.repeat }}
+          FH_RETRY: ${{ inputs.retry }}
+          FH_SHUFFLE: ${{ inputs.shuffle }}
+          FH_WITH_POSTGRES: ${{ inputs.with_postgres }}
+        run: pnpm exec tsx scripts/ci/flake-hunt-inputs.ts
+
+  build:
+    name: Build ${{ needs.validate.outputs.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: validate
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      # `build` depends on `^build` (turbo.json), so this builds the package and every
+      # workspace package it depends on. The unit `test` task depends on the package's
+      # own `build` (admin's routeTree.gen.ts comes from it), so the package itself is
+      # built too. The attempts run their task with `--only` on these outputs.
+      - name: Build the package and its workspace dependencies
+        env:
+          FH_PACKAGE: ${{ needs.validate.outputs.package }}
+        run: |
+          pnpm turbo run build --filter="$FH_PACKAGE"
+          # Always leave one file, so the artifact exists even for a package with
+          # nothing to build and the attempts' download does not fail on it.
+          echo "$FH_PACKAGE" > flake-hunt-build.txt
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v7
+        with:
+          name: flake-hunt-build
+          retention-days: 1
+          include-hidden-files: true
+          overwrite: true
+          path: |
+            flake-hunt-build.txt
+            apps/*/dist
+            apps/web/.astro
+            apps/admin/.output
+            apps/admin/.tanstack
+            apps/admin/src/routeTree.gen.ts
+            packages/*/dist
+
+  attempt:
+    name: Attempt ${{ matrix.attempt }}
+    if: needs.validate.outputs.with_postgres != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [validate, build]
+    strategy:
+      fail-fast: false
+      # Leaves runners for PR CI: the account runs about 20 hosted jobs at once
+      # (ci.yml header), and a 50-attempt hunt would otherwise take all of them.
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.validate.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/flake-hunt-attempt
+        with:
+          attempt: ${{ matrix.attempt }}
+          package: ${{ needs.validate.outputs.package }}
+          package-dir: ${{ needs.validate.outputs.package_dir }}
+          task: ${{ needs.validate.outputs.task }}
+          files: ${{ needs.validate.outputs.files }}
+          retry: ${{ needs.validate.outputs.retry }}
+          shuffle: ${{ needs.validate.outputs.shuffle }}
+
+  attempt-postgres:
+    name: Attempt ${{ matrix.attempt }} (Postgres)
+    if: needs.validate.outputs.with_postgres == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [validate, build]
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.validate.outputs.matrix) }}
+    # Same values as ci.yml's test-integration job; both are in the env of the
+    # test:integration tasks (turbo.json), so they reach the suite as in CI. Each
+    # attempt is its own runner with its own service containers.
+    env:
+      HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
+      HOSPEDA_TEST_REDIS_URL: redis://localhost:6380
+
+    # Copied verbatim from ci.yml `test-integration`. Keep the two in sync.
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: hospeda_user
+          POSTGRES_PASSWORD: hospeda_pass
+          POSTGRES_DB: postgres
+        ports:
+          - 5436:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      # Copied verbatim from ci.yml `test-integration` (see the reasons there): the
+      # migration chain needs max_locks_per_transaction = 1024, and durability is off
+      # because the container dies with the job.
+      - name: Tune the integration Postgres (locks, no durability)
+        run: |
+          PG=${{ job.services.postgres.id }}
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 1024"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET fsync = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET synchronous_commit = off"
+          docker exec "$PG" psql -U hospeda_user -d postgres -c "ALTER SYSTEM SET full_page_writes = off"
+          docker restart "$PG"
+          for i in $(seq 1 30); do
+            docker exec "$PG" pg_isready -U hospeda_user && break
+            sleep 1
+          done
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW max_locks_per_transaction" | grep -qx 1024
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW fsync" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW synchronous_commit" | grep -qx off
+          docker exec "$PG" psql -U hospeda_user -d postgres -tAc "SHOW full_page_writes" | grep -qx off
+      - uses: ./.github/actions/flake-hunt-attempt
+        with:
+          attempt: ${{ matrix.attempt }}
+          package: ${{ needs.validate.outputs.package }}
+          package-dir: ${{ needs.validate.outputs.package_dir }}
+          task: ${{ needs.validate.outputs.task }}
+          files: ${{ needs.validate.outputs.files }}
+          retry: ${{ needs.validate.outputs.retry }}
+          shuffle: ${{ needs.validate.outputs.shuffle }}
+
+  aggregate:
+    name: Aggregate (per-test pass/fail)
+    # Runs whatever the attempts did (failed, cancelled, or the build failed and
+    # skipped them all), as long as the request was valid. Missing attempts are
+    # reported as such and fail the run.
+    if: always() && needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [validate, build, attempt, attempt-postgres]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Download every attempt summary
+        # A run where no attempt uploaded anything has no matching artifact; the
+        # aggregate step then reports every attempt as missing and fails.
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: flake-attempt-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/flake-hunt/attempts
+      - name: Aggregate the attempts
+        env:
+          FH_REPEAT: ${{ needs.validate.outputs.repeat }}
+          FH_PACKAGE: ${{ needs.validate.outputs.package }}
+          FH_TASK: ${{ needs.validate.outputs.task }}
+          FH_FILES: ${{ needs.validate.outputs.files }}
+          FH_RETRY: ${{ needs.validate.outputs.retry }}
+          FH_SHUFFLE: ${{ needs.validate.outputs.shuffle }}
+          FH_BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          if [ "$FH_BUILD_RESULT" != 'success' ]; then
+            echo "::error title=flake-hunt::the build job ended '$FH_BUILD_RESULT', so no attempt ran"
+          fi
+          title="$FH_PACKAGE#$FH_TASK${FH_FILES:+ [$FH_FILES]}, repeat=$FH_REPEAT, retry=$FH_RETRY, shuffle=$FH_SHUFFLE"
+          pnpm exec tsx scripts/ci/aggregate-flake-reports.ts aggregate \
+            --dir "$RUNNER_TEMP/flake-hunt/attempts" \
+            --expected "$FH_REPEAT" \
+            --out flake-report.json \
+            --title "$title"
+      - name: Upload flake-report.json
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flake-report
+          path: flake-report.json
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 30

@@ -1,0 +1,125 @@
+name: Flake-hunt attempt
+description: >-
+  Runs one flake-hunt attempt (HOS-2803, T-2.9): one turbo test task for one package,
+  executed fresh, and uploads a sanitised per-test summary. Shared by the two attempt
+  jobs of .github/workflows/flake-hunt.yml (with and without Postgres), which differ
+  only in their services. Expects checkout and ./.github/actions/setup to have run.
+
+# Every input below comes from the `validate` job of flake-hunt.yml, which rejects
+# anything outside a safe character set (scripts/ci/flake-hunt-inputs.ts). They are
+# still handed to the shell only through `env:`, never interpolated into `run:`.
+inputs:
+  attempt:
+    description: Attempt number (1-based)
+    required: true
+  package:
+    description: Workspace package name
+    required: true
+  package-dir:
+    description: Package directory, relative to the repository root
+    required: true
+  task:
+    description: The turbo test task to run (test or test:integration)
+    required: true
+  files:
+    description: Space-separated vitest file filters, or empty for the whole suite
+    required: false
+    default: ''
+  retry:
+    description: Value for vitest --retry
+    required: true
+  shuffle:
+    description: "'true' to run with --sequence.shuffle and a logged seed"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download build outputs
+      uses: actions/download-artifact@v8
+      with:
+        name: flake-hunt-build
+
+    # Same path as CI: `turbo run <task>`, so turbo's strict env mode hands the suite
+    # exactly the environment CI's test task gets (globalEnv + the task's env +
+    # globalPassThroughEnv), never the job's whole env. The vitest flags travel in
+    # VITEST_ARGS, which every test script expands and turbo.json lists in each test
+    # task's env (validate checks both). sh splits the value, so it holds no quoted
+    # spaces: every filter was validated as one safe token with no glob character.
+    #
+    # Fresh execution, never a replay: `--only` runs the named task alone (its
+    # `build` dependencies come from the build job's artifact), and `--force`
+    # (= `--cache=local:w,remote:w`) turns cache READS off for the run. With `--only`
+    # that touches the test task alone, so nothing is rebuilt. `--summarize` writes
+    # .turbo/runs/<id>.json, the summary step records the task's cache status, and
+    # aggregate fails any attempt whose task is not a MISS.
+    #
+    # Workers come from each config's `ci` value through resolveTestWorkers, as in CI.
+    - name: Run the task (attempt ${{ inputs.attempt }})
+      id: run
+      shell: bash
+      env:
+        FH_ATTEMPT: ${{ inputs.attempt }}
+        FH_PACKAGE: ${{ inputs.package }}
+        FH_PACKAGE_DIR: ${{ inputs.package-dir }}
+        FH_TASK: ${{ inputs.task }}
+        FH_FILES: ${{ inputs.files }}
+        FH_RETRY: ${{ inputs.retry }}
+        FH_SHUFFLE: ${{ inputs.shuffle }}
+      run: |
+        set -uo pipefail
+        rm -rf .turbo/runs "$FH_PACKAGE_DIR/.vitest-report"
+        args="--reporter=default --reporter=json --outputFile.json=.vitest-report/flake-hunt-report.json --retry=$FH_RETRY"
+        seed=''
+        if [ "$FH_SHUFFLE" = 'true' ]; then
+          # A per-attempt seed, printed so a failing order can be replayed locally
+          # with --sequence.shuffle --sequence.seed=<seed>.
+          seed=$(( (GITHUB_RUN_ID % 1000000) * 100 + FH_ATTEMPT ))
+          args="$args --sequence.shuffle --sequence.seed=$seed"
+          echo "Shuffle seed for attempt $FH_ATTEMPT: $seed"
+        fi
+        if [ -n "$FH_FILES" ]; then
+          args="$args $FH_FILES"
+        fi
+        echo "seed=$seed" >> "$GITHUB_OUTPUT"
+        echo "VITEST_ARGS=$args"
+        code=0
+        VITEST_ARGS="$args" pnpm turbo run "$FH_TASK" --filter="$FH_PACKAGE" --only --force --summarize || code=$?
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+        exit "$code"
+
+    - name: Summarize the attempt (no failure messages leave the runner)
+      if: always()
+      shell: bash
+      env:
+        FH_ATTEMPT: ${{ inputs.attempt }}
+        FH_PACKAGE: ${{ inputs.package }}
+        FH_PACKAGE_DIR: ${{ inputs.package-dir }}
+        FH_TASK: ${{ inputs.task }}
+        FH_EXIT_CODE: ${{ steps.run.outputs.exit_code }}
+        FH_SEED: ${{ steps.run.outputs.seed }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/flake-hunt/out"
+        pnpm exec tsx scripts/ci/aggregate-flake-reports.ts summarize \
+          --attempt "$FH_ATTEMPT" \
+          --report "$GITHUB_WORKSPACE/$FH_PACKAGE_DIR/.vitest-report/flake-hunt-report.json" \
+          --package-dir "$GITHUB_WORKSPACE/$FH_PACKAGE_DIR" \
+          --exit-code "$FH_EXIT_CODE" \
+          --seed "$FH_SEED" \
+          --turbo-summary-dir "$GITHUB_WORKSPACE/.turbo/runs" \
+          --task-id "$FH_PACKAGE#$FH_TASK" \
+          --out "$RUNNER_TEMP/flake-hunt/out/attempt-$FH_ATTEMPT.json"
+
+    # Only the sanitised summary is uploaded: the raw vitest JSON can echo env
+    # values through failure messages, and the repository is public (same rule as
+    # ci.yml "Upload vitest reports"). Messages stay in this job's log.
+    # `overwrite: true`: "Re-run failed jobs" uploads the same name again.
+    - name: Upload the attempt summary
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: flake-attempt-${{ inputs.attempt }}
+        path: ${{ runner.temp }}/flake-hunt/out/
+        if-no-files-found: warn
+        overwrite: true
+        retention-days: 14
