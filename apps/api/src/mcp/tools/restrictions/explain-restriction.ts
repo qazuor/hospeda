@@ -120,7 +120,10 @@ async function readHasSubscription({
         userId: actor.id,
         locale: context.locale,
         now: getClock().clock.now(),
-        verticals: vertical === undefined ? LISTING_TOOL_VERTICALS : [vertical],
+        verticals:
+            vertical === undefined
+                ? LISTING_TOOL_VERTICALS
+                : LISTING_TOOL_VERTICALS.filter((candidate) => candidate === vertical),
         tool: 'explain_restriction'
     });
     if (block.unavailable) {

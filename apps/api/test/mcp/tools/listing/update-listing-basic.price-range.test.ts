@@ -6,7 +6,7 @@
  * @module test/mcp/tools/listing/update-listing-basic.price-range
  */
 
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { updateListingBasicTool } from '../../../../src/mcp/tools/listing/update-listing-basic';
@@ -93,7 +93,7 @@ describe('update_listing_basic priceRange (HOS-2910)', () => {
 
     it('should point a refused accommodation price to the pricing section', async () => {
         const link = updateListingBasicTool.refusalAction?.({
-            error: { code: 'VALIDATION_ERROR', message: 'x' },
+            error: { code: ServiceErrorCode.VALIDATION_ERROR, message: 'x' },
             input: { vertical: 'accommodation', id: LISTING, priceRange: 'MID' }
         });
 

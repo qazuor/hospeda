@@ -74,6 +74,11 @@ export type RestrictionVerticalTarget<V extends ListingVertical> =
     | { readonly kind: 'ownerListings' }
     | RestrictionGlobalTarget;
 
+/** A destination of any vertical (the union over the verticals, not `RestrictionVerticalTarget<ListingVertical>`). */
+export type AnyRestrictionVerticalTarget = {
+    readonly [V in ListingVertical]: RestrictionVerticalTarget<V>;
+}[ListingVertical];
+
 /** Where the entry points: one target for every vertical, or one per vertical. */
 export type RestrictionDestination =
     | { readonly scope: 'all'; readonly target: RestrictionGlobalTarget }

@@ -7,9 +7,9 @@
 
 import type { PortalDestination, PortalListingVertical } from '@repo/portal-routes';
 import type {
+    AnyRestrictionVerticalTarget,
     RestrictionEntry,
-    RestrictionGlobalTarget,
-    RestrictionVerticalTarget
+    RestrictionGlobalTarget
 } from './restriction-catalog';
 
 /** Arguments of {@link resolveRestrictionDestination}. RO-RO. */
@@ -58,7 +58,7 @@ function verticalDestination({
     listingId,
     hasSubscription
 }: {
-    readonly target: RestrictionVerticalTarget<PortalListingVertical> | undefined;
+    readonly target: AnyRestrictionVerticalTarget | undefined;
     readonly vertical: PortalListingVertical;
     readonly listingId?: string;
     readonly hasSubscription: boolean;
@@ -107,7 +107,7 @@ export function resolveRestrictionDestination({
         return { ok: false, reason: 'vertical_required' };
     }
     const byVertical: Readonly<
-        Partial<Record<PortalListingVertical, RestrictionVerticalTarget<PortalListingVertical>>>
+        Partial<Record<PortalListingVertical, AnyRestrictionVerticalTarget>>
     > = destination.byVertical;
     return verticalDestination({
         target: byVertical[vertical],

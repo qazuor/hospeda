@@ -113,9 +113,9 @@ describe('RESTRICTION_CATALOG', () => {
     });
 
     it('should not compile a section the vertical does not have (AC-2)', () => {
-        // @ts-expect-error a venue has no `calendar` section
         const invalid: RestrictionVerticalTarget<'venue'> = {
             kind: 'editorSection',
+            // @ts-expect-error a venue has no `calendar` section
             section: 'calendar'
         };
         expect(invalid.kind).toBe('editorSection');
