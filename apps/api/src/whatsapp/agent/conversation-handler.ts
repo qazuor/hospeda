@@ -331,7 +331,7 @@ async function handleText(turn: Turn): Promise<void> {
         return;
     }
 
-    const gate = await deps.evaluateGate({ userId, now: deps.now() });
+    const gate = await deps.evaluateGate({ userId, phone: turn.toE164, now: deps.now() });
     if (gate.decision === 'silent') {
         apiLogger.info({
             message: 'WhatsApp gate stayed silent',
@@ -345,14 +345,15 @@ async function handleText(turn: Turn): Promise<void> {
         await sendQuotaNotice({ turn, notice: gate.notice });
         return;
     }
-    if (gate.decision === 'deny_not_in_plan') {
+    if (gate.decision === 'deny_not_in_plan' || gate.decision === 'deny_limit_reply') {
+        // A fixed reply: no agent, no usage row, no quota consumption (HOS-2921).
         const delivered = await sendBestEffort({
             turn,
             kind: gate.notice.kind,
             text: gate.notice.text
         });
         // The slot was claimed before the send: a notice that never left must
-        // not cost the user the next 24 hours of it.
+        // not cost the user the next 10 minutes of it.
         if (!delivered) await releaseNoticeSlot({ turn, release: gate.release });
         return;
     }

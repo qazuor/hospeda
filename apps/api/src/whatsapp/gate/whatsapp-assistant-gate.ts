@@ -9,10 +9,12 @@
  *    anyone not listed gets silence. It only NARROWS: a listed user still needs
  *    the entitlement.
  * 2. Entitlement and quota through {@link resolveWhatsAppQuota}.
- * 3. No access: one not-in-plan reply per window, silence after.
+ * 3. No access: a not-in-plan reply to every message, behind the fixed-reply brake.
  * 4. Unlimited: allowed, no notices.
  * 5. Total remaining 0 (HOS-2783: the sum of every term's balance): one cut-off
- *    per period, silence after. In a trial the cut-off links to the plans.
+ *    per period, then (HOS-2921) a fixed reply to every message, behind the
+ *    fixed-reply brake (one per 10 minutes per number, shared with step 3 and
+ *    the unlinked notice). In a trial the cut-off links to the plans.
  * 6. `(limitTotal - remainingTotal + 1) / limitTotal >= 80%`: one warning per
  *    period rides along the answer.
  *
@@ -34,7 +36,7 @@
  * Two concurrent messages of the same user can both see "not sent yet" and
  * send the notice twice; the inbound queue is per-message, accepted.
  *
- * The not-in-plan slot is claimed BEFORE the send (atomic, so concurrent
+ * The brake slot (not-in-plan and fixed limit replies) is claimed BEFORE the send (atomic, so concurrent
  * messages stay silent while the notice is in flight) and handed back through
  * `release` when the send fails. Trade-off: a crash between claim and send
  * still loses the slot until its window ends; claiming after the send would
@@ -55,31 +57,36 @@ import {
     buildMixedQuotaWarningNotice,
     buildNotInPlanNotice,
     buildQuotaCutOffNotice,
+    buildQuotaLimitReply,
     buildQuotaWarningNotice,
     buildTrialQuotaCutOffNotice,
+    buildTrialQuotaLimitReply,
     buildTrialQuotaWarningNotice
 } from '../copy';
 import { PANEL_PATH } from '../linking/linking-port';
-import { createReplyWindow, type ReleasableReplyWindowPort } from '../linking/reply-window';
+import type { ReleasableReplyWindowPort } from '../linking/reply-window';
+import { createFixedReplyBrake } from './fixed-reply-brake';
 import {
     resolveWhatsAppQuota,
     type WhatsAppQuota,
     type WhatsAppQuotaDeps
 } from './whatsapp-quota-resolver';
-import type {
-    WhatsAppQuotaPeriod,
-    WhatsAppQuotaTerm,
-    WhatsAppVertical
+import {
+    WHATSAPP_VERTICALS,
+    type WhatsAppQuotaPeriod,
+    type WhatsAppQuotaTerm,
+    type WhatsAppVertical
 } from './whatsapp-quota-terms';
-
-/** One not-in-plan reply per user per 24 hours (same cadence as the unlinked notice). */
-export const NOT_IN_PLAN_NOTICE_WINDOW_MS = 24 * 60 * 60_000;
 
 /** Share of the total limit, in percent, at which the warning goes out. */
 export const QUOTA_WARNING_PERCENT = 80;
 
 /** Kind of a notice the gate asks the caller to send (an outbound `kind`). */
-export type WhatsAppGateNoticeKind = 'not_in_plan' | 'quota_warning_80' | 'quota_cut_off';
+export type WhatsAppGateNoticeKind =
+    | 'not_in_plan'
+    | 'quota_warning_80'
+    | 'quota_cut_off'
+    | 'quota_limit_reply';
 
 /** A notice to send, already rendered. */
 export interface WhatsAppGateNotice {
@@ -93,7 +100,7 @@ export interface WhatsAppGateNotice {
 }
 
 /** Why the gate stays silent. */
-export type WhatsAppGateSilentReason = 'not_in_pilot' | 'not_in_plan_repeat' | 'limit_repeat';
+export type WhatsAppGateSilentReason = 'not_in_pilot' | 'rate_brake';
 
 /** Outcome of {@link evaluateWhatsAppGate}. */
 export type WhatsAppGateResult =
@@ -115,21 +122,31 @@ export type WhatsAppGateResult =
           readonly decision: 'deny_not_in_plan';
           readonly notice: WhatsAppGateNotice;
           /**
-           * Hands the claimed once-per-window slot back. The caller calls it
-           * when the notice did not leave, so a failed send does not silence
-           * the next 24 hours.
+           * Hands the claimed brake slot back. The caller calls it when the
+           * notice did not leave, so a failed send does not silence the next
+           * 10 minutes.
            */
           readonly release: () => Promise<void>;
       }
     | { readonly decision: 'deny_limit'; readonly notice: WhatsAppGateNotice }
+    | {
+          /** A fixed reply after the cut-off (HOS-2921): no agent, no usage row. */
+          readonly decision: 'deny_limit_reply';
+          readonly notice: WhatsAppGateNotice;
+          /** @see the `deny_not_in_plan` variant. */
+          readonly release: () => Promise<void>;
+      }
     | { readonly decision: 'silent'; readonly reason: WhatsAppGateSilentReason };
 
 /** Ports the gate reads through; injected so tests use fakes. */
 export interface WhatsAppGateDeps extends WhatsAppQuotaDeps {
     /** Outbound ledger, read to know whether a monthly notice was already sent. */
     readonly outbound: Pick<WhatsappOutboundMessageModel, 'countByKindInRange'>;
-    /** One-reply-per-window gate of the not-in-plan notice. */
-    readonly notInPlanWindow: ReleasableReplyWindowPort;
+    /**
+     * Rate brake of the fixed replies (HOS-2921): one per 10 minutes per phone
+     * number, shared by the not-in-plan notice and the limit replies.
+     */
+    readonly fixedReplyBrake: ReleasableReplyWindowPort;
     /** Pilot allowlist; `undefined` or empty means everyone with access passes. */
     readonly pilotUserIds: () => readonly string[] | undefined;
     /**
@@ -139,12 +156,16 @@ export interface WhatsAppGateDeps extends WhatsAppQuotaDeps {
     readonly plansUrl: (input?: { readonly vertical?: WhatsAppVertical }) => string;
     /** Absolute URL of the assistant panel page. */
     readonly panelUrl: () => string;
+    /** Absolute URL of "Mis complementos" (monthly cut-off and reply). */
+    readonly addonsUrl: () => string;
 }
 
 /** Input of {@link evaluateWhatsAppGate}. */
 export interface EvaluateWhatsAppGateInput {
     /** The linked user whose message is being gated. */
     readonly userId: string;
+    /** The sender's normalized E.164 number: the brake's subject. */
+    readonly phone: string;
     /** Reference instant (selects the Argentina month). */
     readonly now: Date;
     /** Injected ports; the real ones when omitted. */
@@ -177,10 +198,7 @@ export function createDefaultWhatsAppGateDeps(): WhatsAppGateDeps {
     return {
         ...createDefaultWhatsAppQuotaDeps(),
         outbound: whatsappOutboundMessageModel,
-        notInPlanWindow: createReplyWindow({
-            prefix: 'wa:notinplan',
-            windowMs: NOT_IN_PLAN_NOTICE_WINDOW_MS
-        }),
+        fixedReplyBrake: createFixedReplyBrake(),
         pilotUserIds: () => env.HOSPEDA_WHATSAPP_PILOT_USER_IDS,
         plansUrl: (input) =>
             buildPortalUrl({
@@ -188,7 +206,13 @@ export function createDefaultWhatsAppGateDeps(): WhatsAppGateDeps {
                 siteUrl: siteUrl(),
                 locale: 'es'
             }),
-        panelUrl: () => `${siteUrl()}${PANEL_PATH}`
+        panelUrl: () => `${siteUrl()}${PANEL_PATH}`,
+        addonsUrl: () =>
+            buildPortalUrl({
+                destination: { kind: 'addons' },
+                siteUrl: siteUrl(),
+                locale: 'es'
+            })
     };
 }
 
@@ -217,27 +241,58 @@ async function wasSent(input: {
 async function expiredTrialCutOff(input: {
     readonly deps: WhatsAppGateDeps;
     readonly userId: string;
+    readonly phone: string;
     readonly now: Date;
     readonly quota: WhatsAppQuota;
 }): Promise<WhatsAppGateResult | null> {
-    const { deps, userId, now, quota } = input;
+    const { deps, userId, phone, now, quota } = input;
     const expired = quota.expiredTrials[0];
     if (!expired || quota.terms.some((term) => term.kind === 'trial')) return null;
     const key = `expired:trial:${expired.vertical}@${expired.window.from.toISOString()}`;
     const range = { from: expired.window.from, to: new Date(now.getTime() + 1), key };
+    const urls = {
+        plansUrl: deps.plansUrl({ vertical: expired.vertical }),
+        panelUrl: deps.panelUrl()
+    };
     if (await wasSent({ deps, userId, kind: 'quota_cut_off', range })) {
-        return { decision: 'silent', reason: 'limit_repeat' };
+        return fixedLimitReply({
+            deps,
+            phone,
+            now,
+            text: buildTrialQuotaLimitReply(urls),
+            quotaKey: key
+        });
     }
     return {
         decision: 'deny_limit',
         notice: {
             kind: 'quota_cut_off',
-            text: buildTrialQuotaCutOffNotice({
-                plansUrl: deps.plansUrl({ vertical: expired.vertical }),
-                panelUrl: deps.panelUrl()
-            }),
+            text: buildTrialQuotaCutOffNotice(urls),
             quotaKey: key
         }
+    };
+}
+
+/**
+ * The fixed reply that follows the cut-off (HOS-2921 spec 6.3): claims the
+ * number's brake slot BEFORE the send; losing it is `rate_brake` silence. The
+ * cut-off itself never claims the slot, so the user's immediate answer to it
+ * still gets this reply.
+ */
+async function fixedLimitReply(input: {
+    readonly deps: WhatsAppGateDeps;
+    readonly phone: string;
+    readonly now: Date;
+    readonly text: string;
+    readonly quotaKey: string;
+}): Promise<WhatsAppGateResult> {
+    const { deps, phone, now, text, quotaKey } = input;
+    const { first } = await deps.fixedReplyBrake.claim({ subject: phone, now });
+    if (!first) return { decision: 'silent', reason: 'rate_brake' };
+    return {
+        decision: 'deny_limit_reply',
+        notice: { kind: 'quota_limit_reply', text, quotaKey },
+        release: () => deps.fixedReplyBrake.release({ subject: phone })
     };
 }
 
@@ -257,7 +312,7 @@ async function expiredTrialCutOff(input: {
 export async function evaluateWhatsAppGate(
     input: EvaluateWhatsAppGateInput
 ): Promise<WhatsAppGateResult> {
-    const { userId, now } = input;
+    const { userId, phone, now } = input;
     const deps = input.deps ?? createDefaultWhatsAppGateDeps();
 
     const pilot = deps.pilotUserIds();
@@ -269,15 +324,15 @@ export async function evaluateWhatsAppGate(
     const quota = await resolveWhatsAppQuota({ userId, now, deps });
 
     if (!quota.hasAccess) {
-        const { first } = await deps.notInPlanWindow.claim({ subject: userId, now });
-        if (!first) return { decision: 'silent', reason: 'not_in_plan_repeat' };
+        const { first } = await deps.fixedReplyBrake.claim({ subject: phone, now });
+        if (!first) return { decision: 'silent', reason: 'rate_brake' };
         return {
             decision: 'deny_not_in_plan',
             notice: {
                 kind: 'not_in_plan',
                 text: buildNotInPlanNotice({ plansUrl: deps.plansUrl() })
             },
-            release: () => deps.notInPlanWindow.release({ subject: userId })
+            release: () => deps.fixedReplyBrake.release({ subject: phone })
         };
     }
 
@@ -291,16 +346,27 @@ export async function evaluateWhatsAppGate(
     );
 
     if (remaining < 1) {
-        const expired = await expiredTrialCutOff({ deps, userId, now, quota });
+        const expired = await expiredTrialCutOff({ deps, userId, phone, now, quota });
         if (expired) return expired;
+        const urls = limitUrls({ deps, earliestTrial, quota });
         if (await wasSent({ deps, userId, kind: 'quota_cut_off', range: period })) {
-            return { decision: 'silent', reason: 'limit_repeat' };
+            return fixedLimitReply({
+                deps,
+                phone,
+                now,
+                text: urls.trial
+                    ? buildTrialQuotaLimitReply(urls.trial)
+                    : buildQuotaLimitReply(urls.monthly),
+                quotaKey: period.key
+            });
         }
         return {
             decision: 'deny_limit',
             notice: {
                 kind: 'quota_cut_off',
-                text: cutOffText({ deps, earliestTrial }),
+                text: urls.trial
+                    ? buildTrialQuotaCutOffNotice(urls.trial)
+                    : buildQuotaCutOffNotice(urls.monthly),
                 quotaKey: period.key
             }
         };
@@ -327,19 +393,39 @@ export async function evaluateWhatsAppGate(
     return { decision: 'allow', terms: quota.terms };
 }
 
-/** The cut-off text: with a trial term, the trial wording and the plans link. */
-function cutOffText(input: {
+/**
+ * The links of the cut-off and of the fixed reply. With a trial term: the trial
+ * wording, the plans of the trial's vertical and the panel. Otherwise the
+ * monthly one: add-ons, the plans of the first vertical that grants access
+ * (consumption order of {@link WHATSAPP_VERTICALS}) and the panel.
+ */
+function limitUrls(input: {
     readonly deps: WhatsAppGateDeps;
     readonly earliestTrial: WhatsAppQuotaTerm | undefined;
-}): string {
-    const { deps, earliestTrial } = input;
+    readonly quota: WhatsAppQuota;
+}): {
+    readonly trial: { readonly plansUrl: string; readonly panelUrl: string } | null;
+    readonly monthly: {
+        readonly addonsUrl: string;
+        readonly plansUrl: string;
+        readonly panelUrl: string;
+    };
+} {
+    const { deps, earliestTrial, quota } = input;
+    const panelUrl = deps.panelUrl();
     if (earliestTrial?.vertical) {
-        return buildTrialQuotaCutOffNotice({
-            plansUrl: deps.plansUrl({ vertical: earliestTrial.vertical }),
-            panelUrl: deps.panelUrl()
-        });
+        const trial = { plansUrl: deps.plansUrl({ vertical: earliestTrial.vertical }), panelUrl };
+        return { trial, monthly: { addonsUrl: deps.addonsUrl(), ...trial } };
     }
-    return buildQuotaCutOffNotice({ panelUrl: deps.panelUrl() });
+    const vertical = WHATSAPP_VERTICALS.find((entry) => quota.verticalsWithAccess.includes(entry));
+    return {
+        trial: null,
+        monthly: {
+            addonsUrl: deps.addonsUrl(),
+            plansUrl: deps.plansUrl(vertical ? { vertical } : undefined),
+            panelUrl
+        }
+    };
 }
 
 /** The 80% warning text for the period kind; never a breakdown (spec 6.7). */

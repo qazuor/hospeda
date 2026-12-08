@@ -213,7 +213,7 @@ describe('createLinkingPort', () => {
     });
 
     describe('unlinked and revoked numbers (AC-6)', () => {
-        it('should send one unlinked_notice with the panel URL and stay silent after', async () => {
+        it('should send an unlinked_notice with the panel URL and stay silent inside the brake window', async () => {
             // Arrange
             const { port, sendReply, bind } = setup();
 
@@ -246,14 +246,42 @@ describe('createLinkingPort', () => {
             );
         });
 
-        it('should notify again after 24 hours', async () => {
+        it('AC-12: should notify again 11 minutes later, but not after 2', async () => {
             // Arrange
             let now = NOW;
             const { port, sendReply } = setup({ now: () => now });
             await port.tryHandle({ inbound: row() });
 
             // Act
-            now = new Date(NOW.getTime() + 24 * 60 * 60_000 + 1);
+            now = new Date(NOW.getTime() + 2 * 60_000);
+            await port.tryHandle({ inbound: row({ id: 'in-2' }) });
+            const afterTwo = sendReply.mock.calls.length;
+            now = new Date(NOW.getTime() + 11 * 60_000);
+            await port.tryHandle({ inbound: row({ id: 'in-3' }) });
+
+            // Assert
+            expect(afterTwo).toBe(1);
+            expect(sendReply).toHaveBeenCalledTimes(2);
+        });
+
+        it('should hand the brake slot back when the notice failed, so the next message gets one', async () => {
+            // Arrange
+            let sendResult: Awaited<ReturnType<LinkingPortDeps['sendReply']>> = {
+                ok: false,
+                code: 'window_closed'
+            };
+            const sendReply = vi.fn<LinkingPortDeps['sendReply']>(async () => sendResult);
+            const port = createLinkingPort({
+                sendReply,
+                bind: vi.fn(),
+                links: { findActiveByPhone: vi.fn(async () => null) },
+                panelUrl: () => PANEL,
+                now: () => NOW
+            });
+            await port.tryHandle({ inbound: row() });
+            sendResult = { ok: true };
+
+            // Act
             await port.tryHandle({ inbound: row({ id: 'in-2' }) });
 
             // Assert

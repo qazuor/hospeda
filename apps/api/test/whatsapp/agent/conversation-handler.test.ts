@@ -243,7 +243,7 @@ describe('handleLinkedMessage: button replies', () => {
 
     it('should skip the gate: a button is never an interaction', async () => {
         // Arrange
-        const h = makeHarness({ gate: { decision: 'silent', reason: 'limit_repeat' } });
+        const h = makeHarness({ gate: { decision: 'silent', reason: 'rate_brake' } });
 
         // Act
         await handleLinkedMessage({ link: LINK, inbound: button(), deps: h.deps });
@@ -305,6 +305,65 @@ describe('handleLinkedMessage: the gate', () => {
         expect(h.getAiService).not.toHaveBeenCalled();
         expect(h.usage).toEqual([]);
         expect(h.appended).toEqual([]);
+    });
+
+    describe('fixed limit reply (HOS-2921)', () => {
+        const reply = (release: () => Promise<void>) =>
+            ({
+                decision: 'deny_limit_reply',
+                notice: { kind: 'quota_limit_reply', text: 'ya llegaste al límite', quotaKey: 'k' },
+                release
+            }) as const;
+
+        it('AC-6: should send the fixed reply without running the agent or counting usage', async () => {
+            // Arrange
+            const release = vi.fn(async () => undefined);
+            const h = makeHarness({ gate: reply(release) });
+
+            // Act
+            await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            expect(h.sent).toEqual([
+                {
+                    kind: 'quota_limit_reply',
+                    text: 'ya llegaste al límite',
+                    toE164: PHONE,
+                    userId: USER_ID
+                }
+            ]);
+            expect(h.runAgent).not.toHaveBeenCalled();
+            expect(h.usage).toEqual([]);
+            expect(h.attributions).toEqual([]);
+            expect(h.appended).toEqual([]);
+            expect(release).not.toHaveBeenCalled();
+        });
+
+        it('AC-5: should give the brake slot back when the reply failed to send', async () => {
+            // Arrange
+            const release = vi.fn(async () => undefined);
+            const h = makeHarness({
+                gate: reply(release),
+                sendResults: [{ ok: false, code: 'rate_limited' }]
+            });
+
+            // Act
+            await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            expect(release).toHaveBeenCalledTimes(1);
+        });
+
+        it('should hand the gate the sender number', async () => {
+            // Arrange
+            const h = makeHarness({ gate: reply(async () => undefined) });
+
+            // Act
+            await handleLinkedMessage({ link: LINK, inbound: inbound(), deps: h.deps });
+
+            // Assert
+            expect(h.evaluateGate).toHaveBeenCalledWith(expect.objectContaining({ phone: PHONE }));
+        });
     });
 
     describe('not-in-plan slot', () => {

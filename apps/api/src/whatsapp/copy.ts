@@ -170,7 +170,7 @@ export function buildWritePreviewText(input: {
 
 /**
  * Reply to a linked user whose plan has no WhatsApp assistant (spec 6.5 step 3,
- * AC-14). Sent at most once per window.
+ * AC-14). Sent on every message, rate-limited to one per 10 minutes per number (HOS-2921).
  *
  * @param input - `plansUrl`: absolute URL of the plans page.
  * @returns The reply text.
@@ -194,14 +194,48 @@ export function buildQuotaWarningNotice(input: {
 }
 
 /**
- * Cut-off sent once per month when the monthly limit is exhausted (spec 6.7,
- * AC-15). Suggests the panel or the MCP (HOS-2184), which are not metered here.
+ * Cut-off sent once per quota set when the monthly limit is exhausted (spec
+ * 6.7, AC-15; HOS-2921 spec 6.6). Points to the add-ons, the plans of the
+ * vertical and the panel.
  *
- * @param input - `panelUrl`: absolute URL of the assistant panel page.
+ * @param input - `addonsUrl`: "Mis complementos". `plansUrl`: plans of the vertical.
+ *   `panelUrl`: absolute URL of the assistant panel page.
  * @returns The cut-off text.
  */
-export function buildQuotaCutOffNotice(input: { readonly panelUrl: string }): string {
-    return `Llegaste al límite de consultas de WhatsApp de este mes, así que hasta el mes que viene no te voy a poder responder por acá. Mientras tanto podés seguir gestionando todo desde tu panel (${input.panelUrl}) o conectando tu asistente de IA por MCP.`;
+export function buildQuotaCutOffNotice(input: {
+    readonly addonsUrl: string;
+    readonly plansUrl: string;
+    readonly panelUrl: string;
+}): string {
+    return `Llegaste al límite de consultas de WhatsApp de este mes. Para seguir usándome, podés sumar más consultas en tus complementos (${input.addonsUrl}) o pasarte a un plan con más (${input.plansUrl}). Mientras tanto podés gestionar todo desde tu panel (${input.panelUrl}).`;
+}
+
+/**
+ * Fixed reply to every message after the monthly cut-off (HOS-2921 spec 6.6).
+ * No model involved; rate-limited to one per 10 minutes per number.
+ *
+ * @param input - `addonsUrl`, `plansUrl` and `panelUrl`, absolute.
+ * @returns The reply text.
+ */
+export function buildQuotaLimitReply(input: {
+    readonly addonsUrl: string;
+    readonly plansUrl: string;
+    readonly panelUrl: string;
+}): string {
+    return `Ya llegaste al límite de consultas de WhatsApp de este mes, así que no puedo responderte esto. Podés sumar más en tus complementos (${input.addonsUrl}) o ver los planes (${input.plansUrl}). Tu panel: ${input.panelUrl}.`;
+}
+
+/**
+ * Fixed reply to every message after the trial cut-off (HOS-2921 spec 6.6).
+ *
+ * @param input - `plansUrl`: plans of the trial's vertical. `panelUrl`: the panel.
+ * @returns The reply text.
+ */
+export function buildTrialQuotaLimitReply(input: {
+    readonly plansUrl: string;
+    readonly panelUrl: string;
+}): string {
+    return `Ya llegaste al límite de consultas de WhatsApp de tu prueba, así que no puedo responderte esto. Para seguir usándome, mirá los planes: ${input.plansUrl}. Tu panel: ${input.panelUrl}.`;
 }
 
 /**
